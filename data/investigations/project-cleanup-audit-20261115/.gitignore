@@ -1,0 +1,37 @@
+# Full inventories and raw object/status reports remain local.
+*.ndjson
+raw/
+project-scan.json
+external-scan.json
+external-extra-scan.json
+external-supplement-scan.json
+codex-additional-scan.json
+git-audit.json
+git-object-classification.json
+worktrees-review.json
+
+# Full execution inventories and content pools stay local and indexed.
+preservation/archive-sources/*.jsonl
+preservation/archive-sources/plan.json
+preservation/external-archive-sources/*.jsonl
+preservation/external-archive-sources/plan.json
+preservation/runs/
+preservation/legacy-git/snapshots/
+preservation/legacy-git/event-summaries/
+execution/E-retirement-plan.json
+execution/*moves.jsonl
+execution/worktree-retirement/plan.json
+/*scan.ndjson.xz
+/preservation/pre-promotion-tracked.diff.xz
+
+/execution/E-run-plan.json
+/execution/E-moves.jsonl
+/execution/metadata-compression/*.json
+/execution/before-indexes/
+/preservation/*-member-metadata.json
+/preservation/*/*-member-metadata.json
+/preservation/legacy-review-decisions.json
+/preservation/archive-sources/members.jsonl
+/preservation/external-archive-sources/members.jsonl
+/preservation/E-extra-source/members.jsonl
+/preservation/remaining-inputs/members.jsonl

@@ -1,2 +1,0 @@
-FAIL NB6 frozen exhausted island with the diagnostic on and off: diagnostics true frame 75 must freeze with outerBudgetExhausted and its exhausted island: outerBudgetExhausted Optional(main.WorldStopReason.outerBudgetExhausted)
-RESULT passed=0 failed=1 total=1

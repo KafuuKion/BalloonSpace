@@ -1,4 +1,0 @@
-# 已撤回，不是可应用patch。
-# 早期pattern-overlay-design.md §6.2-6.3提出画布拖动，但被2026-09-18决策218取代。
-# 当前采用决策218：移除十字手柄，位置用属性数字编辑，画布不支持拖动。
-# 复核与精确来源见docs/handoff/pattern-and-background-blur-followup-2026-10-01.md。

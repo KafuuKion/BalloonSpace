@@ -1,2 +1,0 @@
-FAIL W1 single-body World equals Kernel: notch substep 0: 11 particles differ, max difference 0.01002692958098986
-RESULT passed=0 failed=1 total=1

@@ -1,3 +1,0 @@
-W42 failed: reason=seedInfeasible depth=3 inputTime=0.0 pieceFill=0.525 pieceTarget=(0.000125,0.0) scheduledFill=0.19999999999999996 | split: h=[0.0020833333333333333, 0.0020833333333333333] inputTimes=[0.0020833333333333333, 0.004166666666666667] fills=[0.55, 0.6000000000000001] targets=[[3.061616997868383e-19, 0.006], [3.061616997868383e-19, 0.007]] | resumed after seedTriangleInfeasible: fills=[0.55, 0.6000000000000001] equalsSplit=true
-PASS W42 input time atomicity and split accumulation
-RESULT passed=1 failed=0 total=1

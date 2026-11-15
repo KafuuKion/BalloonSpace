@@ -1,0 +1,628 @@
+{
+  "method": "Four metadata passes merged by absolute path; supplemental parents replace overlapping child counts; hardlinks deduplicated by device/inode; symlinks not followed; directory metadata excluded.",
+  "complete": true,
+  "errors": [],
+  "scan_start": "2026-11-15T08:03:14.747621+00:00",
+  "scan_end": "2026-11-15T08:29:38.492717+00:00",
+  "roots_after_overlap_removal": 146,
+  "totals": {
+    "files": 435182,
+    "logical_bytes": 48035359903,
+    "allocated_path_bytes": 48956252160,
+    "allocated_unique_inode_bytes": 48956252160
+  },
+  "locations": {
+    "main_checkout": {
+      "files": 142971,
+      "logical_bytes": 27089904074,
+      "allocated_path_bytes": 27389480960,
+      "allocated_unique_inode_bytes": 27389480960
+    },
+    "project_temporary_files": {
+      "files": 3,
+      "logical_bytes": 898346,
+      "allocated_path_bytes": 905216,
+      "allocated_unique_inode_bytes": 905216
+    },
+    "user_application_state": {
+      "files": 276,
+      "logical_bytes": 5104284,
+      "allocated_path_bytes": 5885952,
+      "allocated_unique_inode_bytes": 5885952
+    },
+    "codex_external_worktrees": {
+      "files": 73843,
+      "logical_bytes": 6015811596,
+      "allocated_path_bytes": 6189752320,
+      "allocated_unique_inode_bytes": 6189752320
+    },
+    "gemini_worktree": {
+      "files": 10574,
+      "logical_bytes": 865359679,
+      "allocated_path_bytes": 886239232,
+      "allocated_unique_inode_bytes": 886239232
+    },
+    "codex_carriers": {
+      "files": 206869,
+      "logical_bytes": 13549265155,
+      "allocated_path_bytes": 13973618688,
+      "allocated_unique_inode_bytes": 13973618688
+    },
+    "project_trash_batches": {
+      "files": 646,
+      "logical_bytes": 509016769,
+      "allocated_path_bytes": 510369792,
+      "allocated_unique_inode_bytes": 510369792
+    }
+  },
+  "application_count": 106,
+  "main_investigation_extensions": [
+    {
+      "extension": ".json",
+      "allocated_bytes": 1688719360,
+      "files": 12574
+    },
+    {
+      "extension": "(none)",
+      "allocated_bytes": 1384460288,
+      "files": 567
+    },
+    {
+      "extension": ".xz",
+      "allocated_bytes": 883064832,
+      "files": 145
+    },
+    {
+      "extension": ".swift",
+      "allocated_bytes": 881225728,
+      "files": 11785
+    },
+    {
+      "extension": ".zip",
+      "allocated_bytes": 822775808,
+      "files": 72
+    },
+    {
+      "extension": ".gz",
+      "allocated_bytes": 472137728,
+      "files": 163
+    },
+    {
+      "extension": ".stdout",
+      "allocated_bytes": 468553728,
+      "files": 669
+    },
+    {
+      "extension": ".o",
+      "allocated_bytes": 423018496,
+      "files": 1324
+    },
+    {
+      "extension": ".npz",
+      "allocated_bytes": 302444544,
+      "files": 116
+    },
+    {
+      "extension": ".balloonmesh",
+      "allocated_bytes": 127102976,
+      "files": 212
+    },
+    {
+      "extension": ".swiftmodule",
+      "allocated_bytes": 125710336,
+      "files": 32
+    },
+    {
+      "extension": ".orig",
+      "allocated_bytes": 94740480,
+      "files": 50
+    },
+    {
+      "extension": ".jsonl",
+      "allocated_bytes": 74371072,
+      "files": 207
+    },
+    {
+      "extension": ".txt",
+      "allocated_bytes": 74252288,
+      "files": 1751
+    },
+    {
+      "extension": ".ndjson",
+      "allocated_bytes": 63541248,
+      "files": 129
+    },
+    {
+      "extension": ".png",
+      "allocated_bytes": 53161984,
+      "files": 744
+    },
+    {
+      "extension": ".psd",
+      "allocated_bytes": 48242688,
+      "files": 2
+    },
+    {
+      "extension": ".bgra8",
+      "allocated_bytes": 45895680,
+      "files": 75
+    },
+    {
+      "extension": ".log",
+      "allocated_bytes": 42147840,
+      "files": 5118
+    },
+    {
+      "extension": ".001",
+      "allocated_bytes": 39804928,
+      "files": 2
+    },
+    {
+      "extension": ".dylib",
+      "allocated_bytes": 39342080,
+      "files": 7
+    },
+    {
+      "extension": ".py",
+      "allocated_bytes": 36466688,
+      "files": 3349
+    },
+    {
+      "extension": ".002",
+      "allocated_bytes": 27295744,
+      "files": 2
+    },
+    {
+      "extension": ".so",
+      "allocated_bytes": 26681344,
+      "files": 86
+    },
+    {
+      "extension": ".swiftsourceinfo",
+      "allocated_bytes": 26394624,
+      "files": 32
+    },
+    {
+      "extension": ".stderr",
+      "allocated_bytes": 25497600,
+      "files": 751
+    },
+    {
+      "extension": ".md",
+      "allocated_bytes": 24014848,
+      "files": 2255
+    },
+    {
+      "extension": ".original",
+      "allocated_bytes": 22822912,
+      "files": 4
+    },
+    {
+      "extension": ".checkpoint",
+      "allocated_bytes": 21655552,
+      "files": 87
+    },
+    {
+      "extension": ".csv",
+      "allocated_bytes": 18722816,
+      "files": 142
+    },
+    {
+      "extension": ".patch",
+      "allocated_bytes": 18522112,
+      "files": 525
+    },
+    {
+      "extension": ".bin",
+      "allocated_bytes": 14229504,
+      "files": 212
+    },
+    {
+      "extension": ".swiftdoc",
+      "allocated_bytes": 13885440,
+      "files": 32
+    },
+    {
+      "extension": ".diff",
+      "allocated_bytes": 9220096,
+      "files": 883
+    },
+    {
+      "extension": ".u32",
+      "allocated_bytes": 7028736,
+      "files": 22
+    },
+    {
+      "extension": ".003",
+      "allocated_bytes": 6250496,
+      "files": 1
+    },
+    {
+      "extension": ".raw",
+      "allocated_bytes": 6021120,
+      "files": 52
+    },
+    {
+      "extension": ".before",
+      "allocated_bytes": 5595136,
+      "files": 28
+    },
+    {
+      "extension": ".html",
+      "allocated_bytes": 4907008,
+      "files": 4
+    },
+    {
+      "extension": ".icns",
+      "allocated_bytes": 4440064,
+      "files": 9
+    },
+    {
+      "extension": ".js",
+      "allocated_bytes": 3211264,
+      "files": 2
+    },
+    {
+      "extension": ".tsv",
+      "allocated_bytes": 3182592,
+      "files": 53
+    },
+    {
+      "extension": ".rgba16f",
+      "allocated_bytes": 3145728,
+      "files": 6
+    },
+    {
+      "extension": ".gif",
+      "allocated_bytes": 3129344,
+      "files": 5
+    },
+    {
+      "extension": ".pack",
+      "allocated_bytes": 2732032,
+      "files": 2
+    },
+    {
+      "extension": ".index-blob",
+      "allocated_bytes": 2162688,
+      "files": 7
+    },
+    {
+      "extension": ".obj",
+      "allocated_bytes": 1933312,
+      "files": 1
+    },
+    {
+      "extension": ".pyi",
+      "allocated_bytes": 1830912,
+      "files": 166
+    },
+    {
+      "extension": ".mask-r8",
+      "allocated_bytes": 1703936,
+      "files": 23
+    },
+    {
+      "extension": ".parent",
+      "allocated_bytes": 1294336,
+      "files": 6
+    },
+    {
+      "extension": ".h",
+      "allocated_bytes": 1118208,
+      "files": 52
+    },
+    {
+      "extension": ".sh",
+      "allocated_bytes": 1036288,
+      "files": 174
+    },
+    {
+      "extension": ".bytes",
+      "allocated_bytes": 811008,
+      "files": 102
+    },
+    {
+      "extension": ".exit",
+      "allocated_bytes": 741376,
+      "files": 181
+    },
+    {
+      "extension": ".bundle",
+      "allocated_bytes": 716800,
+      "files": 2
+    },
+    {
+      "extension": ".svg",
+      "allocated_bytes": 671744,
+      "files": 101
+    },
+    {
+      "extension": ".pid",
+      "allocated_bytes": 630784,
+      "files": 154
+    },
+    {
+      "extension": ".r8",
+      "allocated_bytes": 528384,
+      "files": 5
+    },
+    {
+      "extension": ".diagnostic-retained",
+      "allocated_bytes": 499712,
+      "files": 4
+    },
+    {
+      "extension": ".metal",
+      "allocated_bytes": 450560,
+      "files": 23
+    },
+    {
+      "extension": ".nul",
+      "allocated_bytes": 438272,
+      "files": 4
+    },
+    {
+      "extension": ".swiftfilelist",
+      "allocated_bytes": 397312,
+      "files": 25
+    },
+    {
+      "extension": ".current",
+      "allocated_bytes": 372736,
+      "files": 1
+    },
+    {
+      "extension": ".sources",
+      "allocated_bytes": 270336,
+      "files": 44
+    },
+    {
+      "extension": ".jpg",
+      "allocated_bytes": 270336,
+      "files": 2
+    },
+    {
+      "extension": ".xml",
+      "allocated_bytes": 262144,
+      "files": 37
+    },
+    {
+      "extension": ".npy",
+      "allocated_bytes": 253952,
+      "files": 2
+    },
+    {
+      "extension": ".pyc",
+      "allocated_bytes": 253952,
+      "files": 22
+    },
+    {
+      "extension": ".carrier",
+      "allocated_bytes": 253952,
+      "files": 4
+    },
+    {
+      "extension": ".ips",
+      "allocated_bytes": 184320,
+      "files": 12
+    },
+    {
+      "extension": ".defines",
+      "allocated_bytes": 180224,
+      "files": 44
+    },
+    {
+      "extension": ".c",
+      "allocated_bytes": 159744,
+      "files": 24
+    },
+    {
+      "extension": ".14",
+      "allocated_bytes": 139264,
+      "files": 1
+    },
+    {
+      "extension": ".plist",
+      "allocated_bytes": 131072,
+      "files": 32
+    },
+    {
+      "extension": ".mp4",
+      "allocated_bytes": 106496,
+      "files": 1
+    },
+    {
+      "extension": ".a",
+      "allocated_bytes": 94208,
+      "files": 2
+    },
+    {
+      "extension": ".modulemap",
+      "allocated_bytes": 90112,
+      "files": 22
+    },
+    {
+      "extension": ".pxd",
+      "allocated_bytes": 86016,
+      "files": 7
+    },
+    {
+      "extension": ".sample",
+      "allocated_bytes": 65536,
+      "files": 14
+    },
+    {
+      "extension": ".v1",
+      "allocated_bytes": 65536,
+      "files": 2
+    },
+    {
+      "extension": ".sha256",
+      "allocated_bytes": 49152,
+      "files": 12
+    },
+    {
+      "extension": ".linkfilelist",
+      "allocated_bytes": 49152,
+      "files": 1
+    },
+    {
+      "extension": ".disabled",
+      "allocated_bytes": 32768,
+      "files": 4
+    },
+    {
+      "extension": ".swiftfragment",
+      "allocated_bytes": 28672,
+      "files": 7
+    },
+    {
+      "extension": ".idx",
+      "allocated_bytes": 24576,
+      "files": 2
+    },
+    {
+      "extension": ".rst",
+      "allocated_bytes": 24576,
+      "files": 2
+    },
+    {
+      "extension": ".yml",
+      "allocated_bytes": 20480,
+      "files": 1
+    },
+    {
+      "extension": ".inc",
+      "allocated_bytes": 16384,
+      "files": 3
+    },
+    {
+      "extension": ".m",
+      "allocated_bytes": 16384,
+      "files": 4
+    },
+    {
+      "extension": ".metalinc",
+      "allocated_bytes": 12288,
+      "files": 3
+    },
+    {
+      "extension": ".fragment",
+      "allocated_bytes": 12288,
+      "files": 1
+    },
+    {
+      "extension": ".candidate",
+      "allocated_bytes": 8192,
+      "files": 1
+    },
+    {
+      "extension": ".ini",
+      "allocated_bytes": 8192,
+      "files": 2
+    },
+    {
+      "extension": ".pyx",
+      "allocated_bytes": 8192,
+      "files": 2
+    },
+    {
+      "extension": ".rej",
+      "allocated_bytes": 8192,
+      "files": 2
+    },
+    {
+      "extension": ".stop",
+      "allocated_bytes": 8192,
+      "files": 2
+    },
+    {
+      "extension": ".started",
+      "allocated_bytes": 8192,
+      "files": 2
+    },
+    {
+      "extension": ".lock",
+      "allocated_bytes": 4096,
+      "files": 88
+    },
+    {
+      "extension": ".rev",
+      "allocated_bytes": 4096,
+      "files": 1
+    },
+    {
+      "extension": ".saved",
+      "allocated_bytes": 4096,
+      "files": 1
+    },
+    {
+      "extension": ".css",
+      "allocated_bytes": 4096,
+      "files": 1
+    },
+    {
+      "extension": ".build",
+      "allocated_bytes": 4096,
+      "files": 1
+    },
+    {
+      "extension": ".cfg",
+      "allocated_bytes": 4096,
+      "files": 1
+    },
+    {
+      "extension": ".template",
+      "allocated_bytes": 4096,
+      "files": 1
+    },
+    {
+      "extension": ".pc",
+      "allocated_bytes": 4096,
+      "files": 1
+    },
+    {
+      "extension": ".bat",
+      "allocated_bytes": 4096,
+      "files": 1
+    },
+    {
+      "extension": ".ctypes",
+      "allocated_bytes": 4096,
+      "files": 1
+    },
+    {
+      "extension": ".cpp",
+      "allocated_bytes": 4096,
+      "files": 1
+    },
+    {
+      "extension": ".swiftfrag",
+      "allocated_bytes": 4096,
+      "files": 1
+    },
+    {
+      "extension": ".flag",
+      "allocated_bytes": 4096,
+      "files": 3
+    },
+    {
+      "extension": ".typed",
+      "allocated_bytes": 0,
+      "files": 1
+    },
+    {
+      "extension": ".timestamp",
+      "allocated_bytes": 0,
+      "files": 1
+    },
+    {
+      "extension": ".err",
+      "allocated_bytes": 0,
+      "files": 1
+    }
+  ],
+  "new_audit_output_excluded_from_historical_inventory": "~/Documents/Dev/BalloonSpace/data/investigations/project-cleanup-audit-20261115",
+  "physical_space_note": "APFS clone/snapshot sharing is not exposed by lstat. Allocated file bytes are not a promise of physical reclamation."
+}

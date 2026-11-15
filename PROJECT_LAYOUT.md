@@ -1,3 +1,7 @@
+## 2026-11-15 当前本机布局
+
+项目暂停，全部活动检出集中到本主工作树。历史源码、输入条件与结论通过[本轮检索入口](data/investigations/project-cleanup-audit-20261115/preservation/README.md)读取；旧环境和缓存已退役。旧七棵受保护工作树、旧owner预留及本轮已列载体按A-G批准释放，以下相关内容保留形成时的历史语境。当前空间与清空范围见[最终报告](data/investigations/project-cleanup-audit-20261115/FINAL-REPORT.md)。
+
 # BalloonSpace layout and recovery
 
 Canonical local root: `~/Documents/Dev/BalloonSpace`. Project-owned data is consolidated under `data/`. This supersedes the 2026-10-05 copy-only external-root convention; cloud machines choose their own project root and use the same relative layout.

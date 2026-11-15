@@ -1,6 +1,44 @@
+## 2026-11-15 项目暂停与清理执行
+
+用户批准本轮A-G完整清理，最终仅保留主工作树。最新活动生产源码必须对应1.5.17交付App；历史实验保留实际代码、输入条件、结论和可排除范围，完整大型原始数据可退役。348项生产构建输入已经核对一致，源基准经历史整理映射为`3a8b386af`（原`c3df95ef7`）。退役载荷移入`__deprecated`，待全部完成并核验后由用户清空。此次批准覆盖暂停范围内旧工作树与已列载荷的先前保留安排。
+
+用户明确避免恢复外部agent移除的不必要验证；需要产品回退时先判断必要性，已批准按该依据执行并在对话说明。当前仅整理存储与历史，后续产品开发等待恢复安排。[执行与保留证据](../../data/investigations/project-cleanup-audit-20261115/README.md)。
+
 ## 2026-11-07 最新调度：本机仅Mac专属工作，算法迁云
 
 用户Sentinel_d267abee1af081919e20c034e1d447d2明确：“更正调度：在安全节点，请你改成本机仅做那些只有Mac上才能完成的工作，剩余工作都由云端完成”。覆盖较早保留本机R42/C46算法主线的安排，不是暂停2D/3D。R44实际拒绝后所有自有编译/World正常结束，不再本机启动可云执行的算法测试/求解；现有云端/root/continue_cloud_2d接收R42–R44及C46精确源、输入与反证。本机仅留必要原生构建/签名、真实App/窗口/Dock/Metal等Mac专属事项；当前无此待执行步骤。用户Sentinel_846e36c485948191a5e4e7ba5098448d要求：“在本机任务收束、提交、同步到云端后，请做一次完整空间清理”。先保护其他未提交改动，只提交本任务应入库内容，不自动push，云端源/补丁/反证ID/SHA核验后再清理；唯一内容/历史不可逆删除仍逐批审批。
+
+## 2026-11-06 最新并行覆盖：本机最多1项
+
+用户消息`Sentinel_998e62a53dc48191b926a1da61cda16f`：“接下来请在合适节点减少本机任务到最大1项”。父任务01a1a7bc-325f-746f-b012-7b79fed0f0fe通过本轮codex_delegation/input/transcript_evidence交付原文，晚于下方13:12最多2条要求。低气量原线已在安全可恢复点交接C40稳定基线、C41–C46实际失败与C46准确恢复入口后结束并idle；仅保留唯一产品主线，未强停已有必要计算。后续同层恢复、挤压保持/释放及必要合流顺序接续，不开第二主线/并行求解或新App/会话，不绕共享锁、不重试TextEdit中止操作，不动用户进程。实际状态及[本地交接索引](../../data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/SINGLE-OWNER-COORDINATION.json)保持来源身份；源码可组合/编译通过不等于连续行为或产品验收。
+
+## 2026-11-06 当前并行与审批复用：以较晚的减至≤2要求为准
+
+用户2026-11-06 13:12:05.886548UTC（Sentinel_59ef9206d3dc8191b5837d74728a21f2）明确：19.7GB下降由用户操作造成；在合适节点逐渐把本机2D并行会话减至2个或以下，不急；若无高优事项，可按既有原则/目标开展本地项目文件夹清理。11月5日23:42的“继续增加本机sessions”是更早历史，不能覆盖此要求。此前据旧历史恢复四线的协调已被撤回；task-2性能与task窗口归还线均已在安全节点保存交接并结束，由协调者确认idle，没有强停或待续执行节点。产品owner直接接收两份有限Core结论，不唤醒、不重跑、不另开构建/矩阵，继续唯一共享生产writer/桌面输入owner，不新建session，不终止其他人的进程。
+
+已审批Computer Use及“已经允许了PROBE A B C”的授权继续按原目标复用，先核实路径、bundle ID、签名和版本；不得伪造身份、把旧Probe当新候选或改权限配置。若工具另要求授权，保留具体动作待处理，不换应用绕过。不新开应用，TextEdit已中止操作不在重试范围；自有测试进程结束后核验。C33/C34低气量支线本轮已由owner收口且不合流、不重跑。来源：本轮顶层可信codex_delegation/input（source_thread_id=01a1ae1a-1209-746a-bbf2-2231a8371000）直接人类原文及协调纠正。[时序与复用回执](../../data/investigations/native-2d-continuation-20261105/approved-probe-reuse-20261106/COORDINATION-CHRONOLOGY.json)。
+
+## 2026-11-06 Dock点击R28有限实测结果
+
+用户在R27精确运行上反馈：无遮挡TextEdit可激活；ChatGPT Dock图标处的气球仍截获点击且可拖动，无明显前置。R28把新按下的输入归属限制到命中表面（后层代理到普通表面，保留已开始手势续接）；用户同意复测后，精确R28启动，用户直接确认“本次已成功”。这一结果关闭本轮报告的单个真实手动Dock点击门，不扩大为所有自动隐藏/放大/多屏/真正前层球或FPS通过。版本与原文见[R28真实门禁](../../data/investigations/native-2d-continuation-20261105/dock-surface-ownership-r28/real-dock-manual-gate/RESULT.json)。
+
+## 2026-11-06 Dock 后方气球截获点击：用户再次确认未修复
+
+用户再次反馈“现在仍然存在dock后方的气球抢占dock点击事件的问题。我过往反馈过，目前仍未修复”。此项仍是高优真实输入缺陷，必须核对实际运行版本并证明系统Dock目标真正收到点击，不能用Core模拟、纯判据通过或新包构建代替。继续复用已审批Computer Use和原产品，保护用户并行使用的窗口与未保存工作，2D本机会话在自然节点保持不超过2。来源：父协调线程01a1a7bc本轮可信delegation/input，用户Sentinel原文；本机实际操作及限制在[本轮R24上屏记录](../../data/investigations/native-2d-continuation-20261105/retreat-return-r24/app-validation-20261106/README.md)，源码接线修复在[Dock R27](../../data/investigations/native-2d-continuation-20261105/dock-pointer-binding-r27/README.md)。
+
+## 2026-11-06 退避返回默认层与挤压反馈
+
+用户新增要求核对退避后何时恢复默认层，以及是否存在难以返回的情况；继续以快速、自然恢复和实际手感为目标，不能用无条件超时强放或关闭退避代替。当前源码按原因几何、模拟时间及normal-peer守卫决定，暂停/零倍率不累计模拟时间；这些是现行机制说明，不把所有旧阈值追加为用户硬门。重叠窗口重复累计面积已列为具体缺陷候选，新增静窗入口变化和部分覆盖的实体重叠须分开记录。来源：父协调线程01a1a7bc-325f-746f-b012-7b79fed0f0fe本轮明确新增要求及退避审计交接。
+
+用户今早还反馈屏幕边挤压未见自由部位/颈部膨胀、大压缩保持时约半数高速反复跳动；有限离屏未复现不关闭原问题。C15/C17普通气量反证、C18抓点误差增加及C19兔耳顶墙真实几何拒绝均保留，不能以更细分步/路径统一当手感通过。用户正并行使用Mac，测试继续不抢输入或覆盖草稿。
+
+## 2026-11-06 用户并行使用 Mac
+
+用户确认此前非本线程窗口操作来自本人，并明确将并行使用Mac。当前本机任务优先隔离开发及不占界面的验证；避免抢占窗口、鼠标与键盘，保留非本线程的设置草稿，不强退、不覆盖或重置。确需上屏时先协调合适时机；既有Computer Use权限继续复用，不新建探针应用。此调整不撤销必要构建、离线测试或项目传输授权。来源：父线程01a1a7bc-325f-746f-b012-7b79fed0f0fe可信delegation/input用户原文：“窗口操作来源于我。我将并行使用Mac”。[实际状态补录](../../data/investigations/native-2d-continuation-20261105/product-ui-r10/USER-CLARIFICATION.json)。
+
+## 2026-11-05 本机调度与已审批 Computer Use 复用
+
+用户将大部分2D工作转回Mac，允许必要构建、测试和上屏，以及较积极的本机会话/子代理并行；继续保持唯一产品源码写入者、用户改动和存储/清理约束。用户随后明确“已审批computer use权限。后续请复用此权限，避免重复审批阻塞”，并要求避免为测试新开应用触发审批，确认“已经允许了PROBE A B C”。应先核不确定操作是否已执行，复用已批准环境和应用；实际权限拒绝仍停止受影响动作，不绕过，也不把探针输入外推成产品或硬件验收。来源：父线程01a1a7bc-325f-746f-b012-7b79fed0f0fe的可信delegation/input用户原文；当前实际复用结果见[原生R5](../../data/investigations/native-2d-continuation-20261105/app-restart-loop-r5/README.md)。
 
 ## 2026-10-27 首版50fps与项目Drive传输授权补录
 
@@ -113,7 +151,7 @@ Notes d754fff3限定freecycle和完整严重交互组合回归已通过；Treble
 
 产品/source整合基线commit为`60999dd899895ab5674b3ca09ff5ef4f73304ab4`（本轮开始时HEAD），source为`ed2766cfe64843d11a85f8fa9a7b0f0d56d2a733ab9390a5d7bc1120fee40b18`。C1组合气体五family限定原生验收包括35个gas case、11个floor/cold mode、52个XCTest及两条1920步World/GPU/video循环。[原生结果（原资料已清理）](../../data/investigations/storage-consolidation-20261014/git-maintenance/second-third-deletion-receipt-20261029.json)是提交前报告，其「尚未应用」已由[提交回执（原资料已清理）](../../data/investigations/storage-consolidation-20261014/git-maintenance/second-third-deletion-receipt-20261029.json)覆盖。无生产激活或用户存储迁移；五family通过不等于目标七family发布通过。后续文档/存储提交可推进Git HEAD，但不改变这个限定产品/source验收身份。
 
-cloud恢复基线是快照r67，时间为`2026-10-14T05:55:51.817545+00:00`：[HANDOFF原件](../../data/investigations/storage-consolidation-20261014/cloud/BalloonSpace-CURRENT-HANDOFF.md)、[RECOVERY原件](../../data/investigations/storage-consolidation-20261014/cloud/BalloonSpace-CURRENT-RECOVERY.json)。它是此时间点的实验/恢复记录，内部`current_state`与明确supersession优先于旧提示；r67不代表此刻进程或所有候选已进入本机Git。较新[精确增量](../../data/investigations/storage-consolidation-20261014/docs/notes-parent-delta-20261014.json)及[小型alignment来源](../../data/investigations/storage-consolidation-20261014/cloud/alignment-patch-20261014/README.md)给出Notes source `d754fff3e477a14adf2faa6b41cee3e706e0b574c11e28d782cc8e2f271c65f6`：发布开关默认关闭，测试从出生前持续开启，真实1920 freecycle和1920严重组合回归通过并获独立审计，678 contact安装、480/480 held、零pair/component构造；late-held非刚性max0.126208mm、释放前40步max0.639115mm。仍有步内循环，交互性能、最终App策略/整合、通用family和本机合入未验。前驱视频1494颈邻单点由`Sentinel_6a1060a900408191959878f68d80e90e`认可，`Sentinel_1d672c0eebc48191be1c53441a67e24b`确认右侧改善；新候选1494约1.85472mm近似前驱但非逐位相同、未另获目检。本轮只读取小型alignment包和父任务结果，不重跑或下载大型物理证据。
+cloud恢复基线是快照r67，时间为`2026-10-14T05:55:51.817545+00:00`：[HANDOFF原件](../../data/investigations/storage-consolidation-20261014/cloud/BalloonSpace-CURRENT-HANDOFF.md)、[RECOVERY原件](../../data/investigations/project-cleanup-audit-20261115/preservation/README.md)。它是此时间点的实验/恢复记录，内部`current_state`与明确supersession优先于旧提示；r67不代表此刻进程或所有候选已进入本机Git。较新[精确增量](../../data/investigations/storage-consolidation-20261014/docs/notes-parent-delta-20261014.json)及[小型alignment来源](../../data/investigations/storage-consolidation-20261014/cloud/alignment-patch-20261014/README.md)给出Notes source `d754fff3e477a14adf2faa6b41cee3e706e0b574c11e28d782cc8e2f271c65f6`：发布开关默认关闭，测试从出生前持续开启，真实1920 freecycle和1920严重组合回归通过并获独立审计，678 contact安装、480/480 held、零pair/component构造；late-held非刚性max0.126208mm、释放前40步max0.639115mm。仍有步内循环，交互性能、最终App策略/整合、通用family和本机合入未验。前驱视频1494颈邻单点由`Sentinel_6a1060a900408191959878f68d80e90e`认可，`Sentinel_1d672c0eebc48191be1c53441a67e24b`确认右侧改善；新候选1494约1.85472mm近似前驱但非逐位相同、未另获目检。本轮只读取小型alignment包和父任务结果，不重跑或下载大型物理证据。
 
 ## 已确认的产品要求
 

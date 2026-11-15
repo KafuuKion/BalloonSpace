@@ -1,0 +1,146 @@
+[
+  {
+    "source": "~/Documents/Dev/BalloonSpace/data/investigations/project-cleanup-audit-20261115/execution/git-transaction/run-final/rewrite.git",
+    "destination": "~/Documents/Dev/BalloonSpace/__deprecated/project-cleanup-20261115/stopped-own-output/project-artifacts/run-final/rewrite.git",
+    "state": "moved",
+    "inode": 50053563,
+    "mtime_ns": 1794737482089217967,
+    "physical_reclamation_bytes": 0
+  },
+  {
+    "source": "~/Documents/Dev/BalloonSpace/data/investigations/project-cleanup-audit-20261115/execution/git-transaction/run-final/result.git",
+    "destination": "~/Documents/Dev/BalloonSpace/__deprecated/project-cleanup-20261115/stopped-own-output/project-artifacts/run-final/result.git",
+    "state": "moved",
+    "inode": 50118095,
+    "mtime_ns": 1794739888212933779,
+    "physical_reclamation_bytes": 0
+  },
+  {
+    "source": "~/Documents/Dev/BalloonSpace/data/investigations/project-cleanup-audit-20261115/execution/git-transaction/run-final/source-reflogs",
+    "destination": "~/Documents/Dev/BalloonSpace/__deprecated/project-cleanup-20261115/stopped-own-output/project-artifacts/run-final/source-reflogs",
+    "state": "moved",
+    "inode": 50117291,
+    "mtime_ns": 1794737640162962286,
+    "physical_reclamation_bytes": 0
+  },
+  {
+    "source": "~/Documents/Dev/BalloonSpace/data/investigations/project-cleanup-audit-20261115/execution/git-transaction/__pycache__",
+    "destination": "~/Documents/Dev/BalloonSpace/__deprecated/project-cleanup-20261115/stopped-own-output/project-artifacts/__pycache__",
+    "state": "moved",
+    "inode": 50036809,
+    "mtime_ns": 1794739719994986647,
+    "physical_reclamation_bytes": 0
+  },
+  {
+    "source": "~/Documents/Dev/BalloonSpace/data/investigations/project-cleanup-audit-20261115/execution/git-transaction/run-final/source-physical-objects.json",
+    "state": "already compressed or absent"
+  },
+  {
+    "source": "~/Documents/Dev/BalloonSpace/data/investigations/project-cleanup-audit-20261115/execution/git-transaction/run-final/pack-keep-oids.json",
+    "state": "already compressed or absent"
+  },
+  {
+    "source": "~/Documents/Dev/BalloonSpace/data/investigations/project-cleanup-audit-20261115/execution/git-transaction/run-final/pack-input.txt",
+    "destination": "~/Documents/Dev/BalloonSpace/__deprecated/project-cleanup-20261115/stopped-own-output/project-artifacts/run-final/pack-input.txt",
+    "state": "moved",
+    "inode": 50118133,
+    "mtime_ns": 1794737640487031804,
+    "physical_reclamation_bytes": 0
+  },
+  {
+    "source": "~/Documents/Dev/BalloonSpace/data/investigations/project-cleanup-audit-20261115/execution/git-transaction/preview.json",
+    "destination": "~/Documents/Dev/BalloonSpace/__deprecated/project-cleanup-20261115/stopped-own-output/project-artifacts/preview.json",
+    "state": "moved",
+    "inode": 50036971,
+    "mtime_ns": 1794735755999867833,
+    "physical_reclamation_bytes": 0
+  },
+  {
+    "source": "~/Documents/Dev/BalloonSpace/data/investigations/project-cleanup-audit-20261115/execution/git-transaction/smoke-result.json",
+    "destination": "~/Documents/Dev/BalloonSpace/__deprecated/project-cleanup-20261115/stopped-own-output/project-artifacts/smoke-result.json",
+    "state": "moved",
+    "inode": 50037684,
+    "mtime_ns": 1794735906543597910,
+    "physical_reclamation_bytes": 0
+  },
+  {
+    "source": "~/Documents/Dev/BalloonSpace/data/investigations/project-cleanup-audit-20261115/execution/git-transaction/run-final-console.json",
+    "destination": "~/Documents/Dev/BalloonSpace/__deprecated/project-cleanup-20261115/stopped-own-output/project-artifacts/run-final-console.json",
+    "state": "moved",
+    "inode": 50053557,
+    "mtime_ns": 1794737026728347908,
+    "physical_reclamation_bytes": 0
+  },
+  {
+    "source": "~/Documents/Dev/BalloonSpace/data/investigations/project-cleanup-audit-20261115/execution/git-transaction/run-final-resume-console.json",
+    "destination": "~/Documents/Dev/BalloonSpace/__deprecated/project-cleanup-20261115/stopped-own-output/project-artifacts/run-final-resume-console.json",
+    "state": "moved",
+    "inode": 50117731,
+    "mtime_ns": 1794739676817542895,
+    "physical_reclamation_bytes": 0
+  },
+  {
+    "source": "/var/folders/61/xkzbh2bd0v7_m0vjv_cr0q940000gr/T/balloon-g-transaction-fixture-5iuhkk_3",
+    "destination": "~/Documents/Dev/BalloonSpace/__deprecated/project-cleanup-20261115/stopped-own-output/system-tmp-fixtures/balloon-g-transaction-fixture-5iuhkk_3",
+    "state": "moved",
+    "inode": 50037386,
+    "mtime_ns": 1794735676355081653,
+    "physical_reclamation_bytes": 0
+  },
+  {
+    "source": "/var/folders/61/xkzbh2bd0v7_m0vjv_cr0q940000gr/T/balloon-g-transaction-fixture-dvzumyhr",
+    "destination": "~/Documents/Dev/BalloonSpace/__deprecated/project-cleanup-20261115/stopped-own-output/system-tmp-fixtures/balloon-g-transaction-fixture-dvzumyhr",
+    "state": "moved",
+    "inode": 50046752,
+    "mtime_ns": 1794735854001501960,
+    "physical_reclamation_bytes": 0
+  },
+  {
+    "source": "/var/folders/61/xkzbh2bd0v7_m0vjv_cr0q940000gr/T/balloon-g-transaction-fixture-hv7qh1z1",
+    "destination": "~/Documents/Dev/BalloonSpace/__deprecated/project-cleanup-20261115/stopped-own-output/system-tmp-fixtures/balloon-g-transaction-fixture-hv7qh1z1",
+    "state": "moved",
+    "inode": 50037059,
+    "mtime_ns": 1794735651720107949,
+    "physical_reclamation_bytes": 0
+  },
+  {
+    "source": "/var/folders/61/xkzbh2bd0v7_m0vjv_cr0q940000gr/T/balloon-g-transaction-fixture-wklies8l",
+    "destination": "~/Documents/Dev/BalloonSpace/__deprecated/project-cleanup-20261115/stopped-own-output/system-tmp-fixtures/balloon-g-transaction-fixture-wklies8l",
+    "state": "moved",
+    "inode": 50047130,
+    "mtime_ns": 1794735904947551573,
+    "physical_reclamation_bytes": 0
+  },
+  {
+    "source": "/var/folders/61/xkzbh2bd0v7_m0vjv_cr0q940000gr/T/balloon-g-transaction-fixture-wp7htp_b",
+    "destination": "~/Documents/Dev/BalloonSpace/__deprecated/project-cleanup-20261115/stopped-own-output/system-tmp-fixtures/balloon-g-transaction-fixture-wp7htp_b",
+    "state": "moved",
+    "inode": 50038135,
+    "mtime_ns": 1794735752558902138,
+    "physical_reclamation_bytes": 0
+  },
+  {
+    "source": "~/Documents/Dev/BalloonSpace/data/investigations/project-cleanup-audit-20261115/preservation/pre-promotion-loose",
+    "destination": "~/Documents/Dev/BalloonSpace/__deprecated/project-cleanup-20261115/stopped-own-output/own-extra/data/investigations/project-cleanup-audit-20261115/preservation/pre-promotion-loose",
+    "state": "moved",
+    "inode": 50034713,
+    "mtime_ns": 1794736524307504622,
+    "physical_reclamation_bytes": 0
+  },
+  {
+    "source": "~/Documents/Dev/BalloonSpace/data/investigations/project-cleanup-audit-20261115/preservation/__pycache__",
+    "destination": "~/Documents/Dev/BalloonSpace/__deprecated/project-cleanup-20261115/stopped-own-output/own-extra/data/investigations/project-cleanup-audit-20261115/preservation/__pycache__",
+    "state": "moved",
+    "inode": 50038489,
+    "mtime_ns": 1794740669104162049,
+    "physical_reclamation_bytes": 0
+  },
+  {
+    "source": "~/Documents/Dev/BalloonSpace/scripts/dev/__pycache__",
+    "destination": "~/Documents/Dev/BalloonSpace/__deprecated/project-cleanup-20261115/stopped-own-output/own-extra/scripts/dev/__pycache__",
+    "state": "moved",
+    "inode": 28086304,
+    "mtime_ns": 1793771663362525331,
+    "physical_reclamation_bytes": 0
+  }
+]

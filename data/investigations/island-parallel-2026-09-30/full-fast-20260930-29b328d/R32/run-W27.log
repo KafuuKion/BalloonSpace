@@ -1,2 +1,0 @@
-FAIL W27 window circumscribed polygon: r=0.0001: true boundary must not leave the polygon: excess 1.9214719596880425e-06
-RESULT passed=0 failed=1 total=1

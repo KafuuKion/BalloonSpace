@@ -1,3 +1,0 @@
-HD1 onset=19 retreat=38 (t=0.31666666666666676s) return=80 (t=0.6666666666666655s) events=["retreat(0,behind,squeeze,[0])", "return(0,squeeze)"] releaseEnergy=-0.0001656364899606606 E_AW(x0)=0.0001656364899606606 storedJumpAtX0=-0.0001656364899602636 storedDropAtPeak=1.5923184863620712 peakKineticGain=0.1716829690303128 switchFrameResiduals(8,16,32 substeps)=[-0.47245761556067306, -0.30454593924819934, -0.17780149340836676] controlSlider100=[-2.3819041444302536e-06, -1.1830718590934153e-06, -5.967558015377347e-07] heightRatioBeforeReturn=0.9992698769209912 changesPerSecond=1.6
-PASS HD1 squeeze retreat, recovery behind, dwell-limited return and H3 switch energy
-RESULT passed=1 failed=0 total=1

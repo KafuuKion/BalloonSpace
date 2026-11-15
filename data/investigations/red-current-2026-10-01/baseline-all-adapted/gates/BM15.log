@@ -1,3 +1,0 @@
-BM15 round:r1=1.0069,r3=1.0023,r0.1=1.0693,normal:kn=0.6521,kt=2.6268,deflated:kn=0.1982,kt=0.7212 notes:r1=1.0069,r3=1.0023,r0.1=1.0693,normal:kn=0.5400,kt=1.5156,deflated:kn=0.1522,kt=0.3778 donut:r1=1.0069,r3=1.0023,r0.1=1.0693,normal:kn=0.4657,kt=6.0733,deflated:kn=0.5238,kt=1.6186 heart:r1=1.0069,r3=1.0023,r0.1=1.0693,normal:kn=0.6027,kt=2.3609,deflated:kn=0.1661,kt=0.6156 bunny:r1=1.0069,r3=1.0023,r0.1=1.0693,normal:kn=1.6871,kt=2.2888,deflated:kn=0.8304,kt=0.6174 treble:r1=1.0069,r3=1.0023,r0.1=1.0693,normal:kn=0.8848,kt=1.6260,deflated:kn=0.2446,kt=0.4275 rabbit-cookie:r1=1.0069,r3=1.0023,r0.1=1.0693,normal:kn=1.3431,kt=2.1290,deflated:kn=0.3972,kt=0.5664
-PASS BM15 linear term translation identity and rotation damping
-RESULT passed=1 failed=0 total=1

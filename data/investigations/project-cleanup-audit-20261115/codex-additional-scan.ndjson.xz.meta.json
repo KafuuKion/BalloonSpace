@@ -1,0 +1,28 @@
+{
+  "source": "~/Documents/Dev/BalloonSpace/data/investigations/project-cleanup-audit-20261115/codex-additional-scan.ndjson",
+  "carrier": "~/Documents/Dev/BalloonSpace/data/investigations/project-cleanup-audit-20261115/codex-additional-scan.ndjson.xz",
+  "sidecar": "~/Documents/Dev/BalloonSpace/data/investigations/project-cleanup-audit-20261115/codex-additional-scan.ndjson.xz.meta.json",
+  "original_to": "~/Documents/Dev/BalloonSpace/__deprecated/project-cleanup-20261115/compressed-metadata/original/codex-additional-scan.ndjson",
+  "restore_to": "~/Documents/Dev/BalloonSpace/__deprecated/project-cleanup-20261115/compressed-metadata/independent-restore/codex-additional-scan.ndjson",
+  "source_sha256": "c5da5c26226e4330c1160ff7ac24cc425db90d5045c76331f2310a98166cb8ad",
+  "source_metadata": {
+    "device": 16777233,
+    "inode": 50022253,
+    "mode": 420,
+    "size": 54345428,
+    "mtime_ns": 1794731378492537749,
+    "allocated": 54345728
+  },
+  "carrier_bytes": 2242744,
+  "carrier_allocated_bytes": 3162112,
+  "restore_verified_sha256": "c5da5c26226e4330c1160ff7ac24cc425db90d5045c76331f2310a98166cb8ad",
+  "restore_metadata": {
+    "device": 16777233,
+    "inode": 50353211,
+    "mode": 420,
+    "size": 54345428,
+    "mtime_ns": 1794731378492537749,
+    "allocated": 54345728
+  },
+  "status": "verified_ready"
+}

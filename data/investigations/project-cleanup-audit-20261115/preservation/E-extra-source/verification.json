@@ -1,0 +1,9 @@
+{
+  "created": "2026-11-15T18:53:09.875430+08:00",
+  "requested": 10,
+  "preserved_paths": 1198,
+  "new_unique_bodies": 10,
+  "verified_all_sha256": true,
+  "errors": [],
+  "unique_bodies_verified": 1101
+}

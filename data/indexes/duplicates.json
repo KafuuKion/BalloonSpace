@@ -8,5 +8,10 @@
   "groups_member": "data/investigations/storage-consolidation-20261014/report/duplicates/duplicate-groups.jsonl",
   "raw_member_inventory": "data/archives/consolidation-forensic-records-20261014/source-manifest.json",
   "restore_entry": "data/archives/consolidation-forensic-records-20261014/README.md",
-  "instructions": "Historical full hash census is cold. Extract only needed members into a NEW empty directory, verify the original member SHA, and query that disposable extraction; current compact summary and dispositions stay live."
+  "instructions": "Historical full hash census is cold. Extract only needed members into a NEW empty directory, verify the original member SHA, and query that disposable extraction; current compact summary and dispositions stay live.",
+  "current_cleanup": {
+    "entry": "data/investigations/project-cleanup-audit-20261115/preservation/README.md",
+    "identity": "SHA256 content pools; source path mappings and xz carriers under current cleanup preservation",
+    "prior_census": "historical evidence; old carriers retired by approved A-G cleanup"
+  }
 }

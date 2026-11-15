@@ -1,0 +1,4 @@
+# Isolated object stores, official pinned tools, and raw transaction receipts.
+/*/
+*.json
+__pycache__/

@@ -1,3 +1,0 @@
-W59 window[checked=40 worstMove=8.846997443142277e-09 worstSlip=5.321401305713458e-12 maxOuter=1] rebound[checked=11 worstMove=3.699200490431758e-09 worstSlip=6.289777852454088e-12 maxOuter=1] ground[checked=40 worstMove=1.181059697710212e-08 worstSlip=5.168205273464732e-13 maxOuter=1] checked=91 worstRestartMove=1.181059697710212e-08m worstSlipChange=6.289777852454088e-12m maxOuter=1
-PASS W59 a converged friction piece ends at a stationary point of the objective frozen at x0
-RESULT passed=1 failed=0 total=1

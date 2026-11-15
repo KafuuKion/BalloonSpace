@@ -1,3 +1,0 @@
-GSD4s openOutflow=0.0005621020705969578 impulse=0.0013642338508365725 nonrigid=4.6997482999907814e-05 jetWork=6.07224897175181e-05
-PASS GSD4s nozzle flow and uniform recoil in one piece
-RESULT passed=1 failed=0 total=1

@@ -2,6 +2,80 @@
 
 [源码/依赖/输入/失败交接](data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/MAC-TO-CLOUD-HANDOFF.json)、[13个新自有组结束](data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/MAC-SAFE-STOP.json)与[C46云包实收](data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/C46-CLOUD-PACKET.json)为当前入口。R42–R44候选未合流，生产R33/R31保持。用户只留Mac专属工作，当前无此待执行步骤；先适当提交并核验全部云端实收，再完整空间清理，不自动push。
 
+# 2026-11-07 唯一产品主线的当前接续入口
+
+[R35–R42同层恢复实际反证、零步门对照和恢复](data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/CONTINUATION-REVIEW.md)是最新入口；R42接受32步后拒绝且未清重叠，无产品合流。源码精确组合只证明C40上下文可恢复，未做组合构建。最新本机≤1，C46失败线已交接idle；[调度/低气量来源](data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/SINGLE-OWNER-COORDINATION.json)与[本轮closeout](data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/CONTINUATION-CLOSEOUT.json)给出进程、保全和剩余门。下方旧阶段保留溯源。
+
+# 2026-11-06 R34真实同层恢复缺陷与C40当前交接
+
+[R34原生反证、失败候选、冻结系统诊断及恢复](data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/README.md)是当前同层接触入口；尚无产品修复，R33/R31保持。[C40准确源/只读CAS](data/investigations/native-2d-continuation-20261105/r33-c37-integration-review/current-c40/CAS.json)取代下面历史C38目标，仍待兼容性和App验收。
+
+# 2026-11-06 R33与最新低气量合流审查
+
+[R33/C37/C38依赖、回归保留与恢复](data/investigations/native-2d-continuation-20261105/r33-c37-integration-review/README.md)：当前目标为C38 owner九文件增量，R31 guard和R33 profile保留；产品未修改，自动不保全源码的结果已拒用。
+
+# 2026-11-06 R33前窗输入保护
+
+[R33源码、旧反例/新有限验证、App构建与精确恢复](data/investigations/native-2d-continuation-20261105/foreground-pointer-windows-r33/README.md)是当前普通前窗点击保护入口；R31 Core/签名基底保留，无UI或低气量合流。
+
+# 2026-11-06 当前交接增量
+
+[原PROBE A/B/C身份复用、C正常退出及两条已结束补充线接收](data/investigations/native-2d-continuation-20261105/approved-probe-reuse-20261106/README.md)包含当前≤2调度时序、来源原文、有限性能/归还结论、数据结算与恢复入口。产品候选仍R31，未增加App/Core构建或上屏验收。
+
+## 2026-11-06 R28 Dock抢点击：用户真实复测单场景通过，测试App已退出
+
+[R28表面输入归属](data/investigations/native-2d-continuation-20261105/dock-surface-ownership-r28/README.md)修复普通/后层命中时误开启空前层透明窗口：新点击只交给对应表面，后层由普通表面代理；已开始手势续接与渲染层级不变。只改LayerManager和相关回归测试，R27回调接线保留；其他120App、175Core与C25/C26不变。9项源绑定控制、修改的XCTest文件类型检查（官方Swift overlay路径纠正后）、完整AppRelease77.132s和严格签名通过。新包a32b9ad4，仍标1.5.16/build42但须以dock-surface-r28文件名/哈希识别。
+
+用户在精确R27上实测ChatGPT Dock图标仍被气球截获、可拖球，无球TextEdit对照可激活；该失败没有被纯测试覆盖。R28精确运行61d5d07e启动后，按同一ChatGPT目标、另一App前台、松键关菜单步骤，用户直接确认“本次已成功”。这是一次真实手动点击回执，不是独立Dock事件计数或全部Dock模式/FPS验收。[用户原文和版本绑定](data/investigations/native-2d-continuation-20261105/dock-surface-ownership-r28/real-dock-manual-gate/RESULT.json)完整保留。R27、R28各自测试实例已正常Quit，端点消失、数据根lease空闲；没有退出后AX复启、没有重复被拒socket/Dock读取、没有关闭用户应用。
+
+## 2026-11-06 R27 原生Dock点击区域接线修复；上屏Dock回执仍阻断
+
+[Dock R27](data/investigations/native-2d-continuation-20261105/dock-pointer-binding-r27/README.md)修复已确认的原生入口缺口：原生启动提前return，未安装只在旧路径中的onDockRegionsUpdate；新增主队列、当前Runtime身份保护，并经原有暂停绘制守卫刷新命中。只改AppDelegate和Runtime，其他119App与175Core输入、物理Dock过滤、C25/C26均不变。7项源绑定控制通过，完整AppRelease248.881s/严格签名通过，新包可执行47de90be，尚未启动；当前源码Runtime40036443，旧R24d0c672包保留。不是用户Dock缺陷的整体验收。
+
+[本轮真实R24上屏](data/investigations/native-2d-continuation-20261105/retreat-return-r24/app-validation-20261106/README.md)已完成精确1.5.16/build42启动、设置窗口暂停/恢复反馈及普通存档World前进观察；已退避Hearts见于存档，但无同步Dock点击回执。metrics socket连接errno1拒绝；自有data测试页被URL策略拒绝且未绕过；CUA读取Dock超时-10005，未取得图标、未发Dock点击，旧Finder全桌面截图未重试。按用户最新要求，两次本轮R24实例（含退出核对引发的复启）均已正常Quit，两端点消失、数据根独占lease空闲；CLI/构建进程组已结束，无PID枚举冒充退出。未关闭用户应用；新R27不运行。默认层真实归还、Dock点击落到系统目标和连续呈现仍是具体开放门。
+
+## 2026-11-06 C23 实际进展与独立事务回归
+
+[最新C23安全候选](data/investigations/native-2d-continuation-20261105/c10-review-r13/pressure-wall-c20-review/c22-design-review/c23-safe-continuation/README.md)完整Core单线程构建PASS（372.038s），实际捕获链旧/新对照两场景：原753d漏还全部9个新增字段，8876逐字节恢复全部；完整存档CP两臂均0差异，说明只比CP不足。准备了针对当前算术3b297的4728B三文件安全增量，正反字节核验通过，未改owner或生产。真实拒绝→同World回滚、压力模式zero-time与自然二次提交路径仍未触达，不能把对象控制当物理验收。
+
+挤压owner已从额度中断恢复，算术3b297实际World接受至50，attempt51停于16prefix认证未决，非已证交叉；旧48态仅35逐位同，34起保留微差，保持/释放尚未到达。该线程负责实际物理接续，本线程取消重复47–359运行，保留独立事务成果。生产仍R24且175输入metadata与Git索引保持，未App/UI/上屏；按用户要求在自然节点收敛本机并行。新25.17MB字段/CP冷数据已验证xz9 carrier完整独立恢复后只退役自己的可恢复原件；其余活跃输入及原恢复依据保护。
+
+## 2026-11-06 C23 事务缺口：已备最小补丁，Metal primitive 未进入GPU
+
+[C23回滚/单次提交补丁](data/investigations/native-2d-continuation-20261105/c10-review-r13/pressure-wall-c20-review/c22-design-review/transaction-next/snapshot-and-once/README.md)已按精确活动三前像准备：8个Soft值字段和1个Region压力模式flag成对快照；第二次联合提交fail-closed以免覆盖首路径证书。实际逆R25→R24→活动前像→补丁的字节恢复全hash匹配，未写owner或生产，未编C23 Core/跑World，尚不算事务运行验证。活动C23仍有成功后模式/zero-time、真实恢复与target残差区分等门，需owner在首World前审定。
+
+[Metal最小CLI](data/investigations/native-2d-continuation-20261105/render-buffer-lifetime-review/metal-primitive/README.md)编译PASS、一次执行exit1，在device或queue联合guard返回不可用；0command buffer/0场景/0读值，stderr空，不能认定权限拒绝，未重试、无App/UI。生产仍R24，用户修改及索引保持。新source/evidence已归题，新增缓存停止并释放当前使用权；R25仅4源+delta作为新补丁精确恢复依赖，不保整个旧缓存。
+
+## 2026-11-06 C23 联合材料接续：独立执行与共线叶组件
+
+[C23 接线交接](data/investigations/native-2d-continuation-20261105/c10-review-r13/pressure-wall-c20-review/c22-design-review/C23-INTEGRATION-HANDOFF.md)：挤压owner在独立R24基底接线，本线程保持唯一产品写者，未另起竞争完整求解器。实际编译执行其纯片段，11项有理数算子对照通过；新共线最大交叠叶组件10项原生/独立Fraction一致；新增相邻/标量/c0面积组件另有8项有限检查。固定轴弱分离不能单独保证交叠不加深，叶代码只补这一项，仍须同一实际方向、边存活、接触身份和事务认证。全Core/首World由原owner待执行，0产品源码改动/0新World/0App，空气转移与跳动未闭合，生产仍R24。
+
+## 2026-11-06 挤压候选反证与 C22 纯值接续
+
+- [R25隔离墙端点与真实失败](data/investigations/native-2d-continuation-20261105/wall-representability-r25/README.md)：Core/宿主通过，Bunny107正帧后仍拒绝，保全raw/源/patch；未合流。
+- [C22容量/材料/连续认证评审与Pmem′纯值](data/investigations/native-2d-continuation-20261105/c10-review-r13/pressure-wall-c20-review/c22-design-review/README.md)：四代表，无新Core/World/产品改动。
+- [最小缓存owner释放](data/investigations/native-2d-continuation-20261105/cache-dependency-review-20261106/OWNER-RELEASE.json)：两对stderr恢复源/旧引用映射、必要R24依赖及停止缓存范围；没有以旧reservation保整根。
+
+## 2026-11-06 新增后台有限验证
+
+[R24真实同伴阻挡及移开归还](data/investigations/native-2d-continuation-20261105/retreat-return-r24/peer-validation/README.md)保存18步合法输入、完整CP/几何/加载身份；[C20 R2→R3真实单输入算术核查](data/investigations/native-2d-continuation-20261105/c10-review-r13/pressure-wall-c20-review/README.md)保存166点输入、独立夹区、实际R3 kernel切片与失败/推进身份。生产源码仍5cb4，不合C20；未操作用户UI。
+
+## 2026-11-06 当前R23b与R24入口
+
+[只读缓冲观察R23b](data/investigations/native-2d-continuation-20261105/render-buffer-lifetime-review/observability-r23/README.md)包含实际未启动签名包dbfd8627、显式客户端、失败与通过回执及未来协调计划。[R24返回/菜单去重](data/investigations/native-2d-continuation-20261105/retreat-return-r24/README.md)记录不同于原共享b310的收窄0fc761候选、旧Core值恢复与已通过的原生构建；真实验收尚开放。[C18保留决定](data/investigations/native-2d-continuation-20261105/c18-finite-material-review/OWNER-DECISION.md)及其retreat-return-review保存三帧新静窗/单窗实体交叠证据，不能称无穿窗。R21上传现已成功，准确远端回读见[回执](data/investigations/native-2d-continuation-20261105/archived-pending-r21/durable-v2/UPLOAD-SUCCESS-READBACK-20261106.json)。
+
+R21当前产品Runtime2a4、签名未启动App f8e7及独立人工取证保全：[实际证据/恢复](data/investigations/native-2d-continuation-20261105/archived-pending-r21/durable-v2/README.md)。原档/UI未触碰；Drive上传被自动审批拒绝，本地包/哈希已保留。呈现目标关联、hardened broadphase和C14关闭能力仅隔离评审。
+
+R21恢复队列安全调查与隔离候选：[当前证据/恢复入口](data/investigations/native-2d-continuation-20261105/archived-pending-r21/README.md)。生产仍R20；restore-only有限v3检查、撤回的内存组合方案及完整失败记录分开，未占用户UI。呈现修订仅[独审和Runtime文本组合](data/investigations/native-2d-continuation-20261105/app-frame-analysis/presentation-integration-review/publication-fix/REVIEW.md)。
+
+## 2026-11-06 原生 2D 产品与隔离候选入口
+
+[R20最新Runtime首次转水修复、当前Core核验与恢复](data/investigations/native-2d-continuation-20261105/pending-autoon-r20/README.md)对应Runtime1627d4ee、Core d3dd不变、未启动新包6d07fe0c。[呈现最小接入边界/版本审查](data/investigations/native-2d-continuation-20261105/app-frame-analysis/presentation-integration-review/INDEX.md)继续隔离；文本无冲突不代表运行或可见呈现通过。
+
+[R18最新Core/Soft合流、完整Release和恢复](data/investigations/native-2d-continuation-20261105/geometry-selfpair-r18/README.md)对应Soft44e3142e、Core模块d3dd8610和未启动新包368c9243。RAW-PATHS与旧Core176成员小型恢复摘要在同目录，大型载荷在忽略的artifacts；父reservation ACTIVE。[呈现关联原型评审](data/investigations/native-2d-continuation-20261105/app-frame-analysis/TRACE-PROTOTYPE-README.md)仅审查/保存源码，未接入产品。
+
+[R16 Runtime0b77 合流、完整类型检查/构建及恢复](data/investigations/native-2d-continuation-20261105/mixed-input-review-r16/README.md)对应未启动的旧候选90a9c1ec；用户仍使用R9。[R14 C2最小几何实际隔离验证](data/investigations/native-2d-continuation-20261105/c2-endpoint-r14/README.md)含原生值、输入、有限端点结果及RAW-PATHS迁移映射；[R13 C10](data/investigations/native-2d-continuation-20261105/c10-review-r13/README.md)继续隔离，[R15](data/investigations/native-2d-continuation-20261105/selfpair-review-r15/README.md)为原文本组合评审，后续实际合流以R18为准。源码/恢复与大型忽略载荷分开，父reservation ACTIVE，无真实输入/画面/FPS验收结论。
+
 ## 2026-10-25 两份隔离App候选构建与完整备份，均未运行
 
 第一份a5eb0016：Softcbae/Contact6e/原样World1e612，1Core+1App，journal未接入；[恢复索引](<redacted-private-drive-link>)完成3片重组/69成员恢复/签名及原字节回读，载体SHAefcd1852…64cea2。第二份fe8f0a98：同Soft/Contact，实际Worlda7a43（仅观察差分机械剥离精确恢复base1e612），复用准确非额外SoftobserverONCore9a7bd/module4abcb，0Core+1App/88源，Runtimeb3d8/helper3efc已接线但默认OFF；[恢复索引](<redacted-private-drive-link>)完成3片重组/63成员恢复/签名和回读，SHA dfafa66a…dde5e4。
@@ -222,12 +296,12 @@ Appb8b3c913/Contact64e422ca，Worldf401/Softbb0f/认可Rendererb2保持。[实�
 
 | 路径 | 用途与边界 |
 |---|---|
-| [AGENTS.md](AGENTS.md)、[CLAUDE适配入口](CLAUDE.md)、[development-guide](docs/development-guide.md) | 共享工作规范；最新用户裁决和当前状态优先，旧时间点门/分工不自动恢复。 |
+| [AGENTS.md](AGENTS.md)、[development-guide](docs/development-guide.md) | 共享工作规范；最新用户裁决和当前状态优先，旧时间点门/分工不自动恢复。旧 CLAUDE 适配入口已在 `a154f600` 删除。 |
 | [confirmed-current](docs/requirements/confirmed-current.md)、[constraints](docs/requirements/constraints.md) | 已读来源中的现行需求、状态分类、优先级与执行约束；不冒称全部实现或穷尽历史。 |
 | [原始需求v1](docs/requirements/BalloonBoard-requirements-v1.md)、[Q口径](docs/requirements-open-questions.md) | 保留Word机械转换全文和逐次确认/覆盖；Q84至87为2026-10-14新增需求/有条件发布范围记录。 |
 | [长期输入原文](docs/requirements/input-interaction-long-term-2026-10-14.md) | ⌘整体固定+局部施力、可选触摸板按压/加力、物理压力纠正和SDK限定调查；精确bundle正文副本。 |
 | [整合交接](docs/handoff/workspace-consolidation-2026-10-14.md) | 当前本机/cloud边界、来源版本、SHA、冲突与本轮检查范围。 |
-| [r67 HANDOFF](data/investigations/storage-consolidation-20261014/cloud/BalloonSpace-CURRENT-HANDOFF.md)、[r67 JSON](data/investigations/storage-consolidation-20261014/cloud/BalloonSpace-CURRENT-RECOVERY.json) | 2026-10-14T05:55:51.817545Z cloud恢复/实验快照；历史字段与未集成candidate保持区分。 |
+| [r67 HANDOFF](data/investigations/storage-consolidation-20261014/cloud/BalloonSpace-CURRENT-HANDOFF.md)、[r67 JSON](data/investigations/project-cleanup-audit-20261115/preservation/README.md) | 2026-10-14T05:55:51.817545Z cloud恢复/实验快照；历史字段与未集成candidate保持区分。 |
 | [文档证据](data/investigations/storage-consolidation-20261014/docs/) | 来源hash/阅读范围、需求矩阵、冲突、整合前后校验。大型实验不从这里批量复制。 |
 | [精确后继增量](data/investigations/storage-consolidation-20261014/docs/notes-parent-delta-20261014.json)、[alignment来源](data/investigations/storage-consolidation-20261014/cloud/alignment-patch-20261014/README.md) | d754fff3出生前启用的freecycle/严重回归、前驱frame1494认可范围、Q71用户纠正、后续hole反例及Donut完成时两者均无可用方案才可同时延后Notes/Treble的用户裁决；Notes约766ms/步是初步cloud Core计时，不是Mac FPS/最终性能通过。 |
 | [Metal math macOS 14调查](data/investigations/metal-math-macos14-20261015/README.md) | 冻结normal renderer的SDK可用性、旧fast-math开关与safe/precise区别、macOS 14目标typecheck和编译配置等价与待验证macOS 14 FTZ行为；approved escalated M5/macOS 26.5.1 probe中12项逐位相同，default-sandbox首次无device。只读调查，未改产品最低版本。 |
@@ -295,3 +369,9 @@ Appb8b3c913/Contact64e422ca，Worldf401/Softbb0f/认可Rendererb2保持。[实�
 
 
 - [Heart16969实际湿颈原生验证](data/investigations/donut-display-multisession-20261028/diagnostic-draw-export/native-wet-neck-01/README.md)：1图0物理步，实际reference GPU输入/局部出口/同包Donut保孔；原图与精确世界/像素坐标，非全族/FPS发布接受。
+
+
+- [C15普通气量反证、窗口初始覆盖V2接收与高优交互反馈协调](data/investigations/native-2d-continuation-20261105/interaction-feedback-20261106/README.md)：只读前像/既有轨迹审阅，无产品合流或UI；当前运行版本未确认。
+
+
+- [R22空白覆盖8行合流、完整原生构建与恢复](data/investigations/native-2d-continuation-20261105/empty-window-coverage-r22/README.md)：新包daf55未启动，World7753；C16四基线及呈现缓冲隔离设计分开，真实交互仍开放。

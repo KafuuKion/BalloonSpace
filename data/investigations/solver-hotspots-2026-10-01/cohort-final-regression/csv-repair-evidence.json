@@ -1,7 +1,0 @@
-{
-  "final_regression_log_sha256": "b184b0a4f7837f295d5d8c10672b45595d7700cc712a7812a5f90dde7ca41ea6",
-  "final_regression_embedded_xctest_repairs": [],
-  "final_regression_log_line_count": 171,
-  "older_long_product_run_repair_evidence_path": "../cohort-long-product-trajectory/paired-timing-repair-evidence.json",
-  "note": "本次final-regression独占benchmark输出的CSV连续完整；XCTest插入CSV中断发生在此前cohort-long-product-trajectory日志，按独立重分析脚本留存原行和重建证据。"
-}

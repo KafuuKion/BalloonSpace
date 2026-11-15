@@ -1,0 +1,6 @@
+tree c759db366d65a8f54a306edb27d841ecea72074c
+parent 4f27a095c25f4d993b0d6a50b213ade5585cdf5d
+author Codex <codex@openai.com> 1791058223 +0800
+committer Codex <codex@openai.com> 1791058223 +0800
+
+新增显式解析材料点Hessian搜索并验证旧路径逐位及457项回归

@@ -1,0 +1,6 @@
+tree ca76641ced80f20b9345fbd87881b6425016c63e
+parent 72792c91c43b640813aed1b6d17241c148947f9c
+author Kafuu Kion <34386894+KafuuKion@users.noreply.github.com> 1791063879 +0800
+committer Kafuu Kion <34386894+KafuuKion@users.noreply.github.com> 1791063879 +0800
+
+Diagnose exact native half-step pixels and add explicit sample material interpolation

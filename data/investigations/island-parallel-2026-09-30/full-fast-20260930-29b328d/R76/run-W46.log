@@ -1,2 +1,0 @@
-FAIL W46 hash-free pattern builder and pattern cache: key 1 portable must get its own pattern
-RESULT passed=0 failed=1 total=1

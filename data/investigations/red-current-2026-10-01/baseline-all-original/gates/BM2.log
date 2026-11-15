@@ -1,3 +1,0 @@
-BM2 endPointZero=true kernelZero=7/7 bitwisePhi0=true deflated:restMotion=0.00016596580744541683m relDiff=1.1525737262615554e-07 diff/dragBound=3.925e-03 pieceDrag=3.430e-11J rel=1.7e-15 normal:restMotion=1.1102230246251565e-16m relDiff=0.0 max:restMotion=0.002768315137064115m relDiff=2.321389970635668e-06 diff/dragBound=9.155e-04 pieceDrag=4.323e-07J rel=1.5e-15
-PASS BM2 boundary drag static zero
-RESULT passed=1 failed=0 total=1

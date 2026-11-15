@@ -1,9 +1,0 @@
-{
-  "atUTC": "2026-11-06T22:55:02.253561+00:00",
-  "status": "PENDING_BUSY_NOT_STARTED",
-  "WorldExecutions": 0,
-  "action": "one candidate continuation from savedR32 state",
-  "target": "~/Documents/Dev/BalloonSpace/data/build-cache/swiftpm/tasks/native-recovery-transport-r35-20261106/candidate-host",
-  "reason": "peer owns shared lock; no World/no tmp created/no retry",
-  "hostBuildComplete": true
-}

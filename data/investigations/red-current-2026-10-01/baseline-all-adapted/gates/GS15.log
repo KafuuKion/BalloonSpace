@@ -1,3 +1,0 @@
-GS15 pieces=360 worstAccelerationRel=1.142397780162999e-12 weightRatioRange=0.09362585348899875...0.4318697457717262 constantRatio=0.11696271764584439 maxGapToConstant=0.31490702812588184
-PASS GS15 gravity factor W(n)/M(n) of a mole-path body
-RESULT passed=1 failed=0 total=1

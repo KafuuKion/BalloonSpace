@@ -1,0 +1,6 @@
+tree 40d934e1994799898d7213dc8413d7a5bbe0ff9e
+parent a9f17c0b63170a57d61ae83f3b3cfce5ae580acc
+author Codex <codex@openai.com> 1791061975 +0800
+committer Codex <codex@openai.com> 1791061975 +0800
+
+压缩q9力学零填充临时场并验证逐位等价

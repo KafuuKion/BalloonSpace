@@ -1,2 +1,0 @@
-FAIL C2 body pair deferral, separation and admission: 1e-05 piece 0: the deferred pair must share one island without barrier rows or seed constraints
-RESULT passed=0 failed=1 total=1

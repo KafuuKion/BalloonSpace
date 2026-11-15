@@ -1,0 +1,42 @@
+[
+  {
+    "source": "~/Documents/Dev/BalloonSpace/data/investigations/project-cleanup-audit-20261115/preservation/__pycache__",
+    "destination": "~/Documents/Dev/BalloonSpace/__deprecated/project-cleanup-20261115/final-own-scratch/0-__pycache__",
+    "physical_reclamation_bytes": 0
+  },
+  {
+    "source": "~/Documents/Dev/BalloonSpace/data/investigations/project-cleanup-audit-20261115/execution/worktree-retirement/__pycache__",
+    "destination": "~/Documents/Dev/BalloonSpace/__deprecated/project-cleanup-20261115/final-own-scratch/1-__pycache__",
+    "physical_reclamation_bytes": 0
+  },
+  {
+    "source": "~/Documents/Dev/BalloonSpace/data/investigations/project-cleanup-audit-20261115/preservation/legacy-git/__pycache__",
+    "destination": "~/Documents/Dev/BalloonSpace/__deprecated/project-cleanup-20261115/final-own-scratch/2-__pycache__",
+    "physical_reclamation_bytes": 0
+  },
+  {
+    "source": "/tmp/balloon-worktree-retirement-plan.json",
+    "destination": "~/Documents/Dev/BalloonSpace/__deprecated/project-cleanup-20261115/final-own-scratch/3-balloon-worktree-retirement-plan.json",
+    "physical_reclamation_bytes": 0
+  },
+  {
+    "source": "/tmp/balloon-approved-paths-plan.json",
+    "destination": "~/Documents/Dev/BalloonSpace/__deprecated/project-cleanup-20261115/final-own-scratch/4-balloon-approved-paths-plan.json",
+    "physical_reclamation_bytes": 0
+  },
+  {
+    "source": "/tmp/balloon-cleanup-storage-final.json",
+    "destination": "~/Documents/Dev/BalloonSpace/__deprecated/project-cleanup-20261115/final-own-scratch/5-balloon-cleanup-storage-final.json",
+    "physical_reclamation_bytes": 0
+  },
+  {
+    "source": "/tmp/balloon-cleanup-storage-final-2.json",
+    "destination": "~/Documents/Dev/BalloonSpace/__deprecated/project-cleanup-20261115/final-own-scratch/6-balloon-cleanup-storage-final-2.json",
+    "physical_reclamation_bytes": 0
+  },
+  {
+    "source": "/tmp/create_e_plan.py",
+    "destination": "~/Documents/Dev/BalloonSpace/__deprecated/project-cleanup-20261115/final-own-scratch/7-create_e_plan.py",
+    "physical_reclamation_bytes": 0
+  }
+]

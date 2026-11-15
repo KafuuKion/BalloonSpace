@@ -1,0 +1,11 @@
+{
+  "status": "INSTALLED",
+  "old_head": "c3df95ef744bf1d7206fb28b5f2c0d83893c0c4b",
+  "new_head": "3a8b386afbd4023933ee13fd1de07ddda8268a10",
+  "old_material": "~/Documents/Dev/BalloonSpace/__deprecated/project-cleanup-20261115-git-original",
+  "checkout_mutations": 0,
+  "old_payload_purged": false,
+  "physical_reclamation_bytes": 0,
+  "proof": "candidate READY checks plus inode/metadata identity for every installed component",
+  "at": "2026-11-15T10:51:28.336136+00:00"
+}

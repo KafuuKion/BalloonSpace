@@ -1,3 +1,0 @@
-HD8 k=250.0/s T=1.00s fade=1.00 deadzone=0.040m/s round hd1-50: retreatFrame=101 apexRise=1.09mm endCentroid=(0.0274,0.2328) startCentroid=(-0.0000,0.2369) height95=0.4833s holdPieces=241
-PASS HD8 rigid-mode hold on the round (review F1)
-RESULT passed=1 failed=0 total=1

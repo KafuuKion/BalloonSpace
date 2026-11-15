@@ -1,3 +1,0 @@
-E5 inertialAir=0.030649830209967532 inertialEnd=0.030649830209967532 worstMomentumRel=1.7896595967784588e-13 accretionLossIn=0.015262170612960212 outflowIn=0.0 outflowBack=-6.237730264168549e-05 accretionBack=0.0 worstSpeedGrowthBack=2.3721137880627135e-07 worstMechanicalGrowthBack=0.0 finalSpeed=0.004087023461555709
-PASS E5 medium switch conserves momentum in, keeps velocity out
-RESULT passed=1 failed=0 total=1

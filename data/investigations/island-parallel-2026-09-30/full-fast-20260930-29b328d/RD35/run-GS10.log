@@ -1,2 +1,0 @@
-FAIL GS10 gas input shaping: a forbidden over-inflation hold stops at n_std: start 0.9506764201893098 end 1.024661789905339 peak 1.024661789905339 added 0.048084572044866665
-RESULT passed=0 failed=1 total=1

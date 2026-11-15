@@ -1,0 +1,3 @@
+pool/
+*.tar.xz
+*.ndjson

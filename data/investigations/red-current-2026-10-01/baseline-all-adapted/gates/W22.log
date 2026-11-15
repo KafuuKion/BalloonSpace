@@ -1,3 +1,0 @@
-W22 unsplitSeed=seedTriangleInfeasible rounds=6 constraints=5 step=converged splits=1 h=[0.0020833333333333333, 0.0020833333333333333] seed=[6, 5]/[5, 4] time=0.004166666666666667 contactPointMoved=0.0030015816127643754 endGap=5.163793728882836e-06
-PASS W22 seed triangle check and successful split
-RESULT passed=1 failed=0 total=1

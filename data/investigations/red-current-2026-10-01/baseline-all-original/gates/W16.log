@@ -1,4 +1,0 @@
-W16 N7 kind=nnls support=[(1, 0.49999999999999983, -1), (7, 0.5000000000000002, -2), (10, 0.7071067811865477, 0)]
-W16 reason=seedInfeasible splits=3 depth=3 h=0.0005208333333333333 rounds=11 constraints=11 failing=(point 2 owner 0, edge 8-7 owner 0, n=(8.673617379884037e-17,-1.0), s=1.0, t=0.6399999999999991) W0=[[0.0, 0.0], [0.0, 0.0]] W1=[[0.0, 0.00078125], [0.0, -0.00078125]] stateBitwiseUnchanged=true
-PASS W16 atomic seed failure
-RESULT passed=1 failed=0 total=1

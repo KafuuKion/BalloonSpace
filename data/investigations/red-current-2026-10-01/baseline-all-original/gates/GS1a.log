@@ -1,3 +1,0 @@
-GS1a bypassBitwise=true normal: n=0.649920007555822 fill=0.5 frames=10 deflated: n=1.3376663377832249e-05 fill=0.0 frames=10
-PASS GS1a gas body without input is bitwise the bypass
-RESULT passed=1 failed=0 total=1

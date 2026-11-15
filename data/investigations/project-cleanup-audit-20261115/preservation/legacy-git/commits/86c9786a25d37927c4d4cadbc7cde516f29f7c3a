@@ -1,0 +1,6 @@
+tree eff0e576286197206456a4b66983bacd14300318
+parent f4625c03669cd6651c512da282d1d5d6f4a634c8
+author Kafuu Kion <34386894+KafuuKion@users.noreply.github.com> 1791097194 +0800
+committer Kafuu Kion <34386894+KafuuKion@users.noreply.github.com> 1791097216 +0800
+
+Bind q9 production vertex optics to owned Scene commits and reuse immutable upload admission

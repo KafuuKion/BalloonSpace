@@ -1,6 +1,88 @@
+## 2026-11-15 暂停期完整整理清理完成
+
+[A-G最终报告](investigations/project-cleanup-audit-20261115/FINAL-REPORT.md)记录1棵主工作树、1.5.17源指纹、空间分项及用户清空范围。[历史源码和实验条件检索](investigations/project-cleanup-audit-20261115/preservation/README.md)支持从正常保留载体读取代码与输入。旧工作树、缓存、过时raw和旧Git位于项目`__deprecated`，等待用户清空。
+
 ## 2026-11-07 当前迁云数据与清理前置
 
 [Mac到云端交接](investigations/native-2d-continuation-20261105/same-layer-contact-r34/MAC-TO-CLOUD-HANDOFF.json)只保留三份变化Core源、依赖pins、必要恢复资源/输入与精确反证；R43/R44原生步骤均结束且候选拒用，算法已停止本机续算。C46包原Drive目录成功并完整SHA回读，现有云端接收13清单项/14members通过；R42–R44仍待范围提交后上传和回读。全部门完成之前不启动完整空间清理，热native和独有源/输入继续保护。
+
+## 2026-11-07 同层恢复接续新增数据
+
+[R35–R42当前接续](investigations/native-2d-continuation-20261105/same-layer-contact-r34/CONTINUATION-REVIEW.md)保留真实拒绝、三源前后像/精确补丁、冻结系统、25独有CP及零物理步变换门对照。生产R33/R31未改，R42仍失败；源/当前native/检查点父ACTIVE，只有自有停止R35–R41缓存按新xz9载体完整独立恢复后退役。原始tmp映射与精确恢复入口见本题CONTINUATION-RAW-MIGRATION、CONTINUATION-CACHE-CONSERVATION和CONTINUATION-CLOSEOUT。同卷归题不计物理回收；本机最多1项，无App/UI或C46重跑。
+
+## 2026-11-06 R34独有反证与停止数据结算
+
+[R34索引](investigations/native-2d-continuation-20261105/same-layer-contact-r34/README.md)保留96帧基线/候选失败和1个新子步的实际因果值；未改产品或用户状态。自有89件停止缓存经26,905,660B新xz9载体独立精确恢复后退役，9个独有CP 2,845,865逻辑B同卷迁入（0B物理回收）。原始流、源前像/候选与恢复入口在既有主题；不扩及R31现用native、R31/R33签名包或父ACTIVE回滚值。C40只读CAS/生命周期开放门归入原合流审查主题，不再把失败C38/C39/C41当目标。
+
+## 2026-11-06 R33/C38接入准备与独立数据收尾
+
+[合流边界和恢复索引](investigations/native-2d-continuation-20261105/r33-c37-integration-review/README.md)保留准确源pin、当前C38 owner补丁回执、已纠正C37前驱及被拒自动结果。只有本题停止的已精确保全重复输出/tmp退役；无新归档、无旧载体重验或其他owner数据释放，产品和父ACTIVE输入保持。
+
+## 2026-11-06 R33前窗点击保护与新增数据
+
+[R33源码/有限验证/构建及恢复](investigations/native-2d-continuation-20261105/foreground-pointer-windows-r33/README.md)记录独立raw点窗口表、12项新控制和App-only严格签名成功；Core/World与R31原包不改，新包不启动。原始流/前像/126项构建前恢复值按当前主题索引保护；只退役本题已完整精确恢复验证的停止CLI缓存，不扩及父ACTIVE或其他owner。
+
+## 2026-11-06 审批复用与两条补充线交接
+
+[原PROBE身份、C正常退出及补充结果接收](investigations/native-2d-continuation-20261105/approved-probe-reuse-20261106/README.md)记录较晚≤2调度要求、两份现成Core结论及原文来源。只清理了本次C已停止日志的精确可恢复重复件1904逻辑B，其余当前native/源/恢复值和他人数据保持；最终存储检查与字节结算见本题CLOSEOUT。
+
+## 2026-11-06 R28真实Dock点击回执与退出
+
+[R28](investigations/native-2d-continuation-20261105/dock-surface-ownership-r28/README.md)保存R27真实失败→最小新点击表面归属修复→R28用户确认成功的版本链；只复制变更App对象/模块，Core未重复备份。R27/R28已正常退出，端点与lease核对；CLI/类型检查/构建进程组结束。当前与前像/签名包保持必要恢复；模块缓存仅释放活动使用权，不擅删唯一字节。
+
+## 2026-11-06 Dock原生接线与测试退出
+
+[DockR27](investigations/native-2d-continuation-20261105/dock-pointer-binding-r27/README.md)保存两源精确前后像、小补丁、有限控制、App构建和实际UI阻断/退出回执。只复制变更的旧App对象/模块，未重复Core备份；C25/C26隔离。自己的R24测试实例已正常Quit、端点和lease核对结束；新R27未启动。父级必要源码/产物仍保护，缓存停止不等于可不可恢复删除。
+
+## 2026-11-06 C23 最小接续与保全
+
+[C23原生安全候选](investigations/native-2d-continuation-20261105/c10-review-r13/pressure-wall-c20-review/c22-design-review/c23-safe-continuation/README.md)独立Core/实际捕获链对照已完成，生产R24未改。116项新字段/CP raw已保全为1.41MB新carrier并完整独立恢复，旧路径到member映射见其RAW-INDEX；未动旧carrier或他方数据。必要源/模块和小host仍供父级C23审阅，缓存阶段停止不等于父reservation释放。
+
+## 2026-11-06 C23 事务缺口：已备最小补丁，Metal primitive 未进入GPU
+
+[C23回滚/单次提交补丁](investigations/native-2d-continuation-20261105/c10-review-r13/pressure-wall-c20-review/c22-design-review/transaction-next/snapshot-and-once/README.md)已按精确活动三前像准备：8个Soft值字段和1个Region压力模式flag成对快照；第二次联合提交fail-closed以免覆盖首路径证书。实际逆R25→R24→活动前像→补丁的字节恢复全hash匹配，未写owner或生产，未编C23 Core/跑World，尚不算事务运行验证。活动C23仍有成功后模式/zero-time、真实恢复与target残差区分等门，需owner在首World前审定。
+
+[Metal最小CLI](investigations/native-2d-continuation-20261105/render-buffer-lifetime-review/metal-primitive/README.md)编译PASS、一次执行exit1，在device或queue联合guard返回不可用；0command buffer/0场景/0读值，stderr空，不能认定权限拒绝，未重试、无App/UI。生产仍R24，用户修改及索引保持。新source/evidence已归题，新增缓存停止并释放当前使用权；R25仅4源+delta作为新补丁精确恢复依赖，不保整个旧缓存。
+
+## 2026-11-06 C23 联合材料接续：独立执行与共线叶组件
+
+[C23 接线交接](investigations/native-2d-continuation-20261105/c10-review-r13/pressure-wall-c20-review/c22-design-review/C23-INTEGRATION-HANDOFF.md)：挤压owner在独立R24基底接线，本线程保持唯一产品写者，未另起竞争完整求解器。实际编译执行其纯片段，11项有理数算子对照通过；新共线最大交叠叶组件10项原生/独立Fraction一致；新增相邻/标量/c0面积组件另有8项有限检查。固定轴弱分离不能单独保证交叠不加深，叶代码只补这一项，仍须同一实际方向、边存活、接触身份和事务认证。全Core/首World由原owner待执行，0产品源码改动/0新World/0App，空气转移与跳动未闭合，生产仍R24。
+
+## 2026-11-06 挤压候选反证与 C22 纯值接续
+
+[R25失败与恢复](investigations/native-2d-continuation-20261105/wall-representability-r25/README.md)保实际R24基底两叶候选、Core/host成功及Bunny107正帧后真实拒绝；raw22,005,442逻辑B同卷归题、物理回收0B，不合生产。[C22纯值评审](investigations/native-2d-continuation-20261105/c10-review-r13/pressure-wall-c20-review/c22-design-review/README.md)提供同曲线Pmem′，不授权实际压力叠加或World。材料bulk/容量域/连续认证仍开放，用户UI不动。新完成缓存均以completed/retained登记、current-use释放，保源/唯一证据；[最小释放](investigations/native-2d-continuation-20261105/cache-dependency-review-20261106/OWNER-RELEASE.json)明确必要R24依赖和27,637,804B可恢复日志重复潜力，未在本线程执行删除。
+
+## 2026-11-06 R24 peer与C20最小新增数据
+
+[peer有限原生证据](investigations/native-2d-continuation-20261105/retreat-return-r24/peer-validation/README.md)原始流约19MB、命令及host独立保留；[C20单实际输入复核](investigations/native-2d-continuation-20261105/c10-review-r13/pressure-wall-c20-review/README.md)只保必要输入/源码切片，不复制223MB上游原流。新raw/恢复/清单忽略并索引，必要host/cache在父预留ACTIVE下保留；无不可恢复删除或产品UI改动。
+
+## 2026-11-06 R23b及R24当前增量
+
+[R23b观察源、实际构建与客户端](investigations/native-2d-continuation-20261105/render-buffer-lifetime-review/observability-r23/README.md)和[R24归还去重/保全/构建](investigations/native-2d-continuation-20261105/retreat-return-r24/README.md)为当前主题；[C18隔离证据及暂缓](investigations/native-2d-continuation-20261105/c18-finite-material-review/OWNER-DECISION.md)保留实际旧状态恢复、dyld与新静窗/单窗负控。父reservation ACTIVE，不释放当前/回退Core、模块、旧App或必要输入。R21小包已上传并完整原字节回读成功，以下“无ID/拒绝”为历史阶段，见[最新回执](investigations/native-2d-continuation-20261105/archived-pending-r21/durable-v2/UPLOAD-SUCCESS-READBACK-20261106.json)。
+
+R21新增数据已收口至[durable-v2](investigations/native-2d-continuation-20261105/archived-pending-r21/durable-v2/README.md)：生产Runtime2a4仅单文件合流，签名App f8e7未运行；22Runtime进程含1隔离setup失败，36完整CP/FIFO严格对照与文件负控分开保存。7个结束raw根同卷归位，回收0B；只清理已由本地ZIP逐项验证可恢复的重复解包副本。最小包上传被审核拒绝，无远端ID；parentACTIVE/各保留值和空间见closeout。
+
+当前新增R21数据：[保留队列安全](investigations/native-2d-continuation-20261105/archived-pending-r21/README.md)及[呈现修订评审](investigations/native-2d-continuation-20261105/app-frame-analysis/presentation-integration-review/publication-fix/REVIEW.md)。生产未改；24限定Runtime进程含2setup失败，内存FIFO方案未通过；199份结束raw同卷迁入现有artifacts，物理回收0B。父预留仍ACTIVE，唯一源码/输入/回执保留，详见各closeout。
+
+## 2026-11-06 当前Core的pending autoOn/首次转水修复
+
+[R20源码、5场景/完整CP、Release签名及恢复](investigations/native-2d-continuation-20261105/pending-autoon-r20/README.md)：仅Runtime1627d4ee，Core d3dd/Soft44e不变，新包6d07fe0c未启动。5.68MB结束raw迁入现有主题，0B物理回收；必要source/native/依赖仍保护。旧unsafe pending及真实UI/FPS开放。[呈现最小接入审查](investigations/native-2d-continuation-20261105/app-frame-analysis/presentation-integration-review/INDEX.md)只保存/审查和文本组合，无产品接线或新实测。
+
+## 2026-11-06 最小几何/自接触原生合流与呈现关联评审
+
+[R18源码、五家族有限结果、完整Core/App构建及恢复](investigations/native-2d-continuation-20261105/geometry-selfpair-r18/README.md)：只改Soft44e3142e，新Core模块d3dd8610、新包368c9243未启动。旧Core176项精确值及所有必要输入/raw保留；十份结束目录迁入现有主题，0B物理回收，无删除。随机UUID差异及三家族两臂的基线窗口重叠保留，不称完整几何/App/FPS验收。[呈现关联原型](investigations/native-2d-continuation-20261105/app-frame-analysis/TRACE-PROTOTYPE-README.md)只接收源码和审查，尚无产品接线或实际开销结果。
+
+## 2026-11-06 混合输入的原生产品合流
+
+[R16 准确源码、完整类型检查/构建、严格签名与恢复入口](investigations/native-2d-continuation-20261105/mixed-input-review-r16/README.md)：只合流Runtime0b77e60a，新签名包90a9c1ec未启动，Core/Layer和用户正在使用的R9/草稿不变。原拥有者大型raw/二进制/恢复载体保持原地，接收小型差分及回执，不重复打包。父 reservation ACTIVE，待协调真实产品验证；没有清理用户数据或将构建当作FPS验收。
+
+## 2026-11-06 原生 2D 最小几何隔离验证与候选评审
+
+[R14 实际构建、Round/Bunny 有限行为及恢复路径](investigations/native-2d-continuation-20261105/c2-endpoint-r14/README.md)、[R13 C10 施力/滑脱取舍](investigations/native-2d-continuation-20261105/c10-review-r13/README.md)和[R15 自接触候选组合](investigations/native-2d-continuation-20261105/selfpair-review-r15/README.md)均保持隔离；生产与用户 UI 未修改。五份已结束原始测试目录已迁入同主题忽略的 artifacts，小型 RAW-PATHS 提供冻结旧路径映射，同卷物理回收0B。父 reservation ACTIVE，唯一原生值及必要输入仍保留；没有 App/FPS 验收或全局清理。
+
+## 2026-10-31 1.5.16 real-interaction incident and 1.2.2 comparison handoff
+
+[Incident evidence and three exact owned-session checkpoints](investigations/h1-2d-cloud-integration-20261031/INTERACTION-INCIDENT-R8-20261031.md). The local r2 capsule contains the exact 1.2.2 source commit, current 1.5.16 run inputs and payload hashes; [Drive readback receipt](exports/h1-2d-continuation-20261031/UPLOAD-RECEIPT-interaction-incident-r2.json) and [local data closeout](investigations/h1-2d-cloud-integration-20261031/INTERACTION-INCIDENT-CLOSEOUT-R2.json) record its disposition. The 1.5.16 test process was ended with Activity Monitor's normal Quit. Cloud comparison and actual visual/input acceptance remain open.
 
 ## 2026-10-29 两湿体纯值准备
 
@@ -852,7 +934,7 @@ The single disposable boundary is project-root `__deprecated/<batch>/`. Nested `
 
 Future tasks must put outputs in an existing topic or one named investigation, integrate useful source and concise current summaries, then close their temporary cache ledger. Preserve any valuable data and verified restoration instructions before moving originals into `__deprecated/`. It is disposable and provides no recovery guarantee.
 
-Current central-document reconciliation: [handoff receipt and r3a recovery](investigations/current-document-handoff-20261014/README.md), [native source map](../docs/requirements/document-sources.json), the preserved r3a package under `investigations/current-document-handoff-20261014/cloud-docs-r3a/`, and the [final merged document bundle](investigations/current-document-handoff-20261014/cloud-docs-r3a/BalloonSpace-final-merged-docs-a9d33-20261015.tar.xz) with its [payload manifest](investigations/current-document-handoff-20261014/cloud-docs-r3a/FINAL-PACKAGE-MANIFEST.json) and [Drive delivery/readback receipt](investigations/current-document-handoff-20261014/cloud-docs-r3a/DRIVE-DELIVERY-RECEIPT.json). r1 and imported native sources remain unchanged; the r3a raw source is an immutable provenance snapshot, while the root `PROJECT_STATUS.md` remains the only default entry. Cloud-only feature archives are not represented as locally materialized.
+Current central-document reconciliation: [handoff receipt and r3a recovery](investigations/current-document-handoff-20261014/README.md), [native source map](../docs/requirements/document-sources.json), the preserved r3a package under `investigations/current-document-handoff-20261014/cloud-docs-r3a/`, and the [final merged document bundle](investigations/project-cleanup-audit-20261115/preservation/README.md) with its [payload manifest](investigations/current-document-handoff-20261014/cloud-docs-r3a/FINAL-PACKAGE-MANIFEST.json) and [Drive delivery/readback receipt](investigations/current-document-handoff-20261014/cloud-docs-r3a/DRIVE-DELIVERY-RECEIPT.json). r1 and imported native sources remain unchanged; the r3a raw source is an immutable provenance snapshot, while the root `PROJECT_STATUS.md` remains the only default entry. Cloud-only feature archives are not represented as locally materialized.
 
 [Orientation filter actual product Stage A（原资料已清理）](investigations/storage-consolidation-20261014/git-maintenance/second-third-deletion-receipt-20261029.json): af789971 macOS14 Release build and code evidence only; no executable run. Binary bbbc8d4d…dd0e09fe, 261 actual objects, 260 separate inspection-only IR files; independent review and execution remain open. Existing run-02 cache untouched; overall parent reservation ACTIVE.
 
@@ -1005,3 +1087,55 @@ Heart附件r3独立增量1360701B/SHA c68b4d0f47ad222eb68abd258884f394c9ec02a985
 ## Future test outputs (2026-10-29)
 
 Default disposable test output is `data/tmp/test-data/<task>`; higher-value raw results use ignored `data/test-data/untracked/<task>`. Only post-write, explicitly confirmed extremely valuable results may move to `data/test-data/tracked/<task>` with a source/reason/hash manifest. Both tmp and untracked locations have high cleanup priority, protecting active necessary inputs until recoverable. This policy does not move or untrack existing historical evidence. Necessary checkpoints, source and recovery inputs keep their existing durable topic. See [the executable workflow and guard](test-data/README.md).
+
+- [Wet-to-gas 34-path native integration and separate clear-only candidate (2026-11-04)](investigations/wet-to-gas-native-integration-20261104/README.md): verified base recovery, two isolated signed Release builds; native interaction, Metal completion, pure-water and Q20 remain open.
+
+- [Wet-to-gas native minimal recovery increment (2026-11-04)](exports/wet-to-gas-native-increment-20261104/README.md): nine verified payloads, dependency and Drive metadata; no App or cache.
+
+- [Click-occlusion r5 owner review (2026-11-04)](investigations/2d-restore-window-v3-20261102/native-click-occlusion-prototype-20261104/owner-review-20261104/README.md): worker-exit and timer probes; r5 remains isolated pending safety review.
+
+- [Held-gesture hit-test nonblocking candidate (2026-11-04)](investigations/2d-held-hit-nonblocking-20261104/README.md): isolated actual LayerManager checks; production integration pending.
+
+- [Held gesture hit-test native integration (2026-11-04)](investigations/2d-held-hit-native-integration-20261104/README.md): bounded queue-wait avoidance and separate signed Release build; real drag/FPS acceptance remains open.
+
+- [Lifecycle simple-rebase production review (2026-11-04)](investigations/2d-lifecycle-recovery-20261104/owner-review-20261104/README.md): bounded actual fixture and unresolved pending-FIFO failure semantics; candidate remains isolated.
+
+- [Mixed drag queue model (2026-11-04)](investigations/2d-mixed-drag-queue-model-20261104/README.md): actual ordering counterexample and bounded queue model; not an integrated Runtime or performance result.
+
+- [Mixed-drag isolated Runtime probes (2026-11-04)](investigations/2d-mixed-drag-runtime-test-plan-20261104/actual-runtime-probes/README.md): controlled ordering counterexample and water partial refusal; experimental candidate rejected, no production change.
+
+- [Lifecycle combined candidate owner review (2026-11-04)](investigations/2d-lifecycle-recovery-20261104/owner-combined-review-20261104/README.md): exact patch chain and bounded failure evidence; product fence handling remains open.
+
+- [Ordered Runtime candidate isolation (2026-11-04)](investigations/2d-ordered-runtime-isolation-20261104/README.md): compiled but rejected cross-entry ordering candidate; no production merge.
+
+- [Ordered pointer successor research (2026-11-04)](investigations/2d-ordered-pointer-successor-20261104/README.md): isolated immutable FIFO and identity receipt candidate, not product integrated; saturation and feedback remain open.
+
+- [Render retry native integration (2026-11-04)](investigations/2d-render-retry-native-integration-20261104/README.md): bounded publication scheduling, isolated signed Release; real GPU and other direct render paths remain open.
+- [Ordered Runtime v2 real probes (2026-11-04)](investigations/2d-ordered-runtime-v2-real-probes-20261104/README.md): bounded ordering, partial admission and old generation; experimental candidate remains isolated.
+- [Ordered pointer successor study (2026-11-04)](investigations/2d-ordered-pointer-successor-20261104/README.md): no production merge, saturation and feedback limitations remain.
+
+- [Ordered Runtime public-entry and saturation probes (2026-11-04)](investigations/2d-ordered-runtime-public-backpressure-20261104/README.md): actual bounded probes show pending accumulation and synthetic reentry deadlock; v2 isolated.
+- [World-owned pending model (2026-11-04)](investigations/2d-world-owned-pending-model-20261104/README.md): arithmetic counterexample and bounded model; no Core equivalence or production adoption.
+
+- [Actual Core last-two grab trajectory study (2026-11-04)](investigations/2d-grab-last-two-core-20261104/README.md): 70-frame synthetic fixed/long-step contact comparisons, bounded evidence; no product acceptance.
+- [Bounded pointer isolated study (2026-11-04)](investigations/2d-bounded-pointer-isolated-20261104/README.md): candidate and WorldCommand tail model only; not production adopted.
+
+- [Bounded drag cloud handoff (2026-11-04)](exports/bounded-drag-cloud-handoff-20261104/README.md): locally verified minimal carrier; Drive upload rejected before execution.
+
+- [Queue and healthy-quit native candidate review (2026-11-04)](investigations/2d-queue-health-native-review-20261104/README.md): exact isolated composition, typecheck and bounded inert Runtime recovery evidence; queue concurrency and failure-feedback gates remain open, no production merge.
+
+- [B2 queue feedback and healthy recovery native integration (2026-11-04)](investigations/2d-queue-feedback-b2-native-20261104/README.md): exact dirty-base incremental integration and signed offscreen Release; bounded fixture evidence, actual interaction and full acceptance remain open.
+
+- [Minimal hold-lifecycle cloud handoff (2026-11-04)](exports/hold-lifecycle-minimal-20261104/README.md): verified local input package; authorized Drive retry succeeded, metadata confirmed, remote SHA readback blocked by DNS.
+
+- [Native offscreen batch inputs (2026-11-05)](exports/native-offscreen-batch-20261105/README.md): three proxy-delivered, manifest-verified packages; no production integration yet.
+
+- [E Core, hold notification and button-stream native integration (2026-11-05)](investigations/native-core-hold-button-20261105/README.md): signed offscreen Release and bounded real Runtime/method fixtures; native UI, Q20 trajectory and complete acceptance remain open.
+
+- [Native 2D continuation](investigations/native-2d-continuation-20261105/README.md): b168/contact-C2, root/zero-speed fixes and actual normal restore retained; [R8](investigations/native-2d-continuation-20261105/desktop-input-r8/README.md) adds native visibility/hit and paused-render evidence, and [R9](investigations/native-2d-continuation-20261105/event-coordinates-r9/README.md) corrects delivered-event coordinates with native seam/build checks. [R10](investigations/native-2d-continuation-20261105/product-ui-r10/README.md) records actual R9 UI, failed controlled CUA drag, later unattributed native callbacks and a preserved draft/live run. Real gesture/appearance/FPS remain open; queue/contact candidates stay isolated with the Round scope correction.
+
+
+[C15反证与初始覆盖V2评审、最新交互反馈](investigations/native-2d-continuation-20261105/interaction-feedback-20261106/README.md)：只接收小型必要证据，复用原27.94MB已回读包，不复制raw/缓存；生产2a4/Core d3dd不变，真实退避/挤压/保持跳动待相关owner和协调上屏。
+
+
+[R22空角覆盖修复与原生构建](investigations/native-2d-continuation-20261105/empty-window-coverage-r22/README.md)已完成：独立缓存保留，旧Core/App与用户档保护，0UI/删除；[C16基线](investigations/native-2d-continuation-20261105/interaction-feedback-20261106/c16-screen-baseline-review/README.md)与[缓冲设计](investigations/native-2d-continuation-20261105/render-buffer-lifetime-review/README.md)非验收。R21上传重试再次拒绝，仍无offsite文件。

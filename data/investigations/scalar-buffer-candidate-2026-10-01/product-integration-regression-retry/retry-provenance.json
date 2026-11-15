@@ -1,6 +1,0 @@
-{
-  "original": "data/investigations/scalar-buffer-candidate-2026-10-01/product-integration-regression",
-  "original_build_exit": 1,
-  "reason": "Sandbox denied global Clang module cache before compilation; retry identical source and runner outside sandbox",
-  "source_or_tests_changed_for_failure": false
-}

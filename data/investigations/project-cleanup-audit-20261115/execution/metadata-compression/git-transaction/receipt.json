@@ -1,0 +1,134 @@
+{
+  "started": "2026-11-15T19:04:06.702575+08:00",
+  "finished": "2026-11-15T19:04:13.300689+08:00",
+  "scope": [
+    "execution/git-transaction/run-final/source-physical-objects.json",
+    "execution/git-transaction/run-final/pack-keep-oids.json",
+    "execution/git-transaction/run-final/tree-map.json",
+    "execution/git-transaction/run-final/inverse-map.json"
+  ],
+  "planned_count": 4,
+  "completed_count": 4,
+  "skipped": [],
+  "failures": [],
+  "logical_bytes_moved_originals": 22529632,
+  "allocated_bytes_moved_originals": 22536192,
+  "allocated_bytes_carriers": 8400896,
+  "free_before": 52704096256,
+  "free_after": 52671942656,
+  "same_volume_move_physical_reclamation": 0,
+  "items": [
+    {
+      "source": "~/Documents/Dev/BalloonSpace/data/investigations/project-cleanup-audit-20261115/execution/git-transaction/run-final/inverse-map.json",
+      "carrier": "~/Documents/Dev/BalloonSpace/data/investigations/project-cleanup-audit-20261115/execution/git-transaction/run-final/inverse-map.json.xz",
+      "sidecar": "~/Documents/Dev/BalloonSpace/data/investigations/project-cleanup-audit-20261115/execution/git-transaction/run-final/inverse-map.json.xz.meta.json",
+      "original_to": "~/Documents/Dev/BalloonSpace/__deprecated/project-cleanup-20261115/compressed-metadata/original/execution/git-transaction/run-final/inverse-map.json",
+      "restore_to": "~/Documents/Dev/BalloonSpace/__deprecated/project-cleanup-20261115/compressed-metadata/independent-restore/execution/git-transaction/run-final/inverse-map.json",
+      "source_sha256": "7aad5f375a436ac8d2142a4c36d492e2dd477ca7a0e96f0bdaf3e7a9a777f005",
+      "source_metadata": {
+        "device": 16777233,
+        "inode": 50117290,
+        "mode": 420,
+        "size": 3983221,
+        "mtime_ns": 1794737640006940613,
+        "allocated": 3985408
+      },
+      "carrier_bytes": 1046748,
+      "carrier_allocated_bytes": 1048576,
+      "restore_verified_sha256": "7aad5f375a436ac8d2142a4c36d492e2dd477ca7a0e96f0bdaf3e7a9a777f005",
+      "restore_metadata": {
+        "device": 16777233,
+        "inode": 50353649,
+        "mode": 420,
+        "size": 3983221,
+        "mtime_ns": 1794737640006940613,
+        "allocated": 3985408
+      },
+      "status": "complete"
+    },
+    {
+      "source": "~/Documents/Dev/BalloonSpace/data/investigations/project-cleanup-audit-20261115/execution/git-transaction/run-final/pack-keep-oids.json",
+      "carrier": "~/Documents/Dev/BalloonSpace/data/investigations/project-cleanup-audit-20261115/execution/git-transaction/run-final/pack-keep-oids.json.xz",
+      "sidecar": "~/Documents/Dev/BalloonSpace/data/investigations/project-cleanup-audit-20261115/execution/git-transaction/run-final/pack-keep-oids.json.xz.meta.json",
+      "original_to": "~/Documents/Dev/BalloonSpace/__deprecated/project-cleanup-20261115/compressed-metadata/original/execution/git-transaction/run-final/pack-keep-oids.json",
+      "restore_to": "~/Documents/Dev/BalloonSpace/__deprecated/project-cleanup-20261115/compressed-metadata/independent-restore/execution/git-transaction/run-final/pack-keep-oids.json",
+      "source_sha256": "26761424d44377fd277d3ec85fb7bd154ff1649f773a955d027144dbe5d2cc9d",
+      "source_metadata": {
+        "device": 16777233,
+        "inode": 50117289,
+        "mode": 420,
+        "size": 5892419,
+        "mtime_ns": 1794737639974009718,
+        "allocated": 5894144
+      },
+      "carrier_bytes": 2526440,
+      "carrier_allocated_bytes": 3072000,
+      "restore_verified_sha256": "26761424d44377fd277d3ec85fb7bd154ff1649f773a955d027144dbe5d2cc9d",
+      "restore_metadata": {
+        "device": 16777233,
+        "inode": 50353661,
+        "mode": 420,
+        "size": 5892419,
+        "mtime_ns": 1794737639974009718,
+        "allocated": 5894144
+      },
+      "status": "complete"
+    },
+    {
+      "source": "~/Documents/Dev/BalloonSpace/data/investigations/project-cleanup-audit-20261115/execution/git-transaction/run-final/source-physical-objects.json",
+      "carrier": "~/Documents/Dev/BalloonSpace/data/investigations/project-cleanup-audit-20261115/execution/git-transaction/run-final/source-physical-objects.json.xz",
+      "sidecar": "~/Documents/Dev/BalloonSpace/data/investigations/project-cleanup-audit-20261115/execution/git-transaction/run-final/source-physical-objects.json.xz.meta.json",
+      "original_to": "~/Documents/Dev/BalloonSpace/__deprecated/project-cleanup-20261115/compressed-metadata/original/execution/git-transaction/run-final/source-physical-objects.json",
+      "restore_to": "~/Documents/Dev/BalloonSpace/__deprecated/project-cleanup-20261115/compressed-metadata/independent-restore/execution/git-transaction/run-final/source-physical-objects.json",
+      "source_sha256": "ef40402dd5ce504c028df64d113281f5a977904a240b1db5a196aba50510761a",
+      "source_metadata": {
+        "device": 16777233,
+        "inode": 50053602,
+        "mode": 420,
+        "size": 9550879,
+        "mtime_ns": 1794737637376935614,
+        "allocated": 9551872
+      },
+      "carrier_bytes": 3043888,
+      "carrier_allocated_bytes": 3325952,
+      "restore_verified_sha256": "ef40402dd5ce504c028df64d113281f5a977904a240b1db5a196aba50510761a",
+      "restore_metadata": {
+        "device": 16777233,
+        "inode": 50353665,
+        "mode": 420,
+        "size": 9550879,
+        "mtime_ns": 1794737637376935614,
+        "allocated": 9551872
+      },
+      "status": "complete"
+    },
+    {
+      "source": "~/Documents/Dev/BalloonSpace/data/investigations/project-cleanup-audit-20261115/execution/git-transaction/run-final/tree-map.json",
+      "carrier": "~/Documents/Dev/BalloonSpace/data/investigations/project-cleanup-audit-20261115/execution/git-transaction/run-final/tree-map.json.xz",
+      "sidecar": "~/Documents/Dev/BalloonSpace/data/investigations/project-cleanup-audit-20261115/execution/git-transaction/run-final/tree-map.json.xz.meta.json",
+      "original_to": "~/Documents/Dev/BalloonSpace/__deprecated/project-cleanup-20261115/compressed-metadata/original/execution/git-transaction/run-final/tree-map.json",
+      "restore_to": "~/Documents/Dev/BalloonSpace/__deprecated/project-cleanup-20261115/compressed-metadata/independent-restore/execution/git-transaction/run-final/tree-map.json",
+      "source_sha256": "d58191ca85e9c2de3859910ab59eca44b565b18ec86b54bf4bccac3c35cfc152",
+      "source_metadata": {
+        "device": 16777233,
+        "inode": 50110270,
+        "mode": 420,
+        "size": 3103113,
+        "mtime_ns": 1794737637489658531,
+        "allocated": 3104768
+      },
+      "carrier_bytes": 952032,
+      "carrier_allocated_bytes": 954368,
+      "restore_verified_sha256": "d58191ca85e9c2de3859910ab59eca44b565b18ec86b54bf4bccac3c35cfc152",
+      "restore_metadata": {
+        "device": 16777233,
+        "inode": 50353669,
+        "mode": 420,
+        "size": 3103113,
+        "mtime_ns": 1794737637489658531,
+        "allocated": 3104768
+      },
+      "status": "complete"
+    }
+  ]
+}

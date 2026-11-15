@@ -1,2 +1,0 @@
-FAIL W16 atomic seed failure: failed segment must leave positions, velocities, previous positions, fill, time and external-geometry time and offsets bitwise unchanged
-RESULT passed=0 failed=1 total=1

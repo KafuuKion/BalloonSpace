@@ -1,0 +1,47 @@
+{
+  "started": "2026-11-15T19:02:29.844879+08:00",
+  "finished": "2026-11-15T19:02:30.219299+08:00",
+  "scope": [
+    "preservation/pre-promotion-tracked.diff"
+  ],
+  "planned_count": 1,
+  "completed_count": 1,
+  "skipped": [],
+  "failures": [],
+  "logical_bytes_moved_originals": 2745241,
+  "allocated_bytes_moved_originals": 2748416,
+  "allocated_bytes_carriers": 704512,
+  "free_before": 53544398848,
+  "free_after": 53534945280,
+  "same_volume_move_physical_reclamation": 0,
+  "items": [
+    {
+      "source": "~/Documents/Dev/BalloonSpace/data/investigations/project-cleanup-audit-20261115/preservation/pre-promotion-tracked.diff",
+      "carrier": "~/Documents/Dev/BalloonSpace/data/investigations/project-cleanup-audit-20261115/preservation/pre-promotion-tracked.diff.xz",
+      "sidecar": "~/Documents/Dev/BalloonSpace/data/investigations/project-cleanup-audit-20261115/preservation/pre-promotion-tracked.diff.xz.meta.json",
+      "original_to": "~/Documents/Dev/BalloonSpace/__deprecated/project-cleanup-20261115/compressed-metadata/original/preservation/pre-promotion-tracked.diff",
+      "restore_to": "~/Documents/Dev/BalloonSpace/__deprecated/project-cleanup-20261115/compressed-metadata/independent-restore/preservation/pre-promotion-tracked.diff",
+      "source_sha256": "1c89927cf3885493cd1b86f567bc018fd9b3769da2a501cf72d2919432567925",
+      "source_metadata": {
+        "device": 16777233,
+        "inode": 50033331,
+        "mode": 420,
+        "size": 2745241,
+        "mtime_ns": 1794734461779003818,
+        "allocated": 2748416
+      },
+      "carrier_bytes": 704400,
+      "carrier_allocated_bytes": 704512,
+      "restore_verified_sha256": "1c89927cf3885493cd1b86f567bc018fd9b3769da2a501cf72d2919432567925",
+      "restore_metadata": {
+        "device": 16777233,
+        "inode": 50353308,
+        "mode": 420,
+        "size": 2745241,
+        "mtime_ns": 1794734461779003818,
+        "allocated": 2748416
+      },
+      "status": "complete"
+    }
+  ]
+}

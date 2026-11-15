@@ -1,0 +1,17 @@
+{
+  "completed_utc": "2026-11-15T10:46:48Z",
+  "pool": "~/Documents/Dev/BalloonSpace/data/investigations/project-cleanup-audit-20261115/preservation/legacy-git/pool",
+  "archive": "~/Documents/Dev/BalloonSpace/data/investigations/project-cleanup-audit-20261115/preservation/legacy-git/pool.tar.xz",
+  "archive_sha256": "dd3074aeb403b4a7e198ffddc602e3c830b5cedb03460b0b4828f07f0d4c16cc",
+  "archive_bytes": 46360412,
+  "members": 7989,
+  "logical_member_bytes": 324074352,
+  "member_metadata_and_sha256_restore_verified": true,
+  "metadata_sidecar": "~/Documents/Dev/BalloonSpace/data/investigations/project-cleanup-audit-20261115/preservation/legacy-git/pool-member-metadata.json",
+  "timestamp_restore": "apply nanosecond mtime from metadata sidecar after tar extraction",
+  "retired_expanded": "~/Documents/Dev/BalloonSpace/__deprecated/project-cleanup-20261115/compressed-expanded/preservation/legacy-git/pool",
+  "retired_restore": "~/Documents/Dev/BalloonSpace/__deprecated/project-cleanup-20261115/compressed-expanded/preservation/legacy-git/pool-independent-restore",
+  "seconds": 6.44,
+  "physical_reclamation_bytes": 0,
+  "purge_owner": "user"
+}

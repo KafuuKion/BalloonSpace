@@ -1,0 +1,167 @@
+{
+  "date": "2026-11-15",
+  "scope": "Read-only review of Codex Oct03 Git roots identified by external-scan.json and their common stores",
+  "actions": {
+    "git_mutations": false,
+    "hashing": false,
+    "build_or_test": false,
+    "fsck_or_gc": false,
+    "object_payloads_read": false,
+    "commands": [
+      "rev-parse --show-toplevel --git-common-dir HEAD",
+      "status --short -uno",
+      "status --short --untracked-files=all",
+      "worktree list --porcelain",
+      "count-objects -v",
+      "for-each-ref",
+      "cat-file --batch-all-objects --batch-check=%(objectname) %(objecttype) %(objectsize) %(objectsize:disk)"
+    ]
+  },
+  "scan_markers": {
+    "source": "data/investigations/project-cleanup-audit-20261115/external-scan.json#/roots",
+    "documents_codex_marked_roots": 19,
+    "interpretation": "18 roots share candidate commondir; one patch-readback root uses the separate bare commondir. Git worktree administration exposes additional existing registered roots."
+  },
+  "entity_counts": {
+    "main_agent_preliminary_worktrees": 14,
+    "external_candidate_common_worktrees": 26,
+    "external_patch_readback_worktree": 1,
+    "external_entity_worktrees": 27,
+    "resulting_project_worktree_count": 41,
+    "additional_bare_common_repositories": 1,
+    "candidate_worktree_list_entries": 26,
+    "readback_bare_worktree_list_entries": 2,
+    "git_worktree_list_entries_total": 28,
+    "explanation": "The readback list includes one bare-repository entry and one linked patch-readback checkout; count 27 actual worktrees, plus one bare repository."
+  },
+  "worktree_roots_file": "data/investigations/project-cleanup-audit-20261115/codex-additional-worktree-roots.json",
+  "candidate_common": {
+    "common_dir": "~/Documents/Codex/2026-10-03/task/recovered-native/candidate/.git",
+    "worktrees": 26,
+    "all_worktree_paths_exist": true,
+    "status_summary": {
+      "clean": 25,
+      "modified_worktree": "~/Documents/Codex/2026-10-03/task/pixel-stability/candidate",
+      "modified_tracked_paths": ["scripts/native-pixel-diagnostic/NativePixelFailureProbe.swift"],
+      "untracked_paths": ["scripts/native-pixel-diagnostic/NativeNewFrameEndToEndProbe.swift"]
+    },
+    "git_metadata": {
+      "refs": 37,
+      "count_objects_loose_entries": 613,
+      "count_objects_packed_entries": 19917,
+      "count_objects_loose_size_kib": 4444,
+      "count_objects_pack_size_kib": 418358,
+      "cat_file_unique_oids": 20406
+    },
+    "difference_from_main_raw_object_oid_set": {
+      "main_source": "data/investigations/project-cleanup-audit-20261115/raw/objects.tsv",
+      "main_inventory_records": 128946,
+      "candidate_oids_not_in_main": 3675,
+      "commits": 94,
+      "trees": 528,
+      "blobs": 3053,
+      "logical_bytes": 101805291,
+      "objectsize_disk_bytes": 20212450
+    }
+  },
+  "readback_common": {
+    "bare_common_dir": "~/Documents/Codex/2026-10-03/task/recovered-native/bundle-readback.git",
+    "worktree_path": "~/Documents/Codex/2026-10-03/task/recovered-native/patch-readback",
+    "bare_and_linked_list_entries": 2,
+    "bare_root_is_a_worktree": false,
+    "readback_checkout_status": {
+      "tracked_changes": 0,
+      "untracked_files": 10,
+      "untracked_paths": [
+        "Sources/BalloonSpace/NativeCanonicalLiquidRenderer.swift",
+        "Sources/BalloonSpace/NativeCanonicalPhaseAdapter.swift",
+        "Sources/BalloonSpace/NativeCompleteMeshAdapter.swift",
+        "Sources/BalloonSpace/NativeCompleteMeshMetalUpload.swift",
+        "Sources/BalloonSpace/NativeCompleteMeshPublication.swift",
+        "Sources/BalloonSpace/NativeCompleteMeshUniforms.swift",
+        "docs/investigations/native-complete-mesh-phase-20261003/REPORT.md",
+        "scripts/native-phase/NativeCanonicalPhaseProbe.swift",
+        "scripts/native-phase/native-shader-source.metal",
+        "scripts/native-phase/run-stage-verification.sh"
+      ],
+      "untracked_logical_bytes": 101795
+    },
+    "git_metadata": {
+      "refs": 4,
+      "head_refs": 3,
+      "notes_refs": 1,
+      "count_objects_loose_entries": 27,
+      "count_objects_packed_entries": 16716,
+      "count_objects_loose_size_kib": 112,
+      "count_objects_pack_size_kib": 411410,
+      "cat_file_unique_oids": 16738
+    },
+    "difference_from_main_raw_object_oid_set": {
+      "main_source": "data/investigations/project-cleanup-audit-20261115/raw/objects.tsv",
+      "readback_oids_not_in_main": 70,
+      "commits": 4,
+      "trees": 30,
+      "blobs": 36,
+      "logical_bytes": 72837378,
+      "objectsize_disk_bytes": 14056509
+    }
+  },
+  "combined_oid_difference": {
+    "candidate_and_readback_missing_oid_intersection": 64,
+    "intersection_types": {"commits": 2, "trees": 27, "blobs": 35},
+    "unique_oids_not_in_main": 3681,
+    "unique_types": {"commits": 96, "trees": 531, "blobs": 3054},
+    "logical_bytes": 101806463,
+    "objectsize_disk_bytes": null,
+    "note": "The 64 shared OIDs have different objectsize:disk values across pack representations, so store disk sums are not additive and no unique physical-reclaim amount is inferred. Values are Git object metadata, not disk blocks reclaimable."
+  },
+  "dirty_and_untracked_delta": {
+    "modified_tracked": {
+      "path": "scripts/native-pixel-diagnostic/NativePixelFailureProbe.swift",
+      "size_bytes": 35414
+    },
+    "untracked_pixel_probe": {
+      "path": "scripts/native-pixel-diagnostic/NativeNewFrameEndToEndProbe.swift",
+      "size_bytes": 6413
+    },
+    "readback_untracked_files": 10,
+    "readback_untracked_size_bytes": 101795,
+    "total_status_delta_bytes": 143622,
+    "historical_capsule_delta_bytes": 143622,
+    "historical_receipt": "data/archives/codex-oct03-shared-git-recovery-20261015/README.md#L12",
+    "warning": "Equal path count/total size is not a fresh content identity comparison."
+  },
+  "existing_recovery": {
+    "historical_library_build_record": "data/investigations/storage-consolidation-20261014/report/codex-oct03-20261015/README.md",
+    "historical_source_object_records": 20348,
+    "current_library_at_historical_report_path_present": false,
+    "current_identity_at_historical_report_path_present": false,
+    "mainagent_metadata_review_found_library_payload": false,
+    "plan": "Extract necessary source/refs/conclusions directly from the two live stores; selectively restore an old carrier only if value requires it. Do not rebuild the full historical object library by default.",
+    "old_shared_recovery_capsule_currently_present": false,
+    "old_capsule_retired_bytes": 850055168,
+    "retirement_receipt": "data/investigations/storage-consolidation-20261014/git-maintenance/fifth-large-deletion-receipt-20261029.json#/paths",
+    "partial_path_overlap_in_scene_snapshot": [
+      "Sources/BalloonSpace/NativeCanonicalLiquidRenderer.swift",
+      "Sources/BalloonSpace/NativeCanonicalPhaseAdapter.swift"
+    ],
+    "snapshot_manifest": "data/investigations/scene-native-bundle-verify-rescue-20261015/source-snapshot/manifest.json#/files"
+  },
+  "plan": {
+    "preserve_minimal_conclusions_and_useful_source_in_main_repo": true,
+    "extract_necessary_source_and_refs_directly_from_live_stores": true,
+    "rebuild_historical_object_library_by_default": false,
+    "review_only_incremental_missing_oids": 3681,
+    "retire_entity_worktrees_after_precise_delta_disposition": 27,
+    "retire_redundant_common_stores_after_delta_integration": 2,
+    "target_project_worktrees_after_cleanup": 1,
+    "execution_in_this_audit": false
+  },
+  "evidence": [
+    "data/investigations/storage-consolidation-20261014/report/codex-six-date-cleanup-acceptance-20261015.md",
+    "data/archives/codex-oct03-shared-git-recovery-20261015/README.md",
+    "data/investigations/storage-consolidation-20261014/report/codex-oct03-20261015/README.md",
+    "data/archives/codex-oct03-git-provenance-20261015/README.md",
+    "data/investigations/storage-consolidation-20261014/git-maintenance/fifth-large-deletion-receipt-20261029.json"
+  ]
+}

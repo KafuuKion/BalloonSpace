@@ -1,0 +1,28 @@
+{
+  "source": "~/Documents/Dev/BalloonSpace/data/investigations/project-cleanup-audit-20261115/external-supplement-scan.ndjson",
+  "carrier": "~/Documents/Dev/BalloonSpace/data/investigations/project-cleanup-audit-20261115/external-supplement-scan.ndjson.xz",
+  "sidecar": "~/Documents/Dev/BalloonSpace/data/investigations/project-cleanup-audit-20261115/external-supplement-scan.ndjson.xz.meta.json",
+  "original_to": "~/Documents/Dev/BalloonSpace/__deprecated/project-cleanup-20261115/compressed-metadata/original/external-supplement-scan.ndjson",
+  "restore_to": "~/Documents/Dev/BalloonSpace/__deprecated/project-cleanup-20261115/compressed-metadata/independent-restore/external-supplement-scan.ndjson",
+  "source_sha256": "9809d77604b2dffc3177c52a312f04643f4d371f8ad2cdca3253e6118b9dcc3e",
+  "source_metadata": {
+    "device": 16777233,
+    "inode": 50020974,
+    "mode": 420,
+    "size": 11872257,
+    "mtime_ns": 1794731059445619845,
+    "allocated": 11874304
+  },
+  "carrier_bytes": 571136,
+  "carrier_allocated_bytes": 573440,
+  "restore_verified_sha256": "9809d77604b2dffc3177c52a312f04643f4d371f8ad2cdca3253e6118b9dcc3e",
+  "restore_metadata": {
+    "device": 16777233,
+    "inode": 50353231,
+    "mode": 420,
+    "size": 11872257,
+    "mtime_ns": 1794731059445619845,
+    "allocated": 11874304
+  },
+  "status": "verified_ready"
+}

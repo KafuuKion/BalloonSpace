@@ -1,3 +1,0 @@
-W25 kktError=9.325873406851315e-15 active=[0, 1, 2, 3] unitMetricShift=0.6195222644938223; twoBodyUnequalMass: constraints=3 active=3 |z-y|max=0.0018114656101505169 kktError=4.336808689942018e-19 unitMetricShift=0.0007682247147263319; fixed: seedRounds=4 constraints=3 withFixed=3 slack=-5.488773498207866e-19 step=converged crossRows=3
-PASS W25 seed projection mass metric and fixed particles
-RESULT passed=1 failed=0 total=1

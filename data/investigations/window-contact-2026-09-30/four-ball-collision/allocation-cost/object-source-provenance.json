@@ -1,7 +1,0 @@
-{
-  "objectsExactMatch": true,
-  "pressureModulesMatch": true,
-  "testedSourceContext": "de011ac plus allocation-cost regression frozen Kernel and World diff",
-  "productionHead": "de011acb0ef0830adbbd4761f3c8ce735b4a0833",
-  "objectProvenance": "same 47 Core/World2 Release enable-testing objects as successful current-allocation-cost probe build"
-}

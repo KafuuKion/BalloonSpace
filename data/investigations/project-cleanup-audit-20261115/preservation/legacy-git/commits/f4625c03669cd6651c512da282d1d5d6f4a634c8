@@ -1,0 +1,6 @@
+tree 5a6cc24cb2833d1e42888c6f1b7ebc009eb2202b
+parent da04c8fd79838c564ae3803536664a8ab953ecc7
+author Kafuu Kion <34386894+KafuuKion@users.noreply.github.com> 1791094438 +0800
+committer Kafuu Kion <34386894+KafuuKion@users.noreply.github.com> 1791094438 +0800
+
+Integrate opt-in GPU coverage with Scene leases and verify q9 display contract

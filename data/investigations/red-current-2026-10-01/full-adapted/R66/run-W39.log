@@ -1,2 +1,0 @@
-FAIL W39 input channels and frame-start commands: grabForces must be (u1 - x1_v)/c: Vec2(x: -0.018395372694804055, y: 4.298249990275473e-19) vs Vec2(x: 0.018395372694804055, y: -4.298249990275473e-19)
-RESULT passed=0 failed=1 total=1

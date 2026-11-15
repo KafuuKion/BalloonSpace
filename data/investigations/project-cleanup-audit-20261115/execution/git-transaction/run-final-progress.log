@@ -1,0 +1,16 @@
+2.5s Source inventory: 128990 physical objects
+3.7s Loaded 34479 raw trees and 3197 raw commits
+441.8s Native tree map completed: 8474 changed trees
+455.4s Official filter-repo completed
+455.6s All 3197 commit metadata and mapped roots verified
+Traceback (most recent call last):
+  File "~/Documents/Dev/BalloonSpace/data/investigations/project-cleanup-audit-20261115/execution/git-transaction/prepare_transaction.py", line 459, in <module>
+    if __name__ == '__main__': main()
+                               ~~~~^^
+  File "~/Documents/Dev/BalloonSpace/data/investigations/project-cleanup-audit-20261115/execution/git-transaction/prepare_transaction.py", line 452, in main
+    run(args)
+    ~~~^^^^^^
+  File "~/Documents/Dev/BalloonSpace/data/investigations/project-cleanup-audit-20261115/execution/git-transaction/prepare_transaction.py", line 361, in run
+    if len(bits) != 3: raise RuntimeError(f'Invalid reflog line: {path}')
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: Invalid reflog line: ~/Documents/Dev/BalloonSpace/.git/logs/.DS_Store

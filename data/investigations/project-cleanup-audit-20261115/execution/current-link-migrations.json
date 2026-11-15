@@ -1,0 +1,68 @@
+[
+  {
+    "document": "PROJECT_MAP.md",
+    "old": "data/investigations/storage-consolidation-20261014/cloud/BalloonSpace-CURRENT-RECOVERY.json",
+    "new": "data/investigations/project-cleanup-audit-20261115/preservation/README.md",
+    "reason": "old large carrier/forensic index retired; source and condition retrieval now uses current preservation entry"
+  },
+  {
+    "document": "PROJECT_STATUS.md",
+    "old": "build/BalloonSpace-SVGNextCandidate-1.5.13.app",
+    "new": "data/investigations/project-cleanup-audit-20261115/README.md",
+    "reason": "old large carrier/forensic index retired; source and condition retrieval now uses current preservation entry"
+  },
+  {
+    "document": "PROJECT_STATUS.md",
+    "old": "data/investigations/storage-consolidation-20261014/cloud/BalloonSpace-CURRENT-RECOVERY.json",
+    "new": "data/investigations/project-cleanup-audit-20261115/preservation/README.md",
+    "reason": "old large carrier/forensic index retired; source and condition retrieval now uses current preservation entry"
+  },
+  {
+    "document": "docs/requirements/confirmed-current.md",
+    "old": "../../data/investigations/storage-consolidation-20261014/cloud/BalloonSpace-CURRENT-RECOVERY.json",
+    "new": "../../data/investigations/project-cleanup-audit-20261115/preservation/README.md",
+    "reason": "old large carrier/forensic index retired; source and condition retrieval now uses current preservation entry"
+  },
+  {
+    "document": "data/README.md",
+    "old": "investigations/current-document-handoff-20261014/cloud-docs-r3a/BalloonSpace-final-merged-docs-a9d33-20261015.tar.xz",
+    "new": "investigations/project-cleanup-audit-20261115/preservation/README.md",
+    "reason": "old large carrier/forensic index retired; source and condition retrieval now uses current preservation entry"
+  },
+  {
+    "document": "data/README.md",
+    "old": "investigations/material-tail-dynamics-20261020/source-candidate-r3/PORTABLE-RUNTIME-DELTA-R3-ATTEMPT08.patch",
+    "action": "retained small explicitly referenced source patch",
+    "bytes": 56052
+  },
+  {
+    "document": "data/README.md",
+    "old": "investigations/material-tail-dynamics-20261020/r13-port-r1/R13-MATERIAL-TAIL-PORT-R1.patch",
+    "action": "retained small explicitly referenced source patch",
+    "bytes": 50012
+  },
+  {
+    "document": "data/archives/README.md",
+    "old": "../investigations/storage-consolidation-20261014/archive-recovery-index.json",
+    "new": "../investigations/project-cleanup-audit-20261115/preservation/README.md",
+    "reason": "old large carrier/forensic index retired; source and condition retrieval now uses current preservation entry"
+  },
+  {
+    "document": "data/archives/README.md",
+    "old": "../investigations/storage-consolidation-20261014/migration-ledger.json",
+    "new": "../investigations/project-cleanup-audit-20261115/preservation/README.md",
+    "reason": "old large carrier/forensic index retired; source and condition retrieval now uses current preservation entry"
+  },
+  {
+    "document": "data/investigations/storage-consolidation-20261014/README.md",
+    "old": "migration-ledger.json",
+    "new": "../project-cleanup-audit-20261115/preservation/README.md",
+    "reason": "old large carrier/forensic index retired; source and condition retrieval now uses current preservation entry"
+  },
+  {
+    "document": "data/investigations/storage-consolidation-20261014/README.md",
+    "old": "archive-recovery-index.json",
+    "new": "../project-cleanup-audit-20261115/preservation/README.md",
+    "reason": "old large carrier/forensic index retired; source and condition retrieval now uses current preservation entry"
+  }
+]

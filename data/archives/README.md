@@ -1,3 +1,7 @@
+## 2026-11-15 当前归并入口
+
+本轮暂停清理已按A-G批准退役大部分旧载体，以下表格保存历史核验结果。当前有用代码、配置、输入和结论通过[源码检索入口](../investigations/project-cleanup-audit-20261115/preservation/README.md)读取，具体处置见[最终报告](../investigations/project-cleanup-audit-20261115/FINAL-REPORT.md)。
+
 # Cold archives and recovery index
 
 **2026-10-30 cleanup:** Some carriers listed below have been permanently removed from this Mac under approved cleanup. Package READMEs and receipts retain historical wording; check the [local carrier retirement ledger](../investigations/storage-consolidation-20261014/git-maintenance/approved-archive-carrier-retirements-20261030.json) and current locators before using a recovery recipe. Exact recovery of a removed carrier is not asserted.
@@ -172,7 +176,7 @@ Useful recovery data remains outside the disposable root `__deprecated/`. A succ
 
 Historical central chronology remains readable: [project status](project-status-through-20261013.md) and [project map](project-map-through-20261013.md). Current requirements and progress are in [PROJECT_STATUS](../../PROJECT_STATUS.md) and [confirmed requirements](../../docs/requirements/confirmed-current.md).
 
-The [complete archive/recovery index](../investigations/storage-consolidation-20261014/archive-recovery-index.json) links source paths, member roots and checksums. The [migration ledger](../investigations/storage-consolidation-20261014/migration-ledger.json) resolves historical paths; original frozen reports retain their historical wording.
+The [complete archive/recovery index](../investigations/project-cleanup-audit-20261115/preservation/README.md) links source paths, member roots and checksums. The [migration ledger](../investigations/project-cleanup-audit-20261115/preservation/README.md) resolves historical paths; original frozen reports retain their historical wording.
 
 Git object-conservation metadata is indexed in [Git maintenance](../investigations/storage-consolidation-20261014/git-maintenance/README.md); its metadata archive does not replace object payloads. GitAI controls are indexed in [GitAI maintenance](../investigations/storage-consolidation-20261014/gitai-maintenance/README.md).
 # 2026-10-28 bounded SDK/Clang cache release

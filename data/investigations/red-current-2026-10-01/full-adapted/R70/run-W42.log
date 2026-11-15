@@ -1,2 +1,0 @@
-FAIL W42 input time atomicity and split accumulation: after the failure the pieces must continue the laid-out ramp: fills [0.5, 0.5] targets [[3.061616997868383e-19, 0.006], [3.061616997868383e-19, 0.007]]
-RESULT passed=0 failed=1 total=1

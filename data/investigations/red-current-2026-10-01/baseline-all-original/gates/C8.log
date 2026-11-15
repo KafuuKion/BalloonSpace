@@ -1,3 +1,0 @@
-C8 unfilteredFraction=0.0 filtered=nil towardB=0.5000000000000003 acceptanceThrough=nil storedDifference=2.7369110631344083e-48 threeDiscs: seedConstraints=5 crossRows=4 | deferred: islands=[[0, 1]] E_sep=0.0006063176016507559 farDiscBitwise=true deferredPieces=25 | window via layer: bitwisePieces=21 admittedAtPiece=21
-PASS C8 excluded and deferred pairs stay out of CCD, acceptance and stored energy
-RESULT passed=1 failed=0 total=1

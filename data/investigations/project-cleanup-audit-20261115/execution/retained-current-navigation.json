@@ -1,0 +1,2681 @@
+{
+  "restored": [
+    {
+      "path": "data/investigations/storage-consolidation-20261014/git/worktree-relocation-map.json",
+      "bytes": 14074,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/MAC-TO-CLOUD-HANDOFF.json",
+      "bytes": 45237,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/MAC-SAFE-STOP.json",
+      "bytes": 3115,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/C46-CLOUD-PACKET.json",
+      "bytes": 4129,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/SINGLE-OWNER-COORDINATION.json",
+      "bytes": 1961,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/CONTINUATION-CLOSEOUT.json",
+      "bytes": 16912,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/native-2d-continuation-20261105/r33-c37-integration-review/current-c40/CAS.json",
+      "bytes": 1109,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/native-2d-continuation-20261105/cache-dependency-review-20261106/OWNER-RELEASE.json",
+      "bytes": 11159,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/native-2d-continuation-20261105/archived-pending-r21/durable-v2/UPLOAD-SUCCESS-READBACK-20261106.json",
+      "bytes": 956,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/storage-consolidation-20261014/docs/notes-parent-delta-20261014.json",
+      "bytes": 13124,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/heart-D-P-fullsource-lift-v1/RECOVERY-PATHS.json",
+      "bytes": 11739,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/exact-endpoint-response-r43/CANDIDATE.json",
+      "bytes": 5262,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/native-2d-continuation-20261105/archived-pending-r21/durable-v2/UPLOAD-RETRY-REJECTED-20261106.json",
+      "bytes": 1085,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/native-2d-continuation-20261105/archived-pending-r21/durable-v2/UPLOAD-REJECTED.json",
+      "bytes": 1502,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/h1-2d-cloud-integration-20261031/INTERACTION-INCIDENT-CLOSEOUT-R2.json",
+      "bytes": 5491,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/h1-2d-cloud-integration-20261031/release-verification-r8.json",
+      "bytes": 2356,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/current-document-handoff-20261014/cloud-docs-r3a/cloud-docs-r3a/donut-optical-native-intake-r1/CLOUD-POSTCHECK.json",
+      "bytes": 2371,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-f381-native/PERFORMANCE-COMPARISON.json",
+      "bytes": 9902,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-f381-native/SESSION-CLOSEOUT-20261015.json",
+      "bytes": 5734,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-1aa8-native/PERFORMANCE-COMPARISON.json",
+      "bytes": 8681,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-1aa8-native/SESSION-CLOSEOUT-20261015.json",
+      "bytes": 6977,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-56f7-native/PERFORMANCE-COMPARISON.json",
+      "bytes": 20739,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-4d15-native/PERFORMANCE-COMPARISON.json",
+      "bytes": 9645,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-4d15-native/SESSION-CLOSEOUT-20261015.json",
+      "bytes": 3970,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-4ac8-native/PERFORMANCE-COMPARISON.json",
+      "bytes": 19606,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-4ac8-native/SESSION-CLOSEOUT-20261015.json",
+      "bytes": 6094,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-4ac8-native/STORAGE-CHECK-CORRECTION-20261015.json",
+      "bytes": 86081,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/storage-consolidation-20261014/docs/donut-native-parent-reservation-20261014.json",
+      "bytes": 6561,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/storage-consolidation-20261014/git-maintenance/object-conservation-after.json",
+      "bytes": 3052,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/current-document-handoff-20261014/cloud-docs-r3a/cloud-docs-r3a/docs/requirements/document-sources.json",
+      "bytes": 21806,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/runtime-validation-reuse-20261019/HANDOFF-PATHS.json",
+      "bytes": 3039,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/runtime-validation-reuse-20261019/SESSION-CLOSEOUT.json",
+      "bytes": 24504,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-display-multisession-20261028/SOURCE-HANDOFF.json",
+      "bytes": 4968,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/heart-D-P-fullsource-lift-v1/evidence/PARENT-HANDOFF.json",
+      "bytes": 4464,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-display-multisession-20261028/diagnostic-draw-export/SOURCE-HANDOFF.json",
+      "bytes": 3622,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/heart-D-P-fullsource-lift-v1/evidence/MATERIAL-CONSUMER-R2.json",
+      "bytes": 2459,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/heart-D-P-fullsource-lift-v1/attachment-revision-r3/PARENT-HANDOFF.json",
+      "bytes": 5522,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/heart-D-P-fullsource-lift-v1/attachment-revision-r3/DRIVE-UPLOAD-BLOCKED.json",
+      "bytes": 1884,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-display-multisession-20261028/diagnostic-draw-export/NATIVE-VALIDATION-SUPPLEMENT.json",
+      "bytes": 3999,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/heart-D-P-fullsource-lift-v1/attachment-revision-r3/MATERIAL-CONSUMER.json",
+      "bytes": 1583,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/native-2d-continuation-20261105/product-ui-r10/USER-CLARIFICATION.json",
+      "bytes": 692,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/storage-consolidation-20261014/docs/evidence-matrix.json",
+      "bytes": 60885,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/notes-core-native-20261014/COMPLETED.json",
+      "bytes": 752,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/storage-consolidation-20261014/git-maintenance/completed-campaigns-ten-deletion-20261029.json",
+      "bytes": 1945,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/storage-consolidation-20261014/root/release-deprecated-completed-20261014.json",
+      "bytes": 736,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/storage-consolidation-20261014/root/release-conserved-gitai-forensic-stage12-20261014.completed.json",
+      "bytes": 1104,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/gas-first-release-closeout-20261028/native-app-20261028/COMMIT.json",
+      "bytes": 3274,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/gas-first-release-closeout-20261028/DELIVERY.json",
+      "bytes": 11725,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/gas-first-release-closeout-20261028/SESSION-CLOSEOUT.json",
+      "bytes": 4221,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/native-drawable-normal5-drive-20261020/evidence/SESSION-CLOSEOUT-R123-R138-20261021.json",
+      "bytes": 2195,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/native-drawable-normal5-drive-20261020/evidence/SESSION-CLOSEOUT-R119-R122-20261020.json",
+      "bytes": 5049,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/native-drawable-normal5-drive-20261020/evidence/SESSION-CLOSEOUT-R11-R12-20261020.json",
+      "bytes": 6928,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-afe9-native/PERFORMANCE-COMPARISON.json",
+      "bytes": 37474,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-afe9-native/SESSION-CLOSEOUT-20261015.json",
+      "bytes": 6027,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/metal-representative-pixel-proxy-r9/SESSION-CLOSEOUT-representative-pixel-proxy-r9.json",
+      "bytes": 4482,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/native-authentic-offscreen-r12/SESSION-CLOSEOUT-r12.json",
+      "bytes": 2649,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/material-tail-dynamics-20261020/source-candidate-r3/results/WORLD-TRIAL-CLOSEOUT-R3-ATTEMPT-06.json",
+      "bytes": 2768,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/material-tail-interval-review-20261020/REVIEW.json",
+      "bytes": 12537,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/storage-consolidation-20261014/storage-accounting.json",
+      "bytes": 58053,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/storage-consolidation-20261014/resolve_legacy_path.py",
+      "bytes": 5476,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/storage-consolidation-20261014/docs/document-versions.json",
+      "bytes": 16185,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/storage-consolidation-20261014/root/git-normal-integration-completed.json",
+      "bytes": 1384,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/storage-consolidation-20261014/report/reboot-readiness.json",
+      "bytes": 3795,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/storage-consolidation-20261014/report/drive-backup/gitai-upload-blocker-20261014.json",
+      "bytes": 5100,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/optimization-composition-20261020/evidence/HANDOFF-BUNDLE-R3.json",
+      "bytes": 1281,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/optimization-composition-20261020/evidence/DRIVE-READBACK-HANDOFF-R3.json",
+      "bytes": 1626,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/optimization-composition-20261020/successors/r3/scripts/build_handoff_bundle.py",
+      "bytes": 15447,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/optimization-composition-20261020/successors/r3/evidence/PAIRED-COST-RETRY-ATTEMPT-02-AUTHORIZATION.json",
+      "bytes": 3751,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/optimization-composition-20261020/successors/r3/results/paired-cost-r3-retry-20261020-02/block-01/BLOCK-START.json",
+      "bytes": 703,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/archives/cold-source-20261030/exports-fixed-14.json",
+      "bytes": 412150,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/archives/cold-source-20261030/exports-fixed-27.json",
+      "bytes": 74111,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/archives/cold-source-20261030/cold-04-20261030.json",
+      "bytes": 66530,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/checkpoint-native41-2026-10-08/task-index.json",
+      "bytes": 2775,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/archives/cold-source-20261030/exports-fixed-35.json",
+      "bytes": 48571,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/archives/cold-source-20261030/exports-fixed-39.json",
+      "bytes": 10663,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/archives/cold-source-20261030/exports-fixed-38.json",
+      "bytes": 12958,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/archives/cold-source-20261030/exports-fixed-10.json",
+      "bytes": 86242,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/archives/cold-source-20261030/exports-fixed-06.json",
+      "bytes": 89259,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/archives/cold-source-20261030/exports-fixed-11.json",
+      "bytes": 81240,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/archives/cold-source-20261030/exports-fixed-01.json",
+      "bytes": 80532,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/archives/cold-source-20261030/exports-fixed-03.json",
+      "bytes": 112365,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/archives/cold-source-20261030/exports-fixed-07.json",
+      "bytes": 80742,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/archives/cold-source-20261030/exports-fixed-37.json",
+      "bytes": 21486,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/archives/cold-source-20261030/exports-fixed-09.json",
+      "bytes": 86913,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/archives/cold-source-20261030/exports-fixed-28.json",
+      "bytes": 51122,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/archives/cold-source-20261030/exports-fixed-19.json",
+      "bytes": 40069,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/archives/cold-source-20261030/exports-fixed-40.json",
+      "bytes": 18924,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/archives/cold-source-20261030/exports-fixed-20.json",
+      "bytes": 57186,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/archives/cold-source-20261030/exports-fixed-30.json",
+      "bytes": 21261,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/managed-dry-validation-2026-10-08/SOURCE-GATE-RESTORE-INDEX.json",
+      "bytes": 4433,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/archives/cold-source-20261030/exports-fixed-02.json",
+      "bytes": 139829,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/archives/cold-source-20261030/exports-fixed-25.json",
+      "bytes": 43956,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/archives/cold-source-20261030/exports-fixed-21.json",
+      "bytes": 33687,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/archives/cold-source-20261030/exports-fixed-31.json",
+      "bytes": 160424,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/ordinary-1x-stable-checkpoint-revision-2026-10-08/vendor/OrdinaryCandidateCheckpoint-r1/BalloonSpace-ordinary-candidate-checkpoint-swift-r1-20261008/MANIFEST.json",
+      "bytes": 4758,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/ordinary-1x-stable-checkpoint-revision-r2-2026-10-08/vendor/OrdinaryCandidateCheckpoint-r1/BalloonSpace-ordinary-candidate-checkpoint-swift-r1-20261008/MANIFEST.json",
+      "bytes": 4758,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/ordinary-1x-stable-checkpoint-revision-r3-2026-10-08/vendor/OrdinaryCandidateCheckpoint-r1/BalloonSpace-ordinary-candidate-checkpoint-swift-r1-20261008/MANIFEST.json",
+      "bytes": 4758,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/ordinary-1x-stable-checkpoint-revision-r4-2026-10-08/vendor/OrdinaryCandidateCheckpoint-r1/BalloonSpace-ordinary-candidate-checkpoint-swift-r1-20261008/MANIFEST.json",
+      "bytes": 4758,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/ordinary-1x-stable-checkpoint-revision-r5-2026-10-08/vendor/OrdinaryCandidateCheckpoint-r1/BalloonSpace-ordinary-candidate-checkpoint-swift-r1-20261008/MANIFEST.json",
+      "bytes": 4758,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/ordinary-1x-stable-checkpoint-revision-r6-2026-10-08/vendor/OrdinaryCandidateCheckpoint-r1/BalloonSpace-ordinary-candidate-checkpoint-swift-r1-20261008/MANIFEST.json",
+      "bytes": 4758,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/archives/cold-source-20261030/exports-fixed-04.json",
+      "bytes": 237415,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/archives/cold-source-20261030/exports-fixed-26.json",
+      "bytes": 93324,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/archives/cold-source-20261030/exports-fixed-22.json",
+      "bytes": 36899,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/archives/cold-source-20261030/exports-fixed-18.json",
+      "bytes": 58574,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/archives/cold-source-20261030/exports-fixed-15.json",
+      "bytes": 78810,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/ordinary368-release-integration-20261011-01/evidence/DRIVE-READBACK.json",
+      "bytes": 654,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/archives/cold-source-20261030/exports-fixed-32.json",
+      "bytes": 75783,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/archives/cold-source-20261030/exports-fixed-12.json",
+      "bytes": 271933,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/archives/cold-source-20261030/exports-fixed-34.json",
+      "bytes": 24540,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/archives/cold-source-20261030/exports-fixed-13.json",
+      "bytes": 231871,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/archives/cold-source-20261030/exports-fixed-08.json",
+      "bytes": 71660,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/selected-hole-runtime-candidate-native-r3-20261012/delivery/EVIDENCE-INDEX.json",
+      "bytes": 7490,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/selected-hole-runtime-candidate-native-r4-20261012/delivery/EVIDENCE-INDEX.json",
+      "bytes": 8180,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/archives/cold-source-20261030/exports-fixed-36.json",
+      "bytes": 73386,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/archives/cold-source-20261030/exports-fixed-05.json",
+      "bytes": 100417,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/archives/cold-source-20261030/exports-fixed-33.json",
+      "bytes": 38463,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/archives/cold-source-20261030/exports-fixed-16.json",
+      "bytes": 56225,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/archives/cold-source-20261030/exports-fixed-24.json",
+      "bytes": 55638,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/archives/cold-source-20261030/exports-fixed-23.json",
+      "bytes": 53743,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/candidate-checkpoint-native41-r1/task-index.json",
+      "bytes": 2609,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/checkpoint-native41-2026-10-08/task-index.json",
+      "bytes": 3669,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/local-wake-2026-10-01/read-evidence.json",
+      "bytes": 1498,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/managed-dry-validation-2026-10-08/task-index.json",
+      "bytes": 13112,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/menu-bar-icon-missing-2026-10-01/offscreen-diagnostic-2026-10-15/FOLLOW-UP-EVIDENCE.json",
+      "bytes": 5113,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/native-validation-evidence-2026-10-08/task-index.json",
+      "bytes": 16861,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/storage-growth-2026-10-08/task-index.json",
+      "bytes": 64613,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-app-metal-offscreen-e5af649e/run-09/DRIVE-RECEIPT.json",
+      "bytes": 514,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/codex-worktree-registration-repair-20261015/seven-tree-current-coverage.json",
+      "bytes": 17907,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/codex-worktree-registration-repair-20261015/seven-tree-refs-check.json",
+      "bytes": 3057,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/codex-worktree-registration-repair-20261015/seven-tree-dependency-audit.json",
+      "bytes": 4639,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/codex-worktree-registration-repair-20261015/seven-tree-project-path-scan.json",
+      "bytes": 1393,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/codex-worktree-registration-repair-20261015/storage-check-output.json",
+      "bytes": 80333,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/scene-native-bundle-verify-rescue-20261015/manifests/source-snapshot-verification.json",
+      "bytes": 290,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/scene-native-bundle-verify-rescue-20261015/manifests/archive-restore-verification.json",
+      "bytes": 639,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/scene-native-bundle-verify-rescue-20261015/manifests/post-move-source-verification.json",
+      "bytes": 391,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-normal-product-eff0ee40/RESERVATION.json",
+      "bytes": 886,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-normal-product-eff0ee40/packet/normal-renderer-handoff-r1/PACKET-VERIFICATION.json",
+      "bytes": 645,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-normal-product-eff0ee40/NATIVE-BLOCKER.json",
+      "bytes": 1633,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-normal-product-eff0ee40/STORAGE-CHECK.json",
+      "bytes": 80958,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-normal-product-eff0ee40/run-02/CAPTURE-PINS.json",
+      "bytes": 375,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-normal-product-eff0ee40/STORAGE-CHECK-RUN-02.json",
+      "bytes": 81005,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-composition-native-1a6d079b-20261015/RESERVATION.json",
+      "bytes": 820,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-composition-native-1a6d079b-20261015/SOURCE-VERIFICATION.json",
+      "bytes": 565,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-composition-native-1a6d079b-20261015/SUPPLEMENTAL-ARCHIVE.json",
+      "bytes": 436,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-composition-native-1a6d079b-20261015/STORAGE-CHECK.json",
+      "bytes": 82658,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-composition-native-1a6d079b-20261015/COMPLETED.json",
+      "bytes": 3997,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/metal-math-macos14-20261015/compatibility-proposal-r1/CURRENT-HOST-PROBE.json",
+      "bytes": 105,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-world-batch-b46d344d/RESERVATION.json",
+      "bytes": 1271,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-world-batch-b46d344d/PACKET-VERIFICATION.json",
+      "bytes": 496,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-world-batch-b46d344d/PRIOR-CACHE-VERIFICATION.json",
+      "bytes": 1132,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-world-batch-b46d344d/STORAGE-CHECK.json",
+      "bytes": 82907,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-app-optical-78e1-native/RESERVATION.json",
+      "bytes": 954,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-app-optical-78e1-native/result/FAILURE-BLOCKER.json",
+      "bytes": 841,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-app-optical-78e1-native/run-02/CAPTURE-PINS.json",
+      "bytes": 9577,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-app-optical-78e1-native/run-02/PERFORMANCE-DIAGNOSTICS.json",
+      "bytes": 3146,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-app-optical-78e1-native-packet/PACKET-VERIFICATION.json",
+      "bytes": 1758,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-app-optical-78e1-native/run-02/STORAGE-CHECK.json",
+      "bytes": 83258,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-app-optical-78e1-native-packet/WORK-PATH-PREFLIGHT.json",
+      "bytes": 598,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-a9d3-native/RESERVATION.json",
+      "bytes": 2140,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-a9d3-native/result/capture/NATIVE-RESULT.json",
+      "bytes": 372356,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-a9d3-native/PATH-CORRECTION-RECEIPT.json",
+      "bytes": 1315,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-a9d3-native/STORAGE-CHECK.json",
+      "bytes": 83536,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-a9d3-native-packet/PACKET-VERIFICATION.json",
+      "bytes": 798,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-da76-native-packet/PACKET-VERIFICATION.json",
+      "bytes": 862,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-da76-native/native-attempt-02-retry/CACHE-ATTEMPT-02-DELTA.json",
+      "bytes": 34748,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-da76-native/CACHE-ATTEMPT-03-DELTA.json",
+      "bytes": 3657,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-da76-native/STORAGE-CHECK-20261015.json",
+      "bytes": 84271,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-f381-native-packet/PACKET-VERIFICATION.json",
+      "bytes": 717,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-f381-native-packet/LOCAL-SOURCE-VERIFICATION.json",
+      "bytes": 735,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-f381-native/result/CLOUD-POSTCHECK.json",
+      "bytes": 138401,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-f381-native/result/MEMO-POSTCHECK.json",
+      "bytes": 5615,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-f381-native/HOST-CONTEXT.json",
+      "bytes": 2423,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-f381-native/STORAGE-CHECK-20261015.json",
+      "bytes": 84457,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-1aa8-native-packet/packet/donut-performance-dyadic-composition-r4/DELIVERY-PINS.json",
+      "bytes": 123374,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-1aa8-native-packet/packet/donut-performance-dyadic-composition-r4/native/run_native.py",
+      "bytes": 7417,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-1aa8-native/HOST-CONTEXT.json",
+      "bytes": 2861,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-1aa8-native/result/ATTEMPT-01-DIAGNOSIS.json",
+      "bytes": 1529,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-1aa8-native/STORAGE-CHECK-20261015.json",
+      "bytes": 47549,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-1aa8-native/LIFECYCLE-DELTA.json",
+      "bytes": 8096,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-56f7-native-packet/PRE-RUN-HOST-CONTEXT.json",
+      "bytes": 2318,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-56f7-native/HOST-CONTEXT.json",
+      "bytes": 2679,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-56f7-native/LIFECYCLE-DELTA.json",
+      "bytes": 4391,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-56f7-native/SESSION-CLOSEOUT-20261015.json",
+      "bytes": 4928,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-56f7-native/result/OBSERVATION-CHECK.json",
+      "bytes": 139166,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-56f7-native/result/MEMO-POSTCHECK.json",
+      "bytes": 5615,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-56f7-native/result/UV-POSTCHECK.json",
+      "bytes": 5926,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-56f7-native/STORAGE-CHECK-ATTEMPT-01-20261015.json",
+      "bytes": 49251,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-4d15-native-packet/preflight/NATIVE-DISPATCH-MONITOR.json",
+      "bytes": 1313,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-4d15-native/HOST-CONTEXT.json",
+      "bytes": 4046,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-4d15-native/LIFECYCLE-DELTA.json",
+      "bytes": 5589,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-4d15-native/RESULT-PACKAGE-RECEIPT.json",
+      "bytes": 2142,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-4d15-native/DRIVE-READBACK-DIAGNOSIS.json",
+      "bytes": 1109,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-4d15-native/result/OBSERVATION-POSTCHECK.json",
+      "bytes": 139192,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-4d15-native/result/MEMO-POSTCHECK-INDEPENDENT.json",
+      "bytes": 5615,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-4d15-native/result/UV-POSTCHECK-INDEPENDENT.json",
+      "bytes": 5926,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-4d15-native/result/PUBLICATION-PATTERN-POSTCHECK.json",
+      "bytes": 4047,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-4d15-native/STORAGE-CHECK-ATTEMPT-01-20261015.json",
+      "bytes": 47577,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-4d15-native/STORAGE-CHECK-ATTEMPT-01-NOTE.json",
+      "bytes": 932,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-4ac8-native-packet/RECIPE-VERIFICATION.json",
+      "bytes": 1016,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-4ac8-native-packet/CONTROLLER-SETUP.json",
+      "bytes": 801,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-4ac8-native/HOST-CONTEXT.json",
+      "bytes": 13989,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-4ac8-native/LIFECYCLE-DELTA.json",
+      "bytes": 9610,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-4ac8-native/LIFECYCLE-DELTA-CORRECTION-20261015.json",
+      "bytes": 11000,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-4ac8-native/SESSION-CLOSEOUT-CORRECTION-20261015.json",
+      "bytes": 9573,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-afe9-native/RESERVATION.json",
+      "bytes": 1152,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-afe9-native/DATA-CLASSIFICATION.json",
+      "bytes": 4599,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-afe9-native/LIFECYCLE-DELTA.json",
+      "bytes": 8641,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-afe9-native/FAILURES.json",
+      "bytes": 2382,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-afe9-native/attempt-01/result/OBSERVATION-POSTCHECK-INDEPENDENT.json",
+      "bytes": 139142,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-afe9-native/attempt-01/result/MEMO-POSTCHECK-INDEPENDENT.json",
+      "bytes": 5615,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-afe9-native/attempt-01/result/UV-POSTCHECK-INDEPENDENT.json",
+      "bytes": 5926,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-afe9-native/attempt-01/result/PUBLICATION-PATTERN-POSTCHECK-INDEPENDENT.json",
+      "bytes": 4047,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-1f1-native/PERFORMANCE-COMPARISON.json",
+      "bytes": 29098,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-performance-1f1-native/FAILURES.json",
+      "bytes": 4192,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/native-chart-demand-observation-20261016/SESSION-CLOSEOUT.json",
+      "bytes": 4407,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/native-advancing-command-refusal-20261017/RESERVATION.json",
+      "bytes": 636,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/native-advancing-command-refusal-20261017/RESULTS.json",
+      "bytes": 11053,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/native-advancing-command-refusal-20261017/SESSION-CLOSEOUT.json",
+      "bytes": 4098,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/common-candidate-native-20261017/RESERVED.json",
+      "bytes": 2013,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/common-candidate-native-20261017/SESSION-CLOSEOUT.json",
+      "bytes": 14402,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/common-candidate-native-20261017/MIGRATION.json",
+      "bytes": 7692,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/common-candidate-native-20261017/adapter-r1/SESSION-CLOSEOUT.json",
+      "bytes": 12135,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/common-candidate-native-20261017/adapter-r1/DATA-CLASSIFICATION.json",
+      "bytes": 3481,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/common-candidate-native-20261017/activation-r2/SESSION-CLOSEOUT.json",
+      "bytes": 10038,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/common-candidate-native-20261017/activation-r2/DATA-CLASSIFICATION.json",
+      "bytes": 3644,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/common-candidate-native-20261017/activation-r2/diagnosis-r1/CURRENT-ADDENDUM.json",
+      "bytes": 2365,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/common-candidate-native-20261017/activation-r2/diagnosis-r1/SESSION-CLOSEOUT.json",
+      "bytes": 7898,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/cloud-local-sync-20261016/PAYLOAD-VERIFICATION.json",
+      "bytes": 5193,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/cloud-local-sync-20261016/INDEX-ENTRYPOINT-VALIDATION-20261016.json",
+      "bytes": 2340,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/cloud-local-sync-20261016/DRIVE-UPLOAD-RECEIPT.json",
+      "bytes": 3837,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/render-fidelity-policy-v2-native-20261017/RESERVATION.json",
+      "bytes": 592,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/render-fidelity-policy-v2-native-20261017/SESSION-CLOSEOUT.json",
+      "bytes": 3653,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/render-fidelity-policy-v2-native-20261017/DATA-CLASSIFICATION.json",
+      "bytes": 1396,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/render-fidelity-policy-v2-native-20261017/SOURCE-IDENTITIES.json",
+      "bytes": 3713,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/render-fidelity-policy-v2-native-20261017/SOURCE-CLOSURE.json",
+      "bytes": 49420,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/render-fidelity-policy-v2-native-20261017/FILE-PINS.json",
+      "bytes": 86634,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/render-fidelity-policy-v2-native-20261017/ENVIRONMENT.json",
+      "bytes": 788,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/render-fidelity-policy-v2-native-20261017/BASE-VERIFIED.json",
+      "bytes": 189,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/render-fidelity-policy-v2-native-20261017/PIXEL-ERRORS.json",
+      "bytes": 2820,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/render-fidelity-policy-v2-native-20261017/POLICY-ISOLATION.json",
+      "bytes": 937,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/render-fidelity-policy-v2-native-20261017/CACHE-RECOVERY.json",
+      "bytes": 1137,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/render-fidelity-policy-v2-native-20261017/PACKAGE-closeout-PINS.json",
+      "bytes": 3536,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/cpu-temperature-compatibility-20261017/DATA-CLASSIFICATION.json",
+      "bytes": 2471,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/cpu-temperature-compatibility-20261017/SESSION-CLOSEOUT.json",
+      "bytes": 8014,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/ipc-disconnect-safety-20261017/SESSION-CLOSEOUT.json",
+      "bytes": 5805,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/ipc-disconnect-safety-20261017/CACHE-DISPOSITION.json",
+      "bytes": 1044,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/sign-reuse-native-compat-20261017/SESSION-CLOSEOUT.json",
+      "bytes": 7324,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/sign-reuse-native-compat-20261017/STORAGE-CHECK.json",
+      "bytes": 144525,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/native-122-render-provenance-20261018/CARRIER-VERIFICATION.json",
+      "bytes": 3144,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/native-122-render-provenance-20261018/SESSION-CLOSEOUT.json",
+      "bytes": 7537,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/WORK/compile-stage/stage.json",
+      "bytes": 1752,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/WORK-r2/supervisor-owner.json",
+      "bytes": 271,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/WORK-r2/compile-stage/stage.json",
+      "bytes": 14733,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/RESULT-MANIFEST-r3.json",
+      "bytes": 9764,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/CACHE-MOVE-r3.json",
+      "bytes": 14328,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/CARRIER-VERIFICATION-r3.json",
+      "bytes": 5532,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/SESSION-CLOSEOUT-r3.json",
+      "bytes": 6961,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/WORK-r3/compile-stage/stage.json",
+      "bytes": 17407,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/WORK-r3/run-stage/stage.json",
+      "bytes": 339270,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/WORK-prepare-r4/compile-stage/stage.json",
+      "bytes": 16376,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/WORK-prepare-r4/run-stage/stage.json",
+      "bytes": 340129,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/RESULT-MANIFEST-prepare-r4.json",
+      "bytes": 9878,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/SESSION-CLOSEOUT-prepare-r4.json",
+      "bytes": 6008,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/CACHE-MOVE-prepare-r4.json",
+      "bytes": 14720,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/CARRIER-VERIFICATION-prepare-r4.json",
+      "bytes": 1698,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/WORK-trivial-control-r5/compile-stage/stage.json",
+      "bytes": 16404,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/WORK-trivial-control-r5/run-stage/stage.json",
+      "bytes": 5469,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/RESULT-MANIFEST-trivial-control-r5.json",
+      "bytes": 11712,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/SESSION-CLOSEOUT-trivial-control-r5.json",
+      "bytes": 6418,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/CACHE-MOVE-trivial-control-r5.json",
+      "bytes": 14814,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/CARRIER-VERIFICATION-trivial-control-r5.json",
+      "bytes": 1733,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/STORAGE-CHECK-ATTEMPT-1-trivial-control-r5.json",
+      "bytes": 53411,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/STORAGE-CHECK-PENDING-trivial-control-r5.json",
+      "bytes": 157,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/STORAGE-CHECK-PASS-ATTEMPT-2-trivial-control-r5.json",
+      "bytes": 92856,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/metal-size-opt-delta-r1/extracted/DELTA-PINS.json",
+      "bytes": 1082,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/metal-size-opt-delta-r1/extracted/OFFICIAL-API-VERIFICATION.json",
+      "bytes": 1967,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/metal-size-opt-delta-r1/extracted/STATIC-DELTA-CHECK.json",
+      "bytes": 7679,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/metal-size-opt-delta-r1/extracted/apply_delta.py",
+      "bytes": 2373,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/bundle-r3/supervise.py",
+      "bytes": 19490,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/metal-size-opt-r6/PREFLIGHT.json",
+      "bytes": 1194,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/metal-size-opt-r6/PREFLIGHT-RUN.json",
+      "bytes": 1077,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/metal-size-opt-r6/CARRIER-VERIFICATION-size-opt-r6.json",
+      "bytes": 2154,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/CACHE-MOVE-size-opt-r6.json",
+      "bytes": 14709,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/SESSION-CLOSEOUT-size-opt-r6.json",
+      "bytes": 6890,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/WORK-size-opt-r6/supervisor-owner.json",
+      "bytes": 293,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/WORK-size-opt-r6/compile-stage/stage.json",
+      "bytes": 17094,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/WORK-size-opt-r6/run-stage/stage.json",
+      "bytes": 12340,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/metal-size-opt-r6/STORAGE-CHECK-PENDING.json",
+      "bytes": 41,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/metal-full-numerical-r7/CARRIER-VERIFICATION-full-numerical-r7.json",
+      "bytes": 894,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/metal-full-numerical-r7/SESSION-CLOSEOUT-full-numerical-r7.json",
+      "bytes": 5262,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/metal-full-numerical-r7/delta/extracted/DELTA-PINS.json",
+      "bytes": 1000,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/WORK-full-numerical-r7-elevated/compile-stage/stage.json",
+      "bytes": 18891,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/WORK-full-numerical-r7-elevated/run-stage/stage.json",
+      "bytes": 32928,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/WORK-full-numerical-r7/compile-stage/stage.json",
+      "bytes": 1816,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/metal-memory-control-r8/CARRIER-VERIFICATION-memory-control-r8.json",
+      "bytes": 854,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/metal-memory-control-r8/CACHE-QUIESCENCE-BEFORE.json",
+      "bytes": 13097,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/metal-memory-control-r8/CACHE-MOVE-memory-control-r8.json",
+      "bytes": 39599,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/metal-memory-control-r8/SESSION-CLOSEOUT-memory-control-r8.json",
+      "bytes": 10754,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/metal-memory-control-r8/PRECOMPILE-PREFLIGHT.json",
+      "bytes": 1250,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/metal-memory-control-r8/PRERUN-PREFLIGHT.json",
+      "bytes": 636,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/WORK-memory-control-r8/compile-stage/stage.json",
+      "bytes": 18569,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/WORK-memory-control-r8/run-stage/stage.json",
+      "bytes": 32740,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/metal-memory-control-r8/STORAGE-CHECK-CAPTURE-RETRY-memory-control-r8.json",
+      "bytes": 53517,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/metal-representative-pixel-proxy-r9/CARRIER-VERIFICATION-representative-pixel-proxy-r9.json",
+      "bytes": 2082,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/metal-representative-pixel-proxy-r9/PRECOMPILE-PREFLIGHT.json",
+      "bytes": 1254,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/metal-representative-pixel-proxy-r9/PRERUN-PREFLIGHT.json",
+      "bytes": 822,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/metal-representative-pixel-proxy-r9/CACHE-QUIESCENCE-BEFORE.json",
+      "bytes": 73295,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/metal-representative-pixel-proxy-r9/CACHE-MOVE-representative-pixel-proxy-r9.json",
+      "bytes": 112603,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/metal-representative-pixel-proxy-r9/STORAGE-CHECK-CAPTURE-representative-pixel-proxy-r9.json",
+      "bytes": 92974,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/metal-representative-pixel-proxy-r9/delta/extracted/DELTA-PINS.json",
+      "bytes": 1266,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/WORK-representative-pixel-proxy-r9/compile-stage/stage.json",
+      "bytes": 22989,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/WORK-representative-pixel-proxy-r9/run-stage/stage.json",
+      "bytes": 17904,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/native-toolchain-discovery-20261018/discovery.json",
+      "bytes": 49308,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/native-toolchain-discovery-20261018/retry-escalated-20261018/discovery.json",
+      "bytes": 35250,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/native-toolchain-discovery-20261018/retry-escalated-20261018/process-supplement-clangxx.json",
+      "bytes": 1406,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/native-toolchain-discovery-20261018/retry-escalated-20261018/swift-driver-supplement.json",
+      "bytes": 1464,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/native-authentic-offscreen-r10/SOURCE-VERIFICATION.json",
+      "bytes": 10649,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/native-authentic-offscreen-r10/STAGE-GATE-meshkit.json",
+      "bytes": 4121,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/native-authentic-offscreen-r11/SESSION-CLOSEOUT-r11.json",
+      "bytes": 7040,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/native-authentic-offscreen-r11/PROJECT-PROCESS-OBSERVATION-r11.json",
+      "bytes": 380,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/native-authentic-offscreen-r11/RESOURCE-SAMPLES-r11.json",
+      "bytes": 11365,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/native-authentic-offscreen-r11/PRODUCT-HASH-INVENTORY-r11.json",
+      "bytes": 5938,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/native-authentic-offscreen-r12/SOURCE-VERIFICATION-r12.json",
+      "bytes": 1411,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/native-authentic-offscreen-r12/HOST-ADMISSION-r12.json",
+      "bytes": 3544,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/native-authentic-offscreen-r12/CARRIER-VERIFICATION-r12.json",
+      "bytes": 983,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/native-authentic-offscreen-r12/HOST-ADMISSION-SUPPLEMENT-r12.json",
+      "bytes": 1680,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/native-authentic-offscreen-r21/SOURCE-VERIFICATION-r21.json",
+      "bytes": 1331,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/native-authentic-offscreen-r21/POSTFLIGHT-r21.json",
+      "bytes": 610,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/native-authentic-offscreen-r21/OUTER-CAPTURE-NOTE-r21.json",
+      "bytes": 671,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/native-authentic-offscreen-r21/CARRIER-VERIFICATION-r21.json",
+      "bytes": 480,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-validation-20261018/native-authentic-offscreen-r21/LIFECYCLE-r21.json",
+      "bytes": 1465,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-source-r1/BUNDLE-PINS.json",
+      "bytes": 4486,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/factorized-owner-native-source-r1/NATIVE-COMMANDS.json",
+      "bytes": 1385,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/owned-renderer-component-native-r1-bootstrap/MATERIALIZE.py",
+      "bytes": 17192,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/owned-renderer-component-native-r2-bootstrap/MATERIALIZE.py",
+      "bytes": 17201,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/owned-renderer-component-native-r2/captures/app/observation.json",
+      "bytes": 5046,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/owned-renderer-component-native-r1/r4-continuation-r2/NATIVE-ACTUAL-ROW-AUDIT.json",
+      "bytes": 7477,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/owned-renderer-visual-capture-native-r1/captures/app/observation.json",
+      "bytes": 2773,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/owned-renderer-visual-capture-native-r2/APP-LAUNCH-REJECTED.json",
+      "bytes": 1900,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/owned-renderer-visual-capture-native-r2/RUNTIME-LAUNCH-REJECTED.json",
+      "bytes": 1408,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/owned-renderer-visual-capture-native-r2/USER-STANDING-AUTHORIZATION-20261019.json",
+      "bytes": 380,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/owned-renderer-visual-capture-native-r3/NORMAL-COMPARISON-AUDIT.json",
+      "bytes": 4567,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/material-workbudget-portability-20261020/SESSION-CLOSEOUT.json",
+      "bytes": 5489,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/three-change-native-20261020/SESSION-CLOSEOUT.json",
+      "bytes": 5945,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/native-drawable-normal5-20261020/SESSION-CLOSEOUT.json",
+      "bytes": 2987,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/native-drawable-normal5-drive-20261020/SESSION-CLOSEOUT.json",
+      "bytes": 57398,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/native-drawable-normal5-drive-20261020/scripts/compare_normal5_prefix.py",
+      "bytes": 2963,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/native-drawable-normal5-drive-20261020/scripts/run_reviewed_cycle.py",
+      "bytes": 5713,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/native-drawable-normal5-drive-20261020/scripts/verify_repair_r2_bundle.py",
+      "bytes": 3395,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/native-drawable-normal5-drive-20261020/evidence/STORAGE-CHECK-R3-CLOSEOUT.json",
+      "bytes": 99286,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/native-drawable-normal5-drive-20261020/scripts/run_core_r10_build.py",
+      "bytes": 1978,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/native-drawable-normal5-drive-20261020/scripts/run_stage.py",
+      "bytes": 6111,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/native-drawable-normal5-drive-20261020/evidence/R10-NEXT-SLOT-COMMAND.json",
+      "bytes": 978,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/native-drawable-normal5-drive-20261020/evidence/CORE-RECEIPT-R10-HISTORY-PAIR-PROJECTION-ORDER.json",
+      "bytes": 2154,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/native-drawable-normal5-drive-20261020/scripts/run_cycle_link_r10.py",
+      "bytes": 5790,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/native-drawable-normal5-drive-20261020/scripts/run_cycle_r10_direct_authorized.py",
+      "bytes": 6201,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/native-drawable-normal5-drive-20261020/scripts/run_core_r11_build.py",
+      "bytes": 2019,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/native-drawable-normal5-drive-20261020/scripts/run_core_r13_build.py",
+      "bytes": 2176,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/svg-pressure-current-held-evidence-20261027/PACKAGE.json",
+      "bytes": 1303,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/svg-pressure-current-held-evidence-20261027/TRANSFER.json",
+      "bytes": 1534,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/svg-pressure-current-held-evidence-20261027/CLOSEOUT.json",
+      "bytes": 1381,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/svg-pressure-settings113-tuning-evidence-20261027/PACKAGE.json",
+      "bytes": 1239,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/svg-pressure-settings113-tuning-evidence-20261027/TRANSFER.json",
+      "bytes": 1597,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/svg-pressure-settings113-tuning-evidence-20261027/CLOSEOUT.json",
+      "bytes": 680,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/svg-current113-generate-increment-20261027/PACKAGE.json",
+      "bytes": 1041,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/svg-current113-generate-increment-20261027/TRANSFER.json",
+      "bytes": 1158,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/svg-current113-generate-increment-20261027/CLOSEOUT.json",
+      "bytes": 1421,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/command-depth-evidence-increment-20261027/PACKAGE.json",
+      "bytes": 1043,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/command-depth-evidence-increment-20261027/TRANSFER.json",
+      "bytes": 1157,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/command-depth-evidence-increment-20261027/CLOSEOUT.json",
+      "bytes": 1418,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/svg-custom-settings-owned-increment-20261027/PACKAGE.json",
+      "bytes": 1384,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/svg-custom-settings-owned-increment-20261027/TRANSFER.json",
+      "bytes": 1496,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/svg-custom-settings-owned-increment-20261027/CLOSEOUT.json",
+      "bytes": 930,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/heart-depth-relief-evidence-20261027/PACKAGE.json",
+      "bytes": 685,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/heart-depth-relief-evidence-20261027/TRANSFER.json",
+      "bytes": 976,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/heart-depth-relief-evidence-20261027/CLOSEOUT.json",
+      "bytes": 1069,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/owned-overlay-edit-increment-20261027/PACKAGE.json",
+      "bytes": 1559,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/owned-overlay-edit-increment-20261027/TRANSFER.json",
+      "bytes": 1755,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/owned-overlay-edit-increment-20261027/CLOSEOUT.json",
+      "bytes": 3223,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/owned-overlay-command-heart-fusion-increment-20261027/PACKAGE.json",
+      "bytes": 831,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/owned-overlay-command-heart-fusion-increment-20261027/TRANSFER.json",
+      "bytes": 1514,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/owned-overlay-command-heart-fusion-increment-20261027/CLOSEOUT.json",
+      "bytes": 3440,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/liquid-future-initial-images-20261027/PACKAGE.json",
+      "bytes": 657,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/liquid-future-initial-images-20261027/TRANSFER.json",
+      "bytes": 1886,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/liquid-future-initial-images-20261027/CLOSEOUT.json",
+      "bytes": 2868,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/liquid-future-r3-throat-images-20261027/PACKAGE.json",
+      "bytes": 597,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/liquid-future-r3-throat-images-20261027/TRANSFER.json",
+      "bytes": 2007,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/liquid-future-r3-throat-images-20261027/CLOSEOUT.json",
+      "bytes": 2413,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/liquid-future-r4-interior-images-20261027/PACKAGE.json",
+      "bytes": 675,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/liquid-future-r4-interior-images-20261027/TRANSFER.json",
+      "bytes": 2383,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/liquid-future-r4-interior-images-20261027/CLOSEOUT.json",
+      "bytes": 2228,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/liquid-first-water-command-evidence-20261027/PACKAGE.json",
+      "bytes": 692,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/liquid-first-water-command-evidence-20261027/TRANSFER.json",
+      "bytes": 2602,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/liquid-first-water-command-evidence-20261027/CLOSEOUT.json",
+      "bytes": 2359,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/old-sixbody-dry-checkpoint-recovery-20261027/PACKAGE.json",
+      "bytes": 636,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/old-sixbody-dry-checkpoint-recovery-20261027/TRANSFER.json",
+      "bytes": 1966,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/old-sixbody-dry-checkpoint-recovery-20261027/CLOSEOUT.json",
+      "bytes": 1557,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/old-sixbody-custom007-asset-recovery-20261027/PACKAGE.json",
+      "bytes": 1004,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/old-sixbody-custom007-asset-recovery-20261027/TRANSFER.json",
+      "bytes": 2556,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/old-sixbody-custom007-asset-recovery-20261027/CLOSEOUT.json",
+      "bytes": 1509,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/liquid-outflow-r8e-native-evidence-20261027/PACKAGE.json",
+      "bytes": 651,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/liquid-outflow-r8e-native-evidence-20261027/TRANSFER.json",
+      "bytes": 1246,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/liquid-outflow-r8e-paused-capture-20261027/PACKAGE.json",
+      "bytes": 399,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/liquid-outflow-r8e-paused-capture-20261027/TRANSFER.json",
+      "bytes": 1297,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/liquid-old-dry-envelope-compat-native-evidence-20261027/PACKAGE.json",
+      "bytes": 412,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/liquid-old-dry-envelope-compat-native-evidence-20261027/TRANSFER.json",
+      "bytes": 1322,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/liquid-existing-heart-first-water-evidence-20261027/PACKAGE.json",
+      "bytes": 416,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/liquid-existing-heart-first-water-evidence-20261027/TRANSFER.json",
+      "bytes": 1311,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/liquid-existing-heart-ramp-failure-evidence-20261027/PACKAGE.json",
+      "bytes": 1075,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/liquid-existing-heart-ramp-failure-evidence-20261027/TRANSFER.json",
+      "bytes": 1202,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/liquid-existing-heart-ramp-failure-evidence-20261027/CLOSEOUT.json",
+      "bytes": 1129,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/liquid-existing-heart-effective-seal-evidence-20261027/PACKAGE.json",
+      "bytes": 423,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/liquid-existing-heart-effective-seal-evidence-20261027/TRANSFER.json",
+      "bytes": 1316,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/liquid-heart-to-empty-native-evidence-20261027/PACKAGE.json",
+      "bytes": 409,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/liquid-heart-to-empty-native-evidence-20261027/TRANSFER.json",
+      "bytes": 1209,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/liquid-heart-toempty-fixed-camera-delivery-20261027/PACKAGE.json",
+      "bytes": 490,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/liquid-heart-toempty-fixed-camera-delivery-20261027/VIDEO-TRANSFER.json",
+      "bytes": 1116,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/liquid-heart-toempty-fixed-camera-delivery-20261027/RECOVERY-TRANSFER.json",
+      "bytes": 1223,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/liquid-heart-toempty-fixed-camera-delivery-20261027/CLOSEOUT.json",
+      "bytes": 3216,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/liquid-heart-tostandard-native-evidence-20261027/PACKAGE.json",
+      "bytes": 463,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/liquid-heart-tostandard-native-evidence-20261027/TRANSFER.json",
+      "bytes": 1226,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/liquid-heart-tostandard-native-evidence-20261027/CLOSEOUT.json",
+      "bytes": 3713,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/liquid-heart-tomax-native-failure-evidence-20261028/TRANSFER.json",
+      "bytes": 809,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/liquid-heart-tomax-native-failure-evidence-20261028/CLOSEOUT.json",
+      "bytes": 2030,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/liquid-heart-max-early-retreat-native-evidence-20261028/TRANSFER.json",
+      "bytes": 492,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/liquid-heart-max-early-retreat-native-evidence-20261028/CLOSEOUT.json",
+      "bytes": 2412,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/svg-revision116-unified-evidence-20261028/TRANSFER.json",
+      "bytes": 630,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/donut-cycle-native-binding-evidence-20261028/TRANSFER.json",
+      "bytes": 551,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/material-tail-dynamics-20261020/design/run_profile_controls.py",
+      "bytes": 3307,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/material-tail-dynamics-20261020/SESSION-CLOSEOUT.json",
+      "bytes": 13681,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/material-tail-dynamics-20261020/results/PACKAGE-VERIFICATION-R7.json",
+      "bytes": 782,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/material-tail-dynamics-20261020/results/PACKAGE-VERIFICATION-R6.json",
+      "bytes": 453,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/material-tail-dynamics-20261020/design/run_unified_profile_study.py",
+      "bytes": 2330,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/material-tail-dynamics-20261020/design/run_range_preserving_profile_study.py",
+      "bytes": 2750,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/material-tail-dynamics-20261020/results/material-tail-unified-profile-study.json",
+      "bytes": 25315,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/material-tail-dynamics-20261020/design/successors/stock-domain-r1/run_stock_domain_controls.py",
+      "bytes": 3450,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/material-tail-dynamics-20261020/design/successors/solver-adapter-r2/SESSION-CLOSEOUT-R2.json",
+      "bytes": 2019,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/material-tail-dynamics-20261020/source-candidate-r3/run_xpbd_row_control.py",
+      "bytes": 3208,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/material-tail-dynamics-20261020/source-candidate-r3/results/solver-adapter-r3-correction-risk.json",
+      "bytes": 1173,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/material-tail-dynamics-20261020/source-candidate-r3/analyze_tail_correction_risk.py",
+      "bytes": 2120,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/material-tail-dynamics-20261020/source-candidate-r3/SESSION-CLOSEOUT-R3.json",
+      "bytes": 13252,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/material-tail-dynamics-20261020/source-candidate-r3/run_material_tail_world_trial.py",
+      "bytes": 6657,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/material-tail-dynamics-20261020/design/run_range_preserving_profile_study_attempt_02.py",
+      "bytes": 2805,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/material-tail-dynamics-20261020/source-candidate-r3/run_material_tail_world_trial_attempt_04.py",
+      "bytes": 6662,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/material-tail-dynamics-20261020/source-candidate-r3/run_material_tail_world_trial_attempt_06.py",
+      "bytes": 6662,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/material-tail-dynamics-20261020/source-candidate-r3/run_material_tail_world_trial_attempt_07.py",
+      "bytes": 8533,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/material-tail-dynamics-20261020/source-candidate-r3/results/WORLD-TRIAL-CLOSEOUT-R3-ATTEMPT-08.json",
+      "bytes": 4297,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/material-tail-dynamics-20261020/source-candidate-r3/results/SESSION-CLOSEOUT-R3-ATTEMPT-08.json",
+      "bytes": 6218,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/optimization-composition-20261020/candidate/SOURCE-CANONICAL.json",
+      "bytes": 14411,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/optimization-composition-20261020/evidence/SOURCE-LEVEL-CONTROLS.json",
+      "bytes": 1370,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/optimization-composition-20261020/evidence/RECOVERY-PACKAGE.json",
+      "bytes": 680,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/optimization-composition-20261020/evidence/CORE-REBUILD-PLAN.json",
+      "bytes": 28987,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/optimization-composition-20261020/SESSION-CLOSEOUT.json",
+      "bytes": 30613,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/optimization-composition-20261020/evidence/R2-PLAN-SUPERSESSION.json",
+      "bytes": 1038,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/optimization-composition-20261020/evidence/PROCESS-OBSERVATION-BLOCKED.json",
+      "bytes": 749,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/optimization-composition-20261020/successors/r3/evidence/THREE-WAY-REPLAY.json",
+      "bytes": 1138,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/optimization-composition-20261020/successors/r3/evidence/SOURCE-CONTROLS-R3.json",
+      "bytes": 1533,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/optimization-composition-20261020/successors/r3/evidence/CORE-REBUILD-PLAN-R3.json",
+      "bytes": 33021,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/optimization-composition-20261020/successors/r3/evidence/RECOVERY-PACKAGE-R3.json",
+      "bytes": 914,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/optimization-composition-20261020/successors/r3/evidence/NORMAL5-WORLD-COMPARISON-COMPOSED-R3.json",
+      "bytes": 843,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/optimization-composition-20261020/successors/r3/evidence/STORAGE-CHECK-COMPOSED-R3.json",
+      "bytes": 3275,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/optimization-composition-20261020/successors/r3/evidence/POST-RUN-PATH-CONTROLS-COMPOSED-R3.json",
+      "bytes": 2736,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/optimization-composition-20261020/successors/r3/evidence/PRODUCER-DESCRIPTOR-COMPOSED-R3.json",
+      "bytes": 319,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/optimization-composition-20261020/successors/r3/evidence/PRODUCER-REBIND-PLAN-COMPOSED-R3.json",
+      "bytes": 4168,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/optimization-composition-20261020/successors/r3/evidence/BINDING-REVIEW-CORRECTION-R3.json",
+      "bytes": 3238,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/optimization-composition-20261020/successors/r3/scripts/compare_normal5_composed_r3.py",
+      "bytes": 4526,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/optimization-composition-20261020/successors/r3/evidence/STORAGE-CHECK-REBIND-R3.json",
+      "bytes": 99337,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/optimization-composition-20261020/successors/r3/evidence/NORMAL5-WORLD-COMPARISON-COMPOSED-R3-REBIND.json",
+      "bytes": 1740,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/optimization-composition-20261020/successors/r3/evidence/COMPARISON-INVOCATION-RETRY-R3.json",
+      "bytes": 1025,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/optimization-composition-20261020/successors/r3/results/startup-composed-r3-rebind/START.json",
+      "bytes": 1244,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/optimization-composition-20261020/successors/r3/results/normal5-world-composed-r3-rebind/START.json",
+      "bytes": 1245,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/optimization-composition-20261020/successors/r3/evidence/NORMAL5-PAIRED-COST-PLAN-R3.json",
+      "bytes": 7689,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/optimization-composition-20261020/successors/r3/evidence/STORAGE-CHECK-COST-PLAN-R3.json",
+      "bytes": 101958,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/optimization-composition-20261020/successors/r3/evidence/PAIRED-COST-AUTHORIZATION-R3.json",
+      "bytes": 2774,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/optimization-composition-20261020/successors/r3/results/paired-cost-r3-retry-20261020-02/PREPARED.json",
+      "bytes": 4964,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/material-tail-interval-review-20261020/independent_interval_control.py",
+      "bytes": 5995,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/material-tail-interval-review-20261020/independent-controls.json",
+      "bytes": 1892,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/material-tail-interval-review-20261020/STORAGE-CHECK.json",
+      "bytes": 100190,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/material-tail-interval-review-20261020/SESSION-CLOSEOUT.json",
+      "bytes": 3905,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/material-tail-interval-review-20261020/STOCK-DOMAIN-R1-REVIEW.json",
+      "bytes": 10356,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/cea-first-usable-candidate-20261026/CARRIER.json",
+      "bytes": 537,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/cea-first-usable-candidate-20261026/ENTRY-VERIFICATION.json",
+      "bytes": 2303,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/cea-first-usable-candidate-20261026/REMOTE-RESTORE-VERIFICATION.json",
+      "bytes": 1217,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/cea-active-bandwidth-usable-candidate-20261026/CARRIER.json",
+      "bytes": 452,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/cea-active-bandwidth-usable-candidate-20261026/APP-COPY-VERIFICATION.json",
+      "bytes": 1343,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/cea-pipeline-thread-cpu-evidence-20261027/CARRIER.json",
+      "bytes": 657,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/cea-pipeline-thread-cpu-evidence-20261027/RESTORE-VERIFIED.json",
+      "bytes": 531,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/cea-pipeline-thread-cpu-evidence-20261027/UPLOAD-BLOCKED.json",
+      "bytes": 1141,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/cea-pipeline-thread-cpu-evidence-20261027/SPACE-ACTION.json",
+      "bytes": 969,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/cea-pipeline-thread-cpu-evidence-20261027/SESSION-CLOSEOUT.json",
+      "bytes": 7233,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/cea-pipeline-thread-cpu-evidence-20261027/TRANSFER-DIRECT-USER-CONFIRMATION.json",
+      "bytes": 1730,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-display-multisession-20261028/RECOVERY-CARRIER.json",
+      "bytes": 730,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-display-multisession-20261028/PROVENANCE.json",
+      "bytes": 2449,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-display-multisession-20261028/SESSION-CLOSEOUT.json",
+      "bytes": 20078,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-display-multisession-20261028/RESTORE-PROOF-MIGRATION.json",
+      "bytes": 739,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-display-multisession-20261028/diagnostic-draw-export/NEXT-CAPTURE-REQUEST.json",
+      "bytes": 2374,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-display-multisession-20261028/diagnostic-draw-export/RECOVERY-CARRIER.json",
+      "bytes": 647,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-display-multisession-20261028/diagnostic-draw-export/SESSION-CLOSEOUT.json",
+      "bytes": 17894,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-display-multisession-20261028/diagnostic-draw-export/SOURCE-FROZEN.json",
+      "bytes": 978,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-display-multisession-20261028/diagnostic-draw-export/native-wet-neck-01/COORDINATE-GPU-PIXEL-RESULT.json",
+      "bytes": 20066,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-display-multisession-20261028/diagnostic-draw-export/native-wet-neck-01/RECOVERY-CARRIER.json",
+      "bytes": 676,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-display-multisession-20261028/diagnostic-draw-export/native-wet-neck-01/SESSION-CLOSEOUT.json",
+      "bytes": 18271,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/donut-display-multisession-20261028/diagnostic-draw-export/SOURCE-COMPATIBILITY.json",
+      "bytes": 3106,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/donut-display-multisession-20261028/native-wet-neck-01/UPLOAD-REVIEW-20261028.json",
+      "bytes": 1411,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/donut-display-multisession-20261028/native-wet-neck-01/DRIVE-GROUNDING-20261028.json",
+      "bytes": 2484,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/gas-first-release-closeout-20261028/STATIC-PREFLIGHT.json",
+      "bytes": 1032,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/gas-first-release-closeout-20261028/STATIC-REBUILD-RECIPE.json",
+      "bytes": 21572,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/gas-first-release-closeout-20261028/repo-integration/COMPLETION.json",
+      "bytes": 1047,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/gas-first-release-closeout-20261028/repo-integration/SESSION-CLOSEOUT.json",
+      "bytes": 4596,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/exports/gas-first-release-closeout-20261028/native-app-20261028/SESSION-CLOSEOUT.json",
+      "bytes": 1784,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/native-2d-continuation-20261105/startup-selection-fixture/SETTLEMENT.json",
+      "bytes": 5157,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/native-2d-continuation-20261105/c2-endpoint-r14/RAW-PATHS.json",
+      "bytes": 3751,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/native-2d-continuation-20261105/mixed-input-review-r16/APPLIED.json",
+      "bytes": 1279,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/native-2d-continuation-20261105/mixed-input-review-r16/POST-SOURCE-CHECK.json",
+      "bytes": 20956,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/native-2d-continuation-20261105/geometry-selfpair-r18/RAW-PATHS.json",
+      "bytes": 6513,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/native-2d-continuation-20261105/pending-autoon-r20/CURRENT-CORE-ANALYSIS.json",
+      "bytes": 3683,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/native-2d-continuation-20261105/pending-autoon-r20/RAW-PATHS.json",
+      "bytes": 1106,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/native-2d-continuation-20261105/app-frame-analysis/presentation-integration-review/RUNTIME-COMPOSITION.json",
+      "bytes": 2416,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/native-2d-continuation-20261105/archived-pending-r21/ANALYSIS.json",
+      "bytes": 16522,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/native-2d-continuation-20261105/archived-pending-r21/RAW-PATHS.json",
+      "bytes": 1167,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/native-2d-continuation-20261105/app-frame-analysis/presentation-integration-review/publication-fix/COMPOSITION.json",
+      "bytes": 4157,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/native-2d-continuation-20261105/archived-pending-r21/durable-v2/RAW-PATHS.json",
+      "bytes": 2039,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/native-2d-continuation-20261105/retreat-return-r24/CORE-VALUES-RECOVERY.json",
+      "bytes": 102323,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/native-2d-continuation-20261105/retreat-return-r24/native-validation/RESULT.json",
+      "bytes": 19778,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/native-2d-continuation-20261105/retreat-return-r24/CLOSEOUT.json",
+      "bytes": 4543,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/native-2d-continuation-20261105/retreat-return-r24/PEER-CLOSEOUT.json",
+      "bytes": 2297,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/native-2d-continuation-20261105/c10-review-r13/pressure-wall-c20-review/CLOSEOUT.json",
+      "bytes": 2421,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/native-2d-continuation-20261105/wall-representability-r25/ear-first/RAW-PATHS.json",
+      "bytes": 567,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/native-2d-continuation-20261105/wall-representability-r25/LEDGER-SCHEMA-CORRECTION.json",
+      "bytes": 1116,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/native-2d-continuation-20261105/c10-review-r13/pressure-wall-c20-review/c22-design-review/C23-CLOSEOUT.json",
+      "bytes": 16197,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/native-2d-continuation-20261105/c10-review-r13/pressure-wall-c20-review/c22-design-review/transaction-next/snapshot-and-once/RESTORATION.json",
+      "bytes": 4565,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/native-2d-continuation-20261105/c10-review-r13/pressure-wall-c20-review/c22-design-review/transaction-next/snapshot-and-once/RECOVERY-DEPENDENCY.json",
+      "bytes": 1903,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/native-2d-continuation-20261105/c10-review-r13/pressure-wall-c20-review/c22-design-review/transaction-next/snapshot-and-once/CLOSEOUT.json",
+      "bytes": 17245,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/native-2d-continuation-20261105/render-buffer-lifetime-review/metal-primitive/CLOSEOUT.json",
+      "bytes": 1543,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/REMOTE-BACKUP-VERIFIED.json",
+      "bytes": 395,
+      "reason": "small result or restoration entry linked from a current entrance/index"
+    }
+  ],
+  "logical_bytes": 10036195,
+  "reason": "keep current small navigation targets usable; no old large raw or environments restored"
+}

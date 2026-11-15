@@ -1,0 +1,30 @@
+{
+  "observed_at": "2026-11-15T08:48:49.352682+00:00",
+  "ok": true,
+  "available_bytes": 69655896064,
+  "cache_usage": {
+    "allocated_bytes": 6665732096,
+    "complete": true,
+    "entries": 18983,
+    "logical_bytes": 6630949311,
+    "present": true
+  },
+  "findings": [
+    {
+      "code": "excessive_cache_usage",
+      "level": "warning",
+      "count": 1
+    },
+    {
+      "code": "pending_data_lifecycle",
+      "level": "warning",
+      "count": 84
+    },
+    {
+      "code": "pending_worktree_disposition",
+      "level": "warning",
+      "count": 12
+    }
+  ],
+  "raw_report": "raw/storage-check-final.json"
+}

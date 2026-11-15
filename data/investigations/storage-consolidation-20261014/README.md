@@ -1,5 +1,13 @@
 # BalloonSpace 本机工作区整合 — 2026-10-14
 
+2026-11-04 的两项不可恢复删除候选经用户分别批准后于 2026-11-05 删除：[审阅与影响](OID-SNAPSHOT-DELETION-REVIEW-20261104.md)、[执行及空间回执](DELETION-RECEIPT-OID-OLD-ZIP-20261105.md)。此前 `report/` 下的同名链接指向该审阅单移动前的位置；冻结历史回执中的旧路径保持原样。
+
+2026-11-05 两棵工作树的[清理证据清单](WORKTREE-CLEANUP-MANIFEST-20261105.md)保留本机逐路径身份；首次 Drive 上传遭拒，用户授权后一次重试成功，远端元数据已核，原始字节回读仍受传输限制而未核验。
+
+2026-11-06 的[启动夹具 probe 与 module-cache 精确审阅及执行回执](STARTUP-FIXTURE-REVIEW-20261106.json)记录用户批准、owner 释放、128 个文件的身份、删除结果与共享卷空间观察；B168 原库、模块和 host 的整体预留不在删除范围。
+
+根 `handover/` 的[迁移预检](HANDOVER-MIGRATION-PREFLIGHT-20261106.md)记录负责人范围释放与用户改动；后续无覆盖同卷迁移和当前入口修复见[迁移回执](HANDOVER-MIGRATION-RECEIPT-20261106.md)，不声称释放空间。
+
 最终本机整理验收通过；活动Donut主题、7个托管工作树及具体异地发布待办见下文。
 
 已实际整理并释放空间。17个根 `.build*` 入口已消除；`.claude` 仅保留工具设置；`BalloonSpace-data` 已合入唯一 `data/`。23个散落任务目录进入 `data/investigations`，其内部构建、候选源码、重复材料与冷证据逐项保存或退役。26个普通历史Git工作目录经完整重建和身份核验后退役；7个托管原件由父任务明确保护。没有修改产品 `Sources/Tests`、强行合并实验分支、启动App或操作界面。
@@ -28,7 +36,7 @@ BalloonSpace-data/                        build/（版本化交付物；用途�
                                          __deprecated/     唯一随时可删除边界
 ```
 
-没有转发symlink森林。历史原路径保留在冻结证据中；[旧路径查询器](resolve_legacy_path.py)通过[迁移台账](migration-ledger.json)和[恢复索引](archive-recovery-index.json)给出真实当前目标或归档成员。原始逐文件清单、复杂操作journal与metadata证据已封存为可恢复冷成员，当前索引保留其旧路径、正文SHA与归档位置，不以README的hash替代原回执hash。
+没有转发symlink森林。历史原路径保留在冻结证据中；[旧路径查询器](resolve_legacy_path.py)通过[迁移台账](../project-cleanup-audit-20261115/preservation/README.md)和[恢复索引](../project-cleanup-audit-20261115/preservation/README.md)给出真实当前目标或归档成员。原始逐文件清单、复杂操作journal与metadata证据已封存为可恢复冷成员，当前索引保留其旧路径、正文SHA与归档位置，不以README的hash替代原回执hash。
 
 ## 可恢复数据与已释放材料
 
@@ -82,3 +90,7 @@ Read-only post-delete diagnosis found three pre-deletion Time Machine snapshots 
 ## 旧报告正文冷保存（2026-10-30）
 
 `report/` 与 `root/` 中部分旧正文已迁移到 [可恢复载体与逐成员清单](../../archives/cold-source-20261030/README.md)；活索引、审批依据、最终摘要及脚本保留在原处。历史冻结路径需要时按该入口恢复单个成员，不覆盖现存文件。
+
+## 2026-11-07 本机完整清理范围结算
+
+[实际覆盖、11份回读ZIP去重、恢复映射及保留/待批边界](FULL-CLEANUP-CLOSEOUT-20261107.md)。逻辑删除20,285,150B；paired df净变−86,016B，不称独占物理回收。C20/R25/domain批次仍未批。

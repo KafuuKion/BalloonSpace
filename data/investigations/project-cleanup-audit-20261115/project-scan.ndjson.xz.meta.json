@@ -1,0 +1,28 @@
+{
+  "source": "~/Documents/Dev/BalloonSpace/data/investigations/project-cleanup-audit-20261115/project-scan.ndjson",
+  "carrier": "~/Documents/Dev/BalloonSpace/data/investigations/project-cleanup-audit-20261115/project-scan.ndjson.xz",
+  "sidecar": "~/Documents/Dev/BalloonSpace/data/investigations/project-cleanup-audit-20261115/project-scan.ndjson.xz.meta.json",
+  "original_to": "~/Documents/Dev/BalloonSpace/__deprecated/project-cleanup-20261115/compressed-metadata/original/project-scan.ndjson",
+  "restore_to": "~/Documents/Dev/BalloonSpace/__deprecated/project-cleanup-20261115/compressed-metadata/independent-restore/project-scan.ndjson",
+  "source_sha256": "f2e13f85262986f6c3f7af3af0f809b2f91cceca8b8e4115b713fbdeb03bc269",
+  "source_metadata": {
+    "device": 16777233,
+    "inode": 50017592,
+    "mode": 420,
+    "size": 59140941,
+    "mtime_ns": 1794729801136343046,
+    "allocated": 59142144
+  },
+  "carrier_bytes": 3000624,
+  "carrier_allocated_bytes": 3162112,
+  "restore_verified_sha256": "f2e13f85262986f6c3f7af3af0f809b2f91cceca8b8e4115b713fbdeb03bc269",
+  "restore_metadata": {
+    "device": 16777233,
+    "inode": 50353564,
+    "mode": 420,
+    "size": 59140941,
+    "mtime_ns": 1794729801136343046,
+    "allocated": 59142144
+  },
+  "status": "verified_ready"
+}

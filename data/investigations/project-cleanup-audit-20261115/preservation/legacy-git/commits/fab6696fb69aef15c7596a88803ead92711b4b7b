@@ -1,0 +1,6 @@
+tree 3974b8726d076fc02e99ed40e3359e4e2549fed0
+parent 9d3bdcdc65ef1eeaa95dc5785f94a08c994457d8
+author Kafuu Kion <34386894+KafuuKion@users.noreply.github.com> 1791112517 +0800
+committer Kafuu Kion <34386894+KafuuKion@users.noreply.github.com> 1791112517 +0800
+
+Evaluate current-state tangent error seed without changing q9 physics

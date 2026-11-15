@@ -1,0 +1,1746 @@
+{
+  "root": "~/.gemini/antigravity/worktrees/BalloonSpace/external_audit_solutions",
+  "release_inputs_sha256": "e9489f57b35c30e50c21d94e38fc2acedc1d162be2065a3c793188be2aa2eb5a",
+  "files": [
+    {
+      "path": "Package.swift",
+      "bytes": 2261,
+      "sha256": "df20ccc93f30e58d51a2b07eeb032b394027aa89f6838c4f2d391eeabd2aac66"
+    },
+    {
+      "path": "Resources/AppIcon.icns",
+      "bytes": 618384,
+      "sha256": "72f106bdc0e08f543503eb0f0732bd695e5898b95198e0559da488553da6bfb0"
+    },
+    {
+      "path": "Resources/MenuBar/MenuBarIcon.png",
+      "bytes": 389,
+      "sha256": "5943fd1a9a96dd37976c11c18992ce9a6d9bc1ebcdc4217b452f67cc96ea55a5"
+    },
+    {
+      "path": "Resources/MenuBar/MenuBarIcon@2x.png",
+      "bytes": 729,
+      "sha256": "873c04c68149dcb76a29c2afbaa308bb99739b1b7c36af7b78bd1bd369f90880"
+    },
+    {
+      "path": "Resources/NC7/accepted-index.json",
+      "bytes": 5174,
+      "sha256": "087316d54b9a5de0efe0df0d290abbfc64ab5dc40bd37c0730bf646dd4d0888f"
+    },
+    {
+      "path": "Resources/NC7/assets/bunny.nc7geometry.json",
+      "bytes": 1802064,
+      "sha256": "ac6a2171e82c0a877444a38ee387a3f94d353ed09adeb4dec648203605d15fec"
+    },
+    {
+      "path": "Resources/NC7/assets/heart.nc7geometry.json",
+      "bytes": 705268,
+      "sha256": "c467ebaf67a953dadc01f687af2de31f95a018abc662f67eabeca3f94143c91e"
+    },
+    {
+      "path": "Resources/NC7/assets/notes.nc7geometry.json",
+      "bytes": 3929720,
+      "sha256": "84bbf6696a93f645a4f11b499f70c4799494920f27f799fbcb4d7dd1c331781d"
+    },
+    {
+      "path": "Resources/NC7/assets/rabbit-cookie.nc7geometry.json",
+      "bytes": 2027243,
+      "sha256": "c9498f8bc0fe63a66592627da6b3a059940b766ddd0ac96cc1d1280dedc2f447"
+    },
+    {
+      "path": "Resources/NC7/assets/round.nc7geometry.json",
+      "bytes": 217133,
+      "sha256": "77787f0a5698d1362bb39d6e70983a269cc1e7e4dadc169d2f97ffcd045e9a81"
+    },
+    {
+      "path": "Resources/R141Owned/accepted-index.json",
+      "bytes": 5174,
+      "sha256": "087316d54b9a5de0efe0df0d290abbfc64ab5dc40bd37c0730bf646dd4d0888f"
+    },
+    {
+      "path": "Resources/R141Owned/donut.nc7geometry.json",
+      "bytes": 2903827,
+      "sha256": "25ec6b0b44b3b040513e145d490063d680159bd67d60141b06e49b0129f68dfb"
+    },
+    {
+      "path": "Resources/R141Owned/settings.json",
+      "bytes": 50717,
+      "sha256": "7d1a7714f5750e349d95046bbe6f3764aa5cf161230df466af731a27441971b3"
+    },
+    {
+      "path": "Resources/R141Owned/treble.nc7geometry.json",
+      "bytes": 3921039,
+      "sha256": "773a42ea842cb35a1278b271c8f30a98e4f86bbd0b04422849f1d27efb8edb64"
+    },
+    {
+      "path": "Resources/meshes/bunny.balloonmesh",
+      "bytes": 299801,
+      "sha256": "6b610b25b82824a54ebf080e9164605fd53aadec29c246c37c73276fef2fe174"
+    },
+    {
+      "path": "Resources/meshes/donut.balloonmesh",
+      "bytes": 1324198,
+      "sha256": "a018c2b793182ed4f4d4e075c449ed285e71f4e299a2724f16732d45e0530c01"
+    },
+    {
+      "path": "Resources/meshes/heart.balloonmesh",
+      "bytes": 535730,
+      "sha256": "991b1d1f78a120c6bf0ae6a438397764ab939d1ccac3fd2619f986e4a09e7248"
+    },
+    {
+      "path": "Resources/meshes/notes.balloonmesh",
+      "bytes": 231937,
+      "sha256": "923486ef74ee19a034bd1da9e8f804acd0bf2ea3cb0dafea09914af3eb591bdd"
+    },
+    {
+      "path": "Resources/meshes/rabbit-cookie.balloonmesh",
+      "bytes": 381297,
+      "sha256": "69a16089190dbd9d1ff247557518f877fbd4a6310b3beb8f2793c4b393bca71f"
+    },
+    {
+      "path": "Resources/meshes/round.balloonmesh",
+      "bytes": 595120,
+      "sha256": "49aa6439efe95dc0a93e987a0a2c64f4a542c66d7d4720ae08aaab359ed68ebb"
+    },
+    {
+      "path": "Resources/meshes/treble.balloonmesh",
+      "bytes": 936829,
+      "sha256": "7fed84648337c3bcfba1d922172eec6490905d71b70cd936d68f0c3f238f338b"
+    },
+    {
+      "path": "Sources/BalloonCore/AcceptedGeometryDisplay.swift",
+      "bytes": 13505,
+      "sha256": "9b1966c2aa71ff00579cbf9d37b2f23e32be5ac1375243caa3cd283353838dd3"
+    },
+    {
+      "path": "Sources/BalloonCore/ApprovedHoleGeometryPreparation.swift",
+      "bytes": 35804,
+      "sha256": "9ada8422ef7392fb09e4dee6e6d332e468d80215938e388d656e5f81f7a96e82"
+    },
+    {
+      "path": "Sources/BalloonCore/Attachments.swift",
+      "bytes": 21703,
+      "sha256": "6cd6238fbe7d1b294144cabaaf71ada0137b37c008fb21fdd12c5a8e15aeba27"
+    },
+    {
+      "path": "Sources/BalloonCore/BalloonDecor.swift",
+      "bytes": 3463,
+      "sha256": "51cf46dd324555082142be46f109bdd246cd75aeb536a78276c5c17c72e8a42f"
+    },
+    {
+      "path": "Sources/BalloonCore/BalloonMeshBuffers.swift",
+      "bytes": 7623,
+      "sha256": "15c0f9f6193190bac50e9fcbbfe67a75064aab708ef207765d058f649fa934cb"
+    },
+    {
+      "path": "Sources/BalloonCore/BalloonRenderMesh.swift",
+      "bytes": 17806,
+      "sha256": "13cb82b91795ae7e54f09f6ad2a2b5e19eecf94562b78c6ac90728bd1873391f"
+    },
+    {
+      "path": "Sources/BalloonCore/BalloonStartupPlacement.swift",
+      "bytes": 8138,
+      "sha256": "abfcc0011ce86cbcbc9df745bec308f205dd1542f65a21b03b8e3a4b96c217de"
+    },
+    {
+      "path": "Sources/BalloonCore/BodyGasReference.swift",
+      "bytes": 82876,
+      "sha256": "08933a120139a1077d7dfb2fde043c9ff8c14b4196cea5499010dbf9dcb78895"
+    },
+    {
+      "path": "Sources/BalloonCore/BodyReferenceScalarBridge.swift",
+      "bytes": 5623,
+      "sha256": "345f2c2f9a6f40d38d1d619bc47727364bda8046998e25c69343ad53d24bf262"
+    },
+    {
+      "path": "Sources/BalloonCore/BoundedDyadic.swift",
+      "bytes": 31455,
+      "sha256": "d0e4bb509468dc0198ca1e33dcd01544f72fd7677c4139f99e895a58d3737864"
+    },
+    {
+      "path": "Sources/BalloonCore/BoundedRational.swift",
+      "bytes": 27009,
+      "sha256": "3f68c63984d0490abf60cf508244f1321bac129d4695546f3734d43403005c9d"
+    },
+    {
+      "path": "Sources/BalloonCore/CalibratedCavityCapacity.swift",
+      "bytes": 2039,
+      "sha256": "f6c081af73f1b3547cfb387e76b1098f71a2c5bbe5ffd291242eb7face530a44"
+    },
+    {
+      "path": "Sources/BalloonCore/ChartAdmissionTypes.swift",
+      "bytes": 1723,
+      "sha256": "1e9e30cb67d80078798cb636b7620faf0db302669495be5c3220c1280595ff9b"
+    },
+    {
+      "path": "Sources/BalloonCore/ChartComputationalCapacity.swift",
+      "bytes": 18723,
+      "sha256": "fe2cb60ae187e7407371fe6da6eed3f242fa4aea2b276ba06c8a5cf43448971d"
+    },
+    {
+      "path": "Sources/BalloonCore/ChartMaterialProof.swift",
+      "bytes": 59629,
+      "sha256": "c7362b3433ad93429ef6eeb62aaf286fceba115184d5838af6cf7877b7743df1"
+    },
+    {
+      "path": "Sources/BalloonCore/ConnectionHitTest.swift",
+      "bytes": 1514,
+      "sha256": "08049a8c07f73cabbc5bd3bf2d7765c86c95015c9491559e0979716af2849496"
+    },
+    {
+      "path": "Sources/BalloonCore/ContactLifecycleFailure.swift",
+      "bytes": 349,
+      "sha256": "6f39cfd778148231ec64a2f6008071dbf8f6ac702364f6f49e439f45eb895480"
+    },
+    {
+      "path": "Sources/BalloonCore/ContactProvenancePair.swift",
+      "bytes": 12779,
+      "sha256": "1f5d530b276e5c84d979bd5fe96e3b10af443ab6c2a15ae0ec917f144759c7f7"
+    },
+    {
+      "path": "Sources/BalloonCore/ContactSolver.swift",
+      "bytes": 353459,
+      "sha256": "6f28019325a1fecf90a2e18fa7a25e043b8a5373a79c89c9fd17701a01d3d198"
+    },
+    {
+      "path": "Sources/BalloonCore/DefaultDerivation.swift",
+      "bytes": 5000,
+      "sha256": "5851bc88434791a9ed418b9b7e909476c9c42b817ef93d8ac780749025bedee2"
+    },
+    {
+      "path": "Sources/BalloonCore/DirectDrawableMaterial.swift",
+      "bytes": 64615,
+      "sha256": "b3a58c8eadeb0c0a5d143de365ca22b9e1c816b51c65df9fcf9d2f5f8b1e9474"
+    },
+    {
+      "path": "Sources/BalloonCore/DirectDrawableNumerics.swift",
+      "bytes": 6250,
+      "sha256": "a8115a75a8863481937026b00bdc41eecd7ddafb7fe84b0b9cf324a9ab0155b2"
+    },
+    {
+      "path": "Sources/BalloonCore/DirectValidatedDrawable.swift",
+      "bytes": 125621,
+      "sha256": "6596a2221644c18b11768a98c4db144f28b9451cddf860ad5b4aa2af4a37708b"
+    },
+    {
+      "path": "Sources/BalloonCore/DonutRuntimeCandidateGenerator.swift",
+      "bytes": 26587,
+      "sha256": "67369a0091c47c38a8d6d6621dcdf167c325b5792b74ded75e2eab45cf3241f9"
+    },
+    {
+      "path": "Sources/BalloonCore/DonutRuntimeSparseQP.swift",
+      "bytes": 17450,
+      "sha256": "7541c6f202e29d84bba2fb7c31b82cafdfb6e953532f5ae05665e4dd46f12d24"
+    },
+    {
+      "path": "Sources/BalloonCore/DonutRuntimeSparseQPChecks.swift",
+      "bytes": 13885,
+      "sha256": "56f470344f4690f288bd57fcaf2b78285dabc4ef4215c0971a4e487bfac9b556"
+    },
+    {
+      "path": "Sources/BalloonCore/DonutRuntimeStreamedNegativeDual.swift",
+      "bytes": 18128,
+      "sha256": "6ade0826affdcb93d39c321134087e2a35d2762c0d77a5873e9a3e76f673bfad"
+    },
+    {
+      "path": "Sources/BalloonCore/DonutZeroExitContinuation.swift",
+      "bytes": 41796,
+      "sha256": "4b959cb1743f3efaadfe772cb3533f8fbb81fb551c2c9fc8d04fcc4422b1be15"
+    },
+    {
+      "path": "Sources/BalloonCore/DryBodyReferenceBinding.swift",
+      "bytes": 8282,
+      "sha256": "9add5a161e322708eabc5d97211b47412a8377333e4f1d049f6582531693386b"
+    },
+    {
+      "path": "Sources/BalloonCore/FixedDepthHydrostatic.swift",
+      "bytes": 28726,
+      "sha256": "f34dae7d8facf2f9fe26d1e86ce872db2509c7800b6b233675c4be20acbde239"
+    },
+    {
+      "path": "Sources/BalloonCore/FrozenMaterialResponse.swift",
+      "bytes": 5267,
+      "sha256": "3a94cc8ff0df040ee1be460f198f9b850602eb38ce3e8811c572451e7cec2aea"
+    },
+    {
+      "path": "Sources/BalloonCore/FrozenPairGeometryPrototype.swift",
+      "bytes": 6702,
+      "sha256": "9da755aa90de485046ea699d9b2c8e24adec57508e206c837f4b09acfcd8df24"
+    },
+    {
+      "path": "Sources/BalloonCore/FrozenPairTransportPrototype.swift",
+      "bytes": 6673,
+      "sha256": "9bc0b49951eb252728326cc5b0d633affe23726d656a78a49a3a95e82d9e0bae"
+    },
+    {
+      "path": "Sources/BalloonCore/GasEnvironment.swift",
+      "bytes": 8346,
+      "sha256": "99dbf32462f9bf6e3336684114c5b5e5ba5ad452b8cdad4e88e97c4420163a86"
+    },
+    {
+      "path": "Sources/BalloonCore/GasNetwork.swift",
+      "bytes": 157878,
+      "sha256": "f60d9f57c211a735da284e74c57177e5f6be5f19cd0dfbf8d92e93daf997cbcb"
+    },
+    {
+      "path": "Sources/BalloonCore/GasRegistry.swift",
+      "bytes": 11673,
+      "sha256": "8565811c0de0f7a4d34dbb000521723d4c72d70d935a2554179e7f62f23e117d"
+    },
+    {
+      "path": "Sources/BalloonCore/Geometry.swift",
+      "bytes": 2423,
+      "sha256": "6f71e3b632e36ad49460de42faa13e454056aa26c07f1f7b7fe080a98e4ec0fa"
+    },
+    {
+      "path": "Sources/BalloonCore/GeometryExtras.swift",
+      "bytes": 5177,
+      "sha256": "3789919c731e07868d77a3320dfb00bfb01032b8676b5dbefe2599cbfbda32d5"
+    },
+    {
+      "path": "Sources/BalloonCore/HitTest.swift",
+      "bytes": 3090,
+      "sha256": "49d64e793620f2d4bbc99d60f043026ac5509c64045642d99c9e15841b527da1"
+    },
+    {
+      "path": "Sources/BalloonCore/HoleGeometryKernel.swift",
+      "bytes": 6739,
+      "sha256": "950da06a3af494e5b0cfca79342423c6d0a5744703fe92f538c8e02a4e46542b"
+    },
+    {
+      "path": "Sources/BalloonCore/HoleMaterialRecipe.swift",
+      "bytes": 3220,
+      "sha256": "c7fab183a1e31c1980b3fbe874b435ea257fe9c28bc33dafeaf778db05420620"
+    },
+    {
+      "path": "Sources/BalloonCore/HoleV2BoundedDyadic.swift",
+      "bytes": 3883,
+      "sha256": "c6bbae5f4c1963759c83a19e04eac733838eea14fb22a3fee4eb347a03c07d6e"
+    },
+    {
+      "path": "Sources/BalloonCore/HoleV2OrientationSignFilter.swift",
+      "bytes": 3920,
+      "sha256": "126fa72cba28128186261b24ede8dbf56b05ddb5909153aab2697c4cf33a6ad3"
+    },
+    {
+      "path": "Sources/BalloonCore/InteractionBindings.swift",
+      "bytes": 4995,
+      "sha256": "3d83cfd8251205f0bb9f802432d58f86e9466c44e85f336b4ebda2c6dc1daf30"
+    },
+    {
+      "path": "Sources/BalloonCore/LatexLaw.swift",
+      "bytes": 7611,
+      "sha256": "773b1af09fc97e54cbabac158082b0c3956ff14d3ffca60add5b7effd42345db"
+    },
+    {
+      "path": "Sources/BalloonCore/LegacyPhysicsWorld.swift",
+      "bytes": 9813,
+      "sha256": "f95c518881d4f0a613a5c2109689487fce0a0c3e8d8e57c337c3a96c500db924"
+    },
+    {
+      "path": "Sources/BalloonCore/LiquidInventoryContract.swift",
+      "bytes": 18263,
+      "sha256": "57df857934072401b022ad070175b1bf207db54ea676cdcbe0b2c274893be537"
+    },
+    {
+      "path": "Sources/BalloonCore/LocalNeckMaterialRecipe.swift",
+      "bytes": 17660,
+      "sha256": "f4b6838b8951d8676475b8d2bbc4ddf1e861a955561925d90b2df9a5dee8eaa0"
+    },
+    {
+      "path": "Sources/BalloonCore/LocalNeckThermodynamicReference.swift",
+      "bytes": 849,
+      "sha256": "2bdbcff1652b31c4a174fee3b1c46d2bc43d0db6419775582fc2e111baeb3301"
+    },
+    {
+      "path": "Sources/BalloonCore/MaterialCurveEditorDraft.swift",
+      "bytes": 2104,
+      "sha256": "2c206ec926a8d6ae970e4b2cb5c30e19660031c7a663ef67bc324948a4bcfda9"
+    },
+    {
+      "path": "Sources/BalloonCore/MaterialCurveJSON.swift",
+      "bytes": 2935,
+      "sha256": "d756cf2624f4b6a2bce4ffcf2c6148dfa4c372510ad638b2a3c7eecb9b114770"
+    },
+    {
+      "path": "Sources/BalloonCore/MaterialTailImplicitRowCandidate.swift",
+      "bytes": 5957,
+      "sha256": "473ae7c10463a0e4889e9527c0a422831bb31475e3b940cd11de0098add640e7"
+    },
+    {
+      "path": "Sources/BalloonCore/MaterialTailProfileCandidate.swift",
+      "bytes": 12560,
+      "sha256": "a48b774293e1307d0e00be24f73746ad07a31780b2d84f9b3085b61b723ac146"
+    },
+    {
+      "path": "Sources/BalloonCore/MaterialTailUnifiedProfile.swift",
+      "bytes": 24731,
+      "sha256": "eaa562670a37521c503ac44184982c8abe42e8988dc8c023c4579dff5101f8d5"
+    },
+    {
+      "path": "Sources/BalloonCore/MeshAsset.swift",
+      "bytes": 41260,
+      "sha256": "50d92630acbcd8e7f596b3321a2d0199331d41d6d3dbdc1658b9836b6629ccb2"
+    },
+    {
+      "path": "Sources/BalloonCore/MonotoneMaterialCurve.swift",
+      "bytes": 12419,
+      "sha256": "abb9844d6b881c1067d61ab52b970eab228f180f5a474d5f30da256332c6df76"
+    },
+    {
+      "path": "Sources/BalloonCore/NC7DonutAuthenticatedChartPublication.swift",
+      "bytes": 17649,
+      "sha256": "f2d007dae375cf8d3943618bf84eafb855805d29098341d8c457f38ed43c1325"
+    },
+    {
+      "path": "Sources/BalloonCore/NC7DonutColdInventoryDraft.swift",
+      "bytes": 18607,
+      "sha256": "3269d256f76b541b764ba34f3b7be5710e46c2a415135760a72c1b5d988189c8"
+    },
+    {
+      "path": "Sources/BalloonCore/NC7DonutColdSettling.swift",
+      "bytes": 7048,
+      "sha256": "7b4f5355a7433ba38448cc8f8fb472c3c3f75d3c32335b0e9b262b9dc19e536d"
+    },
+    {
+      "path": "Sources/BalloonCore/NC7DonutProductPreparation.swift",
+      "bytes": 9625,
+      "sha256": "fd7fa4ced33b7f329cdd7f5c3b8ba3563e7283fcb38c7dd8fddf579f12c5066f"
+    },
+    {
+      "path": "Sources/BalloonCore/NC7DonutProductPreparationBuildIdentity.swift",
+      "bytes": 208,
+      "sha256": "1804d7edce9e58c661aff64d93a72318653e1e77f22e92c866db0f8c872cade2"
+    },
+    {
+      "path": "Sources/BalloonCore/NC7DonutPublicationGate.swift",
+      "bytes": 9631,
+      "sha256": "c35d4e47e8eca4465baa4bc0aba7796a413ce6f6c432a9235a9ec8a819a688c6"
+    },
+    {
+      "path": "Sources/BalloonCore/NC7GasProductCapabilities.swift",
+      "bytes": 2433,
+      "sha256": "57da900c3e02112fe69d60996639bb1fe0108d0fa6ecbced6d6f31dbb082015a"
+    },
+    {
+      "path": "Sources/BalloonCore/NC7LegacyGeometryAdapter.swift",
+      "bytes": 10625,
+      "sha256": "5c3e250803634db31f6c1a431da88d4053dec645d1dac40eeab9c7c74eba9020"
+    },
+    {
+      "path": "Sources/BalloonCore/NC7OrdinaryGeometry.swift",
+      "bytes": 3263,
+      "sha256": "f237c6fe845811b835bc04ba44519a41ee59819a54f2671bb32610f7de703ddd"
+    },
+    {
+      "path": "Sources/BalloonCore/NC7PerformanceObservation.swift",
+      "bytes": 2862,
+      "sha256": "2d7502a6df6d76bd9dcd48b533dd23dfa1a3063b0be89c742e01529546135de8"
+    },
+    {
+      "path": "Sources/BalloonCore/Obstacles.swift",
+      "bytes": 8018,
+      "sha256": "b91ae266c03324af1372f72eac347e7b8057ef57f20625097ebd0db4af6cab9b"
+    },
+    {
+      "path": "Sources/BalloonCore/OpticalMembraneStretchPolicy.swift",
+      "bytes": 559,
+      "sha256": "17be1b24aebe50894c8589a451623a65e5d2583582772cbfd07fb2c794412fbe"
+    },
+    {
+      "path": "Sources/BalloonCore/Ordinary1xBirthBatch.swift",
+      "bytes": 2968,
+      "sha256": "0a083077d672746b76d24cc11fa0b5af0321f3cf20b56ff7e0df471730ae9567"
+    },
+    {
+      "path": "Sources/BalloonCore/Ordinary1xFluidArchive.swift",
+      "bytes": 13706,
+      "sha256": "ea9f30045f54e24cb8ded3bbe4ece9b5f8044f5746f80d6de1aeafe55ac58be7"
+    },
+    {
+      "path": "Sources/BalloonCore/Ordinary1xGasArchive.swift",
+      "bytes": 3178,
+      "sha256": "c0ef1e5639a1123bb1f598ad75978e52d6bcbb4999da5557eef3e2f6f105c956"
+    },
+    {
+      "path": "Sources/BalloonCore/OrdinaryBirthMaterialPolicy.swift",
+      "bytes": 282,
+      "sha256": "2f0657be1a5387bcf63722f63cb2c4e7a6841fbbeb1051f3460cda8ef1ccdc2c"
+    },
+    {
+      "path": "Sources/BalloonCore/OrdinaryFluidStartup.swift",
+      "bytes": 1343,
+      "sha256": "66de9c6f3b65c65fd44d33c194e2d860587dbe97f74652a98399339e75b46948"
+    },
+    {
+      "path": "Sources/BalloonCore/OrdinaryMaterialArchive.swift",
+      "bytes": 4938,
+      "sha256": "20c191ba3140dd6bcecd472a770113efd148481ad7d203961ef81a70df2369b6"
+    },
+    {
+      "path": "Sources/BalloonCore/OrdinaryMaterialCommandAdmission.swift",
+      "bytes": 15334,
+      "sha256": "b268b9df071bc8078894fb6a698d2c6c64aaab7edad44dfdad6c3257853f9799"
+    },
+    {
+      "path": "Sources/BalloonCore/OrientedBoundaryDomain.swift",
+      "bytes": 38460,
+      "sha256": "25cc94976b8a11fe795c25ed1d8f8f0749937bedcf9870ca5ee7b8016d5b7977"
+    },
+    {
+      "path": "Sources/BalloonCore/OwnedCertifiedEpochFraction.swift",
+      "bytes": 2826,
+      "sha256": "90918210d76d533b3cd91b49e93746b7f904b7bb1e11cab2b3933bcf4c9f9797"
+    },
+    {
+      "path": "Sources/BalloonCore/OwnedDrawableGrowthObservation.swift",
+      "bytes": 17423,
+      "sha256": "e638c686c722e154a05d254faf5879012eb00f5949f1ce484cbe909b0ef2e3f1"
+    },
+    {
+      "path": "Sources/BalloonCore/OwnedDrawableNumericRenderData.swift",
+      "bytes": 5438,
+      "sha256": "0f5ad74c8ce7250fd2a538f413c0d6c481db87968fd01ff3c7671c4270cc7c2b"
+    },
+    {
+      "path": "Sources/BalloonCore/OwnedDrawableRenderData.swift",
+      "bytes": 7625,
+      "sha256": "f81e1063c6e04edadd3a09fad3a0cf9baaf344268dc7ff5ed9f4698422c148c4"
+    },
+    {
+      "path": "Sources/BalloonCore/OwnedDryZeroStockWorldFactory.swift",
+      "bytes": 1267,
+      "sha256": "c692a5942a287bddc5f588aa246c5dc0792b99bf0b9164ee67519691006a9ec7"
+    },
+    {
+      "path": "Sources/BalloonCore/OwnedEarlyAcceptedMotionAccounting.swift",
+      "bytes": 3385,
+      "sha256": "b6ab30aefbf6da0e50db7e03564c51a69cf9b777519ca642287d33e6cde7dbc1"
+    },
+    {
+      "path": "Sources/BalloonCore/OwnedEpochProjector.swift",
+      "bytes": 121886,
+      "sha256": "5cd1869c59ebad944275a1940229e0454a3384574a9ed66c418e91634c4584d3"
+    },
+    {
+      "path": "Sources/BalloonCore/OwnedEpochProjectorBenchmarkObservation.swift",
+      "bytes": 34959,
+      "sha256": "2528bd1ba49f04a07907a64bb9400e9fd9efd0d6e5de278b6dd08cf9811c5466"
+    },
+    {
+      "path": "Sources/BalloonCore/OwnedEpochProjectorDiagnosticObservation.swift",
+      "bytes": 24722,
+      "sha256": "14356aad4f38a757245816108c2e86788f586d24cba6980bab2f032c2253d5fd"
+    },
+    {
+      "path": "Sources/BalloonCore/OwnedGasGeometryPolicy.swift",
+      "bytes": 10262,
+      "sha256": "b30e4f0243c6f9766c676253f9ab2abe092c75d61eb19f6f089811baf576e15f"
+    },
+    {
+      "path": "Sources/BalloonCore/OwnedInvalidSeedRecoveryEligibility.swift",
+      "bytes": 6912,
+      "sha256": "cd9fe4c65e059cee74d8afce2f6aa195dc4899ed4e775d7b65d4aea3bda29db6"
+    },
+    {
+      "path": "Sources/BalloonCore/OwnedNormalClearanceConstruction.swift",
+      "bytes": 25523,
+      "sha256": "a2376d3bcabf776b2e7885c79a81cec34705f1324a426b96415eff2caf95e3e3"
+    },
+    {
+      "path": "Sources/BalloonCore/OwnedPacketAppearancePacking.swift",
+      "bytes": 2775,
+      "sha256": "d1ad5d63f0d9a6f83218f1778bc7a2a0dd64bf040b45f9e0370124fa5102d611"
+    },
+    {
+      "path": "Sources/BalloonCore/OwnedPacketCoefficientIntervals.swift",
+      "bytes": 5446,
+      "sha256": "791252bc5a5ed17578c4093f87a0c9199edbd4cb31a768378cdab70f45058b2a"
+    },
+    {
+      "path": "Sources/BalloonCore/OwnedPacketPacking.swift",
+      "bytes": 15739,
+      "sha256": "5af31d7b00f50ed7ea1e186ae1ebe783daa0b04e15805921966b3e3fe158f70d"
+    },
+    {
+      "path": "Sources/BalloonCore/OwnedPacketRowNormalization.swift",
+      "bytes": 1250,
+      "sha256": "d6c76289c2b42cb4803d8e43d3c9f70cd45469d130513e25589edbd570eb05e3"
+    },
+    {
+      "path": "Sources/BalloonCore/OwnedPlaneProjectedFractionTarget.swift",
+      "bytes": 2767,
+      "sha256": "bdd38c301f0f94059e9774c5560b5067ca5aa359ad3840a2f129ee89286ee462"
+    },
+    {
+      "path": "Sources/BalloonCore/OwnedPreQPCertifiedFractionEligibility.swift",
+      "bytes": 7357,
+      "sha256": "27993702608f837d32065e84e3319a7e95bfcad7acf0fc37fc63013089ad2794"
+    },
+    {
+      "path": "Sources/BalloonCore/OwnedRecoveryPlaneConstruction.swift",
+      "bytes": 5676,
+      "sha256": "3c88c96938567a43efd2654c8a1c935e4830d821ad9de1e4eba2c2f8b096e3e2"
+    },
+    {
+      "path": "Sources/BalloonCore/OwnedRegionValues.swift",
+      "bytes": 10961,
+      "sha256": "df15fd6a5b89af012d754155c9f490a129680d9f941af68be69363e5f4d9633a"
+    },
+    {
+      "path": "Sources/BalloonCore/OwnedRetainedWorldFactory.swift",
+      "bytes": 1483,
+      "sha256": "c8040569a5c0e51e1d68b69a4fc571d621084b1c7d8e047a5e836783c4125793"
+    },
+    {
+      "path": "Sources/BalloonCore/OwnedRuntimeBody.swift",
+      "bytes": 25551,
+      "sha256": "f4db1defae4181f88f8b60170cb117226d24db48b2e7b21ca2d8b05389668d26"
+    },
+    {
+      "path": "Sources/BalloonCore/OwnedRuntimeGeometry.swift",
+      "bytes": 18099,
+      "sha256": "990b1ce30a67b527b0ea58c8628bc43db00ad0266700dee35f9d041263788cfb"
+    },
+    {
+      "path": "Sources/BalloonCore/OwnedWorldFrame.swift",
+      "bytes": 3535,
+      "sha256": "d7e26bd1fa3059d63747b3574c85db26c10df523df5467f5282784acedf7f039"
+    },
+    {
+      "path": "Sources/BalloonCore/PhysicalConflictCollectionBudget.swift",
+      "bytes": 6171,
+      "sha256": "f97a5bfe158fd0bc01d9d7cb288a958e99bad1fa180860b3831f1c557f1372be"
+    },
+    {
+      "path": "Sources/BalloonCore/PhysicalDrawableEpochs.swift",
+      "bytes": 2610,
+      "sha256": "73cc1b203e5c72184e50233791fe0bf90519a4c1032ece60a002b1483be9e293"
+    },
+    {
+      "path": "Sources/BalloonCore/PhysicsConstants.swift",
+      "bytes": 1953,
+      "sha256": "960af8ed8cd93d9e0127635b8607f9c7cbe60e3f12ff9e3bc7ef32ab4c88e166"
+    },
+    {
+      "path": "Sources/BalloonCore/PhysicsSettings.swift",
+      "bytes": 24684,
+      "sha256": "90262b95f22c6a2a23655f4760e234cb85abd8811b108cffd9a02b5b74e9faf6"
+    },
+    {
+      "path": "Sources/BalloonCore/PhysicsWorld.swift",
+      "bytes": 1717387,
+      "sha256": "7dbcf2e7d53f5aaa57548c393c1415db95bf6dacea742f59be78398490b084f7"
+    },
+    {
+      "path": "Sources/BalloonCore/PositionedBalloonBirth.swift",
+      "bytes": 1419,
+      "sha256": "655fa9cfce113653a9d648ecb783c5d70deaf39a631a358b2f064baa509c449a"
+    },
+    {
+      "path": "Sources/BalloonCore/PressureDepthReference.swift",
+      "bytes": 1677,
+      "sha256": "ca47ce6628844133a67ded9f841b6f19f62826bc13bc6d37c05403067c965549"
+    },
+    {
+      "path": "Sources/BalloonCore/PressureDepthVolume.swift",
+      "bytes": 8283,
+      "sha256": "e189903c43c81cb2d1d0f368f2b1f9017afa3f72f523d55174ca55ac789d4ba2"
+    },
+    {
+      "path": "Sources/BalloonCore/PressureForceConsumer.swift",
+      "bytes": 4037,
+      "sha256": "ae123ae3502d063830244f01143dad5e83174074da710c44f0024ec31ebe87c7"
+    },
+    {
+      "path": "Sources/BalloonCore/RandomSource.swift",
+      "bytes": 1241,
+      "sha256": "544bf66adfa3557726858be881d1abdf05beb8d7b38742bff4cfd3cd14b58591"
+    },
+    {
+      "path": "Sources/BalloonCore/ReferenceExperiments.swift",
+      "bytes": 19586,
+      "sha256": "252685c1b0f87e7232739c98c0ea96cbc5d8fac0f41d707b7e5cdcb9ecd069a7"
+    },
+    {
+      "path": "Sources/BalloonCore/RefinedNegativeDual.swift",
+      "bytes": 59860,
+      "sha256": "91de24589b718269ee994bfe34698b91e064f0c409f4856ac4ef84386c1fe852"
+    },
+    {
+      "path": "Sources/BalloonCore/Region.swift",
+      "bytes": 78201,
+      "sha256": "7434d5ccee498ab234c89087b6f1520d534afcfe08cefee8c608b32bf97419f5"
+    },
+    {
+      "path": "Sources/BalloonCore/RegionBoundaryDomain.swift",
+      "bytes": 3417,
+      "sha256": "dff91ed8bea9f207c95351743d88a7cb8a4f887f541bffcceb97ca7da3f3879f"
+    },
+    {
+      "path": "Sources/BalloonCore/RegionPressureDepth.swift",
+      "bytes": 1042,
+      "sha256": "b8c93326caf15597549154783b09152e1ad861d3e1dc726c4f8f31dffd9b02ca"
+    },
+    {
+      "path": "Sources/BalloonCore/RegionSelectedDryReference.swift",
+      "bytes": 33144,
+      "sha256": "554512273d53f20850f7b993c0386ebeec91225d4d8cac7a8492d17846f7d7e3"
+    },
+    {
+      "path": "Sources/BalloonCore/RegionSelectedHoleAdapter.swift",
+      "bytes": 2699,
+      "sha256": "1334d30c8c822c444b6a82953506397d38239860d351ec2a567d2466495e8039"
+    },
+    {
+      "path": "Sources/BalloonCore/RetreatStateMachine.swift",
+      "bytes": 32833,
+      "sha256": "b5589cb10ccfed64bcf7608ce403b4340c8510de1af76afa471bceb483bae0da"
+    },
+    {
+      "path": "Sources/BalloonCore/RopeMidpointMechanics.swift",
+      "bytes": 18843,
+      "sha256": "620ea40a93c9697a3af3cdd139cbd844ee1bec09296e872a2aa8d9273cfec102"
+    },
+    {
+      "path": "Sources/BalloonCore/RuntimeBackend.swift",
+      "bytes": 5141,
+      "sha256": "bdcc56b91fe97f0d95b0744b760d74b22606a0f01c77ea23afeea8aceb8eb9c6"
+    },
+    {
+      "path": "Sources/BalloonCore/RuntimeCandidateRequest.swift",
+      "bytes": 303,
+      "sha256": "6346461167046fd69444b68ca81f143df47452ee9efd44280f753ebd728879f4"
+    },
+    {
+      "path": "Sources/BalloonCore/RuntimeSweptEdgeCandidates.swift",
+      "bytes": 6420,
+      "sha256": "51002801318710c817dd3fa836d17b73c285a4c843f62f25a97282b73896d244"
+    },
+    {
+      "path": "Sources/BalloonCore/SelectedAggregateDirection.swift",
+      "bytes": 8927,
+      "sha256": "24480efb3561c8f35e74ac03907a2dc5dd7dd43cfe21dd94703cf5c6dd41078a"
+    },
+    {
+      "path": "Sources/BalloonCore/SelectedAggregateSweep.swift",
+      "bytes": 3977,
+      "sha256": "a75de320a826d09229c5aeaf996e6cd613bc9b0fd1a090a6d8d82d9b6f8ab7df"
+    },
+    {
+      "path": "Sources/BalloonCore/SelectedColdConstructionInventory.swift",
+      "bytes": 2083,
+      "sha256": "07131b8fdfafa916a39e52221ca6a29d5dd6111a9a60cde1a31d1f563ea9f89c"
+    },
+    {
+      "path": "Sources/BalloonCore/SelectedDryColdInventoryArchive.swift",
+      "bytes": 12179,
+      "sha256": "f5ca04a2823c6e4e9caaf3e32595077a24bddafbf4be560c6dbf70d3f9cb5f72"
+    },
+    {
+      "path": "Sources/BalloonCore/SelectedDryColdJSON.swift",
+      "bytes": 7807,
+      "sha256": "b7b46a91368e4052e28617d55494a771701e2725d9c0356b2ee15b8245f8fd28"
+    },
+    {
+      "path": "Sources/BalloonCore/SelectedDryColdPayload.swift",
+      "bytes": 8234,
+      "sha256": "47e9bb2485969aa418a9c7fa5bb2eb1d49247d51a6720e6d0f329d4ca90e4354"
+    },
+    {
+      "path": "Sources/BalloonCore/SelectedDryColdRestoration.swift",
+      "bytes": 1737,
+      "sha256": "037e1bcc5854e20d1235dddf589c2beff90c4bbf2c8d5376b1041ae6e177d337"
+    },
+    {
+      "path": "Sources/BalloonCore/SelectedHoleBirthPreparation.swift",
+      "bytes": 6557,
+      "sha256": "138ea922a486f9a90efd27821113b9372be899c8acf814e2184e894de88b1204"
+    },
+    {
+      "path": "Sources/BalloonCore/SelectedHoleChartRenderPayloadV1.swift",
+      "bytes": 6681,
+      "sha256": "6590299795dfb5c252b07be7915c06b827a7073bdcd8fdc4fa8b0d58370d233a"
+    },
+    {
+      "path": "Sources/BalloonCore/SelectedHoleChartRenderPayloadV2.swift",
+      "bytes": 7793,
+      "sha256": "f8a7ccde48e8a99a0cf508d99e39058b4beb4dd1c222c2b4e9fb15d22c569621"
+    },
+    {
+      "path": "Sources/BalloonCore/SelectedHoleContactDomain.swift",
+      "bytes": 4294,
+      "sha256": "610b74ee99bb98626d57203197105317c43142a27e1c1a512a77e5aaff3565ba"
+    },
+    {
+      "path": "Sources/BalloonCore/SelectedHoleGeneratedSlotProjection.swift",
+      "bytes": 11531,
+      "sha256": "d1951b75dd0c674cf00172d2d206d05e02b86548fadefdee607104232fabdd3d"
+    },
+    {
+      "path": "Sources/BalloonCore/SelectedHoleGeometricLineage.swift",
+      "bytes": 8780,
+      "sha256": "5c4e257e29b520407ca56906cc27034ea10d0480b329dba8e7f2fa131cc334ef"
+    },
+    {
+      "path": "Sources/BalloonCore/SelectedHoleGeometryAdmission.swift",
+      "bytes": 2827,
+      "sha256": "411ab80153e92820af7ac1d7b15b9e5295e4ad0bb0ce30b541519f109904458b"
+    },
+    {
+      "path": "Sources/BalloonCore/SelectedHoleIndependentChartRealizer.swift",
+      "bytes": 51038,
+      "sha256": "b651c4fe2b3384640d268ee0e406ad1b4556c33a5a4efffa645f0521e7c7fec4"
+    },
+    {
+      "path": "Sources/BalloonCore/SelectedHoleInstalledBirth.swift",
+      "bytes": 4659,
+      "sha256": "e176b5d410b74a058025c9506bf4a62b81f9d741dbbd7fabd05df7033502a52e"
+    },
+    {
+      "path": "Sources/BalloonCore/SelectedHoleMappedMeshAdmissionV2.swift",
+      "bytes": 24926,
+      "sha256": "97fd1f9fbb5454b6a0ec037da6f1cffe6099adb9869244ea1eb243ba78d22b50"
+    },
+    {
+      "path": "Sources/BalloonCore/SelectedHoleMappedMeshV5.swift",
+      "bytes": 142128,
+      "sha256": "a951a6083cd71676af5f6cab8786d0f7c85bf94edc5f3bc4c1faa8f33f1fd35b"
+    },
+    {
+      "path": "Sources/BalloonCore/SelectedHoleMaterialIdentity.swift",
+      "bytes": 6388,
+      "sha256": "b1fc70af76ae5c7adcb4a9b24c85dfeec445c817b0dbdb001d6528571ad9dc10"
+    },
+    {
+      "path": "Sources/BalloonCore/SelectedHoleRenderBuildIdentity.swift",
+      "bytes": 249,
+      "sha256": "89412573143d5bec92d8645da433e0e9561d99bd083c414279803f8c11c4b3a6"
+    },
+    {
+      "path": "Sources/BalloonCore/SelectedHoleRenderLineage.swift",
+      "bytes": 5505,
+      "sha256": "6fbbdd926280e5ec509c010fd131571774b145dc33827ebf3cecd33605bf17c1"
+    },
+    {
+      "path": "Sources/BalloonCore/SelectedHoleRenderPayload.swift",
+      "bytes": 9123,
+      "sha256": "38602344baee3d945a2331cf2a6a2f31a35c0a80b34e8ed0ed5b2ff54ea6d4df"
+    },
+    {
+      "path": "Sources/BalloonCore/SelectedHoleUnpublishedDynamicsProbe.swift",
+      "bytes": 53801,
+      "sha256": "0a65db8f66c3c4ded9c16849c3d0f9a989073420a3041e266b1cac332062dc37"
+    },
+    {
+      "path": "Sources/BalloonCore/SelectedHoleVirtualPartitionAdmissibility.swift",
+      "bytes": 20451,
+      "sha256": "bcf0a9c116a231572514eb602cbeea229f348be17863104ecc3becd4b782ba2a"
+    },
+    {
+      "path": "Sources/BalloonCore/SelectedHoleWorldFixtureRuntimePolicy.swift",
+      "bytes": 562,
+      "sha256": "a6e096b99d046c50785f0ce31c9c61f423124d4a61233b9fafaeb9f82547d717"
+    },
+    {
+      "path": "Sources/BalloonCore/SelectedPassiveVibrationFilter.swift",
+      "bytes": 29216,
+      "sha256": "ea6ec65fd8203342ec11b02043ae0b906a41737935cb2c25d0599aa4fa7a8e35"
+    },
+    {
+      "path": "Sources/BalloonCore/SelectedSignedPredictorPreparation.swift",
+      "bytes": 20835,
+      "sha256": "360f80e3f906ed9b6a1a8fc283da549064b30953f93516e659cc53a465f18eab"
+    },
+    {
+      "path": "Sources/BalloonCore/SelectedWetCavity.swift",
+      "bytes": 9734,
+      "sha256": "6c277c318f93aa7ef2b71f1aa3764c321fd9ca9c36ff325739c7b5af90fd85c3"
+    },
+    {
+      "path": "Sources/BalloonCore/ShapeBuilders.swift",
+      "bytes": 6142,
+      "sha256": "2e2d46c6ab9088d2db369d3789e1a364f9c88341d4006b4e9f4955f9febd48c3"
+    },
+    {
+      "path": "Sources/BalloonCore/ShortTerminalGeometryReference.swift",
+      "bytes": 7376,
+      "sha256": "e783df31803c16b41c247e67d793afd51ca97c7cb1efec8222aeda9f81f5735f"
+    },
+    {
+      "path": "Sources/BalloonCore/ShortTerminalPressureReference.swift",
+      "bytes": 3798,
+      "sha256": "5890762eb5ef817c1931711cf9c210162223b575a31a79f9255abf7fdcf7528d"
+    },
+    {
+      "path": "Sources/BalloonCore/SoftBalloon.swift",
+      "bytes": 3589873,
+      "sha256": "c4334bc7fc478b9b5745a0511af4b52f658502a3811427ba5d2807d3febd45be"
+    },
+    {
+      "path": "Sources/BalloonCore/SparseContactCoverage.swift",
+      "bytes": 44672,
+      "sha256": "7719708ed5d96f3e0df86c46b76d91c32453c387e4a5fad8d3ef4335b6102c61"
+    },
+    {
+      "path": "Sources/BalloonCore/TerminalRunSeparatorGeometry.swift",
+      "bytes": 11344,
+      "sha256": "d89f8ed20072fdfe342f500b55f660c2effcc8427f2d232e09240586dbfeda0b"
+    },
+    {
+      "path": "Sources/BalloonCore/TerminalRunStrictEpochPair.swift",
+      "bytes": 1848,
+      "sha256": "6fae7046f8797b5fb8ad5bb69690053bd77038bc7cf823c2ba33afd4f6ba83fe"
+    },
+    {
+      "path": "Sources/BalloonCore/Transition.swift",
+      "bytes": 3516,
+      "sha256": "b5704005ca95bc1e79da9865ba40fcd2e96dafa61c6e75c929969c10253dd8c5"
+    },
+    {
+      "path": "Sources/BalloonCore/UnifiedRows.swift",
+      "bytes": 4069,
+      "sha256": "9eefa5798dc0c2f0e46407f3ae437a3dceb1afaedbb5318c861cb3770e46ed4d"
+    },
+    {
+      "path": "Sources/BalloonCore/VariableCapacityHydrostatic.swift",
+      "bytes": 8314,
+      "sha256": "bd34841ff6950cbde6e645acb06fa0a8550b76f25981d9124feb86e0d8f9a473"
+    },
+    {
+      "path": "Sources/BalloonCore/WetBulkDemand.swift",
+      "bytes": 3212,
+      "sha256": "5f72b38e6066b48ee45e00535267ef426f10337de28d1f06f5af2903a903a8aa"
+    },
+    {
+      "path": "Sources/BalloonCore/WindowEdgeAnchor.swift",
+      "bytes": 2330,
+      "sha256": "016cb573a0885b070e91d5d12aeb2dc3bab4b1517e56168154ee748ef8be62fc"
+    },
+    {
+      "path": "Sources/BalloonCore/WindowFrameInterpolation.swift",
+      "bytes": 9244,
+      "sha256": "b507434da1e4d6300a34ee768a316078d68150c455905f656b4a372bacfc229d"
+    },
+    {
+      "path": "Sources/BalloonCore/WorldCommand.swift",
+      "bytes": 18141,
+      "sha256": "9e05718461171c5aec6f048f6127c64693ae095741e6d68b1d92d461d32fd7bf"
+    },
+    {
+      "path": "Sources/BalloonCore/WorldSnapshot.swift",
+      "bytes": 21595,
+      "sha256": "cc24874ce24098c7a6bb025193b5496beb367c749753baa3f8c90623d32ee2a7"
+    },
+    {
+      "path": "Sources/BalloonCore/WorldStepFailure.swift",
+      "bytes": 3376,
+      "sha256": "5be32ee22bb13531896464e9ebfae41bb2789a22bae1065612c0f971d068f690"
+    },
+    {
+      "path": "Sources/BalloonMeshKit/KeyframeGenerator.swift",
+      "bytes": 28108,
+      "sha256": "363f80d954ac8cf4a65941e9ba9bafdf5f5d8c8ccc3818ccdb47eef8c062f4e8"
+    },
+    {
+      "path": "Sources/BalloonMeshKit/MeshPipeline.swift",
+      "bytes": 2072,
+      "sha256": "ee0cd8d43f283c4181af9814abef9b11a6c3a799c20b34d38f289bcdd183d360"
+    },
+    {
+      "path": "Sources/BalloonMeshKit/MeshTypes.swift",
+      "bytes": 3124,
+      "sha256": "a94ac1f6b12a5cd6648915212aa381e2a1a699723b146afe6b073336675776f9"
+    },
+    {
+      "path": "Sources/BalloonMeshKit/NozzleSynthesis.swift",
+      "bytes": 5973,
+      "sha256": "ae2f8293da2780b2bb9df3915f90275648abc1a98e26f1aee15a52211d7616ff"
+    },
+    {
+      "path": "Sources/BalloonMeshKit/Partitioner.swift",
+      "bytes": 29317,
+      "sha256": "39e25243e732f8197462f6325337e144966893b8df6f63812994de18fc46be12"
+    },
+    {
+      "path": "Sources/BalloonMeshKit/PreservingPartitioner.swift",
+      "bytes": 40216,
+      "sha256": "28e1c17ca774666fe6909736376b5fbd54137ca64c5da46097a8a6aa96a39aa6"
+    },
+    {
+      "path": "Sources/BalloonMeshKit/Resampler.swift",
+      "bytes": 5327,
+      "sha256": "98358efabf46c6d573e3871d070fd4051238bde3ace43f02209eb0042bad1c1f"
+    },
+    {
+      "path": "Sources/BalloonMeshKit/SVGOutline.swift",
+      "bytes": 21316,
+      "sha256": "8b002506e7a29203cf538914b432aec1987ffcf3089772e0a764f74c035c35bc"
+    },
+    {
+      "path": "Sources/BalloonMeshKit/Triangulator.swift",
+      "bytes": 11851,
+      "sha256": "06ff53debbfec6dd688f01c50a896ab503f98159efe0ee93892990edfe591103"
+    },
+    {
+      "path": "Sources/BalloonSpace/AppDelegate.swift",
+      "bytes": 345093,
+      "sha256": "03915696998758e5b7b7846487a77c3a805262b3be73871d3bca725d4d51a7b3"
+    },
+    {
+      "path": "Sources/BalloonSpace/AppKitPressureHost.swift",
+      "bytes": 11205,
+      "sha256": "97f7febd06c5ad96defeabbbf909fe480c7c556cbb9c6ec1ceffea23001e16c7"
+    },
+    {
+      "path": "Sources/BalloonSpace/AppSettings.swift",
+      "bytes": 58661,
+      "sha256": "81638dcccba629bc6bbb0143667e7f4f4913553b63a0de867bfb6a66aad984aa"
+    },
+    {
+      "path": "Sources/BalloonSpace/ApplicationEnergySourceMonitor.swift",
+      "bytes": 12894,
+      "sha256": "6fe843d0989eddb248b68d72f2d2120077487ae1a075e56445963c6f337268dc"
+    },
+    {
+      "path": "Sources/BalloonSpace/BalloonRenderer.swift",
+      "bytes": 334358,
+      "sha256": "d3c45b63257a4063c520ded57b5f6681a41eee1aecd66e25f750e27718c40fb9"
+    },
+    {
+      "path": "Sources/BalloonSpace/ColorValue.swift",
+      "bytes": 12251,
+      "sha256": "7255f3be28406178f55287bc547bc60b745340712d0cecb421605d578034da56"
+    },
+    {
+      "path": "Sources/BalloonSpace/ConnectionInteractionRequest.swift",
+      "bytes": 2435,
+      "sha256": "9ef3cbd9b1cac7c18ec4fbc6b6d29881521c10217b63a2ad1cd9e616ecb80f55"
+    },
+    {
+      "path": "Sources/BalloonSpace/ContextMenuController.swift",
+      "bytes": 35994,
+      "sha256": "ada35f2f72a3529b36fe53b6632c35528aa684e1d603fc88539b7ba64a2368c8"
+    },
+    {
+      "path": "Sources/BalloonSpace/CustomShapeAuthoringProvider.swift",
+      "bytes": 15933,
+      "sha256": "645f2e0906f7d14ae45ea93027b02e5efc65fb8cc67a19ff953015ef30cd9155"
+    },
+    {
+      "path": "Sources/BalloonSpace/CustomShapeAuthoringUI.swift",
+      "bytes": 6019,
+      "sha256": "bc5ff513b20639fc3c0d76f2d0e9e810ee80b775e5dcb1cd1ef16289ab68f7f2"
+    },
+    {
+      "path": "Sources/BalloonSpace/CustomShapeAutomaticRegionPreparation.swift",
+      "bytes": 6726,
+      "sha256": "7efe7ee754df83369163051c43e50b8f78408d81e381ebaac66c308e9d045f72"
+    },
+    {
+      "path": "Sources/BalloonSpace/CustomShapeBoundaryDisposition.swift",
+      "bytes": 3218,
+      "sha256": "db598f44ad34cd70c95c675127e968c5b97520afb0e9c3ad972b874d1f4f0abe"
+    },
+    {
+      "path": "Sources/BalloonSpace/CustomShapeCandidateBundle.swift",
+      "bytes": 13398,
+      "sha256": "3345fba83b17e3785047aca80d911c111351bb8f2c80134ea83cbee36bfa262d"
+    },
+    {
+      "path": "Sources/BalloonSpace/CustomShapeCandidateStore.swift",
+      "bytes": 19917,
+      "sha256": "bbd971ad212a4c06fb22d0d9cea15dad3799dc815a11311f3b42a7f8a68ba087"
+    },
+    {
+      "path": "Sources/BalloonSpace/CustomShapeDraftLibrary.swift",
+      "bytes": 11730,
+      "sha256": "f386a4fa360dae77a49af9387896517f4613d476397594267380d1ae18be0602"
+    },
+    {
+      "path": "Sources/BalloonSpace/CustomShapeDraftWizard.swift",
+      "bytes": 25692,
+      "sha256": "6295d985e26395625e80a60361dc302a941169f64a4ac89cbf3fb46f04d92cde"
+    },
+    {
+      "path": "Sources/BalloonSpace/CustomShapeGenerationCoordinator.swift",
+      "bytes": 11092,
+      "sha256": "c3cb6c2c4af13986e5f4310060954c44946fa4dfef7acbb66b994500fc46cb36"
+    },
+    {
+      "path": "Sources/BalloonSpace/CustomShapeGenerationPreparation.swift",
+      "bytes": 10040,
+      "sha256": "e5988b285d349f0273db2978c0fdf57649ee9169feac19d947b5d61ab9ae2621"
+    },
+    {
+      "path": "Sources/BalloonSpace/CustomShapeGeometryInput.swift",
+      "bytes": 9993,
+      "sha256": "aac6dd1d9a54c53b45e065e95057114626bedf504e56133eeb69c7cbb99ce307"
+    },
+    {
+      "path": "Sources/BalloonSpace/CustomShapeImportPreviewModel.swift",
+      "bytes": 7909,
+      "sha256": "8da868ae1856b8385a52a126bfce0ed91a5588620cebcd125a0873f853057f06"
+    },
+    {
+      "path": "Sources/BalloonSpace/CustomShapeImportPreviewView.swift",
+      "bytes": 9669,
+      "sha256": "624974404890d37421f1feda88ec5e8fcdc615b3bba85fa78402c47c4758495c"
+    },
+    {
+      "path": "Sources/BalloonSpace/CustomShapeModel.swift",
+      "bytes": 9948,
+      "sha256": "d89dfd02a1569bf004f39ac400e599038818f8d3decfdf809c167a76d44cf4f5"
+    },
+    {
+      "path": "Sources/BalloonSpace/CustomShapeNativeGenerationTool.swift",
+      "bytes": 15687,
+      "sha256": "3c8499b488731f1a421e2dd71df399788c289cf80a2968ca943b1c08f26524d9"
+    },
+    {
+      "path": "Sources/BalloonSpace/CustomShapeNeckCutGeometry.swift",
+      "bytes": 13199,
+      "sha256": "4d1e5d28f1b1b9d9b02103535216bc2e6f40a6e5b36ae99d8b197d5446665a75"
+    },
+    {
+      "path": "Sources/BalloonSpace/CustomShapeRuntimeSession.swift",
+      "bytes": 1513,
+      "sha256": "4058281b530f31d249d2eae122a95e1d8545622fc2c4c685cda937dbf6974f41"
+    },
+    {
+      "path": "Sources/BalloonSpace/CustomShapeRuntimeSnapshotAdapter.swift",
+      "bytes": 926,
+      "sha256": "c6cf6aba6c3e9f4d35f12ad684e04f5582b025887d98a64721b2db3c7c010170"
+    },
+    {
+      "path": "Sources/BalloonSpace/CustomShapeSelectedAssetsStore.swift",
+      "bytes": 3389,
+      "sha256": "e8186ec38a0631f07571002851354d07297ecb8cd5344a450221cccbd1bf5586"
+    },
+    {
+      "path": "Sources/BalloonSpace/CustomShapeStandardMeshBuilder.swift",
+      "bytes": 29039,
+      "sha256": "8596537b88be09eeb69b000f8eee9af76892645fa85ab7329450a605d265bbfc"
+    },
+    {
+      "path": "Sources/BalloonSpace/CustomShapeStandardMeshSeedExporter.swift",
+      "bytes": 23015,
+      "sha256": "cd2578b1de25d3ed2ab801fb932980985f4e1c812015a762f3ac92394b00a5db"
+    },
+    {
+      "path": "Sources/BalloonSpace/CustomShapeStandardNeckBoundary.swift",
+      "bytes": 16485,
+      "sha256": "81caaa93f38c79426979d8b2b8c6a68de367294be1d8e208d4f466c08610d49e"
+    },
+    {
+      "path": "Sources/BalloonSpace/CustomShapeStartupAssetCollection.swift",
+      "bytes": 2551,
+      "sha256": "3511b6b012f85425c12d75003cc57bef6f8db60e129abbb3771ea82ef68779b6"
+    },
+    {
+      "path": "Sources/BalloonSpace/CustomShapeStore.swift",
+      "bytes": 26562,
+      "sha256": "55f65c945f99381326f90fc15d1841213ca68979dc8cd44321536c80435058cc"
+    },
+    {
+      "path": "Sources/BalloonSpace/CustomShapeWorldAssetReference.swift",
+      "bytes": 2505,
+      "sha256": "80f50b0358d5ea79aab4a19c772585d86beef901d10472670bdcca7f80e54afa"
+    },
+    {
+      "path": "Sources/BalloonSpace/DeflatedRenderSmoothing.swift",
+      "bytes": 9723,
+      "sha256": "ec95bc3a72d737d37f6072b55bf69af6bcddb0969c9774081eea8c8070a13c29"
+    },
+    {
+      "path": "Sources/BalloonSpace/DisplayDiagnostics.swift",
+      "bytes": 41932,
+      "sha256": "75603bbf664c0b76a8087f2a3c4e676894435d9ee3ee9d6d8d8a2a90eee16007"
+    },
+    {
+      "path": "Sources/BalloonSpace/DisplayManager.swift",
+      "bytes": 15172,
+      "sha256": "edd12815bb834504731f35bf97f71867ddd8fcd3880134247aaadd32c89fad43"
+    },
+    {
+      "path": "Sources/BalloonSpace/DockGeometry.swift",
+      "bytes": 4157,
+      "sha256": "72f3fa935fe8295881adf35a2ba24ccd02114e709e3a2e49abbc2054ae1383f1"
+    },
+    {
+      "path": "Sources/BalloonSpace/FrameCadenceDiagnostics.swift",
+      "bytes": 13197,
+      "sha256": "71fbee4b5443a4505adfa772203aac7c05bfff970fb2cb86e387c2ad680ebe25"
+    },
+    {
+      "path": "Sources/BalloonSpace/FrozenRoundStandardNeckProfile.swift",
+      "bytes": 3772,
+      "sha256": "0be7570294a0ca1bcbb5458aecbe9884be70963392ce06e5ebeef5fdbe527a15"
+    },
+    {
+      "path": "Sources/BalloonSpace/HotkeyManager.swift",
+      "bytes": 7461,
+      "sha256": "429ac0930a744d9618847580c14a52d2fb705a4b7931e652feb25e03962167eb"
+    },
+    {
+      "path": "Sources/BalloonSpace/IPCCommands.swift",
+      "bytes": 31625,
+      "sha256": "5420b21d69b19604e0b43f070d13e0f062630a9560265423990323c6c55f56ef"
+    },
+    {
+      "path": "Sources/BalloonSpace/IPCServer.swift",
+      "bytes": 6448,
+      "sha256": "f75bfba1d34e1321b98eb278147568d0c691f613130e4f577ab011b49d4982c9"
+    },
+    {
+      "path": "Sources/BalloonSpace/InputRouter.swift",
+      "bytes": 32288,
+      "sha256": "540c884db0766b08fed523581400fbe4da4af59ef8dbd5b9b0eb0ae98081b16f"
+    },
+    {
+      "path": "Sources/BalloonSpace/LayerManager.swift",
+      "bytes": 77765,
+      "sha256": "5ae654b23971931f0f5f758f805b9d7a9281ef2c9c5c633ae111b108c2a5cb05"
+    },
+    {
+      "path": "Sources/BalloonSpace/LiquidReleaseBootstrap.swift",
+      "bytes": 5008,
+      "sha256": "9f54f2d07947e44561a272a74259ce1fdaf724733ba24171735243823d751093"
+    },
+    {
+      "path": "Sources/BalloonSpace/Localization.swift",
+      "bytes": 91022,
+      "sha256": "93d807a62437f50b68e21ace2ee79ffee337653bf19213dbbc027912bfd11c1b"
+    },
+    {
+      "path": "Sources/BalloonSpace/MaterialCurveEditorForm.swift",
+      "bytes": 4471,
+      "sha256": "05917306159247860f42849041d7f52ddf3760dcd80ea3cd42513051dbc6e2fb"
+    },
+    {
+      "path": "Sources/BalloonSpace/MaterialCurveLibraryView.swift",
+      "bytes": 19020,
+      "sha256": "c8be2dbbe61f32bcdd58685e80e27b8fa6ebe752c17c6fa2be99a461b05cf748"
+    },
+    {
+      "path": "Sources/BalloonSpace/MaterialCurveSettingsEditor.swift",
+      "bytes": 1662,
+      "sha256": "dd085ed9e2f2c98d04677b3b1bf5c65cac197f6167a6d3f91103919ee84a28ac"
+    },
+    {
+      "path": "Sources/BalloonSpace/MenuStructure.swift",
+      "bytes": 11745,
+      "sha256": "bb82167fabad8731d4e7cf64032db7e985620e5e7388754fb1a43d7896667c06"
+    },
+    {
+      "path": "Sources/BalloonSpace/MinimizedWindowSampler.swift",
+      "bytes": 6305,
+      "sha256": "ae7a8779047053b203c4085ac35889bc376b2f21bcae26d58617b4e0bee68227"
+    },
+    {
+      "path": "Sources/BalloonSpace/NC7AppliedSettings.swift",
+      "bytes": 4964,
+      "sha256": "3030379fc04d16f113e49ce10536ce368e3c85552d97f9cc094f8736f779eec4"
+    },
+    {
+      "path": "Sources/BalloonSpace/NC7BirthCommandNormalizer.swift",
+      "bytes": 6801,
+      "sha256": "08a4c849c33615e5a3b1ba54298fa5f326b3cd9151024ee2c5fe23791a05f45b"
+    },
+    {
+      "path": "Sources/BalloonSpace/NC7ColdCompatibilityEnvelope.swift",
+      "bytes": 2314,
+      "sha256": "77135b84d95fc7069facfbffd037bec034a26ed3621d74bc4f98351138447fef"
+    },
+    {
+      "path": "Sources/BalloonSpace/NC7Ordinary1xDailyEntry.swift",
+      "bytes": 5121,
+      "sha256": "b28b9c2a563dd91515668605447d5e3c32d3baf45e9ff72a1b4437c01945999b"
+    },
+    {
+      "path": "Sources/BalloonSpace/NC7OrdinaryAppCandidate.swift",
+      "bytes": 18305,
+      "sha256": "5d6985ed68edd8699f67cbf7babf3e034c72fd555a5b41690631a5d2444f71a5"
+    },
+    {
+      "path": "Sources/BalloonSpace/NC7OrdinaryGasProductFactory.swift",
+      "bytes": 7922,
+      "sha256": "95a21ee44b7b49dbd310698f53be8030503db2b9a18c6983d5065ca877d7c4a8"
+    },
+    {
+      "path": "Sources/BalloonSpace/NC7OrdinaryGasRouteState.swift",
+      "bytes": 2550,
+      "sha256": "893ec2617ddcb1edfa02f4002b8de3cb04077a7cfd480ff031d64e29f2a4bb9f"
+    },
+    {
+      "path": "Sources/BalloonSpace/NC7OrdinarySubmission.swift",
+      "bytes": 1674,
+      "sha256": "475ac9362b87a77f8084471ad3d8eb705ab2c1e84e2ac370a53fd2563fa18e6a"
+    },
+    {
+      "path": "Sources/BalloonSpace/NC7RestoreAdmission.swift",
+      "bytes": 10174,
+      "sha256": "bafe933e78bd2755dc2286ae1509edcb449201625e4a228d95b610d0661766bd"
+    },
+    {
+      "path": "Sources/BalloonSpace/NC7SelectedColdCompatibility.swift",
+      "bytes": 6075,
+      "sha256": "71db40f0c1973a02f0319f4f8fd1f5102bd50a66022795987e0faa622287b43f"
+    },
+    {
+      "path": "Sources/BalloonSpace/NC7StableBuildIdentity.swift",
+      "bytes": 104764,
+      "sha256": "dc29070ca5f2f6e0a8fdf5d61291d2e8776a999d1356a4335551dd3a16d1b4b3"
+    },
+    {
+      "path": "Sources/BalloonSpace/NC7StableCheckpoint.swift",
+      "bytes": 40101,
+      "sha256": "b09cb769e7024e965372b7cbc175001e822ce5befd51eed0e1327694d5cb815d"
+    },
+    {
+      "path": "Sources/BalloonSpace/NC7StableLease.swift",
+      "bytes": 23611,
+      "sha256": "c5743f26bddfc92a3618d5d75d9651457304a667f2b34f9abb79a3f8e4889046"
+    },
+    {
+      "path": "Sources/BalloonSpace/NC7StableValidation.swift",
+      "bytes": 19588,
+      "sha256": "484d75603015b2b7dacb1f2728d01e5f86e0acc0348e54d2e34a670c88dcf7fe"
+    },
+    {
+      "path": "Sources/BalloonSpace/NC7StrictJSON.swift",
+      "bytes": 15480,
+      "sha256": "a3c0afa52352f2c352d081eb02bea875a4d3fffc9d48079be3d6792240c4b4d1"
+    },
+    {
+      "path": "Sources/BalloonSpace/OrdinaryFluidAppBridge.swift",
+      "bytes": 7878,
+      "sha256": "bfa982d0b39ad64cdc67c797554460e7a0dc67cf65fecebf7c95b2834fe336b6"
+    },
+    {
+      "path": "Sources/BalloonSpace/OrdinaryMaterialControlPolicy.swift",
+      "bytes": 602,
+      "sha256": "f47f4f94d80ad4ea932602510e2c73ec509bfa1a2a24fed073f16c1dc6ac567c"
+    },
+    {
+      "path": "Sources/BalloonSpace/OrdinaryPersistencePolicy.swift",
+      "bytes": 4842,
+      "sha256": "7f9422e324e59db134222dbd90f94d8f25aef7673bbb45d046d051c9c597eeca"
+    },
+    {
+      "path": "Sources/BalloonSpace/OrdinaryReleaseCoordinator.swift",
+      "bytes": 3638,
+      "sha256": "426a42c2dea3d45aa8975636b8877a2b5821bd153de78b1f856e14c2f25cc529"
+    },
+    {
+      "path": "Sources/BalloonSpace/OverlayCanvasView.swift",
+      "bytes": 36505,
+      "sha256": "bf835c9ae763359f3316315f6e60553143701819803e92580f5ea52de28b6d0a"
+    },
+    {
+      "path": "Sources/BalloonSpace/OverlayConfig.swift",
+      "bytes": 13062,
+      "sha256": "904a3a1c10fa6808ad88bb70fc037556f8ef6ea47630e289ae7a1f9a6883d8f5"
+    },
+    {
+      "path": "Sources/BalloonSpace/OverlayResolver.swift",
+      "bytes": 5170,
+      "sha256": "f503bf0480c77d44956039ee21dff68246a0f6d9fd28b320130b31311ebecd62"
+    },
+    {
+      "path": "Sources/BalloonSpace/PatternImageLibrary.swift",
+      "bytes": 18162,
+      "sha256": "38e8a8cd32b5e36951505769d30588628823ce6ab6938d4639a6a7e45ce1bce1"
+    },
+    {
+      "path": "Sources/BalloonSpace/PatternRenderPreview.swift",
+      "bytes": 12657,
+      "sha256": "2df24ec8751a20da937f0aa9d94ee1b17205ed44fe54a14c766d6804d94e9e63"
+    },
+    {
+      "path": "Sources/BalloonSpace/PerformanceMonitor.swift",
+      "bytes": 8043,
+      "sha256": "5c454bd594a7d6a3c320a37ca268f2566d063506d443c8877b76d398a5a2ed07"
+    },
+    {
+      "path": "Sources/BalloonSpace/PointerWindowOcclusion.swift",
+      "bytes": 2335,
+      "sha256": "03be2f263ac7f9f7efe68c262ab3842cb5b617a866c35db668b3297ff6728983"
+    },
+    {
+      "path": "Sources/BalloonSpace/PowerGovernor.swift",
+      "bytes": 68620,
+      "sha256": "52558f5449f482aa3db8e29077c41c0e4d537f4e27fb1af1787d03337b3c62cd"
+    },
+    {
+      "path": "Sources/BalloonSpace/PressureCalibrationDraft.swift",
+      "bytes": 3183,
+      "sha256": "6129e37ee0513e7bc8eb9671136adc8fa40c8ed1f547dceb2e1b5a4276014c66"
+    },
+    {
+      "path": "Sources/BalloonSpace/PressureCalibrationSettings.swift",
+      "bytes": 2177,
+      "sha256": "2fda88620cc568e44c94f6b817a39be0b32385dd632f8715830383717a5db9df"
+    },
+    {
+      "path": "Sources/BalloonSpace/PressureCalibrationSurface.swift",
+      "bytes": 5904,
+      "sha256": "3c34131a296ccb45adcc7e533e6582e54a8b9e1457f140d559262e52c1e2df9d"
+    },
+    {
+      "path": "Sources/BalloonSpace/PressureCalibrationViewController.swift",
+      "bytes": 8554,
+      "sha256": "405df2920d098bd941f9b912055bf2ad03747e435fefef11550d11ef2303f6a0"
+    },
+    {
+      "path": "Sources/BalloonSpace/PressureDepthMapping.swift",
+      "bytes": 997,
+      "sha256": "b7f73f739cf67b91bbafa787d44b9bf812ca1e263077d8f63308be0565216586"
+    },
+    {
+      "path": "Sources/BalloonSpace/PressureDepthTuning.swift",
+      "bytes": 1593,
+      "sha256": "343e93e71121d0e4e2f9873879de744ce4fdb1605b4254ded2027dffc31e8616"
+    },
+    {
+      "path": "Sources/BalloonSpace/PressureEventBridge.swift",
+      "bytes": 8844,
+      "sha256": "190379df0784d259849b65b9b96c4d2187c735dea345aa53ab6121d108ebd55c"
+    },
+    {
+      "path": "Sources/BalloonSpace/PressureGestureCoordinator.swift",
+      "bytes": 11875,
+      "sha256": "165ad84fc535d445c65ce610d305fef5586c08bec76d58a60271ba6483557eba"
+    },
+    {
+      "path": "Sources/BalloonSpace/PressureHostCancellationClock.swift",
+      "bytes": 729,
+      "sha256": "17007829a65abd867f1f5fe2ddabd3303a9fc7cdec0a8e6a7b3ae57fb5fa7851"
+    },
+    {
+      "path": "Sources/BalloonSpace/PressureInput.swift",
+      "bytes": 6681,
+      "sha256": "ea8e75c2b98a785e80ad0040f2e0e2867de72c1bd6f345f7480c94c7c6591f38"
+    },
+    {
+      "path": "Sources/BalloonSpace/PressureRouterObservationGate.swift",
+      "bytes": 5618,
+      "sha256": "c5f2299af251fbfdd541ac46d6e6d989d0511d4481cd41aca13b114e854131de"
+    },
+    {
+      "path": "Sources/BalloonSpace/PressureVisualHeight.swift",
+      "bytes": 2738,
+      "sha256": "f14624e3673fccc335758c4142e700ecec8f6c9c5fd61c729cc088c173c7d990"
+    },
+    {
+      "path": "Sources/BalloonSpace/R140MouthEdgeRendererAdjustment.swift",
+      "bytes": 5815,
+      "sha256": "8b4e38624840564f192b4817c9356d2707a09463aa39ce1fed0d2af14b8d6877"
+    },
+    {
+      "path": "Sources/BalloonSpace/R141ConsumedInputJournal.swift",
+      "bytes": 9170,
+      "sha256": "1e229d49bc2710b799160cf68735264e743b005f09b9a862f9c89406da66ef46"
+    },
+    {
+      "path": "Sources/BalloonSpace/R141OwnedAppRuntime.swift",
+      "bytes": 230070,
+      "sha256": "0981351249213fc1b1d1d73ffe6b00b1dc235ec137cf232c2efba974e31a97ef"
+    },
+    {
+      "path": "Sources/BalloonSpace/R141OwnedSession.swift",
+      "bytes": 3221,
+      "sha256": "e417c96fed55b121296142a941f2efeaf18b3e64be30fa76fc4494ef3752dcd7"
+    },
+    {
+      "path": "Sources/BalloonSpace/ReferenceInteriorSampling.swift",
+      "bytes": 6706,
+      "sha256": "de55e5a152f3387bedaf2281280dde1f29cad324acbe1281e1bfa02c04fe27ee"
+    },
+    {
+      "path": "Sources/BalloonSpace/RenderPreview.swift",
+      "bytes": 97790,
+      "sha256": "8a236bf06b9807790b39054801bf3c0de21009d5dba101f783640175268c7399"
+    },
+    {
+      "path": "Sources/BalloonSpace/ScopedConnectionCommandQueue.swift",
+      "bytes": 1400,
+      "sha256": "305e01bdae11d854598920eed88564481f5e6effcf43003a1199943df905c4bd"
+    },
+    {
+      "path": "Sources/BalloonSpace/SelectedDryAppBridge.swift",
+      "bytes": 8153,
+      "sha256": "b7d31d2cd1793a3a9f9388f597861a33d8734d2a814fb516728dfae81751b724"
+    },
+    {
+      "path": "Sources/BalloonSpace/SelectedDryAppInstallGate.swift",
+      "bytes": 2884,
+      "sha256": "776b57fedbeaacfac9c3176e68e4cf12ea4d339fa85586bb3e54c491a71347dc"
+    },
+    {
+      "path": "Sources/BalloonSpace/SelectedDryAppReplacement.swift",
+      "bytes": 6400,
+      "sha256": "661959db87d2b20a219a16c71313b95968fb466cdfe3b02d4a3da76408f962bd"
+    },
+    {
+      "path": "Sources/BalloonSpace/SelectedHoleFinalRenderGeometry.swift",
+      "bytes": 2911,
+      "sha256": "9287506d4e6bfe16f241df47e1b8ce43a3a438caa74a12fb68bd17669a85a948"
+    },
+    {
+      "path": "Sources/BalloonSpace/SelectedHoleFinalVisualAdapter.swift",
+      "bytes": 44133,
+      "sha256": "c154d9cb5e2a98d0657758459fe004c9c1a25db77267262011ac2ee300bc2db0"
+    },
+    {
+      "path": "Sources/BalloonSpace/SelectedHoleFinalVisualCertificate.swift",
+      "bytes": 9813,
+      "sha256": "30c461389cb9910f05a283ccee28707422e7ef75e15be84977c1897d686163a4"
+    },
+    {
+      "path": "Sources/BalloonSpace/SelectedHoleRegisteredAtlas.swift",
+      "bytes": 2339,
+      "sha256": "b3513c229c9d70486dd78b99b7d3faa14e9a8851b30578a16aa0d585ec6ab5df"
+    },
+    {
+      "path": "Sources/BalloonSpace/SelectedHoleRenderUpload.swift",
+      "bytes": 2793,
+      "sha256": "09b79a7dcab5a1fcc65200aa74a694440807c29e6e38490b85f21d371db24b30"
+    },
+    {
+      "path": "Sources/BalloonSpace/SelectedHoleVisualBoundaryPrototype.swift",
+      "bytes": 4819,
+      "sha256": "5ae3ec1eaedec29f44346a2f529e1b70368fee6148d5a6ecc803688e79515afe"
+    },
+    {
+      "path": "Sources/BalloonSpace/SettingsPreview.swift",
+      "bytes": 7100,
+      "sha256": "d4efa8393e44a0da86e7adcdd35d00d02191e6f894b2c6fc2daeb7c6c699021e"
+    },
+    {
+      "path": "Sources/BalloonSpace/SettingsStore.swift",
+      "bytes": 19528,
+      "sha256": "c09ddbcb75b6ffddfd281c6b68f8d701faa725103566edad0667472d673a6c64"
+    },
+    {
+      "path": "Sources/BalloonSpace/SettingsTabs.swift",
+      "bytes": 98647,
+      "sha256": "b4de31d57a037a313a14ca5d57d75af8746cb9e16202961ac519e878b28df821"
+    },
+    {
+      "path": "Sources/BalloonSpace/SettingsView.swift",
+      "bytes": 41792,
+      "sha256": "76770ef5244ed65eb6ca2a5e4fb33c74a0e76a9feb547ea616c4066236b8dcf7"
+    },
+    {
+      "path": "Sources/BalloonSpace/SettingsWindowController.swift",
+      "bytes": 2427,
+      "sha256": "d6b6022e2d4f7c4d6b1e4d623e0974e29842a417914d6626a8aa0a6c31320e6c"
+    },
+    {
+      "path": "Sources/BalloonSpace/SharedLiquidSurfaceProjection.swift",
+      "bytes": 2140,
+      "sha256": "74753230c2d4221237b77cecf47902bff3c482d7da4f47ec5e75b4abb2b7fb71"
+    },
+    {
+      "path": "Sources/BalloonSpace/SharedWetFrameConsumer.swift",
+      "bytes": 3070,
+      "sha256": "9fc8111ba1fcc5cfffc6675891e86a993e3775ff48fd0015416feb0b8bcd1d58"
+    },
+    {
+      "path": "Sources/BalloonSpace/StartupCommandTransfer.swift",
+      "bytes": 7874,
+      "sha256": "6b33e03578706a2e249b23f64210967acd3408811cad434dea7ebc348a40a301"
+    },
+    {
+      "path": "Sources/BalloonSpace/StartupPlacement.swift",
+      "bytes": 150,
+      "sha256": "381a13d0ab20a589de5a8ea437836e77a55c1fe062d6938e74e4f7dd83d3bc5c"
+    },
+    {
+      "path": "Sources/BalloonSpace/TemperatureSource.swift",
+      "bytes": 11782,
+      "sha256": "9d3e76c96808bb6141ed91f26f0db8afdd54b9445512fd654856de3127e84106"
+    },
+    {
+      "path": "Sources/BalloonSpace/WindowLighting.swift",
+      "bytes": 35207,
+      "sha256": "9d133825e604b377e46f84d5601f37cb0f90d2c97542f84fcf86561f39c2bcc9"
+    },
+    {
+      "path": "Sources/BalloonSpace/WindowTracker.swift",
+      "bytes": 53696,
+      "sha256": "9797788e1833c6c6c9a554270eebd2bc4f261c0c39b05745c44f23c8d9376e64"
+    },
+    {
+      "path": "Sources/BalloonSpace/World2BackendCandidate.swift",
+      "bytes": 18290,
+      "sha256": "54f30b42d1341ca83c74bc21774c57904e50dea49a0b25aa020300cfaf0ee6c3"
+    },
+    {
+      "path": "Sources/BalloonSpace/World2ProductSmoke.swift",
+      "bytes": 2744,
+      "sha256": "fb0ecd54d4538bcc416a8c35d4ff54034dd77c5a3523d551969837bb248d4377"
+    },
+    {
+      "path": "Sources/BalloonSpace/WorldPersistence.swift",
+      "bytes": 40587,
+      "sha256": "033623393253d19c493a55df6180cc7b435f15e2410edf8e5685f3795f14e1c0"
+    },
+    {
+      "path": "Sources/BalloonSpace/main.swift",
+      "bytes": 4883,
+      "sha256": "0e2c80a69aba3c6a2eee64fa02f3208a912431dba6fb2a5c20e9dac24474ef60"
+    },
+    {
+      "path": "Sources/BalloonWorld2/BoundedIslandExecutor.swift",
+      "bytes": 11796,
+      "sha256": "f5451de7be0ab9faa6101857a02fe8ee438c06d6e1b773bd9db7d936c09e1c42"
+    },
+    {
+      "path": "Sources/BalloonWorld2/Kernel.swift",
+      "bytes": 252707,
+      "sha256": "a8f739c78b4d4271341ae24861bc09091a291f87db572a79c4334ad931a44f9e"
+    },
+    {
+      "path": "Sources/BalloonWorld2/P3ContactMath.swift",
+      "bytes": 27483,
+      "sha256": "afeec191d9a85b9a9aa714814f5e8060b840faf8739df2ead24fb978e469eaf0"
+    },
+    {
+      "path": "Sources/BalloonWorld2/P3GasMediumMath.swift",
+      "bytes": 36446,
+      "sha256": "bd34cb6ad6c221bf9746b020db4dcd120fc0895f9768e14f1cf339a3ede863ef"
+    },
+    {
+      "path": "Sources/BalloonWorld2/P3LFAssetAdapter.swift",
+      "bytes": 7726,
+      "sha256": "58b0759e61393da3e7748a82debd46f238324743a8a5961b6be441aa4c8faa26"
+    },
+    {
+      "path": "Sources/BalloonWorld2/P3LFTransportAllocation.swift",
+      "bytes": 17111,
+      "sha256": "88159fedbfdedf52c66bc0fdb8a0a9787067589f3b2a65e09ec92e601a030c14"
+    },
+    {
+      "path": "Sources/BalloonWorld2/P3LFTransportNetwork.swift",
+      "bytes": 7956,
+      "sha256": "4e8e2645c81c6c2659db99b8f7f8f3e280aeced7845e8d0aadabdcd1d38b1d6d"
+    },
+    {
+      "path": "Sources/BalloonWorld2/P3LocalFill.swift",
+      "bytes": 107577,
+      "sha256": "193e31687fb300479139dbaeb1d86619d69ed6f94ff461c9354acec0bffb26f1"
+    },
+    {
+      "path": "Sources/BalloonWorld2/P3RetreatController.swift",
+      "bytes": 20711,
+      "sha256": "b2592350d8a3349840748d4d5550e83fcf8f5a8048d114f3a766214c54dc34f8"
+    },
+    {
+      "path": "Sources/BalloonWorld2/PortableSparseCholesky.swift",
+      "bytes": 39813,
+      "sha256": "163b6427b935846c76fbf803820a4490f8edbec781b26bd20e8de859d5a968ba"
+    },
+    {
+      "path": "Sources/BalloonWorld2/World.swift",
+      "bytes": 644655,
+      "sha256": "055774b7deb1598cd13e386e220b6ed8b6e6b0bdd83205f93e241f1f73dbb771"
+    },
+    {
+      "path": "Sources/BalloonWorld2/World2FixedScene.swift",
+      "bytes": 136971,
+      "sha256": "6fb6494c766f601b76e9046cbd78d04faa3fcf737b4d3ee2dbb5ac90ef90d39c"
+    },
+    {
+      "path": "Sources/BalloonWorld2/World2ProductProbe.swift",
+      "bytes": 24875,
+      "sha256": "f6efb1c959eb1f81fd73c8b3ab397a3173b4675d1e25aa3ca05be92c6b8fa63d"
+    },
+    {
+      "path": "Sources/BalloonWorld2/WorldGas.swift",
+      "bytes": 50175,
+      "sha256": "e5f270330e2d3a7e90a2e229f603ef829e2d9397bf39b3215f3315221b92027f"
+    },
+    {
+      "path": "Sources/BalloonWorld2/WorldLocalFill.swift",
+      "bytes": 21232,
+      "sha256": "e5874a2279b97f4da4c945fc13570e17d8268994005ba58e8e47ef45b3e8e86a"
+    },
+    {
+      "path": "Sources/BalloonWorld2/WorldProductReadings.swift",
+      "bytes": 9875,
+      "sha256": "e42a3c2f4f035d64a7b230563d437b3219e320094c07ac6cf42e0a253bb30f42"
+    },
+    {
+      "path": "Sources/OrientationEnvironment/OrientationEnvironment.c",
+      "bytes": 995,
+      "sha256": "1d69eb277c32e5ae554a47182ca288ef25c4d17615632b2656a3f87899f2595f"
+    },
+    {
+      "path": "Sources/OrientationEnvironment/include/OrientationEnvironment.h",
+      "bytes": 164,
+      "sha256": "c32ca8a0befebe5511a10985476eed2bba8abfd4c3cae9fd49b8aac6ae233209"
+    },
+    {
+      "path": "Sources/OrientationEnvironment/include/module.modulemap",
+      "bytes": 77,
+      "sha256": "2faaa1e130aa4fc86d0daf4cef3e8c819c6fee7d7ed7bf60811cf6f2545d5539"
+    },
+    {
+      "path": "Sources/balloonbench/main.swift",
+      "bytes": 11275,
+      "sha256": "54fb6d2b9bac8118a225c171d6d4d3236ed0f6a295cce31dfceac8f1d20accfe"
+    },
+    {
+      "path": "Sources/balloonc/KnotReport.swift",
+      "bytes": 22820,
+      "sha256": "2a979500a7f90d29c993d52b9dc3450107f1b5b380cb9920f0641ebb6f83e96f"
+    },
+    {
+      "path": "Sources/balloonc/Preview.swift",
+      "bytes": 6973,
+      "sha256": "6a29b4adcf76d13bfb2e6604b84357935e2613bf383251baef74081949a8699d"
+    },
+    {
+      "path": "Sources/balloonc/RuntimePreview.swift",
+      "bytes": 6807,
+      "sha256": "61868c5edcac53efe6e06d56bf9dd220f1ff812c08d970b26a9a9794e2b834c0"
+    },
+    {
+      "path": "Sources/balloonc/main.swift",
+      "bytes": 18690,
+      "sha256": "294af3a2973377e74560a2f72221ce5470071126cfd80fc30caa840a33c7a5e4"
+    },
+    {
+      "path": "Sources/balloonctl/main.swift",
+      "bytes": 9850,
+      "sha256": "dbfd8a008c2c284e7b71f75d52437b895b1bb02d38c83b1735070cba5a374d3f"
+    },
+    {
+      "path": "packaging/Info.plist",
+      "bytes": 831,
+      "sha256": "a319e49d2978de249ae106601134010b0bec7203babe35ff423f9604f69d64a5"
+    },
+    {
+      "path": "packaging/SVGNext-Info.plist",
+      "bytes": 868,
+      "sha256": "b64b2373c2aa3466365973a5e4842da5eeb62c467917fdb623f32359e1b8fb29"
+    },
+    {
+      "path": "packaging/liquid/build-profile.json",
+      "bytes": 15379,
+      "sha256": "f3b65e7354c4db82d33e5a6592a1a2e6bd6e23f98f70435dffe69bdcb9dcfe1b"
+    },
+    {
+      "path": "scripts/build_app.sh",
+      "bytes": 11130,
+      "sha256": "0b05dbbec8ff6416365c89e69fc377666279457d1b56c1db18e898ab4e5439b4"
+    },
+    {
+      "path": "scripts/package_resources.sh",
+      "bytes": 4723,
+      "sha256": "47c203e8c72bb644e4e8c2246e82747a39b7a7a3ffc453a3752a14177c5db7b5"
+    }
+  ]
+}

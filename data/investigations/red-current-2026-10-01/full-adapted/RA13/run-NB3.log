@@ -1,2 +1,0 @@
-FAIL NB3 rebound converges under the cap: with the slip-state prediction the frictional rebound may extend at most 8 outer iterations more than the frictionless one (2): 47
-RESULT passed=0 failed=1 total=1

@@ -1,3 +1,0 @@
-C11 transitions=["bodies(0, 1)", "ground(body: 0)"] passedThroughB=true groundOff=true windowRows=7 windowGap=2.007981466989328e-06 right=0.08886423948491044 | polyline: deferredFrames=24 admittedAtFrame=48 left=0.16000000000000014 | ground: E_ground(x0)=5.42843172758753e-07 endKE=1.7848677670461987e-09 endStored=7.712514474487261e-18
-PASS C11 removing filter
-RESULT passed=1 failed=0 total=1

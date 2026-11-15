@@ -1,3 +1,0 @@
-G5 lag(0.25,0.5,0.75,1.0 s)=[1.606460012623656e-05, 3.71733044290945e-07, 9.359162889133188e-10, 2.613465000141424e-12]
-PASS G5 relative hand damping in uniform motion
-RESULT passed=1 failed=0 total=1

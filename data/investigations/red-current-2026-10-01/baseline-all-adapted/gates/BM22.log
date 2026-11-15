@@ -1,3 +1,0 @@
-BM22 fd=4.268098921642811e-08 q=3.558676964221649e-14 identity=4.329949157988318e-15 translation=2.865397291770326e-13 torque=1.8865991191266706e-14 normal:rate=0.6419,control=0.0454,diff/kw=0.9942 deflated:rate=0.6049,control=0.0060,diff/kw=0.9981 rowCurvature=0.0 rowJacobian=1.0978746661840788e-16 selfRowsCounted=true rowStepDiff=1.4548219607535057e-11m placement=5.576164392173162e-13
-PASS BM22 rigid-rotation drag
-RESULT passed=1 failed=0 total=1

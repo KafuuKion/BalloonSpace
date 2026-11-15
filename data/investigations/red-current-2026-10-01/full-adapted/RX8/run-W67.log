@@ -1,2 +1,0 @@
-FAIL W67 one ledger over the rows of friction, hands, pair states and gas: layers: the residual must shrink with the substeps: [0.002043665316317667, 0.002092195538515211, 0.002118676613631477] (rows [(key: "dragDissipation", value: 5.477957026722229e-05), (key: "materialDissipation", value: 0.0002574437838224038), (key: "releaseEnergy", value: -5.73534404324795e-07), (key: "separationAdmission", value: 0.0021431719830800836), (key: "separationRelease", value: -0.0011446530806093892)])
-RESULT passed=0 failed=1 total=1

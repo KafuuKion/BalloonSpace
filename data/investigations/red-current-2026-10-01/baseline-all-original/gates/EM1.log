@@ -1,3 +1,0 @@
-EM1 EM1: residual(8)=-3.135495885834053e-08 residual(16)=-1.5675454220623938e-08 residual(32)=-7.836660606872587e-09 ratio16/32=2.0002721831384265 mediumChangeWork=0.0002054387807806997
-PASS EM1 environment pressure ledger
-RESULT passed=1 failed=0 total=1

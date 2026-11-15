@@ -1,0 +1,6 @@
+tree cfc39f8f514da541484bfff1778f90d7a91b68b4
+parent 7ecc431c51e6403ae7725aa67cba385ae74684ac
+author Codex <codex@openai.com> 1791041073 +0800
+committer Codex <codex@openai.com> 1791041073 +0800
+
+使Linux核心验证使用已通过Apple构建的package级C++17声明

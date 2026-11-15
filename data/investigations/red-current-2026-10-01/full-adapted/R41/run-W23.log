@@ -1,2 +1,0 @@
-FAIL W23 two-body seed, split, polyline-certified unsplit segment and post-Newton atomicity: the unsplit segment must be certified by the polyline while its chord reaches contact: acceptPathContact, legs 0, chord nil
-RESULT passed=0 failed=1 total=1

@@ -1,0 +1,9 @@
+{
+  "carriers": 718,
+  "members": 118030,
+  "retained": 80237,
+  "retained_bytes": 3109491872,
+  "errors": 1,
+  "unique_objects_verified": 29190,
+  "completed_utc": "2026-11-15T10:09:49Z"
+}

@@ -1,0 +1,6 @@
+tree de51f626e0d26415603f073f5e65c03aa918fe8f
+parent fab6696fb69aef15c7596a88803ead92711b4b7b
+author Kafuu Kion <34386894+KafuuKion@users.noreply.github.com> 1791114457 +0800
+committer Kafuu Kion <34386894+KafuuKion@users.noreply.github.com> 1791114457 +0800
+
+Audit native global joins and add isolated serial scheduling boundary

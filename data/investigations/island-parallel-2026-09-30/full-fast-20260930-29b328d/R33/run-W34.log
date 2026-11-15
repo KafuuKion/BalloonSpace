@@ -1,2 +1,0 @@
-FAIL W34 weight and inertia are separate: centroid acceleration must be g * weight/inertia: [-9.80665000000004, -9.806650000000074] vs [-1.1470124350016198, 3.92266], relative [7.549732941636496, 3.500000000000019]
-RESULT passed=0 failed=1 total=1

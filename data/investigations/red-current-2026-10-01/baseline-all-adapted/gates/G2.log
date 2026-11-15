@@ -1,3 +1,0 @@
-G2 pieces=120 maxRelative=5.861810573455254e-13 maxSpring=0.1703777116108199N maxDamping=0.4340885328407174N finalMomentum=(-0.01792743665622612,-0.01883849133393644)
-PASS G2 hand impulse per piece
-RESULT passed=1 failed=0 total=1

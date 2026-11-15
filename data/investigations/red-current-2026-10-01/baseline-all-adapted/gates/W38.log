@@ -1,3 +1,0 @@
-W38 expected=7.719532879815624e-07 certifiedLeg=7.718471905333474e-07 rel=0.00013744024394586314 chordIntegral=2.59764140099141e-07 legs=3 | chordMeetsSquare seeds x0:legs=3,work=7.718471905333474e-07 over:legs=2,work=2.7096726956738697e-07 half:legs=3,work=7.766022452601333e-07 | crossBodyOnly chordEvent=(point owner 0, edge owner 1) booked=2.760319077510908e-10 x0:legs=3,seedLeg=7.718471905332935e-07 over:legs=2,seedLeg=2.760318802130719e-10
-PASS W38 path work along the certified path
-RESULT passed=1 failed=0 total=1

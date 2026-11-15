@@ -1,0 +1,6 @@
+tree 39ea2e4901b45ae18724d90dd35bba66f1749124
+parent 58aa3c69bf635674c5b27c897943988fe7fad677
+author Kafuu Kion <34386894+KafuuKion@users.noreply.github.com> 1791039985 +0800
+committer Kafuu Kion <34386894+KafuuKion@users.noreply.github.com> 1791039985 +0800
+
+Fix Apple typed Notes build and verify native Core renderer compatibility

@@ -1,9 +1,0 @@
-~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/behavior-prototype/World.swift:6034:21: error: will never be executed
- 6031 |             if let found = seed.z {
- 6032 |                 z = found
- 6033 |             } else if q82CommittedSeedRetry {
-      |                       `- note: condition always evaluates to false
- 6034 |                 z = x0
-      |                     `- error: will never be executed
- 6035 |                 q82TriangleSeedRetriedFromCommittedStart = true
- 6036 |             } else if trial.configuration.productIslandCommit, let grouped {

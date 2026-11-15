@@ -1,3 +1,0 @@
-W51 variants=["none", "ledgerOff", "convergedEnergyOff", "residualOff", "segmentStateOff"] fixtures=W12[merges=1|lines=13] W13[rejected=1|lines=17] W16[rejected=1,splits=3|lines=8] W22[splits=1|lines=10] W23[splits=2,pathRejections=1,polylinePieces=4,rejected=1|lines=49] W35[admissions=1,deferredPieces=10|lines=120] W37[polylinePieces=1|lines=160] W21[|lines=12] equal=true
-PASS W51 diagnostics off on the rejection, split, polyline, window and merge paths
-RESULT passed=1 failed=0 total=1

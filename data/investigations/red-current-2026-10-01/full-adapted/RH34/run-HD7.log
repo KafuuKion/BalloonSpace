@@ -1,2 +1,0 @@
-FAIL HD7 rigid-mode hold after a retreat (Q77): HD7 slider 50.0: hold start Optional(main.WorldRetreatHoldState(start: 0.31666666666666676, velocity: main.Vec2(x: 0.0014525859989649981, y: -0.00032789308205243445), angularVelocity: -0.0007960348509481586, reason: main.P3RetreatReason.squeeze)), rigid velocities at the switch (velocity: main.Vec2(x: 0.0014525859989649981, y: -0.00032789308205243445), angular: -0.0007960348509481586), first hold piece 0
-RESULT passed=0 failed=1 total=1

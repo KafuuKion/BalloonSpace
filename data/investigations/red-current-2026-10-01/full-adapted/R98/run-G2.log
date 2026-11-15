@@ -1,2 +1,0 @@
-FAIL G2 hand impulse per piece: frame 1: momentum change Vec2(x: -5.171904972274136e-05, y: 0.0019168617065779443) vs h F_hand Vec2(x: -2.936015923125037e-06, y: 0.00010881747679263426) (relative 16.615384615384635)
-RESULT passed=0 failed=1 total=1

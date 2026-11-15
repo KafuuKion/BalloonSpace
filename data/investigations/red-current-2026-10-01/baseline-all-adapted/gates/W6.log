@@ -1,3 +1,0 @@
-W6 E_AB=1.8206369164207285e-05 oracle=1.8206369164207292e-05 energyRel=3.7219192453573676e-16 gradRel=1.227600822684528e-16 selfA=1.4664071627903514e-06 muAB(mu,mu)/mu=1.0 muAB(mu,1e12mu)/(2mu)=0.999999999999 E(mu,3mu)/E(mu,mu)=1.5000000000000004 expected=1.5
-PASS W6 scale oracle and pair modulus
-RESULT passed=1 failed=0 total=1

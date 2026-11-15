@@ -1,2 +1,0 @@
-FAIL W70 boundary drag with layers and pair states: (b) the drag row must equal the independent rows in every pair state: worst 0.09060626357326951, states [main.WorldPairState.excluded: 64, main.WorldPairState.deferred: 96, main.WorldPairState.admitted: 416], E_sep pieces 95
-RESULT passed=0 failed=1 total=1

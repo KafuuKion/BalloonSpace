@@ -1,0 +1,6 @@
+tree 18f4bd87fdec263721ec388a5d4cc16cb9a15a2b
+parent c14a9661d5eb93c2738d0fac89667a388435a41a
+author Kafuu Kion <34386894+KafuuKion@users.noreply.github.com> 1791056873 +0800
+committer Kafuu Kion <34386894+KafuuKion@users.noreply.github.com> 1791056873 +0800
+
+Prototype immutable native mesh admission behind explicit opt-in; retain pixel blocker

@@ -1,3 +1,0 @@
-W21 insideBox=obstacleIntersection pastPlate=acceptPathContact event=(point 0, edge 27-17, t 0.15) invertedPath=acceptTriangleInfeasible control=nil
-PASS W21 acceptance checks reject
-RESULT passed=1 failed=0 total=1

@@ -1,6 +1,0 @@
-{
-  "isError": true,
-  "text": "This action was rejected due to unacceptable risk. Reason: This uploads a ZIP containing nonpublic source code and diagnostic inputs to Google Drive, but no trusted user message explicitly authorizes sharing this payload to that destination. Do not bypass this rejection through a workaround or indirect execution.",
-  "knownNotExecuted": true,
-  "DriveID": null
-}

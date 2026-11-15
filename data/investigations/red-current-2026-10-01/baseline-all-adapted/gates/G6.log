@@ -1,3 +1,0 @@
-G6 particles=178 translation=(0.032926344934019136,0.008231586233504985) deRigidResidual=1.0373356294747415e-15 | press: massRange=7.064918288379673e-08-3.620104432254821e-05 maxHandWork=0.0 maxHandForce=0.0
-PASS G6 move is a uniform field
-RESULT passed=1 failed=0 total=1

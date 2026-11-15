@@ -1,2 +1,0 @@
-FAIL W48 CCD broad-phase margin and tie order: non-finite trial 0: the broad phase must return every pair, got 8
-RESULT passed=0 failed=1 total=1

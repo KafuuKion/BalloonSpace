@@ -1,2 +1,0 @@
-FAIL W38 path work along the certified path: (c) z=x0: the certified piece must book the chord integral: nil, 7.718471905332935e-07 vs 2.760319077510908e-10
-RESULT passed=0 failed=1 total=1

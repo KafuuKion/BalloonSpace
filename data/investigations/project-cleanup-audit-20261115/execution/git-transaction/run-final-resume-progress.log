@@ -1,0 +1,9 @@
+3.3s Source inventory: 128990 physical objects
+3.4s Resuming verified filtered checkpoint; source inventory and stamp unchanged
+6.3s Loaded 34479 raw trees and 3197 raw commits
+6.5s Native tree map completed: 8474 changed trees
+6.5s Official filter-repo completed
+7.0s All 3197 commit metadata and mapped roots verified
+9.4s Packing exact retained set of 128096 objects into independent result
+1989.7s Independent pack completed
+2043.7s Source inventory, refs, HEAD and index unchanged; protected release checks passed

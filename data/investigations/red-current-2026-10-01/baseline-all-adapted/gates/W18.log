@@ -1,3 +1,0 @@
-W18 cuts=[0.0020833333333333333] snappedNearEnd=[] straddle=[1.0] accumulated240-1=-2.3314683517128287e-15 stop=converged pieces h=[0.0020833333333333333, 0.0020833333333333333] reasons=["converged", "converged"] seed=[11, 1]/[10, 0] minStripAdvance=0.004842585427154487 W_ext=[0.0016913062678990804, 0.0] endOffset=0.0
-PASS W18 keyframe inside a segment
-RESULT passed=1 failed=0 total=1

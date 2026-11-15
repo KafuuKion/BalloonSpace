@@ -1,0 +1,41 @@
+{
+  "updated_utc": "2026-11-15T11:23:51.507652+00:00",
+  "status": "COMPLETE_USER_PURGE_PENDING",
+  "approval": "EXECUTION-APPROVAL.json",
+  "retirement_mode": "no-clobber moves to __deprecated; final purge by user",
+  "source_gate": {
+    "passed": true,
+    "active_commit": "c3df95ef744bf1d7206fb28b5f2c0d83893c0c4b",
+    "release_version": "1.5.17",
+    "production_inputs": 348,
+    "fingerprint": "e9489f57b35c30e50c21d94e38fc2acedc1d162be2065a3c793188be2aa2eb5a",
+    "receipt": "preservation/active-source-1.5.17.json",
+    "active_commit_after_history_mapping": "3a8b386afbd4023933ee13fd1de07ddda8268a10"
+  },
+  "history_gate": {
+    "passed": true,
+    "receipt": "PRESERVATION-GATES.json",
+    "expanded_paths": 401260,
+    "mapped_source_document_config_paths": 137990,
+    "supplemental_input_paths": 25172,
+    "legacy_commits": 98,
+    "archive_carriers": 739
+  },
+  "batches": {
+    "A": "completed; retained useful set and retired payloads recorded",
+    "B": "completed; retained useful set and retired payloads recorded",
+    "C": "completed; retained useful set and retired payloads recorded",
+    "D": "completed; retained useful set and retired payloads recorded",
+    "E": "completed; retained useful set and retired payloads recorded",
+    "F": "completed; retained useful set and retired payloads recorded",
+    "G": "completed; retained useful set and retired payloads recorded"
+  },
+  "final_purge_performed": false,
+  "final_report": "FINAL-REPORT.md",
+  "storage_check": {
+    "ok": true,
+    "errors": 0,
+    "warnings": 0
+  },
+  "final_active_project_related_allocated_bytes": 5185245184
+}

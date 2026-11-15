@@ -1,0 +1,279 @@
+{
+  "title": "Local experiment lessons for conditional route exclusion",
+  "created": "2026-11-15",
+  "purpose": "Developer-facing preservation guide for retiring historical project experiments while keeping the minimum source, input conditions, and conclusions needed to choose or rule out a route later.",
+  "basis": {
+    "current_candidate_baseline": "1.5.17 per current approved cleanup task instruction",
+    "comparison_baseline": "1.2.2 build16",
+    "user_scope": "A-G cleanup is approved. Historical route code and input conditions needed for future conditional rule-out must be preserved or distilled; large raw payloads need not be retained.",
+    "review_method": "Reuse the 2026-11-14 route, decision, source-corpus, and topic summaries. No experiment was rerun; no claim that every historical package was individually reread.",
+    "sources_read": [
+      "docs/reviews/external-audit-20261114/README.md",
+      "docs/reviews/external-audit-20261114/GOALS-AND-ACCEPTANCE.md",
+      "docs/reviews/external-audit-20261114/SCHEME-OVERVIEW.md",
+      "docs/reviews/external-audit-20261114/CLOUD-SCHEMES-AND-GOALS.md",
+      "docs/reviews/external-audit-20261114/DECISION-REGISTER.md",
+      "docs/reviews/external-audit-20261114/DEEP-HISTORICAL-REVIEW.md",
+      "docs/reviews/external-audit-20261114/LATEST-CLOUD-RECEIPTS.md",
+      "data/investigations/external-audit-20261114/LOCAL-SCHEME-SOURCE-CORPUS.md",
+      "docs/requirements/confirmed-current.md",
+      "docs/requirements/constraints.md",
+      "PROJECT_STATUS.md",
+      "data/investigations/native-2d-continuation-20261105/README.md",
+      "data/investigations/cloud-composed-native-20261113/README.md"
+    ]
+  },
+  "interpretation_rules": [
+    "A result can rule out only the named method with its recorded source, assets, mesh, inventory, initial state, integration, and trajectory conditions.",
+    "Not adopted, paused, default-off, unavailable, or UNKNOWN is not itself proof of technical failure or user rejection.",
+    "A Core or local geometry pass does not establish App integration, visual acceptance, screen FPS, or full-cycle behavior.",
+    "Preserve user-confirmed product goals separately from old numerical limits and historical test fixtures."
+  ],
+  "routes": [
+    {
+      "id": "legacy-versus-implicit-product-baseline",
+      "area": "2D solver and performance",
+      "method_and_code": "1.2.2 build16 legacy area projection, mass weighting, edge constraints, shape matching, and stretch limits versus later implicit EOS tangent, edge material, and curvature routes. Primary code locations: Sources/BalloonCore/PhysicsWorld.swift and SoftBalloon.swift; exact old/new code identity is in comparison receipts. The 1.5.17 delivered defaults disable materialRunResponseEnabled and numericalConstraintResponseDefault; do not assign historical implicit candidates to the final delivered fast path.",
+      "input_conditions": "Historical comparisons used different mesh vertex counts, gas inventory, substeps, integration policy, and sometimes gravity. Treat each comparison as the recorded workload, not a same-state causal A/B unless its receipt proves matching inputs.",
+      "finding": "1.2.2 remains the user's experience baseline; exact trajectory cloning is not required. Historical headline Core times do not isolate a formula-level cause.",
+      "conditionally_rule_out": "Rule out the claim that a Core time comparison with mismatched mesh, gas, or substeps proves one solver is generally faster or that a full legacy rollback is automatically equivalent.",
+      "unknown": "End-to-end 1.5.17 App feel and performance under the reported extreme interactions remain separate product observations.",
+      "minimum_keep": [
+        "1.2.2 build16 identity",
+        "1.5.17 source/build identity",
+        "the comparison input/configuration summary",
+        "GOALS-AND-ACCEPTANCE.md"
+      ],
+      "evidence": [
+        "docs/reviews/external-audit-20261114/GOALS-AND-ACCEPTANCE.md",
+        "docs/reviews/external-audit-20261114/CLOUD-SCHEMES-AND-GOALS.md#1.2.2已有对照与缺口"
+      ]
+    },
+    {
+      "id": "implicit-material-contact-family",
+      "area": "2D material, contact, and bottleneck",
+      "method_and_code": "Synchronous Gauss-Newton/Cholesky material assembly, local-shape/common-X alternatives, compression-resistant material, contact energy scaling, low-rank separation, exact normals/Hessian, and boundary quadrature variants. Source families are indexed in LOCAL-SCHEME-SOURCE-CORPUS.md under v2-behavior-prototype, v2-contact-*, sharedCavity, and material handoffs.",
+      "input_conditions": "LocalCells ten-trace checks, 165-frame Round/Treble drags, Notes high-force failure, sharedCavity Treble crossing, and release cases are distinct workloads. Preserve shape, force band, contact state, mesh, and frame range with each finding.",
+      "finding": "Some local trajectories improved or remained crossing-free; other workloads still split, cross, or stall. Cholesky and matrix changes have mixed total cost. There is no single accepted optimizer across all families.",
+      "conditionally_rule_out": "The named compression-material version is ruled out for the recorded Notes high-force decomposition case; fixed-order Cholesky is not supported as a stable speedup by its recorded comparison. Do not rule out all synchronous material methods.",
+      "unknown": "Generalization across SVG meshes, windows, double-balloon contact, full release, and 1.5.17 App path.",
+      "minimum_keep": [
+        "small source diff or commit per distinct formulation",
+        "the named shape/force/mesh conditions",
+        "first failure or representative success summary",
+        "decision IDs 257-266"
+      ],
+      "evidence": [
+        "docs/reviews/external-audit-20261114/SCHEME-OVERVIEW.md#人工路线矩阵",
+        "docs/reviews/external-audit-20261114/DECISION-REGISTER.md#决策-257",
+        "data/investigations/external-audit-20261114/LOCAL-SCHEME-SOURCE-CORPUS.md"
+      ]
+    },
+    {
+      "id": "single-cavity-and-folf-neck-sequence",
+      "area": "2D gas, single chamber, and neck material",
+      "method_and_code": "A single gas inventory with shared net cavity area, plus FOLF/Q82 local material-reference assignment and Q71 neck sequencing. Source summary: notes-local-fill-neck-route, v2-single-cavity-local-fill, decisions 257, 303-307.",
+      "input_conditions": "The record distinguishes Notes/Bunny intermediate fill segments from complete inflate-hold-release cycles. Mesh/sidecar families include different counts (e.g. production Notes 96 boundary/178 particles/258 triangles versus older full-loop 267/1412/2555); do not reuse input indices across them.",
+      "finding": "Single inventory and local material fill are different concepts. Short sequences showed order/allocation evidence; a full release hit seedTriangleInfeasible and its ledger/visual result did not close. An obsolete fixed head-lead threshold was later withdrawn.",
+      "conditionally_rule_out": "The particular FOLF mapping is excluded for the recorded full-release failure; this does not exclude single-cavity topology, local fill as a product goal, or the later user's accepted sequence semantics.",
+      "unknown": "Current approved assets' complete cycle and actual 1.5.17 neck response under loaded, window-contact states.",
+      "minimum_keep": [
+        "single-inventory versus material-region explanation",
+        "the mapping source diff",
+        "the exact asset/mesh and seed input identity",
+        "full-release first refusal and decision IDs 304-307"
+      ],
+      "evidence": [
+        "docs/reviews/external-audit-20261114/DEEP-HISTORICAL-REVIEW.md#1-单腔局部充盈颈部时序与q82q71",
+        "docs/reviews/external-audit-20261114/DECISION-REGISTER.md#决策-304"
+      ]
+    },
+    {
+      "id": "mass-air-drag-internal-dissipation",
+      "area": "2D material support and release",
+      "method_and_code": "Normal-material-area mass allocation, quadratic air drag, and frozen-start strain-rate internal dissipation; decision 270 and 271.",
+      "input_conditions": "Normal Notes input had 30.8432322g modeled inertia versus an earlier 2.8g prototype. The finite Green strain-difference counterexample used F0=I and F=0.8R60 degrees; the 384-frame release observations were Notes-specific.",
+      "finding": "Mass explained more of the first-frame shape response than drag alone in the recorded tests. The Green-difference candidate produced positive discrete work (+0.0864) and was rejected; frozen-start strain-rate was dissipative on that counterexample and reduced release residuals in the Notes run.",
+      "conditionally_rule_out": "Rule out the positive-work Green-difference candidate for its recorded objective and do not describe every finite-step damping formula as dissipative. Do not rule out physical mass/drag or other dissipation methods.",
+      "unknown": "Drag coefficient and dissipation time constant are not calibrated to latex; cross-shape, multi-ball, window, and user-feel outcomes are open.",
+      "minimum_keep": [
+        "the two method formulas",
+        "the positive-work counterexample",
+        "Notes mass/time-step input",
+        "decision 270-271 summary"
+      ],
+      "evidence": [
+        "docs/reviews/external-audit-20261114/DEEP-HISTORICAL-REVIEW.md#13-释放惯性与空气阻力",
+        "docs/reviews/external-audit-20261114/DEEP-HISTORICAL-REVIEW.md#14-内部耗散"
+      ]
+    },
+    {
+      "id": "contact-selfpair-endpoint-and-path",
+      "area": "2D contact and geometric admission",
+      "method_and_code": "R14 endpoint geometry repair, R18 limited self-pair integration, R34 R31 continuation, R42 same-layer continuation, and final 1.5.17 backoff-history assignment in SoftBalloon.finishReferenceCurrentEndpoint. Source/evidence lives under native-2d-continuation-20261105/c2-endpoint-r14, geometry-selfpair-r18, and same-layer-contact-r34.",
+      "input_conditions": "R14 covers a bounded Round/Bunny set. R18 is five-family finite evidence. R42 started from a saved accepted checkpoint and accepted 32 positive frames before a real endpoint refusal at frame 33; it still had 14 exact intersections. 1.5.17's fix is scoped to successful backoff endpoint commit history alignment.",
+      "finding": "Endpoint validity does not establish path validity. R14/R18 bounded passes do not cover the later R42 contact case. The R42 candidate failed its recorded trajectory. The 1.5.17 single assignment removes a false velocity source after successful backoff, not the entire contact failure family.",
+      "conditionally_rule_out": "Rule out claims that the R42 candidate solved its recorded contact case, or that final endpoint checks alone prove no intermediate crossing. Do not add a new universal crossing limit from these historic tests beyond the user's accepted scope.",
+      "unknown": "Whether the 1.5.17 endpoint-history correction changes the current user's severe interactions; no general World/App result is implied by its source change.",
+      "minimum_keep": [
+        "1.5.17 fix hunk and source commit f175e8d15",
+        "R42 accepted checkpoint/input and frame-33 refusal summary",
+        "R14/R18 family and mesh applicability",
+        "source-version map"
+      ],
+      "evidence": [
+        "PROJECT_STATUS.md#2026-11-07-r43统一终点实际交叉判据",
+        "PROJECT_STATUS.md#2026-11-07-同层恢复r42接受32步后拒绝",
+        "data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/CONTINUATION-REVIEW.md",
+        "data/investigations/external-audit-20261114/continuation-summary.json"
+      ]
+    },
+    {
+      "id": "window-squeeze-retreat-and-recovery",
+      "area": "2D windows, retreat, and frozen recovery",
+      "method_and_code": "N4/F1-F4 island handling and workflow 5 transaction rollback, workflow 6 pre-solve direct retreat, workflow 7 zero-step/freeze diagnosis. See n4-f4-current-readiness handoff, external route overview, and current window semantics in confirmed-current.md lines 23-27.",
+      "input_conditions": "N4/F4's real two-window sample used 20mm/frame moving windows; the window rectangles themselves crossed by 35.477507mm. A 17.5mm non-crossing case did not trigger most recovery branches. F4 was not triggered in the reported 24-product-freeze sequence.",
+      "finding": "Low-threshold mechanism tests and a successful cover-leave-reapproach case are local evidence only. Workflow 5's JSON snapshot fallback measured 7.2ms and was rejected as too costly. Workflow 6's user-accepted safety retreat does not satisfy ordinary squeeze: the later one-touch/no-deformation experience was user-rejected. Workflow 7 distinguished two freeze categories but its option-a did not solve gate2.",
+      "conditionally_rule_out": "Rule out using low-threshold recovery tests as proof of product recovery or interpreting direct retreat approval as successful ordinary squeeze. Do not rule out F1-F4 or rollback mechanisms across untested windows.",
+      "unknown": "Full current App behavior across overlapping windows, squeeze dwell, retreat reason, and return-to-normal geometry.",
+      "minimum_keep": [
+        "window geometry and speed conditions",
+        "the specific workflow mechanism summary",
+        "user's ordinary squeeze negative acceptance",
+        "N4/F4 and workflow 5-7 source/decision pointers"
+      ],
+      "evidence": [
+        "docs/reviews/external-audit-20261114/DEEP-HISTORICAL-REVIEW.md#2-n4f1f4-自动让位冻结恢复阶梯",
+        "docs/reviews/external-audit-20261114/SCHEME-OVERVIEW.md#人工路线矩阵",
+        "docs/requirements/confirmed-current.md#2026-11-06-退避返回默认层与挤压反馈"
+      ]
+    },
+    {
+      "id": "desktop-input-ownership",
+      "area": "2D app input routing",
+      "method_and_code": "R27 hooks native Dock pointer updates, R28 attributes a new press to the hit surface, R29 enforces allowsNewPress, R30 gates mapping-wait input, R31 restores explicit behind layer on grab end, R33 publishes unfiltered point-window geometry. Sources and receipts under the named subfolders of data/investigations/native-2d-continuation-20261105.",
+      "input_conditions": "R27 failed the real click; the R28 hit-surface ownership fix was then live for the successful single manual ChatGPT Dock target. R29/R30 were source-bound Router/window controls; R31 was a Core layer-return case with the new App not started; R33 package build/signature and module controls passed, but it was not launched.",
+      "finding": "The user confirmed the single R28 Dock click succeeded. This closes only that target and procedure. Core/event routing fixes do not establish other Dock modes or actual presentation FPS.",
+      "conditionally_rule_out": "Rule out saying builds or Router unit controls prove system Dock delivery. Preserve the bounded R28 success, do not label the entire input route failed.",
+      "unknown": "Automatic hide/magnify, multiple displays, real foreground events, and 1.5.17 user interaction outside the single R28 case.",
+      "minimum_keep": [
+        "R28 result and exact version identity",
+        "R27/R29/R30/R31/R33 source-change summaries",
+        "source hook and owner/mapping configuration"
+      ],
+      "evidence": [
+        "data/investigations/native-2d-continuation-20261105/dock-surface-ownership-r28/real-dock-manual-gate/RESULT.json",
+        "data/investigations/native-2d-continuation-20261105/README.md"
+      ]
+    },
+    {
+      "id": "performance-optimization-candidates",
+      "area": "2D performance",
+      "method_and_code": "C23 event/publish reuse and orientation filter, C28 Cholesky symbolic reuse, paired-PCG, curvature preconditioning, batches/expansion/flatRHS, reduced multi-scale curvature, 2N grip cap, and matched 1 versus 4 substeps. Source identities are in CLOUD-SCHEMES-AND-GOALS and DEEP-HISTORICAL-REVIEW.",
+      "input_conditions": "Each result applies to its fixed single-/multi-ball state, mesh, selected instrumentation, Release path, and named frame/step window. Core/World timing, App pipeline, rendered output, and screen present are separate measures.",
+      "finding": "Some local measures improved, but paired-PCG had no stable whole-workload gain; C28 fixed-order median regressed once; PCG local iteration improved while total cost did not; flat-RHS slowed; dropping multi-scale curvature changed contact shape; grip-cap evidence did not explain the remaining sharp corner; 1-substep rounded ears but did not remove extreme lag and cost about 3x Core time.",
+      "conditionally_rule_out": "For their exact workload, do not promote candidates without stable end-to-end benefit and acceptable shape. Do not infer the route family is impossible or that a component microbenchmark is user-visible FPS.",
+      "unknown": "Current 1.5.17 integrated performance, actual screen-presented rate, double-balloon collision and extreme ear-drag feel.",
+      "minimum_keep": [
+        "one source identity/diff per route",
+        "fixed workload and build settings",
+        "end-to-end time plus shape-change summary",
+        "non-adoption reason"
+      ],
+      "evidence": [
+        "docs/reviews/external-audit-20261114/CLOUD-SCHEMES-AND-GOALS.md#2d-方案族收益阻塞与处置",
+        "docs/reviews/external-audit-20261114/DEEP-HISTORICAL-REVIEW.md#5-21"
+      ]
+    },
+    {
+      "id": "3d-static-art-and-loading",
+      "area": "3D source art, renderer, and product loading",
+      "method_and_code": "Editable D/P/N/MAX states, shader and high-resolution lifts, static SVG/mesh pipelines, and loader/renderer paths. Full path identity and accepted-art scope are summarized in CLOUD-ASSET-LINEAGE-20261020-29.md and GOALS-AND-ACCEPTANCE.md.",
+      "input_conditions": "Bind each family/state to its exact user-approved artwork source and version. Static export, shader render, host load, continuous physical loading, and measured materials are different inputs and acceptance layers.",
+      "finding": "Several static art states and render paths have scoped approvals or local validation; those do not imply physical neck, hole, gas, or contact correctness.",
+      "conditionally_rule_out": "Rule out treating a static shader/image pass as proof of physical loading or spreading approval of one family/state to another.",
+      "unknown": "Unapproved variants and most full physical/real-material sequences remain not individually re-reviewed.",
+      "minimum_keep": [
+        "approved art file and source identity",
+        "user approval locator",
+        "route version and loader source path",
+        "short statement of what layer was actually tested"
+      ],
+      "evidence": [
+        "docs/reviews/external-audit-20261114/CLOUD-ASSET-LINEAGE-20261020-29.md",
+        "docs/reviews/external-audit-20261114/GOALS-AND-ACCEPTANCE.md"
+      ]
+    },
+    {
+      "id": "3d-round-pressure-and-gent",
+      "area": "3D Round load and material",
+      "method_and_code": "Direct pressure/thick-wall equilibrium, venting, quality-shell, reverse-fit Normal, and later Gent material. See CLOUD-ASSET-LINEAGE-20261020-29.md Round lineage.",
+      "input_conditions": "Direct pressure case included a named thin-wall/283Pa state; later Normal/MAX runs used different mesh/reference and load histories. Preserve those input distinctions.",
+      "finding": "The 283Pa thick-wall run self-intersected; Gent had local endpoint/loading evidence, while MAX dimensions 425x516mm differed from the approved target 424x649mm. The input-specific pressure case is a negative result; a static endpoint is not a full continuous-load approval.",
+      "conditionally_rule_out": "Exclude only that pressure/thickness combination and that nonmatching MAX geometry as acceptable final art. Do not rule out pressure, Gent, or all 3D physical approaches.",
+      "unknown": "Continuous collision-safe loading and release under approved Normal/MAX assets; real material calibration.",
+      "minimum_keep": [
+        "Round approved target source/dimensions",
+        "pressure/thickness values",
+        "Gent source/material identity",
+        "endpoint and failure summary"
+      ],
+      "evidence": [
+        "docs/reviews/external-audit-20261114/CLOUD-ASSET-LINEAGE-20261020-29.md",
+        "docs/reviews/external-audit-20261114/DECISION-REGISTER.md#决策-275"
+      ]
+    },
+    {
+      "id": "3d-bunny-ear-and-nozzle",
+      "area": "3D Bunny fill sequence and neck/nozzle",
+      "method_and_code": "Ordinary nozzle loading, special ear-first flow, OR/softening, and ear-thickness revisions; shared nozzle/neck source path. See CLOUD-ASSET-LINEAGE and the direct 2026-10-28/29 mouth-policy decisions.",
+      "input_conditions": "Ordinary-mouth loading was compared against target 272.39x138.99x429.14mm using a 128-state result 239.79x236.60x315.92mm. Ear-first, OR, and thickness tests changed material, reference history, and geometry; percentage results cannot be mixed across them.",
+      "finding": "Ordinary mouth did not match that target; ear-first/OR/thickness candidates improved some outcomes but reported ratios varied and none shown here constitutes approved Normal acceptance. User withdrew the requirement that an ordinary mouth alone inflate both ears, approved special flow/softening priority, and explicitly rejected short-thick Bunny/Cookie nozzle fallback.",
+      "conditionally_rule_out": "Rule out the explicitly rejected short-thick nozzle and the withdrawn ordinary-mouth requirement. Keep ear-first/softening as an open route, not a failed or adopted route.",
+      "unknown": "Final approved art under real loading, even thickness/transparency and release behavior.",
+      "minimum_keep": [
+        "direct user mouth decisions",
+        "approved shared nozzle source",
+        "each load/reference and ear-thickness identity",
+        "a compact output ratio/shape table with its denominator"
+      ],
+      "evidence": [
+        "docs/reviews/external-audit-20261114/CLOUD-ASSET-LINEAGE-20261020-29.md",
+        "data/investigations/external-audit-20261114/user-decisions/mouth-policy-20261028-29.json"
+      ]
+    },
+    {
+      "id": "3d-donut-cp-and-reference-loading",
+      "area": "3D Donut pressure, hole, and controlled reference",
+      "method_and_code": "CP-controlled H/MID/Armijo/fullwall, per-step working reference, later manufactured reference epochs and short-neck routes. See CLOUD-ASSET-LINEAGE, decisions 269-279 and current cloud receipt index.",
+      "input_conditions": "Keep source epoch, mesh/reference, pressure, stage, and runtime pins together. A new manufactured reference epoch is not the same history as an older artifact; user-approved r162 MAX scope is bounded.",
+      "finding": "Counts, P coordinates, coarse-wall or limited CP gates passed in some cases, but do not prove shape, equilibrium, physical pressure, or complete accepted load. Some later code reached partial positive steps; other cases are UNKNOWN due to missing pins or stopped at domain refusal.",
+      "conditionally_rule_out": "Rule out promoting count/P-gate passes as art or physical acceptance. Preserve r162 exact MAX approval; do not infer approval of Normal64, new necks, or other physical pathways.",
+      "unknown": "Full approved-art loading, actual hole stability and complete coupled physical cycle.",
+      "minimum_keep": [
+        "r162 user decision",
+        "source epoch and runtime pins",
+        "first refusal or UNKNOWN stop condition",
+        "compact load/shape summary"
+      ],
+      "evidence": [
+        "docs/reviews/external-audit-20261114/CLOUD-ASSET-LINEAGE-20261020-29.md",
+        "docs/reviews/external-audit-20261114/LATEST-CLOUD-RECEIPTS.md",
+        "docs/reviews/external-audit-20261114/DECISION-REGISTER.md#决策-269"
+      ]
+    }
+  ],
+  "minimum_preservation_set": [
+    "1.2.2 build16 comparison identity and its bounded user-feel role",
+    "approved current art sources, direct approval records, and 1.5.17 final source/build identity",
+    "this lesson matrix plus existing SCHEME-OVERVIEW, DEEP-HISTORICAL-REVIEW, DECISION-REGISTER, and user acceptance sources",
+    "for any route kept as a future decision option: smallest source diff or source commit, configuration/asset/input identity, and one representative success/failure summary",
+    "for each rejected route: exact input scope and reason it can be excluded, without full raw telemetry"
+  ],
+  "coverage_limits": [
+    "Not every historical package, patch, or input was individually reopened or semantically audited in this review.",
+    "The matrix reuses existing summaries and source-corpus excerpts; it is not new experimental evidence.",
+    "Do not treat a route absent from the matrix, not adopted, or paused as disproven."
+  ],
+  "executed": false
+}

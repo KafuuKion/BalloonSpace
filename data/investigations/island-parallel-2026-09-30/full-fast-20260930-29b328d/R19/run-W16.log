@@ -1,2 +1,0 @@
-FAIL W16 atomic seed failure: the contradiction must appear when the strip self-contact constraint is added: point owner 0, edge owner -2
-RESULT passed=0 failed=1 total=1

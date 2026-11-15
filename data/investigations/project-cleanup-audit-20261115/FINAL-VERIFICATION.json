@@ -1,0 +1,19 @@
+{
+  "at": "2026-11-15T11:13:37.072020+00:00",
+  "version": "1.5.17",
+  "build": "43",
+  "executable_sha256": "8d829093f3cbbc157b08e36c5a4e04c677e8b1e0ce6ae9fea7e4caffc5885285",
+  "production_input_count": 348,
+  "production_input_fingerprint": "e9489f57b35c30e50c21d94e38fc2acedc1d162be2065a3c793188be2aa2eb5a",
+  "source_commit_after_history_mapping": "3a8b386afbd4023933ee13fd1de07ddda8268a10",
+  "storage_check_ok": true,
+  "storage_issues": [],
+  "worktrees": 1,
+  "retained_apps": [
+    "BalloonSpace-1.2.2.app",
+    "BalloonSpace-1.3.0.app",
+    "BalloonSpace-SVGNextCandidate-1.5.17.app"
+  ],
+  "deprecated_purged": false,
+  "source_readers_verified": "compressed pool and compressed legacy snapshot reads verified by source collector; normal carriers only"
+}

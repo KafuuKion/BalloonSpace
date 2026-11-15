@@ -1,4 +1,0 @@
-H2 failedPieceAtomic=true splitNoRetreat=true sameSeedDraws=["retreat(0,behind,squeeze,[0])"] disabledReturnFrame=50 stickyReset=true
-H2-f staleLayerCommandWithdrawn disable: retry=["retreat(0,behind,squeeze,[0])", "disabledReturn(0)"] after=[] endLayer=normal | shorter dt: retry=[] after=["retreat(0,behind,squeeze,[0])", "return(0,squeeze)"] endLayer=normal
-PASS H2 layer atomicity, failed pieces, splits, seeded draws and commands
-RESULT passed=1 failed=0 total=1

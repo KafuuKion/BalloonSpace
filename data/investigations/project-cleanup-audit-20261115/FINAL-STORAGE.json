@@ -1,0 +1,238 @@
+{
+  "observed_utc": "2026-11-15T11:11:21.161820+00:00",
+  "active_project": {
+    "files": 26084,
+    "logical_bytes": 5101442522,
+    "allocated_bytes": 5179359232,
+    "directories": 19607,
+    "symlinks": 1705,
+    "errors": [],
+    "by_first_component": {
+      "PROJECT_MAP.md": {
+        "files": 1,
+        "logical_bytes": 64090,
+        "allocated_bytes": 65536
+      },
+      "PROJECT_STATUS.md": {
+        "files": 1,
+        "logical_bytes": 398328,
+        "allocated_bytes": 401408
+      },
+      ".DS_Store": {
+        "files": 1,
+        "logical_bytes": 10244,
+        "allocated_bytes": 12288
+      },
+      "README.md": {
+        "files": 1,
+        "logical_bytes": 1871,
+        "allocated_bytes": 4096
+      },
+      "c.txt": {
+        "files": 1,
+        "logical_bytes": 0,
+        "allocated_bytes": 0
+      },
+      ".git-ai-ignore": {
+        "files": 1,
+        "logical_bytes": 829,
+        "allocated_bytes": 4096
+      },
+      "b.txt": {
+        "files": 1,
+        "logical_bytes": 0,
+        "allocated_bytes": 0
+      },
+      "a.txt": {
+        "files": 1,
+        "logical_bytes": 0,
+        "allocated_bytes": 0
+      },
+      ".gitignore": {
+        "files": 1,
+        "logical_bytes": 137728,
+        "allocated_bytes": 139264
+      },
+      "PROJECT_LAYOUT.md": {
+        "files": 1,
+        "logical_bytes": 6305,
+        "allocated_bytes": 8192
+      },
+      "d.txt": {
+        "files": 1,
+        "logical_bytes": 0,
+        "allocated_bytes": 0
+      },
+      "Package.swift": {
+        "files": 1,
+        "logical_bytes": 2261,
+        "allocated_bytes": 4096
+      },
+      "AGENTS.md": {
+        "files": 1,
+        "logical_bytes": 8471,
+        "allocated_bytes": 12288
+      },
+      "data": {
+        "files": 18287,
+        "logical_bytes": 2553729960,
+        "allocated_bytes": 2611757056
+      },
+      ".swiftpm": {
+        "files": 1,
+        "logical_bytes": 83,
+        "allocated_bytes": 4096
+      },
+      ".git": {
+        "files": 6687,
+        "logical_bytes": 2364681201,
+        "allocated_bytes": 2382270464
+      },
+      "build": {
+        "files": 64,
+        "logical_bytes": 108532669,
+        "allocated_bytes": 108683264
+      },
+      ".kiro": {
+        "files": 2,
+        "logical_bytes": 6239,
+        "allocated_bytes": 12288
+      },
+      "Sources": {
+        "files": 322,
+        "logical_bytes": 12655203,
+        "allocated_bytes": 13316096
+      },
+      "scripts": {
+        "files": 84,
+        "logical_bytes": 1531158,
+        "allocated_bytes": 1724416
+      },
+      "docs": {
+        "files": 185,
+        "logical_bytes": 4740846,
+        "allocated_bytes": 5132288
+      },
+      ".claude": {
+        "files": 1,
+        "logical_bytes": 131,
+        "allocated_bytes": 4096
+      },
+      "Tests": {
+        "files": 239,
+        "logical_bytes": 4734574,
+        "allocated_bytes": 5206016
+      },
+      "Resources": {
+        "files": 42,
+        "logical_bytes": 46039009,
+        "allocated_bytes": 46129152
+      },
+      "balloon-assets": {
+        "files": 150,
+        "logical_bytes": 4013281,
+        "allocated_bytes": 4300800
+      },
+      "packaging": {
+        "files": 7,
+        "logical_bytes": 148041,
+        "allocated_bytes": 167936
+      }
+    }
+  },
+  "waiting_user_purge": {
+    "files": 538839,
+    "logical_bytes": 54909608799,
+    "allocated_bytes": 56101396480,
+    "directories": 72175,
+    "symlinks": 2863,
+    "errors": [],
+    "by_first_component": {
+      ".DS_Store": {
+        "files": 1,
+        "logical_bytes": 6148,
+        "allocated_bytes": 8192
+      },
+      "project-cleanup-20261115": {
+        "files": 538076,
+        "logical_bytes": 51230140027,
+        "allocated_bytes": 52419727360
+      },
+      "project-cleanup-20261115-git-original": {
+        "files": 762,
+        "logical_bytes": 3679462624,
+        "allocated_bytes": 3681660928
+      }
+    }
+  },
+  "remaining_external_audited_roots": [
+    {
+      "path": "~/Library/Application Support/BalloonSpace",
+      "files": 259,
+      "logical_bytes": 4635922,
+      "allocated_bytes": 5394432,
+      "directories": 135,
+      "symlinks": 0,
+      "errors": []
+    },
+    {
+      "path": "~/Library/Application Support/BalloonSpace-1x-Candidate",
+      "files": 3,
+      "logical_bytes": 10229,
+      "allocated_bytes": 12288,
+      "directories": 0,
+      "symlinks": 0,
+      "errors": []
+    },
+    {
+      "path": "~/Library/Application Support/BalloonSpace-NC7",
+      "files": 4,
+      "logical_bytes": 10648,
+      "allocated_bytes": 16384,
+      "directories": 1,
+      "symlinks": 0,
+      "errors": []
+    },
+    {
+      "path": "~/Library/Application Support/BalloonSpace-NC7-DonutAppProposal",
+      "files": 8,
+      "logical_bytes": 367548,
+      "allocated_bytes": 380928,
+      "directories": 2,
+      "symlinks": 0,
+      "errors": []
+    },
+    {
+      "path": "~/Library/Application Support/BalloonSpace-NC7-Ordinary1x",
+      "files": 2,
+      "logical_bytes": 79937,
+      "allocated_bytes": 81920,
+      "directories": 2,
+      "symlinks": 0,
+      "errors": []
+    },
+    {
+      "path": "~/.codex/worktrees/__deprecated/v2-n3-product-bridge-2026-09-26",
+      "files": 1,
+      "logical_bytes": 0,
+      "allocated_bytes": 0,
+      "directories": 0,
+      "symlinks": 0,
+      "errors": []
+    },
+    {
+      "path": "~/.gemini/antigravity/worktrees/BalloonSpace",
+      "files": 0,
+      "logical_bytes": 0,
+      "allocated_bytes": 0,
+      "directories": 0,
+      "symlinks": 0,
+      "errors": []
+    }
+  ],
+  "free_bytes_observed": 54717706240,
+  "free_bytes_after_readonly_audit": 69655896064,
+  "measurement": "ordinary-file allocated blocks, inode-deduplicated within each root; no APFS shared extent deduction; same-volume moves reclaim 0 B",
+  "physical_reclamation_attributed_to_moves_bytes": 0,
+  "user_purge_performed": false
+}

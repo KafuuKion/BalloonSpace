@@ -1,0 +1,160 @@
+batch,path,allocated_bytes,planned_action,retained_content,discarded_content
+A,~/Documents/Dev/BalloonSpace/data/build-cache,6665822208,delete_stopped_cache_after_approval,构建脚本、profile、源身份、使用说明与ledger摘要,原编译中间值和缓存字节
+B,~/Documents/Dev/BalloonSpace/build,3201507328,delete_except_two_retained_apps,BalloonSpace-1.2.2.app、BalloonSpace-1.3.0.app；移入最新1.5.17候选,其他中间App、调试产物和旧候选二进制
+C,~/Documents/Dev/BalloonSpace/data/worktrees/svg-next-native-20261028,526385152,extract_then_git_worktree_remove,有用dirty补丁、结论、仍有价值源码定位,重复检出、旧环境及无用中间值
+C,~/Documents/Dev/BalloonSpace/data/worktrees/liquid-product-loop-20261028,420560896,extract_then_git_worktree_remove,有用dirty补丁、结论、仍有价值源码定位,重复检出、旧环境及无用中间值
+C,~/Documents/Dev/BalloonSpace/data/worktrees/h1-rollback-20261030,302645248,extract_then_git_worktree_remove,有用dirty补丁、结论、仍有价值源码定位,重复检出、旧环境及无用中间值
+C,~/Documents/Dev/BalloonSpace/data/worktrees/h1-newwin-20261030,302571520,extract_then_git_worktree_remove,有用dirty补丁、结论、仍有价值源码定位,重复检出、旧环境及无用中间值
+C,~/Documents/Dev/BalloonSpace/data/worktrees/h1-zerostep-20261030,302567424,extract_then_git_worktree_remove,有用dirty补丁、结论、仍有价值源码定位,重复检出、旧环境及无用中间值
+C,~/Documents/Dev/BalloonSpace/data/worktrees/liquid-slow-step-20261029,15241216,extract_then_git_worktree_remove,有用dirty补丁、结论、仍有价值源码定位,重复检出、旧环境及无用中间值
+C,~/Documents/Dev/BalloonSpace/data/worktrees/.DS_Store,24576,extract_then_git_worktree_remove,有用dirty补丁、结论、仍有价值源码定位,重复检出、旧环境及无用中间值
+F,/private/tmp/balloon_live_sample.txt,229376,delete_exact_project_batch_after_approval,必要诊断摘要或现有已验证恢复来源,精确列明的本项目Trash批次/停止临时文件
+F,/private/tmp/balloon_live_sample_2.txt,667648,delete_exact_project_batch_after_approval,必要诊断摘要或现有已验证恢复来源,精确列明的本项目Trash批次/停止临时文件
+F,/private/tmp/balloon_worktree_review.py,8192,delete_exact_project_batch_after_approval,必要诊断摘要或现有已验证恢复来源,精确列明的本项目Trash批次/停止临时文件
+F,/private/tmp/bs-r141-optical-isolated-345B8CE3-6A46-465D-A39B-8353077729AD,0,delete_exact_project_batch_after_approval,必要诊断摘要或现有已验证恢复来源,精确列明的本项目Trash批次/停止临时文件
+F,/private/tmp/bs-r141-optical-isolated-5A1FC336-D979-43DF-B63F-B51B5FA13C6E,0,delete_exact_project_batch_after_approval,必要诊断摘要或现有已验证恢复来源,精确列明的本项目Trash批次/停止临时文件
+F,/private/tmp/bs-r141-optical-isolated-5BCCFFCD-D52C-458B-82E6-4B34D1A24148,0,delete_exact_project_batch_after_approval,必要诊断摘要或现有已验证恢复来源,精确列明的本项目Trash批次/停止临时文件
+F,/private/tmp/bs-r141-optical-isolated-B3230043-3843-4590-86B6-852A63FE76AC,0,delete_exact_project_batch_after_approval,必要诊断摘要或现有已验证恢复来源,精确列明的本项目Trash批次/停止临时文件
+F,~/.Trash/BalloonSpace-recoverable-cleanup-20261114T0350Z,344186880,delete_exact_project_batch_after_approval,必要诊断摘要或现有已验证恢复来源,精确列明的本项目Trash批次/停止临时文件
+F,~/.Trash/BalloonSpace-recoverable-cleanup-20261114T0355Z,166182912,delete_exact_project_batch_after_approval,必要诊断摘要或现有已验证恢复来源,精确列明的本项目Trash批次/停止临时文件
+C,~/.codex/worktrees/__deprecated/v2-n3-product-bridge-2026-09-26,0,extract_then_supported_worktree_retirement,有用源码差异、分支和结论；Gemini最新App及交付记录,重复检出、旧环境及无用中间值
+C,~/.gemini/antigravity/worktrees/BalloonSpace,886239232,extract_then_supported_worktree_retirement,有用源码差异、分支和结论；Gemini最新App及交付记录,重复检出、旧环境及无用中间值
+C,~/.codex/worktrees/__deprecated/edr-msaa-coverage/BalloonSpace,272470016,extract_then_supported_worktree_retirement,有用源码差异、分支和结论；Gemini最新App及交付记录,重复检出、旧环境及无用中间值
+C,~/.codex/worktrees/__deprecated/q71-world2-port-2026-09-27/BalloonSpace,1556832256,extract_then_supported_worktree_retirement,有用源码差异、分支和结论；Gemini最新App及交付记录,重复检出、旧环境及无用中间值
+C,~/.codex/worktrees/__deprecated/q82-gate-prep/BalloonSpace,1093300224,extract_then_supported_worktree_retirement,有用源码差异、分支和结论；Gemini最新App及交付记录,重复检出、旧环境及无用中间值
+C,~/.codex/worktrees/__deprecated/v2-c2g-ccd-opt-2026-09-27/BalloonSpace,1090289664,extract_then_supported_worktree_retirement,有用源码差异、分支和结论；Gemini最新App及交付记录,重复检出、旧环境及无用中间值
+C,~/.codex/worktrees/__deprecated/v2-p3c2-integration-2026-09-27/BalloonSpace,1082269696,extract_then_supported_worktree_retirement,有用源码差异、分支和结论；Gemini最新App及交付记录,重复检出、旧环境及无用中间值
+C,~/.codex/worktrees/__deprecated/world2-g-app-experiment/BalloonSpace,1094590464,extract_then_supported_worktree_retirement,有用源码差异、分支和结论；Gemini最新App及交付记录,重复检出、旧环境及无用中间值
+D,~/Documents/Codex/2026-10-04/task/BalloonSpace-library-v7-materialized-retry-2026-10-05,0,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-04/task/BalloonSpace-library-v7-verification-2026-10-05,0,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-04/task/BalloonSpace-report-package-v2,143360,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-04/task/BalloonSpace-report-package-v3,323584,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-04/task/BalloonSpace-report-package-v4,159744,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-04/task/BalloonSpace-temp-recovery-2026-10-04,67366912,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-05/task-6/v1-native-validation-2026-10-06,588976128,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-05/task/BalloonSpace-git-ai-preserved-2026-10-05,4096,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-05/task/BalloonSpace-temp-review-2026-10-05,0,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-05/task/BalloonSpace-transfer-comparison-20261005,409600,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-06/task-5/accepted-round-window-0ubtj4sa,16203776,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-06/task-5/accepted-round-window-dgul0055,826372096,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-06/task-5/accepted-round-window-xiisbj_0,826175488,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-06/task-6/BalloonSpace-reset-diagnostics-native-build-r2-20261006-unpacked,188416,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-06/task-6/BalloonSpace-reset-diagnostics-native-build-r3-20261006-unpacked,208896,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-06/task-6/BalloonSpace-reset-diagnostics-native-build-r5-20261006-unpacked,225280,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-06/task-6/BalloonSpace-reset-diagnostics-r5-evidence-addendum-20261006,15228928,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-06/task-6/balloonspace-reset-diagnostics-stage-r3-20261006,2744320,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-06/task-6/balloonspace-reset-diagnostics-stage-r5-20261006,311709696,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-03/task/analytic-minimum-native/candidate,29458432,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-03/task/analytic-native/candidate,29851648,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-03/task/analytic-native/query-baseline,18522112,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-03/task/binding-strategy-native/candidate,45907968,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-03/task/bounded-runtime-native/candidate,434176,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-03/task/continuity-runtime-native/candidate,348160,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-03/task/continuous-scene-native/candidate,29376512,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-03/task/coverage-native/candidate,30064640,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-03/task/difficult-request-native/candidate,458752,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-03/task/dispatch-native/candidate,307200,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-03/task/endpoint-native/candidate,26177536,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-03/task/gpu-coverage-native/candidate,30121984,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-03/task/gpu-scene-native/candidate,29270016,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-03/task/optical-native/candidate,1328066560,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-03/task/optical-scene-native/candidate,29335552,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-03/task/performance-native/candidate,1351172096,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-03/task/pixel-diagnostic/candidate,29896704,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-03/task/pixel-stability/candidate,29917184,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-03/task/raster-native/candidate,30007296,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-03/task/recovered-native/bundle-readback.git,426196992,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-03/task/recovered-native/candidate,1893752832,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-03/task/recovered-native/patch-readback,1325314048,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-03/task/recovery-native/candidate,26230784,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-03/task/rootcause-native/candidate,29401088,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-03/task/step-budget-native/candidate,294912,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-03/task/typed-native/candidate,1329209344,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-03/task/usability-budget-native/candidate,413696,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-03/task/visual-native/candidate,1328128000,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-05/task-6/v1-candidate-r3-2026-10-06/source,196259840,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-06/task-10/native21-r2-private/BalloonSpace-shared-root-loads-native21-r2-20261006,3993600,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-06/task-10/native37-r2-private/BalloonSpace-single-inventory-domain-native37-r2-20261006,4374528,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-06/task-10/native88-r4-private/BalloonSpace-accepted-disks-native88-r4-20261006,9949184,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-06/task-10/native88-r5-private/BalloonSpace-accepted-disks-native88-r5-20261006,10145792,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-06/task-12/stage/balloonspace-held-neck-accounting-20261006,67264512,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-06/task-14/deliverables/BalloonSpace-composed-1x-native214-r2-Mac-evidence-20261006-qrylyfki,6533120,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-06/task-14/deliverables/BalloonSpace-composed-1x-native214-r2-combined-Mac-evidence-20261006-qrylyfki,10510336,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-06/task-14/reviewed-kit/BalloonSpace-composed-1x-native214-complete-r2-20261006,4173824,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-06/task-15/stage-core-r2-native44-20261006/BalloonSpace-normal-dry-Core-r2-native44-reviewed-handoff-20261006,4280320,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-06/task-17/evidence/balloonspace-native61-r5-stopped-after-migration-build-20261007,1507328,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-06/task-2/native14-packet-20261006/BalloonSpace-round-birth-native14-minimal-reviewed-20261006,389120,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-06/task-5/bundle-launch-supplement/BalloonSpace-round-foundation-runtime-launch-supplement-r1-20261006,143360,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-06/task-5/bundle-r6/BalloonSpace-accepted-round-window-trial-source-r6-20261006,819200,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-06/task-5/bundle/BalloonSpace-accepted-round-window-trial-source-r5-20261006,798720,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-06/task-5/native20-r3-kit/BalloonSpace-accepted-liquid-native20-r3-20261006,12050432,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-06/task-5/native20-r3-stage-parent/accepted-liquid-native-6ryoj93w,273911808,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-06/task-5/native20-r4-continuation-kit/BalloonSpace-native20-r4-retained-continuation-reviewed-20261006,282624,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-06/task-5/native20-r4-kit/BalloonSpace-accepted-liquid-native20-r4-20261006,12177408,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-07/task/r3-native-private/BalloonSpace-zero-step-entry-capture-gate-r3-post-stop-diagnostics,1159168,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-08/task/patches/nc7-ordinary-1x-f04659ef,11149312,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-08/task/review-packages/BalloonSpace-NC7-f04659ef-integration-independent-review-20261008,10956800,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-08/task/review-packages/BalloonSpace-NC7-f04659ef-integration-nonpersonal-review-20261008-v2,10952704,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-11-06/task-2/broadphase-v2/work,13676544,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-11-06/task-2/contact-attribution/work,13672448,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-11-06/task-2/internal-study/detail2-work,13676544,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-11-06/task-2/internal-study/layer-gap-work,13672448,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-11-06/task-2/internal-study/paired-edge-work,13672448,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-11-06/task-2/internal-study/positive-poly-work,13672448,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-11-06/task-2/internal-study/shortcircuit-work,13672448,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-11-06/task-2/internal-study/work,13672448,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-11-06/task-2/internal-study/zero-limit-work,13672448,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-11-06/task-2/presentation-integration/work,13725696,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-11-06/task-2/reuse-review/work,13672448,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-11-06/task-2/selfpair-study/work,13672448,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/c1/Library/Application Support/BalloonSpace-1x-Candidate,12288,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/c1/Library/Logs/BalloonSpace-1x-Candidate,0,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/h27/Library/Application Support/BalloonSpace-1x-Candidate,12288,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/h27/Library/Logs/BalloonSpace-1x-Candidate,0,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/h28/Library/Application Support/BalloonSpace-1x-Candidate,12288,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/h28/Library/Logs/BalloonSpace-1x-Candidate,0,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-06/task-14/reviewed-kit/packet/BalloonSpace-composed-1x-native214-r2-20261006,4775936,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-06/task-2/native15-r2-packet-20261006/unpacked/BalloonSpace-hydrostatic-torque-native15-r2-20261006,3690496,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-06/task-2/native40-packet-20261006/unpacked/BalloonSpace-round-foundation-native40-overlay-20261006,684032,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-06/task-2/native40-r2-packet-20261006/unpacked/BalloonSpace-round-foundation-native40-r2-20261006,700416,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-06/task-2/native52-placement-packet-20261006/unpacked/BalloonSpace-round-placement-native52-20261006,860160,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-06/task-2/native74-nozzle-packet-20261006/unpacked/BalloonSpace-round-nozzle-native74-20261006,1064960,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-06/task-7/first-step-held-neck-20261006T103430Z/delivery/BalloonSpace-held-neck-first-step-reviewed-20261006,1818624,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-06/task-7/native-checks-20261006T081053Z/A-hydrostatic-torque/BalloonSpace-hydrostatic-torque-native15-r2-20261006,3690496,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-06/task-7/native-checks-20261006T081053Z/B-held-neck-r3/BalloonSpace-held-neck-core-r3-reviewed-20261006,1646592,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-06/task-7/native-checks-20261006T081053Z/B-held-neck-r4/BalloonSpace-held-neck-core-r4-reviewed-20261006,1703936,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-08/task/validation/ordinary1x-daily-entry-revision-20261008-attempt-02/deliverable-postimage,40960,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-08/task/validation/ordinary1x-daily-entry-revision-20261008-attempt-02/materialized-postimage,2908160,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-08/task/validation/ordinary1x-daily-entry-revision-20261008/deliverable-postimage,40960,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-08/task/validation/ordinary1x-daily-entry-revision-20261008/materialized-postimage,643072,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-11-06/task-2/presentation-integration/core-proposal/work,13676544,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-11-06/task-2/presentation-integration/recovery-test/core-work,13742080,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-11-06/task-2/snapshot/Sources/BalloonSpace,3117056,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-06/task-14/reviewed-kit/source/v1-composed-trial-source/composed,17301504,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-06/task-15/stage-core-r2-native44-20261006/retained-sdk-continuation-20261006/expanded/BalloonSpace-native44-retained-SDK-continuation-reviewed-20261006,561152,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-06/task-7/native-ab-20261006-run1/A/packet/BalloonSpace-hydrostatic-torque-native15-r2-20261006,3690496,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-06/task-7/native-ab-20261006-run1/B/packet/BalloonSpace-held-neck-core-r3-reviewed-20261006,1646592,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-06/task-7/native-checks-20261006T081053Z/A-hydrostatic-torque-r4/packet/BalloonSpace-hydrostatic-torque-native15-r4-20261006,3813376,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-08/task/validation/nc7-relocatable-21-rebuild-20261008-v2/Sources/BalloonSpace,520192,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-08/task/validation/nc7-review-postimage-rebuild-20261008/Sources/BalloonSpace,520192,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-11-06/task-2/broadphase-v2/premerge-review/stamp-real/work,13676544,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-11-06/task-2/presentation-integration/preimage/Sources/BalloonSpace,749568,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-11-06/task-2/presentation-integration/target-surface-evidence/core-integration/work,13725696,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-11-06/task-2/presentation-integration/target-surface-evidence/selected-hole-build/work,13725696,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-11-06/task/transfer/unpacked/host-source-recovery-20261105/BalloonSpace-2D-cloud-interaction-WIP-20261031,8192,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-05/task-6/coordination/luna-accounting/git-preservation/cold-restore/balloonspace.git,939687936,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-05/task-6/coordination/v1-native-approved-u19/source-packet/Sources/BalloonSpace,126976,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-08/task/validation/nc7-relocatable-126-20261008-v2/static-replay-4l4amsgx/Sources/BalloonSpace,503808,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-11-06/task/data/investigations/v122-low-fill-support-20261105/baseline/source,5816320,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-08/task/r6-preview-independent/data/read-snapshot-2/postimage/Sources/BalloonSpace,356352,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+D,~/Documents/Codex/2026-10-08/task/r6-preview-independent/data/read-snapshot/postimage/Sources/BalloonSpace,356352,extract_then_retire_carrier_or_git_checkout,必要dirty增量、关键结果；有价值Git增量统一纳入主库,已弃用环境、载体副本、缓存及旧common object stores
+E,~/Documents/Dev/BalloonSpace/data/investigations,8510361600,select_useful_content_then_retire_obsolete_payloads,当前结论、必要源/差异、批准资产来源、少量必要输入；规划总保留1–2GiB,过时完整源快照、轨迹、旧App/模块、恢复测试副本和无价值carrier
+E,~/Documents/Dev/BalloonSpace/data/exports,1190387712,select_useful_content_then_retire_obsolete_payloads,当前结论、必要源/差异、批准资产来源、少量必要输入；规划总保留1–2GiB,过时完整源快照、轨迹、旧App/模块、恢复测试副本和无价值carrier
+E,~/Documents/Dev/BalloonSpace/data/archives,953184256,select_useful_content_then_retire_obsolete_payloads,当前结论、必要源/差异、批准资产来源、少量必要输入；规划总保留1–2GiB,过时完整源快照、轨迹、旧App/模块、恢复测试副本和无价值carrier
+E,~/Documents/Dev/BalloonSpace/data/test-data,203341824,select_useful_content_then_retire_obsolete_payloads,当前结论、必要源/差异、批准资产来源、少量必要输入；规划总保留1–2GiB,过时完整源快照、轨迹、旧App/模块、恢复测试副本和无价值carrier
+E,~/Documents/Dev/BalloonSpace/data/tmp,120438784,select_useful_content_then_retire_obsolete_payloads,当前结论、必要源/差异、批准资产来源、少量必要输入；规划总保留1–2GiB,过时完整源快照、轨迹、旧App/模块、恢复测试副本和无价值carrier
+E,~/Documents/Dev/BalloonSpace/data/build-evidence,77291520,select_useful_content_then_retire_obsolete_payloads,当前结论、必要源/差异、批准资产来源、少量必要输入；规划总保留1–2GiB,过时完整源快照、轨迹、旧App/模块、恢复测试副本和无价值carrier
+E,~/Documents/Dev/BalloonSpace/data/tests,12402688,select_useful_content_then_retire_obsolete_payloads,当前结论、必要源/差异、批准资产来源、少量必要输入；规划总保留1–2GiB,过时完整源快照、轨迹、旧App/模块、恢复测试副本和无价值carrier
+E,~/Documents/Dev/BalloonSpace/data/source-candidates,4816896,select_useful_content_then_retire_obsolete_payloads,当前结论、必要源/差异、批准资产来源、少量必要输入；规划总保留1–2GiB,过时完整源快照、轨迹、旧App/模块、恢复测试副本和无价值carrier
+F,~/Documents/Dev/BalloonSpace/.git/cursor,267653120,delete_local_code_index_after_approval,源代码及Git历史,旧本地代码索引
+G,~/Documents/Dev/BalloonSpace/.git/objects,3678683136,targeted_history_rewrite_review,普通源码历史、当前分支/发布/必要输入、旧→新映射,批准清单内旧大数据及无用对象；此数为审计池大小而非回收承诺

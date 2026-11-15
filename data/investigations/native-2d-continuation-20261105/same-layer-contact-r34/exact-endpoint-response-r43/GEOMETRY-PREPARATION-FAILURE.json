@@ -1,8 +1,0 @@
-{
-  "status": "SOURCE_EXTRACTION_ASSERTION_BEFORE_ANY_COMPILER_OR_HOST",
-  "compilerChildren": 0,
-  "Worlds": 0,
-  "physicalFrames": 0,
-  "reason": "initial slice included adjacent throat helper; corrected to immediate next method boundary",
-  "automaticPhysicalRetry": false
-}

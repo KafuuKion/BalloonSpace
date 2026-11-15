@@ -1,3 +1,0 @@
-NB3 frames=16 mu=1.0000000000000002 e(C)=0.13485539689989562 e(2C)=0.13485539689989562 maxEndPositionDifference=0.0m frictionPieces=11 splits=0 maxOuter=11 extended=4 | mu=0.0 e(C)=0.13486455997182684 e(2C)=0.13486455997182684 maxEndPositionDifference=0.0m frictionPieces=0 splits=0 maxOuter=9 extended=2
-PASS NB3 rebound converges under the cap
-RESULT passed=1 failed=0 total=1

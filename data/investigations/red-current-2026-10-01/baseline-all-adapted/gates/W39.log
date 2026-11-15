@@ -1,3 +1,0 @@
-W39 rampMiddle=(0.0115,-0.019) rateWhole=2.4 splitSum=2.4 pieceTargets=[[0.006, 0.0], [0.007, 0.0]] pieceFills=[0.55, 0.6000000000000001] inputTime=0.008333333333333333 grabForce=(0.018395372694804055,-4.298249990275473e-19) areaResidual=-5.487099356945316e-06 areaResidualAtPieceStart=-5.915618605709219e-06
-PASS W39 input channels and frame-start commands
-RESULT passed=1 failed=0 total=1

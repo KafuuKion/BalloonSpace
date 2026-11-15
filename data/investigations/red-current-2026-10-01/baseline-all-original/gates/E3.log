@@ -1,3 +1,0 @@
-E3 kappa=4.0 knotTriangles=4 alpha0=-0.1703643670074937 onset=-0.17036433416669125 endAngleDeg=0.796125170220294 endOmega=4.482436216708922e-07 riseVelocity=Vec2(x: -0.013374839914137808, y: 2.945618973941117) trace=["0.5s:54.7deg,-2.940", "1.0s:12.3deg,-0.050", "1.5s:2.7deg,0.082", "2.0s:0.2deg,-0.006", "2.5s:0.9deg,0.003", "3.0s:0.8deg,-0.000", "3.5s:0.8deg,0.000", "4.0s:0.8deg,0.000", "4.5s:0.8deg,0.000", "5.0s:0.8deg,0.000"]
-PASS E3 helium round turns knot-down
-RESULT passed=1 failed=0 total=1

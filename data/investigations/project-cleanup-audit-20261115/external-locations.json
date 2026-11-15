@@ -1,0 +1,696 @@
+{
+  "schema": "balloonspace-external-location-discovery/1",
+  "observed_local_date": "2026-11-15",
+  "scope": "项目根外位置发现；只读路径和metadata，不清理、不移动、不压缩、不改Git；不读凭证或通用会话日志。",
+  "source_records": [
+    "data/investigations/external-audit-20261114/cleanup/INVENTORY-SUMMARY.json",
+    "data/investigations/external-audit-20261114/cleanup/WORKTREE-CURRENT-CLASSIFICATION.json",
+    "PROJECT_LAYOUT.md",
+    "data/indexes/data-lifecycle.json",
+    "data/investigations/storage-consolidation-20261014/README.md",
+    "data/investigations/storage-consolidation-20261014/migration-ledger.json",
+    "data/investigations/storage-consolidation-20261014/report/codex-six-date-cleanup-acceptance-20261015.md",
+    "data/README.md",
+    "Sources/BalloonSpace/SettingsStore.swift",
+    "packaging/Info.plist",
+    "packaging/NC7Ordinary1xDaily-Info.plist",
+    "packaging/NC7GasProduct-profile.json",
+    "packaging/NC7GasProduct-tests-profile.json",
+    "data/investigations/external-audit-20261114/cleanup/TRASH-BATCH-PLAN.json",
+    "data/investigations/external-audit-20261114/cleanup/TRASH-BATCH-RECEIPT.json",
+    "data/investigations/external-audit-20261114/cleanup/TRASH-BATCH3-PLAN.json",
+    "data/investigations/external-audit-20261114/cleanup/TRASH-BATCH3-RECEIPT.json"
+  ],
+  "scan_lists": {
+    "primary": "external-scan-roots.json",
+    "primary_directory_roots": 168,
+    "documents_codex_roots": 151,
+    "documents_codex_package_roots_confirmed": 54,
+    "documents_codex_package_roots_covered": 54,
+    "supplement": "external-scan-supplement-roots.json",
+    "supplement_directory_roots": 6,
+    "extra": "external-scan-extra-roots.json",
+    "extra_roots": 5,
+    "supplement_overlaps_primary_roots_below_total": 51,
+    "primary_current_sha256": "10399320168c6381f682ddeb060e659cc9f98e14ac1c40a4a761111e986e4d1c",
+    "primary_first_draft_roots": 182,
+    "primary_current_roots": 168,
+    "primary_first_draft_minus_current": 14,
+    "primary_root_change_note": "The current list excludes 14 nested Sources/Tests module-only roots; all 54 confirmed Package.swift plus Sources/BalloonSpace package roots remain covered. The coordinating agent reported a scan of the 182-entry first draft, so execution must state its actual input list."
+  },
+  "documents_codex": {
+    "container": "~/Documents/Codex",
+    "container_purpose": "mixed Codex task/archive workspace; other projects may be present",
+    "container_metadata": {
+      "type": "directory",
+      "mode": "drwxr-xr-x",
+      "owner": "user:staff",
+      "mtime_local": "2026-11-14T10:12:28+08:00",
+      "inode": 1227065,
+      "directory_entry_size_or_file_bytes": 1312
+    },
+    "included_whole_container": false,
+    "bounded_groups": [
+      "2026-10-03",
+      "2026-10-04",
+      "2026-10-05",
+      "2026-10-06",
+      "2026-10-07",
+      "2026-10-08",
+      "2026-11-06",
+      "h27",
+      "h28",
+      "c1"
+    ],
+    "selection_rule": "include only topmost directories whose names identify BalloonSpace or whose direct Package.swift plus Sources/BalloonSpace confirms the product; exclude broad date containers and nested Sources/Tests module dirs.",
+    "walk_errors": 0,
+    "other_projects": "The overall container is mixed. The selected individual roots are project-specific by name or package marker; their contents are pending the parent metadata scan."
+  },
+  "locations": [
+    {
+      "path": "~/.codex/worktrees/__deprecated/v2-p3c2-integration-2026-09-27/BalloonSpace",
+      "exists": true,
+      "category": "Codex worktree",
+      "purpose": "Codex路径下的BalloonSpace工作树候选；当前Git根与Git common-dir均已验证。",
+      "source": "GIT_OPTIONAL_LOCKS=0 /usr/bin/git rev-parse --show-toplevel --git-common-dir",
+      "contains_other_projects": "工作树根身份为BalloonSpace；共享容器另含一个未识别的v2-n3目录，因此只扫描此精确根。",
+      "scan_decision": "纳入external-scan-roots.json；不对Git工作树做生命周期操作。",
+      "metadata": {
+        "type": "directory",
+        "mode": "drwxr-xr-x",
+        "owner": "user:staff",
+        "mtime_local": "2026-09-27T08:00:41+08:00",
+        "inode": 26161722,
+        "directory_entry_size_or_file_bytes": 576
+      },
+      "git_identity": {
+        "top_level": "~/.codex/worktrees/__deprecated/v2-p3c2-integration-2026-09-27/BalloonSpace",
+        "git_common_dir": "~/Documents/Dev/BalloonSpace/.git",
+        "label": "v2-p3c2-integration-2026-09-27"
+      }
+    },
+    {
+      "path": "~/.codex/worktrees/__deprecated/q71-world2-port-2026-09-27/BalloonSpace",
+      "exists": true,
+      "category": "Codex worktree",
+      "purpose": "Codex路径下的BalloonSpace工作树候选；当前Git根与Git common-dir均已验证。",
+      "source": "GIT_OPTIONAL_LOCKS=0 /usr/bin/git rev-parse --show-toplevel --git-common-dir",
+      "contains_other_projects": "工作树根身份为BalloonSpace；共享容器另含一个未识别的v2-n3目录，因此只扫描此精确根。",
+      "scan_decision": "纳入external-scan-roots.json；不对Git工作树做生命周期操作。",
+      "metadata": {
+        "type": "directory",
+        "mode": "drwxr-xr-x",
+        "owner": "user:staff",
+        "mtime_local": "2026-10-16T13:00:45+08:00",
+        "inode": 26638840,
+        "directory_entry_size_or_file_bytes": 640
+      },
+      "git_identity": {
+        "top_level": "~/.codex/worktrees/__deprecated/q71-world2-port-2026-09-27/BalloonSpace",
+        "git_common_dir": "~/Documents/Dev/BalloonSpace/.git",
+        "label": "q71-world2-port-2026-09-27"
+      }
+    },
+    {
+      "path": "~/.codex/worktrees/__deprecated/q82-gate-prep/BalloonSpace",
+      "exists": true,
+      "category": "Codex worktree",
+      "purpose": "Codex路径下的BalloonSpace工作树候选；当前Git根与Git common-dir均已验证。",
+      "source": "GIT_OPTIONAL_LOCKS=0 /usr/bin/git rev-parse --show-toplevel --git-common-dir",
+      "contains_other_projects": "工作树根身份为BalloonSpace；共享容器另含一个未识别的v2-n3目录，因此只扫描此精确根。",
+      "scan_decision": "纳入external-scan-roots.json；不对Git工作树做生命周期操作。",
+      "metadata": {
+        "type": "directory",
+        "mode": "drwxr-xr-x",
+        "owner": "user:staff",
+        "mtime_local": "2026-09-27T18:44:11+08:00",
+        "inode": 26670525,
+        "directory_entry_size_or_file_bytes": 576
+      },
+      "git_identity": {
+        "top_level": "~/.codex/worktrees/__deprecated/q82-gate-prep/BalloonSpace",
+        "git_common_dir": "~/Documents/Dev/BalloonSpace/.git",
+        "label": "q82-gate-prep"
+      }
+    },
+    {
+      "path": "~/.codex/worktrees/__deprecated/world2-g-app-experiment/BalloonSpace",
+      "exists": true,
+      "category": "Codex worktree",
+      "purpose": "Codex路径下的BalloonSpace工作树候选；当前Git根与Git common-dir均已验证。",
+      "source": "GIT_OPTIONAL_LOCKS=0 /usr/bin/git rev-parse --show-toplevel --git-common-dir",
+      "contains_other_projects": "工作树根身份为BalloonSpace；共享容器另含一个未识别的v2-n3目录，因此只扫描此精确根。",
+      "scan_decision": "纳入external-scan-roots.json；不对Git工作树做生命周期操作。",
+      "metadata": {
+        "type": "directory",
+        "mode": "drwxr-xr-x",
+        "owner": "user:staff",
+        "mtime_local": "2026-10-04T22:19:44+08:00",
+        "inode": 26718447,
+        "directory_entry_size_or_file_bytes": 608
+      },
+      "git_identity": {
+        "top_level": "~/.codex/worktrees/__deprecated/world2-g-app-experiment/BalloonSpace",
+        "git_common_dir": "~/Documents/Dev/BalloonSpace/.git",
+        "label": "world2-g-app-experiment"
+      }
+    },
+    {
+      "path": "~/.codex/worktrees/__deprecated/v2-c2g-ccd-opt-2026-09-27/BalloonSpace",
+      "exists": true,
+      "category": "Codex worktree",
+      "purpose": "Codex路径下的BalloonSpace工作树候选；当前Git根与Git common-dir均已验证。",
+      "source": "GIT_OPTIONAL_LOCKS=0 /usr/bin/git rev-parse --show-toplevel --git-common-dir",
+      "contains_other_projects": "工作树根身份为BalloonSpace；共享容器另含一个未识别的v2-n3目录，因此只扫描此精确根。",
+      "scan_decision": "纳入external-scan-roots.json；不对Git工作树做生命周期操作。",
+      "metadata": {
+        "type": "directory",
+        "mode": "drwxr-xr-x",
+        "owner": "user:staff",
+        "mtime_local": "2026-10-04T22:19:49+08:00",
+        "inode": 26411467,
+        "directory_entry_size_or_file_bytes": 608
+      },
+      "git_identity": {
+        "top_level": "~/.codex/worktrees/__deprecated/v2-c2g-ccd-opt-2026-09-27/BalloonSpace",
+        "git_common_dir": "~/Documents/Dev/BalloonSpace/.git",
+        "label": "v2-c2g-ccd-opt-2026-09-27"
+      }
+    },
+    {
+      "path": "~/.codex/worktrees/__deprecated/edr-msaa-coverage/BalloonSpace",
+      "exists": true,
+      "category": "Codex worktree",
+      "purpose": "Codex路径下的BalloonSpace工作树候选；当前Git根与Git common-dir均已验证。",
+      "source": "GIT_OPTIONAL_LOCKS=0 /usr/bin/git rev-parse --show-toplevel --git-common-dir",
+      "contains_other_projects": "工作树根身份为BalloonSpace；共享容器另含一个未识别的v2-n3目录，因此只扫描此精确根。",
+      "scan_decision": "纳入external-scan-roots.json；不对Git工作树做生命周期操作。",
+      "metadata": {
+        "type": "directory",
+        "mode": "drwxr-xr-x",
+        "owner": "user:staff",
+        "mtime_local": "2026-09-19T13:00:24+08:00",
+        "inode": 21249745,
+        "directory_entry_size_or_file_bytes": 544
+      },
+      "git_identity": {
+        "top_level": "~/.codex/worktrees/__deprecated/edr-msaa-coverage/BalloonSpace",
+        "git_common_dir": "~/Documents/Dev/BalloonSpace/.git",
+        "label": "edr-msaa-coverage"
+      }
+    },
+    {
+      "path": "~/.codex/worktrees/__deprecated/v2-n3-product-bridge-2026-09-26",
+      "exists": true,
+      "category": "Codex孤立路径候选",
+      "purpose": "目录名指向N3 product bridge；仅有0B .codex-worktree-name标记，未发现Git或源码根。",
+      "source": "父级Codex工作树目录枚举；精确目录ls/stat及maxdepth3标记名核对。",
+      "contains_other_projects": "内容所有权未确认；没有其他项目标记。",
+      "scan_decision": "按父agent要求纳入metadata根以记录空/marker-only占用；不认作Git worktree。",
+      "metadata": {
+        "type": "directory",
+        "mode": "drwxr-xr-x",
+        "owner": "user:staff",
+        "mtime_local": "2026-09-26T13:26:09+08:00",
+        "inode": 25825091,
+        "directory_entry_size_or_file_bytes": 96
+      }
+    },
+    {
+      "path": "~/.gemini/antigravity/worktrees/BalloonSpace",
+      "exists": true,
+      "category": "Gemini Antigravity项目目录",
+      "purpose": "Gemini Antigravity工作树路径；目录名为BalloonSpace，当前不是Git仓库。",
+      "source": "精确路径发现、git rev-parse失败为not a git repository；顶层只列到external_audit_solutions。",
+      "contains_other_projects": "目录名明确项目，内部内容未读取，其他项目情况未知。",
+      "scan_decision": "纳入external-scan-roots.json，只做metadata扫描。",
+      "metadata": {
+        "type": "directory",
+        "mode": "drwxr-xr-x",
+        "owner": "user:staff",
+        "mtime_local": "2026-11-14T14:22:13+08:00",
+        "inode": 49800939,
+        "directory_entry_size_or_file_bytes": 96
+      }
+    },
+    {
+      "path": "~/Library/Application Support/BalloonSpace",
+      "exists": true,
+      "category": "Application Support",
+      "purpose": "应用设置与运行状态；源码SettingsStore.swift说明默认settings路径。",
+      "source": "macOS Application Support直接子目录名；SettingsStore.swift及packaging profile提供项目来源。",
+      "contains_other_projects": "目录名指向BalloonSpace；子内容未读取，其他项目情况未知。",
+      "scan_decision": "纳入external-scan-roots.json，只做metadata扫描。",
+      "metadata": {
+        "type": "directory",
+        "mode": "drwxr-xr-x",
+        "owner": "user:staff",
+        "mtime_local": "2026-11-14T17:07:53+08:00",
+        "inode": 30366064,
+        "directory_entry_size_or_file_bytes": 256
+      }
+    },
+    {
+      "path": "~/Library/Application Support/BalloonSpace-NC7",
+      "exists": true,
+      "category": "Application Support",
+      "purpose": "NC7候选应用设置/运行状态，用途由目录名识别。",
+      "source": "macOS Application Support直接子目录名；SettingsStore.swift及packaging profile提供项目来源。",
+      "contains_other_projects": "目录名指向BalloonSpace；子内容未读取，其他项目情况未知。",
+      "scan_decision": "纳入external-scan-roots.json，只做metadata扫描。",
+      "metadata": {
+        "type": "directory",
+        "mode": "drwxr-xr-x",
+        "owner": "user:staff",
+        "mtime_local": "2026-10-07T08:13:41+08:00",
+        "inode": 31333543,
+        "directory_entry_size_or_file_bytes": 96
+      }
+    },
+    {
+      "path": "~/Library/Application Support/BalloonSpace-NC7-Ordinary1x",
+      "exists": true,
+      "category": "Application Support",
+      "purpose": "NC7 Ordinary1x候选应用状态；packaging profile登记相同storage namespace。",
+      "source": "macOS Application Support直接子目录名；SettingsStore.swift及packaging profile提供项目来源。",
+      "contains_other_projects": "目录名指向BalloonSpace；子内容未读取，其他项目情况未知。",
+      "scan_decision": "纳入external-scan-roots.json，只做metadata扫描。",
+      "metadata": {
+        "type": "directory",
+        "mode": "drwx------",
+        "owner": "user:staff",
+        "mtime_local": "2026-10-21T13:35:52+08:00",
+        "inode": 39689305,
+        "directory_entry_size_or_file_bytes": 96
+      }
+    },
+    {
+      "path": "~/Library/Application Support/BalloonSpace-NC7-DonutAppProposal",
+      "exists": true,
+      "category": "Application Support",
+      "purpose": "Donut App候选状态，用途由目录名识别。",
+      "source": "macOS Application Support直接子目录名；SettingsStore.swift及packaging profile提供项目来源。",
+      "contains_other_projects": "目录名指向BalloonSpace；子内容未读取，其他项目情况未知。",
+      "scan_decision": "纳入external-scan-roots.json，只做metadata扫描。",
+      "metadata": {
+        "type": "directory",
+        "mode": "drwx------",
+        "owner": "user:staff",
+        "mtime_local": "2026-10-17T17:08:36+08:00",
+        "inode": 38304021,
+        "directory_entry_size_or_file_bytes": 96
+      }
+    },
+    {
+      "path": "~/Library/Application Support/BalloonSpace-1x-Candidate",
+      "exists": true,
+      "category": "Application Support",
+      "purpose": "1x候选应用状态，用途由目录名识别。",
+      "source": "macOS Application Support直接子目录名；SettingsStore.swift及packaging profile提供项目来源。",
+      "contains_other_projects": "目录名指向BalloonSpace；子内容未读取，其他项目情况未知。",
+      "scan_decision": "纳入external-scan-roots.json，只做metadata扫描。",
+      "metadata": {
+        "type": "directory",
+        "mode": "drwxr-xr-x",
+        "owner": "user:staff",
+        "mtime_local": "2026-10-15T17:29:45+08:00",
+        "inode": 30854120,
+        "directory_entry_size_or_file_bytes": 192
+      }
+    },
+    {
+      "path": "/private/tmp/bs-r141-optical-isolated-5BCCFFCD-D52C-458B-82E6-4B34D1A24148",
+      "exists": true,
+      "category": "临时目录",
+      "purpose": "r141 optical isolated项目临时工作路径。",
+      "source": "目录名bs-r141-optical-isolated；data/README.md中有同项目同前缀的IPC路径历史记录。",
+      "contains_other_projects": "项目归属由名称和项目索引支持；子内容未读取。",
+      "scan_decision": "纳入external-scan-roots.json，只做metadata扫描。",
+      "metadata": {
+        "type": "directory",
+        "mode": "drwx------",
+        "owner": "user:wheel",
+        "mtime_local": "2026-11-15T15:55:28+08:00",
+        "inode": 50015990,
+        "directory_entry_size_or_file_bytes": 64
+      }
+    },
+    {
+      "path": "/private/tmp/bs-r141-optical-isolated-B3230043-3843-4590-86B6-852A63FE76AC",
+      "exists": true,
+      "category": "临时目录",
+      "purpose": "r141 optical isolated项目临时工作路径。",
+      "source": "目录名bs-r141-optical-isolated；data/README.md中有同项目同前缀的IPC路径历史记录。",
+      "contains_other_projects": "项目归属由名称和项目索引支持；子内容未读取。",
+      "scan_decision": "纳入external-scan-roots.json，只做metadata扫描。",
+      "metadata": {
+        "type": "directory",
+        "mode": "drwx------",
+        "owner": "user:wheel",
+        "mtime_local": "2026-11-14T17:07:55+08:00",
+        "inode": 49864629,
+        "directory_entry_size_or_file_bytes": 96
+      }
+    },
+    {
+      "path": "/private/tmp/bs-r141-optical-isolated-345B8CE3-6A46-465D-A39B-8353077729AD",
+      "exists": true,
+      "category": "临时目录",
+      "purpose": "r141 optical isolated项目临时工作路径。",
+      "source": "目录名bs-r141-optical-isolated；data/README.md中有同项目同前缀的IPC路径历史记录。",
+      "contains_other_projects": "项目归属由名称和项目索引支持；子内容未读取。",
+      "scan_decision": "纳入external-scan-roots.json，只做metadata扫描。",
+      "metadata": {
+        "type": "directory",
+        "mode": "drwx------",
+        "owner": "user:wheel",
+        "mtime_local": "2026-11-14T19:29:57+08:00",
+        "inode": 49897259,
+        "directory_entry_size_or_file_bytes": 64
+      }
+    },
+    {
+      "path": "/private/tmp/bs-r141-optical-isolated-5A1FC336-D979-43DF-B63F-B51B5FA13C6E",
+      "exists": true,
+      "category": "临时目录",
+      "purpose": "r141 optical isolated项目临时工作路径。",
+      "source": "目录名bs-r141-optical-isolated；data/README.md中有同项目同前缀的IPC路径历史记录。",
+      "contains_other_projects": "项目归属由名称和项目索引支持；子内容未读取。",
+      "scan_decision": "纳入external-scan-roots.json，只做metadata扫描。",
+      "metadata": {
+        "type": "directory",
+        "mode": "drwx------",
+        "owner": "user:wheel",
+        "mtime_local": "2026-11-14T18:31:55+08:00",
+        "inode": 49879881,
+        "directory_entry_size_or_file_bytes": 64
+      }
+    },
+    {
+      "path": "/private/tmp/balloon_live_sample.txt",
+      "exists": true,
+      "category": "临时文件",
+      "purpose": "BalloonSpace样本临时文件，依文件名标识。",
+      "source": "/private/tmp直接文件名；未检索到项目内同名引用，未读文件内容。",
+      "contains_other_projects": "文件名显示BalloonSpace关联；内容所有权未知。",
+      "scan_decision": "纳入external-scan-extra-roots.json，只做metadata扫描。",
+      "metadata": {
+        "type": "file",
+        "mode": "-rw-r--r--",
+        "owner": "user:wheel",
+        "mtime_local": "2026-11-14T17:13:01+08:00",
+        "inode": 49866138,
+        "directory_entry_size_or_file_bytes": 228476
+      }
+    },
+    {
+      "path": "/private/tmp/balloon_live_sample_2.txt",
+      "exists": true,
+      "category": "临时文件",
+      "purpose": "BalloonSpace样本临时文件，依文件名标识。",
+      "source": "/private/tmp直接文件名；未检索到项目内同名引用，未读文件内容。",
+      "contains_other_projects": "文件名显示BalloonSpace关联；内容所有权未知。",
+      "scan_decision": "纳入external-scan-extra-roots.json，只做metadata扫描。",
+      "metadata": {
+        "type": "file",
+        "mode": "-rw-r--r--",
+        "owner": "user:wheel",
+        "mtime_local": "2026-11-14T17:18:35+08:00",
+        "inode": 49866805,
+        "directory_entry_size_or_file_bytes": 663844
+      }
+    },
+    {
+      "path": "/private/tmp/balloon_worktree_review.py",
+      "exists": true,
+      "category": "临时文件",
+      "purpose": "BalloonSpace工作树审阅脚本候选；mtime较新，内容未读。",
+      "source": "/private/tmp直接文件名；未检索到项目内同名引用，未读文件内容。",
+      "contains_other_projects": "文件名显示BalloonSpace关联；内容所有权未知。",
+      "scan_decision": "纳入external-scan-extra-roots.json，只做metadata扫描。",
+      "metadata": {
+        "type": "file",
+        "mode": "-rw-r--r--",
+        "owner": "user:wheel",
+        "mtime_local": "2026-11-15T16:02:27+08:00",
+        "inode": 50017452,
+        "directory_entry_size_or_file_bytes": 6026
+      }
+    },
+    {
+      "path": "~/.Trash/BalloonSpace-recoverable-cleanup-20261114T0350Z",
+      "exists": true,
+      "category": "项目自有Trash批次",
+      "purpose": "2026-11-14可逆移入Trash的SwiftPM任务缓存。",
+      "source": "TRASH-BATCH-PLAN/RECEIPT及TRASH-BATCH3-PLAN/RECEIPT精确路径；批次内9个目标leaf逐条stat均存在。",
+      "contains_other_projects": "所有目标源路径来自本项目data/build-cache；未触及其他Trash对象。",
+      "scan_decision": "纳入external-scan-extra-roots.json的精确批次根；不得扫描/清空其他Trash。",
+      "metadata": {
+        "type": "directory",
+        "mode": "drwxr-xr-x",
+        "owner": "user:staff",
+        "mtime_local": "2026-11-14T11:45:50+08:00",
+        "inode": 49753397,
+        "directory_entry_size_or_file_bytes": 96
+      }
+    },
+    {
+      "path": "~/.Trash/BalloonSpace-recoverable-cleanup-20261114T0355Z",
+      "exists": true,
+      "category": "项目自有Trash批次",
+      "purpose": "2026-11-14可逆移入Trash的SwiftPM任务缓存。",
+      "source": "TRASH-BATCH-PLAN/RECEIPT及TRASH-BATCH3-PLAN/RECEIPT精确路径；批次内9个目标leaf逐条stat均存在。",
+      "contains_other_projects": "所有目标源路径来自本项目data/build-cache；未触及其他Trash对象。",
+      "scan_decision": "纳入external-scan-extra-roots.json的精确批次根；不得扫描/清空其他Trash。",
+      "metadata": {
+        "type": "directory",
+        "mode": "drwxr-xr-x",
+        "owner": "user:staff",
+        "mtime_local": "2026-11-14T11:59:16+08:00",
+        "inode": 49757357,
+        "directory_entry_size_or_file_bytes": 96
+      }
+    },
+    {
+      "path": "~/Documents/Codex/2026-10-06/task-5/accepted-round-window-xiisbj_0",
+      "exists": true,
+      "category": "Codex项目专属父级容器",
+      "purpose": "BalloonSpace source/test/build evidence container",
+      "source": "source/Package.swift declares name BalloonSpace; direct siblings include .module-cache, .tmp, build-default, build-trial, output, baseline and logs.",
+      "contains_other_projects": "路径名、BalloonSpace包声明或项目README标识为专属容器；未读取内部通用日志内容。",
+      "scan_decision": "纳入external-scan-supplement-roots.json，补齐通用命名兄弟缓存和容器文件。",
+      "metadata": {
+        "type": "directory",
+        "mode": "drwx------",
+        "owner": "user:staff",
+        "mtime_local": "2026-10-06T13:35:48+08:00",
+        "inode": 30882306,
+        "directory_entry_size_or_file_bytes": 2912
+      },
+      "primary_roots_below": 17
+    },
+    {
+      "path": "~/Documents/Codex/2026-10-06/task-5/accepted-round-window-dgul0055",
+      "exists": true,
+      "category": "Codex项目专属父级容器",
+      "purpose": "BalloonSpace source/test/build evidence container",
+      "source": "source/Package.swift declares name BalloonSpace; direct siblings include .module-cache, .tmp, build-default, build-trial, output, baseline and logs.",
+      "contains_other_projects": "路径名、BalloonSpace包声明或项目README标识为专属容器；未读取内部通用日志内容。",
+      "scan_decision": "纳入external-scan-supplement-roots.json，补齐通用命名兄弟缓存和容器文件。",
+      "metadata": {
+        "type": "directory",
+        "mode": "drwx------",
+        "owner": "user:staff",
+        "mtime_local": "2026-10-06T14:16:19+08:00",
+        "inode": 30897101,
+        "directory_entry_size_or_file_bytes": 3136
+      },
+      "primary_roots_below": 17
+    },
+    {
+      "path": "~/Documents/Codex/2026-10-06/task-5/accepted-round-window-0ubtj4sa",
+      "exists": true,
+      "category": "Codex项目专属父级容器",
+      "purpose": "BalloonSpace source/test/build evidence container",
+      "source": "source/Package.swift declares name BalloonSpace; direct siblings include .module-cache, .tmp, build-default, baseline and logs.",
+      "contains_other_projects": "路径名、BalloonSpace包声明或项目README标识为专属容器；未读取内部通用日志内容。",
+      "scan_decision": "纳入external-scan-supplement-roots.json，补齐通用命名兄弟缓存和容器文件。",
+      "metadata": {
+        "type": "directory",
+        "mode": "drwx------",
+        "owner": "user:staff",
+        "mtime_local": "2026-10-06T13:26:46+08:00",
+        "inode": 30876580,
+        "directory_entry_size_or_file_bytes": 2656
+      },
+      "primary_roots_below": 1
+    },
+    {
+      "path": "~/Documents/Codex/2026-10-06/task-5/native20-r3-stage-parent/accepted-liquid-native-6ryoj93w",
+      "exists": true,
+      "category": "Codex项目专属父级容器",
+      "purpose": "BalloonSpace multi-variant source and evidence container",
+      "source": "Five child source packages contain Sources/BalloonSpace; one Package.swift was read and declares name BalloonSpace. Direct siblings include .module-cache, .tmp, baseline and evidence.",
+      "contains_other_projects": "路径名、BalloonSpace包声明或项目README标识为专属容器；未读取内部通用日志内容。",
+      "scan_decision": "纳入external-scan-supplement-roots.json，补齐通用命名兄弟缓存和容器文件。",
+      "metadata": {
+        "type": "directory",
+        "mode": "drwx------",
+        "owner": "user:staff",
+        "mtime_local": "2026-10-06T18:49:40+08:00",
+        "inode": 31033987,
+        "directory_entry_size_or_file_bytes": 512
+      },
+      "primary_roots_below": 5
+    },
+    {
+      "path": "~/Documents/Codex/2026-10-08/task/patches/nc7-ordinary-1x-f04659ef",
+      "exists": true,
+      "category": "Codex项目专属父级容器",
+      "purpose": "BalloonSpace NC7 source/resource patch container",
+      "source": "README identifies it as an independent BalloonSpace source/resource patch; children include preimage, static-replay, overlay and static-replay-k9nfgofo.",
+      "contains_other_projects": "路径名、BalloonSpace包声明或项目README标识为专属容器；未读取内部通用日志内容。",
+      "scan_decision": "纳入external-scan-supplement-roots.json，补齐通用命名兄弟缓存和容器文件。",
+      "metadata": {
+        "type": "directory",
+        "mode": "drwxr-xr-x",
+        "owner": "user:staff",
+        "mtime_local": "2026-10-08T11:12:49+08:00",
+        "inode": 31761220,
+        "directory_entry_size_or_file_bytes": 416
+      },
+      "primary_roots_below": 0
+    },
+    {
+      "path": "~/Documents/Codex/2026-10-05/task-6/v1-native-validation-2026-10-06",
+      "exists": true,
+      "category": "Codex项目专属父级容器",
+      "purpose": "BalloonSpace native validation and build artifacts",
+      "source": "Direct children include BalloonSpace-Native-U19.app, swift-scratch, clang-module-cache, swiftpm-cache, probe source and logs.",
+      "contains_other_projects": "路径名、BalloonSpace包声明或项目README标识为专属容器；未读取内部通用日志内容。",
+      "scan_decision": "纳入external-scan-supplement-roots.json，补齐通用命名兄弟缓存和容器文件。",
+      "metadata": {
+        "type": "directory",
+        "mode": "drwxr-xr-x",
+        "owner": "user:staff",
+        "mtime_local": "2026-10-06T08:18:41+08:00",
+        "inode": 30814784,
+        "directory_entry_size_or_file_bytes": 352
+      },
+      "primary_roots_below": 11
+    }
+  ],
+  "absent_or_no_match": [
+    {
+      "path": "~/Documents/Dev/BalloonSpace-data",
+      "status": "not found",
+      "reason": "PROJECT_LAYOUT.md称已并入唯一data根；本轮ls确认源根不存在。"
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/__deprecated/storage-consolidation-20261014/empty-external-root",
+      "status": "not found",
+      "reason": "migration-ledger.json历史记录旧根2文件/16392B迁入此路径；本轮精确ls/stat确认目标路径不存在。"
+    },
+    {
+      "path": "~/.claude/worktrees",
+      "status": "not found",
+      "reason": "精确find返回No such file or directory；未读取Claude会话/项目聊天目录。"
+    },
+    {
+      "path": "~/Library/Caches top-level BalloonSpace or known bundle-ID directory",
+      "status": "no match",
+      "reason": "maxdepth1目录名查找及当前packaging bundle IDs直查均无命中；未递归扫描Caches。"
+    },
+    {
+      "path": "~/.kiro/ BalloonSpace-named directory",
+      "status": "no match",
+      "reason": "在该工具根maxdepth5的项目名匹配未发现；未读取全局设置或凭证。"
+    }
+  ],
+  "access_failures": [
+    {
+      "path": "~/Library/Application Support/CallHistoryTransactions",
+      "error": "Operation not permitted",
+      "scope": "unrelated Apple Application Support directory encountered by the bounded maxdepth2 name search; BalloonSpace direct children were still listed and stat succeeded."
+    },
+    {
+      "path": "~/Library/Application Support/CloudDocs",
+      "error": "Operation not permitted",
+      "scope": "unrelated Apple Application Support directory encountered by the bounded maxdepth2 name search; BalloonSpace direct children were still listed and stat succeeded."
+    },
+    {
+      "path": "~/Library/Application Support/com.apple.sharedfilelist",
+      "error": "Operation not permitted",
+      "scope": "unrelated Apple Application Support directory encountered by the bounded maxdepth2 name search; BalloonSpace direct children were still listed and stat succeeded."
+    },
+    {
+      "path": "~/Library/Application Support/Knowledge",
+      "error": "Operation not permitted",
+      "scope": "unrelated Apple Application Support directory encountered by the bounded maxdepth2 name search; BalloonSpace direct children were still listed and stat succeeded."
+    },
+    {
+      "path": "~/Library/Application Support/com.apple.TCC",
+      "error": "Operation not permitted",
+      "scope": "unrelated Apple Application Support directory encountered by the bounded maxdepth2 name search; BalloonSpace direct children were still listed and stat succeeded."
+    },
+    {
+      "path": "~/Library/Application Support/FileProvider",
+      "error": "Operation not permitted",
+      "scope": "unrelated Apple Application Support directory encountered by the bounded maxdepth2 name search; BalloonSpace direct children were still listed and stat succeeded."
+    },
+    {
+      "path": "~/Library/Application Support/AddressBook",
+      "error": "Operation not permitted",
+      "scope": "unrelated Apple Application Support directory encountered by the bounded maxdepth2 name search; BalloonSpace direct children were still listed and stat succeeded."
+    },
+    {
+      "path": "~/Library/Application Support/FaceTime",
+      "error": "Operation not permitted",
+      "scope": "unrelated Apple Application Support directory encountered by the bounded maxdepth2 name search; BalloonSpace direct children were still listed and stat succeeded."
+    },
+    {
+      "path": "~/Library/Application Support/DifferentialPrivacy",
+      "error": "Operation not permitted",
+      "scope": "unrelated Apple Application Support directory encountered by the bounded maxdepth2 name search; BalloonSpace direct children were still listed and stat succeeded."
+    },
+    {
+      "path": "~/Library/Application Support/CallHistoryDB",
+      "error": "Operation not permitted",
+      "scope": "unrelated Apple Application Support directory encountered by the bounded maxdepth2 name search; BalloonSpace direct children were still listed and stat succeeded."
+    }
+  ],
+  "trash_receipts": [
+    {
+      "batch": "BalloonSpace-recoverable-cleanup-20261114T0350Z",
+      "files": 407,
+      "logical_bytes": 343318522,
+      "allocated_bytes": 344186880,
+      "physical_reclaimed": 0,
+      "current_roots": 1,
+      "receipt_time_utc": "2026-11-14T03:45:50Z"
+    },
+    {
+      "batch": "BalloonSpace-recoverable-cleanup-20261114T0355Z",
+      "files": 239,
+      "logical_bytes": 165698247,
+      "allocated_bytes": 166182912,
+      "physical_reclaimed": 0,
+      "current_roots": 1,
+      "receipt_time_utc": "2026-11-14T03:59:16Z"
+    }
+  ],
+  "historical_external_data_root": {
+    "source": "~/Documents/Dev/BalloonSpace-data",
+    "current_status": "absent",
+    "historical_migration_record": "data/investigations/storage-consolidation-20261014/migration-ledger.json records verified external archive/index moves and a two-file 16392-byte empty-skeleton move to project __deprecated.",
+    "recorded_empty_skeleton_destination": "~/Documents/Dev/BalloonSpace/__deprecated/storage-consolidation-20261014/empty-external-root",
+    "destination_current_status": "absent",
+    "receipt_path_recorded": "data/investigations/storage-consolidation-20261014/root/retire-external-empty-skeleton.json",
+    "receipt_file_current_status": "missing; not permission denied",
+    "interpretation": "Old external root is not a current scan root; historical source and recorded staging destination are both absent."
+  },
+  "parent_scan_status": {
+    "status": "primary root scan started by coordinating agent; supplemental and extra root lists supplied for follow-up",
+    "result": "no external aggregate size or occupancy claims made by this discovery subtask"
+  }
+}

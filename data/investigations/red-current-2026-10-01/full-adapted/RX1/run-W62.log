@@ -1,2 +1,0 @@
-FAIL W62 friction frames only on admitted pairs: (a) piece 15: an excluded pair must build no cross frame at the piece start: 4
-RESULT passed=0 failed=1 total=1

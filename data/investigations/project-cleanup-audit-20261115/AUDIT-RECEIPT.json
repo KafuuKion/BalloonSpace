@@ -1,0 +1,35 @@
+{
+  "created_at": "2026-11-15T08:42:52.607581+00:00",
+  "status": "audit_and_plan_only",
+  "cleanup_executed_bytes": 0,
+  "worktrees_removed": 0,
+  "history_rewritten": false,
+  "protected_status_before_sha256": "665fa4bc5ed138509b06d15c8021700f1aee832c5558fced3aaa9a563659bfa9",
+  "protected_status_after_prefix_removal_sha256": "665fa4bc5ed138509b06d15c8021700f1aee832c5558fced3aaa9a563659bfa9",
+  "data_index_before_sha256": "be9d147649ead91ee851e32c3806d296871d89f49908283046c741a064d275d2",
+  "data_index_after_prefix_removal_sha256": "be9d147649ead91ee851e32c3806d296871d89f49908283046c741a064d275d2",
+  "full_scan_summary": "audit-summary.json",
+  "review_manifest": "review-batches.csv",
+  "user_approval_received": false,
+  "lifecycle_registration": {
+    "path": "data/indexes/data-lifecycle.json",
+    "before_sha256": "33f0026edc2fae21b7d79d317628f7fd6ce9d19b27f2bd4c189f2c4fee967ff3",
+    "operation": "append own audit package; preserve prior entries"
+  },
+  "worktree_discovery_registration": {
+    "path": "data/investigations/storage-consolidation-20261014/worktree-lifecycle/lifecycle-plan.json",
+    "before_sha256": "f875af0bd18aea3bbf285e9011daa94ec366b2507c9f527defb360359d42351d",
+    "operation": "append observed existing Gemini worktree; no lifecycle operation performed"
+  },
+  "closed_at": "2026-11-15T08:48:49.354248+00:00",
+  "audit_outputs": {
+    "path": "data/investigations/project-cleanup-audit-20261115",
+    "logical_bytes_at_close": 296238005,
+    "allocated_bytes_at_close": 296361984,
+    "classification": "本次审阅所需报告、方法、原始metadata与对象/路径清单；full inventories ignored并登记；待方案批准后对有价值冷清单xz -9归档。",
+    "archive_carrier_bytes_created": 0
+  },
+  "storage_check": "storage-summary.json",
+  "disk_free_bytes_after_audit": 69655896064,
+  "disk_free_bytes_first_observed": 71786651648
+}

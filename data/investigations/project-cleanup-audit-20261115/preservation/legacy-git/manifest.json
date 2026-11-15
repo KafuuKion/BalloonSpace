@@ -1,0 +1,143 @@
+{
+  "started": "2026-11-15T09:55:31.385491+00:00",
+  "finished": "2026-11-15T09:55:43.532895+00:00",
+  "source_stores": {
+    "candidate": {
+      "path": "~/Documents/Codex/2026-10-03/task/recovered-native/candidate/.git",
+      "refs": [
+        "refs/heads/canonical-liquid-recovered 6dd2cf1800442ea5eb8e3bf1ef2bfa0676a70da6 commit",
+        "refs/heads/input/q9-cache-20261003 4f27a095c25f4d993b0d6a50b213ade5585cdf5d commit",
+        "refs/heads/input/q9-carrier-20261003 c47098bb5af4637f65422ec9a05062bae5c91f58 commit",
+        "refs/heads/input/q9-native-20261003 5ea7aa55b1230bce6840a523aab2e500b7bad1cc commit",
+        "refs/heads/input/typed-notes-continuous-20261003 21f37ed75e5ccba8752b15bbd8672b369f580ff6 commit",
+        "refs/heads/integration/combined-1x-20261003 03a6715c358b7ae5cd6b8c4f54513b4a3403062b commit",
+        "refs/heads/native/canonical-scene-20261003 a0eed835c279e59bfa0184f94f2cc621230edcfa commit",
+        "refs/heads/native/complete-mesh-and-phase-20261003 0adb97c0ddd42472c64c10125f186be576601f03 commit",
+        "refs/heads/native/gpu-coverage-20261004 da04c8fd79838c564ae3803536664a8ab953ecc7 commit",
+        "refs/heads/native/gpu-scene-20261004 f4625c03669cd6651c512da282d1d5d6f4a634c8 commit",
+        "refs/heads/native/msaa-raster-20261004 c581ffc3cb0e5b8500c46353443daacde456aa44 commit",
+        "refs/heads/native/notes-optical-20261003 01e1e7ec1a336016d537d35dcf4a803c5df04a93 commit",
+        "refs/heads/native/notes-optical-cpu-20261003 3a850e3c196fc3fcefc7505ae9e6b69da19ba8af commit",
+        "refs/heads/native/notes-optical-visual-20261003 589fc6924831f01c7932b4bf2ec1f342725093de commit",
+        "refs/heads/native/notes-pixel-diagnostic-20261003 bb8afa76e7da119216bf4064db1a90996a2801c3 commit",
+        "refs/heads/native/pixel-stability-20261003 4954a690db2eb038aff589f36743cd830a2151a6 commit",
+        "refs/heads/native/q9-analytic-apple-20261003 4954a690db2eb038aff589f36743cd830a2151a6 commit",
+        "refs/heads/native/q9-analytic-minimum-20261004 e08a219f04f7f26a87100facffb44fcd910ff31d commit",
+        "refs/heads/native/q9-binding-strategy-20261004 29a78be058a472e14e5e99b5ba22b64d5f335e42 commit",
+        "refs/heads/native/q9-bounded-runtime-20261004 e3fb0aac1de6d714af966e27ab4a8d50ce7a3431 commit",
+        "refs/heads/native/q9-continuity-runtime-20261004 f04fb434f9fbbfa72bd35ccd0191c9982e1b956a commit",
+        "refs/heads/native/q9-continuous-scene-20261004 2a94287ec81d2d7a1b6e824166012ff4e0629643 commit",
+        "refs/heads/native/q9-difficult-budget-20261004 247ee016b2dc7eeca9483f738dc7fc3a3e838943 commit",
+        "refs/heads/native/q9-dispatch-20261004 fab6696fb69aef15c7596a88803ead92711b4b7b commit",
+        "refs/heads/native/q9-exact-endpoint-apple-20261003 de2a4e1b9f140a573d9d83c75a8964c88c5ffafb commit",
+        "refs/heads/native/q9-optics-scene-20261004 86c9786a25d37927c4d4cadbc7cde516f29f7c3a commit",
+        "refs/heads/native/q9-query-baseline-20261003 b796399003781751d3a9973dd378fffbd45b7930 commit",
+        "refs/heads/native/q9-recovery-apple-20261004 0a1b4a3d4ef87bfaea21081a788cffc870ed13aa commit",
+        "refs/heads/native/q9-rootcause-20261004 4abc215d453839caa979f8fc46a4ecf5704eb781 commit",
+        "refs/heads/native/q9-step-budget-20261004 9d3bdcdc65ef1eeaa95dc5785f94a08c994457d8 commit",
+        "refs/heads/native/q9-usability-budget-20261004 eeb53597bd57463e6716831bb2cd17c9c392814f commit",
+        "refs/heads/native/robust-coverage-20261004 0cba04e043da45e1ebadb69d86ecc54c121d6346 commit",
+        "refs/heads/native/typed-notes-platform-20261003 473ba627df623a374f4f4802937422e6f4ede5b2 commit",
+        "refs/heads/native/typed-notes-pressure-20261003 72a64ce33b527a2f0debfb28553a2b8c56879944 commit",
+        "refs/notes/ai 52dc01a71c30ba6616d56b4a70e3fbf113d7f242 commit",
+        "refs/remotes/cloud/q9-analytic-native-20261003 88dc7d6788692cae76667bb7ab598cbe10a3d5e4 commit",
+        "refs/remotes/cloud/q9-query-native-20261003 b796399003781751d3a9973dd378fffbd45b7930 commit"
+      ],
+      "shallow": [
+        "9e9428fedc552281ebcfeb0db09cf72b5627e122"
+      ],
+      "physical_commits": 94
+    },
+    "readback": {
+      "path": "~/Documents/Codex/2026-10-03/task/recovered-native/bundle-readback.git",
+      "refs": [
+        "refs/heads/codex/deprecated-cleanup-readback-20261015-6dd2cf18 722596d8161efbc261c4dd9eb4d844bf710cb2ed commit",
+        "refs/heads/codex/deprecated-readback-base-20261015-6dd2cf18 6dd2cf1800442ea5eb8e3bf1ef2bfa0676a70da6 commit",
+        "refs/heads/native-stage-readback c4bc982dfb53a03289390ab81e52cf83ab871836 commit",
+        "refs/notes/ai c34c8332ec8412061f682d66114121397761620e commit"
+      ],
+      "shallow": [
+        "6dd2cf1800442ea5eb8e3bf1ef2bfa0676a70da6"
+      ],
+      "physical_commits": 4
+    }
+  },
+  "commits": 98,
+  "snapshots": 94,
+  "counts": {
+    "unique_git_blobs": 7989,
+    "logical_blob_bytes": 324074352,
+    "snapshot_entries": 730955
+  },
+  "classification_entry_counts": {
+    "selected": 730955,
+    "review_reference_main_art": 148,
+    "excluded_output_binary": 1220871,
+    "excluded_cache_vendor": 29568,
+    "excluded_large_result": 16841,
+    "review_event_summary": 24642,
+    "review_binary_output": 74
+  },
+  "review_paths_count": 0,
+  "review_decisions": "../legacy-review-decisions.json",
+  "rules": {
+    "source_extensions": [
+      ".bash",
+      ".c",
+      ".cc",
+      ".cpp",
+      ".css",
+      ".diff",
+      ".glsl",
+      ".go",
+      ".h",
+      ".hpp",
+      ".html",
+      ".java",
+      ".js",
+      ".kt",
+      ".m",
+      ".metal",
+      ".mm",
+      ".patch",
+      ".pl",
+      ".py",
+      ".rb",
+      ".rs",
+      ".sh",
+      ".sql",
+      ".swift",
+      ".swiftfrag",
+      ".ts",
+      ".tsx",
+      ".wgsl"
+    ],
+    "config_extensions": [
+      ".balloonmesh",
+      ".cfg",
+      ".conf",
+      ".csv",
+      ".entitlements",
+      ".ini",
+      ".json",
+      ".jsonl",
+      ".markdown",
+      ".md",
+      ".npz",
+      ".plist",
+      ".properties",
+      ".svg",
+      ".toml",
+      ".tsv",
+      ".txt",
+      ".xcconfig",
+      ".xml",
+      ".yaml",
+      ".yml"
+    ],
+    "max_config_bytes": 2097152,
+    "max_code_bytes": 8388608,
+    "exclude": "vendor, .build, SDK, build/cache, binary outputs and identified raw result arrays; all unknown/oversize paths in review-paths.jsonl"
+  },
+  "status": "complete"
+}

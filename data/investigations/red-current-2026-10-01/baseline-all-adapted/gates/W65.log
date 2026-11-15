@@ -1,3 +1,0 @@
-W65 framePieces=26 inertialMass=0.0306498302099675...0.05257695638187984 accretionLoss=0.00298147520874529 worstImpulseRel=9.857836461033e-10 endVx=0.06076086372401831
-PASS W65 gas mass update and friction frozen at the piece start
-RESULT passed=1 failed=0 total=1

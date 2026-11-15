@@ -1,0 +1,17 @@
+{
+  "completed_utc": "2026-11-15T10:58:28Z",
+  "pool": "~/Documents/Dev/BalloonSpace/data/investigations/project-cleanup-audit-20261115/preservation/E-extra-source/pool",
+  "archive": "~/Documents/Dev/BalloonSpace/data/investigations/project-cleanup-audit-20261115/preservation/E-extra-source/pool.tar.xz",
+  "archive_sha256": "c021642e28bd386afa585c53cb580a637fdc3c15c7571b1eb705bcec2002bab6",
+  "archive_bytes": 3471412,
+  "members": 1101,
+  "logical_member_bytes": 24323590,
+  "member_metadata_and_sha256_restore_verified": true,
+  "metadata_sidecar": "~/Documents/Dev/BalloonSpace/data/investigations/project-cleanup-audit-20261115/preservation/E-extra-source/pool-member-metadata.json",
+  "timestamp_restore": "apply nanosecond mtime from metadata sidecar after tar extraction",
+  "retired_expanded": "~/Documents/Dev/BalloonSpace/__deprecated/project-cleanup-20261115/compressed-expanded/preservation/E-extra-source/pool",
+  "retired_restore": "~/Documents/Dev/BalloonSpace/__deprecated/project-cleanup-20261115/compressed-expanded/preservation/E-extra-source/pool-independent-restore",
+  "seconds": 5.6,
+  "physical_reclamation_bytes": 0,
+  "purge_owner": "user"
+}

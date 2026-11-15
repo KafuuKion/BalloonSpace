@@ -1,3 +1,0 @@
-BM6 oddBitwise=true round:lambda1=3.3061312838262113e-17C,lambda0=0.1389066712736161C notes:lambda1=7.507074867883566e-17C,lambda0=0.24913241302945593C bunny:lambda1=9.129319298289084e-17C,lambda0=0.22903386199436895C
-PASS BM6 boundary drag oddness and no rectification
-RESULT passed=1 failed=0 total=1

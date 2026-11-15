@@ -1,7 +1,0 @@
-[0/1] Planning build
-Building for production...
-[0/5] Write swift-version--58304C5D6DBC2206.txt
-Build complete! (0.19s)
-Built: ~/Documents/Dev/BalloonSpace/build/BalloonSpace.app
-Executable: ~/Documents/Dev/BalloonSpace/build/BalloonSpace.app/Contents/MacOS/BalloonSpace
-Revision: 9510647

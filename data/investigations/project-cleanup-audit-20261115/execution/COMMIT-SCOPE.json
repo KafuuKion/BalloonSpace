@@ -1,0 +1,18 @@
+{
+  "approved_retired_tracked_paths": 5195,
+  "new_topic": "data/investigations/project-cleanup-audit-20261115",
+  "current_documents": [
+    "PROJECT_STATUS.md",
+    "PROJECT_MAP.md",
+    "PROJECT_LAYOUT.md",
+    "data/README.md",
+    "data/archives/README.md",
+    "data/indexes/data-lifecycle.json",
+    "data/indexes/duplicates.json",
+    "data/indexes/worktrees.json",
+    "docs/requirements/confirmed-current.md",
+    "docs/requirements/constraints.md",
+    "data/investigations/storage-consolidation-20261014/README.md"
+  ],
+  "other_existing_changes": "left unstaged"
+}

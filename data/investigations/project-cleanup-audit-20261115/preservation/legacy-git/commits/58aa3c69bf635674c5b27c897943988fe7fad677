@@ -1,0 +1,7 @@
+tree 777ccb40d2ba9035ceac7c6269c38c71faf18e67
+parent a0eed835c279e59bfa0184f94f2cc621230edcfa
+parent 72a64ce33b527a2f0debfb28553a2b8c56879944
+author Kafuu Kion <34386894+KafuuKion@users.noreply.github.com> 1791038740 +0800
+committer Kafuu Kion <34386894+KafuuKion@users.noreply.github.com> 1791038740 +0800
+
+Merge typed Notes q7 candidate with opt-in native scene renderer

@@ -1,3 +1,0 @@
-BM13 fd=9.612649163832399e-10 closed=1.1109526053530965e-13 restHessian=3.5528828080624e-16
-PASS BM13 low-speed linear term derivatives
-RESULT passed=1 failed=0 total=1

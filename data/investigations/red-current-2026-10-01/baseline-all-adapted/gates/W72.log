@@ -1,3 +1,0 @@
-W72 cap=64 maxOuter=47 transitions=["excluded->deferred", "deferred->admitted"] holds=2 DwRate=0.3 dragRow=0.0024362259098188377 dragRowPhi1=0.004057408788291456 dragRowRel=1.4241072381549394e-15 | orders=3 orderIndependent12=true invalidThrows=true
-PASS W72 piece-start order with the rotation settings and the boundary drag
-RESULT passed=1 failed=0 total=1

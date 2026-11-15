@@ -1,2 +1,0 @@
-FAIL NB4 outer work bookkeeping: squeeze frame 75 t=0.6208333333333323: an island solve exceeds the cap 64: [101]
-RESULT passed=0 failed=1 total=1

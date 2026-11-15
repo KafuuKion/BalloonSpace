@@ -1,0 +1,6 @@
+tree 169bb55f3a629ccf118ad4477fa063a17b725fe9
+parent 72a64ce33b527a2f0debfb28553a2b8c56879944
+author Codex <codex@openai.com> 1791040521 +0800
+committer Codex <codex@openai.com> 1791040521 +0800
+
+加入显式连续mobility模型并保留v6身份与原轨迹合同检查点

@@ -1,3 +1,0 @@
-GS14 liquid/Vstd=0.25 n0/nStd=0.7499999999999999 fill=0.5 dryFill=0.4444164635590734 massWet=3.7646896579666507 massDry=0.025942784555244458 limitGoal/nMax=0.8966808867174975 emptyN/nStd=0.0018215283935800353
-PASS GS14 liquid occupancy of the gas commands
-RESULT passed=1 failed=0 total=1

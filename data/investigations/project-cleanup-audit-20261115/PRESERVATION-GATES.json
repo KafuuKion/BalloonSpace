@@ -1,0 +1,25 @@
+{
+  "updated_utc": "2026-11-15T10:47:21.897156+00:00",
+  "source_1517_verified": true,
+  "historical_experiments_preserved": true,
+  "source_identity": {
+    "commit": "c3df95ef744bf1d7206fb28b5f2c0d83893c0c4b",
+    "production_inputs": 348,
+    "fingerprint": "e9489f57b35c30e50c21d94e38fc2acedc1d162be2065a3c793188be2aa2eb5a",
+    "receipt": "preservation/active-source-1.5.17.json"
+  },
+  "historical_evidence": [
+    "preservation/legacy-git/manifest.json",
+    "preservation/legacy-git/verification.json",
+    "preservation/runs/20261115T101325Z-8a8af3c4/collection-summary.json",
+    "preservation/archive-sources/verification.json",
+    "preservation/external-archive-sources/verification.json",
+    "preservation/remaining-inputs/verification.json",
+    "preservation/A-gate-summary.json",
+    "preservation/local-experiment-lessons.md",
+    "preservation/worktree-experiment-lessons.md"
+  ],
+  "history_scope": "Actual code, small input/configuration and geometry bodies conserved; conclusions scoped to versions/conditions. Unknown outcomes remain unknown; full raw arrays and old execution environments may retire.",
+  "retirement": "no-clobber move to __deprecated; user final purge",
+  "original_purge_authorized_for_agent": false
+}

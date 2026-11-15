@@ -1,3 +1,0 @@
-W47 frames=10 pieces=20 outers=117 chained=97 cacheHits=18 misses=2 missesAtGrabSwitch=1 ownInstance=true equalTo=[capacity0,noReuse,neither,capacity1] finalStateHash=57722a6e86b889d
-PASS W47 pattern cache and accepted-assembly reuse in the World
-RESULT passed=1 failed=0 total=1

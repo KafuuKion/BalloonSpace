@@ -1,2 +1,0 @@
-PASS S3a command-time frozen snapshot
-RESULT passed=1 failed=0 total=1

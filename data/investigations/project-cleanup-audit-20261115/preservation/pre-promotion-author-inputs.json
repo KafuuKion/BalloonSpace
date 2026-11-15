@@ -1,0 +1,619 @@
+{
+  "created_at": "2026-11-15T09:23:37.358403+00:00",
+  "baseline_head": "ee2a58cc50dee2a1e5010a077f22a2da87660a70",
+  "purpose": "Current main author input delta preserved before making 1.5.17 the active source. Full tracked diff is retained separately.",
+  "archive": "pre-promotion-author-inputs.tar.xz",
+  "archive_bytes": 891876,
+  "archive_sha256": "65a8e0c0f91a004e24a77e701e960d97ada35071f9e96dbd4bc630876f842c5d",
+  "restore_verified": true,
+  "records": [
+    {
+      "path": "Sources/BalloonCore/ContactSolver.swift",
+      "bytes": 377280,
+      "mode": 33188,
+      "uid": 504,
+      "gid": 20,
+      "mtime_ns": 1793897419824617168,
+      "flags": 0,
+      "sha256": "7b4c6c8e38c4c5159b92209fe7d6517b9fec9f16afed2db2f301bb4b3070b94e",
+      "xattrs_hex": {}
+    },
+    {
+      "path": "Sources/BalloonCore/FixedDepthHydrostatic.swift",
+      "bytes": 27117,
+      "mode": 33188,
+      "uid": 504,
+      "gid": 20,
+      "mtime_ns": 1793767535898093828,
+      "flags": 0,
+      "sha256": "1a9df63922acf9119a761cc4f739e4654bc2e4a05c00d244f57b409dac39b386",
+      "xattrs_hex": {}
+    },
+    {
+      "path": "Sources/BalloonCore/FrozenMaterialResponse.swift",
+      "bytes": 5867,
+      "mode": 33188,
+      "uid": 504,
+      "gid": 20,
+      "mtime_ns": 1793767535894285621,
+      "flags": 0,
+      "sha256": "5be393c366275f4e7737fc2c204b99353d7c33fb9135ba622385dfae76ffc6a6",
+      "xattrs_hex": {}
+    },
+    {
+      "path": "Sources/BalloonCore/GasNetwork.swift",
+      "bytes": 179507,
+      "mode": 33188,
+      "uid": 504,
+      "gid": 20,
+      "mtime_ns": 1793897419827992921,
+      "flags": 0,
+      "sha256": "4e368593fdbbddd84d689ec4238fe603c4b78edb409ca2c629fa601bf259c53a",
+      "xattrs_hex": {}
+    },
+    {
+      "path": "Sources/BalloonCore/GeometryExtras.swift",
+      "bytes": 7853,
+      "mode": 33188,
+      "uid": 504,
+      "gid": 20,
+      "mtime_ns": 1793767535896595829,
+      "flags": 0,
+      "sha256": "3066f922f36fad363cefbeab1f4c1da1492435e3c580259e496207ab0bb6fcb3",
+      "xattrs_hex": {}
+    },
+    {
+      "path": "Sources/BalloonCore/MeshAsset.swift",
+      "bytes": 41818,
+      "mode": 33188,
+      "uid": 504,
+      "gid": 20,
+      "mtime_ns": 1793767535886502749,
+      "flags": 0,
+      "sha256": "81ce8c1918056c4043c99a4da3f11b4761461cacc461fc0192a46f3d7ba10c96",
+      "xattrs_hex": {}
+    },
+    {
+      "path": "Sources/BalloonCore/NC7DonutProductPreparation.swift",
+      "bytes": 10237,
+      "mode": 33188,
+      "uid": 504,
+      "gid": 20,
+      "mtime_ns": 1793767535886958374,
+      "flags": 0,
+      "sha256": "d18a4e6c0fd1495c8723d409f1bddf75b9b45d89d28543cbe80a68c1965683cf",
+      "xattrs_hex": {}
+    },
+    {
+      "path": "Sources/BalloonCore/OrientedBoundaryDomain.swift",
+      "bytes": 37491,
+      "mode": 33188,
+      "uid": 504,
+      "gid": 20,
+      "mtime_ns": 1793767535897689578,
+      "flags": 0,
+      "sha256": "e4dda09df30e7fc363cbcc881d74e199621da5680918eaa8ccec339605f7c56b",
+      "xattrs_hex": {}
+    },
+    {
+      "path": "Sources/BalloonCore/OwnedGasCatalog.swift",
+      "bytes": 3558,
+      "mode": 33188,
+      "uid": 504,
+      "gid": 20,
+      "mtime_ns": 1793767535892650955,
+      "flags": 0,
+      "sha256": "c899829032c7bfadc846baf54181cf8284af3d9b0757fe6c43bc5eb2db93b3f5",
+      "xattrs_hex": {}
+    },
+    {
+      "path": "Sources/BalloonCore/OwnedRegionValues.swift",
+      "bytes": 11086,
+      "mode": 33188,
+      "uid": 504,
+      "gid": 20,
+      "mtime_ns": 1793767535887424249,
+      "flags": 0,
+      "sha256": "8f7d97c8b52b5db2ddf98a08041868ead96cfbd0331fe166a2439ca39f7e83c6",
+      "xattrs_hex": {}
+    },
+    {
+      "path": "Sources/BalloonCore/PhysicsSettings.swift",
+      "bytes": 25995,
+      "mode": 33188,
+      "uid": 504,
+      "gid": 20,
+      "mtime_ns": 1793767535887812499,
+      "flags": 0,
+      "sha256": "bccd0db5ef36468bba38f000888ef56dc78ae2d6ab953c251d2c794a598681db",
+      "xattrs_hex": {}
+    },
+    {
+      "path": "Sources/BalloonCore/PhysicsWorld.swift",
+      "bytes": 1767985,
+      "mode": 33188,
+      "uid": 504,
+      "gid": 20,
+      "mtime_ns": 1793993020693378190,
+      "flags": 0,
+      "sha256": "e8353fff96c26f623a6989bd9d10fc983f4b130e3c780c4c86ff1db62ec09cb6",
+      "xattrs_hex": {}
+    },
+    {
+      "path": "Sources/BalloonCore/Region.swift",
+      "bytes": 78584,
+      "mode": 33188,
+      "uid": 504,
+      "gid": 20,
+      "mtime_ns": 1793897419850990790,
+      "flags": 0,
+      "sha256": "5f27a65c212923799d9d779273e391beaf60030824890aa2195994049083c2ab",
+      "xattrs_hex": {}
+    },
+    {
+      "path": "Sources/BalloonCore/RegionSelectedDryReference.swift",
+      "bytes": 34056,
+      "mode": 33188,
+      "uid": 504,
+      "gid": 20,
+      "mtime_ns": 1793897419853013725,
+      "flags": 0,
+      "sha256": "458f94010fc53ba36fba79dc9378135c6fa0196dd2d8313c33e9d004e7cb6662",
+      "xattrs_hex": {}
+    },
+    {
+      "path": "Sources/BalloonCore/RetreatStateMachine.swift",
+      "bytes": 33257,
+      "mode": 33188,
+      "uid": 504,
+      "gid": 20,
+      "mtime_ns": 1793958669692635538,
+      "flags": 0,
+      "sha256": "0fc7610e1d4631993411bc65c4294c9c111f6de691b43017a74d58ae9681be81",
+      "xattrs_hex": {
+        "com.apple.provenance": "0102000B6C2FEFEB3F3191"
+      }
+    },
+    {
+      "path": "Sources/BalloonCore/RigidMaterialOrientation.swift",
+      "bytes": 8915,
+      "mode": 33188,
+      "uid": 504,
+      "gid": 20,
+      "mtime_ns": 1793897419855680440,
+      "flags": 0,
+      "sha256": "5e3ce6e54dccf2b43127efe951980c1c1b97182496fa81a8fa528baa6d8b25ff",
+      "xattrs_hex": {}
+    },
+    {
+      "path": "Sources/BalloonCore/RigidMaterialState.swift",
+      "bytes": 41058,
+      "mode": 33188,
+      "uid": 504,
+      "gid": 20,
+      "mtime_ns": 1793897419858068041,
+      "flags": 0,
+      "sha256": "91b5fb9c140cbf913fea5f3fca3cce754b1eaa0f9abb9b2f5775b2040b68671a",
+      "xattrs_hex": {}
+    },
+    {
+      "path": "Sources/BalloonCore/RuntimeBackend.swift",
+      "bytes": 5347,
+      "mode": 33188,
+      "uid": 504,
+      "gid": 20,
+      "mtime_ns": 1793897419859655510,
+      "flags": 0,
+      "sha256": "70f91365b7a01a009e3a53f0b3948479c0f19dac3edd7dbcff006bfac87721e2",
+      "xattrs_hex": {}
+    },
+    {
+      "path": "Sources/BalloonCore/SelectedHoleInstalledBirth.swift",
+      "bytes": 4841,
+      "mode": 33188,
+      "uid": 504,
+      "gid": 20,
+      "mtime_ns": 1793767535889942540,
+      "flags": 0,
+      "sha256": "7e1334b43ad58a52ec674980fefb5e476e636861141cdda1347537a9cf31846b",
+      "xattrs_hex": {}
+    },
+    {
+      "path": "Sources/BalloonCore/SelectedMechanicalContour.swift",
+      "bytes": 2827,
+      "mode": 33188,
+      "uid": 504,
+      "gid": 20,
+      "mtime_ns": 1793897419861207518,
+      "flags": 0,
+      "sha256": "0f750c546a3b32e5b9202c2c0de37fb147c6ac3ac6e48449e54308859624d7fb",
+      "xattrs_hex": {}
+    },
+    {
+      "path": "Sources/BalloonCore/SelectedWetCavity.swift",
+      "bytes": 11783,
+      "mode": 33188,
+      "uid": 504,
+      "gid": 20,
+      "mtime_ns": 1793897419862552627,
+      "flags": 0,
+      "sha256": "190d655c2c02a003e4ad63b8a3bc62698b56402d51502c4eb897c4504d88db80",
+      "xattrs_hex": {}
+    },
+    {
+      "path": "Sources/BalloonCore/SoftBalloon.swift",
+      "bytes": 3666865,
+      "mode": 33188,
+      "uid": 504,
+      "gid": 20,
+      "mtime_ns": 1793937749151735092,
+      "flags": 0,
+      "sha256": "44e3142ea2f8d0e62ee49c7e8ec697183ef6d02b6a290f582e9ac0d785a0c206",
+      "xattrs_hex": {}
+    },
+    {
+      "path": "Sources/BalloonCore/StableGasInventoryProjection.swift",
+      "bytes": 3952,
+      "mode": 33188,
+      "uid": 504,
+      "gid": 20,
+      "mtime_ns": 1793767535892986455,
+      "flags": 0,
+      "sha256": "ba5d1ca886816fd897934db29fe87b152fecc7577195be74839260dbdca734b1",
+      "xattrs_hex": {}
+    },
+    {
+      "path": "Sources/BalloonCore/Transition.swift",
+      "bytes": 3841,
+      "mode": 33188,
+      "uid": 504,
+      "gid": 20,
+      "mtime_ns": 1793767535890297831,
+      "flags": 0,
+      "sha256": "d8072bfce828072bf1e052a442ca315cdac90904850a73eb3f8721b0d27110e7",
+      "xattrs_hex": {}
+    },
+    {
+      "path": "Sources/BalloonCore/VariableCapacityHydrostatic.swift",
+      "bytes": 8146,
+      "mode": 33188,
+      "uid": 504,
+      "gid": 20,
+      "mtime_ns": 1793767535898606036,
+      "flags": 0,
+      "sha256": "654bfbe07873a4623ed5c6d6c5c8cf44734e90475a68a7fc8464c514798255c3",
+      "xattrs_hex": {}
+    },
+    {
+      "path": "Sources/BalloonSpace/AppDelegate.swift",
+      "bytes": 353024,
+      "mode": 33188,
+      "uid": 504,
+      "gid": 20,
+      "mtime_ns": 1793998751935940457,
+      "flags": 0,
+      "sha256": "9d65fa80985061084696a8bf998b4fcdc05b81056ef92f94b3b43452f9aa29ea",
+      "xattrs_hex": {}
+    },
+    {
+      "path": "Sources/BalloonSpace/BalloonRenderer.swift",
+      "bytes": 340346,
+      "mode": 33188,
+      "uid": 504,
+      "gid": 20,
+      "mtime_ns": 1793955614189312560,
+      "flags": 0,
+      "sha256": "90876f02f11411daa52b7542d7e69a862230388a05e755a40d2ff8f8b179be7b",
+      "xattrs_hex": {}
+    },
+    {
+      "path": "Sources/BalloonSpace/ColorValue.swift",
+      "bytes": 14666,
+      "mode": 33188,
+      "uid": 504,
+      "gid": 20,
+      "mtime_ns": 1793767535882698459,
+      "flags": 0,
+      "sha256": "7377df7d63f7abe35aa0fd9a36f82a513621860774801ad64e9b95a8b5cd9d78",
+      "xattrs_hex": {}
+    },
+    {
+      "path": "Sources/BalloonSpace/ContextMenuController.swift",
+      "bytes": 36150,
+      "mode": 33188,
+      "uid": 504,
+      "gid": 20,
+      "mtime_ns": 1793767535890840831,
+      "flags": 0,
+      "sha256": "3ec89ad1413e6323f78e4185753137d6ccdc93c857c953b1af5549b9781287c6",
+      "xattrs_hex": {}
+    },
+    {
+      "path": "Sources/BalloonSpace/CustomShapeAuthoringUI.swift",
+      "bytes": 6016,
+      "mode": 33188,
+      "uid": 504,
+      "gid": 20,
+      "mtime_ns": 1793645901144791090,
+      "flags": 0,
+      "sha256": "66ae49a46052585c4ded0c4306ef82ae5e3449987e42022b75b9456fecb48bea",
+      "xattrs_hex": {
+        "com.apple.provenance": "0102000B6C2FEFEB3F3191"
+      }
+    },
+    {
+      "path": "Sources/BalloonSpace/FrameCadenceDiagnostics.swift",
+      "bytes": 19340,
+      "mode": 33188,
+      "uid": 504,
+      "gid": 20,
+      "mtime_ns": 1793957126396543426,
+      "flags": 0,
+      "sha256": "648ec9b81760f509a2ab2642b39e480d533e659928be534c989c50ce7bc05c5e",
+      "xattrs_hex": {
+        "com.apple.provenance": "0102000B6C2FEFEB3F3191"
+      }
+    },
+    {
+      "path": "Sources/BalloonSpace/HotkeyManager.swift",
+      "bytes": 9434,
+      "mode": 33188,
+      "uid": 504,
+      "gid": 20,
+      "mtime_ns": 1793767535883134042,
+      "flags": 0,
+      "sha256": "63b75c49ce2b90a5a5711d1b071be2be20a52e8f8e13e48a78be3d679423f856",
+      "xattrs_hex": {}
+    },
+    {
+      "path": "Sources/BalloonSpace/HotkeyRecordingState.swift",
+      "bytes": 912,
+      "mode": 33188,
+      "uid": 504,
+      "gid": 20,
+      "mtime_ns": 1793767535884136292,
+      "flags": 0,
+      "sha256": "6b56e3d743a7986cb25131733ace6e7eae6012b7ead712577ac36624490e67ff",
+      "xattrs_hex": {}
+    },
+    {
+      "path": "Sources/BalloonSpace/IPCCommands.swift",
+      "bytes": 31964,
+      "mode": 33188,
+      "uid": 504,
+      "gid": 20,
+      "mtime_ns": 1793767535891961289,
+      "flags": 0,
+      "sha256": "43ed4ec595cf37aa1d695c2431fc6b25aac74e2999c736dba89ae22af7bab036",
+      "xattrs_hex": {}
+    },
+    {
+      "path": "Sources/BalloonSpace/InputRouter.swift",
+      "bytes": 32952,
+      "mode": 33188,
+      "uid": 504,
+      "gid": 20,
+      "mtime_ns": 1793990564743941774,
+      "flags": 0,
+      "sha256": "a24cef86d67a031b1238f8e670ba38d08c34b278bee01f7ace76638c1f08f36d",
+      "xattrs_hex": {}
+    },
+    {
+      "path": "Sources/BalloonSpace/LayerManager.swift",
+      "bytes": 84332,
+      "mode": 33188,
+      "uid": 504,
+      "gid": 20,
+      "mtime_ns": 1793999193261926905,
+      "flags": 0,
+      "sha256": "6448b02d7605a276d8456297c03d8d77fc81617cd6895d58e63809cf00d973f4",
+      "xattrs_hex": {}
+    },
+    {
+      "path": "Sources/BalloonSpace/LiquidReleaseBootstrap.swift",
+      "bytes": 5520,
+      "mode": 33152,
+      "uid": 504,
+      "gid": 20,
+      "mtime_ns": 1793920596354616513,
+      "flags": 0,
+      "sha256": "8d2f4ce7da63116bc0a106ac9db3ca89e8535404521900bdf870c7c9501d1dc3",
+      "xattrs_hex": {
+        "com.apple.provenance": "0102000B6C2FEFEB3F3191"
+      }
+    },
+    {
+      "path": "Sources/BalloonSpace/NC7StableCheckpoint.swift",
+      "bytes": 39974,
+      "mode": 33188,
+      "uid": 504,
+      "gid": 20,
+      "mtime_ns": 1793767535884889542,
+      "flags": 0,
+      "sha256": "aaa6810647ce1a3dde65ca9a86cf8f2db42701a3346c2483969966a285445141",
+      "xattrs_hex": {}
+    },
+    {
+      "path": "Sources/BalloonSpace/NC7StableLease.swift",
+      "bytes": 27025,
+      "mode": 33188,
+      "uid": 504,
+      "gid": 20,
+      "mtime_ns": 1793767535885315958,
+      "flags": 0,
+      "sha256": "9e799f5f424140bfb12b52bd6ce780c0ec12a88589c3cf84caadf7a989544424",
+      "xattrs_hex": {}
+    },
+    {
+      "path": "Sources/BalloonSpace/NC7StableValidation.swift",
+      "bytes": 22143,
+      "mode": 33188,
+      "uid": 504,
+      "gid": 20,
+      "mtime_ns": 1793767535885715583,
+      "flags": 0,
+      "sha256": "4de4ce13d9c05633e7715329b89821573d52916b4f39d3249625254caa26cdb5",
+      "xattrs_hex": {}
+    },
+    {
+      "path": "Sources/BalloonSpace/PerformanceMonitor.swift",
+      "bytes": 9663,
+      "mode": 33188,
+      "uid": 504,
+      "gid": 20,
+      "mtime_ns": 1793767535880564293,
+      "flags": 0,
+      "sha256": "26940b9abe0c3a744e5d9aac01bef1b9dcde1c24b614a2b5e786374931a2fb71",
+      "xattrs_hex": {}
+    },
+    {
+      "path": "Sources/BalloonSpace/PointerWindowOcclusion.swift",
+      "bytes": 2335,
+      "mode": 33188,
+      "uid": 504,
+      "gid": 20,
+      "mtime_ns": 1793998748569794992,
+      "flags": 0,
+      "sha256": "03be2f263ac7f9f7efe68c262ab3842cb5b617a866c35db668b3297ff6728983",
+      "xattrs_hex": {}
+    },
+    {
+      "path": "Sources/BalloonSpace/PressureCalibrationSettings.swift",
+      "bytes": 2744,
+      "mode": 33188,
+      "uid": 504,
+      "gid": 20,
+      "mtime_ns": 1793767535881897543,
+      "flags": 0,
+      "sha256": "09bbf51809694c05aff5013fbf22f31d37c950e38323f844cde5acd2c6f6c611",
+      "xattrs_hex": {}
+    },
+    {
+      "path": "Sources/BalloonSpace/PressureCalibrationViewController.swift",
+      "bytes": 12223,
+      "mode": 33188,
+      "uid": 504,
+      "gid": 20,
+      "mtime_ns": 1793767535882329793,
+      "flags": 0,
+      "sha256": "573e8c7b98d5bed1e3bbe85cf49aa153eb48a4dd0e9d63cf06a2206296f95adf",
+      "xattrs_hex": {}
+    },
+    {
+      "path": "Sources/BalloonSpace/R141OwnedAppRuntime.swift",
+      "bytes": 353645,
+      "mode": 33188,
+      "uid": 504,
+      "gid": 20,
+      "mtime_ns": 1793998751122576906,
+      "flags": 0,
+      "sha256": "39246ec302081300ea9f6f2ca7290f165680251b9761d496cf33fd9f7f6f207f",
+      "xattrs_hex": {}
+    },
+    {
+      "path": "Sources/BalloonSpace/ReferenceInteriorSampling.swift",
+      "bytes": 7107,
+      "mode": 33188,
+      "uid": 504,
+      "gid": 20,
+      "mtime_ns": 1793767535899024203,
+      "flags": 0,
+      "sha256": "21ad72171d2e4b55473503e828825dc9cf2b26ce785669ea19dc9aeded3dfda8",
+      "xattrs_hex": {}
+    },
+    {
+      "path": "Sources/BalloonSpace/SettingsTabs.swift",
+      "bytes": 99459,
+      "mode": 33188,
+      "uid": 504,
+      "gid": 20,
+      "mtime_ns": 1793767535884480000,
+      "flags": 0,
+      "sha256": "c86175a66889f0bba6c1429af252893c708ec2e468d7a47b75ccd81cb46f57a1",
+      "xattrs_hex": {}
+    },
+    {
+      "path": "Sources/BalloonSpace/SettingsView.swift",
+      "bytes": 42018,
+      "mode": 33188,
+      "uid": 504,
+      "gid": 20,
+      "mtime_ns": 1793767535892299997,
+      "flags": 0,
+      "sha256": "2d0e1ee7f54ff77214979fae4f00bc086f77f264cbc3bc157a654ccd0ae71fad",
+      "xattrs_hex": {}
+    },
+    {
+      "path": "Sources/BalloonSpace/WindowTracker.swift",
+      "bytes": 53696,
+      "mode": 33188,
+      "uid": 504,
+      "gid": 20,
+      "mtime_ns": 1793998749449496039,
+      "flags": 0,
+      "sha256": "9797788e1833c6c6c9a554270eebd2bc4f261c0c39b05745c44f23c8d9376e64",
+      "xattrs_hex": {
+        "com.apple.provenance": "0102000B6C2FEFEB3F3191"
+      }
+    },
+    {
+      "path": "Tests/BalloonSpaceTests/ClickThroughLayerTests.swift",
+      "bytes": 16607,
+      "mode": 33188,
+      "uid": 504,
+      "gid": 20,
+      "mtime_ns": 1793991819160660650,
+      "flags": 0,
+      "sha256": "2f3a62b7a5f2f39d30510e5ca26e131a4edcbccf8e2843dd320a6dc799cd72d1",
+      "xattrs_hex": {
+        "com.apple.provenance": "0100005647213D67660823"
+      }
+    },
+    {
+      "path": "Tests/BalloonSpaceTests/InputRouterTests.swift",
+      "bytes": 32782,
+      "mode": 33188,
+      "uid": 504,
+      "gid": 20,
+      "mtime_ns": 1793990564745154737,
+      "flags": 0,
+      "sha256": "db7cf97e0724496ecba73ee7f6e0719cc650425ef84d15840a9c1d4f9a2f8a10",
+      "xattrs_hex": {
+        "com.apple.provenance": "0100005647213D67660823"
+      }
+    },
+    {
+      "path": "Tests/BalloonSpaceTests/PointerWindowOcclusionTests.swift",
+      "bytes": 11764,
+      "mode": 33188,
+      "uid": 504,
+      "gid": 20,
+      "mtime_ns": 1793999193845049557,
+      "flags": 0,
+      "sha256": "93b6c1eac3a6a3a65383aa5e6507d8b942439abc04b1bcc9fbd36b392f6a2453",
+      "xattrs_hex": {}
+    },
+    {
+      "path": "packaging/liquid/build-profile.json",
+      "bytes": 15605,
+      "mode": 33188,
+      "uid": 504,
+      "gid": 20,
+      "mtime_ns": 1793999456573195788,
+      "flags": 0,
+      "sha256": "a9d6f91324371c8122f8d4808bf99c9e34486e13a19c58b85042079196eb67be",
+      "xattrs_hex": {}
+    },
+    {
+      "path": "scripts/dev/storage_check.py",
+      "bytes": 51586,
+      "mode": 33188,
+      "uid": 504,
+      "gid": 20,
+      "mtime_ns": 1793771653700614531,
+      "flags": 0,
+      "sha256": "527683ddd02db50687a628835609c182c2c09267bd88578f9aead9f9a107fdb7",
+      "xattrs_hex": {}
+    }
+  ]
+}

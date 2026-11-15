@@ -1,14 +1,28 @@
+## 2026-11-15 暂停期清理的当前约束
+
+本轮A-G已获用户批准。最终保留1棵工作树及1.5.17生产源码；有用历史代码和输入条件先归并，旧工作树、缓存、raw及原Git载荷移入`__deprecated`，用户负责最终清空。清理不增加产品验证或重启已停止的物理实验；新压缩载体按项目既有规则核验恢复。以下旧owner预留、工作树保护及上传前置保留形成时的语境，本轮已列对象以[本次批准及执行记录](../../data/investigations/project-cleanup-audit-20261115/EXECUTION-APPROVAL.json)为准。
+
 ## 2026-11-07 Mac收束及完整清理前置
 
 最新Sentinel_d267abee1af081919e20c034e1d447d2将本机限制为只有Mac能完成的必要工作；可云执行算法已在R44安全拒绝后停止，源/精确输入/失败值移交既有云端，当前无新Mac专属测试待执行。Sentinel_846e36c485948191a5e4e7ba5098448d规定收束、适当项目提交及云端同步实收核验完成后再完整空间清理。不得抢先清理、自动push、损坏其他未提交改动、重跑已闭合测试、重试TextEdit中止动作或清除用户进程/未保存工作；永久删除唯一内容或Git历史仍另批。
 
+## 2026-11-06 当前本机任务上限
+
+用户较新消息`Sentinel_998e62a53dc48191b926a1da61cda16f`要求合适节点减至最多1项，覆盖较早最多2条与增并行历史。低气量线已安全交接后idle，唯一产品主线顺序接续真实同层交叠、挤压保持/释放和必要组合验证；不新建并行主线或并行求解，不绕共享锁，测试后核对自有进程结束，不动用户进程，TextEdit中止操作不重试。来源与交接见[当前需求](confirmed-current.md)及其中的本地索引。
+
 # BalloonSpace现行工作约束
+
+## 2026-11-06 当前本机调度与用户并行使用
+
+用户另要求：测试自然结束后退出本轮启动的App、host与子进程并核对残留；不关闭用户自己的进程、窗口或未保存工作，不强停必要计算。若核对API会自动拉起已退出App，应避免再次调用，明确采用的退出证据与无法做的PID核对。
+
+用户已确认额度恢复，可继续使用本机必要构建与测试；随后要求在自然节点逐渐将本机2D并行会话收敛到2个或以下，不急停正在进行的关键计算。约19.7GB的空间变化由用户本人操作造成，不归因于项目清理。仍保单一产品写入者与互斥源码/产物集合；用户并行使用Mac，不抢窗口、鼠标、键盘或覆盖草稿。无高优事项后，再按现行保全与精确不可恢复删除审批原则清理项目数据。这条覆盖下方历史较激进并行安排，不要求为收敛调度重跑或提前终止有价值计算。来源：父协调线程01a1a7bc本轮传递的明确用户说明，2026-11-06。
 
 ## 2026-10-22 当前并行调度补充
 
 用户明确Mac资源充足，重资源任务不必串行。独立构建和运行可并行，允许脏数据判断方向，不为性能净负载反复跑；同一源码、构建目录、IPC/checkpoint根和App身份文件仍由单一写入者协调，避免覆盖。此项覆盖历史统一串行/独占安排，未取消明确项目CPU上限，也不扩大UI或系统设置权限。当前主线负责Core集成与原双/三体、Treble方向，Notes中途保存/冷恢复/自然平顺离场由独立产品会话负责，互不重复执行。
 
-核对日期：2026-10-15。本页是项目约束摘要；执行时仍需读取[AGENTS.md](../../AGENTS.md)、[CLAUDE适配入口](../../CLAUDE.md)、[开发指引§2/§3](../development-guide.md)、[目录与恢复入口](../../PROJECT_LAYOUT.md)及精确任务范围。最新直接用户指令优先；[r67 HANDOFF](../../data/investigations/storage-consolidation-20261014/cloud/BalloonSpace-CURRENT-HANDOFF.md)是历史快照，r3a用户决策来源和回执见[当前文档交接](../../data/investigations/current-document-handoff-20261014/README.md)及[DELTA-RECEIPT](../../data/investigations/current-document-handoff-20261014/cloud-docs-r3a/cloud-docs-r3a/DELTA-RECEIPT.json)。本页不把项目历史任务预算扩大为一般权限或永久限制。
+核对日期：2026-10-15。本页是项目约束摘要；执行时仍需读取[AGENTS.md](../../AGENTS.md)、[开发指引§2/§3](../development-guide.md)、[目录与恢复入口](../../PROJECT_LAYOUT.md)及精确任务范围。旧 CLAUDE 适配入口已在 `a154f600` 删除。最新直接用户指令优先；[r67 HANDOFF](../../data/investigations/storage-consolidation-20261014/cloud/BalloonSpace-CURRENT-HANDOFF.md)是历史快照，r3a用户决策来源和回执见[当前文档交接](../../data/investigations/current-document-handoff-20261014/README.md)及[DELTA-RECEIPT](../../data/investigations/current-document-handoff-20261014/cloud-docs-r3a/cloud-docs-r3a/DELTA-RECEIPT.json)。本页不把项目历史任务预算扩大为一般权限或永久限制。
 
 ## 产品和证据边界
 

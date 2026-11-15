@@ -1,0 +1,540 @@
+{
+  "scope": "A组已确认条件性失败路线；计数按路线，unknown按树，两者口径不同",
+  "supported_invalid_route_count": 9,
+  "unknown_count": 31,
+  "supported_invalid_routes": [
+    {
+      "route": "新窗方案遗漏移动窗",
+      "tree": "h1-newwin-20261030",
+      "source_identity": "b78b8eaf + newwin.patch",
+      "conditions": "normal层，本帧首次出现，覆盖阈值0.30；p80和dragcorner对照",
+      "observation": "p80仍13拒绝；dragcorner第951帧squeeze停止",
+      "conditional_exclusion": "无法单独覆盖早已存在的移动窗口",
+      "must_preserve": [
+        "data/test-data/untracked/h1-continuation-20261030/eval-newwin/newwin.patch",
+        "data/test-data/untracked/h1-continuation-20261030/eval-newwin/README.md",
+        "data/test-data/untracked/h1-continuation-20261030/eval-newwin/harness/main.swift",
+        "data/test-data/untracked/h1-continuation-20261030/eval-newwin/harness/run.sh"
+      ],
+      "missing_impact": "无；各小文件已确认存在。",
+      "missing_files": []
+    },
+    {
+      "route": "回滚未解决A4压扁",
+      "tree": "h1-rollback-20261030",
+      "source_identity": "86ee90e47 + rollback.patch",
+      "conditions": "A4八球密集；transactionalFrames开关；539→1800无拒绝控制",
+      "observation": "A4三处压扁或非正面积拒绝停止，普通App开关接线未确认",
+      "conditional_exclusion": "排除把该回滚当作A4几何问题完整修复",
+      "must_preserve": [
+        "data/test-data/untracked/h1-continuation-20261030/eval-txn/rollback.patch",
+        "data/test-data/untracked/h1-continuation-20261030/eval-txn/README.md",
+        "data/test-data/untracked/h1-continuation-20261030/eval-txn/harness/run.sh",
+        "data/investigations/external-agent-handover-20261030/external-agent-progress-20261030/LOCAL-CONTINUATION-20261031.md"
+      ],
+      "missing_impact": "无；各小文件已确认存在。",
+      "missing_files": []
+    },
+    {
+      "route": "gate1独立修复后冻结",
+      "tree": "h1-zerostep-20261030",
+      "source_identity": "a060b238 + zero-step.patch",
+      "conditions": "A4 sweep0.3，ROLLBACK=0、GEOM=1、窗口900002；记录逐帧精确零位移",
+      "observation": "Z在1250–1500持续251零步；旧版1241停止",
+      "conditional_exclusion": "排除单独gate1修复解除该场景整体冻结",
+      "must_preserve": [
+        "data/test-data/untracked/h1-continuation-20261030/eval-zerostep/zero-step.patch",
+        "data/test-data/untracked/h1-continuation-20261030/eval-zerostep/README.md",
+        "data/test-data/untracked/h1-continuation-20261030/eval-zerostep/a4/rerun-all.sh"
+      ],
+      "missing_impact": "无；各小文件已确认存在。",
+      "missing_files": []
+    },
+    {
+      "route": "微小自接触放行pin",
+      "tree": "h1-zerostep-20261030",
+      "source_identity": "a060b238关联workflow7 pin.patch",
+      "conditions": "窗口投影及0.1–2mm真实自交复核场景",
+      "observation": "仅放行舍入量级，冻结未改善且个别场景回归",
+      "conditional_exclusion": "排除靠放宽舍入级自接触解决该真实自交冻结",
+      "must_preserve": [
+        "data/test-data/untracked/h1-continuation-20261030/eval-pin/pin.patch",
+        "data/test-data/untracked/h1-continuation-20261030/eval-pin/README.md",
+        "data/investigations/external-agent-handover-20261030/external-agent-progress-20261030/LOCAL-CONTINUATION-20261031.md"
+      ],
+      "missing_impact": "无；各小文件已确认存在。",
+      "missing_files": []
+    },
+    {
+      "route": "并行湿态重复求值",
+      "tree": "liquid-product-loop-20261028",
+      "source_identity": "App 2d329fc78/Core 53b0b22b；branch head 56ea988ed",
+      "conditions": "隐藏产品循环、1/60、317步17015→17332，对照同场景",
+      "observation": "48.974模拟Hz对58.307Hz对照，较慢",
+      "conditional_exclusion": "该窗口未显示并行方案收益，不能泛化至其他负载",
+      "must_preserve": [
+        "data/build-evidence/liquid-product-loop-20261028/WET-PAIR-APP.md",
+        "data/build-evidence/liquid-product-loop-20261028/ASYNC-WET-PUBLICATION.md",
+        "data/worktrees/liquid-product-loop-20261028/Sources/BalloonSpace/R141OwnedAppRuntime.swift",
+        "data/worktrees/liquid-product-loop-20261028/Sources/BalloonCore/PhysicsWorld.swift"
+      ],
+      "missing_impact": "无；各小文件已确认存在。",
+      "missing_files": []
+    },
+    {
+      "route": "流式CCD排序扫描",
+      "tree": "v2-c2g-ccd-opt-2026-09-27",
+      "source_identity": "d222128db6 + streaming-ccd.diff",
+      "conditions": "Swift6 -O、Accelerate单线程，1.5s，split depth3，诊断off；W48 400随机及2000非有限",
+      "observation": "161帧通过；候选CPU 16.492s对14.898s，墙钟18.20s对16.47s",
+      "conditional_exclusion": "本次单窗口未显示提速；噪声和其他机器未判",
+      "must_preserve": [
+        "~/.codex/worktrees/__deprecated/v2-c2g-ccd-opt-2026-09-27/BalloonSpace/Sources/BalloonWorld2/Kernel.swift",
+        "~/.codex/worktrees/__deprecated/v2-c2g-ccd-opt-2026-09-27/BalloonSpace/data/investigations/rehaul-2026-09/behavior-prototype/phase3-product-integration-2026-09-27/math/c2g-ccd-stream-rejected/streaming-ccd.diff",
+        "~/.codex/worktrees/__deprecated/v2-c2g-ccd-opt-2026-09-27/BalloonSpace/data/investigations/rehaul-2026-09/behavior-prototype/phase3-product-integration-2026-09-27/math/c2g-ccd-stream-rejected/README.md"
+      ],
+      "missing_impact": "无；各小文件已确认存在。",
+      "missing_files": []
+    },
+    {
+      "route": "q9连续光学网格重建",
+      "tree": "oct03/continuous-scene-native",
+      "source_identity": "2a94287ec8，候选源自f4625c；q9 2226点3526面",
+      "conditions": "真实接受half边界/中点；0.01m和0.005m分段，512²/4x SDR；SDR≤1LSB，HDR逐通道1e-3",
+      "observation": "132项收敛0通过；SDR最大47LSB、HDR最大0.184814453",
+      "conditional_exclusion": "排除该相同q9分片线性延拓+FEM法向方法以此门直接准入",
+      "must_preserve": [
+        "~/Documents/Codex/2026-10-03/task/continuous-scene-native/candidate/docs/investigations/native-q9-continuous-scene-20261004/REPORT.md",
+        "~/Documents/Codex/2026-10-03/task/continuous-scene-native/candidate/scripts/native-scene/Q9ContinuousPlan.swift",
+        "~/Documents/Codex/2026-10-03/task/continuous-scene-native/candidate/scripts/native-scene/Q9ContinuousProbe.swift"
+      ],
+      "missing_impact": "无；各小文件已确认存在。",
+      "missing_files": []
+    },
+    {
+      "route": "q9困难请求冻结切线耗时",
+      "tree": "oct03/difficult-request-native",
+      "source_identity": "247ee016b2；base eeb53597、策略源e3fb0aac",
+      "conditions": "16.667ms检查点、顶点150、100N/m、25/-12µm、8.333ms、softness50、重力0/-0.3、source none、初始步长0.001870415671088211s",
+      "observation": "Core+九帧Scene从500.849ms至326.040ms，最长单元59.909→33.078ms，仍不满足交互延迟",
+      "conditional_exclusion": "排除该困难请求条件下方案达到交互目标；不外推到全部场景",
+      "must_preserve": [
+        "~/Documents/Codex/2026-10-03/task/difficult-request-native/candidate/docs/investigations/native-q9-difficult-budget-20261004/REPORT.md",
+        "~/Documents/Codex/2026-10-03/task/difficult-request-native/candidate/scripts/native-scene/Q9DifficultRequestProbe.swift"
+      ],
+      "missing_impact": "无；各小文件已确认存在。",
+      "missing_files": []
+    },
+    {
+      "route": "q7四采样重复像素门",
+      "tree": "oct03/pixel-stability",
+      "source_identity": "HEAD 4954a690db + 2个dirty pixel探针",
+      "conditions": "q7 notes dry，epoch D357C2D4-E693-43B0-81AF-A64146767D97，revision5 ordinal2 time0.005，4样本BGRA8",
+      "observation": "1801变化像素；RGB最大20/255，29像素超过3档；覆盖集合变化0",
+      "conditional_exclusion": "排除在此同输入中宣布严格像素一致，不能归因单一驱动或CPU优化",
+      "must_preserve": [
+        "~/Documents/Codex/2026-10-03/task/pixel-stability/candidate/docs/investigations/native-notes-pixel-20261003/REPORT.md",
+        "~/Documents/Codex/2026-10-03/task/pixel-stability/candidate/scripts/native-pixel-diagnostic/NativePixelFailureProbe.swift",
+        "~/Documents/Codex/2026-10-03/task/pixel-stability/candidate/scripts/native-pixel-diagnostic/NativeNewFrameEndToEndProbe.swift"
+      ],
+      "missing_impact": "无；各小文件已确认存在。",
+      "missing_files": []
+    }
+  ],
+  "unknown_trees": [
+    {
+      "tree": "liquid-slow-step-20261029",
+      "head": "823e1e6b",
+      "status": "未证伪或本次未识别到可条件化排除的失败；保留源码和输入定义，不推断结论",
+      "must_preserve": [
+        "data/test-data/untracked/liquid-slow-step-app-20261029/SUMMARY.json",
+        "data/worktrees/liquid-slow-step-20261029/Sources/BalloonCore/ContactSolver.swift",
+        "data/worktrees/liquid-slow-step-20261029/Sources/BalloonCore/PhysicsWorld.swift"
+      ]
+    },
+    {
+      "tree": "svg-next-native-20261028",
+      "head": "9f621436",
+      "status": "未证伪或本次未识别到可条件化排除的失败；保留源码和输入定义，不推断结论",
+      "must_preserve": [
+        "data/worktrees/svg-next-native-20261028/packaging/liquid/build-profile.json",
+        "data/worktrees/svg-next-native-20261028/packaging/liquid/runtime-seed/recorded-obstacles.json",
+        "data/investigations/external-agent-handover-20261030/external-agent-progress-20261030/PROGRESS.md"
+      ]
+    },
+    {
+      "tree": "edr-msaa-coverage",
+      "head": "ca4145d7",
+      "status": "未证伪或本次未识别到可条件化排除的失败；保留源码和输入定义，不推断结论",
+      "must_preserve": [
+        "~/.codex/worktrees/__deprecated/edr-msaa-coverage/BalloonSpace/Sources/BalloonSpace/BalloonRenderer.swift",
+        "~/.codex/worktrees/__deprecated/edr-msaa-coverage/BalloonSpace/Tests/BalloonSpaceTests/EDRMSAACoverageTests.swift",
+        "~/.codex/worktrees/__deprecated/edr-msaa-coverage/BalloonSpace/data/investigations/edr-msaa-coverage/README.md"
+      ]
+    },
+    {
+      "tree": "q71-world2-port-2026-09-27",
+      "head": "e8dc3a68319552cd1e08720bf793718ef2da01a4",
+      "status": "未证伪或本次未识别到可条件化排除的失败；保留源码和输入定义，不推断结论",
+      "must_preserve": [
+        "~/.codex/worktrees/__deprecated/q71-world2-port-2026-09-27/BalloonSpace/Sources/BalloonWorld2/WorldLocalFill.swift",
+        "~/.codex/worktrees/__deprecated/q71-world2-port-2026-09-27/BalloonSpace/Tests/BalloonWorld2Tests/Q71World2NeckSoftnessTests.swift",
+        "~/.codex/worktrees/__deprecated/q71-world2-port-2026-09-27/BalloonSpace/data/investigations/rehaul-2026-09/behavior-prototype/phase3-product-integration-2026-09-27/Q71-WORLD2-PORT.md",
+        "~/.codex/worktrees/__deprecated/q71-world2-port-2026-09-27/BalloonSpace/phase3-product-integration-2026-09-27/README.md"
+      ]
+    },
+    {
+      "tree": "q82-gate-prep",
+      "head": "ba4e8e242d259cda73ddcb022fe65dd703ad35d0",
+      "status": "未证伪或本次未识别到可条件化排除的失败；保留源码和输入定义，不推断结论",
+      "must_preserve": [
+        "~/.codex/worktrees/__deprecated/q82-gate-prep/BalloonSpace/Tests/BalloonWorld2Tests/WorldLocalFillIntegrationTests.swift",
+        "~/.codex/worktrees/__deprecated/q82-gate-prep/BalloonSpace/data/investigations/rehaul-2026-09/behavior-prototype/phase3-product-integration-2026-09-27/Q82-GATE-PREP.md"
+      ]
+    },
+    {
+      "tree": "v2-p3c2-integration-2026-09-27",
+      "head": "bec9afc7252eb00f1ecae5a102c59392d17481aa",
+      "status": "未证伪或本次未识别到可条件化排除的失败；保留源码和输入定义，不推断结论",
+      "must_preserve": [
+        "~/.codex/worktrees/__deprecated/v2-p3c2-integration-2026-09-27/BalloonSpace/docs/handoff/claude-v2-progress-2026-09-23.md"
+      ]
+    },
+    {
+      "tree": "world2-g-app-experiment",
+      "head": "ab3c33556c19efcda44067ea1bb4fd040529aa4b",
+      "status": "未证伪或本次未识别到可条件化排除的失败；保留源码和输入定义，不推断结论",
+      "must_preserve": [
+        "~/.codex/worktrees/__deprecated/world2-g-app-experiment/BalloonSpace/Sources/BalloonWorld2/World2FixedScene.swift",
+        "~/.codex/worktrees/__deprecated/world2-g-app-experiment/BalloonSpace/Sources/BalloonWorld2/World2ProductProbe.swift",
+        "~/.codex/worktrees/__deprecated/world2-g-app-experiment/BalloonSpace/Tests/BalloonWorld2Tests/FixedSceneFrameTests.swift",
+        "~/.codex/worktrees/__deprecated/world2-g-app-experiment/BalloonSpace/data/investigations/rehaul-2026-09/behavior-prototype/phase3-product-integration-2026-09-27/README.md",
+        "~/.codex/worktrees/__deprecated/world2-g-app-experiment/BalloonSpace/docs/handoff/claude-v2-progress-2026-09-23.md"
+      ]
+    },
+    {
+      "tree": "oct03/recovered-native",
+      "head": "0adb97c0ddd42472c64c10125f186be576601f03",
+      "status": "未证伪或本次未识别到可条件化排除的失败；保留源码和输入定义，不推断结论",
+      "must_preserve": [
+        "~/Documents/Codex/2026-10-03/task/recovered-native/candidate/docs/investigations/canonical-liquid-publication-20261003/REPORT.md",
+        "~/Documents/Codex/2026-10-03/task/recovered-native/candidate/docs/investigations/v1-composed-integration-20261003/REPORT.md",
+        "~/Documents/Codex/2026-10-03/task/recovered-native/candidate/docs/investigations/native-complete-mesh-phase-20261003/REPORT.md"
+      ]
+    },
+    {
+      "tree": "oct03/analytic-minimum-native",
+      "head": "e08a219f04f7f26a87100facffb44fcd910ff31d",
+      "status": "未证伪或本次未识别到可条件化排除的失败；保留源码和输入定义，不推断结论",
+      "must_preserve": [
+        "~/Documents/Codex/2026-10-03/task/analytic-minimum-native/candidate/Sources/BalloonCore/NotesFiniteMapCarrier.swift",
+        "~/Documents/Codex/2026-10-03/task/analytic-minimum-native/candidate/Sources/BalloonCore/NotesFiniteMapCarrierSession.swift",
+        "~/Documents/Codex/2026-10-03/task/analytic-minimum-native/candidate/Sources/BalloonCore/NotesFiniteMapMaterialProvider.swift",
+        "~/Documents/Codex/2026-10-03/task/analytic-minimum-native/candidate/Sources/BalloonCore/NotesFiniteMapSource.swift",
+        "~/Documents/Codex/2026-10-03/task/analytic-minimum-native/candidate/Sources/BalloonCore/NotesNativeMinimumCostTrace.swift",
+        "~/Documents/Codex/2026-10-03/task/analytic-minimum-native/candidate/scripts/native-scene/Q9AnalyticSample.metal",
+        "~/Documents/Codex/2026-10-03/task/analytic-minimum-native/candidate/scripts/native-scene/Q9AnalyticSampleProbe.swift",
+        "~/Documents/Codex/2026-10-03/task/analytic-minimum-native/candidate/scripts/native-scene/Q9MinimumCoreProbe.swift",
+        "~/Documents/Codex/2026-10-03/task/analytic-minimum-native/candidate/docs/investigations/native-q9-analytic-minimum-20261004/REPORT.md",
+        "~/Documents/Codex/2026-10-03/task/analytic-minimum-native/candidate/docs/investigations/native-gpu-scene-20261004/REPORT.txt"
+      ]
+    },
+    {
+      "tree": "oct03/analytic-native",
+      "head": "4954a690db2eb038aff589f36743cd830a2151a6",
+      "status": "未证伪或本次未识别到可条件化排除的失败；保留源码和输入定义，不推断结论",
+      "must_preserve": [
+        "~/Documents/Codex/2026-10-03/task/analytic-native/candidate/docs/investigations/native-q9-platform-20261003/REPORT.md"
+      ]
+    },
+    {
+      "tree": "oct03/analytic-native/query-baseline",
+      "head": "b796399003781751d3a9973dd378fffbd45b7930",
+      "status": "未证伪或本次未识别到可条件化排除的失败；保留源码和输入定义，不推断结论",
+      "must_preserve": [
+        "~/Documents/Codex/2026-10-03/task/analytic-native/query-baseline/Sources/BalloonCore/NotesFiniteMapMaterialProvider.swift",
+        "~/Documents/Codex/2026-10-03/task/analytic-native/query-baseline/Tests/BalloonCoreTests/NotesFiniteMapCompactMechanicsTests.swift"
+      ]
+    },
+    {
+      "tree": "oct03/binding-strategy-native",
+      "head": "29a78be058a472e14e5e99b5ba22b64d5f335e42",
+      "status": "未证伪或本次未识别到可条件化排除的失败；保留源码和输入定义，不推断结论",
+      "must_preserve": [
+        "~/Documents/Codex/2026-10-03/task/binding-strategy-native/candidate/docs/investigations/native-q9-analytic-minimum-20261004/REPORT.md",
+        "~/Documents/Codex/2026-10-03/task/binding-strategy-native/candidate/docs/investigations/native-q9-binding-strategy-20261004/REPORT.md",
+        "~/Documents/Codex/2026-10-03/task/binding-strategy-native/candidate/docs/investigations/native-q9-rootcause-20261004/REPORT.md"
+      ]
+    },
+    {
+      "tree": "oct03/bounded-runtime-native",
+      "head": "e3fb0aac1de6d714af966e27ab4a8d50ce7a3431",
+      "status": "未证伪或本次未识别到可条件化排除的失败；保留源码和输入定义，不推断结论",
+      "must_preserve": [
+        "~/Documents/Codex/2026-10-03/task/bounded-runtime-native/candidate/Sources/BalloonCore/NotesFiniteMapCarrierSession.swift",
+        "~/Documents/Codex/2026-10-03/task/bounded-runtime-native/candidate/Sources/BalloonSpace/NativeFiniteMapSceneSession.swift",
+        "~/Documents/Codex/2026-10-03/task/bounded-runtime-native/candidate/scripts/native-scene/Q9BoundedProbe.swift",
+        "~/Documents/Codex/2026-10-03/task/bounded-runtime-native/candidate/docs/investigations/native-q9-bounded-runtime-20261004/REPORT.md"
+      ]
+    },
+    {
+      "tree": "oct03/continuity-runtime-native",
+      "head": "f04fb434f9fbbfa72bd35ccd0191c9982e1b956a",
+      "status": "未证伪或本次未识别到可条件化排除的失败；保留源码和输入定义，不推断结论",
+      "must_preserve": [
+        "~/Documents/Codex/2026-10-03/task/continuity-runtime-native/candidate/scripts/native-scene/Q9CoverageJumpProbe.swift",
+        "~/Documents/Codex/2026-10-03/task/continuity-runtime-native/candidate/scripts/native-scene/Q9RuntimeContinuityProbe.swift",
+        "~/Documents/Codex/2026-10-03/task/continuity-runtime-native/candidate/docs/investigations/native-q9-continuity-runtime-20261004/REPORT.md"
+      ]
+    },
+    {
+      "tree": "oct03/coverage-native",
+      "head": "0cba04e043da45e1ebadb69d86ecc54c121d6346",
+      "status": "未证伪或本次未识别到可条件化排除的失败；保留源码和输入定义，不推断结论",
+      "must_preserve": [
+        "~/Documents/Codex/2026-10-03/task/coverage-native/candidate/scripts/native-pixel-diagnostic/NativeCoverageAtlas.swift",
+        "~/Documents/Codex/2026-10-03/task/coverage-native/candidate/scripts/native-pixel-diagnostic/NativePixelFailureProbe.swift",
+        "~/Documents/Codex/2026-10-03/task/coverage-native/candidate/scripts/native-pixel-diagnostic/analyze_coverage_atlas.py",
+        "~/Documents/Codex/2026-10-03/task/coverage-native/candidate/scripts/native-pixel-diagnostic/build_coverage_probe.py",
+        "~/Documents/Codex/2026-10-03/task/coverage-native/candidate/scripts/native-pixel-diagnostic/plot_coverage_comparison.py",
+        "~/Documents/Codex/2026-10-03/task/coverage-native/candidate/docs/investigations/native-raster-20261004/REPORT.txt",
+        "~/Documents/Codex/2026-10-03/task/coverage-native/candidate/docs/investigations/native-coverage-20261004/REPORT.txt"
+      ]
+    },
+    {
+      "tree": "oct03/dispatch-native",
+      "head": "fab6696fb69aef15c7596a88803ead92711b4b7b",
+      "status": "未证伪或本次未识别到可条件化排除的失败；保留源码和输入定义，不推断结论",
+      "must_preserve": [
+        "~/Documents/Codex/2026-10-03/task/dispatch-native/candidate/scripts/native-scene/Q9DispatchProbe.swift",
+        "~/Documents/Codex/2026-10-03/task/dispatch-native/candidate/docs/investigations/native-q9-dispatch-20261004/REPORT.md"
+      ]
+    },
+    {
+      "tree": "oct03/endpoint-native",
+      "head": "de2a4e1b9f140a573d9d83c75a8964c88c5ffafb",
+      "status": "未证伪或本次未识别到可条件化排除的失败；保留源码和输入定义，不推断结论",
+      "must_preserve": [
+        "~/Documents/Codex/2026-10-03/task/endpoint-native/candidate/scripts/native-pixel-diagnostic/NativeNewFrameEndToEndProbe.swift",
+        "~/Documents/Codex/2026-10-03/task/endpoint-native/candidate/scripts/native-pixel-diagnostic/NativePixelFailureProbe.swift",
+        "~/Documents/Codex/2026-10-03/task/endpoint-native/candidate/docs/investigations/native-endpoint-pixel-20261003/REPORT.txt"
+      ]
+    },
+    {
+      "tree": "oct03/gpu-coverage-native",
+      "head": "da04c8fd79838c564ae3803536664a8ab953ecc7",
+      "status": "未证伪或本次未识别到可条件化排除的失败；保留源码和输入定义，不推断结论",
+      "must_preserve": [
+        "~/Documents/Codex/2026-10-03/task/gpu-coverage-native/candidate/scripts/native-pixel-diagnostic/NativeColorReplayProbe.swift",
+        "~/Documents/Codex/2026-10-03/task/gpu-coverage-native/candidate/scripts/native-pixel-diagnostic/NativeCoverageAtlas.swift",
+        "~/Documents/Codex/2026-10-03/task/gpu-coverage-native/candidate/scripts/native-pixel-diagnostic/NativeGPUTileProbe.swift",
+        "~/Documents/Codex/2026-10-03/task/gpu-coverage-native/candidate/scripts/native-pixel-diagnostic/NativeGPUTileRender.swift",
+        "~/Documents/Codex/2026-10-03/task/gpu-coverage-native/candidate/scripts/native-pixel-diagnostic/analyze_color_replay.py",
+        "~/Documents/Codex/2026-10-03/task/gpu-coverage-native/candidate/scripts/native-pixel-diagnostic/analyze_gpu_interpolation.py",
+        "~/Documents/Codex/2026-10-03/task/gpu-coverage-native/candidate/scripts/native-pixel-diagnostic/build_gpu_coverage_probe.py",
+        "~/Documents/Codex/2026-10-03/task/gpu-coverage-native/candidate/scripts/native-pixel-diagnostic/color_replay_control.metal",
+        "~/Documents/Codex/2026-10-03/task/gpu-coverage-native/candidate/scripts/native-pixel-diagnostic/gpu_tile_coverage.metal",
+        "~/Documents/Codex/2026-10-03/task/gpu-coverage-native/candidate/scripts/native-pixel-diagnostic/prepare_color_replay.py",
+        "~/Documents/Codex/2026-10-03/task/gpu-coverage-native/candidate/docs/investigations/native-raster-20261004/REPORT.txt",
+        "~/Documents/Codex/2026-10-03/task/gpu-coverage-native/candidate/docs/investigations/native-gpu-coverage-20261004/REPORT.txt",
+        "~/Documents/Codex/2026-10-03/task/gpu-coverage-native/candidate/docs/investigations/native-coverage-20261004/REPORT.txt"
+      ]
+    },
+    {
+      "tree": "oct03/gpu-scene-native",
+      "head": "f4625c03669cd6651c512da282d1d5d6f4a634c8",
+      "status": "未证伪或本次未识别到可条件化排除的失败；保留源码和输入定义，不推断结论",
+      "must_preserve": [
+        "~/Documents/Codex/2026-10-03/task/gpu-scene-native/candidate/Sources/BalloonSpace/NativeCanonicalCoverage.swift",
+        "~/Documents/Codex/2026-10-03/task/gpu-scene-native/candidate/Sources/BalloonSpace/NativeCanonicalPhaseAdapter.swift",
+        "~/Documents/Codex/2026-10-03/task/gpu-scene-native/candidate/Sources/BalloonSpace/NativeCanonicalScene.swift",
+        "~/Documents/Codex/2026-10-03/task/gpu-scene-native/candidate/Sources/BalloonSpace/NativeCompleteMeshMetalUpload.swift",
+        "~/Documents/Codex/2026-10-03/task/gpu-scene-native/candidate/Sources/BalloonSpace/NativeFiniteMapOpticalMapping.swift",
+        "~/Documents/Codex/2026-10-03/task/gpu-scene-native/candidate/scripts/native-scene/NativeCoverageSceneProbe.swift",
+        "~/Documents/Codex/2026-10-03/task/gpu-scene-native/candidate/scripts/native-scene/NativeCoverageSceneReference.swift",
+        "~/Documents/Codex/2026-10-03/task/gpu-scene-native/candidate/scripts/native-scene/NativeCoverageSceneSmoke.swift",
+        "~/Documents/Codex/2026-10-03/task/gpu-scene-native/candidate/scripts/native-scene/build_coverage_scene.py",
+        "~/Documents/Codex/2026-10-03/task/gpu-scene-native/candidate/docs/investigations/native-gpu-scene-20261004/REPORT.txt"
+      ]
+    },
+    {
+      "tree": "oct03/optical-native",
+      "head": "01e1e7ec1a336016d537d35dcf4a803c5df04a93",
+      "status": "未证伪或本次未识别到可条件化排除的失败；保留源码和输入定义，不推断结论",
+      "must_preserve": [
+        "~/Documents/Codex/2026-10-03/task/optical-native/candidate/docs/investigations/canonical-liquid-publication-20261003/REPORT.md",
+        "~/Documents/Codex/2026-10-03/task/optical-native/candidate/docs/investigations/v1-composed-integration-20261003/REPORT.md",
+        "~/Documents/Codex/2026-10-03/task/optical-native/candidate/docs/investigations/native-notes-optical-20261003/REPORT.md"
+      ]
+    },
+    {
+      "tree": "oct03/optical-scene-native",
+      "head": "86c9786a25d37927c4d4cadbc7cde516f29f7c3a",
+      "status": "未证伪或本次未识别到可条件化排除的失败；保留源码和输入定义，不推断结论",
+      "must_preserve": [
+        "~/Documents/Codex/2026-10-03/task/optical-scene-native/candidate/Sources/BalloonSpace/NativeCanonicalCoverage.swift",
+        "~/Documents/Codex/2026-10-03/task/optical-scene-native/candidate/Sources/BalloonSpace/NativeCanonicalPhaseAdapter.swift",
+        "~/Documents/Codex/2026-10-03/task/optical-scene-native/candidate/Sources/BalloonSpace/NativeCanonicalScene.swift",
+        "~/Documents/Codex/2026-10-03/task/optical-scene-native/candidate/Sources/BalloonSpace/NativeFiniteMapOpticalContract.swift",
+        "~/Documents/Codex/2026-10-03/task/optical-scene-native/candidate/Sources/BalloonSpace/NativeFiniteMapSceneSession.swift",
+        "~/Documents/Codex/2026-10-03/task/optical-scene-native/candidate/Sources/BalloonSpace/NativeGPUStageProfile.swift",
+        "~/Documents/Codex/2026-10-03/task/optical-scene-native/candidate/Sources/BalloonSpace/NativeNotesOpticalMapping.swift",
+        "~/Documents/Codex/2026-10-03/task/optical-scene-native/candidate/scripts/native-scene/NativeCoverageSceneProbe.swift",
+        "~/Documents/Codex/2026-10-03/task/optical-scene-native/candidate/scripts/native-scene/NativeFiniteMapSceneChecks.swift",
+        "~/Documents/Codex/2026-10-03/task/optical-scene-native/candidate/scripts/native-scene/build_coverage_scene.py",
+        "~/Documents/Codex/2026-10-03/task/optical-scene-native/candidate/docs/investigations/native-q9-optical-scene-20261004/REPORT.md",
+        "~/Documents/Codex/2026-10-03/task/optical-scene-native/candidate/docs/investigations/native-gpu-scene-20261004/REPORT.txt"
+      ]
+    },
+    {
+      "tree": "oct03/performance-native",
+      "head": "3a850e3c196fc3fcefc7505ae9e6b69da19ba8af",
+      "status": "未证伪或本次未识别到可条件化排除的失败；保留源码和输入定义，不推断结论",
+      "must_preserve": [
+        "~/Documents/Codex/2026-10-03/task/performance-native/candidate/docs/investigations/native-q9-platform-20261003/REPORT.md",
+        "~/Documents/Codex/2026-10-03/task/performance-native/candidate/docs/investigations/canonical-liquid-publication-20261003/REPORT.md",
+        "~/Documents/Codex/2026-10-03/task/performance-native/candidate/docs/investigations/v1-composed-integration-20261003/REPORT.md"
+      ]
+    },
+    {
+      "tree": "oct03/pixel-diagnostic",
+      "head": "bb8afa76e7da119216bf4064db1a90996a2801c3",
+      "status": "未证伪或本次未识别到可条件化排除的失败；保留源码和输入定义，不推断结论",
+      "must_preserve": [
+        "~/Documents/Codex/2026-10-03/task/pixel-diagnostic/candidate/Sources/BalloonSpace/NativeCanonicalLiquidRenderer.swift",
+        "~/Documents/Codex/2026-10-03/task/pixel-diagnostic/candidate/Sources/BalloonSpace/NativeCanonicalScene.swift",
+        "~/Documents/Codex/2026-10-03/task/pixel-diagnostic/candidate/scripts/native-performance/NativeNotesAdmissionProbe.swift",
+        "~/Documents/Codex/2026-10-03/task/pixel-diagnostic/candidate/scripts/native-pixel-diagnostic/NativePixelFailureProbe.swift",
+        "~/Documents/Codex/2026-10-03/task/pixel-diagnostic/candidate/scripts/native-pixel-diagnostic/analyze_attribute_envelopes.py",
+        "~/Documents/Codex/2026-10-03/task/pixel-diagnostic/candidate/docs/investigations/native-notes-pixel-20261003/REPORT.md",
+        "~/Documents/Codex/2026-10-03/task/pixel-diagnostic/candidate/docs/investigations/native-q9-platform-20261003/REPORT.md",
+        "~/Documents/Codex/2026-10-03/task/pixel-diagnostic/candidate/docs/investigations/native-notes-performance-20261003/REPORT.md"
+      ]
+    },
+    {
+      "tree": "oct03/raster-native",
+      "head": "c581ffc3cb0e5b8500c46353443daacde456aa44",
+      "status": "未证伪或本次未识别到可条件化排除的失败；保留源码和输入定义，不推断结论",
+      "must_preserve": [
+        "~/Documents/Codex/2026-10-03/task/raster-native/candidate/scripts/native-pixel-diagnostic/NativePixelFailureProbe.swift",
+        "~/Documents/Codex/2026-10-03/task/raster-native/candidate/scripts/native-pixel-diagnostic/NativeRasterControls.swift",
+        "~/Documents/Codex/2026-10-03/task/raster-native/candidate/scripts/native-pixel-diagnostic/analyze_raster_controls.py",
+        "~/Documents/Codex/2026-10-03/task/raster-native/candidate/scripts/native-pixel-diagnostic/plot_raster_fold.py",
+        "~/Documents/Codex/2026-10-03/task/raster-native/candidate/scripts/native-pixel-diagnostic/raster_quantization_oracle.py",
+        "~/Documents/Codex/2026-10-03/task/raster-native/candidate/docs/investigations/native-raster-20261004/REPORT.txt",
+        "~/Documents/Codex/2026-10-03/task/raster-native/candidate/docs/investigations/native-endpoint-pixel-20261003/REPORT.txt",
+        "~/Documents/Codex/2026-10-03/task/raster-native/candidate/docs/investigations/native-bounded-recovery-20261004/REPORT.txt"
+      ]
+    },
+    {
+      "tree": "oct03/recovery-native",
+      "head": "0a1b4a3d4ef87bfaea21081a788cffc870ed13aa",
+      "status": "未证伪或本次未识别到可条件化排除的失败；保留源码和输入定义，不推断结论",
+      "must_preserve": [
+        "~/Documents/Codex/2026-10-03/task/recovery-native/candidate/docs/investigations/native-bounded-recovery-20261004/REPORT.txt"
+      ]
+    },
+    {
+      "tree": "oct03/rootcause-native",
+      "head": "4abc215d453839caa979f8fc46a4ecf5704eb781",
+      "status": "未证伪或本次未识别到可条件化排除的失败；保留源码和输入定义，不推断结论",
+      "must_preserve": [
+        "~/Documents/Codex/2026-10-03/task/rootcause-native/candidate/scripts/native-scene/Q9ContinuousProbe.swift",
+        "~/Documents/Codex/2026-10-03/task/rootcause-native/candidate/scripts/native-scene/Q9RootCauseProbe.swift",
+        "~/Documents/Codex/2026-10-03/task/rootcause-native/candidate/docs/investigations/native-q9-rootcause-20261004/REPORT.md",
+        "~/Documents/Codex/2026-10-03/task/rootcause-native/candidate/docs/investigations/native-gpu-scene-20261004/REPORT.txt"
+      ]
+    },
+    {
+      "tree": "oct03/step-budget-native",
+      "head": "9d3bdcdc65ef1eeaa95dc5785f94a08c994457d8",
+      "status": "未证伪或本次未识别到可条件化排除的失败；保留源码和输入定义，不推断结论",
+      "must_preserve": [
+        "~/Documents/Codex/2026-10-03/task/step-budget-native/candidate/scripts/native-scene/Q9StepBudgetProbe.swift",
+        "~/Documents/Codex/2026-10-03/task/step-budget-native/candidate/docs/investigations/native-q9-step-budget-20261004/REPORT.md"
+      ]
+    },
+    {
+      "tree": "oct03/typed-native",
+      "head": "473ba627df623a374f4f4802937422e6f4ede5b2",
+      "status": "未证伪或本次未识别到可条件化排除的失败；保留源码和输入定义，不推断结论",
+      "must_preserve": [
+        "~/Documents/Codex/2026-10-03/task/typed-native/candidate/docs/investigations/canonical-liquid-publication-20261003/REPORT.md",
+        "~/Documents/Codex/2026-10-03/task/typed-native/candidate/docs/investigations/v1-composed-integration-20261003/REPORT.md",
+        "~/Documents/Codex/2026-10-03/task/typed-native/candidate/docs/investigations/native-complete-mesh-phase-20261003/REPORT.md"
+      ]
+    },
+    {
+      "tree": "oct03/usability-budget-native",
+      "head": "eeb53597bd57463e6716831bb2cd17c9c392814f",
+      "status": "未证伪或本次未识别到可条件化排除的失败；保留源码和输入定义，不推断结论",
+      "must_preserve": [
+        "~/Documents/Codex/2026-10-03/task/usability-budget-native/candidate/Sources/BalloonCore/NotesFiniteMapCarrier.swift",
+        "~/Documents/Codex/2026-10-03/task/usability-budget-native/candidate/Sources/BalloonCore/NotesFiniteMapCarrierAnalyticDerivative.swift",
+        "~/Documents/Codex/2026-10-03/task/usability-budget-native/candidate/Sources/BalloonCore/NotesFiniteMapDerivativeImplementation.swift",
+        "~/Documents/Codex/2026-10-03/task/usability-budget-native/candidate/scripts/native-scene/Q9UsabilityBudgetProbe.swift",
+        "~/Documents/Codex/2026-10-03/task/usability-budget-native/candidate/docs/investigations/native-q9-usability-budget-20261004/REPORT.md"
+      ]
+    },
+    {
+      "tree": "oct03/visual-native",
+      "head": "589fc6924831f01c7932b4bf2ec1f342725093de",
+      "status": "未证伪或本次未识别到可条件化排除的失败；保留源码和输入定义，不推断结论",
+      "must_preserve": [
+        "~/Documents/Codex/2026-10-03/task/visual-native/candidate/docs/investigations/canonical-liquid-publication-20261003/REPORT.md",
+        "~/Documents/Codex/2026-10-03/task/visual-native/candidate/docs/investigations/v1-composed-integration-20261003/REPORT.md",
+        "~/Documents/Codex/2026-10-03/task/visual-native/candidate/docs/investigations/native-notes-optical-20261003/REPORT.md"
+      ]
+    },
+    {
+      "tree": "oct03/patch-readback",
+      "head": "722596d8161efbc261c4dd9eb4d844bf710cb2ed",
+      "status": "未证伪或本次未识别到可条件化排除的失败；保留源码和输入定义，不推断结论",
+      "must_preserve": [
+        "~/Documents/Codex/2026-10-03/task/recovered-native/patch-readback/Sources/BalloonSpace/NativeCanonicalLiquidRenderer.swift",
+        "~/Documents/Codex/2026-10-03/task/recovered-native/patch-readback/Sources/BalloonSpace/NativeCanonicalPhaseAdapter.swift",
+        "~/Documents/Codex/2026-10-03/task/recovered-native/patch-readback/Sources/BalloonSpace/NativeCompleteMeshAdapter.swift",
+        "~/Documents/Codex/2026-10-03/task/recovered-native/patch-readback/Sources/BalloonSpace/NativeCompleteMeshMetalUpload.swift",
+        "~/Documents/Codex/2026-10-03/task/recovered-native/patch-readback/Sources/BalloonSpace/NativeCompleteMeshPublication.swift",
+        "~/Documents/Codex/2026-10-03/task/recovered-native/patch-readback/Sources/BalloonSpace/NativeCompleteMeshUniforms.swift",
+        "~/Documents/Codex/2026-10-03/task/recovered-native/patch-readback/docs/investigations/native-complete-mesh-phase-20261003/REPORT.md",
+        "~/Documents/Codex/2026-10-03/task/recovered-native/patch-readback/scripts/native-phase/NativeCanonicalPhaseProbe.swift",
+        "~/Documents/Codex/2026-10-03/task/recovered-native/patch-readback/scripts/native-phase/native-shader-source.metal",
+        "~/Documents/Codex/2026-10-03/task/recovered-native/patch-readback/scripts/native-phase/run-stage-verification.sh",
+        "~/Documents/Codex/2026-10-03/task/recovered-native/patch-readback/docs/investigations/native-complete-mesh-phase-20261003/REPORT.md"
+      ]
+    }
+  ],
+  "required_small_files": [
+    "~/.codex/worktrees/__deprecated/v2-c2g-ccd-opt-2026-09-27/BalloonSpace/Sources/BalloonWorld2/Kernel.swift",
+    "~/.codex/worktrees/__deprecated/v2-c2g-ccd-opt-2026-09-27/BalloonSpace/data/investigations/rehaul-2026-09/behavior-prototype/phase3-product-integration-2026-09-27/math/c2g-ccd-stream-rejected/README.md",
+    "~/.codex/worktrees/__deprecated/v2-c2g-ccd-opt-2026-09-27/BalloonSpace/data/investigations/rehaul-2026-09/behavior-prototype/phase3-product-integration-2026-09-27/math/c2g-ccd-stream-rejected/streaming-ccd.diff",
+    "~/Documents/Codex/2026-10-03/task/continuous-scene-native/candidate/docs/investigations/native-q9-continuous-scene-20261004/REPORT.md",
+    "~/Documents/Codex/2026-10-03/task/continuous-scene-native/candidate/scripts/native-scene/Q9ContinuousPlan.swift",
+    "~/Documents/Codex/2026-10-03/task/continuous-scene-native/candidate/scripts/native-scene/Q9ContinuousProbe.swift",
+    "~/Documents/Codex/2026-10-03/task/difficult-request-native/candidate/docs/investigations/native-q9-difficult-budget-20261004/REPORT.md",
+    "~/Documents/Codex/2026-10-03/task/difficult-request-native/candidate/scripts/native-scene/Q9DifficultRequestProbe.swift",
+    "~/Documents/Codex/2026-10-03/task/pixel-stability/candidate/docs/investigations/native-notes-pixel-20261003/REPORT.md",
+    "~/Documents/Codex/2026-10-03/task/pixel-stability/candidate/scripts/native-pixel-diagnostic/NativeNewFrameEndToEndProbe.swift",
+    "~/Documents/Codex/2026-10-03/task/pixel-stability/candidate/scripts/native-pixel-diagnostic/NativePixelFailureProbe.swift",
+    "data/build-evidence/liquid-product-loop-20261028/ASYNC-WET-PUBLICATION.md",
+    "data/build-evidence/liquid-product-loop-20261028/WET-PAIR-APP.md",
+    "data/investigations/external-agent-handover-20261030/external-agent-progress-20261030/LOCAL-CONTINUATION-20261031.md",
+    "data/test-data/untracked/h1-continuation-20261030/eval-newwin/README.md",
+    "data/test-data/untracked/h1-continuation-20261030/eval-newwin/harness/main.swift",
+    "data/test-data/untracked/h1-continuation-20261030/eval-newwin/harness/run.sh",
+    "data/test-data/untracked/h1-continuation-20261030/eval-newwin/newwin.patch",
+    "data/test-data/untracked/h1-continuation-20261030/eval-pin/README.md",
+    "data/test-data/untracked/h1-continuation-20261030/eval-pin/pin.patch",
+    "data/test-data/untracked/h1-continuation-20261030/eval-txn/README.md",
+    "data/test-data/untracked/h1-continuation-20261030/eval-txn/harness/run.sh",
+    "data/test-data/untracked/h1-continuation-20261030/eval-txn/rollback.patch",
+    "data/test-data/untracked/h1-continuation-20261030/eval-zerostep/README.md",
+    "data/test-data/untracked/h1-continuation-20261030/eval-zerostep/a4/rerun-all.sh",
+    "data/test-data/untracked/h1-continuation-20261030/eval-zerostep/zero-step.patch",
+    "data/worktrees/liquid-product-loop-20261028/Sources/BalloonCore/PhysicsWorld.swift",
+    "data/worktrees/liquid-product-loop-20261028/Sources/BalloonSpace/R141OwnedAppRuntime.swift"
+  ],
+  "missing_that_blocks_reuse": [],
+  "note": "证伪仅限所列条件；head标识提交，未提交源码以patch/实际文件为准；上述小文件缺失会使结论与实现或条件绑定不完整。大raw不作为保留前提；无seed/recipe ID时明确未建立。"
+}

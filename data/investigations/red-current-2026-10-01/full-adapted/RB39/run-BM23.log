@@ -1,2 +1,0 @@
-FAIL BM23 World boundary drag defaults: a rejected pass-down must leave the Kernel unchanged
-RESULT passed=0 failed=1 total=1

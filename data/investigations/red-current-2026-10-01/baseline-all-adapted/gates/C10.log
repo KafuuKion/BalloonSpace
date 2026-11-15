@@ -1,3 +1,0 @@
-C10 order: transitions=["bodies(0, 1)", "bodies(0, 2)", "bodies(1, 2)", "external(body: 0, external: 0)", "external(body: 2, external: 0)", "ground(body: 1)"] orderIndependent=true | failed: reason=seedInfeasible unchanged=true pending=[nil, Optional(main.WorldLayer.back)] | regression: bitwise=true crossRows=8 hash=34198988ea06ad6b
-PASS C10 transition order, atomicity and all-normal regression
-RESULT passed=1 failed=0 total=1

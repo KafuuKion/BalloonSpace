@@ -1,3 +1,0 @@
-W24 seedRounds=4 groundConstraints=3 slack=-6.505213034913027e-19 frames=30 constrainedSegments=60 minGroundGap=5.236899467941575e-06 endMinY=7.978833038699403e-06
-PASS W24 ground seed constraint
-RESULT passed=1 failed=0 total=1

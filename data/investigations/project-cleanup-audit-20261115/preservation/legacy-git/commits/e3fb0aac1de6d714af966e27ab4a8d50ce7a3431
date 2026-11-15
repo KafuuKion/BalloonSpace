@@ -1,0 +1,6 @@
+tree 8db775225302c21b7020503e17999e48526d3cbb
+parent f04fb434f9fbbfa72bd35ccd0191c9982e1b956a
+author Kafuu Kion <34386894+KafuuKion@users.noreply.github.com> 1791117389 +0800
+committer Kafuu Kion <34386894+KafuuKion@users.noreply.github.com> 1791117389 +0800
+
+Add isolated resumable native preparation and separate physical events from raster motion

@@ -1,3 +1,0 @@
-C3 discs E_AB(x0)=5.596215605799721e-07 overlapAfter=0.0006319263168173984 | window E_AW(x0)=6.103828080328796e-07 inside=0.01109951684464799 | ground E_ground(x0)=3.6922427849071395e-07 lowest=-0.22408776866396324
-PASS C3 exclusion releases the pair potential
-RESULT passed=1 failed=0 total=1

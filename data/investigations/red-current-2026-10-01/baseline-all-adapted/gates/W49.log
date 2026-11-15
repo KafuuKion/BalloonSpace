@@ -1,3 +1,0 @@
-W49 frames=10 configurations=["none", "ledgerOff", "convergedEnergyOff", "residualOff", "segmentStateOff"] stateHashEqual=true finalStateHash=57722a6e86b889d convergedOuters=20 pieces=20
-PASS W49 diagnostics off leave the state bitwise unchanged
-RESULT passed=1 failed=0 total=1

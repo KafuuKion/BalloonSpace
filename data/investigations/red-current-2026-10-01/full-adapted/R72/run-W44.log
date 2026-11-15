@@ -1,2 +1,0 @@
-FAIL W44 dampingRate guard: a World with dampingRate != 0 must be an input error: [main.WorldInputError.nonzeroDampingRate(body: 0), main.WorldInputError.nonzeroDampingRate(body: 1)]
-RESULT passed=0 failed=1 total=1

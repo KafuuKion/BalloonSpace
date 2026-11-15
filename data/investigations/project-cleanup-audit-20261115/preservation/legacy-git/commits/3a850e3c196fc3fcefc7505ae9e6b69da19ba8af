@@ -1,0 +1,6 @@
+tree 9b0113fb4b980f67605cb7f83a9a862937592ac8
+parent 72792c91c43b640813aed1b6d17241c148947f9c
+author Kafuu Kion <34386894+KafuuKion@users.noreply.github.com> 1792057607 +0800
+committer Kafuu Kion <34386894+KafuuKion@users.noreply.github.com> 1792057607 +0800
+
+chore: ignore and untrack deprecated paths

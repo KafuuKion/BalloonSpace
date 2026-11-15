@@ -1,2 +1,0 @@
-FAIL W36 a hole ring pushes a legal body in the hole: frame 7 must advance: stalled
-RESULT passed=0 failed=1 total=1

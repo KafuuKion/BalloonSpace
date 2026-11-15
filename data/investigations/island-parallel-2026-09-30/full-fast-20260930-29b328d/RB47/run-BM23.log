@@ -1,2 +1,0 @@
-FAIL BM23 World boundary drag defaults: C = 0: the World default must equal .decision270 bitwise (spin, grab, release)
-RESULT passed=0 failed=1 total=1

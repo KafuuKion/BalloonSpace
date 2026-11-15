@@ -1,3 +1,0 @@
-EM3 half=WorldEnvironmentValue(density: 250.60215878727902, pressure: 75662.5, gravity: main.Vec2(x: 0.0, y: -6.903325)) end=WorldEnvironmentValue(density: 500.0, pressure: 50000.0, gravity: main.Vec2(x: 0.0, y: -4.0)) records=6 firstRecord=WorldMediumRecord(density: 1.204317574558035, pressure: 100897.29166666667, gravity: main.Vec2(x: 0.0, y: -9.758261249999999), mediumChangeWork: 0.00015708670707978352, gravityWork: 7.067918378720112e-07) liquidRejected=[true, true] ratios=["hydrogen": -1.0610095229811127, "custom": -0.47727568427510264]
-PASS EM3 environment schedule and content species
-RESULT passed=1 failed=0 total=1

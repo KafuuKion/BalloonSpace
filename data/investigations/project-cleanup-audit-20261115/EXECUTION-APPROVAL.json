@@ -1,0 +1,12 @@
+{
+  "approved_at": "2026-11-15T09:22:59.814648+00:00",
+  "batches": "A-G",
+  "user_instruction": "从A到G全部同意。清理后的最新源码状态是1.5.17所对应的。历史实验代码和输入条件保留/提炼到未来可按条件排除无效路线并知结论，原始大型数据无需保留。",
+  "preconditions_required": [
+    "active source equals 1.5.17 release inputs",
+    "source and conditional experiment lessons preserved"
+  ],
+  "retirement_mode": "Move retired payloads to __deprecated; user empties after completion and verification.",
+  "user_final_purge": true,
+  "agents_may_empty_deprecated": false
+}

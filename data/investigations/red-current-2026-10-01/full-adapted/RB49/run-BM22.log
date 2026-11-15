@@ -1,2 +1,0 @@
-FAIL BM22 rigid-rotation drag: D_w row: curvature 0.30480188829003346 vs phi_f k_w I0/h 0.6096037765800669 (0.5), slope 3.9648391649146024e-16, jacobian 1.0978746661840788e-16, dofs 356
-RESULT passed=0 failed=1 total=1

@@ -1,2 +1,0 @@
-FAIL GS11 knot events: the untie fires once, where n crosses 1%: [(before: 0.032496000377793065, after: 0.0270800003148279)]
-RESULT passed=0 failed=1 total=1

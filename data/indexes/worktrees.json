@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "updated_utc": "2026-11-15T11:05:34.787989+00:00",
+  "historical_phase_index": "data/investigations/storage-consolidation-20261014/worktree-lifecycle/lifecycle-plan.json",
+  "retirement_receipt": "data/investigations/project-cleanup-audit-20261115/execution/worktree-retirement/README.md",
+  "worktrees": [
+    {
+      "path": "~/Documents/Dev/BalloonSpace",
+      "head": "3a8b386afbd4023933ee13fd1de07ddda8268a10",
+      "branch": "refs/heads/codex/paused-1.5.17",
+      "purpose": "sole active checkout, paused 1.5.17 production source",
+      "owner": "project maintainers",
+      "lifecycle": "retained_active_project_paused",
+      "source_identity": "348 production inputs match delivered 1.5.17; exact fingerprint and history mapping in source receipt",
+      "recovery": "data/investigations/project-cleanup-audit-20261115/preservation/README.md",
+      "references": [
+        "PROJECT_STATUS.md",
+        "data/investigations/project-cleanup-audit-20261115/preservation/README.md"
+      ]
+    }
+  ]
+}

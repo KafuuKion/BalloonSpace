@@ -1,9 +1,0 @@
-{
-  "created_at_utc": "2026-09-30T09:20:11.404745+00:00",
-  "source": "~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.0.0.app",
-  "preserved": "~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.0.0-build2.app",
-  "source_executable_sha256": "334909f9722d21ff1f24318b2a121badbf77b395e0601d504f043de53a7e7425",
-  "preserved_executable_sha256": "334909f9722d21ff1f24318b2a121badbf77b395e0601d504f043de53a7e7425",
-  "identical": true,
-  "known_issue": "behind层鼠标grabBegin被拒绝，用户实机拖拽无响应，尚未正式发布"
-}

@@ -1,2 +1,0 @@
-FAIL W43 end-point input work and ledger closure: kink from 0.55: gasInputWork must be the own-side derivative: 7.858264010447188e-07 vs 3.929132009267348e-07
-RESULT passed=0 failed=1 total=1

@@ -1,3 +1,0 @@
-GS11 exhaustedSplits=["frame 124 t=1.0374999999999976 depth=0 outers=64", "frame 125 t=1.0458333333333312 depth=0 outers=64", "frame 127 t=1.062499999999998 depth=0 outers=64", "frame 129 t=1.0791666666666648 depth=0 outers=64"] events=["autoTie", "autoUntie", "tie", "open", "autoTie"] untieAt=0.008333333333336055 before=0.01666666666666936 forbiddenToMaxAndHold=["autoTie", "open", "autoTie"]
-PASS GS11 knot events
-RESULT passed=1 failed=0 total=1

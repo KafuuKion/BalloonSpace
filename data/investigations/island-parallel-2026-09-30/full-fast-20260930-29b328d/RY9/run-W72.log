@@ -1,2 +1,0 @@
-FAIL W72 piece-start order with the rotation settings and the boundary drag: setBoundaryDrag must change only the round: 1.0 0.6
-RESULT passed=0 failed=1 total=1

@@ -1,6 +1,0 @@
-2026-09-30 18:44:43.131 xcodebuild[13587:57762]  DVTFilePathFSEvents: Failed to start fs event stream.
-2026-09-30 18:44:43.316 xcodebuild[13587:57759] [MT] DVTDeveloperPaths: Failed to get length of DARWIN_USER_CACHE_DIR from confstr(3), error = Error Domain=NSPOSIXErrorDomain Code=5 "Input/output error". Using NSCachesDirectory instead.
-2026-09-30 18:44:43.850 xcodebuild[13627:57888]  DVTFilePathFSEvents: Failed to start fs event stream.
-2026-09-30 18:44:43.995 xcodebuild[13627:57870] [MT] DVTDeveloperPaths: Failed to get length of DARWIN_USER_CACHE_DIR from confstr(3), error = Error Domain=NSPOSIXErrorDomain Code=5 "Input/output error". Using NSCachesDirectory instead.
-<unknown>:0: error: error opening '~/.cache/clang/ModuleCache/Swift-1IEYM950OGIQC.swiftmodule' for output: ~/.cache/clang/ModuleCache: Operation not permitted
-<unknown>:0: error: unable to load standard library for target 'arm64-apple-macosx26.0'

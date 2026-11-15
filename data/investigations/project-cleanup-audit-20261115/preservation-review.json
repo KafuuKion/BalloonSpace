@@ -1,0 +1,141 @@
+{
+  "date": "2026-11-15",
+  "status": "audit_and_plan_only",
+  "execution_performed": false,
+  "decision": "当前暂停用于重评旧ACTIVE/reservation工作集。用户本轮新审批门优先于以往直接清理许可；此文件不授权任何移动、压缩、删除、合并或Git操作。",
+  "principles": [
+    {
+      "source": "docs/requirements/user-guidance-20261030/SPACE-CLEANUP-USER-TEXT.md",
+      "lines": "11-24",
+      "rule": "按当前用途和价值保最小工作集；无价值历史仅保结论与概述；旧reservation或失败历史不是保留理由；新的不可恢复删除需精确批次批准；约10GB为弹性目标。"
+    },
+    {
+      "source": "AGENTS.md",
+      "lines": "project workflow items 1-8 and parent reservation paragraph",
+      "rule": "保护当前源码和必要恢复依据；不重压已核验xz；报告逻辑字节、分配字节和实际磁盘回收分别计量。依本轮更新，旧reservation不阻断暂停期价值重评。"
+    }
+  ],
+  "retain_minimum": [
+    {
+      "paths": ["Sources/", "Tests/", "Resources/", "balloon-assets/", "current user dirty and untracked files"],
+      "reason": "现行源、用户修改、批准艺术与来源身份；DIRTY-TRACKED.patch不含未跟踪文件内容。",
+      "evidence": [
+        {"path": "data/investigations/external-audit-20261114/cleanup/README.md", "lines": "16-18"},
+        {"path": "PROJECT_LAYOUT.md", "lines": "7-9"},
+        {"path": "docs/requirements/user-guidance-20261030/SPACE-CLEANUP-USER-TEXT.md", "lines": "22-23"}
+      ]
+    },
+    {
+      "paths": ["PROJECT_STATUS.md", "docs/requirements/confirmed-current.md", "docs/requirements/constraints.md", "docs/requirements/user-guidance-20261030/SPACE-CLEANUP-USER-TEXT.md", "topic summaries and user decision/source maps"],
+      "reason": "保留当前状态、用户裁决、精简结论、来源身份和必要反证；不保整套废弃实验环境。",
+      "evidence": [{"path": "docs/requirements/user-guidance-20261030/SPACE-CLEANUP-USER-TEXT.md", "lines": "11-15,22-24"}]
+    },
+    {
+      "paths": ["build/BalloonSpace-1.2.2.app", "currently needed signed/release app", "f175e8d15 candidate app if still in use", "exact approved art and necessary inputs"],
+      "reason": "留历史比较基准及确有用途的正式/候选App，压缩其余版本集合。",
+      "evidence": [
+        {"path": "data/investigations/external-audit-20261114/cleanup/APP-CURRENT-CLASSIFICATION.json", "json_pointer": "/0", "note": "1.2.2 baseline protected; classification includes 55 apps."},
+        {"path": "PROJECT_LAYOUT.md", "lines": "13"}
+      ]
+    }
+  ],
+  "distill_then_propose_cleanup": [
+    {
+      "batch": "paused historical worktrees and experiment outputs",
+      "paths": [
+        "data/worktrees/h1-newwin-20261030",
+        "data/worktrees/h1-rollback-20261030",
+        "data/worktrees/h1-zerostep-20261030",
+        "data/worktrees/liquid-product-loop-20261028",
+        "data/worktrees/liquid-slow-step-20261029",
+        "data/worktrees/svg-next-native-20261028"
+      ],
+      "basis": "Six worktrees recorded at approximately 1.74 GiB; dirty counts range from clean to 15,131 and 11,431 tracked changes. Keep conclusions and still-useful source differences, not complete obsolete worktree environments.",
+      "evidence": [
+        {"path": "data/investigations/external-audit-20261114/cleanup/WORKTREE-CURRENT-CLASSIFICATION.json", "json_pointer": "/"},
+        {"path": "data/investigations/external-audit-20261114/cleanup/DIRECTORY-DISPOSITION.csv", "header": "path,file_count,logical_bytes,allocated_bytes,state,reason"},
+        {"path": "docs/requirements/user-guidance-20261030/SPACE-CLEANUP-USER-TEXT.md", "lines": "11-15,22"}
+      ],
+      "approval": "Plan precise deletion only after summarizing useful findings and separating unique source deltas; supported Git worktree lifecycle applies. Any irreversible loss needs the current batch approval."
+    },
+    {
+      "batch": "paused task SwiftPM caches",
+      "paths": ["data/build-cache/swiftpm/tasks/"],
+      "basis": "36 remaining task cache entries total 6,205,288,448 allocated bytes; larger listed examples include wet-to-gas 565,297,152 B, cloud-composed-native 496,242,688 B, h1 variants and native-empty-cover-r22 370,425,856 B. Reassess old ACTIVE/reservation labels under paused state; keep no cache solely for its label.",
+      "evidence": [
+        {"path": "data/investigations/external-audit-20261114/cleanup/REMAINING-CACHE-EXACT.json", "json_pointer": "/"},
+        {"path": "data/investigations/external-audit-20261114/cleanup/README.md", "lines": "43-45"},
+        {"path": "data/indexes/data-lifecycle.json", "json_pointer": "/generated_utc", "note": "Index timestamp 2026-11-06; lifecycle labels need the pause-aware review."}
+      ],
+      "approval": "Reconcile exact remaining use with the paused candidate App and required recovery inputs, then submit precise irreversible batch if applicable."
+    },
+    {
+      "batch": "superseded App versions and intermediate build outputs",
+      "paths": ["build/"],
+      "basis": "The 2026-11-14 classification enumerated 55 Apps (~2.96 GiB); 1.2.2 baseline protected, 1.5.16 unresolved, and executable hashes differ, so version count/filename alone cannot prove duplicates. Keep only current formal/candidate uses and the historical comparison baseline; distill older results then batch candidates.",
+      "evidence": [
+        {"path": "data/investigations/external-audit-20261114/cleanup/APP-CURRENT-CLASSIFICATION.json", "json_pointer": "/"},
+        {"path": "data/investigations/external-audit-20261114/cleanup/DIRECTORY-DISPOSITION.csv", "row_prefix": "build/"},
+        {"path": "docs/requirements/user-guidance-20261030/SPACE-CLEANUP-USER-TEXT.md", "lines": "11,22"}
+      ],
+      "approval": "Use exact paths, application identity and practical effect in the current deletion batch."
+    },
+    {
+      "batch": "superseded raw investigation payloads",
+      "paths": ["data/investigations/native-2d-continuation-20261105/", "data/investigations/cloud-composed-native-20261113/"],
+      "basis": "Recorded allocated sizes are 2,649,690,112 B and 2,141,585,408 B. Current disposition is value/recovery review, not a blanket keep/delete instruction. Preserve concise conclusions, useful falsification evidence, source pins and necessary inputs; nominate obsolete raw payloads after pause-aware value triage.",
+      "evidence": [{"path": "data/investigations/external-audit-20261114/cleanup/DIRECTORY-DISPOSITION.csv", "rows": "native-2d-continuation-20261105; cloud-composed-native-20261113"}]
+    }
+  ],
+  "already_resolved_or_reversible_candidates": [
+    {
+      "state": "already deleted under the earlier exact receipt; not a new candidate",
+      "count": 10,
+      "logical_bytes": 22646262,
+      "allocated_bytes": 22667264,
+      "evidence": {"path": "data/investigations/external-audit-20261114/cleanup/EXECUTION-RECEIPT.json", "json_pointer": "/deleted_recoverable"}
+    },
+    {
+      "state": "already moved to user Trash reversibly; no physical blocks reclaimed",
+      "paths": 9,
+      "files": 646,
+      "logical_bytes": 509016769,
+      "physical_reclaimed_bytes": 0,
+      "evidence": [
+        {"path": "data/investigations/external-audit-20261114/cleanup/TRASH-BATCH-RECEIPT.json", "json_pointer": "/"},
+        {"path": "data/investigations/external-audit-20261114/cleanup/TRASH-BATCH3-RECEIPT.json", "json_pointer": "/"}
+      ],
+      "proposal": "If physical release remains desired, enumerate these receipts as a precise permanent-delete batch under current approval; do not clear Trash in this audit."
+    },
+    {
+      "state": "candidate only; identity not asserted by name or equal size",
+      "paths": ["data/investigations/external-audit-20261114/cleanup/ARCHIVE-DUPLICATE-CANDIDATES.json", "data/investigations/external-audit-20261114/cleanup/READBACK-DUPLICATE-CANDIDATES.json"],
+      "proposal": "Cross-reference prior completed receipt and existing hashes; do not count already removed readbacks twice or presume every .tar.xz pair identical."
+    }
+  ],
+  "xz_policy": {
+    "rule": "Do not recompress verified existing .xz. Do not create a backup for material classified as valueless. Reuse existing carrier only when the value review calls for preservation.",
+    "example": "data/investigations/external-audit-20261114/cleanup/FULL-FILE-INVENTORY.ndjson.xz",
+    "verification": "data/investigations/external-audit-20261114/cleanup/INVENTORY-CARRIER.json",
+    "source": [
+      {"path": "AGENTS.md", "section": "Project data workflow item 4"},
+      {"path": "docs/requirements/user-guidance-20261030/SPACE-CLEANUP-USER-TEXT.md", "lines": "11-12,17-19"}
+    ]
+  },
+  "f175e8d15": {
+    "commit": "f175e8d15e709a3cd3a952e0e000af1b58335e35",
+    "branch": "external_audit_solutions",
+    "main_head_at_review": "ee2a58cc5",
+    "main_contains_commit": false,
+    "recommendation": "Review as one focused integration: the SoftBalloon.finishReferenceCurrentEndpoint successful-backoff assignment in Sources/BalloonCore/SoftBalloon.swift, plus current continuation and provenance notes under data/investigations/external-audit-20261114/. Preserve exact release metadata/status/constraint updates carried by the commit as appropriate. Do not import the whole experiment worktree or overwrite dirty main files; SoftBalloon.swift and PROJECT_STATUS.md are already dirty in main. The commit touches 14 paths; scope integration by file/hunk after preserving current content.",
+    "changed_paths": [
+      "Sources/BalloonCore/SoftBalloon.swift",
+      "PROJECT_STATUS.md",
+      "data/README.md",
+      "docs/requirements/constraints.md",
+      "packaging/SVGNext-Info.plist",
+      "data/investigations/external-audit-20261114/"
+    ]
+  },
+  "not_done": ["No whole-tree rescan", "No hashing or archive restore test", "No build/test", "No move/compression/deletion/Git mutation"]
+}

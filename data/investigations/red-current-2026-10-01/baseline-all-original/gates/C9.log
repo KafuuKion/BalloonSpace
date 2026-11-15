@@ -1,3 +1,0 @@
-C9 transitions=["f2:admitted->excluded", "f8:excluded->deferred", "f11:deferred->excluded", "f13:excluded->deferred", "f33:deferred->admitted"] residual(8)=-8.663131257956487e-05 residual(16)=-4.648119060870191e-05 ratio=1.8637928900931877 extrapolated=-6.331068637838947e-06 inputs=0.0009931478548320122 scale=0.0032716558281988923 balanceWithoutInputs=0.0009466666642233103
-PASS C9 transition ledger: closed forms and closure
-RESULT passed=1 failed=0 total=1

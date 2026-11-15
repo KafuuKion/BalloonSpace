@@ -1,0 +1,105 @@
+{
+  "promoted_at": "2026-11-15T09:29:26.087267+00:00",
+  "source_commit": "f175e8d15e709a3cd3a952e0e000af1b58335e35",
+  "active_root": "~/Documents/Dev/BalloonSpace",
+  "release_inputs_sha256": "e9489f57b35c30e50c21d94e38fc2acedc1d162be2065a3c793188be2aa2eb5a",
+  "file_count": 348,
+  "copied": [
+    "Resources/R141Owned/treble.nc7geometry.json",
+    "Sources/BalloonCore/ContactSolver.swift",
+    "Sources/BalloonCore/FixedDepthHydrostatic.swift",
+    "Sources/BalloonCore/FrozenMaterialResponse.swift",
+    "Sources/BalloonCore/GasNetwork.swift",
+    "Sources/BalloonCore/GeometryExtras.swift",
+    "Sources/BalloonCore/LocalNeckMaterialRecipe.swift",
+    "Sources/BalloonCore/MeshAsset.swift",
+    "Sources/BalloonCore/NC7DonutProductPreparation.swift",
+    "Sources/BalloonCore/OrientedBoundaryDomain.swift",
+    "Sources/BalloonCore/OwnedRegionValues.swift",
+    "Sources/BalloonCore/PhysicsSettings.swift",
+    "Sources/BalloonCore/PhysicsWorld.swift",
+    "Sources/BalloonCore/Region.swift",
+    "Sources/BalloonCore/RegionSelectedDryReference.swift",
+    "Sources/BalloonCore/RetreatStateMachine.swift",
+    "Sources/BalloonCore/RuntimeBackend.swift",
+    "Sources/BalloonCore/SelectedHoleInstalledBirth.swift",
+    "Sources/BalloonCore/SelectedWetCavity.swift",
+    "Sources/BalloonCore/SoftBalloon.swift",
+    "Sources/BalloonCore/SparseContactCoverage.swift",
+    "Sources/BalloonCore/Transition.swift",
+    "Sources/BalloonCore/VariableCapacityHydrostatic.swift",
+    "Sources/BalloonSpace/AppDelegate.swift",
+    "Sources/BalloonSpace/BalloonRenderer.swift",
+    "Sources/BalloonSpace/ColorValue.swift",
+    "Sources/BalloonSpace/ContextMenuController.swift",
+    "Sources/BalloonSpace/CustomShapeAuthoringUI.swift",
+    "Sources/BalloonSpace/DockGeometry.swift",
+    "Sources/BalloonSpace/FrameCadenceDiagnostics.swift",
+    "Sources/BalloonSpace/HotkeyManager.swift",
+    "Sources/BalloonSpace/IPCCommands.swift",
+    "Sources/BalloonSpace/InputRouter.swift",
+    "Sources/BalloonSpace/LayerManager.swift",
+    "Sources/BalloonSpace/LiquidReleaseBootstrap.swift",
+    "Sources/BalloonSpace/NC7StableCheckpoint.swift",
+    "Sources/BalloonSpace/NC7StableLease.swift",
+    "Sources/BalloonSpace/NC7StableValidation.swift",
+    "Sources/BalloonSpace/PerformanceMonitor.swift",
+    "Sources/BalloonSpace/PressureCalibrationSettings.swift",
+    "Sources/BalloonSpace/PressureCalibrationViewController.swift",
+    "Sources/BalloonSpace/R141OwnedAppRuntime.swift",
+    "Sources/BalloonSpace/ReferenceInteriorSampling.swift",
+    "Sources/BalloonSpace/SettingsTabs.swift",
+    "Sources/BalloonSpace/SettingsView.swift",
+    "packaging/SVGNext-Info.plist",
+    "packaging/liquid/build-profile.json",
+    "scripts/build_app.sh",
+    "scripts/package_resources.sh"
+  ],
+  "old_source_extras_retained": [
+    {
+      "source": "Sources/.DS_Store",
+      "retained_at": "data/investigations/project-cleanup-audit-20261115/preservation/pre-promotion-loose/Sources/.DS_Store",
+      "sha256": "a745a54a929cfbffb844cd5c2622e3bbd075d386b100e1b19afebc8c4439857c"
+    },
+    {
+      "source": "Sources/BalloonSpace/HotkeyRecordingState.swift",
+      "retained_at": "data/investigations/project-cleanup-audit-20261115/preservation/pre-promotion-loose/Sources/BalloonSpace/HotkeyRecordingState.swift",
+      "sha256": "6b56e3d743a7986cb25131733ace6e7eae6012b7ead712577ac36624490e67ff"
+    },
+    {
+      "source": "Sources/BalloonCore/OwnedGasCatalog.swift",
+      "retained_at": "data/investigations/project-cleanup-audit-20261115/preservation/pre-promotion-loose/Sources/BalloonCore/OwnedGasCatalog.swift",
+      "sha256": "c899829032c7bfadc846baf54181cf8284af3d9b0757fe6c43bc5eb2db93b3f5"
+    },
+    {
+      "source": "Sources/BalloonCore/RigidMaterialOrientation.swift",
+      "retained_at": "data/investigations/project-cleanup-audit-20261115/preservation/pre-promotion-loose/Sources/BalloonCore/RigidMaterialOrientation.swift",
+      "sha256": "5e3ce6e54dccf2b43127efe951980c1c1b97182496fa81a8fa528baa6d8b25ff"
+    },
+    {
+      "source": "Sources/BalloonCore/StableGasInventoryProjection.swift",
+      "retained_at": "data/investigations/project-cleanup-audit-20261115/preservation/pre-promotion-loose/Sources/BalloonCore/StableGasInventoryProjection.swift",
+      "sha256": "ba5d1ca886816fd897934db29fe87b152fecc7577195be74839260dbdca734b1"
+    },
+    {
+      "source": "Sources/BalloonCore/SelectedMechanicalContour.swift",
+      "retained_at": "data/investigations/project-cleanup-audit-20261115/preservation/pre-promotion-loose/Sources/BalloonCore/SelectedMechanicalContour.swift",
+      "sha256": "0f750c546a3b32e5b9202c2c0de37fb147c6ac3ac6e48449e54308859624d7fb"
+    },
+    {
+      "source": "Sources/BalloonCore/RigidMaterialState.swift",
+      "retained_at": "data/investigations/project-cleanup-audit-20261115/preservation/pre-promotion-loose/Sources/BalloonCore/RigidMaterialState.swift",
+      "sha256": "91b5fb9c140cbf913fea5f3fca3cce754b1eaa0f9abb9b2f5775b2040b68671a"
+    }
+  ],
+  "prior_source_recovery": "pre-promotion-author-inputs.json",
+  "precondition_1": "active inputs match the actual 1.5.17 build fingerprint; no rebuild required",
+  "active_source_commit": "c3df95ef7",
+  "candidate_app": "build/BalloonSpace-SVGNextCandidate-1.5.17.app",
+  "candidate_executable_sha256": "8d829093f3cbbc157b08e36c5a4e04c677e8b1e0ce6ae9fea7e4caffc5885285",
+  "candidate_copy_signature_check": "passed",
+  "solution_a_evidence": "data/investigations/external-audit-20261114/solution-a",
+  "scope": "Exact 348 production release inputs, including all Sources, runtime resource sets, package/profile and packaging scripts; independent maintenance and existing test edits remain separately preserved.",
+  "active_commit_after_history_mapping": "3a8b386afbd4023933ee13fd1de07ddda8268a10",
+  "history_mapping_receipt": "../execution/git-transaction/INSTALLATION-RECEIPT.json"
+}

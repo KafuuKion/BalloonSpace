@@ -1,3 +1,0 @@
-W57 pieces=20 maxFrames=9 endKinds=["cross:2", "external:3", "ground:4"] seedRounds=7 seedConstraints=6 deferredPieces=10 groundFramesWhileDeferred=4 oneZero=(0.0,0.37499999999999994):cross=0,ground=10 (1.0000000000000002,0.0):cross=10,ground=0
-PASS W57 friction frame order, seed and deferred pairs
-RESULT passed=1 failed=0 total=1

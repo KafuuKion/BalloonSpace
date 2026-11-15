@@ -1,3 +1,0 @@
-W11 hole: legal; material nesting: materialContainment(inner: 1, outer: 0); full nesting without hole: materialContainment(inner: 1, outer: 0); boundary intersection: boundariesIntersect(first: 0, second: 1); inside external polygon: bodyInsideObstacle(body: 0, obstacle: 0); external polygon crossing the boundary: obstacleIntersectsBody(obstacle: 0, body: 0); external polygon inside the material: obstacleInsideBodyMaterial(obstacle: 0, body: 0); below ground: bodyBelowGround(body: 0)
-PASS W11 initial legality
-RESULT passed=1 failed=0 total=1

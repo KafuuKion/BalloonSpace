@@ -1,2 +1,0 @@
-FAIL BM23 World boundary drag defaults: World default parameters: KernelParameters(areaCompliance: 5e-05, dampingRate: 0.0, geometryTolerance: 1e-09, airDragCoefficient: 0.020811809047351148, materialRelaxationTime: 0.04, formDragShare: 1.0, leewardFraction: 1.0, tangentialRatio: 0.02, viscousNormalSpeed: 0.0, viscousTangentialSpeed: 0.0, rotationalDampingRate: 0.0)
-RESULT passed=0 failed=1 total=1

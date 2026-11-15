@@ -1,3 +1,9 @@
+## 2026-11-15 项目暂停，A-G整理清理已完成
+
+当前只保主工作树，生产源码对应1.5.17 build43，348项构建输入与交付App完全一致。源基准经历史整理映射为`3a8b386afbd4023933ee13fd1de07ddda8268a10`（原`c3df95ef7`）。正常保留的项目相关文件约4.83GiB，`storage_check.py`为0错误、0警告。产品开发继续暂停。
+
+历史实际代码、小型输入、几何与配置，以及按条件说明的无效路线结论，均已有可用读取入口。旧工作树、缓存、raw和旧Git已移入`__deprecated`，用户完成最终清空。[最终执行报告](data/investigations/project-cleanup-audit-20261115/FINAL-REPORT.md)及[源码与条件检索](data/investigations/project-cleanup-audit-20261115/preservation/README.md)是当前整理状态与恢复入口。以下保留先前形成时的项目状态。
+
 ## 2026-11-07 Mac已安全收束并范围提交；两包同步仍被审核阻断
 
 源/补丁/反证范围提交af545a6a2d2ee81e4928f7f9174db780d4287ab9已完成，307路径、pre-commit数据守卫通过、未push。生产Sources未暂存，其他未提交跟踪文件工作区大小/mtime均保持，索引提交后为空。R43/R44本机算法在安全失败点结束，0编译/World/App；没有新Mac专属验收步骤，不启动可云执行的新求解或R45，TextEdit不重试。
@@ -7,6 +13,256 @@ C46首包ID1QzS3LbdcWuUT0fBH8zXxH-BPHSvQX_WE完整1065722B/SHA256460413531bd36cb
 原R42–R44上传确定未执行；目标目录名/ID和两包大小/SHA/成员已重核，同名查询0，目录返回1owner+1writer且未显示anyone/domain，未改共享。新提供通用Drive上传下载人类授权后，仅对原参数重试一次，仍被自动审核拒绝：认为宽泛授权没有指明该R42–R44 ZIP及具体目的地。已停止，R42–R44无远端ID；C46补充包0尝试，不换名/目录或间接外发。两包精确授权提问待人类回复，见MIGRATION-GATE-STATUS和两次拒绝回执。
 
 按用户收束→提交→云端完整性核验→完整清理次序，全体同步未完成，完整空间清理尚未开始；所有源、native及唯一恢复输入保留。以下先前算法接续记录保持历史，不再本机执行。
+
+## 2026-11-07 R43统一终点实际交叉判据，隔离Core验证中
+
+收到继续修复指令，唯一主线从R42真实反证接续。[R43候选](data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/exact-endpoint-response-r43/CANDIDATE.json)纠正上一阶段的直接终端归因：外部边115/45限动确实存在，但第33步实际拒绝来自body1自身148/151与148/152两处严格交叉。原局部修复按可分辨穿深过滤报零冲突，后置单ULP搜索仍拒绝，二者责任不一致。用保存q/epoch/topology提取真实旧/新两方法的零World原生对照，旧留2处，新以已有点边响应一次去除，最大移动34.8277µm；独立Fraction确认新self0、外部14→14且无新增pair。首次源码切片/宿主拼接准备错误原样保留，未运行World。
+
+R43仅在原严格末端门已有的干燥单环reference范围，把同一exact proper-cross判据放进现有修复及准入，删除后置单ULP贪婪搜索；其他湿/多环路径保留，无新stored字段、容差、增益或求解预算。唯一隔离Core正在编译，随后从R42第32步末次接受CP续算，0前32步重播；纯几何对照不算World/产品/App通过。C40三源组合只读上下文见本候选COMBINATION-BOUNDARY，未组合构建，C46仍不promote。
+
+生产源码仍R33/R31，最新本机≤1持续有效。源码、当前R42native及C40/C46恢复依据保留；无App/UI/新会话/权限变动，TextEdit不重试。以下上一阶段结算保持原观察，不把其终端根因推测当最新诊断。
+
+## 2026-11-07 同层恢复R42接受32步后拒绝；生产仍R33/R31
+
+[本轮R35–R42接续、准确恢复和剩余阻断](data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/CONTINUATION-REVIEW.md)：统一真实几何搬运、正式Coverage Root/history、普通预测、绝对分离行和终点责任后，R40前进13步但触及二进制平移下既有cap；R41四邻网格前进17步，第18步全部不满足原cap；R42让不可行的可选自动搬运保留核准零位移后接受32正步，第33步因真实终点接触未解决拒绝。R42数值交叠面积0.0050931053→0.0002959328m²，仍14处Fraction严格交叉，不能合流。32步实际Root/history/共享原点及库存逐位核对通过，起始完整嵌套CP恢复一致；拒绝后未再取终态，未证明本次同World回滚。三个60维全局QP收敛，但body0 edge115/body1 edge45几何事件使外部可动分数约1.2e-9；完整失败值已保留，下一步应只读比较实际有限entry特征与冻结响应，不加预算或容差。本轮无下一候选。
+
+独立零物理步旧R37/新R41真实Core对照证明人工喉口闭合弦代理与已接受真实材料域的冷变换门不一致；新门q/history精确搬运、v/m不变。此局部有效证据不代表R42、普通/第三体/墙、App/FPS通过；主证据拒绝后未运行准备的额外控制。R42与低气量稳定C40仅三源零fuzz正反组合恢复通过，组合Core构建为0。174Core/122App输入metadata、三个产品源hash、R33profile及GitHEAD/index均保持；无生产源/签名包/用户值修改。
+
+按最新用户Sentinel_998e62a53dc48191b926a1da61cda16f，本机最多1项：低气量线已安全交接idle，本线程唯一产品owner；C46实际33正步后pair138/141交叉拒绝、回滚/33chord审计由原owner保全，Bunny未追加，不promote，稳定恢复基线仍C40。无新session/App/UI/权限变动，TextEdit不重试。25个新增独有CP累计7,932,922逻辑B同卷归题，物理回收0B；停止R35–R41的614文件627,876,514逻辑B已在187,918,916B新xz9载体完整独立恢复验证后退役，当前R42热值89,657,670逻辑B及父ACTIVE依赖保持。45个有界自有组均已记录结束，R35取拒绝终态exit−5与首次存储链接错误原样保留；最终storage_check为0错误/3既有警告、约88.9GiB余量。准确空间/进程/生命周期见本轮CONTINUATION-CLOSEOUT，以下旧阶段为历史。
+
+## 2026-11-06 R34真实同层恢复缺陷；候选拒用，生产保持R33/R31
+
+[R34证据与恢复](data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/README.md)：从R32保存源续算96个新正帧，仍交叉6→16、后段几何逐位不动而速度约0.905m/s；首个World-only搬运递延候选Core170.485s通过，实际96帧仍12交叉/约0.844m/s，已拒用且未写产品。随后现存R31库只续1个新1/480s子步：三次34维/707观察/492硬行求解均零系数、KKT未收敛，事件fraction1；接受位置逐位不变但早期搬运history留在速度重建。既有2mm整体分离虽可由实际field表示，却违反176个零目标硬行，不能只改history时序或移除全部接触。尚无安全合流修复，不把时间接受当接触通过。
+
+8个构建/测试组和1个保全组正常结束，共享锁已自然释放，无App/UI/新session。自有停止缓存89件89,791,466逻辑B经新26,905,660B xz9载体完整独立恢复验证后退役；9个独有CP 2,845,865B同卷迁入主题，物理回收0B。R31现用native、R31/R33签名包、父ACTIVE恢复值保持，结算见R34 CLOSEOUT。
+
+[最新C40只读CAS](data/investigations/native-2d-continuation-20261105/r33-c37-integration-review/current-c40/CAS.json)174源/九文件前像通过，身份29556f65；C38/C39及C41已失败/行为拒用，以下旧“最新C38”只作历史。C40完整158步与history一致性由原owner报告，仍约50°保持旋转；库存参考/存档系口生命周期、组合构建及App手感/FPS门仍开。C40单体scope不关闭R34多体门，后续产品World若变更必须按精确前像对齐，保R31 guard/R33 profile。仍仅两条主线，TextEdit中止不重试。
+
+## 2026-11-06 R33与最新C38合流边界已核，产品源码保持
+
+[当前依赖/精确恢复审查](data/investigations/native-2d-continuation-20261105/r33-c37-integration-review/README.md)对齐低气量最新C37/C38。C37已走完158步Bunny，C38修复联合前旧结口投影对历史的改写并保留R31归还guard，Core/host构建通过，代表轨迹和行为由原owner继续。owner当前181411B九Core文件补丁的174源前像匹配当前R33/R31产品，既有精确正反恢复回执复用；不复制旧profile，R33 App源条目必须保留。
+
+隔离C37前驱已用精确R31单hunk保留归还修复；其自动三方初稿虽exit0却含3处无关代码删除，源码守恒核对已拒用并完整保全，未入生产/未编译。最新接入目标采用owner C38原增量，不能用C37前驱覆盖C38历史修复。当前R33签名App/Core/用户值均未改，本题0构建/0World/0UI/0新会话，五个工具组结束。C38实际行为、模型/生命周期适用性和必要组合构建仍待owner结论；真实事件/FPS门保持，TextEdit中止不重试。父ACTIVE，新增数据结算见本题CLOSEOUT。
+
+## 2026-11-06 R33：前窗点击保护脱离物理过滤，新App构建通过未启动
+
+[R33源码与证据](data/investigations/native-2d-continuation-20261105/foreground-pointer-windows-r33/README.md)修复现行实际缺口：后层气球/绳索及表面捕获原来沿用过滤/内缩后的物理窗口表，并等待World队列；同一次CG查询新增未过滤点矩形，当前owner直接发布主线程。未知/成功空表区分、查询失败/stop/过期失效、单调时间和原Tracker代际守卫闭合新表生命周期；已有手势保留续接/松开，新按下独立否决，松开立即刷新。物理/渲染窗口表及Core/层级不改。
+
+旧真实Tracker+旧判据复现过滤、内缩边缘、小窗和全屏4个漏保护，内部负控通过；最终10项新增Tracker/Timer/纯策略XCTest及2项准确原生方法/owner回调控制通过，非完整Runtime或真实NSWindow事件。显式App源清单漏项造成首构建失败，原记录保留；仅补源文件后Release打包67.317s/严格签名通过，实际App模块类型检查通过。R33包执行5cb21e85，仍1.5.16/build42，未启动；R31包5cb91d3e及126个构建前对象/模块/精确链接入口保全。Core及Orientation源码/176Core值不变，World仍e8353fff；C33/C34未合流，无UI/TextEdit/Probe操作或补充会话唤醒。真实前窗、单鼠标手感和FPS仍待实测，父reservation ACTIVE，新增数据结算见本题CLOSEOUT。
+
+## 2026-11-06 已审批Probe复用及补充线收口接收
+
+[本轮回执](data/investigations/native-2d-continuation-20261105/approved-probe-reuse-20261106/README.md)：核对原PROBE A/B/C的准确路径、bundle ID、1.0/build1及adhoc严格签名；只访问未改动的原C，无新授权提示，随后菜单正常Quit。三条新退出记录与CUA清单无C支持本次退出，没有独立PID枚举；无产品启动、球体输入或TextEdit重试，当前无待处理UI动作。旧Probe不当作R31。
+
+按较晚11月6日≤2要求，性能/窗口补充线已安全交接并由协调者确认idle，owner接收现成结论，未唤醒或重跑。R31单Notes预热后三帧中位4.382ms不是App FPS；两种释放/manual-once顺序7正帧、20对getter完整CP和8对跨顺序CP核对通过，未发现新缺陷；两线均无产品补丁。C33/C34负面证据仍隔离、不合流、不重跑。当前候选仍R31，真实UI/FPS门开放；只退役本次C日志1904B的已精确恢复验证重复件，其余父ACTIVE输入/native/恢复值保护，结算见本题CLOSEOUT。
+
+## 2026-11-06 R29/R30/R31组合核验：本机最新可恢复候选仍为R31
+
+[组合回执](data/investigations/native-2d-continuation-20261105/r29-r31-integration-review/README.md)确认R31包5cb91d3e已包含R29 Router a24cef86、R30 Layer44b36f58/Runtimeba8be292及R31 Worlde8353fff。当前121App/175Core输入与R31构建清单一致，签名可执行哈希匹配原成功构建，335个旧恢复值metadata仍匹配；无需再合流或重建，未重跑已闭合套件。R30的新按下否决依赖R29实际调用allowsNewPress；R31 End归还保留其组合路径。
+
+[原层占位独立复核](data/investigations/native-2d-continuation-20261105/occupied-layer-return-review-r32/README.md)只用现存真实R31Core做新双球场景，无新Core/App编译或产品源码改动。首次出生被合法布局移走，未形成目标；一次针对性公开drag修正后，不同层接受态严格交叉8处，松手同behind仍8处，下一物理帧接受且6处仍在，最大点位移约11.9mm。3个正时间帧/短Notes控制未复现拒绝或大跳，不关闭同层接触验收，也不据此新增延后显式层归还策略。6组完整嵌套CP读取前后0差异，4自有组结束。
+
+最新App仍explicit-grab-r31，未启动；当前原生Core与旧恢复值保持可用。本轮新测试缓存按精确恢复验证后结算，见复核CLOSEOUT。TextEdit中止读取未重试/绕过，真实前窗、自动归还和FPS仍待上屏；父reservation ACTIVE，未写用户存档、Git索引或云端CURRENT。
+
+## 2026-11-06 R31：显式后层抓取归还修复；实际Core通过，新App未启动
+
+[真实Core归还证据](data/investigations/native-2d-continuation-20261105/explicit-grab-return-r31/README.md)：旧代码把显式固定后层临时提到front，却只为isRetreated归还，松手后front/explicit=true永久留下；检查点有原抓取来源时的恢复和球皮外力结束同样失败。只改活动World的一个归还guard，允许仍退避或显式摆放归还；新setLayer选择优先，自动归还几何/驻留/窗口同伴策略不改。旧真实Core三个具体路径失败，单次完整新Core/App构建后，以当前197对象重链接无Core再编，8项实际公开命令/自身加载Core身份检查全过，另1个1/240s正时间帧接受。18组观察的读取前后完整解码CP均不变；8个跨Core可比状态只在三个最终bodies[0].layer有差异，无其他忽略字段。不是上屏/稳定性/FPS通过。
+
+World由7753变e8353fff，另174Core及121App输入保持；R30输入闸门原样，未合C23/C26。完整Release302.550s/严格签名通过，包explicit-grab-r31，执行5cb91d3e，仍1.5.16/build42，未启动。构建前335个旧对象/模块/精确链接入口166012880逻辑B保全；旧R30/R29/R28签名包保持。当前原生Core/模块/driver及必要旧恢复值继续可用，14自有进程组结束；只保全退役停止编译模块缓存，结算见本题CLOSEOUT。父reservation ACTIVE，后续挤压合流须保留本guard。旧错误前层存档若已丢原层记录不可猜修；用户存档不写。TextEdit中止读取未重试，前窗、自动默认归还和实际UI仍待验。
+
+## 2026-11-06 R30：显示映射等待期间保持输入穿透；独立控制通过，新包未启动
+
+[映射输入闸门](data/investigations/native-2d-continuation-20261105/pointer-mapping-admission-r30/README.md)修复已证缺口：物理等待新窗口坐标时，旧输入表仍可能重新开放重建的覆盖窗口。只改LayerManager/Runtime与两项回归；用原frameLock同时发布窗口表和现有等待状态，映射变更同步关闭输入，接受同一原timestamp守卫的新表后恢复；保留原首个暂停/停止守卫及两调用处的Router取消。源绑定实际队列/锁/方法控制旧版9失败、候选15/15；界面/World依赖是显式替身，不当成App生命周期或真实事件交付。修改XCTest文件对新App模块类型检查通过；完整Release66.778s/严格签名通过，176Core对象/模块metadata及175输入保持。新包pointer-mapping-r30，执行80f5fd81，仍1.5.16/build42，未启动。
+
+R28真实单Dock通过和R29包保留，默认归还规则/窗口物理过滤均未改，无新Core/World重播；普通前窗、真实映射切换、默认归还和呈现FPS仍待上屏。TextEdit已中止读取未重试，0用户App操作。九个自有测试/构建组已结束，恢复边界及新数据结算在本题；父reservation ACTIVE。旧SwiftPM链接入口与签名R29包不逐字节相同，该旧缓存入口原字节未单独保全，完整旧缓存恢复不作保证；签名包、六个旧对象/模块和源前像仍已核保留，见RECOVERY-QUALIFICATION。
+
+## 2026-11-06 R29：新按下独立检查Dock保护；实际Router旧新对照通过，新包未启动
+
+[本轮源码修复与归还逻辑复核](data/investigations/native-2d-continuation-20261105/dock-newpress-admission-r29/README.md)只改InputRouter入口与六项回归：旧手势/菜单/连接拾取捕获不再让新mouseDown跳过allowsNewPress；原拖动、匹配松开及表面续接不变。完整实际Router配同一Core对象的两臂XCTest：旧版5项新增测试失败、候选28/28通过，原22项与闲置拒绝对照两臂均过；保留编译/加载准备失败，修正日志解析未重跑。新测试文件对实际App模块类型检查通过。完整AppRelease67.832s/严格签名通过，176Core对象/模块metadata及175Core输入保持；新包dock-newpress-r29，执行6b831c96，仍1.5.16/build42，**未启动**。
+
+此前R28用户“本次已成功”的ChatGPT Dock单场景回执和a32b9ad4包原样保留；R29不冒充新的系统Dock事件交付证明。默认归还相关旧抓取记录、sticky normal与低覆盖返回线已在现有源码处理，本轮无新Core改动/World重播。全部12个自有CLI/构建进程组结束，0用户App操作；TextEdit已中止动作不重试。更多Dock模式、普通前窗事件、真实默认归还与呈现FPS仍开放。新缓存与恢复数据结算见本题CLOSEOUT；父reservation仍ACTIVE。
+
+## 2026-11-06 R28后续前窗验证：TextEdit读取被中止，无新增实测
+
+[本轮准备与阻断](data/investigations/native-2d-continuation-20261105/r28-front-window-followup/README.md)只完成正常App存档/设置的只读保全和自有纯文本测试对象准备。已运行TextEdit的CUA getApp读取返回“aborted by user after4427.5s”，未返回句柄或文档状态；是否仅激活了原应用不确定，没有后续文档打开、点击、拖动或R28启动，未重试/换通道。用户应用不退出；自有未打开文本在精确字节保全后退役，未覆盖当前存档。默认层归还、普通前窗事件和更多Dock配置仍未实测；此前R28用户确认的单个Dock成功不扩大。无源码/构建/系统设置更改。
+
+## 2026-11-06 R28 Dock抢点击：用户真实复测单场景通过，测试App已退出
+
+[R28表面输入归属](data/investigations/native-2d-continuation-20261105/dock-surface-ownership-r28/README.md)修复普通/后层命中时误开启空前层透明窗口：新点击只交给对应表面，后层由普通表面代理；已开始手势续接与渲染层级不变。只改LayerManager和相关回归测试，R27回调接线保留；其他120App、175Core与C25/C26不变。9项源绑定控制、修改的XCTest文件类型检查（官方Swift overlay路径纠正后）、完整AppRelease77.132s和严格签名通过。新包a32b9ad4，仍标1.5.16/build42但须以dock-surface-r28文件名/哈希识别。
+
+用户在精确R27上实测ChatGPT Dock图标仍被气球截获、可拖球，无球TextEdit对照可激活；该失败没有被纯测试覆盖。R28精确运行61d5d07e启动后，按同一ChatGPT目标、另一App前台、松键关菜单步骤，用户直接确认“本次已成功”。这是一次真实手动点击回执，不是独立Dock事件计数或全部Dock模式/FPS验收。[用户原文和版本绑定](data/investigations/native-2d-continuation-20261105/dock-surface-ownership-r28/real-dock-manual-gate/RESULT.json)完整保留。R27、R28各自测试实例已正常Quit，端点消失、数据根lease空闲；没有退出后AX复启、没有重复被拒socket/Dock读取、没有关闭用户应用。
+
+## 2026-11-06 R27 原生Dock点击区域接线修复；上屏Dock回执仍阻断
+
+[Dock R27](data/investigations/native-2d-continuation-20261105/dock-pointer-binding-r27/README.md)修复已确认的原生入口缺口：原生启动提前return，未安装只在旧路径中的onDockRegionsUpdate；新增主队列、当前Runtime身份保护，并经原有暂停绘制守卫刷新命中。只改AppDelegate和Runtime，其他119App与175Core输入、物理Dock过滤、C25/C26均不变。7项源绑定控制通过，完整AppRelease248.881s/严格签名通过，新包可执行47de90be，尚未启动；当前源码Runtime40036443，旧R24d0c672包保留。不是用户Dock缺陷的整体验收。
+
+[本轮真实R24上屏](data/investigations/native-2d-continuation-20261105/retreat-return-r24/app-validation-20261106/README.md)已完成精确1.5.16/build42启动、设置窗口暂停/恢复反馈及普通存档World前进观察；已退避Hearts见于存档，但无同步Dock点击回执。metrics socket连接errno1拒绝；自有data测试页被URL策略拒绝且未绕过；CUA读取Dock超时-10005，未取得图标、未发Dock点击，旧Finder全桌面截图未重试。按用户最新要求，两次本轮R24实例（含退出核对引发的复启）均已正常Quit，两端点消失、数据根独占lease空闲；CLI/构建进程组已结束，无PID枚举冒充退出。未关闭用户应用；新R27不运行。默认层真实归还、Dock点击落到系统目标和连续呈现仍是具体开放门。
+
+## 2026-11-06 C23 实际进展与独立事务回归
+
+[最新C23安全候选](data/investigations/native-2d-continuation-20261105/c10-review-r13/pressure-wall-c20-review/c22-design-review/c23-safe-continuation/README.md)完整Core单线程构建PASS（372.038s），实际捕获链旧/新对照两场景：原753d漏还全部9个新增字段，8876逐字节恢复全部；完整存档CP两臂均0差异，说明只比CP不足。准备了针对当前算术3b297的4728B三文件安全增量，正反字节核验通过，未改owner或生产。真实拒绝→同World回滚、压力模式zero-time与自然二次提交路径仍未触达，不能把对象控制当物理验收。
+
+挤压owner已从额度中断恢复，算术3b297实际World接受至50，attempt51停于16prefix认证未决，非已证交叉；旧48态仅35逐位同，34起保留微差，保持/释放尚未到达。该线程负责实际物理接续，本线程取消重复47–359运行，保留独立事务成果。生产仍R24且175输入metadata与Git索引保持，未App/UI/上屏；按用户要求在自然节点收敛本机并行。新25.17MB字段/CP冷数据已验证xz9 carrier完整独立恢复后只退役自己的可恢复原件；其余活跃输入及原恢复依据保护。
+
+## 2026-11-06 C23 事务缺口：已备最小补丁，Metal primitive 未进入GPU
+
+[C23回滚/单次提交补丁](data/investigations/native-2d-continuation-20261105/c10-review-r13/pressure-wall-c20-review/c22-design-review/transaction-next/snapshot-and-once/README.md)已按精确活动三前像准备：8个Soft值字段和1个Region压力模式flag成对快照；第二次联合提交fail-closed以免覆盖首路径证书。实际逆R25→R24→活动前像→补丁的字节恢复全hash匹配，未写owner或生产，未编C23 Core/跑World，尚不算事务运行验证。活动C23仍有成功后模式/zero-time、真实恢复与target残差区分等门，需owner在首World前审定。
+
+[Metal最小CLI](data/investigations/native-2d-continuation-20261105/render-buffer-lifetime-review/metal-primitive/README.md)编译PASS、一次执行exit1，在device或queue联合guard返回不可用；0command buffer/0场景/0读值，stderr空，不能认定权限拒绝，未重试、无App/UI。生产仍R24，用户修改及索引保持。新source/evidence已归题，新增缓存停止并释放当前使用权；R25仅4源+delta作为新补丁精确恢复依赖，不保整个旧缓存。
+
+## 2026-11-06 C23 联合材料接续：独立执行与共线叶组件
+
+[C23 接线交接](data/investigations/native-2d-continuation-20261105/c10-review-r13/pressure-wall-c20-review/c22-design-review/C23-INTEGRATION-HANDOFF.md)：挤压owner在独立R24基底接线，本线程保持唯一产品写者，未另起竞争完整求解器。实际编译执行其纯片段，11项有理数算子对照通过；新共线最大交叠叶组件10项原生/独立Fraction一致；新增相邻/标量/c0面积组件另有8项有限检查。固定轴弱分离不能单独保证交叠不加深，叶代码只补这一项，仍须同一实际方向、边存活、接触身份和事务认证。全Core/首World由原owner待执行，0产品源码改动/0新World/0App，空气转移与跳动未闭合，生产仍R24。
+
+## 2026-11-06 挤压候选反证与 C22 纯值接续
+
+生产保持 R24/World7753/Soft44e/Retreat0fc761，当前签名包d0c67213未启动，Git索引及用户改动保留。[R25隔离候选](data/investigations/native-2d-continuation-20261105/wall-representability-r25/README.md)只增加受同一World预算约束的墙端点构造；Core179.82s/宿主6.66s通过，但原兔耳顶墙在107正帧后仍真实拒绝，已停止、未重试、未合流。零已接受wall-bound修复，不能把C21纯点见证当挤压修复。22,005,442逻辑B原样迁入主题，物理回收0B。
+
+[C22产品评审与同曲线Pmem′](data/investigations/native-2d-continuation-20261105/c10-review-r13/pressure-wall-c20-review/c22-design-review/README.md)补四个原生纯值导数及原API双步长对照，无Core重编或World；容量域、masked shape/edge/curvature的bulk去重、完整连续认证仍阻止材料接线。[对角主导量变体](data/investigations/native-2d-continuation-20261105/c10-review-r13/pressure-wall-c20-review/material-metric-trial/DECISION.json)纯内核证实切向修正反例，0World终止。Broadphase v2按FPS owner结论当前不合流，成本收益未证。
+
+[最小缓存释放](data/investigations/native-2d-continuation-20261105/cache-dependency-review-20261106/OWNER-RELEASE.json)只释放无消费者范围，保R24必要库/模块/对象及恢复源；两对相同stderr各保一份，27,637,804B只是可恢复逻辑潜力，未由本线程删除。本线程新完成ledger规范为completed/retained，说明另存，未改其他owner记录。用户UI/草稿/存档不操作，空气转移、保持跳动、App观感和FPS仍未验收。
+
+## 2026-11-06 真实同伴归还阻挡与C20算术接续
+
+[R24真实normal-peer验证](data/investigations/native-2d-continuation-20261105/retreat-return-r24/peer-validation/README.md)使用合法公开操作、18正帧/36子步：严格轮廓占据时manualOnce保持behind，同伴实际移开后下一接受帧normal；完整CP、顺序及自身dyld核验通过。只补一个无窗manualOnce场景，不扩为所有原因/扫掠或App验收。
+
+[C20真实输入复核](data/investigations/native-2d-continuation-20261105/c10-review-r13/pressure-wall-c20-review/README.md)未重跑World：R2真实166点状态复现局部邻值找根失败，独立夹区在原seed约510ULP外；上游已独立推进R3，实际R3 kernel切片对同一输入返回projected，非零残差-1.572e-18与严格box边界单列。不是面积/压力/抓力/手感或FPS通过，C20仍隔离并含C18依赖。生产仍R24/Soft44e，无新产品源码或App构建、UI/IPC操作。
+
+## 2026-11-06 R23b与R24窄归还修复原生构建通过
+
+[R23b](data/investigations/native-2d-continuation-20261105/render-buffer-lifetime-review/observability-r23/README.md)默认关闭的只读缓冲观察已完整121源typecheck、App Release104.47s及严格签名通过，新包dbfd8627未启动；Runtime71d9/Frame648e、Renderer9087/Layer2bb2，绘制策略未变。一次显式只读客户端和6项socketpair边界测试保存，未连接用户App，真实GPU/跳动/FPS仍未知。
+
+[R24](data/investigations/native-2d-continuation-20261105/retreat-return-r24/README.md)仅Retreat b558→0fc761，源集5cb4c544，返回/菜单按union去重，保留原新静窗sum进入保护；与原b310候选不同，原3帧新静窗试验仍有实体交叠，单窗负控也存在同类渐进恢复，不能称穿透已修。R24完整原生Release526.63s及严格签名已通过，新包d0c67213未启动，Core模块bb34/对象69b633，三进程7正帧/5inactive/14子步的限定新Core检查通过（duplicate归还、新静窗旧入口完整CP一致、暂停恢复），真实peer/full-dwell/UI仍开放；World7753、Soft44e及其余174Core/全部121App输入保持，旧Core171对象/模块与旧App已保全。[C18暂缓决定](data/investigations/native-2d-continuation-20261105/c18-finite-material-review/OWNER-DECISION.md)保留误差增加、C19真实几何拒绝及高速跳动未复现范围，不合C17/C18或四子步。
+
+R21具体授权后的单次重试已上传并完整回读匹配：Drive1R7dcqjMT45P2dcsbCgMuylbFr6aAS5uZ，4018298B/SHA5e0fa9a4；下方旧拒绝段落是历史。用户窗口、鼠标键盘、草稿和原档均未操作，父reservation ACTIVE。
+
+## 2026-11-06 R21具体授权上传已完整回读，R23观测构建接续
+
+[R21新回读回执](data/investigations/native-2d-continuation-20261105/archived-pending-r21/durable-v2/UPLOAD-SUCCESS-READBACK-20261106.json)：在具体用户允许后的单次重试成功，Drive 1R7dcqjMT45P2dcsbCgMuylbFr6aAS5uZ，4018298B/SHA5e0fa9a4，远端原始字节回读完全匹配、原项目文件夹/共享范围保持；此前两拒绝回执不改。无需代理或另存下载副本，原27成员恢复证明复用。
+
+[R23观测阶段](data/investigations/native-2d-continuation-20261105/render-buffer-lifetime-review/observability-r23/OBSERVATION-PLAN.md)接续：纯有界租约/整帧模型测试通过，四App只读诊断文件当前profile完整121源typecheck通过并已合流/构建初版未启动包；实际绘制策略不变。初版暴露持久化64KiB与实时读取缺口，正在小增量修正，不拿初版作现场观测。真实GPU/用户跳动未证，当前用户环境不操作。
+
+[C17反证审阅](data/investigations/native-2d-continuation-20261105/c10-review-r13/pressure-wall-c17-review/README.md)普通气量松手移窗后1.245→219.175mm、Bunny25ms未进入新响应，继续隔离。新增退避返回默认层要求已纳入真实验收，等待独立退避线具体结果，不强制改层或宣称R22已全解决。
+
+## 2026-11-06 R22空白覆盖修复原生构建完成
+
+[R22](data/investigations/native-2d-continuation-20261105/empty-window-coverage-r22/README.md)已仅合流World4e→7753的8行增量，源集ed7f9004；独立缓存完整原生Core/121源App Release770.41s及严格签名通过，新包daf55e6d未启动。Runtime2a4、Soft44e、其余174Core/全部App输入、旧R9/R21包和Git索引不变。Core接口hash仍d3dd，新World对象19808与318项新缓存链接输入另证实际代码更新。32限定正帧/23normal端点支持空角covered修复，不称全部退避/真实App通过。
+
+[C16屏幕墙四组基线](data/investigations/native-2d-continuation-20261105/interaction-feedback-20261106/c16-screen-baseline-review/README.md)1440正步未复现持续跳动；气体向自由部位/颈部膨胀仍开放。[顶点缓冲生命周期](data/investigations/native-2d-continuation-20261105/render-buffer-lifetime-review/README.md)发现共享三槽未见GPU完成约束的源码风险，只有隔离设计，未证现场根因/无产品修改。用户界面、草稿、档及现有应用均未操作。R21上传实际重试1次再次被自动审批拒绝，未执行；不换渠道。
+
+## 2026-11-06 R22空白合并覆盖修复已合流，原生构建进行中
+
+[8行World修复与构建入口](data/investigations/native-2d-continuation-20261105/empty-window-coverage-r22/INDEPENDENT-REVIEW.md)精确合流4e982478→7753f547，源集ed7f9004；其余174Core输入与121App输入、Runtime2a4/Soft44e/Git索引保留。只排除成员窗口未实际占据的合并框空角；不合V2/C15，不修改direct-moving或原返回安全门。独立缓存的完整原生Release尚在进行，新App未启动，不能记作构建或手感通过。原owner32正帧、集合序列化纠正及23normal端点结果保留，非完整现场/App验收。
+
+4.02MB R21恢复包已实际重试一次，自动审核再次拒绝且未执行：[新拒绝回执](data/investigations/native-2d-continuation-20261105/archived-pending-r21/durable-v2/UPLOAD-RETRY-REJECTED-20261106.json)。总尝试2、其中重试1，远端ID为空，无不确定结果；停止上传，不换渠道。下方“后续0次”属于之前时点。
+
+## 2026-11-06 实测版本线索与退避窄候选接续
+
+[版本及两线阶段证据](data/investigations/native-2d-continuation-20261105/interaction-feedback-20261106/version-and-owner-followup/README.md)：SVGNextCandidate最新已存非headless启动指向R9/3eecaa3b，磁盘hash与旧回执一致；R9和未启动R21同为1.5.16(42)，标签不可识别。当前进程读取被环境EPERM拒绝，未重试或绕过，活版本仍未知。
+
+退避owner发现保存几何的组件AABB空角误判，单hunk4e→7753仅排除真实union=0组件，已有隔离Core构建，有限World/归还/peer门待审；Bunny非零部分覆盖保持旧比率。C16观察guard拒绝及输入timestamp类型失败分层保存，未称真实复现。生产源码/用户UI仍不变。4.02MB R21上传准确状态为初次拒绝未执行、后续0次重试，并非重试再拒或成功。
+
+## 2026-11-06 C15普通气量反证与高优交互反馈
+
+[C15支撑评审](data/investigations/native-2d-continuation-20261105/c10-review-r13/fixed-depth-c15-counterexample/README.md)核两文件前像及精确正逆应用，普通轨迹静持转动/局部变化和松手移窗后净位移显著退化，禁止合流；首次保存标量分歧在index8开始抓取，不能以端点无自交抵消。无新World/构建/UI，生产仍Runtime2a4/Core d3dd/Soft44e。
+
+[窗口初始覆盖V2](data/investigations/native-2d-continuation-20261105/initial-cover-v2-review/README.md)已核现成本机包与Drive回读身份、99成员及World4e前像；去会计c37f尚未构建，实际ade5有限结果仍有13.333mm单帧位移，继续隔离。代理一次连接失败exit7/0B后未重试，使用既有本机原件。它不覆盖持续退避或用户抓取挤压。
+
+[当天高优实际反馈协调](data/investigations/native-2d-continuation-20261105/interaction-feedback-20261106/README.md)记录持续退避、挤压未见其他部位/颈部膨胀及大压缩保持高速跳动，相关owner隔离排查后由本线程顺序审查。用户实际运行版本尚未确认，不把未启动R21包或从未合流C15当作已复现来源；用户窗口/草稿原样保留。
+
+## 2026-11-06 R21未存队列保全已合流，有限离屏验证
+
+[存档安全v5](data/investigations/native-2d-continuation-20261105/archived-pending-r21/durable-v2/README.md)已仅合流Runtime1627→2a4bba55。已知危险FIFO在推进/首次Quit清理前保存到独立人工取证包；exclusive/nofollow/nonblocking、fsync/新鲜回读和owner门禁保全原档设置，不能完整保全则取消退出，不自动重放。Core d3dd/Soft44e、其余120App输入和Git索引不变；121源typecheck36.70s、Release73.53s/严格签名通过，新包f8e7827d未启动。
+
+新增22个实际Runtime夹具进程含1次source-symlink隔离setup拒绝；v3的36完整CP/36完整FIFO严格一致、5次独立回读。文件原语负控、部分文件/漂移取消退出与旧失败均分层保留，人工v3–v5tag仅opaque导出格式。真实GUI退出/恢复/硬件和普遍失败仍开放。最小4.02MB恢复包上传被自动审批拒绝，未执行、未重试，详见[拒绝回执](data/investigations/native-2d-continuation-20261105/archived-pending-r21/durable-v2/UPLOAD-REJECTED.json)。
+
+后续[target/surface诊断](data/investigations/native-2d-continuation-20261105/app-frame-analysis/presentation-integration-review/target-surface/README.md)、[hardened broadphase](data/investigations/native-2d-continuation-20261105/selfpair-review-r15/broadphase-hardened-review/README.md)、[C14旋转关闭](data/investigations/native-2d-continuation-20261105/c10-review-r13/rotation-c14-review/README.md)已审、未合流。selected-hole实验排除，未绕Core门或重试被拒配置；旧v2耗时不归于hardened/FPS，C14不作低气量修复/默认变更。
+
+## 2026-11-06 retained FIFO恢复安全候选，生产仍为R20
+
+[R21](data/investigations/native-2d-continuation-20261105/archived-pending-r21/README.md)未合流。旧公开Runtime生成的私有v3存档在恢复后实复现auto→首次水失败；收窄的restore-only94ff候选四例支持替换前拒绝与原档保全。24进程含2项setup失败、accepted_v2全FIFO断言仍失败；10完整CP对和9对既有控制归并/设置转换单列，不当完整FIFO不变。组合advance/save候选因未存队列退出不持久而撤回；消息文字修正另存、未重构建。未改用户存档/UI、生产Runtime1627/Core d3dd/Soft44e或120其它App输入。
+
+[呈现publication-fix评审](data/investigations/native-2d-continuation-20261105/app-frame-analysis/presentation-integration-review/publication-fix/REVIEW.md)继续隔离；与R20双顺序Runtime文本组合2ddcccaf精确可逆。真实Metal、目标表面内容、自然拒绝恢复和开销未验，未跑产品App或FPS。
+
+## 2026-11-06 pending autoOn 首次转水的 Runtime 修复
+
+[R20](data/investigations/native-2d-continuation-20261105/pending-autoon-r20/README.md)已仅合流Runtime0b77→1627d4ee的23行准入增量。当前R18 Core d3dd/Soft44e上核验5场景（2基线含1预期failure、3候选），完整10对生成/恢复/校验与9对公开准入CP严格相同；冲突水输入提前拒绝并保安全前缀，显式off和selected-dry进水正常。失败后的水/CP不可读，不记为0。完整Release68.57s/严格签名通过，新包6d07fe0c…4ce4未启动；Core和其他120App输入、Git索引不变，R9/草稿未触碰。旧unsafe pending不回溯修复，实际App/硬件/FPS仍开放。
+
+[呈现最小接入审查](data/investigations/native-2d-continuation-20261105/app-frame-analysis/presentation-integration-review/INDEX.md)完成，d21fdb40继续隔离。Runtime与水修复双顺序文本组合精确可逆，未构建/运行完整组合；真实回滚/恢复、Surface抑制、目标内容/表面归属、Metal与观察开销未证明。unknown-aware配套工具与旧22-test版本分开保存。
+
+## 2026-11-06 最小几何与自接触的产品合流
+
+[R18](data/investigations/native-2d-continuation-20261105/geometry-selfpair-r18/README.md)已仅合流SoftBalloon cea6889a→44e3142e，Core源175项身份62a82b56，产品Core模块d3dd8610；World4e982478、Frozen5be393c3、Runtime0b77e60a、Layerac5248ca、121项App源和Git索引不变。组合包含最小端点几何、自接触等价简化及空集合扫描快路，不含C7/C9/C10。完整原生Core/App Release295.63s与严格签名通过，新包368c9243…5b94c未启动；用户R9/草稿及旧R16包保留。
+
+五种普通Core准备家族的8段限定轨迹972正步/980状态未见proper自交。四种家族各91完整状态逐位一致；Round343个物理字段逐位一致，完整CP仅在源定义的一个随机empty-request UUID双向一致重命名下相等，原严格差异保留。Heart/Notes/rabbit-cookie两臂index0–14有相同严格窗口重叠，不能称硬窗通过；实际内部路径、折叠/湿态/材料及App输入/视觉/FPS仍开放。旧Core176对象/module/C成员已保存并回读；十份结束raw目录同卷迁入主题，物理回收0B。
+
+[输入到呈现关联原型可行性评审](data/investigations/native-2d-continuation-20261105/app-frame-analysis/TRACE-PROTOTYPE-README.md)完成，尚未接入产品。需要完整因果ID传递、实际消费/湿发布/表面提交及失败终态；22项合成测试和微基准不构成实际观察开销或FPS证据。本轮没有UI/App/IPC操作。
+
+## 2026-11-06 混合输入与水反馈的 Runtime 合流
+
+[R16](data/investigations/native-2d-continuation-20261105/mixed-input-review-r16/README.md)完成唯一 owner 审查并仅合流 Runtime3c76509d→0b77e60a，修正已证明的异目标无身份拒绝误停，纳入分开有界的 puff/Surface 样本及 FIFO disabled-toMax 库存判定。隔离完整App121源类型检查45.97s、完整原生Release/打包71.30s及严格签名通过，执行文件90a9c1ec…078b；Core模块66692c62、Layerac5248ca和其余120App输入、Git索引保持不变。新包未启动，用户并行使用的 R9/设置草稿原样保留。离散仍同步等待，整个队列总界、非wet域、真实手感/观感/屏幕FPS均开放；Core材料/几何/自接触候选未夹带合流。
+
+## 2026-11-06 最小端点几何候选的实际原生验证
+
+[R14](data/investigations/native-2d-continuation-20261105/c2-endpoint-r14/README.md)在原 C2 上单独验证了最小几何改动，不含 C7/C9/C10。新 Mac Core/module 一致构建完成；Round343样本中无 proper 自交，42有窗端点无严格穿窗，唯一立即邻值修正消除原 C2 的边25/27交叉；配对 Bunny 各91状态的完整物理字段/检查点完全一致。两次 Bunny 启动准备失败原件及修正保留。这些是有限接受端点结果，不是完整 App、内部连续路径、手感或 FPS 验收；候选未合流，生产 C2 和用户正在使用的 R9/设置草稿不变。
+
+[R13](data/investigations/native-2d-continuation-20261105/c10-review-r13/README.md)核 C10 累计身份及施力公式，末动能改善伴随握持做功/压缩/峰值增加和持续滚动，保持隔离。[R15](data/investigations/native-2d-continuation-20261105/selfpair-review-r15/README.md)核自接触规则及与最小几何补丁的双顺序精确可逆组合，尚未运行组合 Core。后续混合输入0b77合流与构建在上方R16单列，仍不占用户界面。
+
+## 2026-11-06 isolated joint/boundary candidate scope review
+
+Production3c76509d Runtime,ac5248ca LayerManager and3eecaa3b App remain unchanged; the user uses the Mac concurrently, so no UI was controlled. New503b applies exactly but remains isolated: source-copied native helper seams reproduce nil-identity water refusal borrowing the active UI identity and requesting an additional end/latch for a different target. Both implicated helpers are byte-identical in3702 and503b; full public Runtime confirmation/correction remains necessary. The explicit-only diagnostic delta is not promotable without global-menu/end-feedback review. Surface credits and conservative pending-inventory guards are acknowledged within their finite scope; no physical campaign/App/Core run was repeated. [R11 exact evidence and merge risks](data/investigations/native-2d-continuation-20261105/joint-review-r11/README.md).
+
+## 2026-11-06 actual R9 UI continuation
+
+The exact R9 product was launched using the approved identity. Settings/Pause/Resume worked; corrected selected-layer drag still returned noWindowsAvailable with pointerEvents0. After a long/unobserved tool interval and external-state/draft changes, later metrics recorded21 native mouse callbacks and52 modifier changes whose source and World consumption remain unconfirmed. The persisted settings match prelaunch; the non-thread draft is preserved and R9/settings intentionally remain running. No controlled drag, composed appearance or screen FPS acceptance is claimed; cadence diagnostics are currently disabled. [Exact run, rejected Desktop screenshot and continuation](data/investigations/native-2d-continuation-20261105/product-ui-r10/README.md).
+
+## 2026-11-06 delivered-event coordinate correction
+
+Six mouse callbacks now convert the delivered event's recorded point through its associated window instead of using the later live cursor; pressure-down captures the point once. Only LayerManager changed froma6c818dd toac5248ca; Runtime3c76509d, prior fixes and user changes remain. A native source seam reproduced the mismatch in the old callbacks and passed72/72 candidate cases with recorder Router/pressure dependencies, in-memory events and zero visible windows. Complete native App Release/strict signature passed, executable3eecaa3b…7461c6, unchanged Core module. R9 was not relaunched to repeat unchanged CUA discovery failure; real hardware/latency/hold-feel/FPS acceptance remains open. [Exact source, tests, build and limits](data/investigations/native-2d-continuation-20261105/event-coordinates-r9/README.md). [Pending queue/contact candidates and Round correction](data/investigations/native-2d-continuation-20261105/PENDING-CANDIDATES.md).
+
+## 2026-11-06 native overlay and paused-render evidence
+
+The same approved product identity now exposes opt-in read-only own-window/current-balloon diagnostics; Runtime3c76509d/LayerManagera6c818dd, unchanged World/Core. Full native Release/strict signature passed, executable018e3c08…6db605. Actual surfaces match1710×1112points /3420×2224pixels and are visible; the Router recognizes sampled balloon interior points. CUA selects one layer and still fails corrected pixel-coordinate drag; actual product pointerEvents=0. A single existing-C positioning attempt ended normally but did not leave the cursor over the balloon. Current product baseline offscreen capture contains all3 shapes; actual UI presentation refresh preserved paused world tick/time/digest, then UI Resume and normal Quit restored prior state/settings. Real gesture/overall appearance/FPS remain open. [Actual source identities, image and bounded results](data/investigations/native-2d-continuation-20261105/desktop-input-r8/README.md).
+
+## 2026-11-06 normal product restore and zero-speed debt integration
+
+The approved product identity was reused without a new prompt/probe. R6 exercised actual settings/save/normal quit/Application Support restore: saved tick9033 and frame digest matched exactly, then normal timers advanced; all original preference values were restored and both exits process-checked. Balloon overlay drag still failed in CUA (`noWindowsAvailable`; with settings open, `windowNotFoundAtPosition`), so real device/gesture acceptance remains open. [R6 evidence](data/investigations/native-2d-continuation-20261105/product-ui-r6/README.md).
+
+The independently tested accepted-zero-speed clock patch is now integrated on exact Runtime82036203→d22d95ae; World4e982478, Bootstrap8d2f4ce7 and user edits remain. Full native incremental App Release/strict signature passed, executablecd88a6ec…2529a9, unchanged Core module. A private fixed-step App adapter check and a normal visible UI0%→100% check passed: two zero-speed samples392ticks apart kept identical simulation time and zero debt; original settings restored, normal exit confirmed. This does not repair mixed synchronous-submit waiting or establish real balloon input/FPS. [Exact integration, source/build hashes, actual scopes and recovery](data/investigations/native-2d-continuation-20261105/zero-speed-debt-r7/README.md).
+
+## 2026-11-06 native explicit-root restart fix and finite App loop
+
+Bootstrap now preserves validated explicit headless-root spelling, fixing a real same-root restart failure caused by Foundation rewriting `/private/var` to the `/var` symlink. Normal Application Support and no-follow lease guards remain unchanged; World4e982478/b168/contact-C2 and other user changes remain. Full native incremental App Release54.66s and strict signature passed, executablef4ea8c45…edd763. Actual App restore removed a pending plain grab while preserving decoded physics exactly, a finite ungrabbed three-body offscreen loop completed, and a later process restored its final tick391 without a physical finalization step; all normal exits0. The closed offscreen window yielded60.066 completions/s, **not visible FPS**. Original startup failure and raw-JSON validator failure remain recorded. Already-approved CUA A/B/C were reused: A/B discovery failed, C delivered input to a transparent key-capable probe layer; no production focus behavior changed, no new probe was opened after the reuse instruction, and real product interaction/appearance/FPS remain open. [Actual identities, recovery and limits](data/investigations/native-2d-continuation-20261105/app-restart-loop-r5/README.md).
+
+## 2026-11-06 native b168 plus contact-C2 single-World integration
+
+The sole product owner applied the exact combined World delta from dirty f603b074 to4e982478a6b180c393d5d6bf16c1c69c29530eb353691c90e833acbaa49debf4 after independent review and175-pin checks. Other174Core/C/profile inputs and the Git index are unchanged; E/B2/hold/button and native Q remain. This includes the reviewed b168 sweep plus contact-only static-window ramp admission, and excludes the failed gas-area candidate. Full native Core/App Release253.85s and strict signature passed; new candidate executable8065775c…a50020. One private-root headless startup/offscreen render passed at simTime0 with no overlay surfaces/input, then normal quit/exit0; an earlier sandbox attempt aborted in system RegisterApplication before Runtime and remains recorded. The former126 gate belongs to the older23fWorld/artifact, not this new postimage. No screen probe is retried; real interaction, appearance/FPS and broader behavior remain open. Exact recovery, actual build and limits: [native integration r4](data/investigations/native-2d-continuation-20261105/b168-contact-native-r4/README.md).
+
+## 2026-11-05 native 171-source baseline and b168 gate continuation
+
+A reconciled 955d World baseline is integrated with E/B2/hold/button work preserved, three Core types added and explicit membership updated. Full native Release and strict signature passed; visible startup observed, but automated drag returned noWindowsAvailable. Product test exited via its standard quit control. The independent b168 Core/host and full126-request native World campaign passed after documented platform-validator fixes and an independent955d native prefix reference. All three hosts exited0 with EOF;229 pins rechecked. b168 remains isolated for the separately assigned result/design review before product promotion. Exact source pins, recovery, failed validators and actual limits: [native continuation](data/investigations/native-2d-continuation-20261105/README.md).
+
+Continuation r2 confirmed ordinary settings-window discovery while overlay drag still fails in CUA; this new instance exited through menu Quit, independently process-checked. A private-root actual Runtime fixture passed restore/reset/missing/corrupt startup branches using the current171 Core objects; hand-supplied tracker/settings and inert presentation do not establish visible restoration. The default reset-count setting explains restore:null. Product source remains the same955d baseline; real gesture delivery, screen FPS and b168 adoption review remain open. [r2 observations](data/investigations/native-2d-continuation-20261105/OVERLAY-STARTUP-REVIEW-R2.md).
+
+Continuation r3 built isolated controlled-window probes and a signed native955d cadence-default-ON App. The first probe's CUA launch was cancelled twice with no usable result; no test process/event log remained and retries stopped. These builds are preserved for the pending UI work; no new input/FPS or window-property conclusion is claimed. [Actual artifacts and blocker](data/investigations/native-2d-continuation-20261105/overlay-cadence-r3/README.md).
+
+## 2026-11-05 E Core and hold/button native integration — limited offscreen build
+
+The V→E cumulative Core patch, hold recovery-notification patch, and button-stream increment are integrated in that order on exact dirty native bases; existing B2 and render fixes remain. A fresh Core/App Release build and strict ad hoc signature passed, with bounded actual Runtime restore/old-input and method-level button checks. Real AppKit/hardware, Q20 native trajectory, GPU/FPS and full acceptance remain open. Exact source identities, preimages, signed build, fixture limitations and storage receipt: [native integration](data/investigations/native-core-hold-button-20261105/README.md). No app launched, Git commit or push.
+
+# 2026-10-31 current 2D integration: H1 + H2/H3/M1 + M2 r8 — committed
+
+Latest open gate: the user reported visibly unreasonable 1.5.16 interaction (Bunny/round dents, apparent Bunny jumping, retreat on interaction, cookie held at an unsupported-looking position, and trackpad dragging seemingly unavailable). The new run input and exact 1.2.2 source baseline are in [interaction incident evidence](data/investigations/h1-2d-cloud-integration-20261031/INTERACTION-INCIDENT-R8-20261031.md) and its [r2 cloud capsule](<redacted-private-drive-link>); upload readback is in [r2 receipt](data/exports/h1-2d-continuation-20261031/UPLOAD-RECEIPT-interaction-incident-r2.json), and retained-data accounting is in [interaction closeout](data/investigations/h1-2d-cloud-integration-20261031/INTERACTION-INCIDENT-CLOSEOUT-R2.json). Cloud should continue hands-on comparison using exact 1.2.2 commit `d9075a688d43ab5ba6e7992a0513fe8756ee8e26` and the preserved current checkpoints; no local Core matrix or rebuild was run for this incident.
+
+The reviewed 27-path r8 source union is committed as `45567313e617f46fce8556ee7c120abdd3000db8` on `codex/v2-c2-g-integration-2026-09-27`, parent `5dfe40ba601eeb9c37eee13e863d999d3b4a23f2`. The commit path set matches the r8 manifest; the index was empty at verification. Existing edits to this status file and `handover/external-agent-progress-20261030/PROGRESS.md`, along with unrelated untracked work, were kept outside the commit. The r8 commit script is historical and must not be run.
+
+The production SVG Release candidate is 1.5.16/build42: [BalloonSpace-SVGNextCandidate-1.5.16.app](~/Documents/Dev/BalloonSpace/build/BalloonSpace-SVGNextCandidate-1.5.16.app). Its signature verified and executable SHA-256 is `abf78e5936ccc1f1167e86e88b06e9fc65555ea47c8bfd253828d66bd9f6180f`. BuildInfo remains the true pre-commit build record; there was no rebuild just to change its recorded revision. The user later confirmed normally quitting the old 1.5.12 instance and opening this candidate; a new launch and `native-ready` record are present. See the lifecycle checkpoint below.
+
+The user confirmed normal exit of 1.5.12 and opening 1.5.16. Run `ebf80e8e-4f2a-4cbd-8b00-8ec428f6e0eb` records the exact candidate bundle at 2026-10-31T16:26:53Z and an owned-production `native-ready` at 16:26:55Z. That bootstrap reports initialized, visible=true, tick 2, simTime 0, paused=false, and 60 Hz targets, but `restore=null` and startup births are pending; it does not prove visible UI or a restored state. Later exact owned-session checkpoints advanced to tick 60955 / simTime 1015.883s by 16:43:52Z. Across B→C, the cookie drifted 37.446 mm left while remaining retreated behind and uncovered for 832.733s; the Bunny and round moved 1.450 mm and 0.169 mm. Sparse checkpoints show rigid translations only and cannot verify the reported intermittent jump or screenshot-time dents. Activity Monitor identified PID 69038 as the exact 1.5.16 executable path and sampled 67–86% CPU. It was ended with normal Quit; Activity Monitor then marked it `(終了)` with Quit controls disabled. CUA still did not expose a BalloonSpace window, so visual UI, settings presentation, and actual trackpad input delivery remain unverified. No further launch, settings change, injected input, rebuild, or Core/physics test was performed.
+
+Exact pre-launch commit evidence remains in [POST-COMMIT-RECEIPT-R8.json](data/investigations/h1-2d-cloud-integration-20261031/POST-COMMIT-RECEIPT-R8.json). The current [APP-LIFECYCLE-CHECKPOINT-20261031.json](data/investigations/h1-2d-cloud-integration-20261031/APP-LIFECYCLE-CHECKPOINT-20261031.json) records the later launch, startup snapshot and CUA boundary; it is also on the existing Dot project folder as [Drive file 1ysz3rlIPVe1kBTp9q-bLQdkP2aCb60hL](<redacted-private-drive-link>). Local SHA-256 `2a4c82b6225899340e6ea9e9fcd63668c362f017a2e9c898a63a7e8297504182`, 3,023 B; fresh Drive metadata confirmed JSON MIME, matching size and intended parent; remote content digest was unavailable. The r8 source/build evidence remains in [r8 manifest](data/investigations/h1-2d-cloud-integration-20261031/integration-manifest-h1-h2-h3-m1-m2-r8.json), [release verification](data/investigations/h1-2d-cloud-integration-20261031/release-verification-r8.json), and [M2 integration report](data/investigations/h1-2d-cloud-integration-20261031/m2-wet-restore-validation-20261031/LOCAL-INTEGRATION-r8.md). The prior small recovery archive remains on the existing Dot project folder: [Drive archive](<redacted-private-drive-link>), SHA-256 `6fcdaa7fca916cc89a478391d421ccc7342a856c7a546018d49ac85485be81fa`.
+
+---
 
 [当前Git历史映射与恢复边界](data/investigations/storage-consolidation-20261014/git-maintenance/CURRENT-GIT-MAPPING-20261030.md)：用户执行的已批准清理已报告完成；旧HEAD `2e929372f0067f2fbe210bafdd84fd3292d93856` 映射到 `dd249e94dda60e103bb8ffed643163961dca45b5`，旧数据不能由映射恢复。
 
@@ -678,6 +934,20 @@ Contact8a8801e0/Worlda45ae851只在late构建传includeSelf:false，early缺省t
 
 # BalloonSpace当前状态
 
+## 2026-10-31 2D H1 r4 baseline（由下方 r5 状态更新）
+
+已将云端 r4 2D 集成源码合入当前 checkout；14 个源码 SHA 与云端 final manifest 全部一致。Release 使用现行 SVG 身份：`1.5.12`/build `38`，bundle `com.balloonspace.svg-next-candidate`，可执行文件 `BalloonSpaceSVGFuture`。资源包包含 NC7 与 R141-owned 运行时资源，签名检查通过。正常 Support 启动回执、`native-ready`、可见性及 PID 6964 的实际 executable path 均核对到该候选。
+
+CUA 可见气球，但该工具的点击/拖动返回 `noWindowsAvailable`；源码采用透明无边框桌面层，故目前是工具无法定位可交互窗口的阻塞，尚无真实拖动手感验收。源码未提交：针对 14 个云端源码和 3 个必要脚本的 `git add` 被主机拒绝创建 `.git/index.lock`（`Operation not permitted`）；没有暂存或提交其他用户文件。原有 Release App 未覆盖；错误版本候选与本轮临时 App 测试缓存已核无活跃引用后清理。没有在本机运行完整 Core 矩阵。全量只读 storage_check 仍有6项历史生命周期/入口错误，10 GiB空闲底线通过；[精确结果与待提交/保留清单](data/investigations/h1-2d-cloud-integration-20261031/LOCAL-INTEGRATION-20261031.md)。
+
+## 2026-10-31 2D H1 r5 grab stability：Release 已构建，App 运行待权限边界解除
+
+在上述 r4 集成上，已按精确 r4 base SHA 将云端单源 `PhysicsWorld.swift` grab-stability delta 合入；源 SHA `09ee22b7e1e284ceb187900d77da6fa8d3d443f2830b07dc4b1ddf0be5f8691a` 与云端 candidate 一致。基于原 SVG profile 构建 Release `1.5.13`/build `39`，bundle `com.balloonspace.svg-next-candidate`、executable `BalloonSpaceSVGFuture`；签名验证通过，binary SHA `c40089525fd418ae46f35f92a72548f5f20a97ac419facca67b32ac817ac0200`。可恢复候选为 [`BalloonSpace-SVGNextCandidate-1.5.13.app`](data/investigations/project-cleanup-audit-20261115/README.md)，当前尚未启动。
+
+旧 `1.5.12` PID 6964 仍占用同一 SVG Application Support 数据根。一次针对已核实旧候选 socket 的正常 `quit` 连接在发送命令前被本地执行环境以 `EPERM` 拒绝；未强杀，故未在共用运行状态下启动 r5。r5 App/native-ready 与指针手感未验。源码仍未提交；新的 18 文件精确清单及用户手动脚本在 [r5 集成报告](data/investigations/h1-2d-cloud-integration-20261031/LOCAL-INTEGRATION-20261031.md)，脚本未运行。云端 Core 1061 帧与持续抓取形变结果保留其 Core 范围；延迟追赶和 Bunny 嘴颈局部交叉风险仍开，不宣称 App 或发布验收。
+
+r5 最终只读 storage_check 扫描完整、缓存检查完整、190 个 archive restore recipe 通过；`ok=false`，保留 6 项既有入口/登记错误，10 GiB 底线通过（81,960,382,464 B 可用）。详见同目录 `storage-check-r5-final.json`；未删除历史文档、缓存或用户数据以清错。小型恢复包已上传并完成全字节 SHA-256 回读：[Drive 1rXRRPtHQCMzv9mFWC7FwGcLm9r-0lVEc](<redacted-private-drive-link>)，本地回执为 [`UPLOAD-RECEIPT-r5.json`](data/exports/h1-2d-continuation-20261031/UPLOAD-RECEIPT-r5.json)。
+
 ## 2026-10-23 当前6702 CPU定位：优先删late必丢self候选
 
 当前源码/安装身份未改，原8帧24.34ms无收益结论保留。一次有效3秒/1ms采样，World栈184样本内：buildCandidates42(22.83%)、projectInternalConstraints38(20.65%)、realize/ownedDrawable37(20.11%)。JSON2、World mach等待0，不支持把主成本归日志/调度。原始首份样本初始化晚于续步，World0，已保留不解释；同步后取一份有效样本，合计自然续64步325→389，保存暂停，无新输入/重构建/真实UI。有效段无late-material，因此不能将占比套算原8帧22late/398factor的绝对毫秒。
@@ -1261,7 +1531,7 @@ R141产品目标ID解析改读已接受World metadata，避免renderer快照延�
 
 ## 云端进度和发布身份
 
-本轮取得并校验的cloud源为[r67 HANDOFF](data/investigations/storage-consolidation-20261014/cloud/BalloonSpace-CURRENT-HANDOFF.md)与[RECOVERY JSON](data/investigations/storage-consolidation-20261014/cloud/BalloonSpace-CURRENT-RECOVERY.json)，快照时间`2026-10-14T05:55:51.817545+00:00`。它记录554个归档条目；本轮读取当前状态和相关supersession，没有下载/重验全部实验。源JSON自身仍写publication等待回读，本机接收SHA核对单独留档；该快照也不证明此刻background process状态。
+本轮取得并校验的cloud源为[r67 HANDOFF](data/investigations/storage-consolidation-20261014/cloud/BalloonSpace-CURRENT-HANDOFF.md)与[RECOVERY JSON](data/investigations/project-cleanup-audit-20261115/preservation/README.md)，快照时间`2026-10-14T05:55:51.817545+00:00`。它记录554个归档条目；本轮读取当前状态和相关supersession，没有下载/重验全部实验。源JSON自身仍写publication等待回读，本机接收SHA核对单独留档；该快照也不证明此刻background process状态。
 
 父任务2026-10-14精确增量及[小型alignment packet](data/investigations/storage-consolidation-20261014/cloud/alignment-patch-20261014/README.md)提供d754fff3完整身份、freecycle与严重回归归档ID/SHA和前驱视觉认可ID；本轮只读取该小包，未重新执行/下载大型物理证据。它覆盖旧「严重回归pending」当前描述，不回写r67或先前增量。r67的27ad76 held1440通过/1920释放负面和3944 inner抵消仍是各自source/夹具的历史事实。
 

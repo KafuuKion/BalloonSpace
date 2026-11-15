@@ -1,0 +1,935 @@
+{
+  "moved_files": 50574,
+  "logical_bytes": 9322857828,
+  "allocated_bytes_sum": 9422749696,
+  "changed_or_missing": [
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-material-capture-native-2026-10-08/stage/active-material-private-timing-r1-01/source/accepted/accepted-index.json",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-material-capture-native-2026-10-08/stage/active-material-private-01/source/accepted/accepted-index.json",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/core-cpu-stage-native-2026-10-08/stage-r1/ON/Sources/CoreBaseline/main.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/core-cpu-stage-native-2026-10-08/stage-r1/ON/Package.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/core-cpu-stage-native-2026-10-08/stage-r1/ON/Resources/NC7/accepted-index.json",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/SOURCE-COMPLETENESS.json",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Sources/PersistenceStore/ProtectedWorldArchiveStore.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Sources/balloonc/main.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Sources/balloonc/KnotReport.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Sources/balloonc/Preview.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Sources/balloonc/RuntimePreview.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Sources/balloonctl/main.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Sources/BalloonWorld2/P3LFTransportNetwork.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Sources/BalloonWorld2/WorldGas.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Sources/BalloonWorld2/P3LFAssetAdapter.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Sources/BalloonWorld2/BoundedIslandExecutor.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Sources/BalloonWorld2/WorldProductReadings.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Sources/BalloonWorld2/P3GasMediumMath.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Sources/BalloonWorld2/World.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Sources/BalloonWorld2/PortableSparseCholesky.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Sources/BalloonWorld2/P3LFTransportAllocation.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Sources/BalloonWorld2/World2FixedScene.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Sources/BalloonWorld2/P3ContactMath.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Sources/BalloonWorld2/World2ProductProbe.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Sources/BalloonWorld2/P3LocalFill.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Sources/BalloonWorld2/WorldLocalFill.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Sources/BalloonWorld2/Kernel.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Sources/BalloonWorld2/P3RetreatController.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Sources/balloonbench/main.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Package.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/accepted/accepted-index.json",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonCoreTests/Fixtures/donut.balloonmesh",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/CustomShapeStandardMeshBuilderTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/WindowLightSamplerTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/OverlayEditorTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/World2AuthorityDiagnosticsTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/ProtectedWorldArchiveStoreTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/InputRouterTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/BirthWorkStateTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/ClickThroughLayerTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/ScopedConnectionCommandQueueTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/CustomShapeDraftUIModelTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/DeflatedRenderSmoothingInvestigationTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/World2ProductSmokeTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/StartupDisplayScaleTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/FrameLoopProbeTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/EDRHighlightTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/SameFrameSkipTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/CustomShapeDraftStoreTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/B17FrameCostBreakdownTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/ApplicationEnergySourceControllerTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/CustomShapeGeometryInputTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/DockGeometryTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/PerformanceMonitorTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/CustomShapeStoreTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/VerticalDualDisplayTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/CustomGasTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/LiquidSurfaceFieldTestRenderTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/MinimizedWindowIdentityTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/ClickFlickerTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/StartupPlacementTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/WorldPersistenceRoundTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/PatternCanvasPreviewTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/OutlineAndSilhouetteAliasingInvestigationTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/CustomShapeAutomaticRegionPreparationTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/WindowTrackerLayoutTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/MaterialTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/AcceptedDiskTrialAppTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/QuietWakeLatchTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/DisplayReconfigurationTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/WindowTrackerSessionTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/PowerRuntimeControllerTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/SettingsTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/CustomShapeStandardNeckBoundaryTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/AcceptedLiquidNativeTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/AcceptedRoundNativeRendererTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/FullscreenPauseEvaluatorTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/NC7OrdinaryFamilyAppTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/PersistenceAndIPCTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/PowerGovernorTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/PatternImageTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/NC7OrdinaryAppCandidateTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/SelectionOutlineTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/CustomShapeStandardMeshSeedExporterTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/ApplicationEnergyPowerGovernorTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/OutlineCornerJoinTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/LiquidSurfaceRenderTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/LegacyRestorationStateTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/World2BackendCandidateTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/LegacyContentPersistenceTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/EDRLayerContractTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/ContextMenuTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/ThermalPressureMonitorTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/MainDisplayOnlyBoundaryTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/WindowContactRendererGeometryTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/DeflatedOpacityTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/RenderSurfaceTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/SingleConnectionInteractionTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/LightingTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/CustomShapeCandidateStoreTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/CustomShapeNeckCutGeometryTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/EDRMSAACoverageTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/IslandParallelProductConfigurationTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/ConnectionFollowupInteractionTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/Q82NotesMetalSnapshotRenderTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/ConnectionReconnectPersistenceTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/WindowEdgePersistenceTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/CohortProductPipelineTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/SparseBufferProductPipelineTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/CustomShapeImportPreviewTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/AppIconRenderTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/DeflatedRenderSmoothingTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/FullscreenCornerAreaTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/ApplicationEnergySettingsTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/ScaleChangeFollowersTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/MultiDisplayTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/ApplicationEnergySourceMonitorTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/QuietMotionDetectorTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/ConnectionBandTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/ConnectionRestorationTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/FrameCadenceDiagnosticsTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/StartupRecoveryTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/DisplayRebuildTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/LegacyConnectionPersistenceTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/CustomShapeCandidateBundleTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonMeshKitTests/SVGOutlineReaderTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonMeshKitTests/WorldMeshTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonMeshKitTests/MeshKitTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonMeshKitTests/AssetRuntimeTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonMeshKitTests/PatternUVStabilityTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/PersistenceStoreTests/ProtectedWorldArchiveStoreTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/N4RealRoundStressDiagnosticTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/WindowLifecycleSceneTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/KernelHotspotOptimizationTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/LocalCurvatureSparseSolveTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/LocalFillAssetAdapterTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/PreparedFrozenDampingTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/ProductAssetBridgeTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/SparseBaseValueBufferTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/IslandParallelReleaseBenchmarkTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/DockLayerObstacleTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/CohortLaneOccupancyTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/CohortAssemblyTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/ScalarSelfContactScreenOracleTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/BalloonSleepTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/BufferedAcceleratedSchurSolveTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/SparseBufferNilObserverBenchmarkTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/BufferedLocalCurvatureSparseSolveTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/CohortNilObserverBenchmarkTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/SparseBufferWorldActivationTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/ConnectionReconnectTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/WorldConstructionSmokeTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/SeedDeferralPolicyTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/GProductParameterComparisonTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/WindowContactRenderGeometryTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/WorldLayoutCacheTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/WindowEdgeConnectionTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/KernelRowDOFCacheTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/WorldProductWallReadingsTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/SchurForceBalanceTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/WorldLocalFillIntegrationTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/WorldContactRowReadbackTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/IslandParallelismTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/StaticBoundaryBoundsTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/FeasibleAreaAllocationTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/Q71World2NeckSoftnessTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/KnotNeckSeparationTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/WorldLocalFillGasWorkDiagnosticTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/SeedDeferralRetryTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/TrialEnergyOnlyTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/SingleConnectionDisconnectTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/World2SnapshotReadbackTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/FixedSceneFrameTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/LocalFillMaterialReferenceTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/AcceleratedSchurSolveTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/material-core39-native-2026-10-08/core39-run1-stage/restored/candidate/Package.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/material-core39-native-2026-10-08/core39-run1-stage/restored/candidate/Tests/BalloonCoreTests/MaterialFrameTransactionTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/material-core39-native-2026-10-08/core39-run1-stage/restored/candidate/Tests/BalloonCoreTests/MaterialFrameOrdinaryOffRegressionTests.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/material-core39-native-2026-10-08/core39-run1-stage/restored/candidate/Resources/NC7/accepted-index.json",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/material-core39-native-2026-10-08/core39-run2-stage/restored/candidate/Package.swift",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/material-core39-native-2026-10-08/core39-run2-stage/restored/candidate/Resources/NC7/accepted-index.json",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/cavity-reader-native-r1-2026-10-08/stage/reader-native-r1-02/source/accepted/accepted-index.json",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/cavity-reader-native-r1-2026-10-08/stage/reader-native-r1-01/source/accepted/accepted-index.json",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/prescribed-cavity-load-native-2026-10-08/stage/native-stage-r1-01/source/accepted/accepted-index.json",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    },
+    {
+      "path": "~/Documents/Dev/BalloonSpace/data/exports/prescribed-cavity-load-native-2026-10-08/stage/native-stage-01/source/accepted/accepted-index.json",
+      "reason": "read-only parent; permissions unchanged",
+      "errno": 13
+    }
+  ],
+  "physical_reclamation_bytes": 0,
+  "purge_owner": "user",
+  "completed_utc": "2026-11-15T10:55:18Z"
+}

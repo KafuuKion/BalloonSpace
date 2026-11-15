@@ -1,2 +1,0 @@
-FAIL W45 grab events and zero-order hold in the input ledger: release and regrab in one frame: [0.00030403849841537995, 0.0] vs switched energy 0.00017657479789625293
-RESULT passed=0 failed=1 total=1

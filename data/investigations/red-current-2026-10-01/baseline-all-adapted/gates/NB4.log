@@ -1,3 +1,0 @@
-NB4 budget=8 cap=64 squeeze[extended=17 notLastIsland=0 failedOuter=64] rebound[extended=4 notLastIsland=0 failedOuter=0] threeBalls[solves=[[1, 1, 1], [11, 11, 1]] extended=[0, 6] notLastIsland=6] mergeChain[solves=["[0]:5s", "[1]:1s", "[2]:1s", "[0, 1]:15s", "[0, 1, 2]:21"] extended=20 superseded=7]
-PASS NB4 outer work bookkeeping
-RESULT passed=1 failed=0 total=1

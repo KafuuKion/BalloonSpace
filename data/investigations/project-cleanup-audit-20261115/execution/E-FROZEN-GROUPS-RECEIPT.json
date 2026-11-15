@@ -1,0 +1,1409 @@
+{
+  "groups": [
+    {
+      "source": "~/Documents/Dev/BalloonSpace/data/exports/core-cpu-stage-native-2026-10-08/stage-r1",
+      "destination": "~/Documents/Dev/BalloonSpace/__deprecated/project-cleanup-20261115/E-frozen-groups-final/data/exports/core-cpu-stage-native-2026-10-08/stage-r1",
+      "original_mode": "0o40700",
+      "original_permissions_changed": false,
+      "retired_selected_files": [
+        "~/Documents/Dev/BalloonSpace/data/exports/core-cpu-stage-native-2026-10-08/stage-r1/ON/Package.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/core-cpu-stage-native-2026-10-08/stage-r1/ON/Sources/CoreBaseline/main.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/core-cpu-stage-native-2026-10-08/stage-r1/ON/Resources/NC7/accepted-index.json"
+      ],
+      "retained_current_files": [
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/core-cpu-stage-native-2026-10-08/stage-r1/STAGE-RECEIPT.json",
+          "sha256": "1d388c8ab218adbf63e3e81c25bc315e13ed316eeafb59e780dcf39d473207d9",
+          "bytes": 219
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/core-cpu-stage-native-2026-10-08/stage-r1/EXECUTION-SOURCE-MANIFEST.json",
+          "sha256": "407151d13909a68fcfa20f62fdf1b9d4f0c04cdb0932e1cfd9fdb0af46b436fc",
+          "bytes": 5247
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/core-cpu-stage-native-2026-10-08/stage-r1/results/MANIFEST.json",
+          "sha256": "56bef5c84a8f851274d521469a97bd87f9d99907ea1a6f5536f375ed16e54906",
+          "bytes": 14240
+        }
+      ]
+    },
+    {
+      "source": "~/Documents/Dev/BalloonSpace/data/exports/material-core39-native-2026-10-08/core39-run2-stage/restored",
+      "destination": "~/Documents/Dev/BalloonSpace/__deprecated/project-cleanup-20261115/E-frozen-groups-final/data/exports/material-core39-native-2026-10-08/core39-run2-stage/restored",
+      "original_mode": "0o40755",
+      "original_permissions_changed": false,
+      "retired_selected_files": [
+        "~/Documents/Dev/BalloonSpace/data/exports/material-core39-native-2026-10-08/core39-run2-stage/restored/candidate/Package.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/material-core39-native-2026-10-08/core39-run2-stage/restored/candidate/Resources/NC7/accepted-index.json"
+      ],
+      "retained_current_files": [
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/material-core39-native-2026-10-08/core39-run2-stage/restored/README.md",
+          "sha256": "301553b22ab04310abe7819274acdd3f8e60da78a8956bdf79234c11989e3070",
+          "bytes": 7371
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/material-core39-native-2026-10-08/core39-run2-stage/restored/RESTORE-RECEIPT.json",
+          "sha256": "71149d2bf68af9449aa329e872f65b5b4a492c29be6bdfdafd5d97191205c1f9",
+          "bytes": 496
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/material-core39-native-2026-10-08/core39-run2-stage/restored/SOURCE-CHECK-RESULT.json",
+          "sha256": "4681e3db6cbecf6845d623e9540c53dba8369c37d6be15d56d20d0e974a2b24b",
+          "bytes": 975
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/material-core39-native-2026-10-08/core39-run2-stage/restored/candidate/TEST-METHODS.txt",
+          "sha256": "7611f8f9011a74b8fc4be939c21f8426fbcba5de15cb164f4e027639185de35b",
+          "bytes": 2623
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/material-core39-native-2026-10-08/core39-run2-stage/restored/candidate/TEST-SOURCE-SHA256.txt",
+          "sha256": "ca52d5c4cd6ab0056ff3e2d720a96fe6eeefc7288c777cc726cc2eff47cd2965",
+          "bytes": 422
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/material-core39-native-2026-10-08/core39-run2-stage/restored/candidate/TEST-FIXTURE.md",
+          "sha256": "b3e83810f05f0fd2079c1a9c4c4f8077c8154396ccb71c0944a517cb20d2f4c9",
+          "bytes": 4615
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/material-core39-native-2026-10-08/core39-run2-stage/restored/independent-review/REVIEW-FILES-SHA256.txt",
+          "sha256": "29d16b65e1a3a5efae6ab2f4aaae35551c3812f74a9b63ea3e9d0fdc6ef37a3c",
+          "bytes": 614
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/material-core39-native-2026-10-08/core39-run2-stage/restored/independent-review/COUNTEREXAMPLES.md",
+          "sha256": "4c4cfda6f5521a78e726f2f88244855f215ca74d86b307adadf60afbb9fac615",
+          "bytes": 3867
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/material-core39-native-2026-10-08/core39-run2-stage/restored/independent-review/FINAL-REVIEW.json",
+          "sha256": "4ffbc03be8e2864f6539e47cd15c489620d92a9009830e4c4e9597a81b0c42b2",
+          "bytes": 1050
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/material-core39-native-2026-10-08/core39-run2-stage/restored/independent-review/REVIEWED-SOURCE-SHA256.txt",
+          "sha256": "640a847d3e81c0f9cbef50dee0669b413dc162ca4e8486d31dbd6c0dcc2e3d99",
+          "bytes": 7909
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/material-core39-native-2026-10-08/core39-run2-stage/restored/independent-review/IMPLEMENTATION-REVIEW.md",
+          "sha256": "7e25786a387eb33b6c41098c4580857c4cac883af14d6e6070fb4aacc7a93556",
+          "bytes": 6960
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/material-core39-native-2026-10-08/core39-run2-stage/restored/independent-review/REVIEW.md",
+          "sha256": "ac8dbf36bdad3b75f3cba07ada571a5e68d5f69639df5dc270901097c98ec330",
+          "bytes": 7117
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/material-core39-native-2026-10-08/core39-run2-stage/restored/independent-review/INDEPENDENT-CHECK-RESULT.json",
+          "sha256": "1785e5411300af522edd7ee17195657235ad0851a12676185639c6f6ddb486c1",
+          "bytes": 3848
+        }
+      ]
+    },
+    {
+      "source": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03",
+      "destination": "~/Documents/Dev/BalloonSpace/__deprecated/project-cleanup-20261115/E-frozen-groups-final/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03",
+      "original_mode": "0o40700",
+      "original_permissions_changed": false,
+      "retired_selected_files": [
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Package.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/SOURCE-COMPLETENESS.json",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/accepted/accepted-index.json",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Sources/balloonbench/main.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Sources/BalloonWorld2/P3RetreatController.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Sources/BalloonWorld2/Kernel.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Sources/BalloonWorld2/WorldLocalFill.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Sources/BalloonWorld2/P3LocalFill.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Sources/BalloonWorld2/World2ProductProbe.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Sources/BalloonWorld2/P3ContactMath.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Sources/BalloonWorld2/World2FixedScene.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Sources/BalloonWorld2/P3LFTransportAllocation.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Sources/BalloonWorld2/PortableSparseCholesky.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Sources/BalloonWorld2/World.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Sources/BalloonWorld2/P3GasMediumMath.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Sources/BalloonWorld2/WorldProductReadings.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Sources/BalloonWorld2/BoundedIslandExecutor.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Sources/BalloonWorld2/P3LFAssetAdapter.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Sources/BalloonWorld2/WorldGas.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Sources/BalloonWorld2/P3LFTransportNetwork.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Sources/balloonctl/main.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Sources/balloonc/RuntimePreview.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Sources/balloonc/Preview.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Sources/balloonc/KnotReport.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Sources/balloonc/main.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Sources/PersistenceStore/ProtectedWorldArchiveStore.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/AcceleratedSchurSolveTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/LocalFillMaterialReferenceTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/FixedSceneFrameTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/World2SnapshotReadbackTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/SingleConnectionDisconnectTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/TrialEnergyOnlyTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/SeedDeferralRetryTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/WorldLocalFillGasWorkDiagnosticTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/KnotNeckSeparationTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/Q71World2NeckSoftnessTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/FeasibleAreaAllocationTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/StaticBoundaryBoundsTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/IslandParallelismTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/WorldContactRowReadbackTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/WorldLocalFillIntegrationTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/SchurForceBalanceTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/WorldProductWallReadingsTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/KernelRowDOFCacheTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/WindowEdgeConnectionTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/WorldLayoutCacheTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/WindowContactRenderGeometryTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/GProductParameterComparisonTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/SeedDeferralPolicyTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/WorldConstructionSmokeTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/ConnectionReconnectTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/SparseBufferWorldActivationTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/CohortNilObserverBenchmarkTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/BufferedLocalCurvatureSparseSolveTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/SparseBufferNilObserverBenchmarkTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/BufferedAcceleratedSchurSolveTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/BalloonSleepTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/ScalarSelfContactScreenOracleTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/CohortAssemblyTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/CohortLaneOccupancyTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/DockLayerObstacleTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/IslandParallelReleaseBenchmarkTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/SparseBaseValueBufferTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/ProductAssetBridgeTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/PreparedFrozenDampingTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/LocalFillAssetAdapterTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/LocalCurvatureSparseSolveTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/KernelHotspotOptimizationTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/WindowLifecycleSceneTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonWorld2Tests/N4RealRoundStressDiagnosticTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/PersistenceStoreTests/ProtectedWorldArchiveStoreTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonMeshKitTests/PatternUVStabilityTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonMeshKitTests/AssetRuntimeTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonMeshKitTests/MeshKitTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonMeshKitTests/WorldMeshTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonMeshKitTests/SVGOutlineReaderTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/CustomShapeCandidateBundleTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/LegacyConnectionPersistenceTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/DisplayRebuildTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/StartupRecoveryTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/FrameCadenceDiagnosticsTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/ConnectionRestorationTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/ConnectionBandTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/QuietMotionDetectorTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/ApplicationEnergySourceMonitorTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/MultiDisplayTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/ScaleChangeFollowersTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/ApplicationEnergySettingsTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/FullscreenCornerAreaTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/DeflatedRenderSmoothingTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/AppIconRenderTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/CustomShapeImportPreviewTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/SparseBufferProductPipelineTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/CohortProductPipelineTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/WindowEdgePersistenceTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/ConnectionReconnectPersistenceTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/Q82NotesMetalSnapshotRenderTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/ConnectionFollowupInteractionTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/IslandParallelProductConfigurationTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/EDRMSAACoverageTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/CustomShapeNeckCutGeometryTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/CustomShapeCandidateStoreTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/LightingTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/SingleConnectionInteractionTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/RenderSurfaceTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/DeflatedOpacityTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/WindowContactRendererGeometryTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/MainDisplayOnlyBoundaryTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/ThermalPressureMonitorTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/ContextMenuTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/EDRLayerContractTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/LegacyContentPersistenceTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/World2BackendCandidateTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/LegacyRestorationStateTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/LiquidSurfaceRenderTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/OutlineCornerJoinTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/ApplicationEnergyPowerGovernorTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/CustomShapeStandardMeshSeedExporterTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/SelectionOutlineTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/NC7OrdinaryAppCandidateTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/PatternImageTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/PowerGovernorTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/PersistenceAndIPCTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/NC7OrdinaryFamilyAppTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/FullscreenPauseEvaluatorTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/AcceptedRoundNativeRendererTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/AcceptedLiquidNativeTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/CustomShapeStandardNeckBoundaryTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/SettingsTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/PowerRuntimeControllerTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/WindowTrackerSessionTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/DisplayReconfigurationTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/QuietWakeLatchTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/AcceptedDiskTrialAppTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/MaterialTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/WindowTrackerLayoutTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/CustomShapeAutomaticRegionPreparationTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/OutlineAndSilhouetteAliasingInvestigationTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/PatternCanvasPreviewTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/WorldPersistenceRoundTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/StartupPlacementTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/ClickFlickerTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/MinimizedWindowIdentityTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/LiquidSurfaceFieldTestRenderTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/CustomGasTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/VerticalDualDisplayTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/CustomShapeStoreTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/PerformanceMonitorTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/DockGeometryTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/CustomShapeGeometryInputTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/ApplicationEnergySourceControllerTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/B17FrameCostBreakdownTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/CustomShapeDraftStoreTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/SameFrameSkipTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/EDRHighlightTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/FrameLoopProbeTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/StartupDisplayScaleTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/World2ProductSmokeTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/DeflatedRenderSmoothingInvestigationTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/CustomShapeDraftUIModelTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/ScopedConnectionCommandQueueTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/ClickThroughLayerTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/BirthWorkStateTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/InputRouterTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/ProtectedWorldArchiveStoreTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/World2AuthorityDiagnosticsTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/OverlayEditorTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/WindowLightSamplerTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/CustomShapeStandardMeshBuilderTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonCoreTests/Fixtures/donut.balloonmesh"
+      ],
+      "retained_current_files": [
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/SOURCE-MANIFEST.json",
+          "sha256": "34f12aa5bec8b25d89436d8322202afb356b8b7a84e904768d11a6e3ace46b61",
+          "bytes": 58960
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/STAGE-RECEIPT.json",
+          "sha256": "935fff8cd53414d338f2ff56fe750108ec26fcb0175a2a50c15c96cf17671680",
+          "bytes": 237
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/evidence/RESULT.json",
+          "sha256": "c96ab872c74b394a8af7788a73894761f25dc4e427c73d8af82cc603624e21b8",
+          "bytes": 523
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/evidence/TRANSPORT-REPORT.json",
+          "sha256": "ec571edee04ef5325c4303a73b686260d16e1d04f0e949b0363b687ecdb51ab3",
+          "bytes": 3400
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/SOURCE-RECEIPT.json",
+          "sha256": "691001200cfa86cb255b6f4b6d562fd5a5d91bbff3bfd48fecf62b3fda5968f1",
+          "bytes": 338875
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/gate-control/RESULT.json",
+          "sha256": "185c76044dc53c26b4b6c58d43b5afc3225c45ca8d70d8c3d05abb0e94badc07",
+          "bytes": 818
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Sources/BalloonSpace/ApprovedHoleSourcePreview.swift",
+          "sha256": "0ffa75fb5fb62cf3bf93f49c03d3ce2e1c80478f0d6dcdcc256336b7bfdd8b13",
+          "bytes": 15471
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Sources/BalloonCore/ApprovedHoleManagedDrySubstep.swift",
+          "sha256": "9ce233cd15dda24717916b752a15a9de9872a055a5ffdab9ae0415ef15df8647",
+          "bytes": 76311
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/accepted/assets/rabbit-cookie.nc7geometry.json",
+          "sha256": "c9498f8bc0fe63a66592627da6b3a059940b766ddd0ac96cc1d1280dedc2f447",
+          "bytes": 2027243
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/accepted/assets/round.nc7geometry.json",
+          "sha256": "77787f0a5698d1362bb39d6e70983a269cc1e7e4dadc169d2f97ffcd045e9a81",
+          "bytes": 217133
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/accepted/assets/notes.nc7geometry.json",
+          "sha256": "80b96e5769140498ad4ce3c563b0dec02d40dce90dcfc8f8c991f086fb97d497",
+          "bytes": 3907776
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/accepted/assets/bunny.nc7geometry.json",
+          "sha256": "ac6a2171e82c0a877444a38ee387a3f94d353ed09adeb4dec648203605d15fec",
+          "bytes": 1802064
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/accepted/assets/heart.nc7geometry.json",
+          "sha256": "c467ebaf67a953dadc01f687af2de31f95a018abc662f67eabeca3f94143c91e",
+          "bytes": 705268
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonSpaceTests/ApprovedHoleSourcePreviewTests.swift",
+          "sha256": "2031309c7af1e01f4773d3de9e88d39fbfcd62930b08efe22431d9999a2a52a4",
+          "bytes": 6933
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonCoreTests/ApprovedHoleSourceRenderingTests.swift",
+          "sha256": "25c51abe27e95e8fafb05ad265645eb42870077198308a5f314410d26b71bb76",
+          "bytes": 6021
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonCoreTests/ApprovedHolePhysicalOwnerTests.swift",
+          "sha256": "af45312c209c82bb09729c4d19e72d69700a9208db8f38500fc096810462f096",
+          "bytes": 9948
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonCoreTests/ApprovedActiveRowDiagnosticTests.swift",
+          "sha256": "9011b5f29cea14874146aeafd164c26b69f4dbaeff1958c28aa2686545d3a62b",
+          "bytes": 8984
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonCoreTests/ApprovedHoleGeometryPreparationTests.swift",
+          "sha256": "0656b2b6a76f781c3dc9feeb2c67133ec1e39f64b2ac6e1e0f8de56dcfe4eb20",
+          "bytes": 13240
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonCoreTests/ApprovedHoleManagedDrySubstepTests.swift",
+          "sha256": "700ea41a5ecdf0e250034026b02fbc929a3bd9171e4ef6bc1b3b5926d4b88038",
+          "bytes": 18744
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonCoreTests/ApprovedHoleManagedDryTwoStepTests.swift",
+          "sha256": "9d2fe7547433b028abc4320ad37ab975d90035197dec2556dcd8127df4b2811d",
+          "bytes": 17089
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonCoreTests/ApprovedHolePreparedOwnerValidationTests.swift",
+          "sha256": "70467299f46c13223daed1ffd3ad10a63e7d0011c6d3f3cb33f2a05247b219f0",
+          "bytes": 15520
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonCoreTests/Fixtures/pressure-curve.csv",
+          "sha256": "adcef6848fc2c7c11eb64bb9938a344bdadb7f2a0ca686a08d48f0516b4a4357",
+          "bytes": 24054
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonCoreTests/Fixtures/treble.nc7geometry.json",
+          "sha256": "773a42ea842cb35a1278b271c8f30a98e4f86bbd0b04422849f1d27efb8edb64",
+          "bytes": 3921039
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonCoreTests/Fixtures/README.md",
+          "sha256": "aa283cde64543ef6721b31961241e2328f03d137d38df5b65aaf0ab7b5488d65",
+          "bytes": 480
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonCoreTests/Fixtures/accepted-index.json",
+          "sha256": "c96fc1fce732ae7d8cde02256232c4157eaec45c67fea52081525acdb70eb4fa",
+          "bytes": 5160
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonCoreTests/Fixtures/donut.nc7geometry.json",
+          "sha256": "25ec6b0b44b3b040513e145d490063d680159bd67d60141b06e49b0129f68dfb",
+          "bytes": 2903827
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonCoreTests/Fixtures/xpbd-experiment-results.json",
+          "sha256": "7712905cd25ad2d3bd48930fe377f3c95bffd26031135d9dd6c9ab3db37d4471",
+          "bytes": 23567
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/syn-twohole-ice-front.svg",
+          "sha256": "6139583757e6f77a0b8459b025c8f8a07b66c62d4218744eb06f4a518bfc0c55",
+          "bytes": 12462
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/notes-ice-front.svg.json",
+          "sha256": "88b9ee39d4b282518b1a66e4454b88602f47546d9dbec5c10bc7e6583d306492",
+          "bytes": 28297
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/notes-ice-front.svg",
+          "sha256": "9ecfca3050ff56b487efb4d51abdf20d6fd72333f303274de29dc6707d142ab3",
+          "bytes": 3316
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/treble-ice-front.svg",
+          "sha256": "aa32fcf692f1797658a829d974cc30df0b9a2327a392e6b04ec0cbe278c885c3",
+          "bytes": 4509
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/donut-ice-front.svg",
+          "sha256": "1bf2092f14d7e6f16d50a1d4575d60ae1250c32d24b750f93e24148c0a794bc1",
+          "bytes": 2107
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/bunny-ice-front.svg.json",
+          "sha256": "416095c7450d9d17b8fefeb018067049b85bb076f652b0fef0aceb55c9920ee6",
+          "bytes": 13978
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/rabbit-cookie-ice-front.svg.json",
+          "sha256": "11dde89e66f7e86c60cb9f3278a3a20625fe34c49c6a1d18cc543017e9506414",
+          "bytes": 33328
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/treble-ice-front.svg.json",
+          "sha256": "641ab604738e308154115cfe0e272e34ca5a6da2583529ff91ba88d5313a6bf2",
+          "bytes": 41113
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/syn-twohole-ice-front.svg.json",
+          "sha256": "6ab2e5cbf2d6bcc933a21cc35697ec3433434f8164c3bb58586ca6592e0f7a11",
+          "bytes": 31206
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/syn-uarm-ice-front.svg.json",
+          "sha256": "dce175768f217b48c0820309f4cf4c5524c27d351e2f376bd03c550658757ba0",
+          "bytes": 17118
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/heart-ice-front.svg.json",
+          "sha256": "2c7f7da541808a664ce2d6eccaa0c5ea2da290978fbb8157a6f3eeaceb4de5e7",
+          "bytes": 11141
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/round-ice-front.svg.json",
+          "sha256": "977e05e8e089082815f3ae9082b0ed5803ea55598dd0bd1197ccf33c38e92c1f",
+          "bytes": 9918
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/donut-ice-front.svg.json",
+          "sha256": "98e33215cbe264cb5906cee1da8a2148e4bdf463c2efcb6b7eb16f6760247e46",
+          "bytes": 15183
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/heart-ice-front.svg",
+          "sha256": "b5783548b70233c13a70076ab615c1f1d58569d93998a5c3f305b9da7ae37664",
+          "bytes": 1490
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/rabbit-cookie-ice-front.svg",
+          "sha256": "d9c784579416e8c86a88a59de7f9f4b8d2523715d9d5d488f71e98e20fa65fff",
+          "bytes": 3683
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/bunny-ice-front.svg",
+          "sha256": "2853668f6a51d0787c3bd296c32fb181b2679b299cdf6b4ac77972e8d8213a14",
+          "bytes": 1718
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/round-ice-front.svg",
+          "sha256": "0e6c9f705d13c58457801aaee351d2f3d7fee37b851929eec25085a720714b2f",
+          "bytes": 1427
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-row-native-2026-10-08/stage/active-row-native-gate-r2-03/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/syn-uarm-ice-front.svg",
+          "sha256": "802898a06ff36e884a6f1019bdf996aac524a06aef2c92d7c08a20b74c35fc29",
+          "bytes": 6882
+        }
+      ]
+    },
+    {
+      "source": "~/Documents/Dev/BalloonSpace/data/exports/material-core39-native-2026-10-08/core39-run1-stage/restored",
+      "destination": "~/Documents/Dev/BalloonSpace/__deprecated/project-cleanup-20261115/E-frozen-groups-final/data/exports/material-core39-native-2026-10-08/core39-run1-stage/restored",
+      "original_mode": "0o40755",
+      "original_permissions_changed": false,
+      "retired_selected_files": [
+        "~/Documents/Dev/BalloonSpace/data/exports/material-core39-native-2026-10-08/core39-run1-stage/restored/candidate/Package.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/material-core39-native-2026-10-08/core39-run1-stage/restored/candidate/Tests/BalloonCoreTests/MaterialFrameOrdinaryOffRegressionTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/material-core39-native-2026-10-08/core39-run1-stage/restored/candidate/Tests/BalloonCoreTests/MaterialFrameTransactionTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/exports/material-core39-native-2026-10-08/core39-run1-stage/restored/candidate/Resources/NC7/accepted-index.json"
+      ],
+      "retained_current_files": [
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/material-core39-native-2026-10-08/core39-run1-stage/restored/README.md",
+          "sha256": "301553b22ab04310abe7819274acdd3f8e60da78a8956bdf79234c11989e3070",
+          "bytes": 7371
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/material-core39-native-2026-10-08/core39-run1-stage/restored/RESTORE-RECEIPT.json",
+          "sha256": "eddfd5736cbd9e545c1d802cbba70bd6dc84287134b7997798f4e2e5e8deac88",
+          "bytes": 496
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/material-core39-native-2026-10-08/core39-run1-stage/restored/SOURCE-CHECK-RESULT.json",
+          "sha256": "4681e3db6cbecf6845d623e9540c53dba8369c37d6be15d56d20d0e974a2b24b",
+          "bytes": 975
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/material-core39-native-2026-10-08/core39-run1-stage/restored/candidate/TEST-METHODS.txt",
+          "sha256": "7611f8f9011a74b8fc4be939c21f8426fbcba5de15cb164f4e027639185de35b",
+          "bytes": 2623
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/material-core39-native-2026-10-08/core39-run1-stage/restored/candidate/TEST-SOURCE-SHA256.txt",
+          "sha256": "ca52d5c4cd6ab0056ff3e2d720a96fe6eeefc7288c777cc726cc2eff47cd2965",
+          "bytes": 422
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/material-core39-native-2026-10-08/core39-run1-stage/restored/candidate/TEST-FIXTURE.md",
+          "sha256": "b3e83810f05f0fd2079c1a9c4c4f8077c8154396ccb71c0944a517cb20d2f4c9",
+          "bytes": 4615
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/material-core39-native-2026-10-08/core39-run1-stage/restored/independent-review/REVIEW-FILES-SHA256.txt",
+          "sha256": "29d16b65e1a3a5efae6ab2f4aaae35551c3812f74a9b63ea3e9d0fdc6ef37a3c",
+          "bytes": 614
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/material-core39-native-2026-10-08/core39-run1-stage/restored/independent-review/COUNTEREXAMPLES.md",
+          "sha256": "4c4cfda6f5521a78e726f2f88244855f215ca74d86b307adadf60afbb9fac615",
+          "bytes": 3867
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/material-core39-native-2026-10-08/core39-run1-stage/restored/independent-review/FINAL-REVIEW.json",
+          "sha256": "4ffbc03be8e2864f6539e47cd15c489620d92a9009830e4c4e9597a81b0c42b2",
+          "bytes": 1050
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/material-core39-native-2026-10-08/core39-run1-stage/restored/independent-review/REVIEWED-SOURCE-SHA256.txt",
+          "sha256": "640a847d3e81c0f9cbef50dee0669b413dc162ca4e8486d31dbd6c0dcc2e3d99",
+          "bytes": 7909
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/material-core39-native-2026-10-08/core39-run1-stage/restored/independent-review/IMPLEMENTATION-REVIEW.md",
+          "sha256": "7e25786a387eb33b6c41098c4580857c4cac883af14d6e6070fb4aacc7a93556",
+          "bytes": 6960
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/material-core39-native-2026-10-08/core39-run1-stage/restored/independent-review/REVIEW.md",
+          "sha256": "ac8dbf36bdad3b75f3cba07ada571a5e68d5f69639df5dc270901097c98ec330",
+          "bytes": 7117
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/material-core39-native-2026-10-08/core39-run1-stage/restored/independent-review/INDEPENDENT-CHECK-RESULT.json",
+          "sha256": "1785e5411300af522edd7ee17195657235ad0851a12676185639c6f6ddb486c1",
+          "bytes": 3848
+        }
+      ]
+    },
+    {
+      "source": "~/Documents/Dev/BalloonSpace/data/exports/prescribed-cavity-load-native-2026-10-08/stage/native-stage-01/source",
+      "destination": "~/Documents/Dev/BalloonSpace/__deprecated/project-cleanup-20261115/E-frozen-groups-final/data/exports/prescribed-cavity-load-native-2026-10-08/stage/native-stage-01/source",
+      "original_mode": "0o40700",
+      "original_permissions_changed": false,
+      "retired_selected_files": [
+        "~/Documents/Dev/BalloonSpace/data/exports/prescribed-cavity-load-native-2026-10-08/stage/native-stage-01/source/accepted/accepted-index.json"
+      ],
+      "retained_current_files": [
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/prescribed-cavity-load-native-2026-10-08/stage/native-stage-01/source/SOURCE-RECEIPT.json",
+          "sha256": "691001200cfa86cb255b6f4b6d562fd5a5d91bbff3bfd48fecf62b3fda5968f1",
+          "bytes": 338875
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/prescribed-cavity-load-native-2026-10-08/stage/native-stage-01/source/Sources/BalloonCore/ApprovedHoleManagedDrySubstep.swift",
+          "sha256": "53fc8e8e88eae5f35c213bc6ccdb4183d8bdd00999edf20fee6b77c2050f3f63",
+          "bytes": 61055
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/prescribed-cavity-load-native-2026-10-08/stage/native-stage-01/source/Tests/BalloonCoreTests/ApprovedHolePrescribedCavityLoadTests.swift",
+          "sha256": "0fe236602206daf53387467a7ccdedc42b9b0704e508d2022c9d8d58396ee637",
+          "bytes": 10009
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/prescribed-cavity-load-native-2026-10-08/stage/native-stage-01/source/Tests/BalloonCoreTests/Fixtures/pressure-curve.csv",
+          "sha256": "adcef6848fc2c7c11eb64bb9938a344bdadb7f2a0ca686a08d48f0516b4a4357",
+          "bytes": 24054
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/prescribed-cavity-load-native-2026-10-08/stage/native-stage-01/source/Tests/BalloonCoreTests/Fixtures/README.md",
+          "sha256": "aa283cde64543ef6721b31961241e2328f03d137d38df5b65aaf0ab7b5488d65",
+          "bytes": 480
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/prescribed-cavity-load-native-2026-10-08/stage/native-stage-01/source/Tests/BalloonCoreTests/Fixtures/accepted-index.json",
+          "sha256": "c96fc1fce732ae7d8cde02256232c4157eaec45c67fea52081525acdb70eb4fa",
+          "bytes": 5160
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/prescribed-cavity-load-native-2026-10-08/stage/native-stage-01/source/Tests/BalloonCoreTests/Fixtures/xpbd-experiment-results.json",
+          "sha256": "7712905cd25ad2d3bd48930fe377f3c95bffd26031135d9dd6c9ab3db37d4471",
+          "bytes": 23567
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/prescribed-cavity-load-native-2026-10-08/stage/native-stage-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/syn-twohole-ice-front.svg",
+          "sha256": "6139583757e6f77a0b8459b025c8f8a07b66c62d4218744eb06f4a518bfc0c55",
+          "bytes": 12462
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/prescribed-cavity-load-native-2026-10-08/stage/native-stage-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/notes-ice-front.svg.json",
+          "sha256": "88b9ee39d4b282518b1a66e4454b88602f47546d9dbec5c10bc7e6583d306492",
+          "bytes": 28297
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/prescribed-cavity-load-native-2026-10-08/stage/native-stage-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/notes-ice-front.svg",
+          "sha256": "9ecfca3050ff56b487efb4d51abdf20d6fd72333f303274de29dc6707d142ab3",
+          "bytes": 3316
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/prescribed-cavity-load-native-2026-10-08/stage/native-stage-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/treble-ice-front.svg",
+          "sha256": "aa32fcf692f1797658a829d974cc30df0b9a2327a392e6b04ec0cbe278c885c3",
+          "bytes": 4509
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/prescribed-cavity-load-native-2026-10-08/stage/native-stage-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/donut-ice-front.svg",
+          "sha256": "1bf2092f14d7e6f16d50a1d4575d60ae1250c32d24b750f93e24148c0a794bc1",
+          "bytes": 2107
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/prescribed-cavity-load-native-2026-10-08/stage/native-stage-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/bunny-ice-front.svg.json",
+          "sha256": "416095c7450d9d17b8fefeb018067049b85bb076f652b0fef0aceb55c9920ee6",
+          "bytes": 13978
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/prescribed-cavity-load-native-2026-10-08/stage/native-stage-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/rabbit-cookie-ice-front.svg.json",
+          "sha256": "11dde89e66f7e86c60cb9f3278a3a20625fe34c49c6a1d18cc543017e9506414",
+          "bytes": 33328
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/prescribed-cavity-load-native-2026-10-08/stage/native-stage-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/treble-ice-front.svg.json",
+          "sha256": "641ab604738e308154115cfe0e272e34ca5a6da2583529ff91ba88d5313a6bf2",
+          "bytes": 41113
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/prescribed-cavity-load-native-2026-10-08/stage/native-stage-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/syn-twohole-ice-front.svg.json",
+          "sha256": "6ab2e5cbf2d6bcc933a21cc35697ec3433434f8164c3bb58586ca6592e0f7a11",
+          "bytes": 31206
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/prescribed-cavity-load-native-2026-10-08/stage/native-stage-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/syn-uarm-ice-front.svg.json",
+          "sha256": "dce175768f217b48c0820309f4cf4c5524c27d351e2f376bd03c550658757ba0",
+          "bytes": 17118
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/prescribed-cavity-load-native-2026-10-08/stage/native-stage-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/heart-ice-front.svg.json",
+          "sha256": "2c7f7da541808a664ce2d6eccaa0c5ea2da290978fbb8157a6f3eeaceb4de5e7",
+          "bytes": 11141
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/prescribed-cavity-load-native-2026-10-08/stage/native-stage-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/round-ice-front.svg.json",
+          "sha256": "977e05e8e089082815f3ae9082b0ed5803ea55598dd0bd1197ccf33c38e92c1f",
+          "bytes": 9918
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/prescribed-cavity-load-native-2026-10-08/stage/native-stage-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/donut-ice-front.svg.json",
+          "sha256": "98e33215cbe264cb5906cee1da8a2148e4bdf463c2efcb6b7eb16f6760247e46",
+          "bytes": 15183
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/prescribed-cavity-load-native-2026-10-08/stage/native-stage-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/heart-ice-front.svg",
+          "sha256": "b5783548b70233c13a70076ab615c1f1d58569d93998a5c3f305b9da7ae37664",
+          "bytes": 1490
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/prescribed-cavity-load-native-2026-10-08/stage/native-stage-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/rabbit-cookie-ice-front.svg",
+          "sha256": "d9c784579416e8c86a88a59de7f9f4b8d2523715d9d5d488f71e98e20fa65fff",
+          "bytes": 3683
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/prescribed-cavity-load-native-2026-10-08/stage/native-stage-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/bunny-ice-front.svg",
+          "sha256": "2853668f6a51d0787c3bd296c32fb181b2679b299cdf6b4ac77972e8d8213a14",
+          "bytes": 1718
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/prescribed-cavity-load-native-2026-10-08/stage/native-stage-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/round-ice-front.svg",
+          "sha256": "0e6c9f705d13c58457801aaee351d2f3d7fee37b851929eec25085a720714b2f",
+          "bytes": 1427
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/prescribed-cavity-load-native-2026-10-08/stage/native-stage-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/syn-uarm-ice-front.svg",
+          "sha256": "802898a06ff36e884a6f1019bdf996aac524a06aef2c92d7c08a20b74c35fc29",
+          "bytes": 6882
+        }
+      ]
+    },
+    {
+      "source": "~/Documents/Dev/BalloonSpace/data/exports/cavity-reader-native-r1-2026-10-08/stage/reader-native-r1-01/source",
+      "destination": "~/Documents/Dev/BalloonSpace/__deprecated/project-cleanup-20261115/E-frozen-groups-final/data/exports/cavity-reader-native-r1-2026-10-08/stage/reader-native-r1-01/source",
+      "original_mode": "0o40700",
+      "original_permissions_changed": false,
+      "retired_selected_files": [
+        "~/Documents/Dev/BalloonSpace/data/exports/cavity-reader-native-r1-2026-10-08/stage/reader-native-r1-01/source/accepted/accepted-index.json"
+      ],
+      "retained_current_files": [
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/cavity-reader-native-r1-2026-10-08/stage/reader-native-r1-01/source/SOURCE-RECEIPT.json",
+          "sha256": "691001200cfa86cb255b6f4b6d562fd5a5d91bbff3bfd48fecf62b3fda5968f1",
+          "bytes": 338875
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/cavity-reader-native-r1-2026-10-08/stage/reader-native-r1-01/source/Sources/BalloonCore/ApprovedHoleCavityClosureReader.swift",
+          "sha256": "d2bfb29b66e0950e22f5184c8fac0c7bb86292fbc51d01a31c576fa71cfa7f87",
+          "bytes": 10335
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/cavity-reader-native-r1-2026-10-08/stage/reader-native-r1-01/source/Sources/BalloonCore/ApprovedHoleManagedDrySubstep.swift",
+          "sha256": "054e58db36103c1c083f7298e7d1f08cb1fcd49a0807aac8ddd594c1cbc7a126",
+          "bytes": 61064
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/cavity-reader-native-r1-2026-10-08/stage/reader-native-r1-01/source/Tests/BalloonCoreTests/ApprovedHoleCavityClosureReaderTests.swift",
+          "sha256": "20d8893da8240d48318d87b26f9e768399acd365329402592459f0a7098125de",
+          "bytes": 7591
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/cavity-reader-native-r1-2026-10-08/stage/reader-native-r1-01/source/Tests/BalloonCoreTests/Fixtures/pressure-curve.csv",
+          "sha256": "adcef6848fc2c7c11eb64bb9938a344bdadb7f2a0ca686a08d48f0516b4a4357",
+          "bytes": 24054
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/cavity-reader-native-r1-2026-10-08/stage/reader-native-r1-01/source/Tests/BalloonCoreTests/Fixtures/README.md",
+          "sha256": "aa283cde64543ef6721b31961241e2328f03d137d38df5b65aaf0ab7b5488d65",
+          "bytes": 480
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/cavity-reader-native-r1-2026-10-08/stage/reader-native-r1-01/source/Tests/BalloonCoreTests/Fixtures/accepted-index.json",
+          "sha256": "c96fc1fce732ae7d8cde02256232c4157eaec45c67fea52081525acdb70eb4fa",
+          "bytes": 5160
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/cavity-reader-native-r1-2026-10-08/stage/reader-native-r1-01/source/Tests/BalloonCoreTests/Fixtures/xpbd-experiment-results.json",
+          "sha256": "7712905cd25ad2d3bd48930fe377f3c95bffd26031135d9dd6c9ab3db37d4471",
+          "bytes": 23567
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/cavity-reader-native-r1-2026-10-08/stage/reader-native-r1-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/syn-twohole-ice-front.svg",
+          "sha256": "6139583757e6f77a0b8459b025c8f8a07b66c62d4218744eb06f4a518bfc0c55",
+          "bytes": 12462
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/cavity-reader-native-r1-2026-10-08/stage/reader-native-r1-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/notes-ice-front.svg.json",
+          "sha256": "88b9ee39d4b282518b1a66e4454b88602f47546d9dbec5c10bc7e6583d306492",
+          "bytes": 28297
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/cavity-reader-native-r1-2026-10-08/stage/reader-native-r1-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/notes-ice-front.svg",
+          "sha256": "9ecfca3050ff56b487efb4d51abdf20d6fd72333f303274de29dc6707d142ab3",
+          "bytes": 3316
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/cavity-reader-native-r1-2026-10-08/stage/reader-native-r1-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/treble-ice-front.svg",
+          "sha256": "aa32fcf692f1797658a829d974cc30df0b9a2327a392e6b04ec0cbe278c885c3",
+          "bytes": 4509
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/cavity-reader-native-r1-2026-10-08/stage/reader-native-r1-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/donut-ice-front.svg",
+          "sha256": "1bf2092f14d7e6f16d50a1d4575d60ae1250c32d24b750f93e24148c0a794bc1",
+          "bytes": 2107
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/cavity-reader-native-r1-2026-10-08/stage/reader-native-r1-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/bunny-ice-front.svg.json",
+          "sha256": "416095c7450d9d17b8fefeb018067049b85bb076f652b0fef0aceb55c9920ee6",
+          "bytes": 13978
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/cavity-reader-native-r1-2026-10-08/stage/reader-native-r1-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/rabbit-cookie-ice-front.svg.json",
+          "sha256": "11dde89e66f7e86c60cb9f3278a3a20625fe34c49c6a1d18cc543017e9506414",
+          "bytes": 33328
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/cavity-reader-native-r1-2026-10-08/stage/reader-native-r1-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/treble-ice-front.svg.json",
+          "sha256": "641ab604738e308154115cfe0e272e34ca5a6da2583529ff91ba88d5313a6bf2",
+          "bytes": 41113
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/cavity-reader-native-r1-2026-10-08/stage/reader-native-r1-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/syn-twohole-ice-front.svg.json",
+          "sha256": "6ab2e5cbf2d6bcc933a21cc35697ec3433434f8164c3bb58586ca6592e0f7a11",
+          "bytes": 31206
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/cavity-reader-native-r1-2026-10-08/stage/reader-native-r1-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/syn-uarm-ice-front.svg.json",
+          "sha256": "dce175768f217b48c0820309f4cf4c5524c27d351e2f376bd03c550658757ba0",
+          "bytes": 17118
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/cavity-reader-native-r1-2026-10-08/stage/reader-native-r1-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/heart-ice-front.svg.json",
+          "sha256": "2c7f7da541808a664ce2d6eccaa0c5ea2da290978fbb8157a6f3eeaceb4de5e7",
+          "bytes": 11141
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/cavity-reader-native-r1-2026-10-08/stage/reader-native-r1-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/round-ice-front.svg.json",
+          "sha256": "977e05e8e089082815f3ae9082b0ed5803ea55598dd0bd1197ccf33c38e92c1f",
+          "bytes": 9918
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/cavity-reader-native-r1-2026-10-08/stage/reader-native-r1-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/donut-ice-front.svg.json",
+          "sha256": "98e33215cbe264cb5906cee1da8a2148e4bdf463c2efcb6b7eb16f6760247e46",
+          "bytes": 15183
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/cavity-reader-native-r1-2026-10-08/stage/reader-native-r1-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/heart-ice-front.svg",
+          "sha256": "b5783548b70233c13a70076ab615c1f1d58569d93998a5c3f305b9da7ae37664",
+          "bytes": 1490
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/cavity-reader-native-r1-2026-10-08/stage/reader-native-r1-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/rabbit-cookie-ice-front.svg",
+          "sha256": "d9c784579416e8c86a88a59de7f9f4b8d2523715d9d5d488f71e98e20fa65fff",
+          "bytes": 3683
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/cavity-reader-native-r1-2026-10-08/stage/reader-native-r1-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/bunny-ice-front.svg",
+          "sha256": "2853668f6a51d0787c3bd296c32fb181b2679b299cdf6b4ac77972e8d8213a14",
+          "bytes": 1718
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/cavity-reader-native-r1-2026-10-08/stage/reader-native-r1-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/round-ice-front.svg",
+          "sha256": "0e6c9f705d13c58457801aaee351d2f3d7fee37b851929eec25085a720714b2f",
+          "bytes": 1427
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/cavity-reader-native-r1-2026-10-08/stage/reader-native-r1-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/syn-uarm-ice-front.svg",
+          "sha256": "802898a06ff36e884a6f1019bdf996aac524a06aef2c92d7c08a20b74c35fc29",
+          "bytes": 6882
+        }
+      ]
+    },
+    {
+      "source": "~/Documents/Dev/BalloonSpace/data/exports/cavity-reader-native-r1-2026-10-08/stage/reader-native-r1-02/source",
+      "destination": "~/Documents/Dev/BalloonSpace/__deprecated/project-cleanup-20261115/E-frozen-groups-final/data/exports/cavity-reader-native-r1-2026-10-08/stage/reader-native-r1-02/source",
+      "original_mode": "0o40700",
+      "original_permissions_changed": false,
+      "retired_selected_files": [
+        "~/Documents/Dev/BalloonSpace/data/exports/cavity-reader-native-r1-2026-10-08/stage/reader-native-r1-02/source/accepted/accepted-index.json"
+      ],
+      "retained_current_files": [
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/cavity-reader-native-r1-2026-10-08/stage/reader-native-r1-02/source/SOURCE-RECEIPT.json",
+          "sha256": "691001200cfa86cb255b6f4b6d562fd5a5d91bbff3bfd48fecf62b3fda5968f1",
+          "bytes": 338875
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/cavity-reader-native-r1-2026-10-08/stage/reader-native-r1-02/source/Tests/BalloonCoreTests/Fixtures/pressure-curve.csv",
+          "sha256": "adcef6848fc2c7c11eb64bb9938a344bdadb7f2a0ca686a08d48f0516b4a4357",
+          "bytes": 24054
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/cavity-reader-native-r1-2026-10-08/stage/reader-native-r1-02/source/Tests/BalloonCoreTests/Fixtures/README.md",
+          "sha256": "aa283cde64543ef6721b31961241e2328f03d137d38df5b65aaf0ab7b5488d65",
+          "bytes": 480
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/cavity-reader-native-r1-2026-10-08/stage/reader-native-r1-02/source/Tests/BalloonCoreTests/Fixtures/accepted-index.json",
+          "sha256": "c96fc1fce732ae7d8cde02256232c4157eaec45c67fea52081525acdb70eb4fa",
+          "bytes": 5160
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/cavity-reader-native-r1-2026-10-08/stage/reader-native-r1-02/source/Tests/BalloonCoreTests/Fixtures/xpbd-experiment-results.json",
+          "sha256": "7712905cd25ad2d3bd48930fe377f3c95bffd26031135d9dd6c9ab3db37d4471",
+          "bytes": 23567
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/cavity-reader-native-r1-2026-10-08/stage/reader-native-r1-02/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/syn-twohole-ice-front.svg",
+          "sha256": "6139583757e6f77a0b8459b025c8f8a07b66c62d4218744eb06f4a518bfc0c55",
+          "bytes": 12462
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/cavity-reader-native-r1-2026-10-08/stage/reader-native-r1-02/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/notes-ice-front.svg.json",
+          "sha256": "88b9ee39d4b282518b1a66e4454b88602f47546d9dbec5c10bc7e6583d306492",
+          "bytes": 28297
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/cavity-reader-native-r1-2026-10-08/stage/reader-native-r1-02/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/notes-ice-front.svg",
+          "sha256": "9ecfca3050ff56b487efb4d51abdf20d6fd72333f303274de29dc6707d142ab3",
+          "bytes": 3316
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/cavity-reader-native-r1-2026-10-08/stage/reader-native-r1-02/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/treble-ice-front.svg",
+          "sha256": "aa32fcf692f1797658a829d974cc30df0b9a2327a392e6b04ec0cbe278c885c3",
+          "bytes": 4509
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/cavity-reader-native-r1-2026-10-08/stage/reader-native-r1-02/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/donut-ice-front.svg",
+          "sha256": "1bf2092f14d7e6f16d50a1d4575d60ae1250c32d24b750f93e24148c0a794bc1",
+          "bytes": 2107
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/cavity-reader-native-r1-2026-10-08/stage/reader-native-r1-02/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/bunny-ice-front.svg.json",
+          "sha256": "416095c7450d9d17b8fefeb018067049b85bb076f652b0fef0aceb55c9920ee6",
+          "bytes": 13978
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/cavity-reader-native-r1-2026-10-08/stage/reader-native-r1-02/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/rabbit-cookie-ice-front.svg.json",
+          "sha256": "11dde89e66f7e86c60cb9f3278a3a20625fe34c49c6a1d18cc543017e9506414",
+          "bytes": 33328
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/cavity-reader-native-r1-2026-10-08/stage/reader-native-r1-02/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/treble-ice-front.svg.json",
+          "sha256": "641ab604738e308154115cfe0e272e34ca5a6da2583529ff91ba88d5313a6bf2",
+          "bytes": 41113
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/cavity-reader-native-r1-2026-10-08/stage/reader-native-r1-02/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/syn-twohole-ice-front.svg.json",
+          "sha256": "6ab2e5cbf2d6bcc933a21cc35697ec3433434f8164c3bb58586ca6592e0f7a11",
+          "bytes": 31206
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/cavity-reader-native-r1-2026-10-08/stage/reader-native-r1-02/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/syn-uarm-ice-front.svg.json",
+          "sha256": "dce175768f217b48c0820309f4cf4c5524c27d351e2f376bd03c550658757ba0",
+          "bytes": 17118
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/cavity-reader-native-r1-2026-10-08/stage/reader-native-r1-02/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/heart-ice-front.svg.json",
+          "sha256": "2c7f7da541808a664ce2d6eccaa0c5ea2da290978fbb8157a6f3eeaceb4de5e7",
+          "bytes": 11141
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/cavity-reader-native-r1-2026-10-08/stage/reader-native-r1-02/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/round-ice-front.svg.json",
+          "sha256": "977e05e8e089082815f3ae9082b0ed5803ea55598dd0bd1197ccf33c38e92c1f",
+          "bytes": 9918
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/cavity-reader-native-r1-2026-10-08/stage/reader-native-r1-02/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/donut-ice-front.svg.json",
+          "sha256": "98e33215cbe264cb5906cee1da8a2148e4bdf463c2efcb6b7eb16f6760247e46",
+          "bytes": 15183
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/cavity-reader-native-r1-2026-10-08/stage/reader-native-r1-02/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/heart-ice-front.svg",
+          "sha256": "b5783548b70233c13a70076ab615c1f1d58569d93998a5c3f305b9da7ae37664",
+          "bytes": 1490
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/cavity-reader-native-r1-2026-10-08/stage/reader-native-r1-02/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/rabbit-cookie-ice-front.svg",
+          "sha256": "d9c784579416e8c86a88a59de7f9f4b8d2523715d9d5d488f71e98e20fa65fff",
+          "bytes": 3683
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/cavity-reader-native-r1-2026-10-08/stage/reader-native-r1-02/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/bunny-ice-front.svg",
+          "sha256": "2853668f6a51d0787c3bd296c32fb181b2679b299cdf6b4ac77972e8d8213a14",
+          "bytes": 1718
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/cavity-reader-native-r1-2026-10-08/stage/reader-native-r1-02/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/round-ice-front.svg",
+          "sha256": "0e6c9f705d13c58457801aaee351d2f3d7fee37b851929eec25085a720714b2f",
+          "bytes": 1427
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/cavity-reader-native-r1-2026-10-08/stage/reader-native-r1-02/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/syn-uarm-ice-front.svg",
+          "sha256": "802898a06ff36e884a6f1019bdf996aac524a06aef2c92d7c08a20b74c35fc29",
+          "bytes": 6882
+        }
+      ]
+    },
+    {
+      "source": "~/Documents/Dev/BalloonSpace/data/exports/prescribed-cavity-load-native-2026-10-08/stage/native-stage-r1-01/source",
+      "destination": "~/Documents/Dev/BalloonSpace/__deprecated/project-cleanup-20261115/E-frozen-groups-final/data/exports/prescribed-cavity-load-native-2026-10-08/stage/native-stage-r1-01/source",
+      "original_mode": "0o40700",
+      "original_permissions_changed": false,
+      "retired_selected_files": [
+        "~/Documents/Dev/BalloonSpace/data/exports/prescribed-cavity-load-native-2026-10-08/stage/native-stage-r1-01/source/accepted/accepted-index.json"
+      ],
+      "retained_current_files": [
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/prescribed-cavity-load-native-2026-10-08/stage/native-stage-r1-01/source/SOURCE-RECEIPT.json",
+          "sha256": "691001200cfa86cb255b6f4b6d562fd5a5d91bbff3bfd48fecf62b3fda5968f1",
+          "bytes": 338875
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/prescribed-cavity-load-native-2026-10-08/stage/native-stage-r1-01/source/Tests/BalloonCoreTests/ApprovedHolePrescribedCavityLoadTests.swift",
+          "sha256": "9121c86920cf8942073d883f503df94ca588323bbcc61630c767330e02e2827b",
+          "bytes": 10009
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/prescribed-cavity-load-native-2026-10-08/stage/native-stage-r1-01/source/Tests/BalloonCoreTests/Fixtures/pressure-curve.csv",
+          "sha256": "adcef6848fc2c7c11eb64bb9938a344bdadb7f2a0ca686a08d48f0516b4a4357",
+          "bytes": 24054
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/prescribed-cavity-load-native-2026-10-08/stage/native-stage-r1-01/source/Tests/BalloonCoreTests/Fixtures/README.md",
+          "sha256": "aa283cde64543ef6721b31961241e2328f03d137d38df5b65aaf0ab7b5488d65",
+          "bytes": 480
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/prescribed-cavity-load-native-2026-10-08/stage/native-stage-r1-01/source/Tests/BalloonCoreTests/Fixtures/accepted-index.json",
+          "sha256": "c96fc1fce732ae7d8cde02256232c4157eaec45c67fea52081525acdb70eb4fa",
+          "bytes": 5160
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/prescribed-cavity-load-native-2026-10-08/stage/native-stage-r1-01/source/Tests/BalloonCoreTests/Fixtures/xpbd-experiment-results.json",
+          "sha256": "7712905cd25ad2d3bd48930fe377f3c95bffd26031135d9dd6c9ab3db37d4471",
+          "bytes": 23567
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/prescribed-cavity-load-native-2026-10-08/stage/native-stage-r1-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/syn-twohole-ice-front.svg",
+          "sha256": "6139583757e6f77a0b8459b025c8f8a07b66c62d4218744eb06f4a518bfc0c55",
+          "bytes": 12462
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/prescribed-cavity-load-native-2026-10-08/stage/native-stage-r1-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/notes-ice-front.svg.json",
+          "sha256": "88b9ee39d4b282518b1a66e4454b88602f47546d9dbec5c10bc7e6583d306492",
+          "bytes": 28297
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/prescribed-cavity-load-native-2026-10-08/stage/native-stage-r1-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/notes-ice-front.svg",
+          "sha256": "9ecfca3050ff56b487efb4d51abdf20d6fd72333f303274de29dc6707d142ab3",
+          "bytes": 3316
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/prescribed-cavity-load-native-2026-10-08/stage/native-stage-r1-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/treble-ice-front.svg",
+          "sha256": "aa32fcf692f1797658a829d974cc30df0b9a2327a392e6b04ec0cbe278c885c3",
+          "bytes": 4509
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/prescribed-cavity-load-native-2026-10-08/stage/native-stage-r1-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/donut-ice-front.svg",
+          "sha256": "1bf2092f14d7e6f16d50a1d4575d60ae1250c32d24b750f93e24148c0a794bc1",
+          "bytes": 2107
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/prescribed-cavity-load-native-2026-10-08/stage/native-stage-r1-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/bunny-ice-front.svg.json",
+          "sha256": "416095c7450d9d17b8fefeb018067049b85bb076f652b0fef0aceb55c9920ee6",
+          "bytes": 13978
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/prescribed-cavity-load-native-2026-10-08/stage/native-stage-r1-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/rabbit-cookie-ice-front.svg.json",
+          "sha256": "11dde89e66f7e86c60cb9f3278a3a20625fe34c49c6a1d18cc543017e9506414",
+          "bytes": 33328
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/prescribed-cavity-load-native-2026-10-08/stage/native-stage-r1-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/treble-ice-front.svg.json",
+          "sha256": "641ab604738e308154115cfe0e272e34ca5a6da2583529ff91ba88d5313a6bf2",
+          "bytes": 41113
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/prescribed-cavity-load-native-2026-10-08/stage/native-stage-r1-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/syn-twohole-ice-front.svg.json",
+          "sha256": "6ab2e5cbf2d6bcc933a21cc35697ec3433434f8164c3bb58586ca6592e0f7a11",
+          "bytes": 31206
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/prescribed-cavity-load-native-2026-10-08/stage/native-stage-r1-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/syn-uarm-ice-front.svg.json",
+          "sha256": "dce175768f217b48c0820309f4cf4c5524c27d351e2f376bd03c550658757ba0",
+          "bytes": 17118
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/prescribed-cavity-load-native-2026-10-08/stage/native-stage-r1-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/heart-ice-front.svg.json",
+          "sha256": "2c7f7da541808a664ce2d6eccaa0c5ea2da290978fbb8157a6f3eeaceb4de5e7",
+          "bytes": 11141
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/prescribed-cavity-load-native-2026-10-08/stage/native-stage-r1-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/round-ice-front.svg.json",
+          "sha256": "977e05e8e089082815f3ae9082b0ed5803ea55598dd0bd1197ccf33c38e92c1f",
+          "bytes": 9918
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/prescribed-cavity-load-native-2026-10-08/stage/native-stage-r1-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/donut-ice-front.svg.json",
+          "sha256": "98e33215cbe264cb5906cee1da8a2148e4bdf463c2efcb6b7eb16f6760247e46",
+          "bytes": 15183
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/prescribed-cavity-load-native-2026-10-08/stage/native-stage-r1-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/heart-ice-front.svg",
+          "sha256": "b5783548b70233c13a70076ab615c1f1d58569d93998a5c3f305b9da7ae37664",
+          "bytes": 1490
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/prescribed-cavity-load-native-2026-10-08/stage/native-stage-r1-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/rabbit-cookie-ice-front.svg",
+          "sha256": "d9c784579416e8c86a88a59de7f9f4b8d2523715d9d5d488f71e98e20fa65fff",
+          "bytes": 3683
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/prescribed-cavity-load-native-2026-10-08/stage/native-stage-r1-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/bunny-ice-front.svg",
+          "sha256": "2853668f6a51d0787c3bd296c32fb181b2679b299cdf6b4ac77972e8d8213a14",
+          "bytes": 1718
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/prescribed-cavity-load-native-2026-10-08/stage/native-stage-r1-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/round-ice-front.svg",
+          "sha256": "0e6c9f705d13c58457801aaee351d2f3d7fee37b851929eec25085a720714b2f",
+          "bytes": 1427
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/prescribed-cavity-load-native-2026-10-08/stage/native-stage-r1-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/syn-uarm-ice-front.svg",
+          "sha256": "802898a06ff36e884a6f1019bdf996aac524a06aef2c92d7c08a20b74c35fc29",
+          "bytes": 6882
+        }
+      ]
+    },
+    {
+      "source": "~/Documents/Dev/BalloonSpace/data/exports/active-material-capture-native-2026-10-08/stage/active-material-private-timing-r1-01/source",
+      "destination": "~/Documents/Dev/BalloonSpace/__deprecated/project-cleanup-20261115/E-frozen-groups-final/data/exports/active-material-capture-native-2026-10-08/stage/active-material-private-timing-r1-01/source",
+      "original_mode": "0o40700",
+      "original_permissions_changed": false,
+      "retired_selected_files": [
+        "~/Documents/Dev/BalloonSpace/data/exports/active-material-capture-native-2026-10-08/stage/active-material-private-timing-r1-01/source/accepted/accepted-index.json"
+      ],
+      "retained_current_files": [
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-material-capture-native-2026-10-08/stage/active-material-private-timing-r1-01/source/SOURCE-RECEIPT.json",
+          "sha256": "691001200cfa86cb255b6f4b6d562fd5a5d91bbff3bfd48fecf62b3fda5968f1",
+          "bytes": 338875
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-material-capture-native-2026-10-08/stage/active-material-private-timing-r1-01/source/Sources/BalloonCore/ApprovedHoleManagedDrySubstep.swift",
+          "sha256": "650637ad3a6beb9d0fe016069bfd3b453896e2413a2fe260fae070d4a8c9d99a",
+          "bytes": 75659
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-material-capture-native-2026-10-08/stage/active-material-private-timing-r1-01/source/Tests/BalloonCoreTests/ApprovedActiveMaterialCaptureTests.swift",
+          "sha256": "b0a389b516b263614b52951b1f65a01cb97213278c640ff724c022847b8dd098",
+          "bytes": 6542
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-material-capture-native-2026-10-08/stage/active-material-private-timing-r1-01/source/Tests/BalloonCoreTests/Fixtures/pressure-curve.csv",
+          "sha256": "adcef6848fc2c7c11eb64bb9938a344bdadb7f2a0ca686a08d48f0516b4a4357",
+          "bytes": 24054
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-material-capture-native-2026-10-08/stage/active-material-private-timing-r1-01/source/Tests/BalloonCoreTests/Fixtures/README.md",
+          "sha256": "aa283cde64543ef6721b31961241e2328f03d137d38df5b65aaf0ab7b5488d65",
+          "bytes": 480
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-material-capture-native-2026-10-08/stage/active-material-private-timing-r1-01/source/Tests/BalloonCoreTests/Fixtures/accepted-index.json",
+          "sha256": "c96fc1fce732ae7d8cde02256232c4157eaec45c67fea52081525acdb70eb4fa",
+          "bytes": 5160
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-material-capture-native-2026-10-08/stage/active-material-private-timing-r1-01/source/Tests/BalloonCoreTests/Fixtures/xpbd-experiment-results.json",
+          "sha256": "7712905cd25ad2d3bd48930fe377f3c95bffd26031135d9dd6c9ab3db37d4471",
+          "bytes": 23567
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-material-capture-native-2026-10-08/stage/active-material-private-timing-r1-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/syn-twohole-ice-front.svg",
+          "sha256": "6139583757e6f77a0b8459b025c8f8a07b66c62d4218744eb06f4a518bfc0c55",
+          "bytes": 12462
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-material-capture-native-2026-10-08/stage/active-material-private-timing-r1-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/notes-ice-front.svg.json",
+          "sha256": "88b9ee39d4b282518b1a66e4454b88602f47546d9dbec5c10bc7e6583d306492",
+          "bytes": 28297
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-material-capture-native-2026-10-08/stage/active-material-private-timing-r1-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/notes-ice-front.svg",
+          "sha256": "9ecfca3050ff56b487efb4d51abdf20d6fd72333f303274de29dc6707d142ab3",
+          "bytes": 3316
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-material-capture-native-2026-10-08/stage/active-material-private-timing-r1-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/treble-ice-front.svg",
+          "sha256": "aa32fcf692f1797658a829d974cc30df0b9a2327a392e6b04ec0cbe278c885c3",
+          "bytes": 4509
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-material-capture-native-2026-10-08/stage/active-material-private-timing-r1-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/donut-ice-front.svg",
+          "sha256": "1bf2092f14d7e6f16d50a1d4575d60ae1250c32d24b750f93e24148c0a794bc1",
+          "bytes": 2107
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-material-capture-native-2026-10-08/stage/active-material-private-timing-r1-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/bunny-ice-front.svg.json",
+          "sha256": "416095c7450d9d17b8fefeb018067049b85bb076f652b0fef0aceb55c9920ee6",
+          "bytes": 13978
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-material-capture-native-2026-10-08/stage/active-material-private-timing-r1-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/rabbit-cookie-ice-front.svg.json",
+          "sha256": "11dde89e66f7e86c60cb9f3278a3a20625fe34c49c6a1d18cc543017e9506414",
+          "bytes": 33328
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-material-capture-native-2026-10-08/stage/active-material-private-timing-r1-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/treble-ice-front.svg.json",
+          "sha256": "641ab604738e308154115cfe0e272e34ca5a6da2583529ff91ba88d5313a6bf2",
+          "bytes": 41113
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-material-capture-native-2026-10-08/stage/active-material-private-timing-r1-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/syn-twohole-ice-front.svg.json",
+          "sha256": "6ab2e5cbf2d6bcc933a21cc35697ec3433434f8164c3bb58586ca6592e0f7a11",
+          "bytes": 31206
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-material-capture-native-2026-10-08/stage/active-material-private-timing-r1-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/syn-uarm-ice-front.svg.json",
+          "sha256": "dce175768f217b48c0820309f4cf4c5524c27d351e2f376bd03c550658757ba0",
+          "bytes": 17118
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-material-capture-native-2026-10-08/stage/active-material-private-timing-r1-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/heart-ice-front.svg.json",
+          "sha256": "2c7f7da541808a664ce2d6eccaa0c5ea2da290978fbb8157a6f3eeaceb4de5e7",
+          "bytes": 11141
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-material-capture-native-2026-10-08/stage/active-material-private-timing-r1-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/round-ice-front.svg.json",
+          "sha256": "977e05e8e089082815f3ae9082b0ed5803ea55598dd0bd1197ccf33c38e92c1f",
+          "bytes": 9918
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-material-capture-native-2026-10-08/stage/active-material-private-timing-r1-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/donut-ice-front.svg.json",
+          "sha256": "98e33215cbe264cb5906cee1da8a2148e4bdf463c2efcb6b7eb16f6760247e46",
+          "bytes": 15183
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-material-capture-native-2026-10-08/stage/active-material-private-timing-r1-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/heart-ice-front.svg",
+          "sha256": "b5783548b70233c13a70076ab615c1f1d58569d93998a5c3f305b9da7ae37664",
+          "bytes": 1490
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-material-capture-native-2026-10-08/stage/active-material-private-timing-r1-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/rabbit-cookie-ice-front.svg",
+          "sha256": "d9c784579416e8c86a88a59de7f9f4b8d2523715d9d5d488f71e98e20fa65fff",
+          "bytes": 3683
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-material-capture-native-2026-10-08/stage/active-material-private-timing-r1-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/bunny-ice-front.svg",
+          "sha256": "2853668f6a51d0787c3bd296c32fb181b2679b299cdf6b4ac77972e8d8213a14",
+          "bytes": 1718
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-material-capture-native-2026-10-08/stage/active-material-private-timing-r1-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/round-ice-front.svg",
+          "sha256": "0e6c9f705d13c58457801aaee351d2f3d7fee37b851929eec25085a720714b2f",
+          "bytes": 1427
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-material-capture-native-2026-10-08/stage/active-material-private-timing-r1-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/syn-uarm-ice-front.svg",
+          "sha256": "802898a06ff36e884a6f1019bdf996aac524a06aef2c92d7c08a20b74c35fc29",
+          "bytes": 6882
+        }
+      ]
+    },
+    {
+      "source": "~/Documents/Dev/BalloonSpace/data/exports/active-material-capture-native-2026-10-08/stage/active-material-private-01/source",
+      "destination": "~/Documents/Dev/BalloonSpace/__deprecated/project-cleanup-20261115/E-frozen-groups-final/data/exports/active-material-capture-native-2026-10-08/stage/active-material-private-01/source",
+      "original_mode": "0o40700",
+      "original_permissions_changed": false,
+      "retired_selected_files": [
+        "~/Documents/Dev/BalloonSpace/data/exports/active-material-capture-native-2026-10-08/stage/active-material-private-01/source/accepted/accepted-index.json"
+      ],
+      "retained_current_files": [
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-material-capture-native-2026-10-08/stage/active-material-private-01/source/SOURCE-RECEIPT.json",
+          "sha256": "691001200cfa86cb255b6f4b6d562fd5a5d91bbff3bfd48fecf62b3fda5968f1",
+          "bytes": 338875
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-material-capture-native-2026-10-08/stage/active-material-private-01/source/Sources/BalloonCore/ApprovedHolePrescribedCavityLoadExperiment.swift",
+          "sha256": "8e655986f68347a85a8ef11648d116a953a92564e4f961d96fc038cbd33e318e",
+          "bytes": 10391
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-material-capture-native-2026-10-08/stage/active-material-private-01/source/Sources/BalloonCore/ApprovedHoleManagedDrySubstep.swift",
+          "sha256": "8372cf778981a75359d57603331a9cf96089e182f5e6c126423e1768ccd1a4ee",
+          "bytes": 72999
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-material-capture-native-2026-10-08/stage/active-material-private-01/source/Tests/BalloonCoreTests/ApprovedActiveMaterialCaptureTests.swift",
+          "sha256": "f870f5f691947f4f8129024e0aff6f10fdfae58e169ae4423da909dc46d45624",
+          "bytes": 3475
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-material-capture-native-2026-10-08/stage/active-material-private-01/source/Tests/BalloonCoreTests/Fixtures/pressure-curve.csv",
+          "sha256": "adcef6848fc2c7c11eb64bb9938a344bdadb7f2a0ca686a08d48f0516b4a4357",
+          "bytes": 24054
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-material-capture-native-2026-10-08/stage/active-material-private-01/source/Tests/BalloonCoreTests/Fixtures/README.md",
+          "sha256": "aa283cde64543ef6721b31961241e2328f03d137d38df5b65aaf0ab7b5488d65",
+          "bytes": 480
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-material-capture-native-2026-10-08/stage/active-material-private-01/source/Tests/BalloonCoreTests/Fixtures/accepted-index.json",
+          "sha256": "c96fc1fce732ae7d8cde02256232c4157eaec45c67fea52081525acdb70eb4fa",
+          "bytes": 5160
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-material-capture-native-2026-10-08/stage/active-material-private-01/source/Tests/BalloonCoreTests/Fixtures/xpbd-experiment-results.json",
+          "sha256": "7712905cd25ad2d3bd48930fe377f3c95bffd26031135d9dd6c9ab3db37d4471",
+          "bytes": 23567
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-material-capture-native-2026-10-08/stage/active-material-private-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/syn-twohole-ice-front.svg",
+          "sha256": "6139583757e6f77a0b8459b025c8f8a07b66c62d4218744eb06f4a518bfc0c55",
+          "bytes": 12462
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-material-capture-native-2026-10-08/stage/active-material-private-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/notes-ice-front.svg.json",
+          "sha256": "88b9ee39d4b282518b1a66e4454b88602f47546d9dbec5c10bc7e6583d306492",
+          "bytes": 28297
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-material-capture-native-2026-10-08/stage/active-material-private-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/notes-ice-front.svg",
+          "sha256": "9ecfca3050ff56b487efb4d51abdf20d6fd72333f303274de29dc6707d142ab3",
+          "bytes": 3316
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-material-capture-native-2026-10-08/stage/active-material-private-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/treble-ice-front.svg",
+          "sha256": "aa32fcf692f1797658a829d974cc30df0b9a2327a392e6b04ec0cbe278c885c3",
+          "bytes": 4509
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-material-capture-native-2026-10-08/stage/active-material-private-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/donut-ice-front.svg",
+          "sha256": "1bf2092f14d7e6f16d50a1d4575d60ae1250c32d24b750f93e24148c0a794bc1",
+          "bytes": 2107
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-material-capture-native-2026-10-08/stage/active-material-private-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/bunny-ice-front.svg.json",
+          "sha256": "416095c7450d9d17b8fefeb018067049b85bb076f652b0fef0aceb55c9920ee6",
+          "bytes": 13978
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-material-capture-native-2026-10-08/stage/active-material-private-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/rabbit-cookie-ice-front.svg.json",
+          "sha256": "11dde89e66f7e86c60cb9f3278a3a20625fe34c49c6a1d18cc543017e9506414",
+          "bytes": 33328
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-material-capture-native-2026-10-08/stage/active-material-private-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/treble-ice-front.svg.json",
+          "sha256": "641ab604738e308154115cfe0e272e34ca5a6da2583529ff91ba88d5313a6bf2",
+          "bytes": 41113
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-material-capture-native-2026-10-08/stage/active-material-private-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/syn-twohole-ice-front.svg.json",
+          "sha256": "6ab2e5cbf2d6bcc933a21cc35697ec3433434f8164c3bb58586ca6592e0f7a11",
+          "bytes": 31206
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-material-capture-native-2026-10-08/stage/active-material-private-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/syn-uarm-ice-front.svg.json",
+          "sha256": "dce175768f217b48c0820309f4cf4c5524c27d351e2f376bd03c550658757ba0",
+          "bytes": 17118
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-material-capture-native-2026-10-08/stage/active-material-private-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/heart-ice-front.svg.json",
+          "sha256": "2c7f7da541808a664ce2d6eccaa0c5ea2da290978fbb8157a6f3eeaceb4de5e7",
+          "bytes": 11141
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-material-capture-native-2026-10-08/stage/active-material-private-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/round-ice-front.svg.json",
+          "sha256": "977e05e8e089082815f3ae9082b0ed5803ea55598dd0bd1197ccf33c38e92c1f",
+          "bytes": 9918
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-material-capture-native-2026-10-08/stage/active-material-private-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/donut-ice-front.svg.json",
+          "sha256": "98e33215cbe264cb5906cee1da8a2148e4bdf463c2efcb6b7eb16f6760247e46",
+          "bytes": 15183
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-material-capture-native-2026-10-08/stage/active-material-private-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/heart-ice-front.svg",
+          "sha256": "b5783548b70233c13a70076ab615c1f1d58569d93998a5c3f305b9da7ae37664",
+          "bytes": 1490
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-material-capture-native-2026-10-08/stage/active-material-private-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/rabbit-cookie-ice-front.svg",
+          "sha256": "d9c784579416e8c86a88a59de7f9f4b8d2523715d9d5d488f71e98e20fa65fff",
+          "bytes": 3683
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-material-capture-native-2026-10-08/stage/active-material-private-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/bunny-ice-front.svg",
+          "sha256": "2853668f6a51d0787c3bd296c32fb181b2679b299cdf6b4ac77972e8d8213a14",
+          "bytes": 1718
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-material-capture-native-2026-10-08/stage/active-material-private-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/round-ice-front.svg",
+          "sha256": "0e6c9f705d13c58457801aaee351d2f3d7fee37b851929eec25085a720714b2f",
+          "bytes": 1427
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/exports/active-material-capture-native-2026-10-08/stage/active-material-private-01/source/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/syn-uarm-ice-front.svg",
+          "sha256": "802898a06ff36e884a6f1019bdf996aac524a06aef2c92d7c08a20b74c35fc29",
+          "bytes": 6882
+        }
+      ]
+    }
+  ],
+  "retired_selected_files": 185,
+  "normal_retained_files": 223,
+  "physical_reclamation_bytes": 0,
+  "method": "rename sealed directory via already-writable parent; original permissions unchanged; selected files already conserved, other current files copied and SHA verified",
+  "small_navigation_files_retained": []
+}

@@ -1,2 +1,0 @@
-FAIL HD1 squeeze retreat, recovery behind, dwell-limited return and H3 switch energy: HD1 H3: releaseEnergy 0.0 must be -E_AW(x0) = -0.0001656364899606606
-RESULT passed=0 failed=1 total=1

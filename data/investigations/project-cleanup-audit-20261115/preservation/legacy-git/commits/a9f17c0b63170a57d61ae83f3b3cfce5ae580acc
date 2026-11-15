@@ -1,0 +1,6 @@
+tree cb8f0bbbe1b3ebcebf9e7f0184e458dcf0d946b4
+parent 88dc7d6788692cae76667bb7ab598cbe10a3d5e4
+author Codex <codex@openai.com> 1791060988 +0800
+committer Codex <codex@openai.com> 1791060988 +0800
+
+复用固定姿态提案的完整端点几何并验证半步发布

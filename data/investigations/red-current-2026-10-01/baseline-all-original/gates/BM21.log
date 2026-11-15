@@ -1,3 +1,0 @@
-BM21 rebases=1 firstRebaseFrame=4 thetaAtRebase=0.12677299388361915 continuity=5.551115123125783e-17 coefficients=0.0 switch=1.6773942787496659e-16 maxNonRigid=0.22271681692236914 collapsedTrialInfeasible=true
-PASS BM21 orientation rebase and degeneracy
-RESULT passed=1 failed=0 total=1
