@@ -1,0 +1,1298 @@
+{
+  "members": [
+    {
+      "path": "data/exports/liquid-integration-multisession-20261028/product-recovery-increment-01/payload/overlay/BalloonSpace-SVG-Future.app/Contents/Resources/NC7/assets/rabbit-cookie.nc7geometry.json",
+      "sha256": "c9498f8bc0fe63a66592627da6b3a059940b766ddd0ac96cc1d1280dedc2f447",
+      "size": 2027243,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/rabbit-cookie.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "c9498f8bc0fe63a66592627da6b3a059940b766ddd0ac96cc1d1280dedc2f447"
+      }
+    },
+    {
+      "path": "data/exports/liquid-integration-multisession-20261028/product-recovery-increment-01/payload/overlay/BalloonSpace-SVG-Future.app/Contents/Resources/NC7/assets/round.nc7geometry.json",
+      "sha256": "77787f0a5698d1362bb39d6e70983a269cc1e7e4dadc169d2f97ffcd045e9a81",
+      "size": 217133,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/round.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "77787f0a5698d1362bb39d6e70983a269cc1e7e4dadc169d2f97ffcd045e9a81"
+      }
+    },
+    {
+      "path": "data/exports/liquid-integration-multisession-20261028/product-recovery-increment-01/payload/overlay/BalloonSpace-SVG-Future.app/Contents/Resources/NC7/assets/notes.nc7geometry.json",
+      "sha256": "84bbf6696a93f645a4f11b499f70c4799494920f27f799fbcb4d7dd1c331781d",
+      "size": 3929720,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/notes.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "84bbf6696a93f645a4f11b499f70c4799494920f27f799fbcb4d7dd1c331781d"
+      }
+    },
+    {
+      "path": "data/exports/liquid-integration-multisession-20261028/product-recovery-increment-01/payload/overlay/BalloonSpace-SVG-Future.app/Contents/Resources/NC7/assets/bunny.nc7geometry.json",
+      "sha256": "ac6a2171e82c0a877444a38ee387a3f94d353ed09adeb4dec648203605d15fec",
+      "size": 1802064,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/bunny.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "ac6a2171e82c0a877444a38ee387a3f94d353ed09adeb4dec648203605d15fec"
+      }
+    },
+    {
+      "path": "data/exports/liquid-integration-multisession-20261028/product-recovery-increment-01/payload/overlay/BalloonSpace-SVG-Future.app/Contents/Resources/NC7/assets/heart.nc7geometry.json",
+      "sha256": "c467ebaf67a953dadc01f687af2de31f95a018abc662f67eabeca3f94143c91e",
+      "size": 705268,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/heart.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "c467ebaf67a953dadc01f687af2de31f95a018abc662f67eabeca3f94143c91e"
+      }
+    },
+    {
+      "path": "data/exports/liquid-integration-multisession-20261028/restored-product-display01/BalloonSpace-SVG-Future.app/Contents/Resources/NC7/assets/rabbit-cookie.nc7geometry.json",
+      "sha256": "c9498f8bc0fe63a66592627da6b3a059940b766ddd0ac96cc1d1280dedc2f447",
+      "size": 2027243,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/rabbit-cookie.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "c9498f8bc0fe63a66592627da6b3a059940b766ddd0ac96cc1d1280dedc2f447"
+      }
+    },
+    {
+      "path": "data/exports/liquid-integration-multisession-20261028/restored-product-display01/BalloonSpace-SVG-Future.app/Contents/Resources/NC7/assets/round.nc7geometry.json",
+      "sha256": "77787f0a5698d1362bb39d6e70983a269cc1e7e4dadc169d2f97ffcd045e9a81",
+      "size": 217133,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/round.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "77787f0a5698d1362bb39d6e70983a269cc1e7e4dadc169d2f97ffcd045e9a81"
+      }
+    },
+    {
+      "path": "data/exports/liquid-integration-multisession-20261028/restored-product-display01/BalloonSpace-SVG-Future.app/Contents/Resources/NC7/assets/notes.nc7geometry.json",
+      "sha256": "84bbf6696a93f645a4f11b499f70c4799494920f27f799fbcb4d7dd1c331781d",
+      "size": 3929720,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/notes.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "84bbf6696a93f645a4f11b499f70c4799494920f27f799fbcb4d7dd1c331781d"
+      }
+    },
+    {
+      "path": "data/exports/liquid-integration-multisession-20261028/restored-product-display01/BalloonSpace-SVG-Future.app/Contents/Resources/NC7/assets/bunny.nc7geometry.json",
+      "sha256": "ac6a2171e82c0a877444a38ee387a3f94d353ed09adeb4dec648203605d15fec",
+      "size": 1802064,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/bunny.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "ac6a2171e82c0a877444a38ee387a3f94d353ed09adeb4dec648203605d15fec"
+      }
+    },
+    {
+      "path": "data/exports/liquid-integration-multisession-20261028/restored-product-display01/BalloonSpace-SVG-Future.app/Contents/Resources/NC7/assets/heart.nc7geometry.json",
+      "sha256": "c467ebaf67a953dadc01f687af2de31f95a018abc662f67eabeca3f94143c91e",
+      "size": 705268,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/heart.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "c467ebaf67a953dadc01f687af2de31f95a018abc662f67eabeca3f94143c91e"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/BalloonSpace-isolated-20261113.app/Contents/Resources/NC7/assets/rabbit-cookie.nc7geometry.json",
+      "sha256": "c9498f8bc0fe63a66592627da6b3a059940b766ddd0ac96cc1d1280dedc2f447",
+      "size": 2027243,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/rabbit-cookie.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "c9498f8bc0fe63a66592627da6b3a059940b766ddd0ac96cc1d1280dedc2f447"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/BalloonSpace-isolated-20261113.app/Contents/Resources/NC7/assets/round.nc7geometry.json",
+      "sha256": "77787f0a5698d1362bb39d6e70983a269cc1e7e4dadc169d2f97ffcd045e9a81",
+      "size": 217133,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/round.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "77787f0a5698d1362bb39d6e70983a269cc1e7e4dadc169d2f97ffcd045e9a81"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/BalloonSpace-isolated-20261113.app/Contents/Resources/NC7/assets/notes.nc7geometry.json",
+      "sha256": "84bbf6696a93f645a4f11b499f70c4799494920f27f799fbcb4d7dd1c331781d",
+      "size": 3929720,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/notes.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "84bbf6696a93f645a4f11b499f70c4799494920f27f799fbcb4d7dd1c331781d"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/BalloonSpace-isolated-20261113.app/Contents/Resources/NC7/assets/bunny.nc7geometry.json",
+      "sha256": "ac6a2171e82c0a877444a38ee387a3f94d353ed09adeb4dec648203605d15fec",
+      "size": 1802064,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/bunny.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "ac6a2171e82c0a877444a38ee387a3f94d353ed09adeb4dec648203605d15fec"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/BalloonSpace-isolated-20261113.app/Contents/Resources/NC7/assets/heart.nc7geometry.json",
+      "sha256": "c467ebaf67a953dadc01f687af2de31f95a018abc662f67eabeca3f94143c91e",
+      "size": 705268,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/heart.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "c467ebaf67a953dadc01f687af2de31f95a018abc662f67eabeca3f94143c91e"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-authoring-resource-recovery/BalloonSpace-authoring-isolated-20261113.app/Contents/Resources/CustomShapePythonRuntime/Frameworks/Python.framework/Versions/3.14/Resources/English.lproj/Documentation/license.html",
+      "sha256": "f31505e0c35a59ee20f0dd074d2836d297f161fbbb4cb817dbb080705594b107",
+      "size": 87612,
+      "recovery": {
+        "type": "preserved_runtime_reference",
+        "source_path": "~/Documents/Dev/BalloonSpace/data/investigations/cloud-composed-native-20261113/native-authoring-resource-recovery/BalloonSpace-authoring-isolated-20261113.app/Contents/Resources/CustomShapePythonRuntime/Frameworks/Python.framework/Versions/3.14/Resources/English.lproj/Documentation/license.html",
+        "sha256": "f31505e0c35a59ee20f0dd074d2836d297f161fbbb4cb817dbb080705594b107",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/structure-inputs-20261116/members.jsonl",
+        "carrier": "data/investigations/project-cleanup-audit-20261115/preservation/structure-inputs-20261116/pool.tar.xz"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-authoring-resource-recovery/BalloonSpace-authoring-isolated-20261113.app/Contents/Resources/CustomShapePythonRuntime/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/Resources/PythonApplet.icns",
+      "sha256": "78792c1049527ed0d08837ccb70c68deb596fe00ae926389743d5f9578b5bb11",
+      "size": 63136,
+      "recovery": {
+        "type": "preserved_runtime_reference",
+        "source_path": "~/Documents/Dev/BalloonSpace/data/investigations/cloud-composed-native-20261113/native-authoring-resource-recovery/BalloonSpace-authoring-isolated-20261113.app/Contents/Resources/CustomShapePythonRuntime/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/Resources/PythonApplet.icns",
+        "sha256": "78792c1049527ed0d08837ccb70c68deb596fe00ae926389743d5f9578b5bb11",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/structure-inputs-20261116/members.jsonl",
+        "carrier": "data/investigations/project-cleanup-audit-20261115/preservation/structure-inputs-20261116/pool.tar.xz"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-authoring-resource-recovery/BalloonSpace-authoring-isolated-20261113.app/Contents/Resources/CustomShapePythonRuntime/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/Resources/PythonInterpreter.icns",
+      "sha256": "c5bee95ff6bfdf1a15729e4a822869689ed03b76aace57730c94a9310b66446f",
+      "size": 42658,
+      "recovery": {
+        "type": "preserved_runtime_reference",
+        "source_path": "~/Documents/Dev/BalloonSpace/data/investigations/cloud-composed-native-20261113/native-authoring-resource-recovery/BalloonSpace-authoring-isolated-20261113.app/Contents/Resources/CustomShapePythonRuntime/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/Resources/PythonInterpreter.icns",
+        "sha256": "c5bee95ff6bfdf1a15729e4a822869689ed03b76aace57730c94a9310b66446f",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/structure-inputs-20261116/members.jsonl",
+        "carrier": "data/investigations/project-cleanup-audit-20261115/preservation/structure-inputs-20261116/pool.tar.xz"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-authoring-resource-recovery/BalloonSpace-authoring-isolated-20261113.app/Contents/Resources/CustomShapePythonRuntime/Frameworks/Python.framework/Versions/3.14/Resources/ThirdPartyLicenses/OpenSSL-3.5.7/AUTHORS.md",
+      "sha256": "b9f638dfc06b59c2d3b808186c3b30f713805a5db390f5b77b1703ac58acb83e",
+      "size": 1022,
+      "recovery": {
+        "type": "preservation_source_readback_verified",
+        "source": "data/worktrees/svg-next-native-20261028/packaging/svg-next/ThirdPartyLicenses/OpenSSL-3.5.7/AUTHORS.md",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/runs/20261115T101325Z-8a8af3c4/document-manifest.jsonl.xz",
+        "carrier_member": "data/investigations/project-cleanup-audit-20261115/preservation/archive-sources/pool.tar.xz#pool/b9/b9f638dfc06b59c2d3b808186c3b30f713805a5db390f5b77b1703ac58acb83e",
+        "sha256": "b9f638dfc06b59c2d3b808186c3b30f713805a5db390f5b77b1703ac58acb83e",
+        "readback_sha256_verified": true
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-authoring-resource-recovery/BalloonSpace-authoring-isolated-20261113.app/Contents/Resources/CustomShapePythonRuntime/Frameworks/Python.framework/Versions/3.14/Resources/ThirdPartyLicenses/OpenSSL-3.5.7/README.md",
+      "sha256": "f68c351048c11bd8499b9d6ef8b283386d4544cc556fd2679a2ff2b1c50a378b",
+      "size": 8137,
+      "recovery": {
+        "type": "preservation_source_readback_verified",
+        "source": "data/worktrees/svg-next-native-20261028/packaging/svg-next/ThirdPartyLicenses/OpenSSL-3.5.7/README.md",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/runs/20261115T101325Z-8a8af3c4/document-manifest.jsonl.xz",
+        "carrier_member": "data/investigations/project-cleanup-audit-20261115/preservation/archive-sources/pool.tar.xz#pool/f6/f68c351048c11bd8499b9d6ef8b283386d4544cc556fd2679a2ff2b1c50a378b",
+        "sha256": "f68c351048c11bd8499b9d6ef8b283386d4544cc556fd2679a2ff2b1c50a378b",
+        "readback_sha256_verified": true
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-authoring-resource-recovery/BalloonSpace-authoring-isolated-20261113.app/Contents/Resources/CustomShapePythonRuntime/Frameworks/Python.framework/Versions/3.14/lib/python3.14/site-packages/numpy/ma/README.rst",
+      "sha256": "92b7f672f54aff33507f5777c95630834b831f34e2478bc76ebf75cf0680ca82",
+      "size": 9874,
+      "recovery": {
+        "type": "preserved_runtime_reference",
+        "source_path": "~/Documents/Dev/BalloonSpace/data/investigations/cloud-composed-native-20261113/native-authoring-resource-recovery/BalloonSpace-authoring-isolated-20261113.app/Contents/Resources/CustomShapePythonRuntime/Frameworks/Python.framework/Versions/3.14/lib/python3.14/site-packages/numpy/ma/README.rst",
+        "sha256": "92b7f672f54aff33507f5777c95630834b831f34e2478bc76ebf75cf0680ca82",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/structure-inputs-20261116/members.jsonl",
+        "carrier": "data/investigations/project-cleanup-audit-20261115/preservation/structure-inputs-20261116/pool.tar.xz"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-authoring-resource-recovery/BalloonSpace-authoring-isolated-20261113.app/Contents/Resources/CustomShapePythonRuntime/Frameworks/Python.framework/Versions/3.14/lib/python3.14/site-packages/numpy/random/LICENSE.md",
+      "sha256": "103166b62b80443afb9eb3488e052ea06be0cff566b908f199e561fde49af19f",
+      "size": 3511,
+      "recovery": {
+        "type": "preserved_runtime_reference",
+        "source_path": "~/Documents/Dev/BalloonSpace/data/investigations/cloud-composed-native-20261113/native-authoring-resource-recovery/BalloonSpace-authoring-isolated-20261113.app/Contents/Resources/CustomShapePythonRuntime/Frameworks/Python.framework/Versions/3.14/lib/python3.14/site-packages/numpy/random/LICENSE.md",
+        "sha256": "103166b62b80443afb9eb3488e052ea06be0cff566b908f199e561fde49af19f",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/structure-inputs-20261116/members.jsonl",
+        "carrier": "data/investigations/project-cleanup-audit-20261115/preservation/structure-inputs-20261116/pool.tar.xz"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-authoring-resource-recovery/BalloonSpace-authoring-isolated-20261113.app/Contents/Resources/CustomShapePythonRuntime/Frameworks/Python.framework/Versions/3.14/lib/python3.14/site-packages/numpy-2.5.1.dist-info/licenses/numpy/_core/src/npysort/x86-simd-sort/LICENSE.md",
+      "sha256": "211e7d737d6179a08f791ebb0a99897ce7cd2457410c542876d125576edfe910",
+      "size": 1514,
+      "recovery": {
+        "type": "preserved_runtime_reference",
+        "source_path": "~/Documents/Dev/BalloonSpace/data/investigations/cloud-composed-native-20261113/native-authoring-resource-recovery/BalloonSpace-authoring-isolated-20261113.app/Contents/Resources/CustomShapePythonRuntime/Frameworks/Python.framework/Versions/3.14/lib/python3.14/site-packages/numpy-2.5.1.dist-info/licenses/numpy/_core/src/npysort/x86-simd-sort/LICENSE.md",
+        "sha256": "211e7d737d6179a08f791ebb0a99897ce7cd2457410c542876d125576edfe910",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/structure-inputs-20261116/members.jsonl",
+        "carrier": "data/investigations/project-cleanup-audit-20261115/preservation/structure-inputs-20261116/pool.tar.xz"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-authoring-resource-recovery/BalloonSpace-authoring-isolated-20261113.app/Contents/Resources/CustomShapePythonRuntime/Frameworks/Python.framework/Versions/3.14/lib/python3.14/site-packages/numpy-2.5.1.dist-info/licenses/numpy/fft/pocketfft/LICENSE.md",
+      "sha256": "a85ca13fdf90160b64a0698215868c13b74d835ad0a4e2ba44713b8c5058a056",
+      "size": 1498,
+      "recovery": {
+        "type": "preserved_runtime_reference",
+        "source_path": "~/Documents/Dev/BalloonSpace/data/investigations/cloud-composed-native-20261113/native-authoring-resource-recovery/BalloonSpace-authoring-isolated-20261113.app/Contents/Resources/CustomShapePythonRuntime/Frameworks/Python.framework/Versions/3.14/lib/python3.14/site-packages/numpy-2.5.1.dist-info/licenses/numpy/fft/pocketfft/LICENSE.md",
+        "sha256": "a85ca13fdf90160b64a0698215868c13b74d835ad0a4e2ba44713b8c5058a056",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/structure-inputs-20261116/members.jsonl",
+        "carrier": "data/investigations/project-cleanup-audit-20261115/preservation/structure-inputs-20261116/pool.tar.xz"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-authoring-resource-recovery/BalloonSpace-authoring-isolated-20261113.app/Contents/Resources/CustomShapePythonRuntime/Frameworks/Python.framework/Versions/3.14/lib/python3.14/site-packages/numpy-2.5.1.dist-info/licenses/numpy/random/LICENSE.md",
+      "sha256": "103166b62b80443afb9eb3488e052ea06be0cff566b908f199e561fde49af19f",
+      "size": 3511,
+      "recovery": {
+        "type": "preserved_runtime_reference",
+        "source_path": "~/Documents/Dev/BalloonSpace/data/investigations/cloud-composed-native-20261113/native-authoring-resource-recovery/BalloonSpace-authoring-isolated-20261113.app/Contents/Resources/CustomShapePythonRuntime/Frameworks/Python.framework/Versions/3.14/lib/python3.14/site-packages/numpy-2.5.1.dist-info/licenses/numpy/random/LICENSE.md",
+        "sha256": "103166b62b80443afb9eb3488e052ea06be0cff566b908f199e561fde49af19f",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/structure-inputs-20261116/members.jsonl",
+        "carrier": "data/investigations/project-cleanup-audit-20261115/preservation/structure-inputs-20261116/pool.tar.xz"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-authoring-resource-recovery/BalloonSpace-authoring-isolated-20261113.app/Contents/Resources/CustomShapePythonRuntime/Frameworks/Python.framework/Versions/3.14/lib/python3.14/site-packages/numpy-2.5.1.dist-info/licenses/numpy/random/src/mt19937/LICENSE.md",
+      "sha256": "0e111337b25494a773106695f0e799f642b8567aaacca4f116a74a8177179156",
+      "size": 2926,
+      "recovery": {
+        "type": "preserved_runtime_reference",
+        "source_path": "~/Documents/Dev/BalloonSpace/data/investigations/cloud-composed-native-20261113/native-authoring-resource-recovery/BalloonSpace-authoring-isolated-20261113.app/Contents/Resources/CustomShapePythonRuntime/Frameworks/Python.framework/Versions/3.14/lib/python3.14/site-packages/numpy-2.5.1.dist-info/licenses/numpy/random/src/mt19937/LICENSE.md",
+        "sha256": "0e111337b25494a773106695f0e799f642b8567aaacca4f116a74a8177179156",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/structure-inputs-20261116/members.jsonl",
+        "carrier": "data/investigations/project-cleanup-audit-20261115/preservation/structure-inputs-20261116/pool.tar.xz"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-authoring-resource-recovery/BalloonSpace-authoring-isolated-20261113.app/Contents/Resources/CustomShapePythonRuntime/Frameworks/Python.framework/Versions/3.14/lib/python3.14/site-packages/numpy-2.5.1.dist-info/licenses/numpy/random/src/sfc64/LICENSE.md",
+      "sha256": "9d4098846018319cd68e228ee6220361787f73bccbf00237a85e4fc9621b998f",
+      "size": 1226,
+      "recovery": {
+        "type": "preserved_runtime_reference",
+        "source_path": "~/Documents/Dev/BalloonSpace/data/investigations/cloud-composed-native-20261113/native-authoring-resource-recovery/BalloonSpace-authoring-isolated-20261113.app/Contents/Resources/CustomShapePythonRuntime/Frameworks/Python.framework/Versions/3.14/lib/python3.14/site-packages/numpy-2.5.1.dist-info/licenses/numpy/random/src/sfc64/LICENSE.md",
+        "sha256": "9d4098846018319cd68e228ee6220361787f73bccbf00237a85e4fc9621b998f",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/structure-inputs-20261116/members.jsonl",
+        "carrier": "data/investigations/project-cleanup-audit-20261115/preservation/structure-inputs-20261116/pool.tar.xz"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-authoring-resource-recovery/BalloonSpace-authoring-isolated-20261113.app/Contents/Resources/CustomShapePythonRuntime/Frameworks/Python.framework/Versions/3.14/lib/python3.14/site-packages/numpy-2.5.1.dist-info/licenses/numpy/random/src/pcg64/LICENSE.md",
+      "sha256": "e7d4f4fb20358f314210a892ae17351e04993813646f697ec387385ca2a36918",
+      "size": 1154,
+      "recovery": {
+        "type": "preserved_runtime_reference",
+        "source_path": "~/Documents/Dev/BalloonSpace/data/investigations/cloud-composed-native-20261113/native-authoring-resource-recovery/BalloonSpace-authoring-isolated-20261113.app/Contents/Resources/CustomShapePythonRuntime/Frameworks/Python.framework/Versions/3.14/lib/python3.14/site-packages/numpy-2.5.1.dist-info/licenses/numpy/random/src/pcg64/LICENSE.md",
+        "sha256": "e7d4f4fb20358f314210a892ae17351e04993813646f697ec387385ca2a36918",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/structure-inputs-20261116/members.jsonl",
+        "carrier": "data/investigations/project-cleanup-audit-20261115/preservation/structure-inputs-20261116/pool.tar.xz"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-authoring-resource-recovery/BalloonSpace-authoring-isolated-20261113.app/Contents/Resources/CustomShapePythonRuntime/Frameworks/Python.framework/Versions/3.14/lib/python3.14/site-packages/numpy-2.5.1.dist-info/licenses/numpy/random/src/philox/LICENSE.md",
+      "sha256": "6f5828a57223d4cc7f8ea505a2623e7b978b242752c1515e355f46ba2cec1800",
+      "size": 1509,
+      "recovery": {
+        "type": "preserved_runtime_reference",
+        "source_path": "~/Documents/Dev/BalloonSpace/data/investigations/cloud-composed-native-20261113/native-authoring-resource-recovery/BalloonSpace-authoring-isolated-20261113.app/Contents/Resources/CustomShapePythonRuntime/Frameworks/Python.framework/Versions/3.14/lib/python3.14/site-packages/numpy-2.5.1.dist-info/licenses/numpy/random/src/philox/LICENSE.md",
+        "sha256": "6f5828a57223d4cc7f8ea505a2623e7b978b242752c1515e355f46ba2cec1800",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/structure-inputs-20261116/members.jsonl",
+        "carrier": "data/investigations/project-cleanup-audit-20261115/preservation/structure-inputs-20261116/pool.tar.xz"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-authoring-resource-recovery/BalloonSpace-authoring-isolated-20261113.app/Contents/Resources/CustomShapePythonRuntime/Frameworks/Python.framework/Versions/3.14/lib/python3.14/site-packages/numpy-2.5.1.dist-info/licenses/numpy/random/src/splitmix64/LICENSE.md",
+      "sha256": "268b0ca06759d31ea3ca68dd35f20e877916e927b1c2a835e4592a3c4354b1f9",
+      "size": 332,
+      "recovery": {
+        "type": "preserved_runtime_reference",
+        "source_path": "~/Documents/Dev/BalloonSpace/data/investigations/cloud-composed-native-20261113/native-authoring-resource-recovery/BalloonSpace-authoring-isolated-20261113.app/Contents/Resources/CustomShapePythonRuntime/Frameworks/Python.framework/Versions/3.14/lib/python3.14/site-packages/numpy-2.5.1.dist-info/licenses/numpy/random/src/splitmix64/LICENSE.md",
+        "sha256": "268b0ca06759d31ea3ca68dd35f20e877916e927b1c2a835e4592a3c4354b1f9",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/structure-inputs-20261116/members.jsonl",
+        "carrier": "data/investigations/project-cleanup-audit-20261115/preservation/structure-inputs-20261116/pool.tar.xz"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-authoring-resource-recovery/BalloonSpace-authoring-isolated-20261113.app/Contents/Resources/CustomShapePythonRuntime/Frameworks/Python.framework/Versions/3.14/lib/python3.14/site-packages/numpy-2.5.1.dist-info/licenses/numpy/random/src/distributions/LICENSE.md",
+      "sha256": "469778be8f33d54e1bcaab28c281cc472916d2d273f835e55bc487d30503face",
+      "size": 2745,
+      "recovery": {
+        "type": "preserved_runtime_reference",
+        "source_path": "~/Documents/Dev/BalloonSpace/data/investigations/cloud-composed-native-20261113/native-authoring-resource-recovery/BalloonSpace-authoring-isolated-20261113.app/Contents/Resources/CustomShapePythonRuntime/Frameworks/Python.framework/Versions/3.14/lib/python3.14/site-packages/numpy-2.5.1.dist-info/licenses/numpy/random/src/distributions/LICENSE.md",
+        "sha256": "469778be8f33d54e1bcaab28c281cc472916d2d273f835e55bc487d30503face",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/structure-inputs-20261116/members.jsonl",
+        "carrier": "data/investigations/project-cleanup-audit-20261115/preservation/structure-inputs-20261116/pool.tar.xz"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-authoring-resource-recovery/BalloonSpace-authoring-isolated-20261113.app/Contents/Resources/CustomShapePythonRuntime/Frameworks/Python.framework/Versions/3.14/lib/python3.14/email/architecture.rst",
+      "sha256": "f2b2ba7497fd02d13abcfc2a98099283a94b09e8b4f2c1c822ecacde3bec3eae",
+      "size": 9561,
+      "recovery": {
+        "type": "preserved_runtime_reference",
+        "source_path": "~/Documents/Dev/BalloonSpace/data/investigations/cloud-composed-native-20261113/native-authoring-resource-recovery/BalloonSpace-authoring-isolated-20261113.app/Contents/Resources/CustomShapePythonRuntime/Frameworks/Python.framework/Versions/3.14/lib/python3.14/email/architecture.rst",
+        "sha256": "f2b2ba7497fd02d13abcfc2a98099283a94b09e8b4f2c1c822ecacde3bec3eae",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/structure-inputs-20261116/members.jsonl",
+        "carrier": "data/investigations/project-cleanup-audit-20261115/preservation/structure-inputs-20261116/pool.tar.xz"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-authoring-resource-recovery/BalloonSpace-authoring-isolated-20261113.app/Contents/Resources/NC7/assets/rabbit-cookie.nc7geometry.json",
+      "sha256": "c9498f8bc0fe63a66592627da6b3a059940b766ddd0ac96cc1d1280dedc2f447",
+      "size": 2027243,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/rabbit-cookie.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "c9498f8bc0fe63a66592627da6b3a059940b766ddd0ac96cc1d1280dedc2f447"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-authoring-resource-recovery/BalloonSpace-authoring-isolated-20261113.app/Contents/Resources/NC7/assets/round.nc7geometry.json",
+      "sha256": "77787f0a5698d1362bb39d6e70983a269cc1e7e4dadc169d2f97ffcd045e9a81",
+      "size": 217133,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/round.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "77787f0a5698d1362bb39d6e70983a269cc1e7e4dadc169d2f97ffcd045e9a81"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-authoring-resource-recovery/BalloonSpace-authoring-isolated-20261113.app/Contents/Resources/NC7/assets/notes.nc7geometry.json",
+      "sha256": "84bbf6696a93f645a4f11b499f70c4799494920f27f799fbcb4d7dd1c331781d",
+      "size": 3929720,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/notes.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "84bbf6696a93f645a4f11b499f70c4799494920f27f799fbcb4d7dd1c331781d"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-authoring-resource-recovery/BalloonSpace-authoring-isolated-20261113.app/Contents/Resources/NC7/assets/bunny.nc7geometry.json",
+      "sha256": "ac6a2171e82c0a877444a38ee387a3f94d353ed09adeb4dec648203605d15fec",
+      "size": 1802064,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/bunny.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "ac6a2171e82c0a877444a38ee387a3f94d353ed09adeb4dec648203605d15fec"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-authoring-resource-recovery/BalloonSpace-authoring-isolated-20261113.app/Contents/Resources/NC7/assets/heart.nc7geometry.json",
+      "sha256": "c467ebaf67a953dadc01f687af2de31f95a018abc662f67eabeca3f94143c91e",
+      "size": 705268,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/heart.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "c467ebaf67a953dadc01f687af2de31f95a018abc662f67eabeca3f94143c91e"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-bind-diagnostics/BalloonSpace-diagnostics-isolated-20261113.app/Contents/Resources/NC7/assets/rabbit-cookie.nc7geometry.json",
+      "sha256": "c9498f8bc0fe63a66592627da6b3a059940b766ddd0ac96cc1d1280dedc2f447",
+      "size": 2027243,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/rabbit-cookie.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "c9498f8bc0fe63a66592627da6b3a059940b766ddd0ac96cc1d1280dedc2f447"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-bind-diagnostics/BalloonSpace-diagnostics-isolated-20261113.app/Contents/Resources/NC7/assets/round.nc7geometry.json",
+      "sha256": "77787f0a5698d1362bb39d6e70983a269cc1e7e4dadc169d2f97ffcd045e9a81",
+      "size": 217133,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/round.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "77787f0a5698d1362bb39d6e70983a269cc1e7e4dadc169d2f97ffcd045e9a81"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-bind-diagnostics/BalloonSpace-diagnostics-isolated-20261113.app/Contents/Resources/NC7/assets/notes.nc7geometry.json",
+      "sha256": "84bbf6696a93f645a4f11b499f70c4799494920f27f799fbcb4d7dd1c331781d",
+      "size": 3929720,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/notes.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "84bbf6696a93f645a4f11b499f70c4799494920f27f799fbcb4d7dd1c331781d"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-bind-diagnostics/BalloonSpace-diagnostics-isolated-20261113.app/Contents/Resources/NC7/assets/bunny.nc7geometry.json",
+      "sha256": "ac6a2171e82c0a877444a38ee387a3f94d353ed09adeb4dec648203605d15fec",
+      "size": 1802064,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/bunny.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "ac6a2171e82c0a877444a38ee387a3f94d353ed09adeb4dec648203605d15fec"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-bind-diagnostics/BalloonSpace-diagnostics-isolated-20261113.app/Contents/Resources/NC7/assets/heart.nc7geometry.json",
+      "sha256": "c467ebaf67a953dadc01f687af2de31f95a018abc662f67eabeca3f94143c91e",
+      "size": 705268,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/heart.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "c467ebaf67a953dadc01f687af2de31f95a018abc662f67eabeca3f94143c91e"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-command-lifetime-candidate/BalloonSpace-diagnostics-isolated-20261113.app/Contents/Resources/NC7/assets/rabbit-cookie.nc7geometry.json",
+      "sha256": "c9498f8bc0fe63a66592627da6b3a059940b766ddd0ac96cc1d1280dedc2f447",
+      "size": 2027243,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/rabbit-cookie.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "c9498f8bc0fe63a66592627da6b3a059940b766ddd0ac96cc1d1280dedc2f447"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-command-lifetime-candidate/BalloonSpace-diagnostics-isolated-20261113.app/Contents/Resources/NC7/assets/round.nc7geometry.json",
+      "sha256": "77787f0a5698d1362bb39d6e70983a269cc1e7e4dadc169d2f97ffcd045e9a81",
+      "size": 217133,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/round.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "77787f0a5698d1362bb39d6e70983a269cc1e7e4dadc169d2f97ffcd045e9a81"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-command-lifetime-candidate/BalloonSpace-diagnostics-isolated-20261113.app/Contents/Resources/NC7/assets/notes.nc7geometry.json",
+      "sha256": "84bbf6696a93f645a4f11b499f70c4799494920f27f799fbcb4d7dd1c331781d",
+      "size": 3929720,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/notes.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "84bbf6696a93f645a4f11b499f70c4799494920f27f799fbcb4d7dd1c331781d"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-command-lifetime-candidate/BalloonSpace-diagnostics-isolated-20261113.app/Contents/Resources/NC7/assets/bunny.nc7geometry.json",
+      "sha256": "ac6a2171e82c0a877444a38ee387a3f94d353ed09adeb4dec648203605d15fec",
+      "size": 1802064,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/bunny.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "ac6a2171e82c0a877444a38ee387a3f94d353ed09adeb4dec648203605d15fec"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-command-lifetime-candidate/BalloonSpace-diagnostics-isolated-20261113.app/Contents/Resources/NC7/assets/heart.nc7geometry.json",
+      "sha256": "c467ebaf67a953dadc01f687af2de31f95a018abc662f67eabeca3f94143c91e",
+      "size": 705268,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/heart.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "c467ebaf67a953dadc01f687af2de31f95a018abc662f67eabeca3f94143c91e"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-diagnostics/BalloonSpace-diagnostics-isolated-20261113.app/Contents/Resources/NC7/assets/rabbit-cookie.nc7geometry.json",
+      "sha256": "c9498f8bc0fe63a66592627da6b3a059940b766ddd0ac96cc1d1280dedc2f447",
+      "size": 2027243,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/rabbit-cookie.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "c9498f8bc0fe63a66592627da6b3a059940b766ddd0ac96cc1d1280dedc2f447"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-diagnostics/BalloonSpace-diagnostics-isolated-20261113.app/Contents/Resources/NC7/assets/round.nc7geometry.json",
+      "sha256": "77787f0a5698d1362bb39d6e70983a269cc1e7e4dadc169d2f97ffcd045e9a81",
+      "size": 217133,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/round.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "77787f0a5698d1362bb39d6e70983a269cc1e7e4dadc169d2f97ffcd045e9a81"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-diagnostics/BalloonSpace-diagnostics-isolated-20261113.app/Contents/Resources/NC7/assets/notes.nc7geometry.json",
+      "sha256": "84bbf6696a93f645a4f11b499f70c4799494920f27f799fbcb4d7dd1c331781d",
+      "size": 3929720,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/notes.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "84bbf6696a93f645a4f11b499f70c4799494920f27f799fbcb4d7dd1c331781d"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-diagnostics/BalloonSpace-diagnostics-isolated-20261113.app/Contents/Resources/NC7/assets/bunny.nc7geometry.json",
+      "sha256": "ac6a2171e82c0a877444a38ee387a3f94d353ed09adeb4dec648203605d15fec",
+      "size": 1802064,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/bunny.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "ac6a2171e82c0a877444a38ee387a3f94d353ed09adeb4dec648203605d15fec"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-diagnostics/BalloonSpace-diagnostics-isolated-20261113.app/Contents/Resources/NC7/assets/heart.nc7geometry.json",
+      "sha256": "c467ebaf67a953dadc01f687af2de31f95a018abc662f67eabeca3f94143c91e",
+      "size": 705268,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/heart.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "c467ebaf67a953dadc01f687af2de31f95a018abc662f67eabeca3f94143c91e"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-event-receipts/BalloonSpace-diagnostics-isolated-20261113.app/Contents/Resources/NC7/assets/rabbit-cookie.nc7geometry.json",
+      "sha256": "c9498f8bc0fe63a66592627da6b3a059940b766ddd0ac96cc1d1280dedc2f447",
+      "size": 2027243,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/rabbit-cookie.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "c9498f8bc0fe63a66592627da6b3a059940b766ddd0ac96cc1d1280dedc2f447"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-event-receipts/BalloonSpace-diagnostics-isolated-20261113.app/Contents/Resources/NC7/assets/round.nc7geometry.json",
+      "sha256": "77787f0a5698d1362bb39d6e70983a269cc1e7e4dadc169d2f97ffcd045e9a81",
+      "size": 217133,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/round.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "77787f0a5698d1362bb39d6e70983a269cc1e7e4dadc169d2f97ffcd045e9a81"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-event-receipts/BalloonSpace-diagnostics-isolated-20261113.app/Contents/Resources/NC7/assets/notes.nc7geometry.json",
+      "sha256": "84bbf6696a93f645a4f11b499f70c4799494920f27f799fbcb4d7dd1c331781d",
+      "size": 3929720,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/notes.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "84bbf6696a93f645a4f11b499f70c4799494920f27f799fbcb4d7dd1c331781d"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-event-receipts/BalloonSpace-diagnostics-isolated-20261113.app/Contents/Resources/NC7/assets/bunny.nc7geometry.json",
+      "sha256": "ac6a2171e82c0a877444a38ee387a3f94d353ed09adeb4dec648203605d15fec",
+      "size": 1802064,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/bunny.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "ac6a2171e82c0a877444a38ee387a3f94d353ed09adeb4dec648203605d15fec"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-event-receipts/BalloonSpace-diagnostics-isolated-20261113.app/Contents/Resources/NC7/assets/heart.nc7geometry.json",
+      "sha256": "c467ebaf67a953dadc01f687af2de31f95a018abc662f67eabeca3f94143c91e",
+      "size": 705268,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/heart.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "c467ebaf67a953dadc01f687af2de31f95a018abc662f67eabeca3f94143c91e"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-event-target-diagnostics/BalloonSpace-diagnostics-isolated-20261113.app/Contents/Resources/NC7/assets/rabbit-cookie.nc7geometry.json",
+      "sha256": "c9498f8bc0fe63a66592627da6b3a059940b766ddd0ac96cc1d1280dedc2f447",
+      "size": 2027243,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/rabbit-cookie.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "c9498f8bc0fe63a66592627da6b3a059940b766ddd0ac96cc1d1280dedc2f447"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-event-target-diagnostics/BalloonSpace-diagnostics-isolated-20261113.app/Contents/Resources/NC7/assets/round.nc7geometry.json",
+      "sha256": "77787f0a5698d1362bb39d6e70983a269cc1e7e4dadc169d2f97ffcd045e9a81",
+      "size": 217133,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/round.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "77787f0a5698d1362bb39d6e70983a269cc1e7e4dadc169d2f97ffcd045e9a81"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-event-target-diagnostics/BalloonSpace-diagnostics-isolated-20261113.app/Contents/Resources/NC7/assets/notes.nc7geometry.json",
+      "sha256": "84bbf6696a93f645a4f11b499f70c4799494920f27f799fbcb4d7dd1c331781d",
+      "size": 3929720,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/notes.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "84bbf6696a93f645a4f11b499f70c4799494920f27f799fbcb4d7dd1c331781d"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-event-target-diagnostics/BalloonSpace-diagnostics-isolated-20261113.app/Contents/Resources/NC7/assets/bunny.nc7geometry.json",
+      "sha256": "ac6a2171e82c0a877444a38ee387a3f94d353ed09adeb4dec648203605d15fec",
+      "size": 1802064,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/bunny.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "ac6a2171e82c0a877444a38ee387a3f94d353ed09adeb4dec648203605d15fec"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-event-target-diagnostics/BalloonSpace-diagnostics-isolated-20261113.app/Contents/Resources/NC7/assets/heart.nc7geometry.json",
+      "sha256": "c467ebaf67a953dadc01f687af2de31f95a018abc662f67eabeca3f94143c91e",
+      "size": 705268,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/heart.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "c467ebaf67a953dadc01f687af2de31f95a018abc662f67eabeca3f94143c91e"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-input-gate-diagnostics/BalloonSpace-diagnostics-isolated-20261113.app/Contents/Resources/NC7/assets/rabbit-cookie.nc7geometry.json",
+      "sha256": "c9498f8bc0fe63a66592627da6b3a059940b766ddd0ac96cc1d1280dedc2f447",
+      "size": 2027243,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/rabbit-cookie.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "c9498f8bc0fe63a66592627da6b3a059940b766ddd0ac96cc1d1280dedc2f447"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-input-gate-diagnostics/BalloonSpace-diagnostics-isolated-20261113.app/Contents/Resources/NC7/assets/round.nc7geometry.json",
+      "sha256": "77787f0a5698d1362bb39d6e70983a269cc1e7e4dadc169d2f97ffcd045e9a81",
+      "size": 217133,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/round.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "77787f0a5698d1362bb39d6e70983a269cc1e7e4dadc169d2f97ffcd045e9a81"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-input-gate-diagnostics/BalloonSpace-diagnostics-isolated-20261113.app/Contents/Resources/NC7/assets/notes.nc7geometry.json",
+      "sha256": "84bbf6696a93f645a4f11b499f70c4799494920f27f799fbcb4d7dd1c331781d",
+      "size": 3929720,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/notes.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "84bbf6696a93f645a4f11b499f70c4799494920f27f799fbcb4d7dd1c331781d"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-input-gate-diagnostics/BalloonSpace-diagnostics-isolated-20261113.app/Contents/Resources/NC7/assets/bunny.nc7geometry.json",
+      "sha256": "ac6a2171e82c0a877444a38ee387a3f94d353ed09adeb4dec648203605d15fec",
+      "size": 1802064,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/bunny.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "ac6a2171e82c0a877444a38ee387a3f94d353ed09adeb4dec648203605d15fec"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-input-gate-diagnostics/BalloonSpace-diagnostics-isolated-20261113.app/Contents/Resources/NC7/assets/heart.nc7geometry.json",
+      "sha256": "c467ebaf67a953dadc01f687af2de31f95a018abc662f67eabeca3f94143c91e",
+      "size": 705268,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/heart.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "c467ebaf67a953dadc01f687af2de31f95a018abc662f67eabeca3f94143c91e"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-mesh-warning-diagnostics/BalloonSpace-diagnostics-isolated-20261113.app/Contents/Resources/NC7/assets/rabbit-cookie.nc7geometry.json",
+      "sha256": "c9498f8bc0fe63a66592627da6b3a059940b766ddd0ac96cc1d1280dedc2f447",
+      "size": 2027243,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/rabbit-cookie.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "c9498f8bc0fe63a66592627da6b3a059940b766ddd0ac96cc1d1280dedc2f447"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-mesh-warning-diagnostics/BalloonSpace-diagnostics-isolated-20261113.app/Contents/Resources/NC7/assets/round.nc7geometry.json",
+      "sha256": "77787f0a5698d1362bb39d6e70983a269cc1e7e4dadc169d2f97ffcd045e9a81",
+      "size": 217133,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/round.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "77787f0a5698d1362bb39d6e70983a269cc1e7e4dadc169d2f97ffcd045e9a81"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-mesh-warning-diagnostics/BalloonSpace-diagnostics-isolated-20261113.app/Contents/Resources/NC7/assets/notes.nc7geometry.json",
+      "sha256": "84bbf6696a93f645a4f11b499f70c4799494920f27f799fbcb4d7dd1c331781d",
+      "size": 3929720,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/notes.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "84bbf6696a93f645a4f11b499f70c4799494920f27f799fbcb4d7dd1c331781d"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-mesh-warning-diagnostics/BalloonSpace-diagnostics-isolated-20261113.app/Contents/Resources/NC7/assets/bunny.nc7geometry.json",
+      "sha256": "ac6a2171e82c0a877444a38ee387a3f94d353ed09adeb4dec648203605d15fec",
+      "size": 1802064,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/bunny.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "ac6a2171e82c0a877444a38ee387a3f94d353ed09adeb4dec648203605d15fec"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-mesh-warning-diagnostics/BalloonSpace-diagnostics-isolated-20261113.app/Contents/Resources/NC7/assets/heart.nc7geometry.json",
+      "sha256": "c467ebaf67a953dadc01f687af2de31f95a018abc662f67eabeca3f94143c91e",
+      "size": 705268,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/heart.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "c467ebaf67a953dadc01f687af2de31f95a018abc662f67eabeca3f94143c91e"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-render-lifetime-stage/BalloonSpace-lifetime-candidate.app/Contents/Resources/NC7/assets/rabbit-cookie.nc7geometry.json",
+      "sha256": "c9498f8bc0fe63a66592627da6b3a059940b766ddd0ac96cc1d1280dedc2f447",
+      "size": 2027243,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/rabbit-cookie.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "c9498f8bc0fe63a66592627da6b3a059940b766ddd0ac96cc1d1280dedc2f447"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-render-lifetime-stage/BalloonSpace-lifetime-candidate.app/Contents/Resources/NC7/assets/round.nc7geometry.json",
+      "sha256": "77787f0a5698d1362bb39d6e70983a269cc1e7e4dadc169d2f97ffcd045e9a81",
+      "size": 217133,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/round.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "77787f0a5698d1362bb39d6e70983a269cc1e7e4dadc169d2f97ffcd045e9a81"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-render-lifetime-stage/BalloonSpace-lifetime-candidate.app/Contents/Resources/NC7/assets/notes.nc7geometry.json",
+      "sha256": "84bbf6696a93f645a4f11b499f70c4799494920f27f799fbcb4d7dd1c331781d",
+      "size": 3929720,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/notes.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "84bbf6696a93f645a4f11b499f70c4799494920f27f799fbcb4d7dd1c331781d"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-render-lifetime-stage/BalloonSpace-lifetime-candidate.app/Contents/Resources/NC7/assets/bunny.nc7geometry.json",
+      "sha256": "ac6a2171e82c0a877444a38ee387a3f94d353ed09adeb4dec648203605d15fec",
+      "size": 1802064,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/bunny.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "ac6a2171e82c0a877444a38ee387a3f94d353ed09adeb4dec648203605d15fec"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-render-lifetime-stage/BalloonSpace-lifetime-candidate.app/Contents/Resources/NC7/assets/heart.nc7geometry.json",
+      "sha256": "c467ebaf67a953dadc01f687af2de31f95a018abc662f67eabeca3f94143c91e",
+      "size": 705268,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/heart.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "c467ebaf67a953dadc01f687af2de31f95a018abc662f67eabeca3f94143c91e"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-stage-diagnostics/BalloonSpace-diagnostics-isolated-20261113.app/Contents/Resources/NC7/assets/rabbit-cookie.nc7geometry.json",
+      "sha256": "c9498f8bc0fe63a66592627da6b3a059940b766ddd0ac96cc1d1280dedc2f447",
+      "size": 2027243,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/rabbit-cookie.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "c9498f8bc0fe63a66592627da6b3a059940b766ddd0ac96cc1d1280dedc2f447"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-stage-diagnostics/BalloonSpace-diagnostics-isolated-20261113.app/Contents/Resources/NC7/assets/round.nc7geometry.json",
+      "sha256": "77787f0a5698d1362bb39d6e70983a269cc1e7e4dadc169d2f97ffcd045e9a81",
+      "size": 217133,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/round.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "77787f0a5698d1362bb39d6e70983a269cc1e7e4dadc169d2f97ffcd045e9a81"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-stage-diagnostics/BalloonSpace-diagnostics-isolated-20261113.app/Contents/Resources/NC7/assets/notes.nc7geometry.json",
+      "sha256": "84bbf6696a93f645a4f11b499f70c4799494920f27f799fbcb4d7dd1c331781d",
+      "size": 3929720,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/notes.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "84bbf6696a93f645a4f11b499f70c4799494920f27f799fbcb4d7dd1c331781d"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-stage-diagnostics/BalloonSpace-diagnostics-isolated-20261113.app/Contents/Resources/NC7/assets/bunny.nc7geometry.json",
+      "sha256": "ac6a2171e82c0a877444a38ee387a3f94d353ed09adeb4dec648203605d15fec",
+      "size": 1802064,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/bunny.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "ac6a2171e82c0a877444a38ee387a3f94d353ed09adeb4dec648203605d15fec"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-stage-diagnostics/BalloonSpace-diagnostics-isolated-20261113.app/Contents/Resources/NC7/assets/heart.nc7geometry.json",
+      "sha256": "c467ebaf67a953dadc01f687af2de31f95a018abc662f67eabeca3f94143c91e",
+      "size": 705268,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/heart.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "c467ebaf67a953dadc01f687af2de31f95a018abc662f67eabeca3f94143c91e"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-stage2-diagnostics/BalloonSpace-diagnostics-isolated-20261113.app/Contents/Resources/NC7/assets/rabbit-cookie.nc7geometry.json",
+      "sha256": "c9498f8bc0fe63a66592627da6b3a059940b766ddd0ac96cc1d1280dedc2f447",
+      "size": 2027243,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/rabbit-cookie.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "c9498f8bc0fe63a66592627da6b3a059940b766ddd0ac96cc1d1280dedc2f447"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-stage2-diagnostics/BalloonSpace-diagnostics-isolated-20261113.app/Contents/Resources/NC7/assets/round.nc7geometry.json",
+      "sha256": "77787f0a5698d1362bb39d6e70983a269cc1e7e4dadc169d2f97ffcd045e9a81",
+      "size": 217133,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/round.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "77787f0a5698d1362bb39d6e70983a269cc1e7e4dadc169d2f97ffcd045e9a81"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-stage2-diagnostics/BalloonSpace-diagnostics-isolated-20261113.app/Contents/Resources/NC7/assets/notes.nc7geometry.json",
+      "sha256": "84bbf6696a93f645a4f11b499f70c4799494920f27f799fbcb4d7dd1c331781d",
+      "size": 3929720,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/notes.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "84bbf6696a93f645a4f11b499f70c4799494920f27f799fbcb4d7dd1c331781d"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-stage2-diagnostics/BalloonSpace-diagnostics-isolated-20261113.app/Contents/Resources/NC7/assets/bunny.nc7geometry.json",
+      "sha256": "ac6a2171e82c0a877444a38ee387a3f94d353ed09adeb4dec648203605d15fec",
+      "size": 1802064,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/bunny.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "ac6a2171e82c0a877444a38ee387a3f94d353ed09adeb4dec648203605d15fec"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-stage2-diagnostics/BalloonSpace-diagnostics-isolated-20261113.app/Contents/Resources/NC7/assets/heart.nc7geometry.json",
+      "sha256": "c467ebaf67a953dadc01f687af2de31f95a018abc662f67eabeca3f94143c91e",
+      "size": 705268,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/heart.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "c467ebaf67a953dadc01f687af2de31f95a018abc662f67eabeca3f94143c91e"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-stage3-diagnostics/BalloonSpace-diagnostics-isolated-20261113.app/Contents/Resources/NC7/assets/rabbit-cookie.nc7geometry.json",
+      "sha256": "c9498f8bc0fe63a66592627da6b3a059940b766ddd0ac96cc1d1280dedc2f447",
+      "size": 2027243,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/rabbit-cookie.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "c9498f8bc0fe63a66592627da6b3a059940b766ddd0ac96cc1d1280dedc2f447"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-stage3-diagnostics/BalloonSpace-diagnostics-isolated-20261113.app/Contents/Resources/NC7/assets/round.nc7geometry.json",
+      "sha256": "77787f0a5698d1362bb39d6e70983a269cc1e7e4dadc169d2f97ffcd045e9a81",
+      "size": 217133,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/round.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "77787f0a5698d1362bb39d6e70983a269cc1e7e4dadc169d2f97ffcd045e9a81"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-stage3-diagnostics/BalloonSpace-diagnostics-isolated-20261113.app/Contents/Resources/NC7/assets/notes.nc7geometry.json",
+      "sha256": "84bbf6696a93f645a4f11b499f70c4799494920f27f799fbcb4d7dd1c331781d",
+      "size": 3929720,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/notes.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "84bbf6696a93f645a4f11b499f70c4799494920f27f799fbcb4d7dd1c331781d"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-stage3-diagnostics/BalloonSpace-diagnostics-isolated-20261113.app/Contents/Resources/NC7/assets/bunny.nc7geometry.json",
+      "sha256": "ac6a2171e82c0a877444a38ee387a3f94d353ed09adeb4dec648203605d15fec",
+      "size": 1802064,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/bunny.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "ac6a2171e82c0a877444a38ee387a3f94d353ed09adeb4dec648203605d15fec"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/native-stage3-diagnostics/BalloonSpace-diagnostics-isolated-20261113.app/Contents/Resources/NC7/assets/heart.nc7geometry.json",
+      "sha256": "c467ebaf67a953dadc01f687af2de31f95a018abc662f67eabeca3f94143c91e",
+      "size": 705268,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/heart.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "c467ebaf67a953dadc01f687af2de31f95a018abc662f67eabeca3f94143c91e"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/visible-native/BalloonSpace-visible-isolated-20261113.app/Contents/Resources/NC7/assets/rabbit-cookie.nc7geometry.json",
+      "sha256": "c9498f8bc0fe63a66592627da6b3a059940b766ddd0ac96cc1d1280dedc2f447",
+      "size": 2027243,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/rabbit-cookie.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "c9498f8bc0fe63a66592627da6b3a059940b766ddd0ac96cc1d1280dedc2f447"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/visible-native/BalloonSpace-visible-isolated-20261113.app/Contents/Resources/NC7/assets/round.nc7geometry.json",
+      "sha256": "77787f0a5698d1362bb39d6e70983a269cc1e7e4dadc169d2f97ffcd045e9a81",
+      "size": 217133,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/round.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "77787f0a5698d1362bb39d6e70983a269cc1e7e4dadc169d2f97ffcd045e9a81"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/visible-native/BalloonSpace-visible-isolated-20261113.app/Contents/Resources/NC7/assets/notes.nc7geometry.json",
+      "sha256": "84bbf6696a93f645a4f11b499f70c4799494920f27f799fbcb4d7dd1c331781d",
+      "size": 3929720,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/notes.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "84bbf6696a93f645a4f11b499f70c4799494920f27f799fbcb4d7dd1c331781d"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/visible-native/BalloonSpace-visible-isolated-20261113.app/Contents/Resources/NC7/assets/bunny.nc7geometry.json",
+      "sha256": "ac6a2171e82c0a877444a38ee387a3f94d353ed09adeb4dec648203605d15fec",
+      "size": 1802064,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/bunny.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "ac6a2171e82c0a877444a38ee387a3f94d353ed09adeb4dec648203605d15fec"
+      }
+    },
+    {
+      "path": "data/investigations/cloud-composed-native-20261113/visible-native/BalloonSpace-visible-isolated-20261113.app/Contents/Resources/NC7/assets/heart.nc7geometry.json",
+      "sha256": "c467ebaf67a953dadc01f687af2de31f95a018abc662f67eabeca3f94143c91e",
+      "size": 705268,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/heart.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "c467ebaf67a953dadc01f687af2de31f95a018abc662f67eabeca3f94143c91e"
+      }
+    },
+    {
+      "path": "data/investigations/donut-display-multisession-20261028/app/BalloonSpace-Donut-Display.app/Contents/Resources/AppIcon.icns",
+      "sha256": "72f106bdc0e08f543503eb0f0732bd695e5898b95198e0559da488553da6bfb0",
+      "size": 618384,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/AppIcon.icns",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "72f106bdc0e08f543503eb0f0732bd695e5898b95198e0559da488553da6bfb0"
+      }
+    },
+    {
+      "path": "data/investigations/donut-display-multisession-20261028/app/BalloonSpace-Donut-Display.app/Contents/Resources/NC7/assets/rabbit-cookie.nc7geometry.json",
+      "sha256": "c9498f8bc0fe63a66592627da6b3a059940b766ddd0ac96cc1d1280dedc2f447",
+      "size": 2027243,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/rabbit-cookie.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "c9498f8bc0fe63a66592627da6b3a059940b766ddd0ac96cc1d1280dedc2f447"
+      }
+    },
+    {
+      "path": "data/investigations/donut-display-multisession-20261028/app/BalloonSpace-Donut-Display.app/Contents/Resources/NC7/assets/round.nc7geometry.json",
+      "sha256": "77787f0a5698d1362bb39d6e70983a269cc1e7e4dadc169d2f97ffcd045e9a81",
+      "size": 217133,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/round.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "77787f0a5698d1362bb39d6e70983a269cc1e7e4dadc169d2f97ffcd045e9a81"
+      }
+    },
+    {
+      "path": "data/investigations/donut-display-multisession-20261028/app/BalloonSpace-Donut-Display.app/Contents/Resources/NC7/assets/notes.nc7geometry.json",
+      "sha256": "84bbf6696a93f645a4f11b499f70c4799494920f27f799fbcb4d7dd1c331781d",
+      "size": 3929720,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/notes.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "84bbf6696a93f645a4f11b499f70c4799494920f27f799fbcb4d7dd1c331781d"
+      }
+    },
+    {
+      "path": "data/investigations/donut-display-multisession-20261028/app/BalloonSpace-Donut-Display.app/Contents/Resources/NC7/assets/bunny.nc7geometry.json",
+      "sha256": "ac6a2171e82c0a877444a38ee387a3f94d353ed09adeb4dec648203605d15fec",
+      "size": 1802064,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/bunny.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "ac6a2171e82c0a877444a38ee387a3f94d353ed09adeb4dec648203605d15fec"
+      }
+    },
+    {
+      "path": "data/investigations/donut-display-multisession-20261028/app/BalloonSpace-Donut-Display.app/Contents/Resources/NC7/assets/heart.nc7geometry.json",
+      "sha256": "c467ebaf67a953dadc01f687af2de31f95a018abc662f67eabeca3f94143c91e",
+      "size": 705268,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/heart.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "c467ebaf67a953dadc01f687af2de31f95a018abc662f67eabeca3f94143c91e"
+      }
+    },
+    {
+      "path": "data/investigations/donut-display-multisession-20261028/diagnostic-draw-export/native-wet-neck-01/app/BalloonSpace-Wet-Neck-Diagnostic.app/Contents/Resources/AppIcon.icns",
+      "sha256": "72f106bdc0e08f543503eb0f0732bd695e5898b95198e0559da488553da6bfb0",
+      "size": 618384,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/AppIcon.icns",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "72f106bdc0e08f543503eb0f0732bd695e5898b95198e0559da488553da6bfb0"
+      }
+    },
+    {
+      "path": "data/investigations/donut-display-multisession-20261028/diagnostic-draw-export/native-wet-neck-01/app/BalloonSpace-Wet-Neck-Diagnostic.app/Contents/Resources/NC7/assets/rabbit-cookie.nc7geometry.json",
+      "sha256": "c9498f8bc0fe63a66592627da6b3a059940b766ddd0ac96cc1d1280dedc2f447",
+      "size": 2027243,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/rabbit-cookie.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "c9498f8bc0fe63a66592627da6b3a059940b766ddd0ac96cc1d1280dedc2f447"
+      }
+    },
+    {
+      "path": "data/investigations/donut-display-multisession-20261028/diagnostic-draw-export/native-wet-neck-01/app/BalloonSpace-Wet-Neck-Diagnostic.app/Contents/Resources/NC7/assets/round.nc7geometry.json",
+      "sha256": "77787f0a5698d1362bb39d6e70983a269cc1e7e4dadc169d2f97ffcd045e9a81",
+      "size": 217133,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/round.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "77787f0a5698d1362bb39d6e70983a269cc1e7e4dadc169d2f97ffcd045e9a81"
+      }
+    },
+    {
+      "path": "data/investigations/donut-display-multisession-20261028/diagnostic-draw-export/native-wet-neck-01/app/BalloonSpace-Wet-Neck-Diagnostic.app/Contents/Resources/NC7/assets/notes.nc7geometry.json",
+      "sha256": "84bbf6696a93f645a4f11b499f70c4799494920f27f799fbcb4d7dd1c331781d",
+      "size": 3929720,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/notes.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "84bbf6696a93f645a4f11b499f70c4799494920f27f799fbcb4d7dd1c331781d"
+      }
+    },
+    {
+      "path": "data/investigations/donut-display-multisession-20261028/diagnostic-draw-export/native-wet-neck-01/app/BalloonSpace-Wet-Neck-Diagnostic.app/Contents/Resources/NC7/assets/bunny.nc7geometry.json",
+      "sha256": "ac6a2171e82c0a877444a38ee387a3f94d353ed09adeb4dec648203605d15fec",
+      "size": 1802064,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/bunny.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "ac6a2171e82c0a877444a38ee387a3f94d353ed09adeb4dec648203605d15fec"
+      }
+    },
+    {
+      "path": "data/investigations/donut-display-multisession-20261028/diagnostic-draw-export/native-wet-neck-01/app/BalloonSpace-Wet-Neck-Diagnostic.app/Contents/Resources/NC7/assets/heart.nc7geometry.json",
+      "sha256": "c467ebaf67a953dadc01f687af2de31f95a018abc662f67eabeca3f94143c91e",
+      "size": 705268,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/heart.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "c467ebaf67a953dadc01f687af2de31f95a018abc662f67eabeca3f94143c91e"
+      }
+    },
+    {
+      "path": "data/investigations/native-2d-continuation-20261105/artifacts/overlay-cadence-r3/BalloonSpace-Cadence-Diagnostic.app/Contents/Resources/AppIcon.icns",
+      "sha256": "72f106bdc0e08f543503eb0f0732bd695e5898b95198e0559da488553da6bfb0",
+      "size": 618384,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/AppIcon.icns",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "72f106bdc0e08f543503eb0f0732bd695e5898b95198e0559da488553da6bfb0"
+      }
+    },
+    {
+      "path": "data/investigations/native-2d-continuation-20261105/artifacts/overlay-cadence-r3/BalloonSpace-Cadence-Diagnostic.app/Contents/Resources/NC7/assets/rabbit-cookie.nc7geometry.json",
+      "sha256": "c9498f8bc0fe63a66592627da6b3a059940b766ddd0ac96cc1d1280dedc2f447",
+      "size": 2027243,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/rabbit-cookie.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "c9498f8bc0fe63a66592627da6b3a059940b766ddd0ac96cc1d1280dedc2f447"
+      }
+    },
+    {
+      "path": "data/investigations/native-2d-continuation-20261105/artifacts/overlay-cadence-r3/BalloonSpace-Cadence-Diagnostic.app/Contents/Resources/NC7/assets/round.nc7geometry.json",
+      "sha256": "77787f0a5698d1362bb39d6e70983a269cc1e7e4dadc169d2f97ffcd045e9a81",
+      "size": 217133,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/round.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "77787f0a5698d1362bb39d6e70983a269cc1e7e4dadc169d2f97ffcd045e9a81"
+      }
+    },
+    {
+      "path": "data/investigations/native-2d-continuation-20261105/artifacts/overlay-cadence-r3/BalloonSpace-Cadence-Diagnostic.app/Contents/Resources/NC7/assets/notes.nc7geometry.json",
+      "sha256": "84bbf6696a93f645a4f11b499f70c4799494920f27f799fbcb4d7dd1c331781d",
+      "size": 3929720,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/notes.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "84bbf6696a93f645a4f11b499f70c4799494920f27f799fbcb4d7dd1c331781d"
+      }
+    },
+    {
+      "path": "data/investigations/native-2d-continuation-20261105/artifacts/overlay-cadence-r3/BalloonSpace-Cadence-Diagnostic.app/Contents/Resources/NC7/assets/bunny.nc7geometry.json",
+      "sha256": "ac6a2171e82c0a877444a38ee387a3f94d353ed09adeb4dec648203605d15fec",
+      "size": 1802064,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/bunny.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "ac6a2171e82c0a877444a38ee387a3f94d353ed09adeb4dec648203605d15fec"
+      }
+    },
+    {
+      "path": "data/investigations/native-2d-continuation-20261105/artifacts/overlay-cadence-r3/BalloonSpace-Cadence-Diagnostic.app/Contents/Resources/NC7/assets/heart.nc7geometry.json",
+      "sha256": "c467ebaf67a953dadc01f687af2de31f95a018abc662f67eabeca3f94143c91e",
+      "size": 705268,
+      "recovery": {
+        "type": "active_release_input",
+        "source": "Resources/NC7/assets/heart.nc7geometry.json",
+        "index": "data/investigations/project-cleanup-audit-20261115/preservation/active-release-inputs.json",
+        "sha256": "c467ebaf67a953dadc01f687af2de31f95a018abc662f67eabeca3f94143c91e"
+      }
+    }
+  ],
+  "runtime": {
+    "source_files": 15,
+    "unique_members": 14,
+    "source_bytes": 232767,
+    "carrier": "data/investigations/project-cleanup-audit-20261115/preservation/structure-inputs-20261116/pool.tar.xz",
+    "carrier_bytes": 68368,
+    "sha256": "439a185b29219edb11977ad9a4964b82dad4f2214697a488484bf197a9155655",
+    "verification": "Independent Python tar/lzma full restore; every member SHA/size/mode/nanosecond mtime matched.",
+    "temporary_restore": "/var/folders/61/xkzbh2bd0v7_m0vjv_cr0q940000gr/T/balloon-structure-runtime-t7oxy_pa"
+  }
+}

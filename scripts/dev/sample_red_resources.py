@@ -108,10 +108,10 @@ def system_memory() -> dict[str, Any]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--job-path", default="/private/tmp/balloon-red-full-20260930-29b328d")
+    parser.add_argument("--job-path", required=True)
     parser.add_argument("--samples", type=int, default=5)
     parser.add_argument("--interval-seconds", type=float, default=1.0)
-    parser.add_argument("--output", type=Path, default=Path("data/investigations/island-parallel-2026-09-30/red-resource-sample.json"))
+    parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     if args.samples < 1 or args.interval_seconds < 0:
         parser.error("samples must be >= 1 and interval-seconds must be >= 0")

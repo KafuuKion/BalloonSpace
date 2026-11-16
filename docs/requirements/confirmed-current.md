@@ -1,3 +1,7 @@
+## 2026-11-16 暂停期目录与历史入口整理
+
+用户已批准[全项目目录、入口与历史检索整理方案](../../data/investigations/project-cleanup-audit-20261115/followup-review/PROPOSAL.md)。本机产品开发继续暂停；11月15日整理已保留1.5.17 build43生产源码及单一主工作树。当前整理进度与收口见[执行记录](../../data/investigations/project-cleanup-audit-20261115/followup-review/implementation-20261116/README.md)和[项目状态](../../PROJECT_STATUS.md)。下文旧owner预留、阶段调度及工作树条款保留形成时语境，本轮按已批准的暂停整理范围执行；产品需求保持原确认范围。
+
 ## 2026-11-15 项目暂停与清理执行
 
 用户批准本轮A-G完整清理，最终仅保留主工作树。最新活动生产源码必须对应1.5.17交付App；历史实验保留实际代码、输入条件、结论和可排除范围，完整大型原始数据可退役。348项生产构建输入已经核对一致，源基准经历史整理映射为`3a8b386af`（原`c3df95ef7`）。退役载荷移入`__deprecated`，待全部完成并核验后由用户清空。此次批准覆盖暂停范围内旧工作树与已列载荷的先前保留安排。
@@ -151,7 +155,7 @@ Notes d754fff3限定freecycle和完整严重交互组合回归已通过；Treble
 
 产品/source整合基线commit为`60999dd899895ab5674b3ca09ff5ef4f73304ab4`（本轮开始时HEAD），source为`ed2766cfe64843d11a85f8fa9a7b0f0d56d2a733ab9390a5d7bc1120fee40b18`。C1组合气体五family限定原生验收包括35个gas case、11个floor/cold mode、52个XCTest及两条1920步World/GPU/video循环。[原生结果（原资料已清理）](../../data/investigations/storage-consolidation-20261014/git-maintenance/second-third-deletion-receipt-20261029.json)是提交前报告，其「尚未应用」已由[提交回执（原资料已清理）](../../data/investigations/storage-consolidation-20261014/git-maintenance/second-third-deletion-receipt-20261029.json)覆盖。无生产激活或用户存储迁移；五family通过不等于目标七family发布通过。后续文档/存储提交可推进Git HEAD，但不改变这个限定产品/source验收身份。
 
-cloud恢复基线是快照r67，时间为`2026-10-14T05:55:51.817545+00:00`：[HANDOFF原件](../../data/investigations/storage-consolidation-20261014/cloud/BalloonSpace-CURRENT-HANDOFF.md)、[RECOVERY原件](../../data/investigations/project-cleanup-audit-20261115/preservation/README.md)。它是此时间点的实验/恢复记录，内部`current_state`与明确supersession优先于旧提示；r67不代表此刻进程或所有候选已进入本机Git。较新[精确增量](../../data/investigations/storage-consolidation-20261014/docs/notes-parent-delta-20261014.json)及[小型alignment来源](../../data/investigations/storage-consolidation-20261014/cloud/alignment-patch-20261014/README.md)给出Notes source `d754fff3e477a14adf2faa6b41cee3e706e0b574c11e28d782cc8e2f271c65f6`：发布开关默认关闭，测试从出生前持续开启，真实1920 freecycle和1920严重组合回归通过并获独立审计，678 contact安装、480/480 held、零pair/component构造；late-held非刚性max0.126208mm、释放前40步max0.639115mm。仍有步内循环，交互性能、最终App策略/整合、通用family和本机合入未验。前驱视频1494颈邻单点由`Sentinel_6a1060a900408191959878f68d80e90e`认可，`Sentinel_1d672c0eebc48191be1c53441a67e24b`确认右侧改善；新候选1494约1.85472mm近似前驱但非逐位相同、未另获目检。本轮只读取小型alignment包和父任务结果，不重跑或下载大型物理证据。
+cloud恢复基线是快照r67，时间为`2026-10-14T05:55:51.817545+00:00`：[HANDOFF原件](../../data/investigations/storage-consolidation-20261014/cloud/BalloonSpace-CURRENT-HANDOFF.md)、[RECOVERY原件身份与定位](../../data/investigations/current-document-handoff-20261014/r67-recovery-locator.md)。它是此时间点的实验/恢复记录，内部`current_state`与明确supersession优先于旧提示；r67不代表此刻进程或所有候选已进入本机Git。较新[精确增量](../../data/investigations/storage-consolidation-20261014/docs/notes-parent-delta-20261014.json)及[小型alignment来源](../../data/investigations/storage-consolidation-20261014/cloud/alignment-patch-20261014/README.md)给出Notes source `d754fff3e477a14adf2faa6b41cee3e706e0b574c11e28d782cc8e2f271c65f6`：发布开关默认关闭，测试从出生前持续开启，真实1920 freecycle和1920严重组合回归通过并获独立审计，678 contact安装、480/480 held、零pair/component构造；late-held非刚性max0.126208mm、释放前40步max0.639115mm。仍有步内循环，交互性能、最终App策略/整合、通用family和本机合入未验。前驱视频1494颈邻单点由`Sentinel_6a1060a900408191959878f68d80e90e`认可，`Sentinel_1d672c0eebc48191be1c53441a67e24b`确认右侧改善；新候选1494约1.85472mm近似前驱但非逐位相同、未另获目检。本轮只读取小型alignment包和父任务结果，不重跑或下载大型物理证据。
 
 ## 已确认的产品要求
 

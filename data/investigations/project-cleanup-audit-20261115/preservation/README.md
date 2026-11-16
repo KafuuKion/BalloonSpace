@@ -1,3 +1,9 @@
+## 2026-11-16统一入口
+
+按目标、方法、条件和结论查询，使用[历史尝试索引](../../../indexes/experiment-history.md)及项目根`python3 -B scripts/dev/experiment_history.py --query <关键词>`。主Git旧ID、ref和tree由`python3 -B scripts/dev/history_identity.py <旧ID>`解析；旧文档片段由同工具的`--path`解析。独立旧Git与GitAI仍使用各自保存与恢复入口。
+
+路线检索现覆盖route_id、做法、条件和结论；旧Git的压缩snapshot也参与`--find`。具体修复与正文读取记录见[本轮实施](../followup-review/implementation-20261116/README.md)。下列正文读取方式继续适用。
+
 # BalloonSpace实验源码检索
 
 `read_preserved_source.py`从本专题的来源索引中查找并读取已保全文件。`--find`输出JSONL检索结果，包含原始路径、SHA256、来源索引、保存位置或archive member，以及可用时的实验条件关联。`--source`只在SHA256校验通过后向stdout输出文件原字节；来源和恢复位置写到stderr，便于将正文重定向到文件。

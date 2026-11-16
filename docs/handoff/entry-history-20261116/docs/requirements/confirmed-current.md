@@ -1,0 +1,205 @@
+## 2026-11-15 项目暂停与清理执行
+
+用户批准本轮A-G完整清理，最终仅保留主工作树。最新活动生产源码必须对应1.5.17交付App；历史实验保留实际代码、输入条件、结论和可排除范围，完整大型原始数据可退役。348项生产构建输入已经核对一致，源基准经历史整理映射为`3a8b386af`（原`c3df95ef7`）。退役载荷移入`__deprecated`，待全部完成并核验后由用户清空。此次批准覆盖暂停范围内旧工作树与已列载荷的先前保留安排。
+
+用户明确避免恢复外部agent移除的不必要验证；需要产品回退时先判断必要性，已批准按该依据执行并在对话说明。当前仅整理存储与历史，后续产品开发等待恢复安排。[执行与保留证据](../../data/investigations/project-cleanup-audit-20261115/README.md)。
+
+## 2026-11-07 最新调度：本机仅Mac专属工作，算法迁云
+
+用户Sentinel_d267abee1af081919e20c034e1d447d2明确：“更正调度：在安全节点，请你改成本机仅做那些只有Mac上才能完成的工作，剩余工作都由云端完成”。覆盖较早保留本机R42/C46算法主线的安排，不是暂停2D/3D。R44实际拒绝后所有自有编译/World正常结束，不再本机启动可云执行的算法测试/求解；现有云端/root/continue_cloud_2d接收R42–R44及C46精确源、输入与反证。本机仅留必要原生构建/签名、真实App/窗口/Dock/Metal等Mac专属事项；当前无此待执行步骤。用户Sentinel_846e36c485948191a5e4e7ba5098448d要求：“在本机任务收束、提交、同步到云端后，请做一次完整空间清理”。先保护其他未提交改动，只提交本任务应入库内容，不自动push，云端源/补丁/反证ID/SHA核验后再清理；唯一内容/历史不可逆删除仍逐批审批。
+
+## 2026-11-06 最新并行覆盖：本机最多1项
+
+用户消息`Sentinel_998e62a53dc48191b926a1da61cda16f`：“接下来请在合适节点减少本机任务到最大1项”。父任务01a1a7bc-325f-746f-b012-7b79fed0f0fe通过本轮codex_delegation/input/transcript_evidence交付原文，晚于下方13:12最多2条要求。低气量原线已在安全可恢复点交接C40稳定基线、C41–C46实际失败与C46准确恢复入口后结束并idle；仅保留唯一产品主线，未强停已有必要计算。后续同层恢复、挤压保持/释放及必要合流顺序接续，不开第二主线/并行求解或新App/会话，不绕共享锁、不重试TextEdit中止操作，不动用户进程。实际状态及[本地交接索引](../../data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/SINGLE-OWNER-COORDINATION.json)保持来源身份；源码可组合/编译通过不等于连续行为或产品验收。
+
+## 2026-11-06 当前并行与审批复用：以较晚的减至≤2要求为准
+
+用户2026-11-06 13:12:05.886548UTC（Sentinel_59ef9206d3dc8191b5837d74728a21f2）明确：19.7GB下降由用户操作造成；在合适节点逐渐把本机2D并行会话减至2个或以下，不急；若无高优事项，可按既有原则/目标开展本地项目文件夹清理。11月5日23:42的“继续增加本机sessions”是更早历史，不能覆盖此要求。此前据旧历史恢复四线的协调已被撤回；task-2性能与task窗口归还线均已在安全节点保存交接并结束，由协调者确认idle，没有强停或待续执行节点。产品owner直接接收两份有限Core结论，不唤醒、不重跑、不另开构建/矩阵，继续唯一共享生产writer/桌面输入owner，不新建session，不终止其他人的进程。
+
+已审批Computer Use及“已经允许了PROBE A B C”的授权继续按原目标复用，先核实路径、bundle ID、签名和版本；不得伪造身份、把旧Probe当新候选或改权限配置。若工具另要求授权，保留具体动作待处理，不换应用绕过。不新开应用，TextEdit已中止操作不在重试范围；自有测试进程结束后核验。C33/C34低气量支线本轮已由owner收口且不合流、不重跑。来源：本轮顶层可信codex_delegation/input（source_thread_id=01a1ae1a-1209-746a-bbf2-2231a8371000）直接人类原文及协调纠正。[时序与复用回执](../../data/investigations/native-2d-continuation-20261105/approved-probe-reuse-20261106/COORDINATION-CHRONOLOGY.json)。
+
+## 2026-11-06 Dock点击R28有限实测结果
+
+用户在R27精确运行上反馈：无遮挡TextEdit可激活；ChatGPT Dock图标处的气球仍截获点击且可拖动，无明显前置。R28把新按下的输入归属限制到命中表面（后层代理到普通表面，保留已开始手势续接）；用户同意复测后，精确R28启动，用户直接确认“本次已成功”。这一结果关闭本轮报告的单个真实手动Dock点击门，不扩大为所有自动隐藏/放大/多屏/真正前层球或FPS通过。版本与原文见[R28真实门禁](../../data/investigations/native-2d-continuation-20261105/dock-surface-ownership-r28/real-dock-manual-gate/RESULT.json)。
+
+## 2026-11-06 Dock 后方气球截获点击：用户再次确认未修复
+
+用户再次反馈“现在仍然存在dock后方的气球抢占dock点击事件的问题。我过往反馈过，目前仍未修复”。此项仍是高优真实输入缺陷，必须核对实际运行版本并证明系统Dock目标真正收到点击，不能用Core模拟、纯判据通过或新包构建代替。继续复用已审批Computer Use和原产品，保护用户并行使用的窗口与未保存工作，2D本机会话在自然节点保持不超过2。来源：父协调线程01a1a7bc本轮可信delegation/input，用户Sentinel原文；本机实际操作及限制在[本轮R24上屏记录](../../data/investigations/native-2d-continuation-20261105/retreat-return-r24/app-validation-20261106/README.md)，源码接线修复在[Dock R27](../../data/investigations/native-2d-continuation-20261105/dock-pointer-binding-r27/README.md)。
+
+## 2026-11-06 退避返回默认层与挤压反馈
+
+用户新增要求核对退避后何时恢复默认层，以及是否存在难以返回的情况；继续以快速、自然恢复和实际手感为目标，不能用无条件超时强放或关闭退避代替。当前源码按原因几何、模拟时间及normal-peer守卫决定，暂停/零倍率不累计模拟时间；这些是现行机制说明，不把所有旧阈值追加为用户硬门。重叠窗口重复累计面积已列为具体缺陷候选，新增静窗入口变化和部分覆盖的实体重叠须分开记录。来源：父协调线程01a1a7bc-325f-746f-b012-7b79fed0f0fe本轮明确新增要求及退避审计交接。
+
+用户今早还反馈屏幕边挤压未见自由部位/颈部膨胀、大压缩保持时约半数高速反复跳动；有限离屏未复现不关闭原问题。C15/C17普通气量反证、C18抓点误差增加及C19兔耳顶墙真实几何拒绝均保留，不能以更细分步/路径统一当手感通过。用户正并行使用Mac，测试继续不抢输入或覆盖草稿。
+
+## 2026-11-06 用户并行使用 Mac
+
+用户确认此前非本线程窗口操作来自本人，并明确将并行使用Mac。当前本机任务优先隔离开发及不占界面的验证；避免抢占窗口、鼠标与键盘，保留非本线程的设置草稿，不强退、不覆盖或重置。确需上屏时先协调合适时机；既有Computer Use权限继续复用，不新建探针应用。此调整不撤销必要构建、离线测试或项目传输授权。来源：父线程01a1a7bc-325f-746f-b012-7b79fed0f0fe可信delegation/input用户原文：“窗口操作来源于我。我将并行使用Mac”。[实际状态补录](../../data/investigations/native-2d-continuation-20261105/product-ui-r10/USER-CLARIFICATION.json)。
+
+## 2026-11-05 本机调度与已审批 Computer Use 复用
+
+用户将大部分2D工作转回Mac，允许必要构建、测试和上屏，以及较积极的本机会话/子代理并行；继续保持唯一产品源码写入者、用户改动和存储/清理约束。用户随后明确“已审批computer use权限。后续请复用此权限，避免重复审批阻塞”，并要求避免为测试新开应用触发审批，确认“已经允许了PROBE A B C”。应先核不确定操作是否已执行，复用已批准环境和应用；实际权限拒绝仍停止受影响动作，不绕过，也不把探针输入外推成产品或硬件验收。来源：父线程01a1a7bc-325f-746f-b012-7b79fed0f0fe的可信delegation/input用户原文；当前实际复用结果见[原生R5](../../data/investigations/native-2d-continuation-20261105/app-restart-loop-r5/README.md)。
+
+## 2026-10-27 首版50fps与项目Drive传输授权补录
+
+用户 `Sentinel_e58e16a498108191861cc273a4f51a82` 已明确：2D首版可暂降到50fps尽快交付，后续版本仍回到60fps。离屏整App pipeline闭合窗口与屏幕presented fps分开记录；当前修正版已有56.245919的限定离屏窗口，不因此认证屏幕可见50/60或全部发布门。
+
+本轮可信原始用户授权覆盖 Google Drive Dot目录 `1GaEFgUAmCHPVAspTwaa_6Kg4rfQKR1Wx` **及其子文件夹**内本机/云端全部后续版本的项目文件上传、更新、下载，含私有源码、补丁、构建配置、输入、日志、模型、渲染图、证据、缓存和完整/增量恢复包；包括分片、失败重试、断点恢复、回读和完整性核验，须保持现有共享权限及接收者范围不变，无须重复询问同范围用户许可。此项不改变工具审核约束；若审核仍拒绝，停止相应动作并报告，不能换渠道或把原始文件塞入聊天绕过。
+
+用户 `Sentinel_9e6075e74bdc819188d6e46f954d7170` 要求：被自动审核错误连续阻断后直接开始新任务，不等待其回应。接续任务仍须携带相关现行授权、先检查不确定动作是否执行；已拒绝操作只在有实质新证据且已知未执行时重试一次，仍拒绝就停止该操作，继续独立允许部分。
+
+来源为父任务01a1793e-d752-7640-b281-48cd46b70033本轮codex_delegation/input中的完整transcript_evidence。此次trace上传至已确认Dot子目录仍遭自动审核拒绝，未执行、无云端ID；本地候选打包独立继续。[准确状态与证据（原资料已清理）](../../data/investigations/storage-consolidation-20261014/git-maintenance/fourth-large-deletion-receipt-20261029.json)。此补录保留历史材料，不覆盖新的云端CURRENT内容。
+
+# BalloonSpace现行需求与验收边界
+
+## 2026-10-25 隔离构建及纯输入观察派生边界
+
+已授权仅构建两份独立App：第一World保持1e612，第二明确允许a7a43纯consumed-input观察派生并机械剥离精确恢复1e612。第二Runtime journal编译接线不等于已记录输入，Domain/journal均运行默认OFF；未授权本轮安装、注册、启动或UI，旧PID人工确认pending不得绕过。头less650记录OFF/ON与281/1089证据只覆盖其fixture，不当原control有journal或普遍等价、视觉/60fps。[两候选交付（原资料已清理）](../../data/investigations/storage-consolidation-20261014/git-maintenance/sixth-large-deletion-receipt-20261029.json)。
+
+## 2026-10-25 恢复候选首拒绝的证据边界
+
+6e227持压中Donut面积首拒绝使计划释放未进入，不能把补余离线方向当实际恢复通过。六阶段仅把本轮首次负面积夹在begin与prediction-out，尚未细分内部写入或独立证明旧554同因果；不得abs/clamp/绕过检查。细长认可、硬折角/释放/跨体/性能开放范围保持。[原始交接（原资料已清理）](../../data/investigations/storage-consolidation-20261014/git-maintenance/sixth-large-deletion-receipt-20261029.json)。
+
+## 2026-10-25 诊断未复现不关闭原失败
+
+World1e612仅新增早阶段捕获；唯一213步无首拒绝，World环未导出，旧554首次非法写入仍未定位。不可拿本次非复现当物理修复、用accepted保存姿态冒充中间阶段或循环输入凑失败。薄细耳根认可与硬折角/释放恢复/跨体/60fps开放范围保持。[原始范围（原资料已清理）](../../data/investigations/storage-consolidation-20261014/git-maintenance/sixth-large-deletion-receipt-20261029.json)。
+
+## 2026-10-25 554e首拒绝的验收边界
+
+554e单次原生在Donut内部selected_dry_target_pose非正面积保护处停止，计划释放尚未进入；不能据此判断Contact或材料目标因果，也不能绕过面积检查。保持/释放视觉、旧跨体和60fps门继续开放，已验证4370局部保持范围仍作为原证据保留。失败完整目标未暴露，现有早期系统与failure-entry须区分。[准确原始交接（原资料已清理）](../../data/investigations/storage-consolidation-20261014/git-maintenance/sixth-large-deletion-receipt-20261029.json)；用户认可细长和继续2D的要求不变。
+
+## 2026-10-25 实际保持响应与外观接受仍分开
+
+4370一次原生227步中保持扣除平移及旋转后106.225/76.969mm，真实多见证v47→207/208出现，保持45步无零步；整体仍29zero/最长4帧和极小步长。该短程局部响应成立不等于视觉、充分释放恢复、跨体或60fps接受；细长本身符合预期，不设任意胖圆门槛，继续关注硬折角与动态。[本轮原始证据（原资料已清理）](../../data/investigations/storage-consolidation-20261014/git-maintenance/sixth-large-deletion-receipt-20261029.json)。
+
+## 2026-10-25 fields数量与实际提交必须分开
+
+Contact8780实际Bunny16局部字段、prelimit去平移22–29mm已证实，但保持53步被e119/e154限为0，三份235点相同。字段/目标/proposal有效不等于提交展开或视觉通过；旧跨体失败仍开放。精确原始包先交回读ID再完成存储收口，不为额外解读或扫描拖延交接。[本轮证据（原资料已清理）](../../data/investigations/storage-consolidation-20261014/git-maintenance/sixth-large-deletion-receipt-20261029.json)。
+
+## 2026-10-25 887c短程边界：非零平移不是保持展开
+
+新候选248步中旧e41/e208赢家与late零步为0，但保持去中心残差仅0.000786mm而中心移动107.506mm，不能把非零整体位移称实际形变展开。长形/根角视觉和旧跨体失败仍OPEN，不扩大短程无拒绝为发布接受；诊断耗时非60fps。[准确交接（原资料已清理）](../../data/investigations/storage-consolidation-20261014/git-maintenance/sixth-large-deletion-receipt-20261029.json)。
+
+## 2026-10-25 因果捕获限定与实际保持平台
+
+原v2编译错误经父授权最小纯谓词捕获修复后，Contact2d/Worldeabf捕获版/Soft885唯一真实263步无拒绝、释放形态恢复；9个保持元数据样本中心不变且132个late零步/最长42帧，不能称持续展开或零步解除。旧Notes/Bunny穿入未复现但未解决。World阶段环只在首拒绝导出，本轮没有该环输出，不拿保存的阶段姿态冒充；捕获耗时不当60fps接受。既有耳根细长认可/硬折角视觉OPEN、今日cutoff取消和原覆盖退避限定范围保持。[准确交接（原资料已清理）](../../data/investigations/storage-consolidation-20261014/git-maintenance/sixth-large-deletion-receipt-20261029.json)。
+
+## 2026-10-25 耳根材料实际目标与本轮验收边界
+
+Soft885f四次有界相邻凹参考准备已在真实Bunny进入算子，含未受压凹参考的有意平顺；这不是增加物理子步，也不改变细长认可要求。支持域外精确保持，域内凸点不保证不动。twiceChordFractionTargetShift为几何比，不当材料权重。真实持压/释放非零、自由后近目标，但受压锐折视觉仍开放；关闭观测的短释放又出现Notes2/Bunny3末步10.718mm穿入，已保全不重跑，未称稳定或60fps接受。头部/气嘴变化按实际图报告，不新增用户未要求的独立硬门。详细[本轮交接（原资料已清理）](../../data/investigations/storage-consolidation-20261014/git-maintenance/sixth-large-deletion-receipt-20261029.json)。既有World1394覆盖退避成功和今日cutoff取消保持。
+
+## 2026-10-25 继续2D及证据先后边界
+
+用户已明确取消今日结束作为2D cutoff，因为目标仍有希望；继续既有2D路线，其他范围和验收不变。Bunny耳根细长认可、硬折角未通过仍保留。先确认真实已提交持压与释放响应，再比较prepared/yielded/cached operator目标和实际图，不能由被Contact锁住的旧姿态判材料修订无效。当前ef66/Soft观察版解除保存场景的79帧late锁、目标/实际记录成立，但新原生图仍有根部折点及受压形态问题，用户视觉接受仍OPEN；诊断扩展不认证生产性能。[本机交接（原资料已清理）](../../data/investigations/storage-consolidation-20261014/git-maintenance/sixth-large-deletion-receipt-20261029.json)。
+
+
+## 2026-10-25 覆盖恢复与Bunny证据更新
+
+保存状态已完整被普通合并窗口覆盖且现有预算内无局部出口时，当前候选直接走既有covered retreat，普通渐进挤压仍保留原计时与全局/逐球禁用、pin、概率和滞回。World1394/Contact592c一次本机接续已证实前三完全覆盖球进入behind、另两未额外强制退避并继续运动。旧01ea Bunny未形变因另外两只仍被窗口覆盖而锁住全局late，不能判Soft曲率失败。本轮已取得有效接触/形变/释放图，细长保护要求不变，内根折角仍可见、用户视觉接受仍开放。证据：[当前交接（原资料已清理）](../../data/investigations/storage-consolidation-20261014/git-maintenance/sixth-large-deletion-receipt-20261029.json)。
+
+
+## 2026-10-25 覆盖障碍与耳根当前确认
+
+当前直接用户确认：重叠普通窗口合并为一个大障碍；既有退避应避免跨屏搬运或持续零位移。保持全局/逐球开关、固定球例外、概率及返回滞回。恢复目标在共享求解前受既有每帧预算约束，不加接触后夹回，不以无异常/编译通过代替真实恢复。用户认可Bunny耳根细长，但硬折角观感尚未通过。当前本机一次实际输入因无形变仍无新视觉接受；组合一次覆盖运行严重卡顿，未到退避计时门，不改变上述正向需求。证据：[组合本机交接（原资料已清理）](../../data/investigations/storage-consolidation-20261014/git-maintenance/sixth-large-deletion-receipt-20261029.json)。
+
+
+## 2026-10-23 连续明暗与透明度对照限定通过
+
+用户Sentinel_bf9efa6b8ab88191bd1b082c8806ff87回复14:41深浅棋盘对照Sentinel_46410f8423e88191bdfbf1ef02e4fcce：“这部分视觉已经合理”。对应Renderer b2eacc3e连续光照与光学标量表达予以保留，不继续反复调整已认可的同图明暗/透明度。对照图Drive1g0ibaaJF4IYeL9vsodwfEawMKWvDa4LZ仅改变展示背景/像素缩放，原材质图保留。
+
+此确认覆盖该对照图的视觉部分，更新下方此前Donut横纹未通过记录的当前状态；不扩大为物理轮廓/孔接触/动态恢复、整体性能或真实OS输入批准。实际来源回执见[限定接受记录（原资料已清理）](../../data/investigations/storage-consolidation-20261014/git-maintenance/fourth-large-deletion-receipt-20261029.json)。
+
+## 2026-10-23 Donut横纹明确未通过
+
+用户Sentinel_ddfc1607601c81919262207fcdb03fcd对6165ad59/Soft2f released325凹口修复图（Drive1RE1pWJ7c2C1QPz_N9eOybSxqm1zUXFxv）明确要求继续解决Donut横纹。凹口轮廓改善不等于材料视觉合格；保留孔、原生高光和已修轮廓，依据同帧GPU字段定位实际剖面/法线/行层，不以弱化高光或模糊遮盖。当前后继6702仍记录此缺陷未通过，绘制支线隔离处理；不因此重复长物理或重开全族矩阵。
+
+
+## 2026-10-22 工作调度确认
+
+当前Mac资源允许独立重构建/运行并行，不要求统一排队或净负载性能环境。遵守单一文件/状态写入所有权及现有明确资源上限；并行不替代实际视觉/行为判断，也不把一次成功或时间改善升级为发布接受。具体工作边界见[当前约束](constraints.md)。
+
+核对日期：2026-10-15。本页保留并核对完整R01–R25共25组矩阵；已逐组对照cloud-docs-r3a的来源包，保留本机更完整的来源与较新证据，不表示全部功能已实现或发布。原始Word机械转换稿保持在[需求v1](BalloonBoard-requirements-v1.md)，后续确认保留在[Q口径清单](../requirements-open-questions.md)。cloud-docs-r3a源包、MANIFEST和逐成员恢复回执保存在[当前文档交接](../../data/investigations/current-document-handoff-20261014/README.md)。本轮读过的来源、内容SHA、逐项依据与未解决冲突见[整理交接](../handoff/workspace-consolidation-2026-10-14.md)和[证据矩阵](../../data/investigations/storage-consolidation-20261014/docs/evidence-matrix.json)。未逐字审阅全部历史会话、全部实验或554个cloud归档成员记录，不宣称需求穷尽。
+
+## 2026-10-20 已批准的整体原则补充
+
+视觉与行为作为所有事项的核心验收原则，所有family的批准轮廓、比例、孔洞、肩颈关系、材质、动态和局部充盈响应跨deflated、normal、MAX及返回状态保留，具体差异见[整体原则](project-principles-2026-10-20.md)和[逐family视觉保护基线](visual-asset-baseline-2026-10-17.md)。用户于2026-10-20批准的16项工作改进承诺见[工作承诺](working-commitments-2026-10-20.md)。本补充不改变现有R01–R25原始需求分组，也不把源码、normal5或局部测试通过升级为完整循环或发布验收。
+
+## 2026-10-20 产品支持与暂定默认值
+
+产品最低支持macOS版本为26.0，已由用户Sentinel_14dcd7d81f388191a70c91e5d7e3231c确认。旧Core构建receipt继续对应原始部署target；产品集成在配置边界改用最低版本并产生新构建身份，当前固定身份实验不静默改flags。尚未定案的输入/设置默认值可由agent依项目原则作暂定选择并明确标注，用户明确设置保持有效；无实测标定的压力值不得作为物理数据。详情见[整体原则P08](project-principles-2026-10-20.md#p08-最低产品系统版本与暂定输入默认值)。
+
+## 2026-10-22 自然平顺离场的产品语义
+
+用户Sentinel_9cbc20ea41c881919eac2deb6016607d确认：气球应graceful自然平顺离场，不能在屏幕内直接消失或被直接删掉。功能说明使用「自然离场」；内部对象生命周期如需记录，明确为气球完全离场之后释放资源，与可见行为目标分开。本轮不改变现有离场算法；源码/状态检查不自动等于该视觉过程已获用户审阅。
+
+## 当前优先级和状态口径
+
+当前以气体完整循环与可交付交互为发布主线，Donut仍是阻塞项。用户`Sentinel_fee91c69f3b081919e82781b30b102af`确认：在Donut完成时，若Notes与Treble两者均仍找不到可用方案，当前版本可以同时不包含两者并将其延后。保留这个时间条件、双项条件和可选许可；当前修复继续，不立即移除源码、资产或UI。
+
+Notes d754fff3限定freecycle和完整严重交互组合回归已通过；Treble后续edge-projection交叉、Donut ring38在489拒绝仍开。较新的本机无GUI Core计时用精确baseline `13730934` 与candidate `fcfccd11` 各跑1000步，完整记录、无拒绝/退出0；同机逐字轨迹1000/1000步完全一致、零不匹配。candidate settle/compress/held均值为17.214/30.872/97.150ms/1⁄240子步，对比baseline 22.337/67.753/542.160ms；candidate仍为约4.167ms单步预算的4.13/7.41/23.32倍。它不是渲染/App FPS或发布性能通过。Native与cloud各自比较仍从step400出现差异（每次2322字段不匹配），原因未定位，不能推导硬件速度倍数或相同跨平台物理行为。先前约766ms/步是cloud初报；精确本机结果已补齐独立的native证据，并不替代cloud/native一致性、交互性能或整体发布门。来源及限定见[本机结果](../../data/investigations/notes-core-native-20261014/RESULTS.md)、[完成与释放回执](../../data/investigations/notes-core-native-20261014/COMPLETED.json)。
+
+液体内容物及气液共存仍为后续需求，不进入当前气体发布卡点；水环境与水内容物是两项不同能力。独立后续工作可利用空闲容量，不由Notes限定回归通过宣称整体发布完成。Donut小尺寸有效性仍未解决；78e1右侧对照通过不代表该尺寸门已接受。
+
+| 状态 | 本页含义 |
+|---|---|
+| 已确认需求 | 来源中有明确需求或裁决；不等于实现。 |
+| 已集成源码/限定验收 | 精确commit、source、profile、资产和夹具范围有证据；不自动扩大到其他版本、形状、场景或可见App。 |
+| 活动实验/测试专用 | 有候选、诊断或限定测试；默认开关、实际产品消费和完整循环另查。 |
+| 后续/非阻塞 | 需求仍有效，但当前未定版本或明确延后。 |
+| 提案/待验证 | 工作解释、平台能力、阈值或实现路线没有被需求方定案。 |
+| 历史/被取代 | 原记录保留，恢复任务时须使用其后明确裁决。 |
+
+产品/source整合基线commit为`60999dd899895ab5674b3ca09ff5ef4f73304ab4`（本轮开始时HEAD），source为`ed2766cfe64843d11a85f8fa9a7b0f0d56d2a733ab9390a5d7bc1120fee40b18`。C1组合气体五family限定原生验收包括35个gas case、11个floor/cold mode、52个XCTest及两条1920步World/GPU/video循环。[原生结果（原资料已清理）](../../data/investigations/storage-consolidation-20261014/git-maintenance/second-third-deletion-receipt-20261029.json)是提交前报告，其「尚未应用」已由[提交回执（原资料已清理）](../../data/investigations/storage-consolidation-20261014/git-maintenance/second-third-deletion-receipt-20261029.json)覆盖。无生产激活或用户存储迁移；五family通过不等于目标七family发布通过。后续文档/存储提交可推进Git HEAD，但不改变这个限定产品/source验收身份。
+
+cloud恢复基线是快照r67，时间为`2026-10-14T05:55:51.817545+00:00`：[HANDOFF原件](../../data/investigations/storage-consolidation-20261014/cloud/BalloonSpace-CURRENT-HANDOFF.md)、[RECOVERY原件](../../data/investigations/project-cleanup-audit-20261115/preservation/README.md)。它是此时间点的实验/恢复记录，内部`current_state`与明确supersession优先于旧提示；r67不代表此刻进程或所有候选已进入本机Git。较新[精确增量](../../data/investigations/storage-consolidation-20261014/docs/notes-parent-delta-20261014.json)及[小型alignment来源](../../data/investigations/storage-consolidation-20261014/cloud/alignment-patch-20261014/README.md)给出Notes source `d754fff3e477a14adf2faa6b41cee3e706e0b574c11e28d782cc8e2f271c65f6`：发布开关默认关闭，测试从出生前持续开启，真实1920 freecycle和1920严重组合回归通过并获独立审计，678 contact安装、480/480 held、零pair/component构造；late-held非刚性max0.126208mm、释放前40步max0.639115mm。仍有步内循环，交互性能、最终App策略/整合、通用family和本机合入未验。前驱视频1494颈邻单点由`Sentinel_6a1060a900408191959878f68d80e90e`认可，`Sentinel_1d672c0eebc48191be1c53441a67e24b`确认右侧改善；新候选1494约1.85472mm近似前驱但非逐位相同、未另获目检。本轮只读取小型alignment包和父任务结果，不重跑或下载大型物理证据。
+
+## 已确认的产品要求
+
+| 编号/主题 | 现行要求与具体边界 | 依据和完成边界 |
+|---|---|---|
+| R01 产品与维度 | 桌面气球有柔软、弹性、可辨识形状、自然交互及窗口/屏幕挤压响应；继续2D，轻量化优先，当前不开展3D引擎调查。 | v1§1、§4.2；[原CLAUDE保全副本](../../data/investigations/storage-consolidation-20261014/root/CLAUDE.md.before)；决策235。历史物理数字不自动成为新模型硬门，正向要求仍有效。 |
+| R02 平台与工程 | 现有SwiftPM/Swift6产品目标为macOS14+；原文首版macOS26和Q33 M1/macOS26/3显示器是历史目标口径。Core须无GUI可测，公开命令/快照边界、SI单位和确定性仍保留；Windows属于后续可移植目标。 | v1§2、§4.3.1；Q33；开发指引§3.1；实际当前native目标。最低产品支持策略与测试覆盖仍需最终明确，不能把编译target当全平台支持验收。 |
+| R03 输入生命周期 | 普通左键抓取/拖移，常规空白输入按点击穿透合同；右拖矩形多选，决策84包含空白起点框选而非恢复v1全部空白右拖穿透。后续决策84至86、104把充/放气放在Option/Shift+Option按住重复，覆盖v1普通左点击充气；决策182移除右键菜单开启时的grab，覆盖v1右点击固定。 | v1§4.1.1；开发指引决策84至86、104、182。实际当前profile的行为仍须按精确输入验收。 |
+| R04 ⌘拉扯 | 两种模式均先整体抓取固定并保留局部形变；原模式保留首次点击局部施力点，默认模式局部力随鼠标；对齐屏幕边缘衰减并保持普通拖拽。整体平移/转动固定范围要核对原设计，不冻结所有顶点。 | Q84；[完整长期输入原文](input-interaction-long-term-2026-10-14.md)§一；决策152。长期非阻塞，尚未完成行为修复。 |
+| R05 触摸板力度 | 可关闭，或选按压/加力；按压是默认模式，首次启用是否默认开启未明确。只有超过点击基准才添加效果，回落后解除额外力，原鼠标生命周期保留。系统基准读取/变化观察与可校准替代方案须调查。 | Q85；完整长期输入§二。SDK限定调查完成，真实硬件/实现未验。 |
+| R06 触摸板两模式 | 按压表达朝屏幕的凹陷、符合光照的高光、整体变扁和与displacement对应的均匀扩张；Shift反向且平滑，⌘动作保留。加力增强普通抓力，⌘时同时增强抓力及局部拉扯力。 | 完整长期输入§按压/加力/验收矩阵。快速Shift切换是对原文「告诉按下/释放」的工作解释，未冒称逐字确认；不要求把引擎改为3D。 |
+| R07 压力范围 | 安全默认上限首先指用户施加于触摸板的实际物理力；输入范围、应用倍率和应用输出上限分开，实际数值待标定。不得把无标定pressure直接称Newton，也不能宣称应用能阻止用户继续用力。 | Sentinel_b32ae1abaf008191a4cd80d1858df9d2覆盖上一压力上限歧义；完整长期输入补充。无物理安全默认值定案。 |
+| R08 气体与混合 | 气体质量、膜压缩、环境浮力/阻力、充/放气、漏气、过充、自动充气、气嘴方向与喷流交互仍有效。单球混合气体必须保留；`setNextGas`用于既有球后续充气及新球默认，`setGas`等体积替换语义与legacy核对。 | v1§4.1.3、§4.1.4.3、§4.2.1/4/8；Q2、Q20、Q80。gas-only/cold修复与C1组合有限定native证据，不表示所有气体场景均验收。 |
+| R09 局部充盈 | 每球一个共享腔/气量/压强，保留随注入点和历史变化的局部充盈；窄处阻力与浴缸材料响应决定可见顺序，不恢复旧多气室网络作为2.x要求。 | Q63取代Q58早期多气室条目；Q82后续裁决。默认统一产品路径、保存位置偏好和真实局部物理能力分开。 |
+| R10 Notes顺序 | 气嘴侧按`LH→LS→BL→BR→RH→RS`细序方向；右侧光标允许`RH/RS→BR→BL→LH→LS`末段左头先于左杆；允许材料导致非严格对称。旧LF4b第二句/LF5镜像细序不能单独否决已接受方向。 | Q77第23条、Q82三次补充。历史四速隔离分配证据不外推到Treble、真实World或任意速率；完整循环、能量账、受载及产品画面另验。 |
+| R11 材料/恢复 | 乳胶非线性伸长、局部外力形变、停止外力后的恢复、内容物重量与弹跳保留；不会加入破裂/断裂。材料尾部探索可容许适度手感变化，基本交互不能大幅改变；成熟后对仍开阻塞做同夹具A/B。 | v1§4.2.2.1至4；Q86；r67 `material_tail_user_direction`。未批准特定live law、去掉几何拒绝或改MAX参考。 |
+| R12 极端柔软度 | 全局0冻结形态、气量仅变质量/压力；100为零张力、形状随气量到极限体积，并非任意非零气量直接满。大幅气量/环境改变平滑，单次充气平滑可设置。 | Q3/Q4覆盖v1§4.1.4.3矛盾；Q20/Q21。旧参数和参考数值按模型适用性判断。 |
+| R13 资产和孔洞 | 标准SVG及放气/标准/MAX共享拓扑，孔不闭合，三态保持形状辨识。颈部是结口前全段，随真实压力鼓起伸长变宽，结口保持小；统一球皮拉伸能力，不能为颈部另造已否决压力律。 | v1§3.3、§4.2.2.5至8；Q17、Q67至75。Q78仅接受指定肩部图；单一asset批准不覆盖新几何/材料/动态。 |
+| R14 颈柔软度/尺寸 | 颈部柔软度数值越大，越容易被气体压强和水重量等实际负载撑开并发生物理形变，不得仅改鼓起时序；旧Q71时序口径已由用户明确作废。七形状默认尺寸无需改；单球尺寸0.25至4倍叠乘全局/形状倍率，调整保留质心、相对标准气量比及逐顶点速度，同比缩放并重建网格/气量基准，纯视觉缩放难以可靠实现时可略过。 | October11建议`Sentinel_35c30b3ce2248191af9b0e7ba1659cd6`及用户确认`Sentinel_dca71d7623648191b514b23c0df28245`；Q70/Q73尺寸范围保留。旧出生默认/单球覆盖及存档属于实现历史，不能当新口径已重新确认；实际映射/UI/保存结构另验。17cm旧量法含flare。 |
+| R15 窗口与退避 | 窗口/屏幕真实外力、层级过滤、遮盖退避、合法接触恢复、连续窗口路径和原子提交；退避恢复不把球突然弹开。 | v1§1/4.1.4.3；Q12/Q32/Q64/Q77/Q78/Q83。Notes d754fff3限定严重组合已过，不外推全部moving-window/family/最终App；N4/F4旧关闭入口不等于验收。 |
+| R16 连接 | 贴住不锁转动；拖移允许旋转、抓取允许自转为两个独立可选设置，默认建议开但待目检。1球创建时连最上层合格窗口、2球互连、3+普通连接禁用提示；「永远在一起」可多球共享气嘴，解除仅作用所选。窗口锚固定创建时的边及比例，随移动/缩放，不随前台切换自动改连；气球保留惯性落后而非直接平移。中段拖弯带动两端、松手回弹，同层窗口推弯/圆角滑动按绕行长度产生张力，异层只遮挡；不永久缠绕/自动打结。窗口关闭/最小化解除，切Space保留不施力。 | v1§4.1.3；Q10/Q11/Q23/Q28/Q62；release-priorities D1及nonperformance-priority。菜单/锚已有历史验收，完整绳中段R6是默认关闭组合候选，仍有moving/rigid拒绝和terminal预算限制，不冒称完整力学激活。 |
+| R17 共享气嘴 | 帽区排除按边路径加弦线定义；结口三角不能进入其它成员球身或颈部。 | Q81；拓扑/材料准入不得由连接关系身份豁免。 |
+| R18 显示器/系统 | 默认只在主屏渲染，用户可启用其它显示器后使用五模式、显示比例和选定显示器；不同层级不互碰、超容量允许互压；Space/原生全屏/Mission Control/锁屏/屏保行为需实测，Stage Manager不作当前专项适配。 | v1§4.1.4.1/3；Q7/Q19/Q22/Q32至34；后续决策99主屏默认覆盖早期所有显示器默认。数量、上限、频率的原文数值是设置合同，不等于当前实际性能。 |
+| R19 设置/恢复/CLI | 中英日/随系统、Dock/菜单栏/login、数值范围及全角/非法输入回退、颜色/材质/alpha、形状启用池、气体/环境/时间/摩擦、快捷键冲突与选择对象、世界存档及CLI保留。 | v1§4.1.3至4、§4.3.1；技术架构/公开接口。当前source/profile新namespace拒绝旧envelope，迁移方案未实施，不能承诺旧存档已迁移。 |
+| R20 渲染 | 拉伸越高越透、未充气中心遮盖较高、边缘较不透明，用户alpha主要调中心；水晶/珠光/金属/哑光着色、气球间反射/透射及光源数量设置。 | v1§4.1.4.2、§4.2.3；D3。2026-10-01透明度回归及组件目检是限定证据，真实产品材料验收分开。 |
+| R21 光照/HDR/模糊 | 可选窗口参与采色/光照；HDR/EDR开关与sparkle后续目标；背景模糊需可开关、可调量和保色，以公开API和成本研究决定实现。 | v1§3.4、§4.2.3.3、§4.3.2；Q35；expanded-backlog。EDR实屏目标仍按历史暂停边界；用户确认五个已启动包此前均在气球可见时缺菜单栏图标。后续用户报告删除ControlCenter偏好plist并重启ControlCenter后，启动1.2.2可见图标；当前问题据此以用户确认解决关闭，仅验收1.2.2，其他包未复测。旧plist副本中同一bundle ID存在`isAllowed`真/假记录，组合复位强烈支持ControlCenter保存状态相关原因，但精确记录/键未确定，也未修改应用代码。见[当前状态](../../PROJECT_STATUS.md)、[本次调查结论](../../data/investigations/menu-bar-icon-missing-2026-10-01/current-capture-2026-10-15.md)和[plist限域复核](../../data/investigations/menu-bar-icon-missing-2026-10-01/offscreen-diagnostic-2026-10-15/CONTROL-CENTER-PLIST-REVIEW-2026-10-15.md)。模糊原型未达用户目标，无采屏自行模糊路线授权。 |
+| R22 性能/节能 | 成本受控、以同场景Release实测；休眠默认开启且可调；过载减速为模拟慢动作，迭代削减默认关并说明代价。指定应用按bundle ID、启动快照和公开生命周期通知形成独立节能源，不高频轮询；最后目标退出默认解除，可选保持至手动；不得解除仍有效的其它来源。暂停/中止等状态保留。 | C5/Q19/Q33/Q65；release-priorities D2与power-saving-design。旧CPU比例、工具wall time、并行上限不等于FPS或worker实际占用。同机精确Core baseline/candidate各1000步逐字parity通过；candidate held均值97.150ms/1⁄240子步，仍约为4.167ms预算的23.32倍，且不含render/UI。native与cloud对照从step400起差异未定位；既非Mac FPS也非最终性能接受。78e1用户视觉复核仅覆盖右侧20图/10组同状态，不是性能通过。a9d33独立云端SHA/payload/checker通过：8个稳态样本、每推进调用4 substep，Donut World median 1491.351ms、physical-frame 1485.166ms；Round World 25.284ms；Donut non-advancing forced offscreen draw 795.956ms（GPU count 399.412ms、color 331.702ms），零correction记录。Mac load/swap偏高，该offscreen测量不是干净基准、FPS或发布接受；CPU物理与GPU绘制均是待分开修复的性能阻塞，需后续重测。Donut小尺寸仍未解决。当前来源和精确边界见[PROJECT_STATUS](../../PROJECT_STATUS.md)。 |
+| R23 图案/曲线 | 图案规则、种子持久化、数值编辑/预览/保存/菜单体验；旧画布拖动已由决策218取代，不恢复已撤回候选。自定义球皮曲线工具编辑T(λ)并预览压力。 | Q5/Q49至54；v1§4.1.4.4；pattern-overlay及stretch-opacity-pattern-ux。曲线新库仅编辑/apply-disabled、实际SettingsSheet与原生面板未验，不能称dynamic材质完成。 |
+| R24 SVG导入 | 后续有效/无效SVG完整流程，手选气嘴或颈区域、颈长、来源/候选修订/保存恢复、认证失败清楚提示与回退；未知轮廓须实际静态/物理认证。 | Q75/Q76；SVG handoff链。r67 R3固定路径native authoring是待组合限定候选，非daily、非live balloon、非任意portable作者工具。 |
+| R25 液体及共存 | 保留水内容物、混气/液体共存扩展；液体水按等体积替换，水环境有强浮力强阻力；具体后续版本/完整验收未定。 | Q8/Q9/Q77/Q80。当前气体发布延后液体，不恢复旧「全授权工作完且用户未回」自动开水条件来转移当前优先级。静态neck力矩研究不等于wet World准入或产品接入。 |
+
+## 明确覆盖、历史与未定项
+
+- 2026-09-30/10-01的「2.1之后先Notes」是当时队列；r67已把当前气体、Notes连续受载和孔洞修复记录为活动进度。仍保留2.1独立岛并行4路的旧版本合同，不把它升级为当前所有NC7 profile的并行验收。
+- Q42旧Donut缩孔需求曾撤销；后续Q55与2.x参考生成又记录「适度缩孔」和全局默认方案。孔不闭合/拓扑合法持续有效，不能用Q42撤销推导当前Donut表示和动态准入通过；具体采用几何必须跟随当前批准asset与profile。
+- Q46首版只读自定义气体已被后续v1.3可注册实现取代；Q49至54图案已定案不恢复旧待确认。Q71旧时序解释已被明确作废，原正文保留历史；出生默认/覆盖存档是既有实现，不代表新物理含义/UI/持久化重新确认。用户`Sentinel_ff1502b36f8c8191948188878431bebb`允许提出历史冲突并指出有些未确认，不等于其它历史要求一并作废。
+- Q36/Q37仍保留历史「按建议默认实现、待确认」字样，本轮没有找到需求方逐项确认原文；不把它们重新排为当前阻塞，也不擅自改成用户定案。
+- Treble121至123 transient的非阻塞裁决仍保留原范围；后续edge-projection重新出现交叉，完整准入仍未接受。Donut actual omitted-slot case119虽通过，ring38在489拒绝仍开；单点/单门通过不能代替完整孔洞cycle。
+- Notes C1自由视频视觉批准、r67旧27ad76释放负面和3944 inner抵消均保留原scope。较新d754fff3出生前启用的freecycle/完整严重组合1920回归已通过并独立审计；default-off是发布设置而非测试模式。本机baseline `13730934` 与candidate `fcfccd11` 的1000步精确逐字parity已通过，替代“native parity pending”；candidate held均值仍约为240Hz单步预算23.32倍，且native/cloud从step400起仍有未定位差异。前驱1494单点不列其原范围视觉阻塞，新候选近似但不另获目检；不把限定结果扩张为最终App、性能或整体发布接受。
+- Q87的有条件发布范围不等于现在移除Notes/Treble：必须在Donut完成时判断两者均仍缺可用方案，才可选择同时延后；Donut持续阻塞，可用性仍须包含性能和最终产品接入核验。
+- r67部分导航/状态文本仍保留较早「routing/C1 pending」「3944 improved」描述。明确当前字段、用户纠正和精确本机提交回执覆盖这些历史陈述，原件不回写。
+
+## r75历史云端状态与最新owner更新
+
+现行需求表仍保留 R01–R25 共25组；完整长期输入补充未改，字节身份见[document-sources](document-sources.json)。r75（695 records）是后于本机r67快照的历史cloud文档基线，其精确Drive ID和选定来源pin见来源地图；当前cloud固定恢复索引为r85（按本次云端确认）。Cloud候选分别保留身份，不构成本机源码集成。
+
+Notes cloud候选 `78edabc13aaa374ebd560f5b3d998d13c72eac5794919485bf0426affe8b08bd` 的1920 parity和source closure不替代本机 `fcfccd11` 计时或 `d754fff3` 严重交互结果；held约52.39ms/子步仍超过约4.167ms预算。Treble area-domain source `a212cd255fa4000042031ec49e4955889d08cdbfd2e8a3745c22695b2ed8ae7b` 的compile/control与单比例feasibility不是完整质量接受；genuine Treble trajectory据最新报告以490个accepted frames后在World494 clean-entry domain refusal结束；commits 484–490的proof/ledger虽接受，但目标area residual升至15.36%，scalar-fraction候选拒绝promotion，不能再为该候选启动native验证。Donut permitted-v2 owner报告111 arithmetic、548 exact-sign、2,388 fixture queries、五视图688,030 samples通过；7个coverage discrepancies仍开。App Gate B的一次本机隔离e5af649e candidate尝试通过205 canonical与222 overlay pin preflight，reviewed task-cache escalation build成功（二进制SHA `ea7e8af261fc0ad957ee36adc2a0b8c9afd382b955b28d34159193029863e6ad`），但offscreen renderer在`actual-render-texture-draw-seam`返回REFUSED，未生成完整capture，cloud postcheck未运行。后续单次root批准的report-only身份`15e78e1729e949f49f8ac90ca9acc6bf9f550a7a84ce86f8e0b4f07ca9a4b888`只改Harness错误回执与生成身份；build通过，actual positive draw仍REFUSED，报告`positiveDrawDiagnosticFailure=status`且size guard true，无完整capture或cloud checker。 随后root批准的failure-only telemetry身份`69a632411496ea9dbf245d3925af4045819b6c65b85da22da3fcc683d1c55406`同样build通过；唯一实际draw记录`invalid-covered-status`，pixel `(318,264)` / index `135486`，status attachment words `[1510,20,0,0]`，60,813 covered samples和1次completed submission。guard与caller-copy门仍在，无完整capture；结果见[第二轮失败证据原始目录删除回执](../../data/investigations/storage-consolidation-20261014/git-maintenance/completed-campaigns-ten-deletion-20261029.json)。 后续ordinary-raster候选`8d9fbf7bd310b47f5f54383291390e05846b20a653ee52e449da24056ee240be`未执行native：严格base Sources库存检查发现7个unlisted paths（1个`.DS_Store`和6个CLI Swift files），因此遵从stop gate，不应用overlay、不build、不draw；222个pin文件本身、Package.swift及三个native输入pin均通过。记录见[run-05 preflight](../../data/investigations/donut-app-metal-offscreen-e5af649e/run-05-raster-boundary/README.md)。Gate仍开，Donut未获产品发布接受。记录见[原生调查](../../data/investigations/donut-app-metal-offscreen-e5af649e/README.md)和[observability重试原始目录删除回执](../../data/investigations/storage-consolidation-20261014/git-maintenance/completed-campaigns-ten-deletion-20261029.json)。
+
+## 2026-10-23 本轮用户上传授权补充
+
+用户本轮直接明确：允许将55项R141恢复包（含私有源码、补丁、输入、日志和恢复状态，SHA256 `5c8a992d…52d06`）上传到既有Google Drive Dot文件夹`1GaEFgUAmCHPVAspTwaa_6Kg4rfQKR1Wx`、保持现有共享范围不变；“后续也允许一切项目相关上传”。后续项目备份沿该授权推进，不重复询问同范围许可；工具安全审查如实际拒绝仍按拒绝原因处理，不换路线绕过，也不扩展共享接收者。该授权是数据传递范围，不改变产品验收或物理/视觉要求。

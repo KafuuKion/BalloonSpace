@@ -4,7 +4,7 @@ Run from the project root. Ordinary test data defaults to tmp:
 
 ```sh
 python3 scripts/dev/test_output_paths.py path my-task --create
-# data/tmp/test-data/my-task
+# <system temporary directory>/balloonspace-test-data/my-task
 python3 scripts/dev/test_output_paths.py path my-task --value high --create
 # data/test-data/untracked/my-task
 ```

@@ -10,6 +10,7 @@ import re
 import subprocess
 import tarfile
 import time
+from history_identity import resolve_commit
 
 ROOT = Path(__file__).resolve().parents[2]
 V1 = "d9075a688d43ab5ba6e7992a0513fe8756ee8e26"
@@ -95,7 +96,8 @@ def add_bytes(archive, name, content, mode=0o644):
 
 
 def export_snapshot(archive, commit, folder, manifest):
-    assert git("rev-parse", commit) == commit
+    source_commit = commit
+    commit = resolve_commit(ROOT, source_commit)
     proc = subprocess.Popen(["git", "-C", str(ROOT), "archive", "--format=tar", commit], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     records, omissions = [], []
     try:
@@ -125,7 +127,7 @@ def export_snapshot(archive, commit, folder, manifest):
         if proc.poll() is None:
             proc.terminate()
             proc.wait(timeout=5)
-    version = json.loads(json.dumps({"source_commit": commit, "tree": git("rev-parse", commit + "^{tree}"), "content": "committed snapshot; excluded payloads listed in export-manifest.json"}))
+    version = json.loads(json.dumps({"source_commit": source_commit, "resolved_source_commit": commit, "tree": git("rev-parse", commit + "^{tree}"), "content": "committed snapshot; excluded payloads listed in export-manifest.json"}))
     add_bytes(archive, f"{ROOT_NAME}/{folder}/SOURCE_COMMIT.json", json.dumps(version, indent=2).encode())
     manifest[folder] = {**version, "files": records, "excluded": omissions}
     print(f"snapshot {folder}: {len(records)} files, {sum(r['bytes'] for r in records)} bytes", flush=True)

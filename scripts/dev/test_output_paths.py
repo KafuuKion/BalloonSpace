@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import re
 import sys
+import tempfile
 
 
 def task_name(value):
@@ -19,7 +20,7 @@ def task_name(value):
 def task_path(root, task, value):
     task = task_name(task)
     if value == "default":
-        base = "data/tmp/test-data"
+        return Path(tempfile.gettempdir()) / "balloonspace-test-data" / task
     elif value == "high":
         base = "data/test-data/untracked"
     elif value == "tracked":

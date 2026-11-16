@@ -1,0 +1,72 @@
+{
+  "observed_at": "2026-11-16T03:49:44.025530+00:00",
+  "normal_project": {
+    "files": 28993,
+    "directories": 6879,
+    "symlinks": 1491,
+    "logical_bytes": 4845307865,
+    "allocated_bytes": 4921479168
+  },
+  "current_retirement_batch": {
+    "files": 1631,
+    "directories": 14932,
+    "symlinks": 208,
+    "logical_bytes": 630395087,
+    "allocated_bytes": 635174912
+  },
+  "moves_by_kind": {
+    "incomplete-app": {
+      "roots": 34,
+      "files": 115,
+      "directories": 0,
+      "logical_bytes": 167044210,
+      "allocated_bytes": 167276544
+    },
+    "obsolete-broken-alias": {
+      "roots": 208,
+      "files": 0,
+      "directories": 0,
+      "logical_bytes": 30474,
+      "allocated_bytes": 0
+    },
+    "finder-metadata": {
+      "roots": 27,
+      "files": 27,
+      "directories": 0,
+      "logical_bytes": 473196,
+      "allocated_bytes": 532480
+    },
+    "empty-subtree": {
+      "roots": 7851,
+      "files": 0,
+      "directories": 12114,
+      "logical_bytes": 0,
+      "allocated_bytes": 0
+    },
+    "settled-test-task": {
+      "roots": 45,
+      "files": 1019,
+      "directories": 0,
+      "logical_bytes": 193304470,
+      "allocated_bytes": 195751936
+    },
+    "conserved-before-copies": {
+      "roots": 4,
+      "files": 15,
+      "directories": 0,
+      "logical_bytes": 1852559,
+      "allocated_bytes": 1884160
+    },
+    "compressed-evidence-original": {
+      "roots": 6,
+      "files": 6,
+      "directories": 0,
+      "logical_bytes": 15235246,
+      "allocated_bytes": 15245312
+    }
+  },
+  "new_preservation_carriers_bytes": 10169244,
+  "available_before_execution_bytes": 57497780224,
+  "available_after_milestone_bytes": 49385627648,
+  "measurement": "Regular-file allocation blocks with hardlink inode deduplication per scope; APFS shared extents not measured. Same-volume renames reclaim 0 bytes. Volume free-space variation includes concurrent work."
+}

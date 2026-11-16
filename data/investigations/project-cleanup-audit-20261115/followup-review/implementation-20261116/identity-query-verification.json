@@ -1,0 +1,128 @@
+[
+  {
+    "query": "c3df95ef7",
+    "store": "main",
+    "kind": "commit",
+    "original_oid": "c3df95ef744bf1d7206fb28b5f2c0d83893c0c4b",
+    "resolved_oid": "3a8b386afbd4023933ee13fd1de07ddda8268a10",
+    "mapping_chain": [
+      {
+        "stage": "20261115",
+        "from": "c3df95ef744bf1d7206fb28b5f2c0d83893c0c4b",
+        "to": "3a8b386afbd4023933ee13fd1de07ddda8268a10",
+        "source": "data/investigations/project-cleanup-audit-20261115/execution/git-transaction/run-final"
+      }
+    ],
+    "original_physical_type": null,
+    "resolved_physical_type": "commit",
+    "readable": true
+  },
+  {
+    "query": "f175e8d15",
+    "store": "main",
+    "kind": "commit",
+    "original_oid": "f175e8d15e709a3cd3a952e0e000af1b58335e35",
+    "resolved_oid": "c853baa484b33e4fcf14dd9d6d9c0263889e424e",
+    "mapping_chain": [
+      {
+        "stage": "20261115",
+        "from": "f175e8d15e709a3cd3a952e0e000af1b58335e35",
+        "to": "c853baa484b33e4fcf14dd9d6d9c0263889e424e",
+        "source": "data/investigations/project-cleanup-audit-20261115/execution/git-transaction/run-final"
+      }
+    ],
+    "original_physical_type": null,
+    "resolved_physical_type": "commit",
+    "readable": true
+  },
+  {
+    "query": "2e929372",
+    "store": "main",
+    "kind": "commit",
+    "original_oid": "2e929372f0067f2fbe210bafdd84fd3292d93856",
+    "resolved_oid": "dd34001c5de7cba1a3c45058eecfd46d3295b46f",
+    "mapping_chain": [
+      {
+        "stage": "20261030T041459Z",
+        "from": "2e929372f0067f2fbe210bafdd84fd3292d93856",
+        "to": "dd249e94dda60e103bb8ffed643163961dca45b5",
+        "source": "data/investigations/project-cleanup-audit-20261115/followup-review/raw/map-20261030.json.xz"
+      },
+      {
+        "stage": "20261115",
+        "from": "dd249e94dda60e103bb8ffed643163961dca45b5",
+        "to": "dd34001c5de7cba1a3c45058eecfd46d3295b46f",
+        "source": "data/investigations/project-cleanup-audit-20261115/execution/git-transaction/run-final"
+      }
+    ],
+    "original_physical_type": null,
+    "resolved_physical_type": "commit",
+    "readable": true
+  },
+  {
+    "query": "2f119d7e321204acef7b40cecb18e69230a301ad",
+    "store": "main",
+    "kind": "tree",
+    "original_oid": "2f119d7e321204acef7b40cecb18e69230a301ad",
+    "resolved_oid": "4d2228b263d1a168dd458356926abb5f296b7990",
+    "mapping_chain": [
+      {
+        "stage": "20261030T041459Z",
+        "from": "2f119d7e321204acef7b40cecb18e69230a301ad",
+        "to": "6a87e2800f1084b2f86577cb286070caca458569",
+        "source": "data/investigations/project-cleanup-audit-20261115/followup-review/raw/map-20261030.json.xz"
+      },
+      {
+        "stage": "20261030T060601Z",
+        "from": "6a87e2800f1084b2f86577cb286070caca458569",
+        "to": "83f9f42680f3d21b899523c224c1bb57f90d2214",
+        "source": "data/investigations/project-cleanup-audit-20261115/followup-review/raw/map-060601.json.xz"
+      },
+      {
+        "stage": "20261115",
+        "from": "83f9f42680f3d21b899523c224c1bb57f90d2214",
+        "to": "4d2228b263d1a168dd458356926abb5f296b7990",
+        "source": "data/investigations/project-cleanup-audit-20261115/execution/git-transaction/run-final"
+      }
+    ],
+    "original_physical_type": null,
+    "resolved_physical_type": "tree",
+    "readable": true
+  },
+  {
+    "query_args": [
+      "--query",
+      "Q82逐顶点参考"
+    ],
+    "matched": 1,
+    "ids": [
+      "physics:q82-reference-definition-comparison"
+    ]
+  },
+  {
+    "query_args": [
+      "--query",
+      "gate1",
+      "--query",
+      "sweep0.3"
+    ],
+    "matched": 1,
+    "ids": [
+      "physics:gate1-sweep03-independent-fix-20261030"
+    ]
+  },
+  {
+    "query_args": [
+      "--field",
+      "goal",
+      "--query",
+      "1.5.17",
+      "--query",
+      "移动窗"
+    ],
+    "matched": 1,
+    "ids": [
+      "physics:solution-a-1_5_17-build43-continuation"
+    ]
+  }
+]

@@ -80,7 +80,7 @@ def main():
         restore(args.restore.resolve(strict=True), args.destination.absolute())
         print('PASS full independent App restore, member hashes/metadata and signature')
         return
-    repo = Path(__file__).resolve().parents[2]; root = repo.parents[2]
+    repo = Path(__file__).resolve().parents[2]; root = repo
     topic = root / 'data/exports/liquid-integration-multisession-20261028/native-self-contained-candidate-20261028/product-loop-01'
     out = topic / 'app-owned-space-release-01'
     release = json.loads((out / 'RELEASE.json').read_text())

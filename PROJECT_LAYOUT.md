@@ -1,41 +1,55 @@
-## 2026-11-15 当前本机布局
+# BalloonSpace目录职责与资料生命周期
 
-项目暂停，全部活动检出集中到本主工作树。历史源码、输入条件与结论通过[本轮检索入口](data/investigations/project-cleanup-audit-20261115/preservation/README.md)读取；旧环境和缓存已退役。旧七棵受保护工作树、旧owner预留及本轮已列载体按A-G批准释放，以下相关内容保留形成时的历史语境。当前空间与清空范围见[最终报告](data/investigations/project-cleanup-audit-20261115/FINAL-REPORT.md)。
+本文件是目录定义的统一入口。共享执行指引位于`AGENTS.md`，当前项目状态位于`PROJECT_STATUS.md`；历史文档保存其形成时的事实，使用时沿当前索引解析代码身份和旧路径。Mac和云端使用相同相对职责，按各自项目根定位。
 
-# BalloonSpace layout and recovery
+## 项目根
 
-Canonical local root: `~/Documents/Dev/BalloonSpace`. Project-owned data is consolidated under `data/`. This supersedes the 2026-10-05 copy-only external-root convention; cloud machines choose their own project root and use the same relative layout.
+|路径|用途|当前处置|
+|---|---|---|
+|README.md|面向所有读者的简短导航|保留，链接现行状态和标准|
+|AGENTS.md|共享agent项目指引|保留，目录定义引用本文件，删除相互冲突的旧副本条款|
+|PROJECT_STATUS.md|唯一主要当前状态入口|保留简明现状与下一步，旧阶段记录归入有日期的历史入口|
+|PROJECT_MAP.md|当前源码和维护入口地图|按1.5.17 profile和现存工具更新，旧路线地图保留历史身份|
+|Sources/|产品及相关工具源码|保护1.5.17基准；结构整理不隐式调整实现或启用旧候选|
+|Tests/|测试源码及与其一起版本化的固定夹具|保留在根；具体执行由当前Package/profile决定|
+|Package.swift|当前SwiftPM配置|保持1.5.17基准，本轮不恢复历史test targets|
+|Resources/|运行所需资源及明确批准的资源源文件|按构建profile打包，保留原始艺术源及来源|
+|balloon-assets/|作者资产、SVG及生成参数|与Resources的产物/源关系写入资产入口，避免静默互相覆盖|
+|scripts/|现行可复用工具与有明确标签的历史工具|区分只读、构建、运行、生成资源与维护动作；历史专项按原输入解释|
+|packaging/|版本、profile、打包和源码身份配置|按profile区分generic与SVGNext，不将版本号混写为同一来源|
+|docs/|需求、设计、开发说明、交接和审查|现行入口简明；历史报告保持结论和来源|
+|data/|需要持续保留的过程资料、条件、结果、索引和冷载体|按下表及主题归属维护|
+|build/|选定的可运行交付App|保留版本与用途见当前状态；过时与残缺产物单独整理|
+|.git/|普通代码历史、分支及保全映射所需对象|由单一owner维护，保留已确认的有价值历史|
+|.gitignore、.git-ai-ignore|本项目版本控制与追踪范围|保持输入、输出、冷载体和缓存的职责一致，忽略不等于移除已跟踪数据|
+|.claude/、.kiro/、.swiftpm/|实际在用平台或IDE的项目配置|只保必要配置；通用目录规范仍来自本文件与AGENTS|
+|__deprecated/|可丢弃的回收目录|唯一有用内容先留在正常目录；按用户安排清空|
+|.DS_Store等文件管理器元数据|本机临时元数据|忽略，不作为生产代码、实验结果或源码身份变化|
 
-| Location | Responsibility |
+## data与临时输出
+
+|位置|用途|
 |---|---|
-| `Sources/`, `Tests/`, `Package.swift` | Product source, tests and SwiftPM configuration. |
-| `Resources/`, `balloon-assets/` | Runtime assets and their artwork sources. |
-| `scripts/`, `packaging/` | Repeatable development/build/verification scripts and package metadata. |
-| `docs/requirements/` | Confirmed current product requirements, constraints and the complete input supplement, with historical provenance. |
-| `PROJECT_STATUS.md`, `PROJECT_MAP.md` | Current progress and source map; cloud experimental state is distinguished from local integration. |
-| `docs/handoff/`, `docs/reviews/` | Historical handoffs and design reviews. Read dates and scope before reusing decisions. |
-| `build/` | Five explicitly retained raw version/dev/reference Apps. Seventeen older exact signed bundles are cold-preserved under `data/archives/historical-versioned-apps-20261014/`; restore their exact versions before reuse. |
-| `data/` | One data discovery entry: [data/README.md](data/README.md). |
-| `data/build-cache/swiftpm/` | One ignored cache root. Reusable `main`/`dev` and ledger-controlled temporary `tasks/`; completion closes each temporary variant. |
-| `data/worktrees/` | Ignored registered research worktrees, relocated using Git with source and dirty-state conservation. Experimental branches remain independent. |
-| `data/exports/` | Existing outbound archives, source recovery bundles and delivery receipts. |
-| `data/archives/` | Cold preservation packages plus manifests, verification and restoration instructions: [archive index](data/archives/README.md). |
-| `data/investigations/<topic>/` | Topic-owned evidence, experiments and review reports. Existing task topics remain discoverable. |
-| `__deprecated/<batch>/` | Disposable at any time: useful data and recovery instructions must already survive elsewhere. Deletion requires the applicable user authorization; no automatic cleanup policy. |
-| `.claude/settings.local.json` | Tool configuration only; useful project work is in the shared data organization. |
+|系统/执行环境tmp|新测试的一般临时输入与输出；使用平台临时目录API，不硬编码某台Mac路径|
+|data/test-data/untracked/<task>|需要暂留的较高价值测试数据，保持ignored并及时处置|
+|data/test-data/tracked/<task>|写入后已确认极高价值、带来源/理由/成员清单的测试资料|
+|data/tmp/test-data/|旧项目内临时位置；新增输出改用系统tmp，现存内容按实际价值归题或退役|
+|data/investigations/<topic>/|具体研究、问题调查与阶段结果；有用代码、输入和结论归入实际主题|
+|data/tests/|既有测试记录；新增一般运行产物使用系统tmp，需要保留时按专题及价值处理|
+|data/exports/|明确对外交付、来源包与交付回执；已过时展开环境按价值精简|
+|data/archives/|有价值冷载体、成员身份及读取说明；不默认保存全部旧环境|
+|data/indexes/|目录生命周期、历史尝试、身份和路径的查询索引；不复制大型正文|
+|data/build-cache/swiftpm/|main/dev及明确登记的短期任务缓存，按需创建|
+|data/build-evidence/|有源码身份的简短构建与诊断证据|
+|data/worktrees/|确需新建的注册工作树的统一位置；项目暂停期仅保主树|
+|data/assets/|非交付资产调查、来源和有价值的输入资料|
+|data/perf/、data/physics/、data/research/|既有专题资料；按历史尝试索引跨域发现，不为表面统一强制搬迁|
+|data/source-candidates/|有明确身份和用途的源候选；当前采用状态需单独说明|
 
-Build scratch paths are absolute when scripts invoke SwiftPM. Relocated build databases may still contain their historical absolute input paths; those files are frozen provenance. Do not edit binary databases to fabricate a successful rebuild. Rebuild canonical caches through current scripts as needed.
+目录按实际需要创建，表格不要求预建空目录。测试源码和固定夹具保在源码体系；运行产生的临时数据遵循tmp与价值晋升规则。证据是否曾被跟踪、所在目录名和旧ACTIVE标签，都须结合当前用途解释。
 
-The 2026-10-14 execution ledger, exact paths and conservation receipts are in [the consolidation report](data/investigations/storage-consolidation-20261014/README.md). Historical references to `exports/`, root `.build*`, `.claude/worktrees/` and `BalloonSpace-data` resolve through that ledger. Current scripts and entry documents use the new paths; frozen evidence retains the path that was actually used.
+## 历史与恢复
 
-Existing recovery archives outside the project remain at their documented project-owned locations where earlier reports prohibit moving their control sets. Follow [temporary recovery](data/archives/temporary-recovery-2026-10-05/README.md) and [GitAI preservation](data/archives/git-ai-fixed19-preservation-2026-10-05/README.md); neither establishes that all historical GitAI state or worktree metadata is deletable. The native history, administrative records and all unique dirty/untracked values are conserved. Twenty-six ordinary historical working directories have been retired after actual reconstruction tests; seven managed originals remain protected for their supported manager release.
+具体尝试按目标、做法、条件、结论和适用范围查询。源码引用保存来源库、旧ID、映射后ID及必要补丁身份；路径保存原始标识和正常保留位置。旧报告、日志、签名包和BuildInfo保持原字节，当前入口给出准确的后继和读取方法。
 
-Project Git/GitAI historical object organization now has [explicit conditional user approval](data/investigations/storage-consolidation-20261014/root/user-git-maintenance-approval.json): verify valuable-data conservation and preserve action traceability. Conserving maintenance is not generally awaiting another approval; destructive history/data loss remains outside this scope. Any temporary refs/index freeze belongs to a dated owner phase; its current status and release come from the consolidation report and native maintenance receipt, not a permanent layout rule.
-
-For native handoffs, the authoritative main checkout is this project root and its main SwiftPM scratch is `data/build-cache/swiftpm/main/`. [The exact worktree path map](data/investigations/storage-consolidation-20261014/git/worktree-relocation-map.json) records branch/source destinations; its relocation journal, not the map alone, records execution. Experimental App validation must choose its intended branch/source/profile explicitly, rather than assuming the historical 60999dd product baseline. Lock status is dated in the owner's receipt; completing migration does not create a permanent filesystem or Git freeze. The historical empty September14 `maintenance.lock` is preserved provenance, not a lock created by this consolidation.
-
-Use `python3 scripts/dev/storage_check.py` at task completion. Archive Python restoration entrypoints receive bounded syntax checks; recovery commands and metadata ownership conditions are separately tested in the dated standalone restore report. It reports root cache/output proliferation, staged large files, current broken links, manifest duplication, archive discoverability, bounded GitAI footprint and storage pressure without deleting anything. SwiftPM 4 GiB and GitAI 1 GiB are configurable review ceilings; complete scans and a 10 GiB free-space floor are required in normal work. No root forwarding symlinks are part of the target layout.
-
-## Current document source map
-
-`docs/requirements/document-sources.json` records cloud r75 identities, source hashes, native materialization status and the small cloud-documents reconciliation. The exact native/cloud document packages, safe restore instructions and import receipt are under `data/investigations/current-document-handoff-20261014/` and `data/investigations/storage-consolidation-20261014/cloud/current-document-handoff-20261014/`. Cloud-relative work paths are provenance only; use the verified Drive IDs or native paths recorded in the source map.
+对已批准舍弃的大raw，查询结果指向保留的结论和条件说明；原字节可用性单独记录。保留集合以正常项目目录为依据，不依赖回收目录或系统回收站。

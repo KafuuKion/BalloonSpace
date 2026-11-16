@@ -1,0 +1,65 @@
+{
+  "new_carriers_only": true,
+  "artifacts": [
+    {
+      "source": "data/investigations/project-cleanup-audit-20261115/preservation/test-inputs-20261116/members.jsonl",
+      "sha256": "5730ebc42356ce6fbc5d2ab1166a844215fb57c1a3a7a7a32a788b3e83449dea",
+      "logical_bytes": 871253,
+      "carrier": "data/investigations/project-cleanup-audit-20261115/preservation/test-inputs-20261116/members.jsonl.xz",
+      "carrier_bytes": 43000,
+      "carrier_sha256": "6f2424f39da6d8899822769066a9c96326a2b89747705e1ad9c052efd7757c86",
+      "verification": "Full independent Python lzma decoder readback; SHA/size matched."
+    },
+    {
+      "source": "data/investigations/project-cleanup-audit-20261115/followup-review/implementation-20261116/retirement-review/retirement-review.json",
+      "sha256": "ee8951221dc75b66fc153c291b745b2ba26e2f4296ca3b9b5df6092dccf15623",
+      "logical_bytes": 5094288,
+      "carrier": "data/investigations/project-cleanup-audit-20261115/followup-review/implementation-20261116/retirement-review/retirement-review.json.xz",
+      "carrier_bytes": 82036,
+      "carrier_sha256": "3bd3f7debeffa9504645d7fd2e0274f2dce48961d20adf75143dd07039402d8c",
+      "verification": "Full independent Python lzma decoder readback; SHA/size matched."
+    },
+    {
+      "source": "data/investigations/project-cleanup-audit-20261115/followup-review/implementation-20261116/raw/git-status-before.z",
+      "sha256": "01655292fe0f0a8c4187afc1b8400431fa861397d113a42e15055ccb53d341f8",
+      "logical_bytes": 1206292,
+      "carrier": "data/investigations/project-cleanup-audit-20261115/followup-review/implementation-20261116/raw/git-status-before.z.xz",
+      "carrier_bytes": 71188,
+      "carrier_sha256": "bba11e8cc06cae316a6feb845706a6694ba19eaf016b69464ad3119405b1c395",
+      "verification": "Full independent Python lzma decoder readback; SHA/size matched."
+    },
+    {
+      "source": "data/investigations/project-cleanup-audit-20261115/followup-review/implementation-20261116/raw/execution-baseline.json",
+      "sha256": "6c31101c18dd9c7909e35d02c9551d7f0435507ab0bb052af8322fbec67e7d9a",
+      "logical_bytes": 99699,
+      "carrier": "data/investigations/project-cleanup-audit-20261115/followup-review/implementation-20261116/raw/execution-baseline.json.xz",
+      "carrier_bytes": 21472,
+      "carrier_sha256": "e4841b13df3f5df631a52a1ff987bc6a2a61704cc1c92196be882e6f3cfe53f5",
+      "verification": "Full independent Python lzma decoder readback; SHA/size matched."
+    },
+    {
+      "source": "data/investigations/project-cleanup-audit-20261115/followup-review/implementation-20261116/raw/empty-directory-metadata.jsonl",
+      "sha256": "cd0d45828f8e92e2e34afb7320934d97bf2cd0ed3af20b2a7c81528ab8fdff94",
+      "logical_bytes": 2301109,
+      "carrier": "data/investigations/project-cleanup-audit-20261115/followup-review/implementation-20261116/raw/empty-directory-metadata.jsonl.xz",
+      "carrier_bytes": 145276,
+      "carrier_sha256": "6d1cfe6a7d91d8af28f6782806e80d3c67f41c71eeef690b3d29f2a2ff83197a",
+      "verification": "Full independent Python lzma decoder readback; SHA/size matched."
+    },
+    {
+      "source": "data/investigations/project-cleanup-audit-20261115/followup-review/implementation-20261116/raw/move-definitions.jsonl",
+      "sha256": "ce053ec24e0ec96c5c6dfeee13690abe387386a6b5e5c1e5c82241eb52b00e45",
+      "logical_bytes": 5662605,
+      "carrier": "data/investigations/project-cleanup-audit-20261115/followup-review/implementation-20261116/raw/move-definitions.jsonl.xz",
+      "carrier_bytes": 172136,
+      "carrier_sha256": "7ab18aba0702a9022c7a1d4ba113056d174a0281095b6870122caccb047212bc",
+      "verification": "Full independent Python lzma decoder readback; SHA/size matched."
+    },
+    {
+      "carrier": "data/investigations/project-cleanup-audit-20261115/followup-review/implementation-20261116/moves.jsonl.xz",
+      "sha256": "b04af2b25241108f7d50fa64cb6f056a4c5dccc6ac7bf33ac7a256374ec19a69",
+      "carrier_sha256": "2b9b7473a7fae2b895e2dfe1e1e4c1a58c907f677048a5b96e64434aae7919ba",
+      "carrier_bytes": 299504
+    }
+  ]
+}

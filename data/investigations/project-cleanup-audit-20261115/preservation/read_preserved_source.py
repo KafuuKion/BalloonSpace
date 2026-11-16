@@ -97,6 +97,8 @@ def normal_indexes() -> Iterator[Path]:
         "E-extra-source/members.jsonl",
         "archive-sources/members.jsonl",
         "external-archive-sources/members.jsonl",
+        "structure-inputs-20261116/members.jsonl",
+        "test-inputs-20261116/members.jsonl",
     ):
         candidate = index_path(PRESERVATION / relative)
         if candidate:
@@ -158,6 +160,14 @@ def repo_relative(path: str) -> str | None:
     try:
         return Path(norm_path(path)).relative_to(REPO).as_posix()
     except ValueError:
+        # The manifest's original root is a source identity, including on a
+        # machine that materializes the project at a different checkout path.
+        original_root = (read_json(ACTIVE_RELEASE, {}) or {}).get("root")
+        if isinstance(original_root, str) and Path(original_root).is_absolute():
+            try:
+                return Path(norm_path(path)).relative_to(Path(norm_path(original_root))).as_posix()
+            except ValueError:
+                pass
         return None
 
 
@@ -246,17 +256,22 @@ def find_hits(fragment: str, limit: int) -> list[dict[str, Any]]:
             if not route_path:
                 continue
             for row in jsonl_rows(route_path):
-                for ref in row.get("evidence_refs", []):
+                route_matches = needle in json.dumps(row, ensure_ascii=False).casefold()
+                refs = row.get("evidence_refs", [])
+                if route_matches and not refs:
+                    add({**row, "preservation_kind": "experiment-route-binding", "index": str(route_path)}, str(row.get("route_id")))
+                for ref in refs:
                     searchable = " ".join(str(ref.get(k, "")) for k in ("reference", "path", "sha256"))
-                    if needle in searchable.casefold():
+                    if route_matches or needle in searchable.casefold():
                         add({"preservation_kind": "experiment-route-binding", "route_id": row.get("route_id"), "input_conditions": row.get("input_conditions"), "finding": row.get("finding"), "evidence_ref": ref, "index": str(route_path)}, str(row.get("route_id")))
 
     # Historical Git snapshots and commits are small, explicit indexes. No Git command is run here.
     commits_path = index_path(LEGACY / "commits.jsonl")
     if commits_path:
         for commit in jsonl_rows(commits_path):
-            snapshot = LEGACY / str(commit.get("snapshot", ""))
-            if not snapshot.is_file():
+            snapshot_name = str(commit.get("snapshot", ""))
+            snapshot = index_path(LEGACY / snapshot_name) if snapshot_name else None
+            if snapshot is None:
                 continue
             for row in jsonl_rows(snapshot):
                 rel = str(row.get("path", ""))

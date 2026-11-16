@@ -1,0 +1,98 @@
+{
+  "carrier": "data/investigations/project-cleanup-audit-20261115/followup-review/implementation-20261116/before-copies.tar.xz",
+  "carrier_bytes": 186872,
+  "sha256": "eca0760d53ed00ca7bf863bb63159c79b2d6667d46c3fd3b5a6c450b8a795ef0",
+  "members": {
+    "tool-before/SHA256.json": {
+      "sha256": "412d4f3fde26c3c697d0eb267f0dbb5e203300343bb50645a8ae02c319855de3",
+      "bytes": 993,
+      "mode": 420,
+      "mtime_ns": 1794795683698124735
+    },
+    "tool-before/scripts/run_app.sh": {
+      "sha256": "545c7b6b55e63b59db1e15b5f18537673d11ce200eae02ca94604be2f798c159",
+      "bytes": 743,
+      "mode": 493,
+      "mtime_ns": 1789870585756350680
+    },
+    "tool-before/scripts/dev/preflight-world2-red-patches.py": {
+      "sha256": "4aa4e37b7a7c0cbdb3b5f2aaf6dbac62a8bebb23b51020c0254962781a67a052",
+      "bytes": 2465,
+      "mode": 420,
+      "mtime_ns": 1790743275901799402
+    },
+    "tool-before/scripts/dev/test_output_paths.py": {
+      "sha256": "24d99526dc933b375ee86bc52e0feff56ffe52e491fc0d5840d64cde7b046f2b",
+      "bytes": 5722,
+      "mode": 493,
+      "mtime_ns": 1793232909192869107
+    },
+    "tool-before/scripts/dev/check-world2-snapshot.sh": {
+      "sha256": "d896994381c19aceb2e1f837adc51315b1c7a573eb3a5f735a58bf8f674a7cad",
+      "bytes": 760,
+      "mode": 493,
+      "mtime_ns": 1790741121462791612
+    },
+    "tool-before/scripts/dev/export_source_handoff.py": {
+      "sha256": "1a81aaf77eb153df91a2adce366806c599b091509053d256c8bcf2e5c206c66a",
+      "bytes": 14190,
+      "mode": 420,
+      "mtime_ns": 1791970506478179721
+    },
+    "tool-before/scripts/dev/release_owned_cold_app_links.py": {
+      "sha256": "ced8582fc7e82339346683d02afdaf0b361ea3e54092ac630cef9207a1af2a5c",
+      "bytes": 8654,
+      "mode": 420,
+      "mtime_ns": 1793223883727333537
+    },
+    "tool-before/scripts/dev/sample_red_resources.py": {
+      "sha256": "1d5f3906d7885af96d4bca975f52b6d5b9a016247adb3446cf39b8bf3b30d06a",
+      "bytes": 6075,
+      "mode": 493,
+      "mtime_ns": 1790753858539012009
+    },
+    "tool-before/scripts/dev/preserve_owned_first_app_candidate.py": {
+      "sha256": "8dedf691f52aa6882e674e96c22916437dcc9f914ab3757068fdfbf9f3d3eac3",
+      "bytes": 8137,
+      "mode": 420,
+      "mtime_ns": 1793223883727731998
+    },
+    "tool-before/scripts/dev/freeze_nc7_source.py": {
+      "sha256": "e0b6638110ef5e2a9c3aab60af80b67099c1327cd6c7b90993456cb50ee4fc6c",
+      "bytes": 3577,
+      "mode": 420,
+      "mtime_ns": 1791994979777156928
+    },
+    "metadata-before/data/indexes/data-lifecycle.json": {
+      "sha256": "aa80291f26caa93f3b46fd4689f73e162da9fc38884e5680cd06298a7d129bb8",
+      "bytes": 1768631,
+      "mode": 420,
+      "mtime_ns": 1794796638426068219
+    },
+    "metadata-before/data/investigations/project-cleanup-audit-20261115/preservation/README.md": {
+      "sha256": "bd9a8b10f2969a687bec895612ce69780363205759ff1275542d674a93a5ecf1",
+      "bytes": 3642,
+      "mode": 420,
+      "mtime_ns": 1794796638427623305
+    },
+    "metadata-before/data/investigations/storage-consolidation-20261014/git-maintenance/CURRENT-GIT-MAPPING-20261030.md": {
+      "sha256": "0c7260c97fe3e06935b447889691dda6926fffd748e93b4708d07d0508c2e81f",
+      "bytes": 2110,
+      "mode": 420,
+      "mtime_ns": 1794796638427010054
+    },
+    "reader-before.py": {
+      "sha256": "e596186f1a6bc4d243d46e7b7f9e18ca592d590391ca09b3de1a7162a958a5d4",
+      "bytes": 26675,
+      "mode": 420,
+      "mtime_ns": 1794796128793038267
+    },
+    "reader-before.json": {
+      "sha256": "83f4a002cbbcde21c2a62f003512e4b2d2dd04ca234fb3128eced5ffa77506cd",
+      "bytes": 185,
+      "mode": 420,
+      "mtime_ns": 1794796128793324018
+    }
+  },
+  "verification": "Independent full tar/lzma restore with SHA/size/mode/nanosecond metadata from captured copies."
+}

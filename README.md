@@ -1,21 +1,21 @@
 # BalloonSpace
 
-macOS 桌面软体气球项目。当前发布重点是气体循环；液体和气液共存后延。实际已合入的本机源码、独立云端实验和未通过的发布门槛，以 [PROJECT_STATUS.md](PROJECT_STATUS.md) 的分类为准。
+macOS桌面软体气球项目。项目当前暂停，本机生产源码基准对应1.5.17 build43；当前状态、源码身份和下一步统一见[PROJECT_STATUS.md](PROJECT_STATUS.md)。
 
-用户通用原则与开发约束的项目常驻入口是 [长期用户要求与原则](docs/requirements/user-guidance-20261030/README.md)。
+## 从这里开始
 
-开发入口是 [AGENTS.md](AGENTS.md)、[开发指引](docs/development-guide.md) 和 [源码地图](PROJECT_MAP.md)。需求入口是 [现行已确认需求](docs/requirements/confirmed-current.md) 和 [约束](docs/requirements/constraints.md)。完整历史产品规格及原始裁决保留，不能从旧测试通过推导当前版本已发布。
+- [共享项目指引](AGENTS.md)：各agent共用的工作方式和入口顺序。
+- [目录职责与资料生命周期](PROJECT_LAYOUT.md)：源码、文档、数据、缓存和临时输出的统一定义。
+- [现行需求](docs/requirements/confirmed-current.md)与[约束](docs/requirements/constraints.md)。
+- [开发指引](docs/development-guide.md)与[当前源码地图](PROJECT_MAP.md)。
+- [数据与历史尝试入口](data/README.md)、[历史源码和输入读取](data/investigations/project-cleanup-audit-20261115/preservation/README.md)。
 
-项目数据统一位于 `data/`，见 [数据索引](data/README.md)、[目录与恢复约定](PROJECT_LAYOUT.md) 和 [归档恢复索引](data/archives/README.md)。构建缓存使用 `data/build-cache/swiftpm/main` 或 `dev`；独立研究工作树位于 `data/worktrees/`。本次实际迁移与核验见 [2026-10-14 整理报告](data/investigations/storage-consolidation-20261014/README.md)。
+## 当前保留内容
 
-常用开发命令：
+`Sources/`和`Tests/`保存产品源码、测试源码及固定夹具；产品资源与艺术源分别位于`Resources/`和`balloon-assets/`。过程资料、实验条件、结果和冷数据按`data/README.md`归题。普通临时测试输出使用系统临时目录。
 
-```bash
-./scripts/build_app.sh release
-swift test --disable-sandbox --scratch-path data/build-cache/swiftpm/main
-python3 scripts/dev/storage_check.py
-```
+`build/`保留1.2.2比较基线、1.3.0正式交付和1.5.17候选。当前SVGNext打包身份由`packaging/SVGNext-Info.plist`与`packaging/liquid/build-profile.json`确定；其他profile保留各自来源身份。
 
-打包版本只来自 `packaging/Info.plist`，现有版本化 App 在 `build/` 保留作对比。需要运行 App 时使用 `scripts/run_app.sh`；它会构建、打包并启动。离屏任务只构建和验证，不能调用启动入口。
+开发恢复时按现行profile选择构建、测试或运行入口。构建前先查对应说明与输入；临时缓存按项目规范生成。旧实验的代码、条件与结论通过历史入口查询。
 
-提交只使用显式文件路径。大证据、二进制、缓存和归档包留在忽略的数据目录；任务结束时整合有用源码和当前摘要，登记证据及恢复入口，关闭临时缓存台账。`__deprecated/` 是待用户删除的可丢弃批次，不是恢复存储。
+上一轮[整理报告](data/investigations/project-cleanup-audit-20261115/FINAL-REPORT.md)记录Git映射和保留集合。`__deprecated/`是用户可清空的回收目录，有价值的唯一内容先保留在正常项目目录。

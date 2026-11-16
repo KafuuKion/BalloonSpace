@@ -24,7 +24,7 @@ def digest(path):
 
 def main():
     repo = Path(__file__).resolve().parents[2]
-    root = repo.parents[2]
+    root = repo
     topic = root / 'data/exports/liquid-integration-multisession-20261028/native-self-contained-candidate-20261028/product-loop-01'
     out = topic / 'app-owned-space-release-01'
     out.mkdir()

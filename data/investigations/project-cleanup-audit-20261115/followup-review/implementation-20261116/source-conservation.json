@@ -1,0 +1,45 @@
+{
+  "version": "1.5.17",
+  "build": "43",
+  "production_inputs": 348,
+  "production_input_hashes_reused_from_verified_manifest": 348,
+  "metadata_changed_inputs_rehashed": [],
+  "extra_source_files": [],
+  "production_input_fingerprint": "e9489f57b35c30e50c21d94e38fc2acedc1d162be2065a3c793188be2aa2eb5a",
+  "other_owner_files": [
+    {
+      "path": "Tests/BalloonSpaceTests/ClickThroughLayerTests.swift",
+      "unchanged": true
+    },
+    {
+      "path": "Tests/BalloonSpaceTests/InputRouterTests.swift",
+      "unchanged": true
+    },
+    {
+      "path": "Tests/BalloonSpaceTests/PointerWindowOcclusionTests.swift",
+      "unchanged": true
+    },
+    {
+      "path": "data/archives/cold-source-20261030/README.md",
+      "unchanged": true
+    },
+    {
+      "path": "data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/MIGRATION-GATE-STATUS.json",
+      "unchanged": true
+    },
+    {
+      "path": "docs/requirements/user-guidance-20261030/README.md",
+      "unchanged": true
+    },
+    {
+      "path": "scripts/dev/storage_check.py",
+      "unchanged": true
+    }
+  ],
+  "worktrees": 1,
+  "retained_apps": [
+    "BalloonSpace-1.2.2.app",
+    "BalloonSpace-1.3.0.app",
+    "BalloonSpace-SVGNextCandidate-1.5.17.app"
+  ]
+}

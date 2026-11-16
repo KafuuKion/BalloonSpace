@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "published_at": "2026-11-16T02:29:39.883069+00:00",
+  "authorization": "用户2026-11-16批准全项目整理方案",
+  "records": 169,
+  "coverage": {
+    "physics_attempts": 70,
+    "product_navigation_records": 98,
+    "physics_topic_groups": 17,
+    "history_commit_metadata": 3201,
+    "branch_heads": 202,
+    "scope": "首批语义导航，含汇总、诊断与计划；逐字段证据范围见来源记录，零匹配只表示本索引未命中。",
+    "physics_comparison_notes": 1,
+    "total_navigation_records": 169
+  },
+  "sha256": "ca2df7b21f62a23b3b7e101aaf74b08b58158a622b707a7ea3f76bbd56b9ba77",
+  "entry": "data/indexes/experiment-history.md",
+  "query": "scripts/dev/experiment_history.py",
+  "identity_resolver": "scripts/dev/history_identity.py",
+  "review_source": "data/investigations/project-cleanup-audit-20261115/followup-review/README.md"
+}

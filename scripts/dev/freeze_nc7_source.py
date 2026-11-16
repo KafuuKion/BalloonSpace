@@ -6,6 +6,7 @@ Output is a fresh source directory chosen by its owning native task.
 """
 import argparse,hashlib,json,subprocess,os
 from pathlib import Path
+from history_identity import resolve_commit
 ROOT=Path(__file__).resolve().parents[2]
 MANIFEST='packaging/NC7Ordinary1xStable-source-pins.json'
 DEFAULT_REF='d1d3436e25cac4d4d44ff9138fd551e96b9bccce'
@@ -15,7 +16,7 @@ def pin(b):return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}
 def blob(ref,path):
     return subprocess.run(['git','show',ref+':'+path],cwd=ROOT,capture_output=True,check=True).stdout
 def freeze(ref,expected,destination=None):
-    commit=subprocess.run(['git','rev-parse','--verify',ref+'^{commit}'],cwd=ROOT,capture_output=True,text=True,check=True).stdout.strip()
+    commit=resolve_commit(ROOT,ref)
     manifest_bytes=blob(commit,MANIFEST);m=json.loads(manifest_bytes)
     assert m['source_identity_sha256']==expected
     assert hashlib.sha256(canon(m['source_pins']).encode()).hexdigest()==expected
@@ -31,7 +32,7 @@ def freeze(ref,expected,destination=None):
         data=blob(commit,rel);assert pin(data)==value and expected.encode() in data;payload[rel]=data
     payload[MANIFEST]=manifest_bytes
     profiles={k:hashlib.sha256(canon(v).encode()).hexdigest() for k,v in m['profiles'].items()}
-    result={'sourceCommit':commit,'sourceIdentity':expected,'nonGeneratedFiles':len(m['source_pins']),
+    result={'sourceCommit':ref,'resolvedSourceCommit':commit,'sourceIdentity':expected,'nonGeneratedFiles':len(m['source_pins']),
         'projectFiles':len(payload),'profiles':profiles,'readFromGitOnly':True,
         'dirtyWorkingTreeUsed':False,'AppBuilt':False,'shippingAccepted':False,
         'requiredNonGitSourceInputs':[],'toolchainRequired':'Exact profile-pinned Apple Swift/compiler and macOS SDK; no binary/cache inherited'}

@@ -1,0 +1,3 @@
+raw/
+*.candidate.json
+__pycache__/

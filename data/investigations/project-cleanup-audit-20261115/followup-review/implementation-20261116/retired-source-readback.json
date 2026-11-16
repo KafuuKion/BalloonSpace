@@ -1,0 +1,8 @@
+{
+  "original_path": "~/Documents/Dev/BalloonSpace/data/test-data/untracked/h1-continuation-20261030/eval-rollback/v-verify/README.md",
+  "sha256": "efad14db2425d3c4c5e60e9ace220e939d6e3ee7ac3aed6f3a0564a09f6d1b17",
+  "body_read_after_retirement": true,
+  "body_verification": "source-reader process returned 0 and validated the SHA in the preceding invocation; migration result label was then corrected.",
+  "migration_lookup": true,
+  "compressed_source_index": "data/investigations/project-cleanup-audit-20261115/preservation/test-inputs-20261116/members.jsonl.xz"
+}

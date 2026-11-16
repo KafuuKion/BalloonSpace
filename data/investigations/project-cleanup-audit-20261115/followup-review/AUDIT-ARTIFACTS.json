@@ -1,0 +1,176 @@
+{
+  "at": "2026-11-15T17:00:04.452326+00:00",
+  "scope": "Only newly produced audit metadata. No previous project payload moved, retired, or recompressed.",
+  "compressor": "/opt/homebrew/bin/xz",
+  "artifacts": [
+    {
+      "source": "project-inventory.jsonl",
+      "source_mtime_ns": 1794759021964230595,
+      "logical_bytes": 14343319,
+      "sha256": "cefbc2cbcdf086ec0220be43eb04d377dfcaa9fdada851aa1b42fce88d2bb269",
+      "carrier": "raw/project-inventory.jsonl.xz",
+      "carrier_bytes": 1043592,
+      "carrier_sha256": "69cb092458ea9807973983f55548fb0b161e9ba40f7c3cc3df6d2c68274818f2",
+      "verification": "xz -9 single thread; independent Python lzma full-content readback SHA256/length match; source retained in execution tmp"
+    },
+    {
+      "source": "project-inventory-summary.json",
+      "source_mtime_ns": 1794759021964558888,
+      "logical_bytes": 3714,
+      "sha256": "c0b9ae2bfc5f7bacd6d8a8c2bb612f7b14e84b1a176f39f267b9b080612dfe89",
+      "carrier": "raw/project-inventory-summary.json.xz",
+      "carrier_bytes": 752,
+      "carrier_sha256": "12547847b83564eaf91c8243728d02a1292e414ac92a95cb4b44d74c2d213383",
+      "verification": "xz -9 single thread; independent Python lzma full-content readback SHA256/length match; source retained in execution tmp"
+    },
+    {
+      "source": "commits.jsonl",
+      "source_mtime_ns": 1794758565265900343,
+      "logical_bytes": 1185015,
+      "sha256": "f87bc11dc17ed3b1efb80399ad43ec24aae037dfb898e0f4c65a1aa5c90a5166",
+      "carrier": "raw/commits.jsonl.xz",
+      "carrier_bytes": 298948,
+      "carrier_sha256": "f512cef564cb358d170719b82cb040c7505a21a766e8e8ca23defe8aecca0974",
+      "verification": "xz -9 single thread; independent Python lzma full-content readback SHA256/length match; source retained in execution tmp"
+    },
+    {
+      "source": "commit-paths.jsonl",
+      "source_mtime_ns": 1794759019573646856,
+      "logical_bytes": 9418468,
+      "sha256": "2db13bfe80c0e79f4d40836c2cf9ead04cad28c5454656602a283454711aab7d",
+      "carrier": "raw/commit-paths.jsonl.xz",
+      "carrier_bytes": 365976,
+      "carrier_sha256": "cefaf0dba27db1dcf6591383c22a5486663e91e2eb230a637cb0c40748625db5",
+      "verification": "xz -9 single thread; independent Python lzma full-content readback SHA256/length match; source retained in execution tmp"
+    },
+    {
+      "source": "refs.json",
+      "source_mtime_ns": 1794758565394489531,
+      "logical_bytes": 247842,
+      "sha256": "99b684a5cd04a50f47961c3d57d47b888773c49d097f6ff65aee94ac49de6b44",
+      "carrier": "raw/refs.json.xz",
+      "carrier_bytes": 63540,
+      "carrier_sha256": "991ac71b104be1aad45a868c1b27a3e5003bba0e4b5105c26d0585f86917625a",
+      "verification": "xz -9 single thread; independent Python lzma full-content readback SHA256/length match; source retained in execution tmp"
+    },
+    {
+      "source": "symlink-review.json",
+      "source_mtime_ns": 1794759343394007468,
+      "logical_bytes": 739460,
+      "sha256": "ff61b8fa21995311b9a9dcadc24bbab59614c204124eaf2e021bb6869faa6f48",
+      "carrier": "raw/symlink-review.json.xz",
+      "carrier_bytes": 16556,
+      "carrier_sha256": "dd9fa3c57580a35d8db64f4a3f72cfdb898a01c640d4a6ad849d54705a8a851c",
+      "verification": "xz -9 single thread; independent Python lzma full-content readback SHA256/length match; source retained in execution tmp"
+    },
+    {
+      "source": "structure-retirement-candidates.json",
+      "source_mtime_ns": 1794761388861709253,
+      "logical_bytes": 2599956,
+      "sha256": "56e36d5a0e84095bcc11a556e97ca007d6985a8f8a5624e5804730dcd242accf",
+      "carrier": "raw/structure-retirement-candidates.json.xz",
+      "carrier_bytes": 143304,
+      "carrier_sha256": "26b2663cefb088518d62e09e7c4b9ab7abd78e3ca3d6143e20ecaba12350d41c",
+      "verification": "xz -9 single thread; independent Python lzma full-content readback SHA256/length match; source retained in execution tmp"
+    },
+    {
+      "source": "history-mapping-review.json",
+      "source_mtime_ns": 1794758946323982414,
+      "logical_bytes": 2287,
+      "sha256": "7c9f070d200dd74b41c94be2672db805dfc9f96ca3a939d10dacc60f1bf0077a",
+      "carrier": "raw/history-mapping-review.json.xz",
+      "carrier_bytes": 1048,
+      "carrier_sha256": "7818cbad623a6ac928753e4a26155a70f9f99112f3c2c8d05f02db5132ed27f1",
+      "verification": "xz -9 single thread; independent Python lzma full-content readback SHA256/length match; source retained in execution tmp"
+    },
+    {
+      "source": "whole-project-live-references.json",
+      "source_mtime_ns": 1794759193897497977,
+      "logical_bytes": 1285,
+      "sha256": "6115bacf555469b85f8b510a74eb27f37a986487b7dc22d1604bde0aa14ce08b",
+      "carrier": "raw/whole-project-live-references.json.xz",
+      "carrier_bytes": 764,
+      "carrier_sha256": "34b2f2699872ba3ce7630ee80d1f07becdcc7e4df3a5050be2286b22d3e11e0e",
+      "verification": "xz -9 single thread; independent Python lzma full-content readback SHA256/length match; source retained in execution tmp"
+    },
+    {
+      "source": "scripts-audit.json",
+      "source_mtime_ns": 1794761439683861926,
+      "logical_bytes": 41345,
+      "sha256": "9891d4da3c9fc2c8df90d0ab452e95c9d525fdab50445d018d0ebdf173baff45",
+      "carrier": "raw/scripts-audit.json.xz",
+      "carrier_bytes": 6692,
+      "carrier_sha256": "358be05bbb50a47c53a77dd3d26a2ef09ab05a485c3cdc095af3fb4755766d4f",
+      "verification": "xz -9 single thread; independent Python lzma full-content readback SHA256/length match; source retained in execution tmp"
+    },
+    {
+      "source": "final-quality-review.json",
+      "source_mtime_ns": 1794761478068547911,
+      "logical_bytes": 2411,
+      "sha256": "41c240faf675840269bad36ca40041c0c130896fb2b82accf99e5291d8221df2",
+      "carrier": "raw/final-quality-review.json.xz",
+      "carrier_bytes": 1408,
+      "carrier_sha256": "e40fca92590ffdbb8653d361e9a05fb4dc09e3c996e39f94b227d3f17f262978",
+      "verification": "xz -9 single thread; independent Python lzma full-content readback SHA256/length match; source retained in execution tmp"
+    },
+    {
+      "source": "map-20261030.json",
+      "source_mtime_ns": 1794758647700737582,
+      "logical_bytes": 954628,
+      "sha256": "c9624815173317cec5c941f52d4ab92d125181639b6abb23287dc0434e1088c5",
+      "carrier": "raw/map-20261030.json.xz",
+      "carrier_bytes": 358104,
+      "carrier_sha256": "1bff18ac57428e355df0938a03a93b5e7b26ac9763eff2fd23576a06d945dc8c",
+      "verification": "xz -9 single thread; independent Python lzma full-content readback SHA256/length match; source retained in execution tmp"
+    },
+    {
+      "source": "map-060601.json",
+      "source_mtime_ns": 1794758818988546801,
+      "logical_bytes": 122109,
+      "sha256": "4f09a2e811c9c5b232ee9eed06faed238b9422ede38a973a2258ec9bd1c91c75",
+      "carrier": "raw/map-060601.json.xz",
+      "carrier_bytes": 54936,
+      "carrier_sha256": "605e41717a1091f50c0e14f06845d940cb8249c21c3ee30a50544171f42eca94",
+      "verification": "xz -9 single thread; independent Python lzma full-content readback SHA256/length match; source retained in execution tmp"
+    }
+  ],
+  "additional_small_raw": [
+    {
+      "path": "raw/branch-discovery.json",
+      "logical_bytes": 312950,
+      "sha256": "895f9af496d14856f0bf7f4385cdf94e9b04d38cb238050c73a3896c40ca40c0"
+    },
+    {
+      "path": "raw/source-assets-review.json",
+      "logical_bytes": 18722,
+      "sha256": "7fc69886d71b698fb069a36f192b5f177574ea478b6dd69d0d80cd52bcb1c203"
+    }
+  ],
+  "candidate_snapshots": [
+    {
+      "path": "attempt-index.candidate.json",
+      "logical_bytes": 243617,
+      "sha256": "1a45e810ae8941111a933370c0095b17e9ec42c779bb11a8994aa2c945f537d3"
+    },
+    {
+      "path": "extra-history-cases.candidate.json",
+      "logical_bytes": 4361,
+      "sha256": "a15223798d4c6ce3a1fc43da209f69d6abb2e36f1b82a220d0c19a76175478c8"
+    },
+    {
+      "path": "physics-attempts.candidate.json",
+      "logical_bytes": 183770,
+      "sha256": "394b7e33c13c3dcbb0336a5dac5888f9238eb6af5fbb007a7e9205d88f6c5b93"
+    },
+    {
+      "path": "product-asset-attempts.candidate.json",
+      "logical_bytes": 343771,
+      "sha256": "8f4c1d0763ad7f0f30c4da3fe56756a46fe5b41f3b8a6ab83bac03f8860098fc"
+    },
+    {
+      "path": "query-demonstrations.candidate.json",
+      "logical_bytes": 575,
+      "sha256": "64fe05a8ab14b06317ce03bd55597acd6a87a8acbf384d6015cf0981d3db4818"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "route_name_query": "gate1独立修复后冻结",
+  "route_name_lookup_verified": true,
+  "route_verification_note": "find_hits returned experiment-route-binding in the prior invocation before the separate legacy sample rejected its relative --source argument.",
+  "compressed_snapshot_body": {
+    "commit": "01e1e7ec1a336016d537d35dcf4a803c5df04a93",
+    "store": "candidate",
+    "snapshot": "data/investigations/project-cleanup-audit-20261115/preservation/legacy-git/snapshots/1f24e544cfb37465c39df025eb38fc01f7417c11.jsonl.xz",
+    "source_path": "Package.swift",
+    "bytes": 2552,
+    "sha256": "dddfceefcbdc8185b320f6a2c43750ed3ab657b030f7d4dda17048cc634fa033",
+    "metadata": "{\"commit\": \"01e1e7ec1a336016d537d35dcf4a803c5df04a93\", \"path\": \"Package.swift\", \"sha256\": \"dddfceefcbdc8185b320f6a2c43750ed3ab657b030f7d4dda17048cc634fa033\", \"size\": null, \"source\": \"~/Documents/Dev/BalloonSpace/data/investigations/project-cleanup-audit-20261115/preservation/legacy-git/pool.tar.xz#pool/dd/dddfceefcbdc8185b320f6a2c43750ed3ab657b030f7d4dda17048cc634fa033\", \"store\": \"candidate\", \"tree\": \"1f24e544cfb37465c39df025eb38fc01f7417c11\"}"
+  },
+  "old_worktree_body": {
+    "verified": true,
+    "metadata": "{\"body_source\": \"~/Documents/Dev/BalloonSpace/data/investigations/project-cleanup-audit-20261115/preservation/pool.tar.xz#pool/sha256/d2/d27b80884f56beef39438a7d3de1bcb754e692a323046c6a3ae3b31e00aaddcb.blob\", \"index\": \"~/Documents/Dev/BalloonSpace/data/investigations/project-cleanup-audit-20261115/preservation/runs/20261115T101325Z-8a8af3c4/source-manifest.jsonl.xz\", \"preservation_kind\": \"expanded-source\", \"route_conditions_index\": \"~/Documents/Dev/BalloonSpace/data/investigations/project-cleanup-audit-20261115/preservation/runs/20261115T101325Z-8a8af3c4/route-bindings.jsonl\", \"sha256\": \"d27b80884f56beef39438a7d3de1bcb754e692a323046c6a3ae3b31e00aaddcb\", \"size\": 352133, \"source_path\": \"~/Documents/Dev/BalloonSpace/data/worktrees/h1-zerostep-20261030/Sources/BalloonCore/ContactSolver.swift\"}"
+  }
+}

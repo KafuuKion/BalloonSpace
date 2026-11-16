@@ -1,0 +1,4318 @@
+{
+  "captured_at": "2026-11-16",
+  "git_head": "78908249bbe52cbceb5b42b5ee70e083745c81eb",
+  "note": "Snapshots preserve original bytes, including dirty work and relative links. Resolve links from original_path context. Headings and line ranges map original fragments to snapshot fragments. Current entries may omit old anchors.",
+  "files": [
+    {
+      "original_path": "README.md",
+      "snapshot_path": "docs/handoff/entry-history-20261116/README.md",
+      "sha256": "4aa15ae19775cba001c69d10796043607f80d47da4e20a355c489754e5b77866",
+      "original_git_head": "78908249bbe52cbceb5b42b5ee70e083745c81eb",
+      "lines": 21,
+      "headings": [
+        {
+          "title": "BalloonSpace",
+          "anchor": "balloonspace",
+          "line_start": 1,
+          "level": 1,
+          "line_end": 21,
+          "historical_path": "docs/handoff/entry-history-20261116/README.md",
+          "historical_anchor": "balloonspace"
+        }
+      ]
+    },
+    {
+      "original_path": "PROJECT_LAYOUT.md",
+      "snapshot_path": "docs/handoff/entry-history-20261116/PROJECT_LAYOUT.md",
+      "sha256": "829bf5b653074942a02dbd83ea4b3c74ec76003eb90fd3bbcf3231bb202563ec",
+      "original_git_head": "78908249bbe52cbceb5b42b5ee70e083745c81eb",
+      "lines": 41,
+      "headings": [
+        {
+          "title": "2026-11-15 当前本机布局",
+          "anchor": "2026-11-15-当前本机布局",
+          "line_start": 1,
+          "level": 2,
+          "line_end": 4,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_LAYOUT.md",
+          "historical_anchor": "2026-11-15-当前本机布局"
+        },
+        {
+          "title": "BalloonSpace layout and recovery",
+          "anchor": "balloonspace-layout-and-recovery",
+          "line_start": 5,
+          "level": 1,
+          "line_end": 41,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_LAYOUT.md",
+          "historical_anchor": "balloonspace-layout-and-recovery"
+        },
+        {
+          "title": "Current document source map",
+          "anchor": "current-document-source-map",
+          "line_start": 39,
+          "level": 2,
+          "line_end": 41,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_LAYOUT.md",
+          "historical_anchor": "current-document-source-map"
+        }
+      ]
+    },
+    {
+      "original_path": "PROJECT_STATUS.md",
+      "snapshot_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+      "sha256": "7d43f67f60505ddf5322b5c7ec417aab08909932df372e6d48532f0962361f69",
+      "original_git_head": "78908249bbe52cbceb5b42b5ee70e083745c81eb",
+      "lines": 1679,
+      "headings": [
+        {
+          "title": "2026-11-15 项目暂停，A-G整理清理已完成",
+          "anchor": "2026-11-15-项目暂停a-g整理清理已完成",
+          "line_start": 1,
+          "level": 2,
+          "line_end": 6,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-11-15-项目暂停a-g整理清理已完成"
+        },
+        {
+          "title": "2026-11-07 Mac已安全收束并范围提交；两包同步仍被审核阻断",
+          "anchor": "2026-11-07-mac已安全收束并范围提交两包同步仍被审核阻断",
+          "line_start": 7,
+          "level": 2,
+          "line_end": 16,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-11-07-mac已安全收束并范围提交两包同步仍被审核阻断"
+        },
+        {
+          "title": "2026-11-07 R43统一终点实际交叉判据，隔离Core验证中",
+          "anchor": "2026-11-07-r43统一终点实际交叉判据隔离core验证中",
+          "line_start": 17,
+          "level": 2,
+          "line_end": 24,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-11-07-r43统一终点实际交叉判据隔离core验证中"
+        },
+        {
+          "title": "2026-11-07 同层恢复R42接受32步后拒绝；生产仍R33/R31",
+          "anchor": "2026-11-07-同层恢复r42接受32步后拒绝生产仍r33r31",
+          "line_start": 25,
+          "level": 2,
+          "line_end": 32,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-11-07-同层恢复r42接受32步后拒绝生产仍r33r31"
+        },
+        {
+          "title": "2026-11-06 R34真实同层恢复缺陷；候选拒用，生产保持R33/R31",
+          "anchor": "2026-11-06-r34真实同层恢复缺陷候选拒用生产保持r33r31",
+          "line_start": 33,
+          "level": 2,
+          "line_end": 40,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-11-06-r34真实同层恢复缺陷候选拒用生产保持r33r31"
+        },
+        {
+          "title": "2026-11-06 R33与最新C38合流边界已核，产品源码保持",
+          "anchor": "2026-11-06-r33与最新c38合流边界已核产品源码保持",
+          "line_start": 41,
+          "level": 2,
+          "line_end": 46,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-11-06-r33与最新c38合流边界已核产品源码保持"
+        },
+        {
+          "title": "2026-11-06 R33：前窗点击保护脱离物理过滤，新App构建通过未启动",
+          "anchor": "2026-11-06-r33前窗点击保护脱离物理过滤新app构建通过未启动",
+          "line_start": 47,
+          "level": 2,
+          "line_end": 52,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-11-06-r33前窗点击保护脱离物理过滤新app构建通过未启动"
+        },
+        {
+          "title": "2026-11-06 已审批Probe复用及补充线收口接收",
+          "anchor": "2026-11-06-已审批probe复用及补充线收口接收",
+          "line_start": 53,
+          "level": 2,
+          "line_end": 58,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-11-06-已审批probe复用及补充线收口接收"
+        },
+        {
+          "title": "2026-11-06 R29/R30/R31组合核验：本机最新可恢复候选仍为R31",
+          "anchor": "2026-11-06-r29r30r31组合核验本机最新可恢复候选仍为r31",
+          "line_start": 59,
+          "level": 2,
+          "line_end": 66,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-11-06-r29r30r31组合核验本机最新可恢复候选仍为r31"
+        },
+        {
+          "title": "2026-11-06 R31：显式后层抓取归还修复；实际Core通过，新App未启动",
+          "anchor": "2026-11-06-r31显式后层抓取归还修复实际core通过新app未启动",
+          "line_start": 67,
+          "level": 2,
+          "line_end": 72,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-11-06-r31显式后层抓取归还修复实际core通过新app未启动"
+        },
+        {
+          "title": "2026-11-06 R30：显示映射等待期间保持输入穿透；独立控制通过，新包未启动",
+          "anchor": "2026-11-06-r30显示映射等待期间保持输入穿透独立控制通过新包未启动",
+          "line_start": 73,
+          "level": 2,
+          "line_end": 78,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-11-06-r30显示映射等待期间保持输入穿透独立控制通过新包未启动"
+        },
+        {
+          "title": "2026-11-06 R29：新按下独立检查Dock保护；实际Router旧新对照通过，新包未启动",
+          "anchor": "2026-11-06-r29新按下独立检查dock保护实际router旧新对照通过新包未启动",
+          "line_start": 79,
+          "level": 2,
+          "line_end": 84,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-11-06-r29新按下独立检查dock保护实际router旧新对照通过新包未启动"
+        },
+        {
+          "title": "2026-11-06 R28后续前窗验证：TextEdit读取被中止，无新增实测",
+          "anchor": "2026-11-06-r28后续前窗验证textedit读取被中止无新增实测",
+          "line_start": 85,
+          "level": 2,
+          "line_end": 88,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-11-06-r28后续前窗验证textedit读取被中止无新增实测"
+        },
+        {
+          "title": "2026-11-06 R28 Dock抢点击：用户真实复测单场景通过，测试App已退出",
+          "anchor": "2026-11-06-r28-dock抢点击用户真实复测单场景通过测试app已退出",
+          "line_start": 89,
+          "level": 2,
+          "line_end": 94,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-11-06-r28-dock抢点击用户真实复测单场景通过测试app已退出"
+        },
+        {
+          "title": "2026-11-06 R27 原生Dock点击区域接线修复；上屏Dock回执仍阻断",
+          "anchor": "2026-11-06-r27-原生dock点击区域接线修复上屏dock回执仍阻断",
+          "line_start": 95,
+          "level": 2,
+          "line_end": 100,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-11-06-r27-原生dock点击区域接线修复上屏dock回执仍阻断"
+        },
+        {
+          "title": "2026-11-06 C23 实际进展与独立事务回归",
+          "anchor": "2026-11-06-c23-实际进展与独立事务回归",
+          "line_start": 101,
+          "level": 2,
+          "line_end": 106,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-11-06-c23-实际进展与独立事务回归"
+        },
+        {
+          "title": "2026-11-06 C23 事务缺口：已备最小补丁，Metal primitive 未进入GPU",
+          "anchor": "2026-11-06-c23-事务缺口已备最小补丁metal-primitive-未进入gpu",
+          "line_start": 107,
+          "level": 2,
+          "line_end": 112,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-11-06-c23-事务缺口已备最小补丁metal-primitive-未进入gpu"
+        },
+        {
+          "title": "2026-11-06 C23 联合材料接续：独立执行与共线叶组件",
+          "anchor": "2026-11-06-c23-联合材料接续独立执行与共线叶组件",
+          "line_start": 113,
+          "level": 2,
+          "line_end": 116,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-11-06-c23-联合材料接续独立执行与共线叶组件"
+        },
+        {
+          "title": "2026-11-06 挤压候选反证与 C22 纯值接续",
+          "anchor": "2026-11-06-挤压候选反证与-c22-纯值接续",
+          "line_start": 117,
+          "level": 2,
+          "line_end": 124,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-11-06-挤压候选反证与-c22-纯值接续"
+        },
+        {
+          "title": "2026-11-06 真实同伴归还阻挡与C20算术接续",
+          "anchor": "2026-11-06-真实同伴归还阻挡与c20算术接续",
+          "line_start": 125,
+          "level": 2,
+          "line_end": 130,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-11-06-真实同伴归还阻挡与c20算术接续"
+        },
+        {
+          "title": "2026-11-06 R23b与R24窄归还修复原生构建通过",
+          "anchor": "2026-11-06-r23b与r24窄归还修复原生构建通过",
+          "line_start": 131,
+          "level": 2,
+          "line_end": 138,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-11-06-r23b与r24窄归还修复原生构建通过"
+        },
+        {
+          "title": "2026-11-06 R21具体授权上传已完整回读，R23观测构建接续",
+          "anchor": "2026-11-06-r21具体授权上传已完整回读r23观测构建接续",
+          "line_start": 139,
+          "level": 2,
+          "line_end": 146,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-11-06-r21具体授权上传已完整回读r23观测构建接续"
+        },
+        {
+          "title": "2026-11-06 R22空白覆盖修复原生构建完成",
+          "anchor": "2026-11-06-r22空白覆盖修复原生构建完成",
+          "line_start": 147,
+          "level": 2,
+          "line_end": 152,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-11-06-r22空白覆盖修复原生构建完成"
+        },
+        {
+          "title": "2026-11-06 R22空白合并覆盖修复已合流，原生构建进行中",
+          "anchor": "2026-11-06-r22空白合并覆盖修复已合流原生构建进行中",
+          "line_start": 153,
+          "level": 2,
+          "line_end": 158,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-11-06-r22空白合并覆盖修复已合流原生构建进行中"
+        },
+        {
+          "title": "2026-11-06 实测版本线索与退避窄候选接续",
+          "anchor": "2026-11-06-实测版本线索与退避窄候选接续",
+          "line_start": 159,
+          "level": 2,
+          "line_end": 164,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-11-06-实测版本线索与退避窄候选接续"
+        },
+        {
+          "title": "2026-11-06 C15普通气量反证与高优交互反馈",
+          "anchor": "2026-11-06-c15普通气量反证与高优交互反馈",
+          "line_start": 165,
+          "level": 2,
+          "line_end": 172,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-11-06-c15普通气量反证与高优交互反馈"
+        },
+        {
+          "title": "2026-11-06 R21未存队列保全已合流，有限离屏验证",
+          "anchor": "2026-11-06-r21未存队列保全已合流有限离屏验证",
+          "line_start": 173,
+          "level": 2,
+          "line_end": 180,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-11-06-r21未存队列保全已合流有限离屏验证"
+        },
+        {
+          "title": "2026-11-06 retained FIFO恢复安全候选，生产仍为R20",
+          "anchor": "2026-11-06-retained-fifo恢复安全候选生产仍为r20",
+          "line_start": 181,
+          "level": 2,
+          "line_end": 186,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-11-06-retained-fifo恢复安全候选生产仍为r20"
+        },
+        {
+          "title": "2026-11-06 pending autoOn 首次转水的 Runtime 修复",
+          "anchor": "2026-11-06-pending-autoon-首次转水的-runtime-修复",
+          "line_start": 187,
+          "level": 2,
+          "line_end": 192,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-11-06-pending-autoon-首次转水的-runtime-修复"
+        },
+        {
+          "title": "2026-11-06 最小几何与自接触的产品合流",
+          "anchor": "2026-11-06-最小几何与自接触的产品合流",
+          "line_start": 193,
+          "level": 2,
+          "line_end": 200,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-11-06-最小几何与自接触的产品合流"
+        },
+        {
+          "title": "2026-11-06 混合输入与水反馈的 Runtime 合流",
+          "anchor": "2026-11-06-混合输入与水反馈的-runtime-合流",
+          "line_start": 201,
+          "level": 2,
+          "line_end": 204,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-11-06-混合输入与水反馈的-runtime-合流"
+        },
+        {
+          "title": "2026-11-06 最小端点几何候选的实际原生验证",
+          "anchor": "2026-11-06-最小端点几何候选的实际原生验证",
+          "line_start": 205,
+          "level": 2,
+          "line_end": 210,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-11-06-最小端点几何候选的实际原生验证"
+        },
+        {
+          "title": "2026-11-06 isolated joint/boundary candidate scope review",
+          "anchor": "2026-11-06-isolated-jointboundary-candidate-scope-review",
+          "line_start": 211,
+          "level": 2,
+          "line_end": 214,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-11-06-isolated-jointboundary-candidate-scope-review"
+        },
+        {
+          "title": "2026-11-06 actual R9 UI continuation",
+          "anchor": "2026-11-06-actual-r9-ui-continuation",
+          "line_start": 215,
+          "level": 2,
+          "line_end": 218,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-11-06-actual-r9-ui-continuation"
+        },
+        {
+          "title": "2026-11-06 delivered-event coordinate correction",
+          "anchor": "2026-11-06-delivered-event-coordinate-correction",
+          "line_start": 219,
+          "level": 2,
+          "line_end": 222,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-11-06-delivered-event-coordinate-correction"
+        },
+        {
+          "title": "2026-11-06 native overlay and paused-render evidence",
+          "anchor": "2026-11-06-native-overlay-and-paused-render-evidence",
+          "line_start": 223,
+          "level": 2,
+          "line_end": 226,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-11-06-native-overlay-and-paused-render-evidence"
+        },
+        {
+          "title": "2026-11-06 normal product restore and zero-speed debt integration",
+          "anchor": "2026-11-06-normal-product-restore-and-zero-speed-debt-integration",
+          "line_start": 227,
+          "level": 2,
+          "line_end": 232,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-11-06-normal-product-restore-and-zero-speed-debt-integration"
+        },
+        {
+          "title": "2026-11-06 native explicit-root restart fix and finite App loop",
+          "anchor": "2026-11-06-native-explicit-root-restart-fix-and-finite-app-loop",
+          "line_start": 233,
+          "level": 2,
+          "line_end": 236,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-11-06-native-explicit-root-restart-fix-and-finite-app-loop"
+        },
+        {
+          "title": "2026-11-06 native b168 plus contact-C2 single-World integration",
+          "anchor": "2026-11-06-native-b168-plus-contact-c2-single-world-integration",
+          "line_start": 237,
+          "level": 2,
+          "line_end": 240,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-11-06-native-b168-plus-contact-c2-single-world-integration"
+        },
+        {
+          "title": "2026-11-05 native 171-source baseline and b168 gate continuation",
+          "anchor": "2026-11-05-native-171-source-baseline-and-b168-gate-continuation",
+          "line_start": 241,
+          "level": 2,
+          "line_end": 248,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-11-05-native-171-source-baseline-and-b168-gate-continuation"
+        },
+        {
+          "title": "2026-11-05 E Core and hold/button native integration — limited offscreen build",
+          "anchor": "2026-11-05-e-core-and-holdbutton-native-integration--limited-offscreen-build",
+          "line_start": 249,
+          "level": 2,
+          "line_end": 252,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-11-05-e-core-and-holdbutton-native-integration--limited-offscreen-build"
+        },
+        {
+          "title": "2026-10-31 current 2D integration: H1 + H2/H3/M1 + M2 r8 — committed",
+          "anchor": "2026-10-31-current-2d-integration-h1--h2h3m1--m2-r8--committed",
+          "line_start": 253,
+          "level": 1,
+          "line_end": 934,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-31-current-2d-integration-h1--h2h3m1--m2-r8--committed"
+        },
+        {
+          "title": "2026-10-25 两份隔离App候选构建与完整备份，均未运行",
+          "anchor": "2026-10-25-两份隔离app候选构建与完整备份均未运行",
+          "line_start": 269,
+          "level": 2,
+          "line_end": 276,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-25-两份隔离app候选构建与完整备份均未运行"
+        },
+        {
+          "title": "2026-10-25 Contact6e227原生：保持中首拒绝，预测阶段首次净面积变负",
+          "anchor": "2026-10-25-contact6e227原生保持中首拒绝预测阶段首次净面积变负",
+          "line_start": 277,
+          "level": 2,
+          "line_end": 282,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-25-contact6e227原生保持中首拒绝预测阶段首次净面积变负"
+        },
+        {
+          "title": "2026-10-25 World1e612早阶段捕获：单次213步未复现，首次写入仍未定位",
+          "anchor": "2026-10-25-world1e612早阶段捕获单次213步未复现首次写入仍未定位",
+          "line_start": 283,
+          "level": 2,
+          "line_end": 288,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-25-world1e612早阶段捕获单次213步未复现首次写入仍未定位"
+        },
+        {
+          "title": "2026-10-25 Contact554e原生：Donut内部约束首拒绝，释放未进入",
+          "anchor": "2026-10-25-contact554e原生donut内部约束首拒绝释放未进入",
+          "line_start": 289,
+          "level": 2,
+          "line_end": 294,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-25-contact554e原生donut内部约束首拒绝释放未进入"
+        },
+        {
+          "title": "2026-10-25 Contact4370原生：保持局部响应恢复，多见证实际出现",
+          "anchor": "2026-10-25-contact4370原生保持局部响应恢复多见证实际出现",
+          "line_start": 295,
+          "level": 2,
+          "line_end": 304,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-25-contact4370原生保持局部响应恢复多见证实际出现"
+        },
+        {
+          "title": "2026-10-25 Contact8780原生：局部fields接通，保持被新e119/e154零步锁住",
+          "anchor": "2026-10-25-contact8780原生局部fields接通保持被新e119e154零步锁住",
+          "line_start": 305,
+          "level": 2,
+          "line_end": 312,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-25-contact8780原生局部fields接通保持被新e119e154零步锁住"
+        },
+        {
+          "title": "2026-10-25 Contact887c原生248步：旧pair/零步消退，保持仅平移仍未展开",
+          "anchor": "2026-10-25-contact887c原生248步旧pair零步消退保持仅平移仍未展开",
+          "line_start": 313,
+          "level": 2,
+          "line_end": 322,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-25-contact887c原生248步旧pair零步消退保持仅平移仍未展开"
+        },
+        {
+          "title": "2026-10-25 v2最小编译修复后原生263步：释放恢复，持压平台仍开放",
+          "anchor": "2026-10-25-v2最小编译修复后原生263步释放恢复持压平台仍开放",
+          "line_start": 323,
+          "level": 2,
+          "line_end": 332,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-25-v2最小编译修复后原生263步释放恢复持压平台仍开放"
+        },
+        {
+          "title": "2026-10-25 最终v2因果包原生编译阻塞，未触发App或输入",
+          "anchor": "2026-10-25-最终v2因果包原生编译阻塞未触发app或输入",
+          "line_start": 333,
+          "level": 2,
+          "line_end": 338,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-25-最终v2因果包原生编译阻塞未触发app或输入"
+        },
+        {
+          "title": "2026-10-25 Soft885f/Contact90d6组合：真实目标进入算子，释放末步失败待修",
+          "anchor": "2026-10-25-soft885fcontact90d6组合真实目标进入算子释放末步失败待修",
+          "line_start": 339,
+          "level": 2,
+          "line_end": 348,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-25-soft885fcontact90d6组合真实目标进入算子释放末步失败待修"
+        },
+        {
+          "title": "2026-10-25 Contactef66边界锁解除，Soft目标已真实观测，形态仍未通过",
+          "anchor": "2026-10-25-contactef66边界锁解除soft目标已真实观测形态仍未通过",
+          "line_start": 349,
+          "level": 2,
+          "line_end": 356,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-25-contactef66边界锁解除soft目标已真实观测形态仍未通过"
+        },
+        {
+          "title": "2026-10-25 保存16897接续：1394/592c退避与运动恢复，耳根仍待验收",
+          "anchor": "2026-10-25-保存16897接续1394592c退避与运动恢复耳根仍待验收",
+          "line_start": 357,
+          "level": 2,
+          "line_end": 364,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-25-保存16897接续1394592c退避与运动恢复耳根仍待验收"
+        },
+        {
+          "title": "2026-10-25 Worlda200/Contact8b54组合已安装，真实覆盖严重卡顿未通过",
+          "anchor": "2026-10-25-worlda200contact8b54组合已安装真实覆盖严重卡顿未通过",
+          "line_start": 365,
+          "level": 2,
+          "line_end": 372,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-25-worlda200contact8b54组合已安装真实覆盖严重卡顿未通过"
+        },
+        {
+          "title": "2026-10-24 当前dec4成套数值局部域12已安装，未运行",
+          "anchor": "2026-10-24-当前dec4成套数值局部域12已安装未运行",
+          "line_start": 373,
+          "level": 2,
+          "line_end": 378,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-24-当前dec4成套数值局部域12已安装未运行"
+        },
+        {
+          "title": "2026-10-24 当前f3d2直接目标分流已安装，未运行",
+          "anchor": "2026-10-24-当前f3d2直接目标分流已安装未运行",
+          "line_start": 379,
+          "level": 2,
+          "line_end": 384,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-24-当前f3d2直接目标分流已安装未运行"
+        },
+        {
+          "title": "2026-10-24 a13候选已签名安装，尚未启动",
+          "anchor": "2026-10-24-a13候选已签名安装尚未启动",
+          "line_start": 385,
+          "level": 2,
+          "line_end": 390,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-24-a13候选已签名安装尚未启动"
+        },
+        {
+          "title": "2026-10-24 a13硬行候选已构建，未安装或干预77Notes",
+          "anchor": "2026-10-24-a13硬行候选已构建未安装或干预77notes",
+          "line_start": 391,
+          "level": 2,
+          "line_end": 396,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-24-a13硬行候选已构建未安装或干预77notes"
+        },
+        {
+          "title": "2026-10-24 当前05ef已安装Notes资格修正，实跑待独立线程",
+          "anchor": "2026-10-24-当前05ef已安装notes资格修正实跑待独立线程",
+          "line_start": 397,
+          "level": 2,
+          "line_end": 402,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-24-当前05ef已安装notes资格修正实跑待独立线程"
+        },
+        {
+          "title": "2026-10-24 当前b45d诊断计时已安装，尚未运行",
+          "anchor": "2026-10-24-当前b45d诊断计时已安装尚未运行",
+          "line_start": 403,
+          "level": 2,
+          "line_end": 410,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-24-当前b45d诊断计时已安装尚未运行"
+        },
+        {
+          "title": "2026-10-24 当前394f等价死工作删除完整86，无实测总耗时收益",
+          "anchor": "2026-10-24-当前394f等价死工作删除完整86无实测总耗时收益",
+          "line_start": 411,
+          "level": 2,
+          "line_end": 418,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-24-当前394f等价死工作删除完整86无实测总耗时收益"
+        },
+        {
+          "title": "2026-10-24 当前785f局部静态响应完整86，body3口部旧交叉解除",
+          "anchor": "2026-10-24-当前785f局部静态响应完整86body3口部旧交叉解除",
+          "line_start": 419,
+          "level": 2,
+          "line_end": 426,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-24-当前785f局部静态响应完整86body3口部旧交叉解除"
+        },
+        {
+          "title": "2026-10-24 当前4ec口部恢复完成86，残余细交叉仍开放",
+          "anchor": "2026-10-24-当前4ec口部恢复完成86残余细交叉仍开放",
+          "line_start": 427,
+          "level": 2,
+          "line_end": 434,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-24-当前4ec口部恢复完成86残余细交叉仍开放"
+        },
+        {
+          "title": "2026-10-24 当前d303稀疏零项减算完成86，口部自交仍开放",
+          "anchor": "2026-10-24-当前d303稀疏零项减算完成86口部自交仍开放",
+          "line_start": 435,
+          "level": 2,
+          "line_end": 444,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-24-当前d303稀疏零项减算完成86口部自交仍开放"
+        },
+        {
+          "title": "2026-10-24 当前2b55平台响应完整86步完成",
+          "anchor": "2026-10-24-当前2b55平台响应完整86步完成",
+          "line_start": 445,
+          "level": 2,
+          "line_end": 454,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-24-当前2b55平台响应完整86步完成"
+        },
+        {
+          "title": "2026-10-24 平台响应首326仅68ULP墙判定停止",
+          "anchor": "2026-10-24-平台响应首326仅68ulp墙判定停止",
+          "line_start": 455,
+          "level": 2,
+          "line_end": 462,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-24-平台响应首326仅68ulp墙判定停止"
+        },
+        {
+          "title": "2026-10-24 current material-frame接受42press，367事件冻结",
+          "anchor": "2026-10-24-current-material-frame接受42press367事件冻结",
+          "line_start": 463,
+          "level": 2,
+          "line_end": 470,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-24-current-material-frame接受42press367事件冻结"
+        },
+        {
+          "title": "2026-10-24 accepted-origin资格已修，327事件零步停止",
+          "anchor": "2026-10-24-accepted-origin资格已修327事件零步停止",
+          "line_start": 471,
+          "level": 2,
+          "line_end": 478,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-24-accepted-origin资格已修327事件零步停止"
+        },
+        {
+          "title": "2026-10-24 accepted-origin成套已落盘，编译前发现owned资格漏口",
+          "anchor": "2026-10-24-accepted-origin成套已落盘编译前发现owned资格漏口",
+          "line_start": 479,
+          "level": 2,
+          "line_end": 486,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-24-accepted-origin成套已落盘编译前发现owned资格漏口"
+        },
+        {
+          "title": "2026-10-24 当前1885：直接Newton推进328，329 Round2残窗停止",
+          "anchor": "2026-10-24-当前1885直接newton推进328329-round2残窗停止",
+          "line_start": 487,
+          "level": 2,
+          "line_end": 498,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-24-当前1885直接newton推进328329-round2残窗停止"
+        },
+        {
+          "title": "2026-10-24 当前a098：材料复用成功，首请求326残窗停止",
+          "anchor": "2026-10-24-当前a098材料复用成功首请求326残窗停止",
+          "line_start": 499,
+          "level": 2,
+          "line_end": 508,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-24-当前a098材料复用成功首请求326残窗停止"
+        },
+        {
+          "title": "2026-10-24 当前7767：self方向推进343，344残窗停止",
+          "anchor": "2026-10-24-当前7767self方向推进343344残窗停止",
+          "line_start": 509,
+          "level": 2,
+          "line_end": 518,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-24-当前7767self方向推进343344残窗停止"
+        },
+        {
+          "title": "2026-10-24 当前fd23：接触集合连续后推进341，342残窗停止",
+          "anchor": "2026-10-24-当前fd23接触集合连续后推进341342残窗停止",
+          "line_start": 519,
+          "level": 2,
+          "line_end": 528,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-24-当前fd23接触集合连续后推进341342残窗停止"
+        },
+        {
+          "title": "2026-10-24 当前2876：合法退出推进至334，335事件限停残窗",
+          "anchor": "2026-10-24-当前2876合法退出推进至334335事件限停残窗",
+          "line_start": 529,
+          "level": 2,
+          "line_end": 538,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-24-当前2876合法退出推进至334335事件限停残窗"
+        },
+        {
+          "title": "2026-10-24 当前72ca：恢复优先级推进至332，333窗残余首拒",
+          "anchor": "2026-10-24-当前72ca恢复优先级推进至332333窗残余首拒",
+          "line_start": 539,
+          "level": 2,
+          "line_end": 546,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-24-当前72ca恢复优先级推进至332333窗残余首拒"
+        },
+        {
+          "title": "2026-10-24 当前c9b0：执行恢复/必要合编完成，4步至329后窗残余首拒",
+          "anchor": "2026-10-24-当前c9b0执行恢复必要合编完成4步至329后窗残余首拒",
+          "line_start": 547,
+          "level": 2,
+          "line_end": 554,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-24-当前c9b0执行恢复必要合编完成4步至329后窗残余首拒"
+        },
+        {
+          "title": "2026-10-24 当前609b：事件步长+轴向cell降行，首请求零步残窗失败",
+          "anchor": "2026-10-24-当前609b事件步长轴向cell降行首请求零步残窗失败",
+          "line_start": 555,
+          "level": 2,
+          "line_end": 562,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-24-当前609b事件步长轴向cell降行首请求零步残窗失败"
+        },
+        {
+          "title": "2026-10-23 当前327c：双方材料分片推进至361，362新跨环首拒",
+          "anchor": "2026-10-23-当前327c双方材料分片推进至361362新跨环首拒",
+          "line_start": 563,
+          "level": 2,
+          "line_end": 570,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-当前327c双方材料分片推进至361362新跨环首拒"
+        },
+        {
+          "title": "2026-10-23 63项局部域包回读已由云端闭合",
+          "anchor": "2026-10-23-63项局部域包回读已由云端闭合",
+          "line_start": 571,
+          "level": 2,
+          "line_end": 574,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-63项局部域包回读已由云端闭合"
+        },
+        {
+          "title": "2026-10-23 当前b245：材料局部域越过翻向，346真实球间穿入首拒",
+          "anchor": "2026-10-23-当前b245材料局部域越过翻向346真实球间穿入首拒",
+          "line_start": 575,
+          "level": 2,
+          "line_end": 582,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-当前b245材料局部域越过翻向346真实球间穿入首拒"
+        },
+        {
+          "title": "2026-10-23 当前c0e1：物理停滞终止已编译，344首轮late孔环翻向",
+          "anchor": "2026-10-23-当前c0e1物理停滞终止已编译344首轮late孔环翻向",
+          "line_start": 583,
+          "level": 2,
+          "line_end": 590,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-当前c0e1物理停滞终止已编译344首轮late孔环翻向"
+        },
+        {
+          "title": "2026-10-23 当前2a9d：四ULP墙判定越过343，346新成本停止且实际三H已保",
+          "anchor": "2026-10-23-当前2a9d四ulp墙判定越过343346新成本停止且实际三h已保",
+          "line_start": 591,
+          "level": 2,
+          "line_end": 600,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-当前2a9d四ulp墙判定越过343346新成本停止且实际三h已保"
+        },
+        {
+          "title": "2026-10-23 当前fb14：联合入场越过329/341循环，343严格零墙门槛拒绝",
+          "anchor": "2026-10-23-当前fb14联合入场越过329341循环343严格零墙门槛拒绝",
+          "line_start": 601,
+          "level": 2,
+          "line_end": 608,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-当前fb14联合入场越过329341循环343严格零墙门槛拒绝"
+        },
+        {
+          "title": "2026-10-23 当前a39e：几何active分离修正越过旧329，341再次成本停止，已导出真实阻塞H",
+          "anchor": "2026-10-23-当前a39e几何active分离修正越过旧329341再次成本停止已导出真实阻塞h",
+          "line_start": 609,
+          "level": 2,
+          "line_end": 620,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-当前a39e几何active分离修正越过旧329341再次成本停止已导出真实阻塞h"
+        },
+        {
+          "title": "2026-10-23 只读Contact capture IPC已接入；单步330导出三套完整系统，未复现旧329循环",
+          "anchor": "2026-10-23-只读contact-capture-ipc已接入单步330导出三套完整系统未复现旧329循环",
+          "line_start": 621,
+          "level": 2,
+          "line_end": 630,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-只读contact-capture-ipc已接入单步330导出三套完整系统未复现旧329循环"
+        },
+        {
+          "title": "2026-10-23 当前3283：静态侧面主职责合编，4步成本停止，无物理拒绝",
+          "anchor": "2026-10-23-当前3283静态侧面主职责合编4步成本停止无物理拒绝",
+          "line_start": 631,
+          "level": 2,
+          "line_end": 640,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-当前3283静态侧面主职责合编4步成本停止无物理拒绝"
+        },
+        {
+          "title": "2026-10-23 用户确认连续明暗与透明度对照合理",
+          "anchor": "2026-10-23-用户确认连续明暗与透明度对照合理",
+          "line_start": 641,
+          "level": 2,
+          "line_end": 644,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-用户确认连续明暗与透明度对照合理"
+        },
+        {
+          "title": "2026-10-23 当前5383：gap-only合编，按压42步后最终跨环交叉；已保存三套H",
+          "anchor": "2026-10-23-当前5383gap-only合编按压42步后最终跨环交叉已保存三套h",
+          "line_start": 645,
+          "level": 2,
+          "line_end": 654,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-当前5383gap-only合编按压42步后最终跨环交叉已保存三套h"
+        },
+        {
+          "title": "2026-10-23 当前d559：窗口入面连续+约化Gram合编，60步因成本停止，无物理拒绝",
+          "anchor": "2026-10-23-当前d559窗口入面连续约化gram合编60步因成本停止无物理拒绝",
+          "line_start": 655,
+          "level": 2,
+          "line_end": 664,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-当前d559窗口入面连续约化gram合编60步因成本停止无物理拒绝"
+        },
+        {
+          "title": "2026-10-23 窗口入面连续响应与同解Gram缓存组合合编中",
+          "anchor": "2026-10-23-窗口入面连续响应与同解gram缓存组合合编中",
+          "line_start": 665,
+          "level": 2,
+          "line_end": 668,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-窗口入面连续响应与同解gram缓存组合合编中"
+        },
+        {
+          "title": "2026-10-23 当前bd15：signed局部XY完整86步接受，主体恢复方向改善，成本仍高",
+          "anchor": "2026-10-23-当前bd15signed局部xy完整86步接受主体恢复方向改善成本仍高",
+          "line_start": 669,
+          "level": 2,
+          "line_end": 678,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-当前bd15signed局部xy完整86步接受主体恢复方向改善成本仍高"
+        },
+        {
+          "title": "2026-10-23 signed局部XY候选正在合编",
+          "anchor": "2026-10-23-signed局部xy候选正在合编",
+          "line_start": 679,
+          "level": 2,
+          "line_end": 682,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-signed局部xy候选正在合编"
+        },
+        {
+          "title": "2026-10-23 当前654f：局部二维补充场已原生编译，23步因秒级成本停止，无物理拒绝",
+          "anchor": "2026-10-23-当前654f局部二维补充场已原生编译23步因秒级成本停止无物理拒绝",
+          "line_start": 683,
+          "level": 2,
+          "line_end": 692,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-当前654f局部二维补充场已原生编译23步因秒级成本停止无物理拒绝"
+        },
+        {
+          "title": "2026-10-23 连续接触段局部二维场候选正在合编",
+          "anchor": "2026-10-23-连续接触段局部二维场候选正在合编",
+          "line_start": 693,
+          "level": 2,
+          "line_end": 696,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-连续接触段局部二维场候选正在合编"
+        },
+        {
+          "title": "2026-10-23 当前c1c2：合法跨环gap保护越过旧368，释放仍有跨球穿入",
+          "anchor": "2026-10-23-当前c1c2合法跨环gap保护越过旧368释放仍有跨球穿入",
+          "line_start": 697,
+          "level": 2,
+          "line_end": 706,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-当前c1c2合法跨环gap保护越过旧368释放仍有跨球穿入"
+        },
+        {
+          "title": "2026-10-23 合法跨环gap主QP边界候选正在合编",
+          "anchor": "2026-10-23-合法跨环gap主qp边界候选正在合编",
+          "line_start": 707,
+          "level": 2,
+          "line_end": 710,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-合法跨环gap主qp边界候选正在合编"
+        },
+        {
+          "title": "2026-10-23 当前992b：NORMAL自由恢复锚点合编，按压42步后跨环首拒",
+          "anchor": "2026-10-23-当前992bnormal自由恢复锚点合编按压42步后跨环首拒",
+          "line_start": 711,
+          "level": 2,
+          "line_end": 718,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-当前992bnormal自由恢复锚点合编按压42步后跨环首拒"
+        },
+        {
+          "title": "2026-10-23 NORMAL作者锚点自由恢复候选正在合编",
+          "anchor": "2026-10-23-normal作者锚点自由恢复候选正在合编",
+          "line_start": 719,
+          "level": 2,
+          "line_end": 726,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-normal作者锚点自由恢复候选正在合编"
+        },
+        {
+          "title": "2026-10-23 当前1ba3：材料位移差分后86步完整接受，库存不变仍明显缩扁",
+          "anchor": "2026-10-23-当前1ba3材料位移差分后86步完整接受库存不变仍明显缩扁",
+          "line_start": 727,
+          "level": 2,
+          "line_end": 736,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-当前1ba3材料位移差分后86步完整接受库存不变仍明显缩扁"
+        },
+        {
+          "title": "2026-10-23 Contact材料位移差分候选正在必要合编",
+          "anchor": "2026-10-23-contact材料位移差分候选正在必要合编",
+          "line_start": 737,
+          "level": 2,
+          "line_end": 740,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-contact材料位移差分候选正在必要合编"
+        },
+        {
+          "title": "2026-10-23 当前fc53：连续支撑改善保持图与工作量，释放第1步跨环未过",
+          "anchor": "2026-10-23-当前fc53连续支撑改善保持图与工作量释放第1步跨环未过",
+          "line_start": 741,
+          "level": 2,
+          "line_end": 750,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-当前fc53连续支撑改善保持图与工作量释放第1步跨环未过"
+        },
+        {
+          "title": "2026-10-23 Contact连续墙支撑候选正在合编",
+          "anchor": "2026-10-23-contact连续墙支撑候选正在合编",
+          "line_start": 751,
+          "level": 2,
+          "line_end": 756,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-contact连续墙支撑候选正在合编"
+        },
+        {
+          "title": "2026-10-23 当前1ec9：重复嘴重建已跳过，保持387仍有可见缺口，按观察停止",
+          "anchor": "2026-10-23-当前1ec9重复嘴重建已跳过保持387仍有可见缺口按观察停止",
+          "line_start": 757,
+          "level": 2,
+          "line_end": 766,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-当前1ec9重复嘴重建已跳过保持387仍有可见缺口按观察停止"
+        },
+        {
+          "title": "2026-10-23 单一嘴材料owner修正合编中",
+          "anchor": "2026-10-23-单一嘴材料owner修正合编中",
+          "line_start": 767,
+          "level": 2,
+          "line_end": 770,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-单一嘴材料owner修正合编中"
+        },
+        {
+          "title": "2026-10-23 当前70f5：净面积协调与已知gap初始化已合编，按压356窗口真穿入",
+          "anchor": "2026-10-23-当前70f5净面积协调与已知gap初始化已合编按压356窗口真穿入",
+          "line_start": 771,
+          "level": 2,
+          "line_end": 780,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-当前70f5净面积协调与已知gap初始化已合编按压356窗口真穿入"
+        },
+        {
+          "title": "2026-10-23 两项实质修订组合合编中",
+          "anchor": "2026-10-23-两项实质修订组合合编中",
+          "line_start": 781,
+          "level": 2,
+          "line_end": 784,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-两项实质修订组合合编中"
+        },
+        {
+          "title": "2026-10-23 现成成本/折点报告与待合编Contact",
+          "anchor": "2026-10-23-现成成本折点报告与待合编contact",
+          "line_start": 785,
+          "level": 2,
+          "line_end": 790,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-现成成本折点报告与待合编contact"
+        },
+        {
+          "title": "2026-10-23 当前4b1b：重复bulk驱动撤除后86步完整接受，视觉与成本仍未通过",
+          "anchor": "2026-10-23-当前4b1b重复bulk驱动撤除后86步完整接受视觉与成本仍未通过",
+          "line_start": 791,
+          "level": 2,
+          "line_end": 800,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-当前4b1b重复bulk驱动撤除后86步完整接受视觉与成本仍未通过"
+        },
+        {
+          "title": "2026-10-23 d336当前接触修订正在必要合编",
+          "anchor": "2026-10-23-d336当前接触修订正在必要合编",
+          "line_start": 801,
+          "level": 2,
+          "line_end": 808,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-d336当前接触修订正在必要合编"
+        },
+        {
+          "title": "2026-10-23 当前8c9e：接触纠正缩小工作量，9步后仍局部穿入",
+          "anchor": "2026-10-23-当前8c9e接触纠正缩小工作量9步后仍局部穿入",
+          "line_start": 809,
+          "level": 2,
+          "line_end": 820,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-当前8c9e接触纠正缩小工作量9步后仍局部穿入"
+        },
+        {
+          "title": "2026-10-23 纠正候选正在必要合编，旧29失败现场保留",
+          "anchor": "2026-10-23-纠正候选正在必要合编旧29失败现场保留",
+          "line_start": 821,
+          "level": 2,
+          "line_end": 826,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-纠正候选正在必要合编旧29失败现场保留"
+        },
+        {
+          "title": "2026-10-23 当前29e5试验：一次连续段响应和reference单算子已编译，形态/成本未过",
+          "anchor": "2026-10-23-当前29e5试验一次连续段响应和reference单算子已编译形态成本未过",
+          "line_start": 827,
+          "level": 2,
+          "line_end": 840,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-当前29e5试验一次连续段响应和reference单算子已编译形态成本未过"
+        },
+        {
+          "title": "2026-10-23 当前2d3f：跨体probe补行越过下压阻断，释放与形态仍未通过",
+          "anchor": "2026-10-23-当前2d3f跨体probe补行越过下压阻断释放与形态仍未通过",
+          "line_start": 841,
+          "level": 2,
+          "line_end": 856,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-当前2d3f跨体probe补行越过下压阻断释放与形态仍未通过"
+        },
+        {
+          "title": "2026-10-23 当前7b5925：连续透明度原生图已交，实际接触问题独立保留",
+          "anchor": "2026-10-23-当前7b5925连续透明度原生图已交实际接触问题独立保留",
+          "line_start": 857,
+          "level": 2,
+          "line_end": 860,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-当前7b5925连续透明度原生图已交实际接触问题独立保留"
+        },
+        {
+          "title": "原像素alpha审图",
+          "anchor": "原像素alpha审图",
+          "line_start": 861,
+          "level": 2,
+          "line_end": 873,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "原像素alpha审图"
+        },
+        {
+          "title": "2026-10-23 c5de：瞬态绘制数量门槛取消，normal325续跑遇真实球间穿入",
+          "anchor": "2026-10-23-c5de瞬态绘制数量门槛取消normal325续跑遇真实球间穿入",
+          "line_start": 874,
+          "level": 2,
+          "line_end": 883,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-c5de瞬态绘制数量门槛取消normal325续跑遇真实球间穿入"
+        },
+        {
+          "title": "2026-10-23 当前273：连续光照场原生横纹改善，完整交互遇绘制数量门槛",
+          "anchor": "2026-10-23-当前273连续光照场原生横纹改善完整交互遇绘制数量门槛",
+          "line_start": 884,
+          "level": 2,
+          "line_end": 893,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-当前273连续光照场原生横纹改善完整交互遇绘制数量门槛"
+        },
+        {
+          "title": "2026-10-23 当前81ab：单侧源峰修正已出图，细横纹仍未关闭",
+          "anchor": "2026-10-23-当前81ab单侧源峰修正已出图细横纹仍未关闭",
+          "line_start": 894,
+          "level": 2,
+          "line_end": 901,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-当前81ab单侧源峰修正已出图细横纹仍未关闭"
+        },
+        {
+          "title": "2026-10-23 当前7b：局部源场采样减少宽横带，设置接线已合编",
+          "anchor": "2026-10-23-当前7b局部源场采样减少宽横带设置接线已合编",
+          "line_start": 902,
+          "level": 2,
+          "line_end": 912,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-当前7b局部源场采样减少宽横带设置接线已合编"
+        },
+        {
+          "title": "2026-10-23 当前95b：材料/候选/绘制合编短段完成，横纹仍未通过",
+          "anchor": "2026-10-23-当前95b材料候选绘制合编短段完成横纹仍未通过",
+          "line_start": 913,
+          "level": 2,
+          "line_end": 925,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-当前95b材料候选绘制合编短段完成横纹仍未通过"
+        },
+        {
+          "title": "2026-10-23 当前f729：late本体候选提前排除，短段无实测提速",
+          "anchor": "2026-10-23-当前f729late本体候选提前排除短段无实测提速",
+          "line_start": 926,
+          "level": 2,
+          "line_end": 934,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-当前f729late本体候选提前排除短段无实测提速"
+        },
+        {
+          "title": "BalloonSpace当前状态",
+          "anchor": "balloonspace当前状态",
+          "line_start": 935,
+          "level": 1,
+          "line_end": 1679,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "balloonspace当前状态"
+        },
+        {
+          "title": "2026-10-31 2D H1 r4 baseline（由下方 r5 状态更新）",
+          "anchor": "2026-10-31-2d-h1-r4-baseline由下方-r5-状态更新",
+          "line_start": 937,
+          "level": 2,
+          "line_end": 942,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-31-2d-h1-r4-baseline由下方-r5-状态更新"
+        },
+        {
+          "title": "2026-10-31 2D H1 r5 grab stability：Release 已构建，App 运行待权限边界解除",
+          "anchor": "2026-10-31-2d-h1-r5-grab-stabilityrelease-已构建app-运行待权限边界解除",
+          "line_start": 943,
+          "level": 2,
+          "line_end": 950,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-31-2d-h1-r5-grab-stabilityrelease-已构建app-运行待权限边界解除"
+        },
+        {
+          "title": "2026-10-23 当前6702 CPU定位：优先删late必丢self候选",
+          "anchor": "2026-10-23-当前6702-cpu定位优先删late必丢self候选",
+          "line_start": 951,
+          "level": 2,
+          "line_end": 957,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-当前6702-cpu定位优先删late必丢self候选"
+        },
+        {
+          "title": "2026-10-23 当前6702：中间准入链删除已合编，本短段未见提速",
+          "anchor": "2026-10-23-当前6702中间准入链删除已合编本短段未见提速",
+          "line_start": 958,
+          "level": 2,
+          "line_end": 966,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-当前6702中间准入链删除已合编本短段未见提速"
+        },
+        {
+          "title": "2026-10-23 当前6eb2：空活动集实量已得，未见本段耗时收益",
+          "anchor": "2026-10-23-当前6eb2空活动集实量已得未见本段耗时收益",
+          "line_start": 967,
+          "level": 2,
+          "line_end": 977,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-当前6eb2空活动集实量已得未见本段耗时收益"
+        },
+        {
+          "title": "2026-10-23 当前7ea6：凹口改善保持，前缀与分带减算已原生合入",
+          "anchor": "2026-10-23-当前7ea6凹口改善保持前缀与分带减算已原生合入",
+          "line_start": 978,
+          "level": 2,
+          "line_end": 988,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-当前7ea6凹口改善保持前缀与分带减算已原生合入"
+        },
+        {
+          "title": "2026-10-23 当前6165：owned旧跨度竞争解除，保存凹口短段明显恢复",
+          "anchor": "2026-10-23-当前6165owned旧跨度竞争解除保存凹口短段明显恢复",
+          "line_start": 989,
+          "level": 2,
+          "line_end": 999,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-当前6165owned旧跨度竞争解除保存凹口短段明显恢复"
+        },
+        {
+          "title": "2026-10-23 当前d5cc：等价减算短段改善，凹口未修",
+          "anchor": "2026-10-23-当前d5cc等价减算短段改善凹口未修",
+          "line_start": 1000,
+          "level": 2,
+          "line_end": 1014,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-当前d5cc等价减算短段改善凹口未修"
+        },
+        {
+          "title": "2026-10-21 当前隔离App 2D推进",
+          "anchor": "2026-10-21-当前隔离app-2d推进",
+          "line_start": 1015,
+          "level": 2,
+          "line_end": 1016,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-21-当前隔离app-2d推进"
+        },
+        {
+          "title": "2026-10-23 当前473e：n1单边接触86步完成，产品出生分派已接回",
+          "anchor": "2026-10-23-当前473en1单边接触86步完成产品出生分派已接回",
+          "line_start": 1017,
+          "level": 2,
+          "line_end": 1028,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-当前473en1单边接触86步完成产品出生分派已接回"
+        },
+        {
+          "title": "2026-10-23 当前4850：Donut底环主响应改善，真实OS入口已接通",
+          "anchor": "2026-10-23-当前4850donut底环主响应改善真实os入口已接通",
+          "line_start": 1029,
+          "level": 2,
+          "line_end": 1042,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-当前4850donut底环主响应改善真实os入口已接通"
+        },
+        {
+          "title": "2026-10-23 当前acd0：产品接线已合入，n=1深接触86步候选保留",
+          "anchor": "2026-10-23-当前acd0产品接线已合入n1深接触86步候选保留",
+          "line_start": 1043,
+          "level": 2,
+          "line_end": 1060,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-当前acd0产品接线已合入n1深接触86步候选保留"
+        },
+        {
+          "title": "2026-10-23 当前8764：活动集＋系统回代，重新抓取86步完整完成",
+          "anchor": "2026-10-23-当前8764活动集系统回代重新抓取86步完整完成",
+          "line_start": 1061,
+          "level": 2,
+          "line_end": 1070,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-当前8764活动集系统回代重新抓取86步完整完成"
+        },
+        {
+          "title": "2026-10-23 8fd重新抓取：35步后球间残余首拒，非后端回归结论",
+          "anchor": "2026-10-23-8fd重新抓取35步后球间残余首拒非后端回归结论",
+          "line_start": 1071,
+          "level": 2,
+          "line_end": 1080,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-8fd重新抓取35步后球间残余首拒非后端回归结论"
+        },
+        {
+          "title": "2026-10-23 当前8fd系统带状分解：短动态方向保留",
+          "anchor": "2026-10-23-当前8fd系统带状分解短动态方向保留",
+          "line_start": 1081,
+          "level": 2,
+          "line_end": 1088,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-当前8fd系统带状分解短动态方向保留"
+        },
+        {
+          "title": "2026-10-23 现有成本分解与Contact装配减算候选",
+          "anchor": "2026-10-23-现有成本分解与contact装配减算候选",
+          "line_start": 1089,
+          "level": 2,
+          "line_end": 1096,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-现有成本分解与contact装配减算候选"
+        },
+        {
+          "title": "2026-10-23 late子空间修正：同191深压114步完成，回弹和性能仍开放",
+          "anchor": "2026-10-23-late子空间修正同191深压114步完成回弹和性能仍开放",
+          "line_start": 1097,
+          "level": 2,
+          "line_end": 1108,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-late子空间修正同191深压114步完成回弹和性能仍开放"
+        },
+        {
+          "title": "2026-10-23 normal主体轻接触完成，深压首拒保留，横纹回归已消",
+          "anchor": "2026-10-23-normal主体轻接触完成深压首拒保留横纹回归已消",
+          "line_start": 1109,
+          "level": 2,
+          "line_end": 1124,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-normal主体轻接触完成深压首拒保留横纹回归已消"
+        },
+        {
+          "title": "2026-10-23 c552三体已达normal100%，拖拽局部孔外待续",
+          "anchor": "2026-10-23-c552三体已达normal100拖拽局部孔外待续",
+          "line_start": 1125,
+          "level": 2,
+          "line_end": 1136,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-c552三体已达normal100拖拽局部孔外待续"
+        },
+        {
+          "title": "2026-10-23 孔底共用行已集成，late连续场三体仍未过",
+          "anchor": "2026-10-23-孔底共用行已集成late连续场三体仍未过",
+          "line_start": 1137,
+          "level": 2,
+          "line_end": 1146,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-孔底共用行已集成late连续场三体仍未过"
+        },
+        {
+          "title": "2026-10-23 共享行横纹改善，Gram三体仍有真实穿入",
+          "anchor": "2026-10-23-共享行横纹改善gram三体仍有真实穿入",
+          "line_start": 1147,
+          "level": 2,
+          "line_end": 1156,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-共享行横纹改善gram三体仍有真实穿入"
+        },
+        {
+          "title": "2026-10-23 fca组合已越同环门槛，normal三体仍未完整",
+          "anchor": "2026-10-23-fca组合已越同环门槛normal三体仍未完整",
+          "line_start": 1157,
+          "level": 2,
+          "line_end": 1166,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-fca组合已越同环门槛normal三体仍未完整"
+        },
+        {
+          "title": "2026-10-23 当前三体同时充气的新覆盖边界",
+          "anchor": "2026-10-23-当前三体同时充气的新覆盖边界",
+          "line_start": 1167,
+          "level": 2,
+          "line_end": 1178,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-当前三体同时充气的新覆盖边界"
+        },
+        {
+          "title": "2026-10-23 当前295自然释放观察已完成，d9ea/7a保持",
+          "anchor": "2026-10-23-当前295自然释放观察已完成d9ea7a保持",
+          "line_start": 1179,
+          "level": 2,
+          "line_end": 1186,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-当前295自然释放观察已完成d9ea7a保持"
+        },
+        {
+          "title": "2026-10-23 coherent shape＋workspace组合54步已完成，当前d9ea，尾缩短但整体视觉仍开放",
+          "anchor": "2026-10-23-coherent-shapeworkspace组合54步已完成当前d9ea尾缩短但整体视觉仍开放",
+          "line_start": 1187,
+          "level": 2,
+          "line_end": 1195,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-coherent-shapeworkspace组合54步已完成当前d9ea尾缩短但整体视觉仍开放"
+        },
+        {
+          "title": "2026-10-23 窗口2D曲率54步与owned采样减算已保管，当前ff503，整段尖尾仍开放",
+          "anchor": "2026-10-23-窗口2d曲率54步与owned采样减算已保管当前ff503整段尖尾仍开放",
+          "line_start": 1196,
+          "level": 2,
+          "line_end": 1202,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-23-窗口2d曲率54步与owned采样减算已保管当前ff503整段尖尾仍开放"
+        },
+        {
+          "title": "2026-10-22 持续窗口调用＋Draw bounds顺序已集成，当前f234，54步完成但整段折返未修",
+          "anchor": "2026-10-22-持续窗口调用draw-bounds顺序已集成当前f23454步完成但整段折返未修",
+          "line_start": 1203,
+          "level": 2,
+          "line_end": 1210,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-22-持续窗口调用draw-bounds顺序已集成当前f23454步完成但整段折返未修"
+        },
+        {
+          "title": "2026-10-22 周期矩阵折叠布局54步完成，当前f926，粗成本方向改善但折返未修",
+          "anchor": "2026-10-22-周期矩阵折叠布局54步完成当前f926粗成本方向改善但折返未修",
+          "line_start": 1211,
+          "level": 2,
+          "line_end": 1218,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-22-周期矩阵折叠布局54步完成当前f926粗成本方向改善但折返未修"
+        },
+        {
+          "title": "2026-10-22 窗口有限材料响应54步已保存，当前c8ad，折返视觉仍未改善",
+          "anchor": "2026-10-22-窗口有限材料响应54步已保存当前c8ad折返视觉仍未改善",
+          "line_start": 1219,
+          "level": 2,
+          "line_end": 1226,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-22-窗口有限材料响应54步已保存当前c8ad折返视觉仍未改善"
+        },
+        {
+          "title": "2026-10-22 cab颈尾连续响应54步已保存，当前安装c2f，根折形仍未改善",
+          "anchor": "2026-10-22-cab颈尾连续响应54步已保存当前安装c2f根折形仍未改善",
+          "line_start": 1227,
+          "level": 2,
+          "line_end": 1234,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-22-cab颈尾连续响应54步已保存当前安装c2f根折形仍未改善"
+        },
+        {
+          "title": "2026-10-22 reference同调用查找减算保持八列视觉方向，当前安装ae2165fc",
+          "anchor": "2026-10-22-reference同调用查找减算保持八列视觉方向当前安装ae2165fc",
+          "line_start": 1235,
+          "level": 2,
+          "line_end": 1242,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-22-reference同调用查找减算保持八列视觉方向当前安装ae2165fc"
+        },
+        {
+          "title": "2026-10-22 reference八列同帧绘制改善保留候选，当前安装043db916，CPU成本待减",
+          "anchor": "2026-10-22-reference八列同帧绘制改善保留候选当前安装043db916cpu成本待减",
+          "line_start": 1243,
+          "level": 2,
+          "line_end": 1250,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-22-reference八列同帧绘制改善保留候选当前安装043db916cpu成本待减"
+        },
+        {
+          "title": "2026-10-22 current-contour两版同帧绘制完成但视觉未采用，可用App恢复b7f",
+          "anchor": "2026-10-22-current-contour两版同帧绘制完成但视觉未采用可用app恢复b7f",
+          "line_start": 1251,
+          "level": 2,
+          "line_end": 1258,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-22-current-contour两版同帧绘制完成但视觉未采用可用app恢复b7f"
+        },
+        {
+          "title": "2026-10-22 Double demand＋窗口材料顺序78步完成，81项载体已上传并回读",
+          "anchor": "2026-10-22-double-demand窗口材料顺序78步完成81项载体已上传并回读",
+          "line_start": 1259,
+          "level": 2,
+          "line_end": 1266,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-22-double-demand窗口材料顺序78步完成81项载体已上传并回读"
+        },
+        {
+          "title": "2026-10-22 reference外观接线同帧审阅完成，大斜亮带改善，尖尾/根白块仍开放",
+          "anchor": "2026-10-22-reference外观接线同帧审阅完成大斜亮带改善尖尾根白块仍开放",
+          "line_start": 1267,
+          "level": 2,
+          "line_end": 1274,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-22-reference外观接线同帧审阅完成大斜亮带改善尖尾根白块仍开放"
+        },
+        {
+          "title": "2026-10-22 normal库存主体交互两阶段已记录，drag恢复/释放通过，最终视觉与性能仍开放",
+          "anchor": "2026-10-22-normal库存主体交互两阶段已记录drag恢复释放通过最终视觉与性能仍开放",
+          "line_start": 1275,
+          "level": 2,
+          "line_end": 1282,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-22-normal库存主体交互两阶段已记录drag恢复释放通过最终视觉与性能仍开放"
+        },
+        {
+          "title": "2026-10-22 三处去重已编译，539步轻度主体贴合/释放已记录，视觉与性能仍开放",
+          "anchor": "2026-10-22-三处去重已编译539步轻度主体贴合释放已记录视觉与性能仍开放",
+          "line_start": 1283,
+          "level": 2,
+          "line_end": 1290,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-22-三处去重已编译539步轻度主体贴合释放已记录视觉与性能仍开放"
+        },
+        {
+          "title": "2026-10-22 产品grab颈尾持续双体接触已实跑，主体持压/回弹未接受",
+          "anchor": "2026-10-22-产品grab颈尾持续双体接触已实跑主体持压回弹未接受",
+          "line_start": 1291,
+          "level": 2,
+          "line_end": 1298,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-22-产品grab颈尾持续双体接触已实跑主体持压回弹未接受"
+        },
+        {
+          "title": "2026-10-22 raw接触观测原手势完成，持续贴合持压未证",
+          "anchor": "2026-10-22-raw接触观测原手势完成持续贴合持压未证",
+          "line_start": 1299,
+          "level": 2,
+          "line_end": 1306,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-22-raw接触观测原手势完成持续贴合持压未证"
+        },
+        {
+          "title": "2026-10-22 finite-pose测量候选已实跑，拒绝候选真孔外仍待修",
+          "anchor": "2026-10-22-finite-pose测量候选已实跑拒绝候选真孔外仍待修",
+          "line_start": 1307,
+          "level": 2,
+          "line_end": 1314,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-22-finite-pose测量候选已实跑拒绝候选真孔外仍待修"
+        },
+        {
+          "title": "2026-10-22 数值帧末生命周期已实跑，Donut实际边目标首拒",
+          "anchor": "2026-10-22-数值帧末生命周期已实跑donut实际边目标首拒",
+          "line_start": 1315,
+          "level": 2,
+          "line_end": 1320,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-22-数值帧末生命周期已实跑donut实际边目标首拒"
+        },
+        {
+          "title": "2026-10-22 非负支段求解已实跑，World恢复路由首拒待决",
+          "anchor": "2026-10-22-非负支段求解已实跑world恢复路由首拒待决",
+          "line_start": 1321,
+          "level": 2,
+          "line_end": 1328,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-22-非负支段求解已实跑world恢复路由首拒待决"
+        },
+        {
+          "title": "2026-10-22 联合材料支段接触与Treble资格已实跑，完整基线未提升",
+          "anchor": "2026-10-22-联合材料支段接触与treble资格已实跑完整基线未提升",
+          "line_start": 1329,
+          "level": 2,
+          "line_end": 1336,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-22-联合材料支段接触与treble资格已实跑完整基线未提升"
+        },
+        {
+          "title": "2026-10-22 嘴弧/跨环查询组合已实跑，三体深接触仍待修",
+          "anchor": "2026-10-22-嘴弧跨环查询组合已实跑三体深接触仍待修",
+          "line_start": 1337,
+          "level": 2,
+          "line_end": 1344,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-22-嘴弧跨环查询组合已实跑三体深接触仍待修"
+        },
+        {
+          "title": "2026-10-22 Treble新增MAX方向与下一组合候选",
+          "anchor": "2026-10-22-treble新增max方向与下一组合候选",
+          "line_start": 1345,
+          "level": 2,
+          "line_end": 1348,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-22-treble新增max方向与下一组合候选"
+        },
+        {
+          "title": "2026-10-22 reference材料缓存与外部接触scratch完整结果",
+          "anchor": "2026-10-22-reference材料缓存与外部接触scratch完整结果",
+          "line_start": 1349,
+          "level": 2,
+          "line_end": 1356,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-22-reference材料缓存与外部接触scratch完整结果"
+        },
+        {
+          "title": "2026-10-22 常态跨环主响应已接通owned与reference",
+          "anchor": "2026-10-22-常态跨环主响应已接通owned与reference",
+          "line_start": 1357,
+          "level": 2,
+          "line_end": 1364,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-22-常态跨环主响应已接通owned与reference"
+        },
+        {
+          "title": "2026-10-22 终端周期候选与Treble孔响应当前边界",
+          "anchor": "2026-10-22-终端周期候选与treble孔响应当前边界",
+          "line_start": 1365,
+          "level": 2,
+          "line_end": 1372,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-22-终端周期候选与treble孔响应当前边界"
+        },
+        {
+          "title": "2026-10-22 其余三族连续产品流程与颈轴候选边界",
+          "anchor": "2026-10-22-其余三族连续产品流程与颈轴候选边界",
+          "line_start": 1373,
+          "level": 2,
+          "line_end": 1378,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-22-其余三族连续产品流程与颈轴候选边界"
+        },
+        {
+          "title": "2026-10-22 材料缓存有效柔顺修正后的完整基线",
+          "anchor": "2026-10-22-材料缓存有效柔顺修正后的完整基线",
+          "line_start": 1379,
+          "level": 2,
+          "line_end": 1386,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-22-材料缓存有效柔顺修正后的完整基线"
+        },
+        {
+          "title": "2026-10-22 Heart产品闭环与矩阵复用候选实际结果",
+          "anchor": "2026-10-22-heart产品闭环与矩阵复用候选实际结果",
+          "line_start": 1387,
+          "level": 2,
+          "line_end": 1394,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-22-heart产品闭环与矩阵复用候选实际结果"
+        },
+        {
+          "title": "2026-10-22 n=1方向已完成，n=2完整基线保留",
+          "anchor": "2026-10-22-n1方向已完成n2完整基线保留",
+          "line_start": 1395,
+          "level": 2,
+          "line_end": 1400,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-22-n1方向已完成n2完整基线保留"
+        },
+        {
+          "title": "2026-10-22 当前嘴弧主响应完整双/三基线（n=2）",
+          "anchor": "2026-10-22-当前嘴弧主响应完整双三基线n2",
+          "line_start": 1401,
+          "level": 2,
+          "line_end": 1406,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-22-当前嘴弧主响应完整双三基线n2"
+        },
+        {
+          "title": "2026-10-22 当前材料接触与Soft/Draw减算实际结果",
+          "anchor": "2026-10-22-当前材料接触与softdraw减算实际结果",
+          "line_start": 1407,
+          "level": 2,
+          "line_end": 1414,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-22-当前材料接触与softdraw减算实际结果"
+        },
+        {
+          "title": "2026-10-22 Contact scanline当前实跑与并行支线",
+          "anchor": "2026-10-22-contact-scanline当前实跑与并行支线",
+          "line_start": 1415,
+          "level": 2,
+          "line_end": 1422,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-22-contact-scanline当前实跑与并行支线"
+        },
+        {
+          "title": "2026-10-22 连续主弧与五族产品入口当前结果",
+          "anchor": "2026-10-22-连续主弧与五族产品入口当前结果",
+          "line_start": 1423,
+          "level": 2,
+          "line_end": 1430,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-22-连续主弧与五族产品入口当前结果"
+        },
+        {
+          "title": "2026-10-22 owned-no-single-repair：新候选真实失败边界",
+          "anchor": "2026-10-22-owned-no-single-repair新候选真实失败边界",
+          "line_start": 1431,
+          "level": 2,
+          "line_end": 1436,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-22-owned-no-single-repair新候选真实失败边界"
+        },
+        {
+          "title": "2026-10-22 产品新增、自然离场与混合冷恢复已实际接通",
+          "anchor": "2026-10-22-产品新增自然离场与混合冷恢复已实际接通",
+          "line_start": 1437,
+          "level": 2,
+          "line_end": 1441,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-22-产品新增自然离场与混合冷恢复已实际接通"
+        },
+        {
+          "title": "2026-10-22 frozen batch接触与真实混合持久化接入",
+          "anchor": "2026-10-22-frozen-batch接触与真实混合持久化接入",
+          "line_start": 1442,
+          "level": 2,
+          "line_end": 1447,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-22-frozen-batch接触与真实混合持久化接入"
+        },
+        {
+          "title": "2026-10-22 当前保留基线与最新提速候选边界",
+          "anchor": "2026-10-22-当前保留基线与最新提速候选边界",
+          "line_start": 1448,
+          "level": 2,
+          "line_end": 1456,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-22-当前保留基线与最新提速候选边界"
+        },
+        {
+          "title": "2026-10-22 dual-rhs-material-run：两条完整方向及现成分项",
+          "anchor": "2026-10-22-dual-rhs-material-run两条完整方向及现成分项",
+          "line_start": 1457,
+          "level": 2,
+          "line_end": 1476,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-22-dual-rhs-material-run两条完整方向及现成分项"
+        },
+        {
+          "title": "2026-10-20 用户批准原则与原生气体阶段",
+          "anchor": "2026-10-20-用户批准原则与原生气体阶段",
+          "line_start": 1477,
+          "level": 2,
+          "line_end": 1484,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-20-用户批准原则与原生气体阶段"
+        },
+        {
+          "title": "2026-10-15 云端 r3a 更新与当前验收门",
+          "anchor": "2026-10-15-云端-r3a-更新与当前验收门",
+          "line_start": 1485,
+          "level": 2,
+          "line_end": 1500,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-15-云端-r3a-更新与当前验收门"
+        },
+        {
+          "title": "当前发布主线",
+          "anchor": "当前发布主线",
+          "line_start": 1501,
+          "level": 2,
+          "line_end": 1519,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "当前发布主线"
+        },
+        {
+          "title": "菜单栏图标复查（2026-10-15）",
+          "anchor": "菜单栏图标复查2026-10-15",
+          "line_start": 1520,
+          "level": 2,
+          "line_end": 1527,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "菜单栏图标复查2026-10-15"
+        },
+        {
+          "title": "用户确认的后续结果（2026-10-15）",
+          "anchor": "用户确认的后续结果2026-10-15",
+          "line_start": 1524,
+          "level": 3,
+          "line_end": 1527,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "用户确认的后续结果2026-10-15"
+        },
+        {
+          "title": "Metal macOS 14兼容性调查（2026-10-15）",
+          "anchor": "metal-macos-14兼容性调查2026-10-15",
+          "line_start": 1528,
+          "level": 2,
+          "line_end": 1531,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "metal-macos-14兼容性调查2026-10-15"
+        },
+        {
+          "title": "云端进度和发布身份",
+          "anchor": "云端进度和发布身份",
+          "line_start": 1532,
+          "level": 2,
+          "line_end": 1541,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "云端进度和发布身份"
+        },
+        {
+          "title": "r75/r82历史云端状态与后续owner更新（当前固定恢复索引r85）",
+          "anchor": "r75r82历史云端状态与后续owner更新当前固定恢复索引r85",
+          "line_start": 1542,
+          "level": 2,
+          "line_end": 1551,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "r75r82历史云端状态与后续owner更新当前固定恢复索引r85"
+        },
+        {
+          "title": "本轮文档整合与下一入口",
+          "anchor": "本轮文档整合与下一入口",
+          "line_start": 1552,
+          "level": 2,
+          "line_end": 1563,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "本轮文档整合与下一入口"
+        },
+        {
+          "title": "2026-10-15 orientation filter实际产品只构建取证",
+          "anchor": "2026-10-15-orientation-filter实际产品只构建取证",
+          "line_start": 1564,
+          "level": 2,
+          "line_end": 1580,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-15-orientation-filter实际产品只构建取证"
+        },
+        {
+          "title": "2026-10-16 原生render上传准备独立小改进",
+          "anchor": "2026-10-16-原生render上传准备独立小改进",
+          "line_start": 1581,
+          "level": 2,
+          "line_end": 1584,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-16-原生render上传准备独立小改进"
+        },
+        {
+          "title": "2026-10-17 Candidate A 原生离屏限定验证",
+          "anchor": "2026-10-17-candidate-a-原生离屏限定验证",
+          "line_start": 1585,
+          "level": 2,
+          "line_end": 1588,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-17-candidate-a-原生离屏限定验证"
+        },
+        {
+          "title": "2026-10-17 精确居中减法原生限定验证",
+          "anchor": "2026-10-17-精确居中减法原生限定验证",
+          "line_start": 1589,
+          "level": 2,
+          "line_end": 1594,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-17-精确居中减法原生限定验证"
+        },
+        {
+          "title": "2026-10-17 精确居中减法完整chart计时（UNREVIEWED）",
+          "anchor": "2026-10-17-精确居中减法完整chart计时unreviewed",
+          "line_start": 1595,
+          "level": 2,
+          "line_end": 1603,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-17-精确居中减法完整chart计时unreviewed"
+        },
+        {
+          "title": "2026-10-17 exact-centered native World gate（UNREVIEWED）",
+          "anchor": "2026-10-17-exact-centered-native-world-gateunreviewed",
+          "line_start": 1604,
+          "level": 2,
+          "line_end": 1610,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-17-exact-centered-native-world-gateunreviewed"
+        },
+        {
+          "title": "Common candidate native Stage A，2026-10-17",
+          "anchor": "common-candidate-native-stage-a2026-10-17",
+          "line_start": 1611,
+          "level": 2,
+          "line_end": 1616,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "common-candidate-native-stage-a2026-10-17"
+        },
+        {
+          "title": "2026-10-17精确1.2.2 World性能比较器",
+          "anchor": "2026-10-17精确122-world性能比较器",
+          "line_start": 1617,
+          "level": 2,
+          "line_end": 1620,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-17精确122-world性能比较器"
+        },
+        {
+          "title": "2026-10-18 shared-coordinate native Stage 1 and timing",
+          "anchor": "2026-10-18-shared-coordinate-native-stage-1-and-timing",
+          "line_start": 1621,
+          "level": 2,
+          "line_end": 1626,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-18-shared-coordinate-native-stage-1-and-timing"
+        },
+        {
+          "title": "2026-10-19 Runtime duplicate-validation candidate",
+          "anchor": "2026-10-19-runtime-duplicate-validation-candidate",
+          "line_start": 1627,
+          "level": 2,
+          "line_end": 1637,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-19-runtime-duplicate-validation-candidate"
+        },
+        {
+          "title": "2026-10-28 单腔显示迁移漏项修复，原16969零步对照通过",
+          "anchor": "2026-10-28-单腔显示迁移漏项修复原16969零步对照通过",
+          "line_start": 1638,
+          "level": 2,
+          "line_end": 1642,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-28-单腔显示迁移漏项修复原16969零步对照通过"
+        },
+        {
+          "title": "2026-10-28 Heart D/P高精材料提升模块（隔离）",
+          "anchor": "2026-10-28-heart-dp高精材料提升模块隔离",
+          "line_start": 1643,
+          "level": 2,
+          "line_end": 1649,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-28-heart-dp高精材料提升模块隔离"
+        },
+        {
+          "title": "2026-10-28 reference实际draw诊断导出候选编译通过，未运行",
+          "anchor": "2026-10-28-reference实际draw诊断导出候选编译通过未运行",
+          "line_start": 1650,
+          "level": 2,
+          "line_end": 1654,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-28-reference实际draw诊断导出候选编译通过未运行"
+        },
+        {
+          "title": "2026-10-28 Heart D/P lift r2已授权传输并完整回读",
+          "anchor": "2026-10-28-heart-dp-lift-r2已授权传输并完整回读",
+          "line_start": 1655,
+          "level": 2,
+          "line_end": 1659,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-28-heart-dp-lift-r2已授权传输并完整回读"
+        },
+        {
+          "title": "2026-10-28 Heart独立collar director r3端点修复",
+          "anchor": "2026-10-28-heart独立collar-director-r3端点修复",
+          "line_start": 1660,
+          "level": 2,
+          "line_end": 1666,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-28-heart独立collar-director-r3端点修复"
+        },
+        {
+          "title": "2026-10-28 原16969 Heart真实湿颈单次离屏通过",
+          "anchor": "2026-10-28-原16969-heart真实湿颈单次离屏通过",
+          "line_start": 1667,
+          "level": 2,
+          "line_end": 1671,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-28-原16969-heart真实湿颈单次离屏通过"
+        },
+        {
+          "title": "2026-10-28 r3附件增量新授权上传及回读完成",
+          "anchor": "2026-10-28-r3附件增量新授权上传及回读完成",
+          "line_start": 1672,
+          "level": 2,
+          "line_end": 1676,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-28-r3附件增量新授权上传及回读完成"
+        },
+        {
+          "title": "2026-10-28 湿颈诊断与冻结产品兼容性收口",
+          "anchor": "2026-10-28-湿颈诊断与冻结产品兼容性收口",
+          "line_start": 1677,
+          "level": 2,
+          "line_end": 1679,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_STATUS.md",
+          "historical_anchor": "2026-10-28-湿颈诊断与冻结产品兼容性收口"
+        }
+      ]
+    },
+    {
+      "original_path": "PROJECT_MAP.md",
+      "snapshot_path": "docs/handoff/entry-history-20261116/PROJECT_MAP.md",
+      "sha256": "36d96f85ae2d0bb8b9a06cfe01c522d8ba718f271831c10a76a706b5ed224fb2",
+      "original_git_head": "78908249bbe52cbceb5b42b5ee70e083745c81eb",
+      "lines": 377,
+      "headings": [
+        {
+          "title": "2026-11-07 Mac安全收束、算法精确迁云",
+          "anchor": "2026-11-07-mac安全收束算法精确迁云",
+          "line_start": 1,
+          "level": 1,
+          "line_end": 4,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_MAP.md",
+          "historical_anchor": "2026-11-07-mac安全收束算法精确迁云"
+        },
+        {
+          "title": "2026-11-07 唯一产品主线的当前接续入口",
+          "anchor": "2026-11-07-唯一产品主线的当前接续入口",
+          "line_start": 5,
+          "level": 1,
+          "line_end": 8,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_MAP.md",
+          "historical_anchor": "2026-11-07-唯一产品主线的当前接续入口"
+        },
+        {
+          "title": "2026-11-06 R34真实同层恢复缺陷与C40当前交接",
+          "anchor": "2026-11-06-r34真实同层恢复缺陷与c40当前交接",
+          "line_start": 9,
+          "level": 1,
+          "line_end": 12,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_MAP.md",
+          "historical_anchor": "2026-11-06-r34真实同层恢复缺陷与c40当前交接"
+        },
+        {
+          "title": "2026-11-06 R33与最新低气量合流审查",
+          "anchor": "2026-11-06-r33与最新低气量合流审查",
+          "line_start": 13,
+          "level": 1,
+          "line_end": 16,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_MAP.md",
+          "historical_anchor": "2026-11-06-r33与最新低气量合流审查"
+        },
+        {
+          "title": "2026-11-06 R33前窗输入保护",
+          "anchor": "2026-11-06-r33前窗输入保护",
+          "line_start": 17,
+          "level": 1,
+          "line_end": 20,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_MAP.md",
+          "historical_anchor": "2026-11-06-r33前窗输入保护"
+        },
+        {
+          "title": "2026-11-06 当前交接增量",
+          "anchor": "2026-11-06-当前交接增量",
+          "line_start": 21,
+          "level": 1,
+          "line_end": 290,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_MAP.md",
+          "historical_anchor": "2026-11-06-当前交接增量"
+        },
+        {
+          "title": "2026-11-06 R28 Dock抢点击：用户真实复测单场景通过，测试App已退出",
+          "anchor": "2026-11-06-r28-dock抢点击用户真实复测单场景通过测试app已退出",
+          "line_start": 25,
+          "level": 2,
+          "line_end": 30,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_MAP.md",
+          "historical_anchor": "2026-11-06-r28-dock抢点击用户真实复测单场景通过测试app已退出"
+        },
+        {
+          "title": "2026-11-06 R27 原生Dock点击区域接线修复；上屏Dock回执仍阻断",
+          "anchor": "2026-11-06-r27-原生dock点击区域接线修复上屏dock回执仍阻断",
+          "line_start": 31,
+          "level": 2,
+          "line_end": 36,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_MAP.md",
+          "historical_anchor": "2026-11-06-r27-原生dock点击区域接线修复上屏dock回执仍阻断"
+        },
+        {
+          "title": "2026-11-06 C23 实际进展与独立事务回归",
+          "anchor": "2026-11-06-c23-实际进展与独立事务回归",
+          "line_start": 37,
+          "level": 2,
+          "line_end": 42,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_MAP.md",
+          "historical_anchor": "2026-11-06-c23-实际进展与独立事务回归"
+        },
+        {
+          "title": "2026-11-06 C23 事务缺口：已备最小补丁，Metal primitive 未进入GPU",
+          "anchor": "2026-11-06-c23-事务缺口已备最小补丁metal-primitive-未进入gpu",
+          "line_start": 43,
+          "level": 2,
+          "line_end": 48,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_MAP.md",
+          "historical_anchor": "2026-11-06-c23-事务缺口已备最小补丁metal-primitive-未进入gpu"
+        },
+        {
+          "title": "2026-11-06 C23 联合材料接续：独立执行与共线叶组件",
+          "anchor": "2026-11-06-c23-联合材料接续独立执行与共线叶组件",
+          "line_start": 49,
+          "level": 2,
+          "line_end": 52,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_MAP.md",
+          "historical_anchor": "2026-11-06-c23-联合材料接续独立执行与共线叶组件"
+        },
+        {
+          "title": "2026-11-06 挤压候选反证与 C22 纯值接续",
+          "anchor": "2026-11-06-挤压候选反证与-c22-纯值接续",
+          "line_start": 53,
+          "level": 2,
+          "line_end": 58,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_MAP.md",
+          "historical_anchor": "2026-11-06-挤压候选反证与-c22-纯值接续"
+        },
+        {
+          "title": "2026-11-06 新增后台有限验证",
+          "anchor": "2026-11-06-新增后台有限验证",
+          "line_start": 59,
+          "level": 2,
+          "line_end": 62,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_MAP.md",
+          "historical_anchor": "2026-11-06-新增后台有限验证"
+        },
+        {
+          "title": "2026-11-06 当前R23b与R24入口",
+          "anchor": "2026-11-06-当前r23b与r24入口",
+          "line_start": 63,
+          "level": 2,
+          "line_end": 70,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_MAP.md",
+          "historical_anchor": "2026-11-06-当前r23b与r24入口"
+        },
+        {
+          "title": "2026-11-06 原生 2D 产品与隔离候选入口",
+          "anchor": "2026-11-06-原生-2d-产品与隔离候选入口",
+          "line_start": 71,
+          "level": 2,
+          "line_end": 78,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_MAP.md",
+          "historical_anchor": "2026-11-06-原生-2d-产品与隔离候选入口"
+        },
+        {
+          "title": "2026-10-25 两份隔离App候选构建与完整备份，均未运行",
+          "anchor": "2026-10-25-两份隔离app候选构建与完整备份均未运行",
+          "line_start": 79,
+          "level": 2,
+          "line_end": 86,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_MAP.md",
+          "historical_anchor": "2026-10-25-两份隔离app候选构建与完整备份均未运行"
+        },
+        {
+          "title": "2026-10-25 Contact6e227原生：保持中首拒绝，预测阶段首次净面积变负",
+          "anchor": "2026-10-25-contact6e227原生保持中首拒绝预测阶段首次净面积变负",
+          "line_start": 87,
+          "level": 2,
+          "line_end": 92,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_MAP.md",
+          "historical_anchor": "2026-10-25-contact6e227原生保持中首拒绝预测阶段首次净面积变负"
+        },
+        {
+          "title": "2026-10-25 World1e612早阶段捕获：单次213步未复现，首次写入仍未定位",
+          "anchor": "2026-10-25-world1e612早阶段捕获单次213步未复现首次写入仍未定位",
+          "line_start": 93,
+          "level": 2,
+          "line_end": 98,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_MAP.md",
+          "historical_anchor": "2026-10-25-world1e612早阶段捕获单次213步未复现首次写入仍未定位"
+        },
+        {
+          "title": "2026-10-25 Contact4370原生：保持局部响应恢复，多见证实际出现",
+          "anchor": "2026-10-25-contact4370原生保持局部响应恢复多见证实际出现",
+          "line_start": 99,
+          "level": 2,
+          "line_end": 108,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_MAP.md",
+          "historical_anchor": "2026-10-25-contact4370原生保持局部响应恢复多见证实际出现"
+        },
+        {
+          "title": "2026-10-25 Contact8780原生：局部fields接通，保持被新e119/e154零步锁住",
+          "anchor": "2026-10-25-contact8780原生局部fields接通保持被新e119e154零步锁住",
+          "line_start": 109,
+          "level": 2,
+          "line_end": 116,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_MAP.md",
+          "historical_anchor": "2026-10-25-contact8780原生局部fields接通保持被新e119e154零步锁住"
+        },
+        {
+          "title": "2026-10-25 Contact887c原生248步：旧pair/零步消退，保持仅平移仍未展开",
+          "anchor": "2026-10-25-contact887c原生248步旧pair零步消退保持仅平移仍未展开",
+          "line_start": 117,
+          "level": 2,
+          "line_end": 126,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_MAP.md",
+          "historical_anchor": "2026-10-25-contact887c原生248步旧pair零步消退保持仅平移仍未展开"
+        },
+        {
+          "title": "2026-10-25 v2最小编译修复后原生263步：释放恢复，持压平台仍开放",
+          "anchor": "2026-10-25-v2最小编译修复后原生263步释放恢复持压平台仍开放",
+          "line_start": 127,
+          "level": 2,
+          "line_end": 136,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_MAP.md",
+          "historical_anchor": "2026-10-25-v2最小编译修复后原生263步释放恢复持压平台仍开放"
+        },
+        {
+          "title": "2026-10-25 最终v2因果包原生编译阻塞，未触发App或输入",
+          "anchor": "2026-10-25-最终v2因果包原生编译阻塞未触发app或输入",
+          "line_start": 137,
+          "level": 2,
+          "line_end": 142,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_MAP.md",
+          "historical_anchor": "2026-10-25-最终v2因果包原生编译阻塞未触发app或输入"
+        },
+        {
+          "title": "2026-10-25 Soft885f/Contact90d6组合：真实目标进入算子，释放末步失败待修",
+          "anchor": "2026-10-25-soft885fcontact90d6组合真实目标进入算子释放末步失败待修",
+          "line_start": 143,
+          "level": 2,
+          "line_end": 152,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_MAP.md",
+          "historical_anchor": "2026-10-25-soft885fcontact90d6组合真实目标进入算子释放末步失败待修"
+        },
+        {
+          "title": "2026-10-25 Contactef66边界锁解除，Soft目标已真实观测，形态仍未通过",
+          "anchor": "2026-10-25-contactef66边界锁解除soft目标已真实观测形态仍未通过",
+          "line_start": 153,
+          "level": 2,
+          "line_end": 160,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_MAP.md",
+          "historical_anchor": "2026-10-25-contactef66边界锁解除soft目标已真实观测形态仍未通过"
+        },
+        {
+          "title": "2026-10-25 保存16897接续：1394/592c退避与运动恢复，耳根仍待验收",
+          "anchor": "2026-10-25-保存16897接续1394592c退避与运动恢复耳根仍待验收",
+          "line_start": 161,
+          "level": 2,
+          "line_end": 168,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_MAP.md",
+          "historical_anchor": "2026-10-25-保存16897接续1394592c退避与运动恢复耳根仍待验收"
+        },
+        {
+          "title": "2026-10-25 Worlda200/Contact8b54组合已安装，真实覆盖严重卡顿未通过",
+          "anchor": "2026-10-25-worlda200contact8b54组合已安装真实覆盖严重卡顿未通过",
+          "line_start": 169,
+          "level": 2,
+          "line_end": 176,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_MAP.md",
+          "historical_anchor": "2026-10-25-worlda200contact8b54组合已安装真实覆盖严重卡顿未通过"
+        },
+        {
+          "title": "2026-10-24 当前dec4成套数值局部域12已安装，未运行",
+          "anchor": "2026-10-24-当前dec4成套数值局部域12已安装未运行",
+          "line_start": 177,
+          "level": 2,
+          "line_end": 182,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_MAP.md",
+          "historical_anchor": "2026-10-24-当前dec4成套数值局部域12已安装未运行"
+        },
+        {
+          "title": "2026-10-24 当前f3d2直接目标分流已安装，未运行",
+          "anchor": "2026-10-24-当前f3d2直接目标分流已安装未运行",
+          "line_start": 183,
+          "level": 2,
+          "line_end": 188,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_MAP.md",
+          "historical_anchor": "2026-10-24-当前f3d2直接目标分流已安装未运行"
+        },
+        {
+          "title": "2026-10-24 a13候选已签名安装，尚未启动",
+          "anchor": "2026-10-24-a13候选已签名安装尚未启动",
+          "line_start": 189,
+          "level": 2,
+          "line_end": 194,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_MAP.md",
+          "historical_anchor": "2026-10-24-a13候选已签名安装尚未启动"
+        },
+        {
+          "title": "2026-10-24 a13硬行候选已构建，未安装或干预77Notes",
+          "anchor": "2026-10-24-a13硬行候选已构建未安装或干预77notes",
+          "line_start": 195,
+          "level": 2,
+          "line_end": 200,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_MAP.md",
+          "historical_anchor": "2026-10-24-a13硬行候选已构建未安装或干预77notes"
+        },
+        {
+          "title": "2026-10-24 当前05ef已安装Notes资格修正，实跑待独立线程",
+          "anchor": "2026-10-24-当前05ef已安装notes资格修正实跑待独立线程",
+          "line_start": 201,
+          "level": 2,
+          "line_end": 206,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_MAP.md",
+          "historical_anchor": "2026-10-24-当前05ef已安装notes资格修正实跑待独立线程"
+        },
+        {
+          "title": "2026-10-24 当前b45d诊断计时已安装，尚未运行",
+          "anchor": "2026-10-24-当前b45d诊断计时已安装尚未运行",
+          "line_start": 207,
+          "level": 2,
+          "line_end": 214,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_MAP.md",
+          "historical_anchor": "2026-10-24-当前b45d诊断计时已安装尚未运行"
+        },
+        {
+          "title": "2026-10-24 当前394f等价死工作删除完整86，无实测总耗时收益",
+          "anchor": "2026-10-24-当前394f等价死工作删除完整86无实测总耗时收益",
+          "line_start": 215,
+          "level": 2,
+          "line_end": 222,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_MAP.md",
+          "historical_anchor": "2026-10-24-当前394f等价死工作删除完整86无实测总耗时收益"
+        },
+        {
+          "title": "2026-10-24 当前785f局部静态响应完整86，body3口部旧交叉解除",
+          "anchor": "2026-10-24-当前785f局部静态响应完整86body3口部旧交叉解除",
+          "line_start": 223,
+          "level": 2,
+          "line_end": 230,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_MAP.md",
+          "historical_anchor": "2026-10-24-当前785f局部静态响应完整86body3口部旧交叉解除"
+        },
+        {
+          "title": "2026-10-24 当前4ec口部恢复完成86，残余细交叉仍开放",
+          "anchor": "2026-10-24-当前4ec口部恢复完成86残余细交叉仍开放",
+          "line_start": 231,
+          "level": 2,
+          "line_end": 238,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_MAP.md",
+          "historical_anchor": "2026-10-24-当前4ec口部恢复完成86残余细交叉仍开放"
+        },
+        {
+          "title": "2026-10-24 R141 sparse-products当前恢复入口",
+          "anchor": "2026-10-24-r141-sparse-products当前恢复入口",
+          "line_start": 239,
+          "level": 2,
+          "line_end": 242,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_MAP.md",
+          "historical_anchor": "2026-10-24-r141-sparse-products当前恢复入口"
+        },
+        {
+          "title": "2026-10-24 R141 platform/native2当前恢复入口",
+          "anchor": "2026-10-24-r141-platformnative2当前恢复入口",
+          "line_start": 243,
+          "level": 2,
+          "line_end": 246,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_MAP.md",
+          "historical_anchor": "2026-10-24-r141-platformnative2当前恢复入口"
+        },
+        {
+          "title": "2026-10-24 R141 platform当前恢复入口",
+          "anchor": "2026-10-24-r141-platform当前恢复入口",
+          "line_start": 247,
+          "level": 2,
+          "line_end": 250,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_MAP.md",
+          "historical_anchor": "2026-10-24-r141-platform当前恢复入口"
+        },
+        {
+          "title": "2026-10-24 R141 material-frame当前恢复入口",
+          "anchor": "2026-10-24-r141-material-frame当前恢复入口",
+          "line_start": 251,
+          "level": 2,
+          "line_end": 254,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_MAP.md",
+          "historical_anchor": "2026-10-24-r141-material-frame当前恢复入口"
+        },
+        {
+          "title": "2026-10-24 R141 qualified accepted-origin当前恢复入口",
+          "anchor": "2026-10-24-r141-qualified-accepted-origin当前恢复入口",
+          "line_start": 255,
+          "level": 2,
+          "line_end": 258,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_MAP.md",
+          "historical_anchor": "2026-10-24-r141-qualified-accepted-origin当前恢复入口"
+        },
+        {
+          "title": "2026-10-24 R141 accepted-origin待资格修订",
+          "anchor": "2026-10-24-r141-accepted-origin待资格修订",
+          "line_start": 259,
+          "level": 2,
+          "line_end": 262,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_MAP.md",
+          "historical_anchor": "2026-10-24-r141-accepted-origin待资格修订"
+        },
+        {
+          "title": "2026-10-24 R141直接Newton当前恢复入口",
+          "anchor": "2026-10-24-r141直接newton当前恢复入口",
+          "line_start": 263,
+          "level": 2,
+          "line_end": 266,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_MAP.md",
+          "historical_anchor": "2026-10-24-r141直接newton当前恢复入口"
+        },
+        {
+          "title": "2026-10-24 R141成套材料响应当前恢复入口",
+          "anchor": "2026-10-24-r141成套材料响应当前恢复入口",
+          "line_start": 267,
+          "level": 2,
+          "line_end": 270,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_MAP.md",
+          "historical_anchor": "2026-10-24-r141成套材料响应当前恢复入口"
+        },
+        {
+          "title": "2026-10-24 R141当前self方向恢复入口",
+          "anchor": "2026-10-24-r141当前self方向恢复入口",
+          "line_start": 271,
+          "level": 2,
+          "line_end": 274,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_MAP.md",
+          "historical_anchor": "2026-10-24-r141当前self方向恢复入口"
+        },
+        {
+          "title": "2026-10-24 R141接触集合当前恢复入口",
+          "anchor": "2026-10-24-r141接触集合当前恢复入口",
+          "line_start": 275,
+          "level": 2,
+          "line_end": 278,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_MAP.md",
+          "historical_anchor": "2026-10-24-r141接触集合当前恢复入口"
+        },
+        {
+          "title": "2026-10-24 R141材料退出当前入口",
+          "anchor": "2026-10-24-r141材料退出当前入口",
+          "line_start": 279,
+          "level": 2,
+          "line_end": 282,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_MAP.md",
+          "historical_anchor": "2026-10-24-r141材料退出当前入口"
+        },
+        {
+          "title": "2026-10-24 R141恢复优先级当前入口",
+          "anchor": "2026-10-24-r141恢复优先级当前入口",
+          "line_start": 283,
+          "level": 2,
+          "line_end": 286,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_MAP.md",
+          "historical_anchor": "2026-10-24-r141恢复优先级当前入口"
+        },
+        {
+          "title": "2026-10-24 R141当前恢复入口",
+          "anchor": "2026-10-24-r141当前恢复入口",
+          "line_start": 287,
+          "level": 2,
+          "line_end": 290,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_MAP.md",
+          "historical_anchor": "2026-10-24-r141当前恢复入口"
+        },
+        {
+          "title": "BalloonSpace项目地图",
+          "anchor": "balloonspace项目地图",
+          "line_start": 291,
+          "level": 1,
+          "line_end": 377,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_MAP.md",
+          "historical_anchor": "balloonspace项目地图"
+        },
+        {
+          "title": "接手入口",
+          "anchor": "接手入口",
+          "line_start": 295,
+          "level": 2,
+          "line_end": 308,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_MAP.md",
+          "historical_anchor": "接手入口"
+        },
+        {
+          "title": "源码模块与产品资源",
+          "anchor": "源码模块与产品资源",
+          "line_start": 309,
+          "level": 2,
+          "line_end": 327,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_MAP.md",
+          "historical_anchor": "源码模块与产品资源"
+        },
+        {
+          "title": "原生证据、候选与历史",
+          "anchor": "原生证据候选与历史",
+          "line_start": 328,
+          "level": 2,
+          "line_end": 337,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_MAP.md",
+          "historical_anchor": "原生证据候选与历史"
+        },
+        {
+          "title": "r75 cloud与文档交接",
+          "anchor": "r75-cloud与文档交接",
+          "line_start": 338,
+          "level": 2,
+          "line_end": 377,
+          "historical_path": "docs/handoff/entry-history-20261116/PROJECT_MAP.md",
+          "historical_anchor": "r75-cloud与文档交接"
+        }
+      ]
+    },
+    {
+      "original_path": "data/README.md",
+      "snapshot_path": "docs/handoff/entry-history-20261116/data/README.md",
+      "sha256": "9b04285f9e224f09388e95d6a2e986b5a91a4f583340d75af7e4267d933fda21",
+      "original_git_head": "78908249bbe52cbceb5b42b5ee70e083745c81eb",
+      "lines": 1141,
+      "headings": [
+        {
+          "title": "2026-11-15 暂停期完整整理清理完成",
+          "anchor": "2026-11-15-暂停期完整整理清理完成",
+          "line_start": 1,
+          "level": 2,
+          "line_end": 4,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-11-15-暂停期完整整理清理完成"
+        },
+        {
+          "title": "2026-11-07 当前迁云数据与清理前置",
+          "anchor": "2026-11-07-当前迁云数据与清理前置",
+          "line_start": 5,
+          "level": 2,
+          "line_end": 8,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-11-07-当前迁云数据与清理前置"
+        },
+        {
+          "title": "2026-11-07 同层恢复接续新增数据",
+          "anchor": "2026-11-07-同层恢复接续新增数据",
+          "line_start": 9,
+          "level": 2,
+          "line_end": 12,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-11-07-同层恢复接续新增数据"
+        },
+        {
+          "title": "2026-11-06 R34独有反证与停止数据结算",
+          "anchor": "2026-11-06-r34独有反证与停止数据结算",
+          "line_start": 13,
+          "level": 2,
+          "line_end": 16,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-11-06-r34独有反证与停止数据结算"
+        },
+        {
+          "title": "2026-11-06 R33/C38接入准备与独立数据收尾",
+          "anchor": "2026-11-06-r33c38接入准备与独立数据收尾",
+          "line_start": 17,
+          "level": 2,
+          "line_end": 20,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-11-06-r33c38接入准备与独立数据收尾"
+        },
+        {
+          "title": "2026-11-06 R33前窗点击保护与新增数据",
+          "anchor": "2026-11-06-r33前窗点击保护与新增数据",
+          "line_start": 21,
+          "level": 2,
+          "line_end": 24,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-11-06-r33前窗点击保护与新增数据"
+        },
+        {
+          "title": "2026-11-06 审批复用与两条补充线交接",
+          "anchor": "2026-11-06-审批复用与两条补充线交接",
+          "line_start": 25,
+          "level": 2,
+          "line_end": 28,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-11-06-审批复用与两条补充线交接"
+        },
+        {
+          "title": "2026-11-06 R28真实Dock点击回执与退出",
+          "anchor": "2026-11-06-r28真实dock点击回执与退出",
+          "line_start": 29,
+          "level": 2,
+          "line_end": 32,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-11-06-r28真实dock点击回执与退出"
+        },
+        {
+          "title": "2026-11-06 Dock原生接线与测试退出",
+          "anchor": "2026-11-06-dock原生接线与测试退出",
+          "line_start": 33,
+          "level": 2,
+          "line_end": 36,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-11-06-dock原生接线与测试退出"
+        },
+        {
+          "title": "2026-11-06 C23 最小接续与保全",
+          "anchor": "2026-11-06-c23-最小接续与保全",
+          "line_start": 37,
+          "level": 2,
+          "line_end": 40,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-11-06-c23-最小接续与保全"
+        },
+        {
+          "title": "2026-11-06 C23 事务缺口：已备最小补丁，Metal primitive 未进入GPU",
+          "anchor": "2026-11-06-c23-事务缺口已备最小补丁metal-primitive-未进入gpu",
+          "line_start": 41,
+          "level": 2,
+          "line_end": 46,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-11-06-c23-事务缺口已备最小补丁metal-primitive-未进入gpu"
+        },
+        {
+          "title": "2026-11-06 C23 联合材料接续：独立执行与共线叶组件",
+          "anchor": "2026-11-06-c23-联合材料接续独立执行与共线叶组件",
+          "line_start": 47,
+          "level": 2,
+          "line_end": 50,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-11-06-c23-联合材料接续独立执行与共线叶组件"
+        },
+        {
+          "title": "2026-11-06 挤压候选反证与 C22 纯值接续",
+          "anchor": "2026-11-06-挤压候选反证与-c22-纯值接续",
+          "line_start": 51,
+          "level": 2,
+          "line_end": 54,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-11-06-挤压候选反证与-c22-纯值接续"
+        },
+        {
+          "title": "2026-11-06 R24 peer与C20最小新增数据",
+          "anchor": "2026-11-06-r24-peer与c20最小新增数据",
+          "line_start": 55,
+          "level": 2,
+          "line_end": 58,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-11-06-r24-peer与c20最小新增数据"
+        },
+        {
+          "title": "2026-11-06 R23b及R24当前增量",
+          "anchor": "2026-11-06-r23b及r24当前增量",
+          "line_start": 59,
+          "level": 2,
+          "line_end": 66,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-11-06-r23b及r24当前增量"
+        },
+        {
+          "title": "2026-11-06 当前Core的pending autoOn/首次转水修复",
+          "anchor": "2026-11-06-当前core的pending-autoon首次转水修复",
+          "line_start": 67,
+          "level": 2,
+          "line_end": 70,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-11-06-当前core的pending-autoon首次转水修复"
+        },
+        {
+          "title": "2026-11-06 最小几何/自接触原生合流与呈现关联评审",
+          "anchor": "2026-11-06-最小几何自接触原生合流与呈现关联评审",
+          "line_start": 71,
+          "level": 2,
+          "line_end": 74,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-11-06-最小几何自接触原生合流与呈现关联评审"
+        },
+        {
+          "title": "2026-11-06 混合输入的原生产品合流",
+          "anchor": "2026-11-06-混合输入的原生产品合流",
+          "line_start": 75,
+          "level": 2,
+          "line_end": 78,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-11-06-混合输入的原生产品合流"
+        },
+        {
+          "title": "2026-11-06 原生 2D 最小几何隔离验证与候选评审",
+          "anchor": "2026-11-06-原生-2d-最小几何隔离验证与候选评审",
+          "line_start": 79,
+          "level": 2,
+          "line_end": 82,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-11-06-原生-2d-最小几何隔离验证与候选评审"
+        },
+        {
+          "title": "2026-10-31 1.5.16 real-interaction incident and 1.2.2 comparison handoff",
+          "anchor": "2026-10-31-1516-real-interaction-incident-and-122-comparison-handoff",
+          "line_start": 83,
+          "level": 2,
+          "line_end": 86,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-31-1516-real-interaction-incident-and-122-comparison-handoff"
+        },
+        {
+          "title": "2026-10-29 两湿体纯值准备",
+          "anchor": "2026-10-29-两湿体纯值准备",
+          "line_start": 87,
+          "level": 2,
+          "line_end": 90,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-29-两湿体纯值准备"
+        },
+        {
+          "title": "2026-10-29 湿态面积梯度复用",
+          "anchor": "2026-10-29-湿态面积梯度复用",
+          "line_start": 91,
+          "level": 2,
+          "line_end": 94,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-29-湿态面积梯度复用"
+        },
+        {
+          "title": "2026-10-28 同tick湿态capture与锁外pure接口",
+          "anchor": "2026-10-28-同tick湿态capture与锁外pure接口",
+          "line_start": 95,
+          "level": 2,
+          "line_end": 98,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-28-同tick湿态capture与锁外pure接口"
+        },
+        {
+          "title": "2026-10-28 静水搜索精确短路",
+          "anchor": "2026-10-28-静水搜索精确短路",
+          "line_start": 99,
+          "level": 2,
+          "line_end": 102,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-28-静水搜索精确短路"
+        },
+        {
+          "title": "2026-10-28 A/B historical private-derived cleanup",
+          "anchor": "2026-10-28-ab-historical-private-derived-cleanup",
+          "line_start": 103,
+          "level": 2,
+          "line_end": 109,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-28-ab-historical-private-derived-cleanup"
+        },
+        {
+          "title": "2026-10-25 两份隔离App候选构建与完整备份，均未运行",
+          "anchor": "2026-10-25-两份隔离app候选构建与完整备份均未运行",
+          "line_start": 110,
+          "level": 2,
+          "line_end": 111,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-25-两份隔离app候选构建与完整备份均未运行"
+        },
+        {
+          "title": "2026-10-28 当前纯气首版统一交付收口",
+          "anchor": "2026-10-28-当前纯气首版统一交付收口",
+          "line_start": 112,
+          "level": 2,
+          "line_end": 124,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-28-当前纯气首版统一交付收口"
+        },
+        {
+          "title": "2026-10-25 Contact6e227原生：保持中首拒绝，预测阶段首次净面积变负",
+          "anchor": "2026-10-25-contact6e227原生保持中首拒绝预测阶段首次净面积变负",
+          "line_start": 125,
+          "level": 2,
+          "line_end": 130,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-25-contact6e227原生保持中首拒绝预测阶段首次净面积变负"
+        },
+        {
+          "title": "2026-10-25 World1e612早阶段捕获：单次213步未复现，首次写入仍未定位",
+          "anchor": "2026-10-25-world1e612早阶段捕获单次213步未复现首次写入仍未定位",
+          "line_start": 131,
+          "level": 2,
+          "line_end": 136,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-25-world1e612早阶段捕获单次213步未复现首次写入仍未定位"
+        },
+        {
+          "title": "2026-10-25 Contact554e原生：Donut内部约束首拒绝，释放未进入",
+          "anchor": "2026-10-25-contact554e原生donut内部约束首拒绝释放未进入",
+          "line_start": 137,
+          "level": 2,
+          "line_end": 142,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-25-contact554e原生donut内部约束首拒绝释放未进入"
+        },
+        {
+          "title": "2026-10-25 Contact4370原生：保持局部响应恢复，多见证实际出现",
+          "anchor": "2026-10-25-contact4370原生保持局部响应恢复多见证实际出现",
+          "line_start": 143,
+          "level": 2,
+          "line_end": 152,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-25-contact4370原生保持局部响应恢复多见证实际出现"
+        },
+        {
+          "title": "2026-10-25 Contact8780原生：局部fields接通，保持被新e119/e154零步锁住",
+          "anchor": "2026-10-25-contact8780原生局部fields接通保持被新e119e154零步锁住",
+          "line_start": 153,
+          "level": 2,
+          "line_end": 160,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-25-contact8780原生局部fields接通保持被新e119e154零步锁住"
+        },
+        {
+          "title": "2026-10-25 Contact887c原生248步：旧pair/零步消退，保持仅平移仍未展开",
+          "anchor": "2026-10-25-contact887c原生248步旧pair零步消退保持仅平移仍未展开",
+          "line_start": 161,
+          "level": 2,
+          "line_end": 170,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-25-contact887c原生248步旧pair零步消退保持仅平移仍未展开"
+        },
+        {
+          "title": "2026-10-25 v2最小编译修复后原生263步：释放恢复，持压平台仍开放",
+          "anchor": "2026-10-25-v2最小编译修复后原生263步释放恢复持压平台仍开放",
+          "line_start": 171,
+          "level": 2,
+          "line_end": 180,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-25-v2最小编译修复后原生263步释放恢复持压平台仍开放"
+        },
+        {
+          "title": "2026-10-25 最终v2因果包原生编译阻塞，未触发App或输入",
+          "anchor": "2026-10-25-最终v2因果包原生编译阻塞未触发app或输入",
+          "line_start": 181,
+          "level": 2,
+          "line_end": 186,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-25-最终v2因果包原生编译阻塞未触发app或输入"
+        },
+        {
+          "title": "2026-10-25 Soft885f/Contact90d6组合：真实目标进入算子，释放末步失败待修",
+          "anchor": "2026-10-25-soft885fcontact90d6组合真实目标进入算子释放末步失败待修",
+          "line_start": 187,
+          "level": 2,
+          "line_end": 196,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-25-soft885fcontact90d6组合真实目标进入算子释放末步失败待修"
+        },
+        {
+          "title": "2026-10-25 Contactef66边界锁解除，Soft目标已真实观测，形态仍未通过",
+          "anchor": "2026-10-25-contactef66边界锁解除soft目标已真实观测形态仍未通过",
+          "line_start": 197,
+          "level": 2,
+          "line_end": 204,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-25-contactef66边界锁解除soft目标已真实观测形态仍未通过"
+        },
+        {
+          "title": "2026-10-25 保存16897接续：1394/592c退避与运动恢复，耳根仍待验收",
+          "anchor": "2026-10-25-保存16897接续1394592c退避与运动恢复耳根仍待验收",
+          "line_start": 205,
+          "level": 2,
+          "line_end": 212,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-25-保存16897接续1394592c退避与运动恢复耳根仍待验收"
+        },
+        {
+          "title": "2026-10-25 Worlda200/Contact8b54组合已安装，真实覆盖严重卡顿未通过",
+          "anchor": "2026-10-25-worlda200contact8b54组合已安装真实覆盖严重卡顿未通过",
+          "line_start": 213,
+          "level": 2,
+          "line_end": 220,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-25-worlda200contact8b54组合已安装真实覆盖严重卡顿未通过"
+        },
+        {
+          "title": "2026-10-24 当前dec4成套数值局部域12已安装，未运行",
+          "anchor": "2026-10-24-当前dec4成套数值局部域12已安装未运行",
+          "line_start": 221,
+          "level": 2,
+          "line_end": 226,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-24-当前dec4成套数值局部域12已安装未运行"
+        },
+        {
+          "title": "2026-10-24 当前f3d2直接目标分流已安装，未运行",
+          "anchor": "2026-10-24-当前f3d2直接目标分流已安装未运行",
+          "line_start": 227,
+          "level": 2,
+          "line_end": 232,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-24-当前f3d2直接目标分流已安装未运行"
+        },
+        {
+          "title": "2026-10-24 a13候选已签名安装，尚未启动",
+          "anchor": "2026-10-24-a13候选已签名安装尚未启动",
+          "line_start": 233,
+          "level": 2,
+          "line_end": 238,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-24-a13候选已签名安装尚未启动"
+        },
+        {
+          "title": "2026-10-24 a13硬行候选已构建，未安装或干预77Notes",
+          "anchor": "2026-10-24-a13硬行候选已构建未安装或干预77notes",
+          "line_start": 239,
+          "level": 2,
+          "line_end": 244,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-24-a13硬行候选已构建未安装或干预77notes"
+        },
+        {
+          "title": "2026-10-24 当前05ef已安装Notes资格修正，实跑待独立线程",
+          "anchor": "2026-10-24-当前05ef已安装notes资格修正实跑待独立线程",
+          "line_start": 245,
+          "level": 2,
+          "line_end": 250,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-24-当前05ef已安装notes资格修正实跑待独立线程"
+        },
+        {
+          "title": "2026-10-24 当前b45d诊断计时已安装，尚未运行",
+          "anchor": "2026-10-24-当前b45d诊断计时已安装尚未运行",
+          "line_start": 251,
+          "level": 2,
+          "line_end": 258,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-24-当前b45d诊断计时已安装尚未运行"
+        },
+        {
+          "title": "2026-10-24 当前394f等价死工作删除完整86，无实测总耗时收益",
+          "anchor": "2026-10-24-当前394f等价死工作删除完整86无实测总耗时收益",
+          "line_start": 259,
+          "level": 2,
+          "line_end": 266,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-24-当前394f等价死工作删除完整86无实测总耗时收益"
+        },
+        {
+          "title": "2026-10-24 当前785f局部静态响应完整86，body3口部旧交叉解除",
+          "anchor": "2026-10-24-当前785f局部静态响应完整86body3口部旧交叉解除",
+          "line_start": 267,
+          "level": 2,
+          "line_end": 274,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-24-当前785f局部静态响应完整86body3口部旧交叉解除"
+        },
+        {
+          "title": "2026-10-24 当前4ec口部恢复完成86，残余细交叉仍开放",
+          "anchor": "2026-10-24-当前4ec口部恢复完成86残余细交叉仍开放",
+          "line_start": 275,
+          "level": 2,
+          "line_end": 282,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-24-当前4ec口部恢复完成86残余细交叉仍开放"
+        },
+        {
+          "title": "2026-10-24 R141审阅图与零项减算88恢复",
+          "anchor": "2026-10-24-r141审阅图与零项减算88恢复",
+          "line_start": 283,
+          "level": 2,
+          "line_end": 292,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-24-r141审阅图与零项减算88恢复"
+        },
+        {
+          "title": "2026-10-24 R141平台+数值墙完整86恢复",
+          "anchor": "2026-10-24-r141平台数值墙完整86恢复",
+          "line_start": 293,
+          "level": 2,
+          "line_end": 302,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-24-r141平台数值墙完整86恢复"
+        },
+        {
+          "title": "2026-10-24 R141平台源与数值门槛现场",
+          "anchor": "2026-10-24-r141平台源与数值门槛现场",
+          "line_start": 303,
+          "level": 2,
+          "line_end": 310,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-24-r141平台源与数值门槛现场"
+        },
+        {
+          "title": "2026-10-24 R141 material-frame原生现场与回读",
+          "anchor": "2026-10-24-r141-material-frame原生现场与回读",
+          "line_start": 311,
+          "level": 2,
+          "line_end": 318,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-24-r141-material-frame原生现场与回读"
+        },
+        {
+          "title": "2026-10-24 R141 accepted-origin实际现场",
+          "anchor": "2026-10-24-r141-accepted-origin实际现场",
+          "line_start": 319,
+          "level": 2,
+          "line_end": 326,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-24-r141-accepted-origin实际现场"
+        },
+        {
+          "title": "2026-10-24 R141 accepted-origin编译前交接",
+          "anchor": "2026-10-24-r141-accepted-origin编译前交接",
+          "line_start": 327,
+          "level": 2,
+          "line_end": 334,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-24-r141-accepted-origin编译前交接"
+        },
+        {
+          "title": "2026-10-24 R141直接Newton原生现场",
+          "anchor": "2026-10-24-r141直接newton原生现场",
+          "line_start": 335,
+          "level": 2,
+          "line_end": 346,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-24-r141直接newton原生现场"
+        },
+        {
+          "title": "2026-10-24 R141成套材料响应原生首拒",
+          "anchor": "2026-10-24-r141成套材料响应原生首拒",
+          "line_start": 347,
+          "level": 2,
+          "line_end": 356,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-24-r141成套材料响应原生首拒"
+        },
+        {
+          "title": "2026-10-24 R141当前self方向原生现场",
+          "anchor": "2026-10-24-r141当前self方向原生现场",
+          "line_start": 357,
+          "level": 2,
+          "line_end": 366,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-24-r141当前self方向原生现场"
+        },
+        {
+          "title": "2026-10-24 R141接触边界集合原生现场",
+          "anchor": "2026-10-24-r141接触边界集合原生现场",
+          "line_start": 367,
+          "level": 2,
+          "line_end": 376,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-24-r141接触边界集合原生现场"
+        },
+        {
+          "title": "2026-10-24 R141材料退出判据原生首拒与备份",
+          "anchor": "2026-10-24-r141材料退出判据原生首拒与备份",
+          "line_start": 377,
+          "level": 2,
+          "line_end": 386,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-24-r141材料退出判据原生首拒与备份"
+        },
+        {
+          "title": "2026-10-24 R141恢复优先级原生首拒与备份",
+          "anchor": "2026-10-24-r141恢复优先级原生首拒与备份",
+          "line_start": 387,
+          "level": 2,
+          "line_end": 394,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-24-r141恢复优先级原生首拒与备份"
+        },
+        {
+          "title": "2026-10-24 R141近接触与交叉迁移恢复结果",
+          "anchor": "2026-10-24-r141近接触与交叉迁移恢复结果",
+          "line_start": 395,
+          "level": 2,
+          "line_end": 402,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-24-r141近接触与交叉迁移恢复结果"
+        },
+        {
+          "title": "2026-10-24 R141事件步长实际冻结现场",
+          "anchor": "2026-10-24-r141事件步长实际冻结现场",
+          "line_start": 403,
+          "level": 2,
+          "line_end": 410,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-24-r141事件步长实际冻结现场"
+        },
+        {
+          "title": "2026-10-23 R141双方材料分片实际现场",
+          "anchor": "2026-10-23-r141双方材料分片实际现场",
+          "line_start": 411,
+          "level": 2,
+          "line_end": 418,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-23-r141双方材料分片实际现场"
+        },
+        {
+          "title": "2026-10-23 63项局部域包回读已由云端闭合",
+          "anchor": "2026-10-23-63项局部域包回读已由云端闭合",
+          "line_start": 419,
+          "level": 2,
+          "line_end": 422,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-23-63项局部域包回读已由云端闭合"
+        },
+        {
+          "title": "2026-10-23 R141局部域实际结果与待闭合回读",
+          "anchor": "2026-10-23-r141局部域实际结果与待闭合回读",
+          "line_start": 423,
+          "level": 2,
+          "line_end": 430,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-23-r141局部域实际结果与待闭合回读"
+        },
+        {
+          "title": "2026-10-23 R141物理停滞候选真实首拒",
+          "anchor": "2026-10-23-r141物理停滞候选真实首拒",
+          "line_start": 431,
+          "level": 2,
+          "line_end": 438,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-23-r141物理停滞候选真实首拒"
+        },
+        {
+          "title": "2026-10-23 四ULP墙判定修正与新实际阻塞",
+          "anchor": "2026-10-23-四ulp墙判定修正与新实际阻塞",
+          "line_start": 439,
+          "level": 2,
+          "line_end": 442,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-23-四ulp墙判定修正与新实际阻塞"
+        },
+        {
+          "title": "2026-10-23 R141联合入场实际证据",
+          "anchor": "2026-10-23-r141联合入场实际证据",
+          "line_start": 443,
+          "level": 2,
+          "line_end": 446,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-23-r141联合入场实际证据"
+        },
+        {
+          "title": "2026-10-23 R141真实阻塞矩阵已闭合",
+          "anchor": "2026-10-23-r141真实阻塞矩阵已闭合",
+          "line_start": 447,
+          "level": 2,
+          "line_end": 450,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-23-r141真实阻塞矩阵已闭合"
+        },
+        {
+          "title": "2026-10-23 现有App只读Contact capture入口",
+          "anchor": "2026-10-23-现有app只读contact-capture入口",
+          "line_start": 451,
+          "level": 2,
+          "line_end": 454,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-23-现有app只读contact-capture入口"
+        },
+        {
+          "title": "2026-10-23 R141静态侧面主职责原生方向",
+          "anchor": "2026-10-23-r141静态侧面主职责原生方向",
+          "line_start": 455,
+          "level": 2,
+          "line_end": 458,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-23-r141静态侧面主职责原生方向"
+        },
+        {
+          "title": "2026-10-23 R141 gap-only 实际首拒与恢复入口",
+          "anchor": "2026-10-23-r141-gap-only-实际首拒与恢复入口",
+          "line_start": 459,
+          "level": 2,
+          "line_end": 462,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-23-r141-gap-only-实际首拒与恢复入口"
+        },
+        {
+          "title": "2026-10-23 当前d559：窗口入面连续+约化Gram合编，60步因成本停止，无物理拒绝",
+          "anchor": "2026-10-23-当前d559窗口入面连续约化gram合编60步因成本停止无物理拒绝",
+          "line_start": 463,
+          "level": 2,
+          "line_end": 472,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-23-当前d559窗口入面连续约化gram合编60步因成本停止无物理拒绝"
+        },
+        {
+          "title": "2026-10-23 当前bd15：signed局部XY完整86步接受，主体恢复方向改善，成本仍高",
+          "anchor": "2026-10-23-当前bd15signed局部xy完整86步接受主体恢复方向改善成本仍高",
+          "line_start": 473,
+          "level": 2,
+          "line_end": 482,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-23-当前bd15signed局部xy完整86步接受主体恢复方向改善成本仍高"
+        },
+        {
+          "title": "2026-10-23 当前654f：局部二维补充场已原生编译，23步因秒级成本停止，无物理拒绝",
+          "anchor": "2026-10-23-当前654f局部二维补充场已原生编译23步因秒级成本停止无物理拒绝",
+          "line_start": 483,
+          "level": 2,
+          "line_end": 492,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-23-当前654f局部二维补充场已原生编译23步因秒级成本停止无物理拒绝"
+        },
+        {
+          "title": "2026-10-23 当前c1c2：合法跨环gap保护越过旧368，释放仍有跨球穿入",
+          "anchor": "2026-10-23-当前c1c2合法跨环gap保护越过旧368释放仍有跨球穿入",
+          "line_start": 493,
+          "level": 2,
+          "line_end": 502,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-23-当前c1c2合法跨环gap保护越过旧368释放仍有跨球穿入"
+        },
+        {
+          "title": "2026-10-23 当前992b：NORMAL自由恢复锚点合编，按压42步后跨环首拒",
+          "anchor": "2026-10-23-当前992bnormal自由恢复锚点合编按压42步后跨环首拒",
+          "line_start": 503,
+          "level": 2,
+          "line_end": 514,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-23-当前992bnormal自由恢复锚点合编按压42步后跨环首拒"
+        },
+        {
+          "title": "2026-10-23 当前1ba3：材料位移差分后86步完整接受，库存不变仍明显缩扁",
+          "anchor": "2026-10-23-当前1ba3材料位移差分后86步完整接受库存不变仍明显缩扁",
+          "line_start": 515,
+          "level": 2,
+          "line_end": 524,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-23-当前1ba3材料位移差分后86步完整接受库存不变仍明显缩扁"
+        },
+        {
+          "title": "2026-10-23 当前fc53：连续支撑改善保持图与工作量，释放第1步跨环未过",
+          "anchor": "2026-10-23-当前fc53连续支撑改善保持图与工作量释放第1步跨环未过",
+          "line_start": 525,
+          "level": 2,
+          "line_end": 534,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-23-当前fc53连续支撑改善保持图与工作量释放第1步跨环未过"
+        },
+        {
+          "title": "2026-10-23 当前1ec9：重复嘴重建已跳过，保持387仍有可见缺口，按观察停止",
+          "anchor": "2026-10-23-当前1ec9重复嘴重建已跳过保持387仍有可见缺口按观察停止",
+          "line_start": 535,
+          "level": 2,
+          "line_end": 544,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-23-当前1ec9重复嘴重建已跳过保持387仍有可见缺口按观察停止"
+        },
+        {
+          "title": "2026-10-23 当前70f5：净面积协调与已知gap初始化已合编，按压356窗口真穿入",
+          "anchor": "2026-10-23-当前70f5净面积协调与已知gap初始化已合编按压356窗口真穿入",
+          "line_start": 545,
+          "level": 2,
+          "line_end": 554,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-23-当前70f5净面积协调与已知gap初始化已合编按压356窗口真穿入"
+        },
+        {
+          "title": "2026-10-23 现成成本/折点报告与待合编Contact",
+          "anchor": "2026-10-23-现成成本折点报告与待合编contact",
+          "line_start": 555,
+          "level": 2,
+          "line_end": 560,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-23-现成成本折点报告与待合编contact"
+        },
+        {
+          "title": "2026-10-23 当前4b1b：重复bulk驱动撤除后86步完整接受，视觉与成本仍未通过",
+          "anchor": "2026-10-23-当前4b1b重复bulk驱动撤除后86步完整接受视觉与成本仍未通过",
+          "line_start": 561,
+          "level": 2,
+          "line_end": 572,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-23-当前4b1b重复bulk驱动撤除后86步完整接受视觉与成本仍未通过"
+        },
+        {
+          "title": "2026-10-23 当前8c9e：接触纠正缩小工作量，9步后仍局部穿入",
+          "anchor": "2026-10-23-当前8c9e接触纠正缩小工作量9步后仍局部穿入",
+          "line_start": 573,
+          "level": 2,
+          "line_end": 584,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-23-当前8c9e接触纠正缩小工作量9步后仍局部穿入"
+        },
+        {
+          "title": "2026-10-23 当前29e5试验：一次连续段响应和reference单算子已编译，形态/成本未过",
+          "anchor": "2026-10-23-当前29e5试验一次连续段响应和reference单算子已编译形态成本未过",
+          "line_start": 585,
+          "level": 2,
+          "line_end": 596,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-23-当前29e5试验一次连续段响应和reference单算子已编译形态成本未过"
+        },
+        {
+          "title": "2026-10-23 当前2d3f：跨体probe补行越过下压阻断，释放与形态仍未通过",
+          "anchor": "2026-10-23-当前2d3f跨体probe补行越过下压阻断释放与形态仍未通过",
+          "line_start": 597,
+          "level": 2,
+          "line_end": 608,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-23-当前2d3f跨体probe补行越过下压阻断释放与形态仍未通过"
+        },
+        {
+          "title": "2026-10-23 当前7b5925：连续透明度原生图已交，实际接触问题独立保留",
+          "anchor": "2026-10-23-当前7b5925连续透明度原生图已交实际接触问题独立保留",
+          "line_start": 609,
+          "level": 2,
+          "line_end": 618,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-23-当前7b5925连续透明度原生图已交实际接触问题独立保留"
+        },
+        {
+          "title": "2026-10-23 c5de：瞬态绘制数量门槛取消，normal325续跑遇真实球间穿入",
+          "anchor": "2026-10-23-c5de瞬态绘制数量门槛取消normal325续跑遇真实球间穿入",
+          "line_start": 619,
+          "level": 2,
+          "line_end": 628,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-23-c5de瞬态绘制数量门槛取消normal325续跑遇真实球间穿入"
+        },
+        {
+          "title": "2026-10-23 当前273：连续光照场原生横纹改善，完整交互遇绘制数量门槛",
+          "anchor": "2026-10-23-当前273连续光照场原生横纹改善完整交互遇绘制数量门槛",
+          "line_start": 629,
+          "level": 2,
+          "line_end": 636,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-23-当前273连续光照场原生横纹改善完整交互遇绘制数量门槛"
+        },
+        {
+          "title": "2026-10-23 当前81ab：单侧源峰修正已出图，细横纹仍未关闭",
+          "anchor": "2026-10-23-当前81ab单侧源峰修正已出图细横纹仍未关闭",
+          "line_start": 637,
+          "level": 2,
+          "line_end": 644,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-23-当前81ab单侧源峰修正已出图细横纹仍未关闭"
+        },
+        {
+          "title": "2026-10-23 当前7b：局部源场采样减少宽横带，设置接线已合编",
+          "anchor": "2026-10-23-当前7b局部源场采样减少宽横带设置接线已合编",
+          "line_start": 645,
+          "level": 2,
+          "line_end": 655,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-23-当前7b局部源场采样减少宽横带设置接线已合编"
+        },
+        {
+          "title": "2026-10-23 当前95b：材料/候选/绘制合编短段完成，横纹仍未通过",
+          "anchor": "2026-10-23-当前95b材料候选绘制合编短段完成横纹仍未通过",
+          "line_start": 656,
+          "level": 2,
+          "line_end": 668,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-23-当前95b材料候选绘制合编短段完成横纹仍未通过"
+        },
+        {
+          "title": "2026-10-23 当前f729：late本体候选提前排除，短段无实测提速",
+          "anchor": "2026-10-23-当前f729late本体候选提前排除短段无实测提速",
+          "line_start": 669,
+          "level": 2,
+          "line_end": 677,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-23-当前f729late本体候选提前排除短段无实测提速"
+        },
+        {
+          "title": "2026-10-23 当前4850：Donut底环主响应改善，真实OS入口已接通",
+          "anchor": "2026-10-23-当前4850donut底环主响应改善真实os入口已接通",
+          "line_start": 678,
+          "level": 2,
+          "line_end": 679,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-23-当前4850donut底环主响应改善真实os入口已接通"
+        },
+        {
+          "title": "2026-10-23 当前6702 CPU定位：优先删late必丢self候选",
+          "anchor": "2026-10-23-当前6702-cpu定位优先删late必丢self候选",
+          "line_start": 680,
+          "level": 2,
+          "line_end": 686,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-23-当前6702-cpu定位优先删late必丢self候选"
+        },
+        {
+          "title": "2026-10-23 当前6702：中间准入链删除已合编，本短段未见提速",
+          "anchor": "2026-10-23-当前6702中间准入链删除已合编本短段未见提速",
+          "line_start": 687,
+          "level": 2,
+          "line_end": 695,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-23-当前6702中间准入链删除已合编本短段未见提速"
+        },
+        {
+          "title": "2026-10-23 当前6eb2：空活动集实量已得，未见本段耗时收益",
+          "anchor": "2026-10-23-当前6eb2空活动集实量已得未见本段耗时收益",
+          "line_start": 696,
+          "level": 2,
+          "line_end": 706,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-23-当前6eb2空活动集实量已得未见本段耗时收益"
+        },
+        {
+          "title": "2026-10-23 当前7ea6：凹口改善保持，前缀与分带减算已原生合入",
+          "anchor": "2026-10-23-当前7ea6凹口改善保持前缀与分带减算已原生合入",
+          "line_start": 707,
+          "level": 2,
+          "line_end": 717,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-23-当前7ea6凹口改善保持前缀与分带减算已原生合入"
+        },
+        {
+          "title": "2026-10-23 当前6165：owned旧跨度竞争解除，保存凹口短段明显恢复",
+          "anchor": "2026-10-23-当前6165owned旧跨度竞争解除保存凹口短段明显恢复",
+          "line_start": 718,
+          "level": 2,
+          "line_end": 728,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-23-当前6165owned旧跨度竞争解除保存凹口短段明显恢复"
+        },
+        {
+          "title": "2026-10-23 当前d5cc：等价减算短段改善，凹口未修",
+          "anchor": "2026-10-23-当前d5cc等价减算短段改善凹口未修",
+          "line_start": 729,
+          "level": 2,
+          "line_end": 740,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-23-当前d5cc等价减算短段改善凹口未修"
+        },
+        {
+          "title": "2026-10-23 当前473e：单边late与产品分派组合",
+          "anchor": "2026-10-23-当前473e单边late与产品分派组合",
+          "line_start": 741,
+          "level": 2,
+          "line_end": 760,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-23-当前473e单边late与产品分派组合"
+        },
+        {
+          "title": "2026-10-23 当前acd0：产品接线已合入，n=1深接触86步候选保留",
+          "anchor": "2026-10-23-当前acd0产品接线已合入n1深接触86步候选保留",
+          "line_start": 761,
+          "level": 2,
+          "line_end": 778,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-23-当前acd0产品接线已合入n1深接触86步候选保留"
+        },
+        {
+          "title": "2026-10-23 当前8764：活动集＋系统回代，重新抓取86步完整完成",
+          "anchor": "2026-10-23-当前8764活动集系统回代重新抓取86步完整完成",
+          "line_start": 779,
+          "level": 2,
+          "line_end": 788,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-23-当前8764活动集系统回代重新抓取86步完整完成"
+        },
+        {
+          "title": "2026-10-23 8fd重新抓取：35步后球间残余首拒，非后端回归结论",
+          "anchor": "2026-10-23-8fd重新抓取35步后球间残余首拒非后端回归结论",
+          "line_start": 789,
+          "level": 2,
+          "line_end": 798,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-23-8fd重新抓取35步后球间残余首拒非后端回归结论"
+        },
+        {
+          "title": "2026-10-23 当前8fd系统带状分解：短动态方向保留",
+          "anchor": "2026-10-23-当前8fd系统带状分解短动态方向保留",
+          "line_start": 799,
+          "level": 2,
+          "line_end": 806,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-23-当前8fd系统带状分解短动态方向保留"
+        },
+        {
+          "title": "2026-10-23 计时已分解，装配减算候选已编译",
+          "anchor": "2026-10-23-计时已分解装配减算候选已编译",
+          "line_start": 807,
+          "level": 2,
+          "line_end": 814,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-23-计时已分解装配减算候选已编译"
+        },
+        {
+          "title": "当前normal三体100%／6e29（2026-10-23）",
+          "anchor": "当前normal三体1006e292026-10-23",
+          "line_start": 815,
+          "level": 2,
+          "line_end": 818,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "当前normal三体1006e292026-10-23"
+        },
+        {
+          "title": "最新R141组合9424",
+          "anchor": "最新r141组合9424",
+          "line_start": 819,
+          "level": 2,
+          "line_end": 822,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "最新r141组合9424"
+        },
+        {
+          "title": "当前R141 Gram／共享行增量",
+          "anchor": "当前r141-gram共享行增量",
+          "line_start": 823,
+          "level": 2,
+          "line_end": 843,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "当前r141-gram共享行增量"
+        },
+        {
+          "title": "Project data index",
+          "anchor": "project-data-index",
+          "line_start": 844,
+          "level": 1,
+          "line_end": 1141,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "project-data-index"
+        },
+        {
+          "title": "2026-10-28 Heart D/P高精材料提升模块（隔离）",
+          "anchor": "2026-10-28-heart-dp高精材料提升模块隔离",
+          "line_start": 1058,
+          "level": 2,
+          "line_end": 1067,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-28-heart-dp高精材料提升模块隔离"
+        },
+        {
+          "title": "2026-10-28 Heart D/P lift r2已授权传输并完整回读",
+          "anchor": "2026-10-28-heart-dp-lift-r2已授权传输并完整回读",
+          "line_start": 1068,
+          "level": 2,
+          "line_end": 1072,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-28-heart-dp-lift-r2已授权传输并完整回读"
+        },
+        {
+          "title": "2026-10-28 Heart独立collar director r3端点修复",
+          "anchor": "2026-10-28-heart独立collar-director-r3端点修复",
+          "line_start": 1073,
+          "level": 2,
+          "line_end": 1082,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-28-heart独立collar-director-r3端点修复"
+        },
+        {
+          "title": "2026-10-28 r3附件增量新授权上传及回读完成",
+          "anchor": "2026-10-28-r3附件增量新授权上传及回读完成",
+          "line_start": 1083,
+          "level": 2,
+          "line_end": 1086,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "2026-10-28-r3附件增量新授权上传及回读完成"
+        },
+        {
+          "title": "Future test outputs (2026-10-29)",
+          "anchor": "future-test-outputs-2026-10-29",
+          "line_start": 1087,
+          "level": 2,
+          "line_end": 1141,
+          "historical_path": "docs/handoff/entry-history-20261116/data/README.md",
+          "historical_anchor": "future-test-outputs-2026-10-29"
+        }
+      ]
+    },
+    {
+      "original_path": "docs/development-guide.md",
+      "snapshot_path": "docs/handoff/entry-history-20261116/docs/development-guide.md",
+      "sha256": "85269119dcc16fd03b6fe0d0e3374453f615d397719d0883cbbdd0ea11033ac0",
+      "original_git_head": "78908249bbe52cbceb5b42b5ee70e083745c81eb",
+      "lines": 1214,
+      "headings": [
+        {
+          "title": "BalloonSpace 开发指引与标准（交接版）",
+          "anchor": "balloonspace-开发指引与标准交接版",
+          "line_start": 1,
+          "level": 1,
+          "line_end": 1167,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/development-guide.md",
+          "historical_anchor": "balloonspace-开发指引与标准交接版"
+        },
+        {
+          "title": "1. 先读什么，按什么顺序",
+          "anchor": "1-先读什么按什么顺序",
+          "line_start": 8,
+          "level": 2,
+          "line_end": 19,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/development-guide.md",
+          "historical_anchor": "1-先读什么按什么顺序"
+        },
+        {
+          "title": "2. 工作规范（来自需求方，必须遵守）",
+          "anchor": "2-工作规范来自需求方必须遵守",
+          "line_start": 20,
+          "level": 2,
+          "line_end": 107,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/development-guide.md",
+          "historical_anchor": "2-工作规范来自需求方必须遵守"
+        },
+        {
+          "title": "2.1 文档与留档",
+          "anchor": "21-文档与留档",
+          "line_start": 22,
+          "level": 3,
+          "line_end": 31,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/development-guide.md",
+          "historical_anchor": "21-文档与留档"
+        },
+        {
+          "title": "2.2 中文排版",
+          "anchor": "22-中文排版",
+          "line_start": 32,
+          "level": 3,
+          "line_end": 44,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/development-guide.md",
+          "historical_anchor": "22-中文排版"
+        },
+        {
+          "title": "2.3 源代码管理",
+          "anchor": "23-源代码管理",
+          "line_start": 45,
+          "level": 3,
+          "line_end": 51,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/development-guide.md",
+          "historical_anchor": "23-源代码管理"
+        },
+        {
+          "title": "2.4 调查与修复范围（需求方2026-09-19补充）",
+          "anchor": "24-调查与修复范围需求方2026-09-19补充",
+          "line_start": 52,
+          "level": 3,
+          "line_end": 60,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/development-guide.md",
+          "historical_anchor": "24-调查与修复范围需求方2026-09-19补充"
+        },
+        {
+          "title": "2.5 出包命名（需求方2026-09-20定案）",
+          "anchor": "25-出包命名需求方2026-09-20定案",
+          "line_start": 61,
+          "level": 3,
+          "line_end": 71,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/development-guide.md",
+          "historical_anchor": "25-出包命名需求方2026-09-20定案"
+        },
+        {
+          "title": "2.6 版本线命名（需求方2026-09-21定案）",
+          "anchor": "26-版本线命名需求方2026-09-21定案",
+          "line_start": 72,
+          "level": 3,
+          "line_end": 77,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/development-guide.md",
+          "historical_anchor": "26-版本线命名需求方2026-09-21定案"
+        },
+        {
+          "title": "2.7 长时间跑数的额度纪律（需求方2026-09-21最新定案，来自U6b事故）",
+          "anchor": "27-长时间跑数的额度纪律需求方2026-09-21最新定案来自u6b事故",
+          "line_start": 78,
+          "level": 3,
+          "line_end": 88,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/development-guide.md",
+          "historical_anchor": "27-长时间跑数的额度纪律需求方2026-09-21最新定案来自u6b事故"
+        },
+        {
+          "title": "2.8 测试多核与编译内存调度（需求方2026-09-30定案）",
+          "anchor": "28-测试多核与编译内存调度需求方2026-09-30定案",
+          "line_start": 89,
+          "level": 3,
+          "line_end": 96,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/development-guide.md",
+          "historical_anchor": "28-测试多核与编译内存调度需求方2026-09-30定案"
+        },
+        {
+          "title": "2.9 存储与SwiftPM入口（2026-10-14）",
+          "anchor": "29-存储与swiftpm入口2026-10-14",
+          "line_start": 97,
+          "level": 3,
+          "line_end": 107,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/development-guide.md",
+          "historical_anchor": "29-存储与swiftpm入口2026-10-14"
+        },
+        {
+          "title": "3. 技术标准",
+          "anchor": "3-技术标准",
+          "line_start": 108,
+          "level": 2,
+          "line_end": 177,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/development-guide.md",
+          "historical_anchor": "3-技术标准"
+        },
+        {
+          "title": "3.1 语言与工程",
+          "anchor": "31-语言与工程",
+          "line_start": 110,
+          "level": 3,
+          "line_end": 118,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/development-guide.md",
+          "historical_anchor": "31-语言与工程"
+        },
+        {
+          "title": "3.2 legacy物理实现的已验证约定（1.x改动须遵守；2.x按下方决策235说明）",
+          "anchor": "32-legacy物理实现的已验证约定1x改动须遵守2x按下方决策235说明",
+          "line_start": 119,
+          "level": 3,
+          "line_end": 135,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/development-guide.md",
+          "historical_anchor": "32-legacy物理实现的已验证约定1x改动须遵守2x按下方决策235说明"
+        },
+        {
+          "title": "3.3 测试标准",
+          "anchor": "33-测试标准",
+          "line_start": 136,
+          "level": 3,
+          "line_end": 159,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/development-guide.md",
+          "historical_anchor": "33-测试标准"
+        },
+        {
+          "title": "3.4 性能测量协议",
+          "anchor": "34-性能测量协议",
+          "line_start": 160,
+          "level": 3,
+          "line_end": 167,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/development-guide.md",
+          "historical_anchor": "34-性能测量协议"
+        },
+        {
+          "title": "3.5 代码审查清单",
+          "anchor": "35-代码审查清单",
+          "line_start": 168,
+          "level": 3,
+          "line_end": 177,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/development-guide.md",
+          "historical_anchor": "35-代码审查清单"
+        },
+        {
+          "title": "4. P1 详细任务分解：BalloonCore软体内核",
+          "anchor": "4-p1-详细任务分解ballooncore软体内核",
+          "line_start": 178,
+          "level": 2,
+          "line_end": 1050,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/development-guide.md",
+          "historical_anchor": "4-p1-详细任务分解ballooncore软体内核"
+        },
+        {
+          "title": "4.1 P1进展与核心模块agent自行做出的决策（2026-09-14）",
+          "anchor": "41-p1进展与核心模块agent自行做出的决策2026-09-14",
+          "line_start": 197,
+          "level": 3,
+          "line_end": 1050,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/development-guide.md",
+          "historical_anchor": "41-p1进展与核心模块agent自行做出的决策2026-09-14"
+        },
+        {
+          "title": "5. P2 详细规格：资产管线balloonc",
+          "anchor": "5-p2-详细规格资产管线balloonc",
+          "line_start": 1051,
+          "level": 2,
+          "line_end": 1066,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/development-guide.md",
+          "historical_anchor": "5-p2-详细规格资产管线balloonc"
+        },
+        {
+          "title": "6. P3到P7 要点",
+          "anchor": "6-p3到p7-要点",
+          "line_start": 1067,
+          "level": 2,
+          "line_end": 1074,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/development-guide.md",
+          "historical_anchor": "6-p3到p7-要点"
+        },
+        {
+          "title": "7. 已知陷阱（都是本项目试验里实际发生过的）",
+          "anchor": "7-已知陷阱都是本项目试验里实际发生过的",
+          "line_start": 1075,
+          "level": 2,
+          "line_end": 1084,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/development-guide.md",
+          "historical_anchor": "7-已知陷阱都是本项目试验里实际发生过的"
+        },
+        {
+          "title": "8. 交接与状态更新协议",
+          "anchor": "8-交接与状态更新协议",
+          "line_start": 1085,
+          "level": 2,
+          "line_end": 1091,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/development-guide.md",
+          "historical_anchor": "8-交接与状态更新协议"
+        },
+        {
+          "title": "9. 开发分工（需求方2026-09-14确定）",
+          "anchor": "9-开发分工需求方2026-09-14确定",
+          "line_start": 1092,
+          "level": 2,
+          "line_end": 1111,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/development-guide.md",
+          "historical_anchor": "9-开发分工需求方2026-09-14确定"
+        },
+        {
+          "title": "10. 接口契约（模块开发agent据此工作；核心模块agent在P1到P3完成时冻结并逐项核对）",
+          "anchor": "10-接口契约模块开发agent据此工作核心模块agent在p1到p3完成时冻结并逐项核对",
+          "line_start": 1112,
+          "level": 2,
+          "line_end": 1164,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/development-guide.md",
+          "historical_anchor": "10-接口契约模块开发agent据此工作核心模块agent在p1到p3完成时冻结并逐项核对"
+        },
+        {
+          "title": "10.1 `BalloonCore`公开API（P1交付）",
+          "anchor": "101-ballooncore公开apip1交付",
+          "line_start": 1116,
+          "level": 3,
+          "line_end": 1124,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/development-guide.md",
+          "historical_anchor": "101-ballooncore公开apip1交付"
+        },
+        {
+          "title": "10.2 渲染几何层交付物（P3核心模块agent部分）",
+          "anchor": "102-渲染几何层交付物p3核心模块agent部分",
+          "line_start": 1125,
+          "level": 3,
+          "line_end": 1129,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/development-guide.md",
+          "historical_anchor": "102-渲染几何层交付物p3核心模块agent部分"
+        },
+        {
+          "title": "10.3 `balloonc`契约（P2）",
+          "anchor": "103-balloonc契约p2",
+          "line_start": 1130,
+          "level": 3,
+          "line_end": 1134,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/development-guide.md",
+          "historical_anchor": "103-balloonc契约p2"
+        },
+        {
+          "title": "10.4 设置与命令协议（P5）",
+          "anchor": "104-设置与命令协议p5",
+          "line_start": 1135,
+          "level": 3,
+          "line_end": 1144,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/development-guide.md",
+          "historical_anchor": "104-设置与命令协议p5"
+        },
+        {
+          "title": "10.6 冻结记录",
+          "anchor": "106-冻结记录",
+          "line_start": 1145,
+          "level": 3,
+          "line_end": 1159,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/development-guide.md",
+          "historical_anchor": "106-冻结记录"
+        },
+        {
+          "title": "10.5 变更流程",
+          "anchor": "105-变更流程",
+          "line_start": 1160,
+          "level": 3,
+          "line_end": 1164,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/development-guide.md",
+          "historical_anchor": "105-变更流程"
+        },
+        {
+          "title": "11. 命令速查",
+          "anchor": "11-命令速查",
+          "line_start": 1165,
+          "level": 2,
+          "line_end": 1167,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/development-guide.md",
+          "historical_anchor": "11-命令速查"
+        },
+        {
+          "title": "默认值与压力曲线（Python 3，需numpy与matplotlib）",
+          "anchor": "默认值与压力曲线python-3需numpy与matplotlib",
+          "line_start": 1168,
+          "level": 1,
+          "line_end": 1169,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/development-guide.md",
+          "historical_anchor": "默认值与压力曲线python-3需numpy与matplotlib"
+        },
+        {
+          "title": "数值试验A到E，约15秒，重写data/physics/xpbd-experiment-results.json与plots/",
+          "anchor": "数值试验a到e约15秒重写dataphysicsxpbd-experiment-resultsjson与plots",
+          "line_start": 1170,
+          "level": 1,
+          "line_end": 1171,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/development-guide.md",
+          "historical_anchor": "数值试验a到e约15秒重写dataphysicsxpbd-experiment-resultsjson与plots"
+        },
+        {
+          "title": "Swift单元测试（47项：Spike A回归、参考对照A到E、形状、气体网络、接触、静压、附着、软体世界）；本机debug约12 s",
+          "anchor": "swift单元测试47项spike-a回归参考对照a到e形状气体网络接触静压附着软体世界本机debug约12-s",
+          "line_start": 1172,
+          "level": 1,
+          "line_end": 1173,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/development-guide.md",
+          "historical_anchor": "swift单元测试47项spike-a回归参考对照a到e形状气体网络接触静压附着软体世界本机debug约12-s"
+        },
+        {
+          "title": "参考对照报告（每次改动物理代码后重跑）：合并BalloonCore为单文件 → swiftc -O → 跑A到E → 对照Python",
+          "anchor": "参考对照报告每次改动物理代码后重跑合并ballooncore为单文件--swiftc--o--跑a到e--对照python",
+          "line_start": 1174,
+          "level": 1,
+          "line_end": 1177,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/development-guide.md",
+          "historical_anchor": "参考对照报告每次改动物理代码后重跑合并ballooncore为单文件--swiftc--o--跑a到e--对照python"
+        },
+        {
+          "title": "（无本机工具链时仍可把amalgam.swift提交到Compiler Explorer：编译器swift62，参数-O，勾选执行）",
+          "anchor": "无本机工具链时仍可把amalgamswift提交到compiler-explorer编译器swift62参数-o勾选执行",
+          "line_start": 1178,
+          "level": 1,
+          "line_end": 1178,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/development-guide.md",
+          "historical_anchor": "无本机工具链时仍可把amalgamswift提交到compiler-explorer编译器swift62参数-o勾选执行"
+        },
+        {
+          "title": "密排试验与每帧耗时基准（P1.9，3.4协议）：release构建，20/60/200只各60 s，写data/perf/",
+          "anchor": "密排试验与每帧耗时基准p1934协议release构建2060200只各60-s写dataperf",
+          "line_start": 1179,
+          "level": 1,
+          "line_end": 1180,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/development-guide.md",
+          "historical_anchor": "密排试验与每帧耗时基准p1934协议release构建2060200只各60-s写dataperf"
+        },
+        {
+          "title": "局部刚度标定（决策79、Q44）：合并BalloonCore加按压harness，量力度到内陷、充放气循环、挤压回弹、与关键形态的偏离",
+          "anchor": "局部刚度标定决策79q44合并ballooncore加按压harness量力度到内陷充放气循环挤压回弹与关键形态的偏离",
+          "line_start": 1181,
+          "level": 1,
+          "line_end": 1188,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/development-guide.md",
+          "historical_anchor": "局部刚度标定决策79q44合并ballooncore加按压harness量力度到内陷充放气循环挤压回弹与关键形态的偏离"
+        },
+        {
+          "title": "资产管线：由balloon-assets/*.svg生成Resources/meshes/*.balloonmesh、data/assets/preview/*.png与data/assets/balloonc-report.md",
+          "anchor": "资产管线由balloon-assetssvg生成resourcesmeshesballoonmeshdataassetspreviewpng与dataassetsballoonc-reportmd",
+          "line_start": 1189,
+          "level": 1,
+          "line_end": 1191,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/development-guide.md",
+          "historical_anchor": "资产管线由balloon-assetssvg生成resourcesmeshesballoonmeshdataassetspreviewpng与dataassetsballoonc-reportmd"
+        },
+        {
+          "title": "Metal渲染：离屏预览（七个形状×三状态的PNG）与GPU耗时基准",
+          "anchor": "metal渲染离屏预览七个形状三状态的png与gpu耗时基准",
+          "line_start": 1192,
+          "level": 1,
+          "line_end": 1194,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/development-guide.md",
+          "historical_anchor": "metal渲染离屏预览七个形状三状态的png与gpu耗时基准"
+        },
+        {
+          "title": "App（P3接入版：软体世界 + Metal渲染 + 资产 + 追踪线程）；构建、打包、启动",
+          "anchor": "appp3接入版软体世界--metal渲染--资产--追踪线程构建打包启动",
+          "line_start": 1195,
+          "level": 1,
+          "line_end": 1196,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/development-guide.md",
+          "historical_anchor": "appp3接入版软体世界--metal渲染--资产--追踪线程构建打包启动"
+        },
+        {
+          "title": "Q31实测：只跑窗口追踪线程60 s并把CPU占用写到data/perf/tracking-<mode>-<日期>.csv（event需先在系统设置授权辅助功能）",
+          "anchor": "q31实测只跑窗口追踪线程60-s并把cpu占用写到dataperftracking-mode-日期csvevent需先在系统设置授权辅助功能",
+          "line_start": 1197,
+          "level": 1,
+          "line_end": 1199,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/development-guide.md",
+          "historical_anchor": "q31实测只跑窗口追踪线程60-s并把cpu占用写到dataperftracking-mode-日期csvevent需先在系统设置授权辅助功能"
+        },
+        {
+          "title": "原型构建与启动（仅Spike A，不代表最终视觉）",
+          "anchor": "原型构建与启动仅spike-a不代表最终视觉",
+          "line_start": 1200,
+          "level": 1,
+          "line_end": 1201,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/development-guide.md",
+          "historical_anchor": "原型构建与启动仅spike-a不代表最终视觉"
+        },
+        {
+          "title": "全量测试提效（方案B15）：两层跑法，日常约20分钟量级；分类依据与试跑数字见data/investigations/test-parallelization/",
+          "anchor": "全量测试提效方案b15两层跑法日常约20分钟量级分类依据与试跑数字见datainvestigationstest-parallelization",
+          "line_start": 1202,
+          "level": 1,
+          "line_end": 1204,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/development-guide.md",
+          "historical_anchor": "全量测试提效方案b15两层跑法日常约20分钟量级分类依据与试跑数字见datainvestigationstest-parallelization"
+        },
+        {
+          "title": "存储入口检查与只读预检回归（不构建、不启动App）",
+          "anchor": "存储入口检查与只读预检回归不构建不启动app",
+          "line_start": 1205,
+          "level": 1,
+          "line_end": 1214,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/development-guide.md",
+          "historical_anchor": "存储入口检查与只读预检回归不构建不启动app"
+        }
+      ]
+    },
+    {
+      "original_path": "AGENTS.md",
+      "snapshot_path": "docs/handoff/entry-history-20261116/AGENTS.md",
+      "sha256": "ca3a66d42623e30b5738f2c16c6a6b3a6d1bab384ad9ff5594151b31eb00c2fc",
+      "original_git_head": "78908249bbe52cbceb5b42b5ee70e083745c81eb",
+      "lines": 43,
+      "headings": [
+        {
+          "title": "BalloonSpace project workflow",
+          "anchor": "balloonspace-project-workflow",
+          "line_start": 1,
+          "level": 1,
+          "line_end": 43,
+          "historical_path": "docs/handoff/entry-history-20261116/AGENTS.md",
+          "historical_anchor": "balloonspace-project-workflow"
+        },
+        {
+          "title": "Latest test-data and local-model defaults (2026-10-29)",
+          "anchor": "latest-test-data-and-local-model-defaults-2026-10-29",
+          "line_start": 34,
+          "level": 2,
+          "line_end": 43,
+          "historical_path": "docs/handoff/entry-history-20261116/AGENTS.md",
+          "historical_anchor": "latest-test-data-and-local-model-defaults-2026-10-29"
+        }
+      ]
+    },
+    {
+      "original_path": "data/test-data/README.md",
+      "snapshot_path": "docs/handoff/entry-history-20261116/data/test-data/README.md",
+      "sha256": "4733067036f56d952b5c85fd10d57434e0a51ec9cf63fbea44e982fa2cd5032c",
+      "original_git_head": "78908249bbe52cbceb5b42b5ee70e083745c81eb",
+      "lines": 32,
+      "headings": [
+        {
+          "title": "Test output lifecycle",
+          "anchor": "test-output-lifecycle",
+          "line_start": 1,
+          "level": 1,
+          "line_end": 6,
+          "historical_path": "docs/handoff/entry-history-20261116/data/test-data/README.md",
+          "historical_anchor": "test-output-lifecycle"
+        },
+        {
+          "title": "data/tmp/test-data/my-task",
+          "anchor": "datatmptest-datamy-task",
+          "line_start": 7,
+          "level": 1,
+          "line_end": 8,
+          "historical_path": "docs/handoff/entry-history-20261116/data/test-data/README.md",
+          "historical_anchor": "datatmptest-datamy-task"
+        },
+        {
+          "title": "data/test-data/untracked/my-task",
+          "anchor": "datatest-datauntrackedmy-task",
+          "line_start": 9,
+          "level": 1,
+          "line_end": 32,
+          "historical_path": "docs/handoff/entry-history-20261116/data/test-data/README.md",
+          "historical_anchor": "datatest-datauntrackedmy-task"
+        }
+      ]
+    },
+    {
+      "original_path": "docs/requirements/confirmed-current.md",
+      "snapshot_path": "docs/handoff/entry-history-20261116/docs/requirements/confirmed-current.md",
+      "sha256": "5e11493f69a4517d30a209ef3477811ee58e27d2b55d31dbec4aacc9d32679d0",
+      "original_git_head": "78908249bbe52cbceb5b42b5ee70e083745c81eb",
+      "lines": 205,
+      "headings": [
+        {
+          "title": "2026-11-15 项目暂停与清理执行",
+          "anchor": "2026-11-15-项目暂停与清理执行",
+          "line_start": 1,
+          "level": 2,
+          "line_end": 6,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/requirements/confirmed-current.md",
+          "historical_anchor": "2026-11-15-项目暂停与清理执行"
+        },
+        {
+          "title": "2026-11-07 最新调度：本机仅Mac专属工作，算法迁云",
+          "anchor": "2026-11-07-最新调度本机仅mac专属工作算法迁云",
+          "line_start": 7,
+          "level": 2,
+          "line_end": 10,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/requirements/confirmed-current.md",
+          "historical_anchor": "2026-11-07-最新调度本机仅mac专属工作算法迁云"
+        },
+        {
+          "title": "2026-11-06 最新并行覆盖：本机最多1项",
+          "anchor": "2026-11-06-最新并行覆盖本机最多1项",
+          "line_start": 11,
+          "level": 2,
+          "line_end": 14,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/requirements/confirmed-current.md",
+          "historical_anchor": "2026-11-06-最新并行覆盖本机最多1项"
+        },
+        {
+          "title": "2026-11-06 当前并行与审批复用：以较晚的减至≤2要求为准",
+          "anchor": "2026-11-06-当前并行与审批复用以较晚的减至2要求为准",
+          "line_start": 15,
+          "level": 2,
+          "line_end": 20,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/requirements/confirmed-current.md",
+          "historical_anchor": "2026-11-06-当前并行与审批复用以较晚的减至2要求为准"
+        },
+        {
+          "title": "2026-11-06 Dock点击R28有限实测结果",
+          "anchor": "2026-11-06-dock点击r28有限实测结果",
+          "line_start": 21,
+          "level": 2,
+          "line_end": 24,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/requirements/confirmed-current.md",
+          "historical_anchor": "2026-11-06-dock点击r28有限实测结果"
+        },
+        {
+          "title": "2026-11-06 Dock 后方气球截获点击：用户再次确认未修复",
+          "anchor": "2026-11-06-dock-后方气球截获点击用户再次确认未修复",
+          "line_start": 25,
+          "level": 2,
+          "line_end": 28,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/requirements/confirmed-current.md",
+          "historical_anchor": "2026-11-06-dock-后方气球截获点击用户再次确认未修复"
+        },
+        {
+          "title": "2026-11-06 退避返回默认层与挤压反馈",
+          "anchor": "2026-11-06-退避返回默认层与挤压反馈",
+          "line_start": 29,
+          "level": 2,
+          "line_end": 34,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/requirements/confirmed-current.md",
+          "historical_anchor": "2026-11-06-退避返回默认层与挤压反馈"
+        },
+        {
+          "title": "2026-11-06 用户并行使用 Mac",
+          "anchor": "2026-11-06-用户并行使用-mac",
+          "line_start": 35,
+          "level": 2,
+          "line_end": 38,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/requirements/confirmed-current.md",
+          "historical_anchor": "2026-11-06-用户并行使用-mac"
+        },
+        {
+          "title": "2026-11-05 本机调度与已审批 Computer Use 复用",
+          "anchor": "2026-11-05-本机调度与已审批-computer-use-复用",
+          "line_start": 39,
+          "level": 2,
+          "line_end": 42,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/requirements/confirmed-current.md",
+          "historical_anchor": "2026-11-05-本机调度与已审批-computer-use-复用"
+        },
+        {
+          "title": "2026-10-27 首版50fps与项目Drive传输授权补录",
+          "anchor": "2026-10-27-首版50fps与项目drive传输授权补录",
+          "line_start": 43,
+          "level": 2,
+          "line_end": 52,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/requirements/confirmed-current.md",
+          "historical_anchor": "2026-10-27-首版50fps与项目drive传输授权补录"
+        },
+        {
+          "title": "BalloonSpace现行需求与验收边界",
+          "anchor": "balloonspace现行需求与验收边界",
+          "line_start": 53,
+          "level": 1,
+          "line_end": 205,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/requirements/confirmed-current.md",
+          "historical_anchor": "balloonspace现行需求与验收边界"
+        },
+        {
+          "title": "2026-10-25 隔离构建及纯输入观察派生边界",
+          "anchor": "2026-10-25-隔离构建及纯输入观察派生边界",
+          "line_start": 55,
+          "level": 2,
+          "line_end": 58,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/requirements/confirmed-current.md",
+          "historical_anchor": "2026-10-25-隔离构建及纯输入观察派生边界"
+        },
+        {
+          "title": "2026-10-25 恢复候选首拒绝的证据边界",
+          "anchor": "2026-10-25-恢复候选首拒绝的证据边界",
+          "line_start": 59,
+          "level": 2,
+          "line_end": 62,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/requirements/confirmed-current.md",
+          "historical_anchor": "2026-10-25-恢复候选首拒绝的证据边界"
+        },
+        {
+          "title": "2026-10-25 诊断未复现不关闭原失败",
+          "anchor": "2026-10-25-诊断未复现不关闭原失败",
+          "line_start": 63,
+          "level": 2,
+          "line_end": 66,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/requirements/confirmed-current.md",
+          "historical_anchor": "2026-10-25-诊断未复现不关闭原失败"
+        },
+        {
+          "title": "2026-10-25 554e首拒绝的验收边界",
+          "anchor": "2026-10-25-554e首拒绝的验收边界",
+          "line_start": 67,
+          "level": 2,
+          "line_end": 70,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/requirements/confirmed-current.md",
+          "historical_anchor": "2026-10-25-554e首拒绝的验收边界"
+        },
+        {
+          "title": "2026-10-25 实际保持响应与外观接受仍分开",
+          "anchor": "2026-10-25-实际保持响应与外观接受仍分开",
+          "line_start": 71,
+          "level": 2,
+          "line_end": 74,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/requirements/confirmed-current.md",
+          "historical_anchor": "2026-10-25-实际保持响应与外观接受仍分开"
+        },
+        {
+          "title": "2026-10-25 fields数量与实际提交必须分开",
+          "anchor": "2026-10-25-fields数量与实际提交必须分开",
+          "line_start": 75,
+          "level": 2,
+          "line_end": 78,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/requirements/confirmed-current.md",
+          "historical_anchor": "2026-10-25-fields数量与实际提交必须分开"
+        },
+        {
+          "title": "2026-10-25 887c短程边界：非零平移不是保持展开",
+          "anchor": "2026-10-25-887c短程边界非零平移不是保持展开",
+          "line_start": 79,
+          "level": 2,
+          "line_end": 82,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/requirements/confirmed-current.md",
+          "historical_anchor": "2026-10-25-887c短程边界非零平移不是保持展开"
+        },
+        {
+          "title": "2026-10-25 因果捕获限定与实际保持平台",
+          "anchor": "2026-10-25-因果捕获限定与实际保持平台",
+          "line_start": 83,
+          "level": 2,
+          "line_end": 86,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/requirements/confirmed-current.md",
+          "historical_anchor": "2026-10-25-因果捕获限定与实际保持平台"
+        },
+        {
+          "title": "2026-10-25 耳根材料实际目标与本轮验收边界",
+          "anchor": "2026-10-25-耳根材料实际目标与本轮验收边界",
+          "line_start": 87,
+          "level": 2,
+          "line_end": 90,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/requirements/confirmed-current.md",
+          "historical_anchor": "2026-10-25-耳根材料实际目标与本轮验收边界"
+        },
+        {
+          "title": "2026-10-25 继续2D及证据先后边界",
+          "anchor": "2026-10-25-继续2d及证据先后边界",
+          "line_start": 91,
+          "level": 2,
+          "line_end": 95,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/requirements/confirmed-current.md",
+          "historical_anchor": "2026-10-25-继续2d及证据先后边界"
+        },
+        {
+          "title": "2026-10-25 覆盖恢复与Bunny证据更新",
+          "anchor": "2026-10-25-覆盖恢复与bunny证据更新",
+          "line_start": 96,
+          "level": 2,
+          "line_end": 100,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/requirements/confirmed-current.md",
+          "historical_anchor": "2026-10-25-覆盖恢复与bunny证据更新"
+        },
+        {
+          "title": "2026-10-25 覆盖障碍与耳根当前确认",
+          "anchor": "2026-10-25-覆盖障碍与耳根当前确认",
+          "line_start": 101,
+          "level": 2,
+          "line_end": 105,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/requirements/confirmed-current.md",
+          "historical_anchor": "2026-10-25-覆盖障碍与耳根当前确认"
+        },
+        {
+          "title": "2026-10-23 连续明暗与透明度对照限定通过",
+          "anchor": "2026-10-23-连续明暗与透明度对照限定通过",
+          "line_start": 106,
+          "level": 2,
+          "line_end": 111,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/requirements/confirmed-current.md",
+          "historical_anchor": "2026-10-23-连续明暗与透明度对照限定通过"
+        },
+        {
+          "title": "2026-10-23 Donut横纹明确未通过",
+          "anchor": "2026-10-23-donut横纹明确未通过",
+          "line_start": 112,
+          "level": 2,
+          "line_end": 116,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/requirements/confirmed-current.md",
+          "historical_anchor": "2026-10-23-donut横纹明确未通过"
+        },
+        {
+          "title": "2026-10-22 工作调度确认",
+          "anchor": "2026-10-22-工作调度确认",
+          "line_start": 117,
+          "level": 2,
+          "line_end": 122,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/requirements/confirmed-current.md",
+          "historical_anchor": "2026-10-22-工作调度确认"
+        },
+        {
+          "title": "2026-10-20 已批准的整体原则补充",
+          "anchor": "2026-10-20-已批准的整体原则补充",
+          "line_start": 123,
+          "level": 2,
+          "line_end": 126,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/requirements/confirmed-current.md",
+          "historical_anchor": "2026-10-20-已批准的整体原则补充"
+        },
+        {
+          "title": "2026-10-20 产品支持与暂定默认值",
+          "anchor": "2026-10-20-产品支持与暂定默认值",
+          "line_start": 127,
+          "level": 2,
+          "line_end": 130,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/requirements/confirmed-current.md",
+          "historical_anchor": "2026-10-20-产品支持与暂定默认值"
+        },
+        {
+          "title": "2026-10-22 自然平顺离场的产品语义",
+          "anchor": "2026-10-22-自然平顺离场的产品语义",
+          "line_start": 131,
+          "level": 2,
+          "line_end": 134,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/requirements/confirmed-current.md",
+          "historical_anchor": "2026-10-22-自然平顺离场的产品语义"
+        },
+        {
+          "title": "当前优先级和状态口径",
+          "anchor": "当前优先级和状态口径",
+          "line_start": 135,
+          "level": 2,
+          "line_end": 155,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/requirements/confirmed-current.md",
+          "historical_anchor": "当前优先级和状态口径"
+        },
+        {
+          "title": "已确认的产品要求",
+          "anchor": "已确认的产品要求",
+          "line_start": 156,
+          "level": 2,
+          "line_end": 185,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/requirements/confirmed-current.md",
+          "historical_anchor": "已确认的产品要求"
+        },
+        {
+          "title": "明确覆盖、历史与未定项",
+          "anchor": "明确覆盖历史与未定项",
+          "line_start": 186,
+          "level": 2,
+          "line_end": 196,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/requirements/confirmed-current.md",
+          "historical_anchor": "明确覆盖历史与未定项"
+        },
+        {
+          "title": "r75历史云端状态与最新owner更新",
+          "anchor": "r75历史云端状态与最新owner更新",
+          "line_start": 197,
+          "level": 2,
+          "line_end": 202,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/requirements/confirmed-current.md",
+          "historical_anchor": "r75历史云端状态与最新owner更新"
+        },
+        {
+          "title": "2026-10-23 本轮用户上传授权补充",
+          "anchor": "2026-10-23-本轮用户上传授权补充",
+          "line_start": 203,
+          "level": 2,
+          "line_end": 205,
+          "historical_path": "docs/handoff/entry-history-20261116/docs/requirements/confirmed-current.md",
+          "historical_anchor": "2026-10-23-本轮用户上传授权补充"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "date": "2026-11-16",
+  "message": "批准方案",
+  "plan": "data/investigations/project-cleanup-audit-20261115/followup-review/PROPOSAL.md",
+  "plan_sha256": "a3a5be8ae3e7859b91ca50bff45eb11ed4f062e854099fb623e5f618507d4dd6",
+  "scope": "批准方案所列入口、目录、工具与历史查询整理；产品继续暂停；保留当前Git对象/refs与单主树。"
+}

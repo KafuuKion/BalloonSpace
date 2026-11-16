@@ -1,0 +1,16 @@
+{
+  "task_roots": 45,
+  "source_files": 1019,
+  "reused_normal_files": 506,
+  "new_carrier": {
+    "source_files": 513,
+    "unique_members": 416,
+    "source_bytes": 138590810,
+    "carrier": "data/investigations/project-cleanup-audit-20261115/preservation/test-inputs-20261116/pool.tar.xz",
+    "carrier_bytes": 10100876,
+    "sha256": "3925ad52406042e5221aa166f2091caab5c268b22de6f55710b90f35a5d7a08a",
+    "verification": "Independent Python tar/lzma full restore; every member SHA/size/mode/nanosecond mtime matched.",
+    "temporary_restore": "/var/folders/61/xkzbh2bd0v7_m0vjv_cr0q940000gr/T/balloon-structure-runtime-5v_zd9id"
+  },
+  "normal_index": "data/investigations/project-cleanup-audit-20261115/preservation/test-inputs-20261116/members.jsonl.xz"
+}
