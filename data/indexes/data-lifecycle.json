@@ -20263,7 +20263,8 @@
     "worktrees": "data/indexes/worktrees.json",
     "experiment_history": "data/indexes/experiment-history.md",
     "document_history": "data/indexes/document-history-map.json",
-    "structure_migrations": "data/indexes/structure-migrations-20261116.json"
+    "structure_migrations": "data/indexes/structure-migrations-20261116.json",
+    "handover_history": "data/investigations/external-agent-handover-20261030/OVERVIEW.md"
   },
   "scan_exclusions": [],
   "acceptance": "Discovery coverage is distinct from archive/restoration/disposal acceptance. Consult the current owner proofs; incomplete work is explicit.",

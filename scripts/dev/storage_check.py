@@ -28,7 +28,7 @@ DATA_DIRECTORIES = {
 ARCHIVE_SUFFIXES = (".tar", ".zip", ".xz", ".gz", ".zst", ".tgz")
 GIT = "/usr/bin/git"  # Bypass the GitAI wrapper for these metadata-only probes.
 CURRENT_DOCUMENTS = (
-    "README.md", "CLAUDE.md", "PROJECT_LAYOUT.md", "PROJECT_MAP.md", "PROJECT_STATUS.md",
+    "README.md", "AGENTS.md", "PROJECT_LAYOUT.md", "PROJECT_MAP.md", "PROJECT_STATUS.md",
     "docs/development-guide.md", "docs/requirements/confirmed-current.md",
     "docs/requirements/constraints.md", "data/README.md", "data/archives/README.md",
     "data/investigations/storage-consolidation-20261014/README.md",

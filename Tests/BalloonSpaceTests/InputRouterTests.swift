@@ -438,4 +438,115 @@ extension InputRouterTests {
         XCTAssertNil(router.activeMarquee, "下一帧必须纠正回来")
         XCTAssertNil(marquees.last ?? nil)
     }
+
+    func testProtectedRightPressPreservesHeldLeftGesture() {
+        var commands: [WorldCommand] = []
+        let router = makeRouter(sent: { commands += $0 }, menuOpened: { _ in }, marquee: { _ in })
+        let p = NSPoint(x: 100, y: 100)
+        router.mouseDown(at: p, modifiers: [], rightButton: false)
+        let hold = router.currentPressureHold
+        XCTAssertNotNil(hold)
+        let count = commands.count
+        router.allowsNewPress = { _ in false }
+        router.mouseDown(at: p, modifiers: [], rightButton: true)
+        XCTAssertEqual(router.currentPressureHold, hold)
+        XCTAssertEqual(commands.count, count)
+        router.mouseUp(at: p, modifiers: [], rightButton: true)
+        XCTAssertEqual(router.currentPressureHold, hold)
+        router.mouseDragged(to: NSPoint(x: 110, y: 110), modifiers: [], rightButton: false)
+        guard case .grabMove = commands.last else { return XCTFail("original left drag must continue") }
+        router.mouseUp(at: p, modifiers: [], rightButton: false)
+        XCTAssertNil(router.currentPressureHold)
+        XCTAssertFalse(router.isActive)
+        XCTAssertEqual(commands.filter { if case .grabEnd = $0 { return true }; return false }.count, 1)
+    }
+
+    func testProtectedRepeatedLeftPressDoesNotRestartHold() {
+        var commands: [WorldCommand] = []
+        let router = makeRouter(sent: { commands += $0 }, menuOpened: { _ in }, marquee: { _ in })
+        let p = NSPoint(x: 100, y: 100)
+        router.mouseDown(at: p, modifiers: [], rightButton: false)
+        let hold = router.currentPressureHold
+        let count = commands.count
+        router.allowsNewPress = { _ in false }
+        router.mouseDown(at: p, modifiers: [], rightButton: false)
+        XCTAssertEqual(router.currentPressureHold, hold)
+        XCTAssertEqual(commands.count, count)
+        router.mouseUp(at: p, modifiers: [], rightButton: false)
+        XCTAssertFalse(router.isActive)
+        XCTAssertEqual(commands.filter { if case .grabBegin = $0 { return true }; return false }.count, 1)
+        XCTAssertEqual(commands.filter { if case .grabEnd = $0 { return true }; return false }.count, 1)
+    }
+
+    func testProtectedPressDoesNotReachConnectionPickup() {
+        let router = makeRouter(sent: { _ in XCTFail("pickup must consume allowed press") },
+                                menuOpened: { _ in }, marquee: { _ in })
+        var interceptions = 0
+        router.captureEverything = true
+        router.interceptClick = { _ in interceptions += 1; return true }
+        router.allowsNewPress = { _ in false }
+        router.mouseDown(at: NSPoint(x: 100, y: 100), modifiers: [], rightButton: false)
+        XCTAssertEqual(interceptions, 0)
+        XCTAssertNil(router.pressureGestureIdentity)
+        router.allowsNewPress = { _ in true }
+        router.mouseDown(at: NSPoint(x: 100, y: 100), modifiers: [], rightButton: false)
+        XCTAssertEqual(interceptions, 1)
+        XCTAssertNil(router.pressureGestureIdentity)
+    }
+
+    func testProtectedPressPreservesOpenContextMenu() {
+        var commands: [WorldCommand] = []
+        let router = makeRouter(sent: { commands += $0 }, menuOpened: { _ in }, marquee: { _ in })
+        var close: (() -> Void)?
+        router.openContextMenu = { _, _, _, done in close = done }
+        let p = NSPoint(x: 100, y: 100)
+        router.mouseDown(at: p, modifiers: [], rightButton: true)
+        router.mouseUp(at: p, modifiers: [], rightButton: true)
+        XCTAssertNotNil(close)
+        let identity = router.pressureGestureIdentity
+        let count = commands.count
+        router.allowsNewPress = { _ in false }
+        router.mouseDown(at: p, modifiers: [], rightButton: false)
+        XCTAssertEqual(router.pressureGestureIdentity, identity)
+        XCTAssertEqual(commands.count, count)
+        close?()
+        XCTAssertFalse(router.isActive)
+        XCTAssertNil(router.pressureGestureIdentity)
+        XCTAssertEqual(commands.count, count)
+    }
+
+    func testProtectedPressPreservesSurfaceForceContinuation() {
+        var commands: [WorldCommand] = []
+        let router = makeRouter(sent: { commands += $0 }, menuOpened: { _ in }, marquee: { _ in })
+        let p = NSPoint(x: 100, y: 100)
+        router.mouseDown(at: p, modifiers: [.command], rightButton: false)
+        let hold = router.currentPressureHold
+        XCTAssertNotNil(hold)
+        XCTAssertTrue(commands.contains { if case .surfaceForceBegin = $0 { return true }; return false })
+        let count = commands.count
+        router.allowsNewPress = { _ in false }
+        router.mouseDown(at: p, modifiers: [], rightButton: true)
+        XCTAssertEqual(router.currentPressureHold, hold)
+        XCTAssertEqual(commands.count, count)
+        router.mouseDragged(to: NSPoint(x: 110, y: 110), modifiers: [.command], rightButton: false)
+        XCTAssertTrue(commands.contains { if case .surfaceForceMove = $0 { return true }; return false })
+        router.mouseUp(at: p, modifiers: [], rightButton: false)
+        XCTAssertFalse(router.isActive)
+        XCTAssertEqual(commands.filter { if case .surfaceForceEnd = $0 { return true }; return false }.count, 1)
+        XCTAssertEqual(commands.filter { if case .grabEnd = $0 { return true }; return false }.count, 1)
+        guard commands.count >= 2, case .surfaceForceEnd = commands[commands.count - 2],
+              case .grabEnd = commands.last else { return XCTFail("surface force and grab must end in order") }
+    }
+
+    func testProtectedIdlePressHasNoEffects() {
+        let router = makeRouter(sent: { _ in XCTFail("protected press emitted a command") },
+                                menuOpened: { _ in XCTFail("protected press opened menu") }, marquee: { _ in })
+        router.allowsNewPress = { _ in false }
+        router.interceptClick = { _ in XCTFail("protected press reached interception"); return true }
+        router.mouseDown(at: NSPoint(x: 100, y: 100), modifiers: [], rightButton: false)
+        router.mouseDown(at: NSPoint(x: 100, y: 100), modifiers: [], rightButton: true)
+        XCTAssertFalse(router.isActive)
+        XCTAssertNil(router.pressureGestureIdentity)
+    }
+
 }

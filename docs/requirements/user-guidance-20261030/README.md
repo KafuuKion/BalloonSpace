@@ -2,6 +2,8 @@
 
 此目录是项目常驻可读副本，原文来自 `handover/external-agent-guidance-20261030/requirements/` 的已核交接文件，保留原文和出处，不以整理者建议冒充用户原话。后续用户明确要求优先于旧快照；当前总体同步权威仍为 [HANDOFF](<redacted-private-drive-link>) 与 [RECOVERY](<redacted-private-drive-link>)，但本机可直接阅读及维护。
 
+原 `handover/` 已迁至 `data/investigations/external-agent-handover-20261030/`；上述来源字符串保留原样，现行交接入口见[迁移记录](../../../data/investigations/storage-consolidation-20261014/HANDOVER-MIGRATION-PREFLIGHT-20261106.md)。2026-11-16补充的[原始overview与状态导航](../../../data/investigations/external-agent-handover-20261030/OVERVIEW.md)及[70项原文保全](../../../data/investigations/external-agent-handover-20261030/handover-preservation-20261116.md)保留不同版本。
+
 - [完整用户要求](USER-REQUIREMENTS.md)
 - [九项原则](NINE-PRINCIPLES.md)
 - [空间与清理用户原文](SPACE-CLEANUP-USER-TEXT.md)

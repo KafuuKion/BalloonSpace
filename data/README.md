@@ -1,6 +1,6 @@
 # 数据与历史入口
 
-目录职责以[PROJECT_LAYOUT.md](../PROJECT_LAYOUT.md)为准，项目状态与源码身份见[PROJECT_STATUS.md](../PROJECT_STATUS.md)。具体专题保留来源、输入、方法、结果与适用范围，跨专题查询从[历史尝试入口](indexes/experiment-history.md)开始；历史源码和输入从[保全读取入口](investigations/project-cleanup-audit-20261115/preservation/README.md)进入。
+目录职责以[PROJECT_LAYOUT.md](../PROJECT_LAYOUT.md)为准，项目状态与源码身份见[PROJECT_STATUS.md](../PROJECT_STATUS.md)。具体专题保留来源、输入、方法、结果与适用范围，跨专题查询从[历史尝试入口](indexes/experiment-history.md)开始；[2026-10-30项目交接overview](investigations/external-agent-handover-20261030/OVERVIEW.md)保留当时的整体状态与进展；历史源码和输入从[保全读取入口](investigations/project-cleanup-audit-20261115/preservation/README.md)进入。
 
 ## 保存位置
 

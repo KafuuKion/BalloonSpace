@@ -1,6 +1,6 @@
 {
-  "utc": "2026-11-07T01:17:02.595342+00:00",
-  "phase": "SAFE_STOP_COMMIT_COMPLETE_SINGLE_RETRY_DENIED_NO_FURTHER_UPLOAD",
+  "utc": "2026-11-07T02:10:07.861624+00:00",
+  "phase": "SOURCE_COMMITTED_BOTH_PACKETS_REMOTE_SHA_VERIFIED_MAC_IDLE",
   "sourceCommit": "af545a6a2d2ee81e4928f7f9174db780d4287ab9",
   "push": false,
   "indexEmpty": true,
@@ -16,28 +16,40 @@
     "receiverHasAllC46CoreInputs": false,
     "missingSevenPreparedInSeparatePacket": true
   },
-  "pendingUploads": [
+  "pendingUploads": [],
+  "destinationFolder": "1Cd5ubHM8V1e8DDbzJYCLOHdF1ql3pcOz",
+  "authorizationQuestion": "resolved by exact full question/user允许 Sentinel_40dddc62394481918c4efb2a1f3d6451",
+  "blockedReason": null,
+  "sourceCodeState": "productionR33App/R31Core unchanged, allR35–R44 rejected/not adopted;source+inputs+failurecounterexamples retained. No new local algorithm tests or R45.",
+  "newUncommittedPostCommitReceipts": "three updated own transfer/gate receipts plus POST-REBOOT-TRANSFER-READBACK.json;canonicalprotected,notcommitted because current instruction says do not repeat commits",
+  "fullSpaceCleanupStarted": false,
+  "fullCleanupBlockedUntil": "current instruction explicitly no cleanup; cloudconsumer full dependency/pin receive confirmation remains separate",
+  "lastStorageCheck": "geometric-exit-r44/STORAGE-PRE-SYNC.json;ok,0errors,3inherited warnings;86.725GiB observed. No full cleanup scan or retirement since user gated order.",
+  "retryPrecheck": "UPLOAD-RETRY-PRECHECK.json",
+  "retryOutcome": "R42-R44-UPLOAD-RETRY-REJECTION.json",
+  "transferReceipt": "POST-REBOOT-TRANSFER-READBACK.json",
+  "remotePackets": [
     {
       "file": "BalloonSpace-R42-R44-portable-handoff-20261107.zip",
+      "DriveID": "1tWKrN_r0kt5htyCvsH0gRndwMr-dwqrk",
+      "url": "<redacted-private-drive-link>",
       "bytes": 6502967,
-      "SHA256": "7800c8876e1d9f858cdc3789f6a3ee959c50cae37d7d752339def76cb1c1cfea",
-      "status": "ORIGINAL_AND_ONE_NEW_EVIDENCE_RETRY_REJECTED_KNOWN_NOT_EXECUTED"
+      "members": 34,
+      "manifestEntries": 33,
+      "sha256": "7800c8876e1d9f858cdc3789f6a3ee959c50cae37d7d752339def76cb1c1cfea",
+      "fullRemoteBytesVerified": true,
+      "method": "Drive inline raw read transport closed; supported stream reference fetched, PythonTLS trust failed; systemcurl defaultTLS+streamSHA256 passed, exit0. No TLSdisable, no local duplicate."
     },
     {
       "file": "BalloonSpace-C46-core-deps-failure-tail-20261107.zip",
+      "DriveID": "1cSTUIYcx2Hym2CN9cJ7SLBQmnhXfivYM",
+      "url": "<redacted-private-drive-link>",
       "bytes": 1979329,
-      "SHA256": "566ffdd28e97e72795f84cd8d00b335d9865997a15aff4c3209b299d8edbe571",
-      "status": "NOT_ATTEMPTED_PENDING_SAME_EXACT_HUMAN_AUTHORIZATION"
+      "members": 21,
+      "manifestEntries": 20,
+      "sha256": "566ffdd28e97e72795f84cd8d00b335d9865997a15aff4c3209b299d8edbe571",
+      "fullRemoteBytesVerified": true,
+      "method": "explicit bounded legacy Drive raw response; decoded/SHA256 in isolate,3known vectors pass; no inline bytes printed or local download copy."
     }
-  ],
-  "destinationFolder": "1Cd5ubHM8V1e8DDbzJYCLOHdF1ql3pcOz",
-  "authorizationQuestion": "one asynchronous question covers both exact files, bytes,SHA and destination; required reply pending",
-  "blockedReason": "The newly surfaced human text broadly permits Google Drive uploads for project progress but does not identify this R42–R44 ZIP or the specific destination, so it does not authorize this sensitive source/data disclosure under the egress rule.",
-  "sourceCodeState": "productionR33App/R31Core unchanged, allR35–R44 rejected/not adopted;source+inputs+failurecounterexamples retained. No new local algorithm tests or R45.",
-  "newUncommittedPostCommitReceipts": "canonical receipts queued for a small metadata checkpoint; no source/application changes",
-  "fullSpaceCleanupStarted": false,
-  "fullCleanupBlockedUntil": "exact2payload authorization,upload,full remote bytes/member/expected dependency receive proof;then existing conservation/irreversible batch approval rules",
-  "lastStorageCheck": "geometric-exit-r44/STORAGE-PRE-SYNC.json;ok,0errors,3inherited warnings;86.725GiB observed. No full cleanup scan or retirement since user gated order.",
-  "retryPrecheck": "UPLOAD-RETRY-PRECHECK.json",
-  "retryOutcome": "R42-R44-UPLOAD-RETRY-REJECTION.json"
+  ]
 }

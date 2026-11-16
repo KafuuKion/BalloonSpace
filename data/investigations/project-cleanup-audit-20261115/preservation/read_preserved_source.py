@@ -153,6 +153,13 @@ def source_rows_for_path(path: str) -> list[dict[str, Any]]:
             source = row.get("source_path")
             if isinstance(source, str) and norm_path(source) == wanted:
                 rows.append({**row, "index": str(index), "preservation_kind": index.parent.name})
+    handover = REPO / "data/indexes/handover-migrations-20261116.json"
+    relative = repo_relative(path)
+    for row in (read_json(handover, {}) or {}).get("records", []):
+        if row.get("source") == relative:
+            rows.insert(0, {**row, "source_path": path, "size": row.get("bytes"),
+                         "pool_path": str(REPO / row["destination"]),
+                         "index": str(handover), "preservation_kind": "handover-git-original"})
     return rows
 
 
@@ -552,6 +559,13 @@ def read_source(args: argparse.Namespace) -> int:
             body = read_active_git(rel, expected, args.commit_map)
     else:
         body = read_pool_body(expected, row.get("pool_path"))
+        if body is None and row.get("preservation_kind") == "handover-git-original":
+            identity = row.get("git_blob", "")
+            if re.fullmatch(r"[0-9a-f]{40}", identity):
+                result = subprocess.run(["/usr/bin/git", "-C", str(REPO), "cat-file", "blob", identity],
+                                        capture_output=True, env={**os.environ, "GIT_OPTIONAL_LOCKS": "0", "GIT_NO_REPLACE_OBJECTS": "1"})
+                if result.returncode == 0 and sha256(result.stdout) == expected:
+                    body = (result.stdout, "git blob " + identity)
         pool_ref = clean_pool_ref(row.get("pool_path")) or ""
         if body is None and "active release manifest" in str(row.get("pool_path", "")):
             rel = repo_relative(pool_ref)

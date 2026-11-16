@@ -1,0 +1,645 @@
+{
+  "source_commit": "29a0eca3faef04c750f8cc9d6a40ba56be11a75b",
+  "scope": "HEAD handover tree, original git blobs; historical state as of 2026-10-30",
+  "entries": [
+    {
+      "source": "handover/.gitignore",
+      "git_blob": "b30b59ca76d19fe78c45dc30577a7a2769ae06e0",
+      "sha256": "7f71f71cfb6f920e4536fd5f943a67a2e48f3c3f88853815b148dbf1164bd04e",
+      "bytes": 949,
+      "destination": "data/investigations/external-agent-handover-20261030/historical-originals/handover/.gitignore",
+      "status": "新增原文",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/BASE-ONLY-OVERLAY-20261030.json",
+      "git_blob": "fe51488c7066f6687ef680d6bfaa4f7768ef205c",
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+      "bytes": 3,
+      "destination": "data/investigations/external-agent-handover-20261030/BASE-ONLY-OVERLAY-20261030.json",
+      "status": "新增原文",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/BalloonSpace-build-config-supplement-v2-20261030.zip",
+      "git_blob": "10063174b881d8d959917fd9570b130072e151e1",
+      "sha256": "81d2f96ff9d5d38ba3858be495d2b300fb4a029a5f2a3ff9b3fbf31752392848",
+      "bytes": 11301,
+      "destination": "data/investigations/external-agent-handover-20261030/BalloonSpace-build-config-supplement-v2-20261030.zip",
+      "status": "新增原文",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/DEVELOPMENT-CONSTRAINTS.md",
+      "git_blob": "b4603937687b9eefaa87932884e8b56421a0a08f",
+      "sha256": "2a86962e6035e8e1f84c0057ab7efd74fe2ed4a0c1a920d94113e6c447420f45",
+      "bytes": 807,
+      "destination": "data/investigations/external-agent-handover-20261030/historical-originals/handover/DEVELOPMENT-CONSTRAINTS.md",
+      "status": "新增原文",
+      "conflict_at_nominal": true
+    },
+    {
+      "source": "handover/FINAL-BUNDLE-RECEIPT-20261030.json",
+      "git_blob": "a665bdaa7ee6b163a866d772042e0f12741bbfca",
+      "sha256": "faf0072b4a062fe367e7b6e6e575dc3cec0df3e386772643afe1b286e8346a3e",
+      "bytes": 718,
+      "destination": "data/investigations/external-agent-handover-20261030/FINAL-BUNDLE-RECEIPT-20261030.json",
+      "status": "现存同字节",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/FINAL-BUNDLE-V2-RECEIPT-20261030.json",
+      "git_blob": "335c97b4e3f3faa64f6efdba5f244238c4eba47b",
+      "sha256": "bbe114aff72e4a268e5fb808bbf2541e20d0dfbbc35c3a752dbf188d0df2cf76",
+      "bytes": 739,
+      "destination": "data/investigations/external-agent-handover-20261030/FINAL-BUNDLE-V2-RECEIPT-20261030.json",
+      "status": "现存同字节",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/FINAL-RECEIPT-20261030.json",
+      "git_blob": "b2e2e4813ff6692e5d00d7f9236e81e0df202cd1",
+      "sha256": "6b410d1622beb31931ac8eabb9b39bba4fd48e046396702c99e4d555f329383d",
+      "bytes": 731,
+      "destination": "data/investigations/external-agent-handover-20261030/FINAL-RECEIPT-20261030.json",
+      "status": "现存同字节",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/STATIC-INPUT-CHECK-20261030.json",
+      "git_blob": "0adffb9b7e8ec1a36281f4d89707134373b13996",
+      "sha256": "17cb7e508073cd64943ec70077eb85bcd56f89e7afe08d58f51e533df6cd14e9",
+      "bytes": 1130,
+      "destination": "data/investigations/external-agent-handover-20261030/STATIC-INPUT-CHECK-20261030.json",
+      "status": "现存同字节",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/build-config-supplement/README.md",
+      "git_blob": "bf1004c16077ad5d28f17cd954a4e7dec8da45b1",
+      "sha256": "d9a0a6c1828b0a46995989b069a26fbda88c94c687dad03636021532026f88e2",
+      "bytes": 4151,
+      "destination": "data/investigations/external-agent-handover-20261030/build-config-supplement/README.md",
+      "status": "现存同字节",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/build-config-supplement/packaging/SVGNext-Info.plist",
+      "git_blob": "79535a39db2c1d789930991fff124947c2e43e57",
+      "sha256": "941340bf34c49d808369f9b1d885d0df966c317f44f70736ac6c9641f251961e",
+      "bytes": 868,
+      "destination": "data/investigations/external-agent-handover-20261030/build-config-supplement/packaging/SVGNext-Info.plist",
+      "status": "现存同字节",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/build-config-supplement/packaging/liquid/build-profile-original.json",
+      "git_blob": "3e72f279cba930373501dda7e1efd604bde2b9ed",
+      "sha256": "b89730cc10b7b1af6fc2da7fc208be94bc6f591125d1a5d5cce29b12b1a2c135",
+      "bytes": 14895,
+      "destination": "data/investigations/external-agent-handover-20261030/build-config-supplement/packaging/liquid/build-profile-original.json",
+      "status": "现存同字节",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/build-config-supplement/packaging/liquid/build-profile.json",
+      "git_blob": "80fff475f2525937ba7360800f6cd68fbef2f6e8",
+      "sha256": "e2b153121c8285d514f9b3ce52c398431e49fc3e5c8d404e6060be40208ce722",
+      "bytes": 15341,
+      "destination": "data/investigations/external-agent-handover-20261030/build-config-supplement/packaging/liquid/build-profile.json",
+      "status": "现存同字节",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/external-agent-guidance-20261030/ENTRY-RECEIPT.json",
+      "git_blob": "f030d72e37ff50e6e813cac4ca5e1421a905cafb",
+      "sha256": "79343dbf8bc79198dfee114841c3e69fb23f1c6d99fb203a1d631e3257244b44",
+      "bytes": 2356,
+      "destination": "data/investigations/external-agent-handover-20261030/external-agent-guidance-20261030/ENTRY-RECEIPT.json",
+      "status": "现存同字节",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/external-agent-guidance-20261030/FINAL-DOCS-MANIFEST.json",
+      "git_blob": "4d28b651f43b17d5df6ce0bf5b23f00571481257",
+      "sha256": "bb69da1752798101ce70b98124f58c5f28d0f846c3ba0f55efbc87f1fc5fee7a",
+      "bytes": 2162,
+      "destination": "data/investigations/external-agent-handover-20261030/external-agent-guidance-20261030/FINAL-DOCS-MANIFEST.json",
+      "status": "现存同字节",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/external-agent-guidance-20261030/LATEST-NATIVE-STATE.json",
+      "git_blob": "6e93e9142c830441c7600052f1b882625ee2606d",
+      "sha256": "a7020d26cf462ac73e000f498bfed72f41f2837f511abdbbd018be4c313e4d18",
+      "bytes": 2087,
+      "destination": "data/investigations/external-agent-handover-20261030/external-agent-guidance-20261030/LATEST-NATIVE-STATE.json",
+      "status": "新增原文",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/external-agent-guidance-20261030/POST-RESULT-FIELDS-TEMPLATE.json",
+      "git_blob": "803e09f8f10bfb5e6af31744076d8eded5a5b18f",
+      "sha256": "aa9059ead4cd08454f58462a7bd555d643acff3ae5a789f2c79305613acc34ae",
+      "bytes": 1955,
+      "destination": "data/investigations/external-agent-handover-20261030/external-agent-guidance-20261030/POST-RESULT-FIELDS-TEMPLATE.json",
+      "status": "现存同字节",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/external-agent-guidance-20261030/README.md",
+      "git_blob": "c97199bb2edecf6e649a9e9ce3dfe7192ef5cf3f",
+      "sha256": "a523c05b3717882a6cf70384e48929e6fa44cf105d04ad8be459c2cde7f3b433",
+      "bytes": 639,
+      "destination": "data/investigations/external-agent-handover-20261030/historical-originals/handover/external-agent-guidance-20261030/README.md",
+      "status": "新增原文",
+      "conflict_at_nominal": true
+    },
+    {
+      "source": "handover/external-agent-guidance-20261030/SMALL-DOCS-MANIFEST.json",
+      "git_blob": "f9e08d99e721715ea0795cdd0b92bcdb0ab5f16b",
+      "sha256": "24361459b5984bf89083777ed603c7166b584e065588f7ef80d15f8b87ee94b9",
+      "bytes": 2609,
+      "destination": "data/investigations/external-agent-handover-20261030/external-agent-guidance-20261030/SMALL-DOCS-MANIFEST.json",
+      "status": "现存同字节",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/external-agent-guidance-20261030/START-HERE.md",
+      "git_blob": "78c7e19a4145f4aca6e6c09e099aee41402415e1",
+      "sha256": "12a1ad59ed580c15d99d47f3ff8f50154a1feb2ad407c95dff4cd5ec97033f11",
+      "bytes": 2526,
+      "destination": "data/investigations/external-agent-handover-20261030/historical-originals/handover/external-agent-guidance-20261030/START-HERE.md",
+      "status": "新增原文",
+      "conflict_at_nominal": true
+    },
+    {
+      "source": "handover/external-agent-guidance-20261030/STARTUP-PROMPT.md",
+      "git_blob": "53b9eb7ca106237e4a3791713896190d0e448055",
+      "sha256": "aa87aa35df8a95297372e97862d2328c811dfef15761d5b2c09e7b7b2b3d151b",
+      "bytes": 1940,
+      "destination": "data/investigations/external-agent-handover-20261030/historical-originals/handover/external-agent-guidance-20261030/STARTUP-PROMPT.md",
+      "status": "新增原文",
+      "conflict_at_nominal": true
+    },
+    {
+      "source": "handover/external-agent-guidance-20261030/docs/BUILD-RECOVERY-GAPS.md",
+      "git_blob": "dcc9f5f620da3563759e6061eb2fcd9e903ba08f",
+      "sha256": "e4bbce68e17bd582947e0609e3d22201902204d9b7697287df4c0c008bcbfff9",
+      "bytes": 3726,
+      "destination": "data/investigations/external-agent-handover-20261030/external-agent-guidance-20261030/docs/BUILD-RECOVERY-GAPS.md",
+      "status": "现存同字节",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/external-agent-guidance-20261030/docs/CLEANUP-METHOD-REUSE.md",
+      "git_blob": "800e14f6ecf6a9d18f3d9638483ca82ea70612a1",
+      "sha256": "c23d248dd4b5a00fa4754ce45a54c6290ef9d34326f418aeb2de46a335549e9e",
+      "bytes": 3869,
+      "destination": "data/investigations/external-agent-handover-20261030/external-agent-guidance-20261030/docs/CLEANUP-METHOD-REUSE.md",
+      "status": "现存同字节",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/external-agent-guidance-20261030/docs/CLEANUP-STATUS.md",
+      "git_blob": "0aa2fde60a7a8de3b3b3af9ba7caf41cbca9765e",
+      "sha256": "e3d6e84adbfcfb02cb16189ef1986205f0c0865cb15bebca09135fd05e482754",
+      "bytes": 4277,
+      "destination": "data/investigations/external-agent-handover-20261030/external-agent-guidance-20261030/docs/CLEANUP-STATUS.md",
+      "status": "现存同字节",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/external-agent-guidance-20261030/docs/CURRENT-STATE.md",
+      "git_blob": "a14551c8b846676c763f4d754fa55e8ffa160353",
+      "sha256": "a2eeae8edc991e7aa64e509db2a6386f5b6a9cfa1bd3895c529476e00d2c7236",
+      "bytes": 5418,
+      "destination": "data/investigations/external-agent-handover-20261030/external-agent-guidance-20261030/docs/CURRENT-STATE.md",
+      "status": "现存同字节",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/external-agent-guidance-20261030/docs/ENGINEERING-NOTES.md",
+      "git_blob": "e2d150e9aea6c2e52472128ee6d9f12426d6d66d",
+      "sha256": "bbb4b6dda2444168bc9938c755cfac418918968e89736b37aaf258a2658bfac2",
+      "bytes": 1619,
+      "destination": "data/investigations/external-agent-handover-20261030/external-agent-guidance-20261030/docs/ENGINEERING-NOTES.md",
+      "status": "现存同字节",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/external-agent-guidance-20261030/docs/LOCAL-ASSEMBLY-INSTRUCTIONS.md",
+      "git_blob": "c5ffada6afcd47a565d78a2bcbc653e2f8d73cd0",
+      "sha256": "77960a81ba4763a9e4b04d591a804faf5f7fe25b2c1416807a682d46a52be909",
+      "bytes": 3645,
+      "destination": "data/investigations/external-agent-handover-20261030/external-agent-guidance-20261030/docs/LOCAL-ASSEMBLY-INSTRUCTIONS.md",
+      "status": "现存同字节",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/external-agent-guidance-20261030/docs/OPEN-WORK.md",
+      "git_blob": "edf1f588ee68d00f4733e1f67cab307cdc404072",
+      "sha256": "697488fbd64e189a6fe0c13519c0352f422e026bf345730637f35248cfad0f75",
+      "bytes": 8453,
+      "destination": "data/investigations/external-agent-handover-20261030/external-agent-guidance-20261030/docs/OPEN-WORK.md",
+      "status": "现存同字节",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/external-agent-guidance-20261030/docs/PROGRESS-AND-RETURN.md",
+      "git_blob": "18226955e47160566e180de2cf92ec05bb93ffb5",
+      "sha256": "6dc0a82849dd61aa6449ef31f9ee072df8c3164e07ea9dabff79fd0d19fad68a",
+      "bytes": 2134,
+      "destination": "data/investigations/external-agent-handover-20261030/external-agent-guidance-20261030/docs/PROGRESS-AND-RETURN.md",
+      "status": "现存同字节",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/external-agent-guidance-20261030/docs/SOURCE-AND-RESTORE.md",
+      "git_blob": "d1d3659897f4ee0b6b9a75f675487e24b1a591e0",
+      "sha256": "e6b7dc2445af2f9c5ab5eca7000b78b5a52dba5cc2d871588043ff53ee839e89",
+      "bytes": 7032,
+      "destination": "data/investigations/external-agent-handover-20261030/external-agent-guidance-20261030/docs/SOURCE-AND-RESTORE.md",
+      "status": "现存同字节",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/external-agent-guidance-20261030/pre-patch-20261030/docs/CLEANUP-METHOD-REUSE.md",
+      "git_blob": "7250708254871c3a0b9ca4c3bbda59e92a6adba1",
+      "sha256": "2bdf9a72cb69e613d521e8928d54284a9757d046a768997f7df4d8299f7dc252",
+      "bytes": 2858,
+      "destination": "data/investigations/external-agent-handover-20261030/external-agent-guidance-20261030/pre-patch-20261030/docs/CLEANUP-METHOD-REUSE.md",
+      "status": "现存同字节",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/external-agent-guidance-20261030/pre-patch-20261030/docs/CLEANUP-STATUS.md",
+      "git_blob": "0885e2aec1fd6a8b10c9542a1bbc0e788c628c21",
+      "sha256": "156060ac8947ac8daf9612b9a3f575d36e4958432c2562d32d927a14454e26e5",
+      "bytes": 3165,
+      "destination": "data/investigations/external-agent-handover-20261030/external-agent-guidance-20261030/pre-patch-20261030/docs/CLEANUP-STATUS.md",
+      "status": "现存同字节",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/external-agent-guidance-20261030/pre-patch-20261030/docs/LOCAL-ASSEMBLY-INSTRUCTIONS.md",
+      "git_blob": "d3b39087539c5e978d971e5d192d5701c462a43b",
+      "sha256": "baf4e2389eb27890d36d583c24b1cb6b1deeca31919c2ccde20ca7fc12299fc1",
+      "bytes": 2635,
+      "destination": "data/investigations/external-agent-handover-20261030/external-agent-guidance-20261030/pre-patch-20261030/docs/LOCAL-ASSEMBLY-INSTRUCTIONS.md",
+      "status": "现存同字节",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/external-agent-guidance-20261030/pre-patch-20261030/requirements/USER-REQUIREMENTS.md",
+      "git_blob": "73b798aa9c1c5a1829ea5fc4b75293a5bb64ab19",
+      "sha256": "33ecb89f1222c0b52537e5ebf2c9c17dab6384c8d85b18ee2dff594f6cae79ba",
+      "bytes": 15792,
+      "destination": "data/investigations/external-agent-handover-20261030/external-agent-guidance-20261030/pre-patch-20261030/requirements/USER-REQUIREMENTS.md",
+      "status": "现存同字节",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/external-agent-guidance-20261030/requirements/LONG-TERM-INPUT-USER-QUOTES.md",
+      "git_blob": "6644439b9eca31a707a785fcd938c9a3a4ea7526",
+      "sha256": "72592a067c2d32552b8b8b9ab1431ba4254ed837a3df46dfec4c9094fbd09f02",
+      "bytes": 3419,
+      "destination": "data/investigations/external-agent-handover-20261030/external-agent-guidance-20261030/requirements/LONG-TERM-INPUT-USER-QUOTES.md",
+      "status": "现存同字节",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/external-agent-guidance-20261030/requirements/NINE-PRINCIPLES.md",
+      "git_blob": "cd1f42dad59c90f64db062271a752271ec16af44",
+      "sha256": "f24216554a2c1a2b787eb99f3a142bc534c90e3c66e1027f748ec9aaff76091c",
+      "bytes": 2901,
+      "destination": "data/investigations/external-agent-handover-20261030/external-agent-guidance-20261030/requirements/NINE-PRINCIPLES.md",
+      "status": "现存同字节",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/external-agent-guidance-20261030/requirements/ORIGINAL-REQUIREMENTS-INDEX.md",
+      "git_blob": "3eaad9d3df59f0e4933e5f1284ccc3ad4292cac9",
+      "sha256": "561898f6cda123eebb2d8dfa5576970ff5139cf9983fc02ce1c15677d2900750",
+      "bytes": 6068,
+      "destination": "data/investigations/external-agent-handover-20261030/external-agent-guidance-20261030/requirements/ORIGINAL-REQUIREMENTS-INDEX.md",
+      "status": "现存同字节",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/external-agent-guidance-20261030/requirements/SPACE-CLEANUP-USER-TEXT.md",
+      "git_blob": "fa6b8d21c35be68b1b22f6b9fac57b7a50f671cc",
+      "sha256": "5b5f9b8b42bfca992bbebb9a9c78da49f6b9f618a450cbaf165503ed7f06cd3f",
+      "bytes": 15266,
+      "destination": "data/investigations/external-agent-handover-20261030/external-agent-guidance-20261030/requirements/SPACE-CLEANUP-USER-TEXT.md",
+      "status": "现存同字节",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/external-agent-guidance-20261030/requirements/USER-REQUIREMENTS.md",
+      "git_blob": "5d6f58d2bc89f5b4b6efc96f6825bfa0212fee2c",
+      "sha256": "91a1d0373b0d47a35e349453a393674216264b0f0eedbaceaa221bf7a0b25558",
+      "bytes": 16172,
+      "destination": "data/investigations/external-agent-handover-20261030/external-agent-guidance-20261030/requirements/USER-REQUIREMENTS.md",
+      "status": "现存同字节",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/external-agent-progress-20261030/PROGRESS.md",
+      "git_blob": "1cd751de6ffebfd9e125e7a9292d8e2d6d7bf12d",
+      "sha256": "7707dd9a5e3db38512f81a6495eed7c12a735e0642056beab05854c82bc13695",
+      "bytes": 40305,
+      "destination": "data/investigations/external-agent-handover-20261030/historical-originals/handover/external-agent-progress-20261030/PROGRESS.md",
+      "status": "新增原文",
+      "conflict_at_nominal": true
+    },
+    {
+      "source": "handover/git-approved-cleanup-executor-20261030/INDEPENDENT-REVIEW.txt",
+      "git_blob": "fb4b6b9430a0ce9ca5f0b866e91e9c2700cf7646",
+      "sha256": "0bc2366194aac3744a273f0de054b70e998410bbf548c46d481e864a82a32541",
+      "bytes": 3737,
+      "destination": "data/investigations/external-agent-handover-20261030/git-approved-cleanup-executor-20261030/INDEPENDENT-REVIEW.txt",
+      "status": "现存同字节",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/git-approved-cleanup-executor-20261030/README.md",
+      "git_blob": "de54b9a44a6722490c648259559aaa6a6c394e10",
+      "sha256": "470e715ad9fff8710097927876079a016b793995691419ff921759c41d28400c",
+      "bytes": 4316,
+      "destination": "data/investigations/external-agent-handover-20261030/git-approved-cleanup-executor-20261030/README.md",
+      "status": "现存同字节",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/git-approved-cleanup-executor-20261030/RELEASE-STATUS.txt",
+      "git_blob": "3d6238e4325c5d9f8cd6e3d90aa9b257b5b2b4d2",
+      "sha256": "6affc9f5723bfb62aa2807385b74a9824724778e958c6a253ecadf9a5403ae5b",
+      "bytes": 392,
+      "destination": "data/investigations/external-agent-handover-20261030/git-approved-cleanup-executor-20261030/RELEASE-STATUS.txt",
+      "status": "现存同字节",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/git-approved-cleanup-executor-20261030/SHA256SUMS.json",
+      "git_blob": "04e6a5591ebdeb656ee38e37588d09ff0822bf29",
+      "sha256": "deee2b0d438e58432ad757790cd938b90b0f8a3f16bd50c072f278a464b9040c",
+      "bytes": 883,
+      "destination": "data/investigations/external-agent-handover-20261030/git-approved-cleanup-executor-20261030/SHA256SUMS.json",
+      "status": "现存同字节",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/git-approved-cleanup-executor-20261030/TEST-RESULTS.json",
+      "git_blob": "901d4962df889a039cfb73d227af46fa87aadba3",
+      "sha256": "f0c68fff9d6f8939a1fda063ea4ad13d13363d822ce29370d7e1441da62a9b16",
+      "bytes": 2764,
+      "destination": "data/investigations/external-agent-handover-20261030/git-approved-cleanup-executor-20261030/TEST-RESULTS.json",
+      "status": "现存同字节",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/git-approved-cleanup-executor-20261030/cleanup.py",
+      "git_blob": "e9807fc7be60ea48f2c83979a68f95774b788f46",
+      "sha256": "ea90b14c5df139c975950ed61fe65b3a5573917da2ba9c38e985a3d308585764",
+      "bytes": 32558,
+      "destination": "data/investigations/external-agent-handover-20261030/git-approved-cleanup-executor-20261030/cleanup.py",
+      "status": "现存同字节",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/git-approved-cleanup-executor-20261030/run.sh",
+      "git_blob": "1574988ce2f3fd83af8dda3a56908d89f37a284b",
+      "sha256": "ccee268a69267d38d0e56aeb64542d1786d4b4e076c7604cc13c4455cf81cd8f",
+      "bytes": 272,
+      "destination": "data/investigations/external-agent-handover-20261030/git-approved-cleanup-executor-20261030/run.sh",
+      "status": "现存同字节",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/git-approved-cleanup-executor-20261030/scope.json",
+      "git_blob": "d4a0e8a66a3f50e4866d6bf9a82c85a81d36775f",
+      "sha256": "475a7ecc241346bd43149d095d50d778b727609a77e738bcf3bfa5dd7f4c8864",
+      "bytes": 52669,
+      "destination": "data/investigations/external-agent-handover-20261030/git-approved-cleanup-executor-20261030/scope.json",
+      "status": "现存同字节",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/git-approved-cleanup-executor-20261030/test_partial.py",
+      "git_blob": "9ad87feadcadc19d01285561a9a9cad3aace2ce2",
+      "sha256": "fcbbca15d474316e40eea0b16a8acd3fd186a4216aefb5548700c42a725c9d69",
+      "bytes": 2626,
+      "destination": "data/investigations/external-agent-handover-20261030/git-approved-cleanup-executor-20261030/test_partial.py",
+      "status": "现存同字节",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/git-approved-cleanup-executor-20261030/test_recovery.py",
+      "git_blob": "507bf972cf6c451b78ed5fd21eabe2a2a5b1db35",
+      "sha256": "1e3ae4bd1c7dc0968a68247ad594c13c1f13052c5a00b0e08a10b2d101d66243",
+      "bytes": 2107,
+      "destination": "data/investigations/external-agent-handover-20261030/git-approved-cleanup-executor-20261030/test_recovery.py",
+      "status": "现存同字节",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/git-approved-cleanup-executor-20261030/test_synthetic.py",
+      "git_blob": "68820666fcae752149afaa50382132970457f278",
+      "sha256": "9973511b4ff8911ac346d4d417cec18bbf02dd03fad67a8c25a151e4365a67af",
+      "bytes": 2541,
+      "destination": "data/investigations/external-agent-handover-20261030/git-approved-cleanup-executor-20261030/test_synthetic.py",
+      "status": "现存同字节",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/git-cleanup-20261030T041459Z/APPROVED-SCOPE.json",
+      "git_blob": "d4a0e8a66a3f50e4866d6bf9a82c85a81d36775f",
+      "sha256": "475a7ecc241346bd43149d095d50d778b727609a77e738bcf3bfa5dd7f4c8864",
+      "bytes": 52669,
+      "destination": "data/investigations/external-agent-handover-20261030/git-cleanup-20261030T041459Z/APPROVED-SCOPE.json",
+      "status": "现存同字节",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/git-cleanup-20261030T041459Z/ID-MAPPINGS.json",
+      "git_blob": "0ad114dd481859141d31cc65e1fb19d6338c7632",
+      "sha256": "c9624815173317cec5c941f52d4ab92d125181639b6abb23287dc0434e1088c5",
+      "bytes": 954628,
+      "destination": "data/investigations/external-agent-handover-20261030/git-cleanup-20261030T041459Z/ID-MAPPINGS.json",
+      "status": "新增原文",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/git-cleanup-20261030T041459Z/RECOVERY.md",
+      "git_blob": "ad9cd83d26f017b7e2c22e5cca5ae53c9b994b22",
+      "sha256": "8e4735d132ef871a710cd827acd88b58527d009f32b048debe639512f84228f7",
+      "bytes": 537,
+      "destination": "data/investigations/external-agent-handover-20261030/git-cleanup-20261030T041459Z/RECOVERY.md",
+      "status": "现存同字节",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/git-cleanup-20261030T041459Z/TRANSACTION.json",
+      "git_blob": "64de21bed3af1c69d6a6b539f40fd0ccdef236f6",
+      "sha256": "ccb78ae2dfe5e01cc55d459097ad93197a257113a415e0f65539ecb1d9ba0f5f",
+      "bytes": 1148,
+      "destination": "data/investigations/external-agent-handover-20261030/git-cleanup-20261030T041459Z/TRANSACTION.json",
+      "status": "新增原文",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/git-cleanup-20261030T060601Z/APPROVED-SCOPE.json",
+      "git_blob": "cec731f03f1e3e4139633622ecfcdabdef2d63af",
+      "sha256": "a29898d582ca95c4d9bacf3130b2a17c1ac57de0b72f7d926b40588e6fae3522",
+      "bytes": 7508,
+      "destination": "data/investigations/external-agent-handover-20261030/git-cleanup-20261030T060601Z/APPROVED-SCOPE.json",
+      "status": "现存同字节",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/git-cleanup-20261030T060601Z/ID-MAPPINGS.json",
+      "git_blob": "8d351337227a871f16952d13b0f11a0a87a41b03",
+      "sha256": "4f09a2e811c9c5b232ee9eed06faed238b9422ede38a973a2258ec9bd1c91c75",
+      "bytes": 122109,
+      "destination": "data/investigations/external-agent-handover-20261030/git-cleanup-20261030T060601Z/ID-MAPPINGS.json",
+      "status": "新增原文",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/git-cleanup-20261030T060601Z/RECOVERY.md",
+      "git_blob": "ad9cd83d26f017b7e2c22e5cca5ae53c9b994b22",
+      "sha256": "8e4735d132ef871a710cd827acd88b58527d009f32b048debe639512f84228f7",
+      "bytes": 537,
+      "destination": "data/investigations/external-agent-handover-20261030/git-cleanup-20261030T060601Z/RECOVERY.md",
+      "status": "现存同字节",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/git-cleanup-20261030T060601Z/TRANSACTION.json",
+      "git_blob": "b4de1c13c15c3569cddf18b40520e3358d84cb33",
+      "sha256": "6e064b8e76bd21a3fa0e7bbcd59d7db22d250aa7fcc3a1be951130631ca44a08",
+      "bytes": 1157,
+      "destination": "data/investigations/external-agent-handover-20261030/git-cleanup-20261030T060601Z/TRANSACTION.json",
+      "status": "新增原文",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/git128-approved-executor-20261030/INDEPENDENT-REVIEW.txt",
+      "git_blob": "fb4b6b9430a0ce9ca5f0b866e91e9c2700cf7646",
+      "sha256": "0bc2366194aac3744a273f0de054b70e998410bbf548c46d481e864a82a32541",
+      "bytes": 3737,
+      "destination": "data/investigations/external-agent-handover-20261030/git128-approved-executor-20261030/INDEPENDENT-REVIEW.txt",
+      "status": "现存同字节",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/git128-approved-executor-20261030/README.md",
+      "git_blob": "76056a5cde4868735b72750c86d0e1b6c2d438b8",
+      "sha256": "31b9dad52bc7da523b9e36768a92925b64cea7c083b727dc673ac7cd10161405",
+      "bytes": 3669,
+      "destination": "data/investigations/external-agent-handover-20261030/git128-approved-executor-20261030/README.md",
+      "status": "现存同字节",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/git128-approved-executor-20261030/SCOPE-VALIDATION.json",
+      "git_blob": "d023b1d5294beba67d041ba7d3d9dcbab2070f2e",
+      "sha256": "66509e1688480fa244d2fc2bdbb9fba176b285d14561315d4a003b8c1c1ab1d9",
+      "bytes": 461,
+      "destination": "data/investigations/external-agent-handover-20261030/git128-approved-executor-20261030/SCOPE-VALIDATION.json",
+      "status": "现存同字节",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/git128-approved-executor-20261030/SHA256SUMS.json",
+      "git_blob": "48121716e6d8a3c39c0411ae3c318ffa5ca6565e",
+      "sha256": "7cbcad245fcacf95d0e6d020403f3e8e1e7aeef444a9873a18a0c6787b5ac729",
+      "bytes": 818,
+      "destination": "data/investigations/external-agent-handover-20261030/git128-approved-executor-20261030/SHA256SUMS.json",
+      "status": "现存同字节",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/git128-approved-executor-20261030/cleanup.py",
+      "git_blob": "e9807fc7be60ea48f2c83979a68f95774b788f46",
+      "sha256": "ea90b14c5df139c975950ed61fe65b3a5573917da2ba9c38e985a3d308585764",
+      "bytes": 32558,
+      "destination": "data/investigations/external-agent-handover-20261030/git128-approved-executor-20261030/cleanup.py",
+      "status": "现存同字节",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/git128-approved-executor-20261030/run.sh",
+      "git_blob": "1574988ce2f3fd83af8dda3a56908d89f37a284b",
+      "sha256": "ccee268a69267d38d0e56aeb64542d1786d4b4e076c7604cc13c4455cf81cd8f",
+      "bytes": 272,
+      "destination": "data/investigations/external-agent-handover-20261030/git128-approved-executor-20261030/run.sh",
+      "status": "现存同字节",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/git128-approved-executor-20261030/scope.json",
+      "git_blob": "cec731f03f1e3e4139633622ecfcdabdef2d63af",
+      "sha256": "a29898d582ca95c4d9bacf3130b2a17c1ac57de0b72f7d926b40588e6fae3522",
+      "bytes": 7508,
+      "destination": "data/investigations/external-agent-handover-20261030/git128-approved-executor-20261030/scope.json",
+      "status": "现存同字节",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/git128-approved-executor-20261030/verify-package.py",
+      "git_blob": "97c054a9688df2a55738b6a254a48b50d1d130e5",
+      "sha256": "a1c209ea53fa1ecee51ccc7bf42fb3e522181ee58fa6d9da7c84991601efd3df",
+      "bytes": 412,
+      "destination": "data/investigations/external-agent-handover-20261030/git128-approved-executor-20261030/verify-package.py",
+      "status": "现存同字节",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/nested-75-preserved-20261030/PRESERVATION-INDEX.json",
+      "git_blob": "ebabe2a1ab0672641ea840be3becb7890e47fcd0",
+      "sha256": "59f6e4ede8cc9c39d50c0b35f09f91735e9126853881e580fabf1bde12de3e6a",
+      "bytes": 1306,
+      "destination": "data/investigations/external-agent-handover-20261030/nested-75-preserved-20261030/PRESERVATION-INDEX.json",
+      "status": "新增原文",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/nested-75-preserved-20261030/RECOVERY-MANIFEST.json",
+      "git_blob": "346e455be6356c413c124b152516d1221dec91b8",
+      "sha256": "fd1feebf16bfcd8a2a4719c46b92faf494c6093cfccc434b2e567d1f0375df22",
+      "bytes": 12686,
+      "destination": "data/investigations/external-agent-handover-20261030/nested-75-preserved-20261030/RECOVERY-MANIFEST.json",
+      "status": "现存同字节",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/nested-75-preserved-20261030/verify-pack.txt",
+      "git_blob": "1c6ad5f3ec09f6d58d5fc6a9b6e0d7f77ac25d9b",
+      "sha256": "675d5ebabb903bff963faf6f34ff2a089b4181aa107f5e0822c79032f2dc32e1",
+      "bytes": 4995,
+      "destination": "data/investigations/external-agent-handover-20261030/nested-75-preserved-20261030/verify-pack.txt",
+      "status": "现存同字节",
+      "conflict_at_nominal": false
+    },
+    {
+      "source": "handover/preserved-notes-source-20261030.index.json",
+      "git_blob": "d34b6f64ae1ce5c6bf7422eb823fe706d588cc22",
+      "sha256": "3ce26425d2f1542dcffa52c9fcb2f49ef1f8974a6a9daa2fb2b0af7c841554bd",
+      "bytes": 8586,
+      "destination": "data/investigations/external-agent-handover-20261030/preserved-notes-source-20261030.index.json",
+      "status": "新增原文",
+      "conflict_at_nominal": false
+    }
+  ],
+  "count": 70,
+  "status_counts": {
+    "新增原文": 15,
+    "现存同字节": 55
+  },
+  "notes": [
+    "11,301-byte build-config ZIP is the actual Git blob, verified SHA-256; this is distinct from retired large ZIPs.",
+    "Historical references and state reflect their source date. No retired raw ZIP was retrieved."
+  ]
+}

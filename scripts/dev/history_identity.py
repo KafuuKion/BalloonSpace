@@ -33,19 +33,23 @@ def git_read(root: Path, *args: str) -> str | None:
 def mapping_stages(root_name: str):
     root = Path(root_name)
     stages = []
-    for name, relative in (
-        ("20261030T041459Z", AUDIT / "followup-review/raw/map-20261030.json.xz"),
-        ("20261030T060601Z", AUDIT / "followup-review/raw/map-060601.json.xz"),
+    for name, canonical, fallback in (
+        ("20261030T041459Z", Path("data/investigations/external-agent-handover-20261030/git-cleanup-20261030T041459Z/ID-MAPPINGS.json"), AUDIT / "followup-review/raw/map-20261030.json.xz"),
+        ("20261030T060601Z", Path("data/investigations/external-agent-handover-20261030/git-cleanup-20261030T060601Z/ID-MAPPINGS.json"), AUDIT / "followup-review/raw/map-060601.json.xz"),
     ):
+        relative = canonical if (root / canonical).is_file() else fallback
         data = read_json(root / relative)
         stages.append({"name": name, "source": str(relative), "commit": data["old_to_new_commits"],
                        "tree": data["old_to_new_trees"], "tag": data.get("old_to_new_tags", {}),
                        "refs": data.get("refs", {})})
     final = AUDIT / "execution/git-transaction/run-final"
+    tree_index = Path("data/indexes/git-tree-map-20261115.json")
+    if not (root / tree_index).is_file():
+        tree_index = final / "tree-map.json.xz"
     refs = read_json(root / final / "ref-map.json")
     stages.append({"name": "20261115", "source": str(final),
                    "commit": read_json(root / final / "commit-map.json"),
-                   "tree": read_json(root / final / "tree-map.json.xz"), "tag": {},
+                   "tree": read_json(root / tree_index), "tree_source": str(tree_index), "tag": {},
                    "refs": {r["old_ref"]: {"old": r["old_oid"], "new": r["new_oid"],
                                             "new_ref": r["new_ref"]} for r in refs}})
     return stages
@@ -57,7 +61,7 @@ def map_oid(root: Path, value: str, kind: str) -> tuple[str, list[dict]]:
         mapped = stage[kind].get(current)
         if mapped and mapped != current:
             chain.append({"stage": stage["name"], "from": current, "to": mapped,
-                          "source": stage["source"]})
+                          "source": stage.get("tree_source", stage["source"]) if kind == "tree" else stage["source"]})
             current = mapped
     return current, chain
 
@@ -156,6 +160,13 @@ def locate_path(root: Path, value: str) -> dict:
                 result["locations"].append({"kind": "frozen-document", "path": entry["snapshot_path"],
                                             "sha256": entry["sha256"], "original_context": original,
                                             "fragment": fragment})
+    handover = root / "data/indexes/handover-migrations-20261116.json"
+    if handover.is_file():
+        for entry in read_json(handover).get("records", []):
+            if entry["source"] == original:
+                result["locations"].append({"kind": "historical-handover", "path": entry["destination"],
+                                            "sha256": entry["sha256"], "git_blob": entry["git_blob"],
+                                            "original_context": original, "fragment": fragment})
     migration = root / "data/indexes/structure-migrations-20261116.json"
     if migration.is_file():
         migration_data = read_json(migration)

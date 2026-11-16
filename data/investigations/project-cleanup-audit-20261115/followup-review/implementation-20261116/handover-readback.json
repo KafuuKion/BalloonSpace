@@ -1,0 +1,7 @@
+{
+  "old_handover_path_resolved": "handover/external-agent-guidance-20261030/docs/CURRENT-STATE.md",
+  "preserved_sha256": "a2eeae8edc991e7aa64e509db2a6386f5b6a9cfa1bd3895c529476e00d2c7236",
+  "body_read_ok": true,
+  "mapping_uses_tracked_input": "data/investigations/external-agent-handover-20261030/git-cleanup-20261030T041459Z/ID-MAPPINGS.json",
+  "old_commit_resolved": "dd34001c5de7cba1a3c45058eecfd46d3295b46f"
+}

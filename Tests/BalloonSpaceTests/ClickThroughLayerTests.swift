@@ -65,7 +65,7 @@ final class ClickThroughLayerTests: XCTestCase {
     func testBehindLayerBalloonOutsideAnyWindowStillCaptures() {
         let f = flags(hit: .behind, world: outsideWindow, windows: [window(covering)])
         XCTAssertEqual(f[.normal], false, "窗口没挡着时后方层的球仍然要能点")
-        XCTAssertEqual(f[.front], false)
+        XCTAssertEqual(f[.front], true, "后层命中由普通表面代理，不应开启空前层")
         XCTAssertEqual(f[.behind], true, "后方层表面在任何情况下都不收事件（既有约定）")
     }
 
@@ -155,8 +155,10 @@ final class ClickThroughLayerTests: XCTestCase {
             }
             let outside = flags(hit: layer, world: outsideWindow, windows: [],
                                 point: NSPoint(x: 700, y: 81), dockRegions: [bar])
-            XCTAssertEqual(outside[.normal], false)
-            XCTAssertEqual(outside[.front], false)
+            let expectedNormal: [BalloonLayer: Bool] = [.behind: false, .normal: false, .front: true]
+            let expectedFront: [BalloonLayer: Bool] = [.behind: true, .normal: true, .front: false]
+            XCTAssertEqual(outside[.normal], expectedNormal[layer])
+            XCTAssertEqual(outside[.front], expectedFront[layer])
         }
     }
 
@@ -171,10 +173,11 @@ final class ClickThroughLayerTests: XCTestCase {
 
     /// 前层与普通层的球不受影响：它们画在窗口之上，点它们天经地义。
     func testFrontAndNormalLayerBalloonsAreUnaffectedByWindows() {
-        for layer in [BalloonLayer.front, .normal] {
+        let cases: [(BalloonLayer, Bool, Bool)] = [(.front, true, false), (.normal, false, true)]
+        for (layer, normalIgnores, frontIgnores) in cases {
             let f = flags(hit: layer, world: insideWindow, windows: [window(covering)])
-            XCTAssertEqual(f[.normal], false, "\(layer.rawValue)层的球在窗口上被点到，表面必须收事件")
-            XCTAssertEqual(f[.front], false)
+            XCTAssertEqual(f[.normal], normalIgnores)
+            XCTAssertEqual(f[.front], frontIgnores)
             XCTAssertEqual(f[.behind], true)
         }
     }
@@ -190,8 +193,8 @@ final class ClickThroughLayerTests: XCTestCase {
         let layer = [behind, front].first { $0.id == hit }?.layer
         XCTAssertEqual(layer, .front)
         let f = flags(hit: layer, world: insideWindow, windows: [window(covering)])
-        XCTAssertEqual(f[.front], false, "以球为准，表面要收事件")
-        XCTAssertEqual(f[.normal], false)
+        XCTAssertEqual(f[.front], false, "以球为准，命中的前层表面要收事件")
+        XCTAssertEqual(f[.normal], true, "无需同时开启另一张表面")
     }
 
     /// 手势进行中／右键菜单开着／「连接」拾取模式一律照收：一个已经开始的拖动不能在球跑到
@@ -221,6 +224,27 @@ final class ClickThroughLayerTests: XCTestCase {
         XCTAssertEqual(out, [true], "光标不在这块屏上，它的表面不该被打开")
     }
 
+    /// Dock矩形尚未识别时，也不能用空前层截获普通/后层气球上方的系统Dock。
+    func testNormalAndBehindHitsNeverEnableEmptyFrontSurfaceWithoutDockGeometry() {
+        for layer in [BalloonLayer.normal, .behind] {
+            let f = flags(hit: layer, world: outsideWindow, windows: [],
+                          point: NSPoint(x: 700, y: 50), dockRegions: [])
+            XCTAssertEqual(f[.normal], false)
+            XCTAssertEqual(f[.front], true)
+            XCTAssertEqual(f[.behind], true)
+        }
+        let normalLevel = LayerManager.windowLevel(for: .normal).rawValue
+        let dockLevel = Int(CGWindowLevelForKey(.dockWindow))
+        XCTAssertLessThan(normalLevel, dockLevel, "代理表面必须位于系统Dock级别之下；这不是实际点击投递证明")
+    }
+
+    func testHeldContinuationKeepsBothSurfacesEvenWithoutCurrentHit() {
+        let f = flags(hit: nil, world: outsideWindow, windows: [], forced: true)
+        XCTAssertEqual(f[.normal], false)
+        XCTAssertEqual(f[.front], false)
+        XCTAssertEqual(f[.behind], true)
+    }
+
     // MARK: - 夹具
 
     /// 一只轴对齐正方形的气球快照（命中测试只看`vertices`与`loopSizes`）。
@@ -240,5 +264,24 @@ final class ClickThroughLayerTests: XCTestCase {
                                contactNormals: [], isSelected: false, isGrabbed: false, isPinned: false,
                                isAutoInflating: false, pressureDeltaPa: 0, totalMoles: 1, fillRatio: 1,
                                dominantSpecies: .air, centroid: c)
+    }
+
+    func testPendingPointerMappingKeepsEverySurfaceTransparent() {
+        let probes = surfaces()
+        for hit in [BalloonLayer.behind, .normal, .front] {
+            for forced in [false, true] {
+                let flags = LayerManager.clickThroughFlags(surfaces: probes, screenPoint: cursor,
+                    worldPoint: insideWindow, hitLayer: hit, windows: [],
+                    capturesRegardlessOfHit: forced, pointerMappingReady: false)
+                XCTAssertEqual(flags, probes.map { _ in true })
+            }
+        }
+    }
+
+    func testPendingPointerMappingVetoesNewPressUntilReady() {
+        XCTAssertFalse(LayerManager.newPressAllowed(surfaces: surfaces(), screenPoint: cursor,
+            dockRegions: [], dockEdge: .bottom, pointerMappingReady: false))
+        XCTAssertTrue(LayerManager.newPressAllowed(surfaces: surfaces(), screenPoint: cursor,
+            dockRegions: [], dockEdge: .bottom, pointerMappingReady: true))
     }
 }
