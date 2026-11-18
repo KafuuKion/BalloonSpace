@@ -1,6 +1,7 @@
 # 保留分支发现目录
 
 覆盖现有202个head引用。按Git图和路径元数据发现，代码在分支中存在、分支是否合并与产品采用状态分别解释。分支可包含多次尝试。
+> 注（2026-11-18）：200 个非当前本地 `refs/heads/<branch>` 引用已原样迁至 `refs/conservation/branches-20261118/<branch>` 保全；随后历史 `main` 指针（`4f0bdf3722fc0d25f6453128ec930ef88c39d102`）亦保全至 `refs/conservation/branches-20261118/main`（共 201 条保全引用），再将 `main` 快进至 `codex/paused-1.5.17`（`bad3623c8`）并提交本轮整理改动（`codex/paused-1.5.17` 保持未归档）。
 
 |引用|头提交|标题|主线图外提交数|
 |---|---|---|---:|

@@ -78,6 +78,9 @@ def resolve_identity(root: Path, value: str, kind: str | None = None) -> dict:
                 if name in stage["refs"]:
                     historical.append({"stage": stage["name"], "ref": name, **stage["refs"][name]})
         current = git_read(root, "rev-parse", "--verify", "--end-of-options", value)
+        if not (current and re.fullmatch(r"[0-9a-f]{40}", current)) and (not value.startswith("refs/") or value.startswith("refs/heads/")):
+            conserved = "refs/conservation/branches-20261118/" + value.removeprefix("refs/heads/")
+            current = git_read(root, "rev-parse", "--verify", "--end-of-options", conserved)
         if current and re.fullmatch(r"[0-9a-f]{40}", current):
             result = resolve_identity(root, current, kind)
             result.update(query=value, current_ref_oid=current, historical_ref_points=historical)

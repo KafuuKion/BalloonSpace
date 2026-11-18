@@ -1,0 +1,1119 @@
+{
+  "timestamp": "2026-11-18T13:59:38.961646+08:00",
+  "scope": "BalloonSpace worktree UI cleanup and branch conservation",
+  "actions": [
+    {
+      "target": "Antigravity project config environments",
+      "path": "~/.gemini/config/projects/c0538059-39b8-4d82-ba62-c4593c7cd76d.json",
+      "previous_environments": {
+        "environments": [
+          {
+            "id": "87d17d3f-e593-43f6-869e-9c119912fb72",
+            "name": "external_audit_solutions",
+            "resources": {
+              "resources": [
+                {
+                  "folderUri": "file://~/.gemini/antigravity/worktrees/BalloonSpace/external_audit_solutions"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "new_environments": {
+        "environments": []
+      }
+    },
+    {
+      "target": "Antigravity BalloonSpace empty worktree directory",
+      "path": "~/.gemini/antigravity/worktrees/BalloonSpace",
+      "action": "removed via os.rmdir"
+    },
+    {
+      "target": "Local branches conservation",
+      "source_ref_prefix": "refs/heads/",
+      "destination_ref_prefix": "refs/conservation/branches-20261118/",
+      "branches_conserved_count": 201,
+      "retained_branches": [
+        "codex/paused-1.5.17",
+        "main"
+      ],
+      "moved_branches": [
+        {
+          "old_ref": "refs/heads/candidate/liquid-bending-demand-20261029",
+          "new_ref": "refs/conservation/branches-20261118/candidate/liquid-bending-demand-20261029",
+          "oid": "deb20264c42cd2e9c54ebafbedaf3fc1d8496929"
+        },
+        {
+          "old_ref": "refs/heads/candidate/liquid-composed-goal-reuse-20261029",
+          "new_ref": "refs/conservation/branches-20261118/candidate/liquid-composed-goal-reuse-20261029",
+          "oid": "3bd9ba3d642a011527fba39b65311959501bf9b2"
+        },
+        {
+          "old_ref": "refs/heads/candidate/liquid-connected-response-review-20261029",
+          "new_ref": "refs/conservation/branches-20261118/candidate/liquid-connected-response-review-20261029",
+          "oid": "51f2c8d74b18ee5548ad399045fbd741500fbe21"
+        },
+        {
+          "old_ref": "refs/heads/candidate/liquid-contact-cell-skip-20261029",
+          "new_ref": "refs/conservation/branches-20261118/candidate/liquid-contact-cell-skip-20261029",
+          "oid": "72fb658999c763a2629470dd9e3e053e55e8cb37"
+        },
+        {
+          "old_ref": "refs/heads/candidate/liquid-contact-gram-20261029",
+          "new_ref": "refs/conservation/branches-20261118/candidate/liquid-contact-gram-20261029",
+          "oid": "f3e37af646a584d3d339280c4b3d261f1d5bea1d"
+        },
+        {
+          "old_ref": "refs/heads/candidate/liquid-exterior-nearest-20261029",
+          "new_ref": "refs/conservation/branches-20261118/candidate/liquid-exterior-nearest-20261029",
+          "oid": "6a2ba1c5f37f049cc9d13fa769b1464703a8dbba"
+        },
+        {
+          "old_ref": "refs/heads/candidate/liquid-internal-split-20261029",
+          "new_ref": "refs/conservation/branches-20261118/candidate/liquid-internal-split-20261029",
+          "oid": "5a59178820e274bb5b1f46f2cf50be5f20d183c9"
+        },
+        {
+          "old_ref": "refs/heads/candidate/liquid-unified-material-bulk-response-20261029",
+          "new_ref": "refs/conservation/branches-20261118/candidate/liquid-unified-material-bulk-response-20261029",
+          "oid": "998463ff03ee4798dc4b48bcc2c2bd3ff2a0ccc1"
+        },
+        {
+          "old_ref": "refs/heads/candidate/liquid-unified-material-response-20261029",
+          "new_ref": "refs/conservation/branches-20261118/candidate/liquid-unified-material-response-20261029",
+          "oid": "dfce0977878b81f3ca69528b3dd88a992a400387"
+        },
+        {
+          "old_ref": "refs/heads/claude/b17-performance",
+          "new_ref": "refs/conservation/branches-20261118/claude/b17-performance",
+          "oid": "5a32dcb33229a57f7ebdb9abd34cd8322fa5d54a"
+        },
+        {
+          "old_ref": "refs/heads/claude/c2-release-fix",
+          "new_ref": "refs/conservation/branches-20261118/claude/c2-release-fix",
+          "oid": "068a5af0ec1ea355453d9d7eabc06088a8cd8897"
+        },
+        {
+          "old_ref": "refs/heads/claude/eager-hamilton-a9fa90",
+          "new_ref": "refs/conservation/branches-20261118/claude/eager-hamilton-a9fa90",
+          "oid": "ba19a18d8d38764ad8007a7d7ddbea912adc1697"
+        },
+        {
+          "old_ref": "refs/heads/claude/happy-burnell-cc1ea5",
+          "new_ref": "refs/conservation/branches-20261118/claude/happy-burnell-cc1ea5",
+          "oid": "912826baac91bbad1d967a4e6e6877fed81f1400"
+        },
+        {
+          "old_ref": "refs/heads/claude/liquid-command-fix",
+          "new_ref": "refs/conservation/branches-20261118/claude/liquid-command-fix",
+          "oid": "11b10ad8cb9af34346e0c1011a857051c8562f33"
+        },
+        {
+          "old_ref": "refs/heads/claude/liquid-transport",
+          "new_ref": "refs/conservation/branches-20261118/claude/liquid-transport",
+          "oid": "378e304931b2d7231ec2c79a41d1db7203e3ce85"
+        },
+        {
+          "old_ref": "refs/heads/claude/unified-integration",
+          "new_ref": "refs/conservation/branches-20261118/claude/unified-integration",
+          "oid": "8ff391f91f66de8eae43dc6eca73b93324bf5542"
+        },
+        {
+          "old_ref": "refs/heads/claude/unified-neck",
+          "new_ref": "refs/conservation/branches-20261118/claude/unified-neck",
+          "oid": "116acb96a729f1840c1de2b9f16f3a3e54b7330d"
+        },
+        {
+          "old_ref": "refs/heads/claude/v2-bfd-impl-2026-09-24",
+          "new_ref": "refs/conservation/branches-20261118/claude/v2-bfd-impl-2026-09-24",
+          "oid": "26449e628cb8d9565fe866e1df9867fa5104c379"
+        },
+        {
+          "old_ref": "refs/heads/claude/v2-diffdoc-2026-09-24",
+          "new_ref": "refs/conservation/branches-20261118/claude/v2-diffdoc-2026-09-24",
+          "oid": "33806e18ed2126e050c9a5ab476ef7513aa93199"
+        },
+        {
+          "old_ref": "refs/heads/claude/v2-drag-b1-2026-09-24",
+          "new_ref": "refs/conservation/branches-20261118/claude/v2-drag-b1-2026-09-24",
+          "oid": "d8120c9b74eb1a2b516ba0d44debbf4d187e8adf"
+        },
+        {
+          "old_ref": "refs/heads/claude/v2-drag-design-2026-09-24",
+          "new_ref": "refs/conservation/branches-20261118/claude/v2-drag-design-2026-09-24",
+          "oid": "51dd0a87ed713b9a940610e36a780e36fb2b1da2"
+        },
+        {
+          "old_ref": "refs/heads/claude/v2-integ-bfd-2026-09-24",
+          "new_ref": "refs/conservation/branches-20261118/claude/v2-integ-bfd-2026-09-24",
+          "oid": "e4719df790f4890bfebe5f85ae1eefb5a03cb11b"
+        },
+        {
+          "old_ref": "refs/heads/claude/v2-integ-bfd-fix-2026-09-25",
+          "new_ref": "refs/conservation/branches-20261118/claude/v2-integ-bfd-fix-2026-09-25",
+          "oid": "f93afa17968da1a7cefa0c24a32aec76ec5c477a"
+        },
+        {
+          "old_ref": "refs/heads/claude/v2-integ-design-2026-09-24",
+          "new_ref": "refs/conservation/branches-20261118/claude/v2-integ-design-2026-09-24",
+          "oid": "dbb825cf0c15a43366e5992c693a0dfff68bb2aa"
+        },
+        {
+          "old_ref": "refs/heads/claude/v2-integ-p3acd-2026-09-24",
+          "new_ref": "refs/conservation/branches-20261118/claude/v2-integ-p3acd-2026-09-24",
+          "oid": "4c0cf7554b2d417a5ecccee7d5f9e8b38900e83a"
+        },
+        {
+          "old_ref": "refs/heads/claude/v2-integ-ssf-2026-09-25",
+          "new_ref": "refs/conservation/branches-20261118/claude/v2-integ-ssf-2026-09-25",
+          "oid": "cf603707e806753912efaa29654e67cec8602c6d"
+        },
+        {
+          "old_ref": "refs/heads/claude/v2-localfill-design-2026-09-24",
+          "new_ref": "refs/conservation/branches-20261118/claude/v2-localfill-design-2026-09-24",
+          "oid": "5bdd2d2d69f2fa9ee83c8d79f89e30a68223e973"
+        },
+        {
+          "old_ref": "refs/heads/claude/v2-neck-chain-2026-09-26",
+          "new_ref": "refs/conservation/branches-20261118/claude/v2-neck-chain-2026-09-26",
+          "oid": "80223c5a61175b2e6def674e3205779d325eb030"
+        },
+        {
+          "old_ref": "refs/heads/claude/v2-neck-max-2026-09-24",
+          "new_ref": "refs/conservation/branches-20261118/claude/v2-neck-max-2026-09-24",
+          "oid": "e60b3397995e6a9044d7eda173bce342d3efdee3"
+        },
+        {
+          "old_ref": "refs/heads/claude/v2-newton-budget-2026-09-24",
+          "new_ref": "refs/conservation/branches-20261118/claude/v2-newton-budget-2026-09-24",
+          "oid": "54f170a798133e72ae616c0d498619c97915a4f2"
+        },
+        {
+          "old_ref": "refs/heads/claude/v2-newton-impl-2026-09-25",
+          "new_ref": "refs/conservation/branches-20261118/claude/v2-newton-impl-2026-09-25",
+          "oid": "ad38e9775c9a578ba2d485ff328f2825be98abff"
+        },
+        {
+          "old_ref": "refs/heads/claude/v2-p3-0-2026-09-24",
+          "new_ref": "refs/conservation/branches-20261118/claude/v2-p3-0-2026-09-24",
+          "oid": "991b92166f6dab9343dce622c5fbfc68568bc1e9"
+        },
+        {
+          "old_ref": "refs/heads/claude/v2-p3a-2026-09-24",
+          "new_ref": "refs/conservation/branches-20261118/claude/v2-p3a-2026-09-24",
+          "oid": "d36a63a81c390bab83e4070211e25e16b9de9ea4"
+        },
+        {
+          "old_ref": "refs/heads/claude/v2-p3b-2026-09-24",
+          "new_ref": "refs/conservation/branches-20261118/claude/v2-p3b-2026-09-24",
+          "oid": "16d2a76be8913f122390e514ce804af60e437634"
+        },
+        {
+          "old_ref": "refs/heads/claude/v2-p3c1-2026-09-24",
+          "new_ref": "refs/conservation/branches-20261118/claude/v2-p3c1-2026-09-24",
+          "oid": "968cc277448bbceaeb8251e875f6687ab4230fee"
+        },
+        {
+          "old_ref": "refs/heads/claude/v2-p3d1-2026-09-24",
+          "new_ref": "refs/conservation/branches-20261118/claude/v2-p3d1-2026-09-24",
+          "oid": "4d3bc7fb8783da26555c512dc50f989e068ac155"
+        },
+        {
+          "old_ref": "refs/heads/claude/v2-p3d2a-2026-09-25",
+          "new_ref": "refs/conservation/branches-20261118/claude/v2-p3d2a-2026-09-25",
+          "oid": "42935dc7bcb8357babf0a1f4c4e825de7c3b8b85"
+        },
+        {
+          "old_ref": "refs/heads/claude/v2-p3e1-2026-09-26",
+          "new_ref": "refs/conservation/branches-20261118/claude/v2-p3e1-2026-09-26",
+          "oid": "e6a1df8908fa82e9a723d83079e83703da01e93f"
+        },
+        {
+          "old_ref": "refs/heads/claude/v2-p3h-2026-09-25",
+          "new_ref": "refs/conservation/branches-20261118/claude/v2-p3h-2026-09-25",
+          "oid": "1e844525f744d7f19a0d6bfdd841716fa42a4c48"
+        },
+        {
+          "old_ref": "refs/heads/claude/v2-p3h-hold-2026-09-25",
+          "new_ref": "refs/conservation/branches-20261118/claude/v2-p3h-hold-2026-09-25",
+          "oid": "fa3655beafb48f7af3827945eb2f86727dd21777"
+        },
+        {
+          "old_ref": "refs/heads/claude/v2-p3m-contact-2026-09-23",
+          "new_ref": "refs/conservation/branches-20261118/claude/v2-p3m-contact-2026-09-23",
+          "oid": "3f8f51b10d253b3521e451c955d424c43c22d051"
+        },
+        {
+          "old_ref": "refs/heads/claude/v2-p3m-gas-2026-09-23",
+          "new_ref": "refs/conservation/branches-20261118/claude/v2-p3m-gas-2026-09-23",
+          "oid": "bf7ec8111848294b1d35d73c06a0e1e1c9d6c569"
+        },
+        {
+          "old_ref": "refs/heads/claude/v2-perf-opt-2026-09-24",
+          "new_ref": "refs/conservation/branches-20261118/claude/v2-perf-opt-2026-09-24",
+          "oid": "a623e645040efd0f06f8285b7ee0c8d3247d811a"
+        },
+        {
+          "old_ref": "refs/heads/claude/v2-perf-profile-2026-09-24",
+          "new_ref": "refs/conservation/branches-20261118/claude/v2-perf-profile-2026-09-24",
+          "oid": "8253fe67195fa5a0dbb9e665d70e67a99292c0b2"
+        },
+        {
+          "old_ref": "refs/heads/claude/v2-perf-struct-2026-09-24",
+          "new_ref": "refs/conservation/branches-20261118/claude/v2-perf-struct-2026-09-24",
+          "oid": "c3dd118485916535c446f676b302f6ba150bae5e"
+        },
+        {
+          "old_ref": "refs/heads/claude/v2-phase3-design-2026-09-23",
+          "new_ref": "refs/conservation/branches-20261118/claude/v2-phase3-design-2026-09-23",
+          "oid": "7c27246bf57e0af6576d1a7a875bcc28648e2e18"
+        },
+        {
+          "old_ref": "refs/heads/claude/v2-portable-cholesky-2026-09-23",
+          "new_ref": "refs/conservation/branches-20261118/claude/v2-portable-cholesky-2026-09-23",
+          "oid": "5e38a122687ad2714d403d0e7eda35e593fb071b"
+        },
+        {
+          "old_ref": "refs/heads/claude/v2-preview-2026-09-24",
+          "new_ref": "refs/conservation/branches-20261118/claude/v2-preview-2026-09-24",
+          "oid": "2449b53450b11837b69317d0b1c6cc2f611f97ec"
+        },
+        {
+          "old_ref": "refs/heads/claude/v2-preview2-2026-09-25",
+          "new_ref": "refs/conservation/branches-20261118/claude/v2-preview2-2026-09-25",
+          "oid": "c5c0c42839db09193dce1aeed4a6a6f6f05bcb0e"
+        },
+        {
+          "old_ref": "refs/heads/claude/v2-round-neck-2026-09-25",
+          "new_ref": "refs/conservation/branches-20261118/claude/v2-round-neck-2026-09-25",
+          "oid": "1c2b3dc5ef25f15aef2124c451ecb1d521c04eb6"
+        },
+        {
+          "old_ref": "refs/heads/claude/v2-round-neck2-2026-09-25",
+          "new_ref": "refs/conservation/branches-20261118/claude/v2-round-neck2-2026-09-25",
+          "oid": "d1245f5f26150d859c55181073c5d3d7febe4c40"
+        },
+        {
+          "old_ref": "refs/heads/claude/v2-round-neck3-2026-09-25",
+          "new_ref": "refs/conservation/branches-20261118/claude/v2-round-neck3-2026-09-25",
+          "oid": "a7003f46e457f4ebdaafc71e75f920e90ef1ee54"
+        },
+        {
+          "old_ref": "refs/heads/claude/v2-ssf-q67-2026-09-25",
+          "new_ref": "refs/conservation/branches-20261118/claude/v2-ssf-q67-2026-09-25",
+          "oid": "28e408881c16a6794828829f0f64d69d45d04607"
+        },
+        {
+          "old_ref": "refs/heads/claude/v2-ssf-q67-perasset-wip-2026-09-25",
+          "new_ref": "refs/conservation/branches-20261118/claude/v2-ssf-q67-perasset-wip-2026-09-25",
+          "oid": "89bcbf73536ebe999317d0797309878daf929b5a"
+        },
+        {
+          "old_ref": "refs/heads/claude/v2-ssf-swift-2026-09-24",
+          "new_ref": "refs/conservation/branches-20261118/claude/v2-ssf-swift-2026-09-24",
+          "oid": "7e9dd031b5f329063908868a16d5bc350c7d28cb"
+        },
+        {
+          "old_ref": "refs/heads/claude/v2-tri-state-ssf-2026-09-23",
+          "new_ref": "refs/conservation/branches-20261118/claude/v2-tri-state-ssf-2026-09-23",
+          "oid": "8d5b5d3a7da331e68b99346ff6a89829d6339f20"
+        },
+        {
+          "old_ref": "refs/heads/claude/v2-world-contact-2026-09-23",
+          "new_ref": "refs/conservation/branches-20261118/claude/v2-world-contact-2026-09-23",
+          "oid": "7c7ea1de0c6b5d84dbf18a9476d617bb23bc958d"
+        },
+        {
+          "old_ref": "refs/heads/claude/v2-world-phase2-2026-09-23",
+          "new_ref": "refs/conservation/branches-20261118/claude/v2-world-phase2-2026-09-23",
+          "oid": "b3fb06d36c55fe82e7ae658e734508f186364501"
+        },
+        {
+          "old_ref": "refs/heads/claude/water-render-fix",
+          "new_ref": "refs/conservation/branches-20261118/claude/water-render-fix",
+          "oid": "d6061b640951ad83bf2e5bb9f2702d6c26cbdfad"
+        },
+        {
+          "old_ref": "refs/heads/codex/boundary-local-projection-20261002",
+          "new_ref": "refs/conservation/branches-20261118/codex/boundary-local-projection-20261002",
+          "oid": "5350c599dae697e6604ded76ad2d9d035c529ae0"
+        },
+        {
+          "old_ref": "refs/heads/codex/external-neck-docs-2026-09-27",
+          "new_ref": "refs/conservation/branches-20261118/codex/external-neck-docs-2026-09-27",
+          "oid": "bf8722a3750273e106af5c59126b1922359955ee"
+        },
+        {
+          "old_ref": "refs/heads/codex/external-q10-lifecycle-2026-09-27",
+          "new_ref": "refs/conservation/branches-20261118/codex/external-q10-lifecycle-2026-09-27",
+          "oid": "243e3b70b8529b60ced37a7ecf58a1e38e50edf9"
+        },
+        {
+          "old_ref": "refs/heads/codex/external-red-equivalence-2026-09-27",
+          "new_ref": "refs/conservation/branches-20261118/codex/external-red-equivalence-2026-09-27",
+          "oid": "8dfbbe006cd637f93e4772277d4507269050740a"
+        },
+        {
+          "old_ref": "refs/heads/codex/external-world2-snapshot-2026-09-27",
+          "new_ref": "refs/conservation/branches-20261118/codex/external-world2-snapshot-2026-09-27",
+          "oid": "5de827bf9d3699023a6aee978c05d88b3b30abf0"
+        },
+        {
+          "old_ref": "refs/heads/codex/liquid-integration",
+          "new_ref": "refs/conservation/branches-20261118/codex/liquid-integration",
+          "oid": "74c405bb08385e8b6c0d34a68c7f0b979e463b5f"
+        },
+        {
+          "old_ref": "refs/heads/codex/native-baseline-2026-10-02",
+          "new_ref": "refs/conservation/branches-20261118/codex/native-baseline-2026-10-02",
+          "oid": "95e184e90eac4796b91bb1ae669633d41b359774"
+        },
+        {
+          "old_ref": "refs/heads/codex/q71-world2-port-2026-09-27",
+          "new_ref": "refs/conservation/branches-20261118/codex/q71-world2-port-2026-09-27",
+          "oid": "10bfd32f3e5efd3210ac0e148ab0f36a0c01c316"
+        },
+        {
+          "old_ref": "refs/heads/codex/q82-adapter-seven-shapes-2026-09-27",
+          "new_ref": "refs/conservation/branches-20261118/codex/q82-adapter-seven-shapes-2026-09-27",
+          "oid": "98342a68a8fa0de0b4d6adc68feff03771d5982a"
+        },
+        {
+          "old_ref": "refs/heads/codex/q82-gate-prep-2026-09-27",
+          "new_ref": "refs/conservation/branches-20261118/codex/q82-gate-prep-2026-09-27",
+          "oid": "8ca7d6c012814d23b900b11a1efec21fc4b5b887"
+        },
+        {
+          "old_ref": "refs/heads/codex/solver-feasibility",
+          "new_ref": "refs/conservation/branches-20261118/codex/solver-feasibility",
+          "oid": "4a70035a52fc5afaff146a67ab1c80ff024d1dd7"
+        },
+        {
+          "old_ref": "refs/heads/codex/unified-fit-gradient",
+          "new_ref": "refs/conservation/branches-20261118/codex/unified-fit-gradient",
+          "oid": "54a7ef60baffe52814c7e0474462fb9d87e2cd14"
+        },
+        {
+          "old_ref": "refs/heads/codex/unified-principles",
+          "new_ref": "refs/conservation/branches-20261118/codex/unified-principles",
+          "oid": "0366799e17ae58a7423229b04be59dae6eb34ab1"
+        },
+        {
+          "old_ref": "refs/heads/codex/v1-app-backport-plan-20261002",
+          "new_ref": "refs/conservation/branches-20261118/codex/v1-app-backport-plan-20261002",
+          "oid": "be96d3a52c5f838a0dba78c1bddab1d5a8f6059b"
+        },
+        {
+          "old_ref": "refs/heads/codex/v1-backport-2026-10-02",
+          "new_ref": "refs/conservation/branches-20261118/codex/v1-backport-2026-10-02",
+          "oid": "e576a86bebbbf97acb7ef9e1a94ebc1cb10ea6b0"
+        },
+        {
+          "old_ref": "refs/heads/codex/v1-core-backport-20261002",
+          "new_ref": "refs/conservation/branches-20261118/codex/v1-core-backport-20261002",
+          "oid": "88c8bafd8617e377f8aba2be6e83d3cd30e6ca0b"
+        },
+        {
+          "old_ref": "refs/heads/codex/v1-g2-fluid-demonstrator-20261002",
+          "new_ref": "refs/conservation/branches-20261118/codex/v1-g2-fluid-demonstrator-20261002",
+          "oid": "ab794aa34905c1cf689983e700ce7e5ccdcad855"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-air-drag-kernel-2026-09-23",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-air-drag-kernel-2026-09-23",
+          "oid": "b8f97de72dc249f5d2e7cab55db76f6b5dcbb573"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-app-integ-2026-09-26",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-app-integ-2026-09-26",
+          "oid": "31bc7057014a393eacbe4f949fa74e90b3dc67f3"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-behavior-kernel",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-behavior-kernel",
+          "oid": "c7e9fba9bd81a211b047c3cd6c49ce2d19e36e44"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-behavior-probe",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-behavior-probe",
+          "oid": "55d419397d925d8111aa754c8057eef947081b34"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-c2-g-integration-2026-09-27",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-c2-g-integration-2026-09-27",
+          "oid": "5de45ce27771f4b5e5e26150136d4589b72fc2d0"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-c2g-solver-2026-09-27",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-c2g-solver-2026-09-27",
+          "oid": "872ad0360d30a2e34c16fb086178115cf7253a7d"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-contact-boundary-energy-analysis-2026-09-23",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-contact-boundary-energy-analysis-2026-09-23",
+          "oid": "e4b1c77bdcd4a5aff9e08dc825c1338b6f3d2cc6"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-contact-boundary-kernel-2026-09-23",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-contact-boundary-kernel-2026-09-23",
+          "oid": "383cb0c3a4d981363a4ee3919615b15fefa2ef62"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-coupled-material-probe",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-coupled-material-probe",
+          "oid": "053e27999d6f82cc4f67c2a91738e08fa1719898"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-curvature-2026-09-23",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-curvature-2026-09-23",
+          "oid": "c02a20f0212f0ac95d9f408dceb2eed9fd66009c"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-curvature-dynamics-2026-09-23/worktree",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-curvature-dynamics-2026-09-23/worktree",
+          "oid": "3c0eb762da5e25b32f5748a34ade602d2d7f1bdc"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-gas-species-bridge-2026-09-26",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-gas-species-bridge-2026-09-26",
+          "oid": "778d5d46897aba6f04c6c806eaf1ca831c77a312"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-global-energy-cholesky",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-global-energy-cholesky",
+          "oid": "45eb3110f5a41aaa04e32e70674e9146e507ec3c"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-held-gas-2026-09-26",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-held-gas-2026-09-26",
+          "oid": "b7ad3ceb29f86b473115b61aea40b7cb77bf9610"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-integ-d3-2026-09-26",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-integ-d3-2026-09-26",
+          "oid": "5b3c1a7580a25d26c0dc092c7ad557cc4a27edc9"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-integ-f-d3-2026-09-26",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-integ-f-d3-2026-09-26",
+          "oid": "31ca2a305eb249b3f023622715a3079e5ae95436"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-integ-f2-2026-09-26",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-integ-f2-2026-09-26",
+          "oid": "6586bced2aff502e366e6e424d6dd5cd7e5491a3"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-integ-q65-iteration-2026-09-26",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-integ-q65-iteration-2026-09-26",
+          "oid": "d8db8189905f188a3e50fa053c1742e07d288190"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-integ-rabbit-render-2026-09-26",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-integ-rabbit-render-2026-09-26",
+          "oid": "73d6f32e390b95d5458e82a5ed7bb7f5fceabc0a"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-integ-red-speed-2026-09-26",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-integ-red-speed-2026-09-26",
+          "oid": "fe1a24d45dd7a5a488527eeef866c7534a535051"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-material-dissipation-kernel-2026-09-23",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-material-dissipation-kernel-2026-09-23",
+          "oid": "3d54fde695b408631f601560da09c2e2768e45cf"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-mixed-gas-kernel-2026-09-27",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-mixed-gas-kernel-2026-09-27",
+          "oid": "15dc32814ddb0c9b79860413055cc55467029003"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-n1-dynamic-bodies-2026-09-26",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-n1-dynamic-bodies-2026-09-26",
+          "oid": "64ab55622cc6720fe04ebf7f9f97ba33a331b887"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-n2-window-stream-2026-09-26",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-n2-window-stream-2026-09-26",
+          "oid": "00c760fbc327d78e178c1883574a2de067669be7"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-n3-half-plane-2026-09-26",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-n3-half-plane-2026-09-26",
+          "oid": "c4e499dc7a74d70c3cc7dc5d3a1b84c5d1e86a34"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-n3-product-bridge-2026-09-26",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-n3-product-bridge-2026-09-26",
+          "oid": "1ad4edfaad5f33f66f1705026a5d3773de6d4ee4"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-n7-seed-certificate-2026-09-26",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-n7-seed-certificate-2026-09-26",
+          "oid": "c0009a97f7fcb923be73858675989b670e91627a"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-neck-axial-work-2026-09-23",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-neck-axial-work-2026-09-23",
+          "oid": "66312f219499f13e795fd17fef5fb2594e16bb75"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-neck-geometry-provenance-2026-09-23",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-neck-geometry-provenance-2026-09-23",
+          "oid": "c11f742d72cdb9ed6cf6696ffd0a8822d660f1d7"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-notes-face-release-energy-2026-09-23",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-notes-face-release-energy-2026-09-23",
+          "oid": "8dd9a4ccaba129a208ac05c0121b9cd6aba3b266"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-notes-stiffness-provenance-2026-09-23",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-notes-stiffness-provenance-2026-09-23",
+          "oid": "06869d2133368f50a0cc1438409753699bb41b71"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-p3c2-2026-09-26",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-p3c2-2026-09-26",
+          "oid": "04cf3d98ba17d8c36729d2df89a6ecb4529435dd"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-p3c2-exclusion-review-2026-09-26",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-p3c2-exclusion-review-2026-09-26",
+          "oid": "1a46202699a14fec5badd4a72ba5891ea2d33317"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-p3d2a-chain-2026-09-26",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-p3d2a-chain-2026-09-26",
+          "oid": "5863a170370621354b04a8e850899e31ba3b8207"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-p3d2a-chain-followup-2026-09-26",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-p3d2a-chain-followup-2026-09-26",
+          "oid": "a81a6844c16fcd1f4259a2bcca397985d3dff254"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-p3d2a-lf7-review-2026-09-26",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-p3d2a-lf7-review-2026-09-26",
+          "oid": "1b0df7ae08946af7fab82f3a0269f5f008dcc2a3"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-p3d2b-local-fill-2026-09-26",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-p3d2b-local-fill-2026-09-26",
+          "oid": "ec089162f679bc1e61c50d6c3afbf17a56edd383"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-p3d3-2026-09-26",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-p3d3-2026-09-26",
+          "oid": "b8dc612f76c5f2a783df8e80b32bb4476f00dfaa"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-p3d3-review-2026-09-26",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-p3d3-review-2026-09-26",
+          "oid": "189f0f749d652f9c1e193a348223bd5a28c36ba6"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-p3f-softness-2026-09-26",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-p3f-softness-2026-09-26",
+          "oid": "bd7b86ef3c64c63aa262495c259e893770e9a3dc"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-p3g-2026-09-26",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-p3g-2026-09-26",
+          "oid": "0ea20fc26eb67fa09566928a0481965b58d10a32"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-p3h-f2-deadzone-2026-09-26",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-p3h-f2-deadzone-2026-09-26",
+          "oid": "32f9fd472935c23c166b3719a31d972e74cb6946"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-p3i-matrix-2026-09-26",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-p3i-matrix-2026-09-26",
+          "oid": "e151e082a5ef4b55f52dd77a6d8418b91e379ee7"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-p3j-app-2026-09-26",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-p3j-app-2026-09-26",
+          "oid": "b9f0ff239edcf9455720e247d1da0e83f4a620f3"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-p3j-rabbit-render-2026-09-26",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-p3j-rabbit-render-2026-09-26",
+          "oid": "75ed329156b15fa48707648ecf2885d3d8d67016"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-poisson-growth-audit-2026-09-23",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-poisson-growth-audit-2026-09-23",
+          "oid": "d3509043b7c70f7655d943fbf6191a232bc4fbbd"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-pressure-neck-2026-09-23",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-pressure-neck-2026-09-23",
+          "oid": "0969f078bdec01d00d7fc2e7e1199c7f0b8eb688"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-product-merge-2026-09-27",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-product-merge-2026-09-27",
+          "oid": "e65e7b51728c644b0201ed4433515bf49a1dabd3"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-q10-window-lifecycle-2026-09-27",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-q10-window-lifecycle-2026-09-27",
+          "oid": "0e4e08393296e2c2feb3d605cd0b24cc9a9dcc6d"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-q22-display-birth-2026-09-26",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-q22-display-birth-2026-09-26",
+          "oid": "7aa945116aa8b85a37a3738ced3b362a5f87997f"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-q62-rotation-2026-09-26",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-q62-rotation-2026-09-26",
+          "oid": "bef89f7f568e945ac562d929d6e3a0e8819e4dba"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-q65-controls-app-2026-09-26",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-q65-controls-app-2026-09-26",
+          "oid": "35e09bbbccef5568543ff320bf40c6fddc6e1dd0"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-q65-island-sleep-2026-09-26",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-q65-island-sleep-2026-09-26",
+          "oid": "68b300e58a00cfe76726c37bf20455a42ed26d73"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-q65-iteration-option-2026-09-26",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-q65-iteration-option-2026-09-26",
+          "oid": "f18b4930170c92e0a838478d0a15416cc3051185"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-q65-slow-time-2026-09-26",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-q65-slow-time-2026-09-26",
+          "oid": "3601485712d8024d2ea98635d472168db1b21dd9"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-q71-neck-softness-2026-09-26",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-q71-neck-softness-2026-09-26",
+          "oid": "a36e02e0745244cd6dee63a718a854fd63269d70"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-q73-size-2026-09-26",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-q73-size-2026-09-26",
+          "oid": "8c38214623b3c844bd07d2dbc0b9c8490a98ba63"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-q80-product-bridge-2026-09-27",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-q80-product-bridge-2026-09-27",
+          "oid": "9356932f5dd8e30e2eeaeaad0a4fb519dfe58ba4"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-red-speed-2026-09-26",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-red-speed-2026-09-26",
+          "oid": "24932e1b40c774bffd3d3c6a0a2d32c6ef3bfa6d"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-shape-pressure-kernel-2026-09-23",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-shape-pressure-kernel-2026-09-23",
+          "oid": "785e85e434895c0ae1f86322ed2ea0a169b8435e"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-shape-pressure-separation-design-2026-09-23",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-shape-pressure-separation-design-2026-09-23",
+          "oid": "3e80eb6813f8896904ce755f6cc6c9701178eb51"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-shared-cavity-pressure",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-shared-cavity-pressure",
+          "oid": "33e5c861d8530b3bce48152675593980c6c0e614"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-startup-diagnosis",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-startup-diagnosis",
+          "oid": "205090972b6210cfdeb3ce8d209c74ed0a1a281d"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-world-product-bridge-2026-09-26",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-world-product-bridge-2026-09-26",
+          "oid": "85a67301c700a5a4357ccd38750f2c908992548e"
+        },
+        {
+          "old_ref": "refs/heads/codex/v2-world2-gas-commands-2026-09-26",
+          "new_ref": "refs/conservation/branches-20261118/codex/v2-world2-gas-commands-2026-09-26",
+          "oid": "c45e345d31dca4c3fe313916f8c074ac182e9855"
+        },
+        {
+          "old_ref": "refs/heads/codex/world2-g-app-experiment-2026-09-27",
+          "new_ref": "refs/conservation/branches-20261118/codex/world2-g-app-experiment-2026-09-27",
+          "oid": "8e120825ff1a56ccebd46fd90f05c89353d35171"
+        },
+        {
+          "old_ref": "refs/heads/codex/world2-global-softness-2026-09-27",
+          "new_ref": "refs/conservation/branches-20261118/codex/world2-global-softness-2026-09-27",
+          "oid": "ff715d2b53f0e4edd22705bd3e471b41e17b73d1"
+        },
+        {
+          "old_ref": "refs/heads/design/liquid-contact-basis-20261029",
+          "new_ref": "refs/conservation/branches-20261118/design/liquid-contact-basis-20261029",
+          "oid": "be4e583a36421677b83cc49a781b2d897e62ff1d"
+        },
+        {
+          "old_ref": "refs/heads/design/liquid-unified-material-response-20261029",
+          "new_ref": "refs/conservation/branches-20261118/design/liquid-unified-material-response-20261029",
+          "oid": "af9e23ca8490f011e19c738381bd2d940193e319"
+        },
+        {
+          "old_ref": "refs/heads/diag/liquid-grab-anchor-stages-20261029",
+          "new_ref": "refs/conservation/branches-20261118/diag/liquid-grab-anchor-stages-20261029",
+          "oid": "37d483c7e927ac23d7d2e1de46c4dd4a8563c39f"
+        },
+        {
+          "old_ref": "refs/heads/diag/liquid-grab-constraints-20261029",
+          "new_ref": "refs/conservation/branches-20261118/diag/liquid-grab-constraints-20261029",
+          "oid": "cdedbc82bfda982f730281d917ff052b65a7dccc"
+        },
+        {
+          "old_ref": "refs/heads/diag/liquid-slow-step-20261029",
+          "new_ref": "refs/conservation/branches-20261118/diag/liquid-slow-step-20261029",
+          "oid": "56382e4a6784e244f9d91d25579471fda0f2ea6f"
+        },
+        {
+          "old_ref": "refs/heads/external_audit_solutions",
+          "new_ref": "refs/conservation/branches-20261118/external_audit_solutions",
+          "oid": "c853baa484b33e4fcf14dd9d6d9c0263889e424e"
+        },
+        {
+          "old_ref": "refs/heads/fix/liquid-app14-local-boundary-contract-20261028",
+          "new_ref": "refs/conservation/branches-20261118/fix/liquid-app14-local-boundary-contract-20261028",
+          "oid": "9ab84eabbc05d94d7075a97c9d7b9ce95349ad46"
+        },
+        {
+          "old_ref": "refs/heads/fix/liquid-local-boundary-contract-20261028",
+          "new_ref": "refs/conservation/branches-20261118/fix/liquid-local-boundary-contract-20261028",
+          "oid": "9a4cdaba4931f07547785c721d62dd08f18925d3"
+        },
+        {
+          "old_ref": "refs/heads/fix/liquid-unified-pose-origin-20261028",
+          "new_ref": "refs/conservation/branches-20261118/fix/liquid-unified-pose-origin-20261028",
+          "oid": "b73e5b93a1f2ed79c748e668d1077634d4a0dd86"
+        },
+        {
+          "old_ref": "refs/heads/main",
+          "new_ref": "refs/conservation/branches-20261118/main",
+          "oid": "4f0bdf3722fc0d25f6453128ec930ef88c39d102"
+        },
+        {
+          "old_ref": "refs/heads/perf/liquid-area-gradient-20261029",
+          "new_ref": "refs/conservation/branches-20261118/perf/liquid-area-gradient-20261029",
+          "oid": "ddb993de47862b9c339d3a0adb64501424aaa988"
+        },
+        {
+          "old_ref": "refs/heads/perf/liquid-async-wet-publication-20261028",
+          "new_ref": "refs/conservation/branches-20261118/perf/liquid-async-wet-publication-20261028",
+          "oid": "6774ace74545099b7abed1462821e4c8fc021f6b"
+        },
+        {
+          "old_ref": "refs/heads/perf/liquid-core-pipeline-20261028",
+          "new_ref": "refs/conservation/branches-20261118/perf/liquid-core-pipeline-20261028",
+          "oid": "137601a12dfb484f19c2bf3329f08f10736fc874"
+        },
+        {
+          "old_ref": "refs/heads/perf/liquid-grab-inertial-limit-20261029",
+          "new_ref": "refs/conservation/branches-20261118/perf/liquid-grab-inertial-limit-20261029",
+          "oid": "1031174cd2639424456ff4870ee950639f2a1dde"
+        },
+        {
+          "old_ref": "refs/heads/perf/liquid-grab-response-bound-20261029",
+          "new_ref": "refs/conservation/branches-20261118/perf/liquid-grab-response-bound-20261029",
+          "oid": "cb3fa4eb15ce004c2af3c731d1d6730555eac811"
+        },
+        {
+          "old_ref": "refs/heads/perf/liquid-hermitian-operator-20261028",
+          "new_ref": "refs/conservation/branches-20261118/perf/liquid-hermitian-operator-20261028",
+          "oid": "12da8baa5bc77d1cb582599503cd17afc807929d"
+        },
+        {
+          "old_ref": "refs/heads/perf/liquid-hydrostatic-progress-20261028",
+          "new_ref": "refs/conservation/branches-20261118/perf/liquid-hydrostatic-progress-20261028",
+          "oid": "af0866e26c5dd047b41809476644292e498c5776"
+        },
+        {
+          "old_ref": "refs/heads/perf/liquid-invocation-pose-20261028",
+          "new_ref": "refs/conservation/branches-20261118/perf/liquid-invocation-pose-20261028",
+          "oid": "02a76f886eae549e849891e382523fca20115e4e"
+        },
+        {
+          "old_ref": "refs/heads/perf/liquid-local-curvature-app14-20261028",
+          "new_ref": "refs/conservation/branches-20261118/perf/liquid-local-curvature-app14-20261028",
+          "oid": "c2a4ef42e17de19459a1a80a493a03bf895d2a0b"
+        },
+        {
+          "old_ref": "refs/heads/perf/liquid-origin-batch-20261029",
+          "new_ref": "refs/conservation/branches-20261118/perf/liquid-origin-batch-20261029",
+          "oid": "bb7a7fc69d21fbec9897aae16a34fbf4f741135e"
+        },
+        {
+          "old_ref": "refs/heads/perf/liquid-paired-real-operator-20261028",
+          "new_ref": "refs/conservation/branches-20261118/perf/liquid-paired-real-operator-20261028",
+          "oid": "e7f30830d6614613c5642f64b93f3fecbdba0d3a"
+        },
+        {
+          "old_ref": "refs/heads/perf/liquid-pose-context-20261028",
+          "new_ref": "refs/conservation/branches-20261118/perf/liquid-pose-context-20261028",
+          "oid": "95e6205f6416854cb2d8cfef62c68d224fc2b9fb"
+        },
+        {
+          "old_ref": "refs/heads/perf/liquid-preparation-pipeline-20261028",
+          "new_ref": "refs/conservation/branches-20261118/perf/liquid-preparation-pipeline-20261028",
+          "oid": "6860b0aaf397effde414ca834ac5b855ec2452a9"
+        },
+        {
+          "old_ref": "refs/heads/perf/liquid-prepared-material-pass-20261028",
+          "new_ref": "refs/conservation/branches-20261118/perf/liquid-prepared-material-pass-20261028",
+          "oid": "803fa7bc12ef3b66ac7bd62de0ff2e6e3a94c901"
+        },
+        {
+          "old_ref": "refs/heads/perf/liquid-product-loop-20261028",
+          "new_ref": "refs/conservation/branches-20261118/perf/liquid-product-loop-20261028",
+          "oid": "231565875163220aa0c9bdbe449b40a5f7ad0380"
+        },
+        {
+          "old_ref": "refs/heads/perf/liquid-single-material-pass-20261028",
+          "new_ref": "refs/conservation/branches-20261118/perf/liquid-single-material-pass-20261028",
+          "oid": "2928b75d196698e46c36847e09bcf08b7a9415ee"
+        },
+        {
+          "old_ref": "refs/heads/perf/liquid-static-responsibility-20261028",
+          "new_ref": "refs/conservation/branches-20261118/perf/liquid-static-responsibility-20261028",
+          "oid": "ce600b331958e51782242a6446d6a25699e9df49"
+        },
+        {
+          "old_ref": "refs/heads/perf/liquid-terminal-witness-20261028",
+          "new_ref": "refs/conservation/branches-20261118/perf/liquid-terminal-witness-20261028",
+          "oid": "078c9eb97732db8d8e6acb92599aa2b8e09a7413"
+        },
+        {
+          "old_ref": "refs/heads/perf/liquid-wet-pair-20261029",
+          "new_ref": "refs/conservation/branches-20261118/perf/liquid-wet-pair-20261029",
+          "oid": "acf9d3ee16f2fcbf684e4adea8a38b385fadb2fd"
+        },
+        {
+          "old_ref": "refs/heads/perf/liquid-wet-publication-20261028",
+          "new_ref": "refs/conservation/branches-20261118/perf/liquid-wet-publication-20261028",
+          "oid": "6ad4c95280f67d35406aff9db7b232236aeac7cf"
+        },
+        {
+          "old_ref": "refs/heads/release/liquid-1.1.0-candidate-23a95aea-20261028",
+          "new_ref": "refs/conservation/branches-20261118/release/liquid-1.1.0-candidate-23a95aea-20261028",
+          "oid": "0a300c515dfa71d004eae3bb19bb2dcf7077a417"
+        },
+        {
+          "old_ref": "refs/heads/release/liquid-next-native-20261028",
+          "new_ref": "refs/conservation/branches-20261118/release/liquid-next-native-20261028",
+          "oid": "ab39bbd587f4526b2b246f70f3bb83b8d21774c9"
+        },
+        {
+          "old_ref": "refs/heads/release/pure-gas-8fcb318c-20261028",
+          "new_ref": "refs/conservation/branches-20261118/release/pure-gas-8fcb318c-20261028",
+          "oid": "3bc88a447432d92f292733d016f4e14d09ba9978"
+        },
+        {
+          "old_ref": "refs/heads/svg-next-native-20261028",
+          "new_ref": "refs/conservation/branches-20261118/svg-next-native-20261028",
+          "oid": "b2a877468ab2189e902351bcd0f9b20e7c8af40e"
+        },
+        {
+          "old_ref": "refs/heads/verify/liquid-final-velocity-release-20261028",
+          "new_ref": "refs/conservation/branches-20261118/verify/liquid-final-velocity-release-20261028",
+          "oid": "315a92ffc1668cbe89f0a201a54089e8a2de5c73"
+        },
+        {
+          "old_ref": "refs/heads/verify/liquid-reference-material-release-20261028",
+          "new_ref": "refs/conservation/branches-20261118/verify/liquid-reference-material-release-20261028",
+          "oid": "c55457e0bf6509bfa41bb5ccfa383e1ecf5b6a34"
+        },
+        {
+          "old_ref": "refs/heads/verify/liquid-single-scale-db0-release-20261028",
+          "new_ref": "refs/conservation/branches-20261118/verify/liquid-single-scale-db0-release-20261028",
+          "oid": "ed064c0898dce6d2871bda6f05f87d8a0db6cbf1"
+        },
+        {
+          "old_ref": "refs/heads/wip/retreat-and-notes-2026-09-17",
+          "new_ref": "refs/conservation/branches-20261118/wip/retreat-and-notes-2026-09-17",
+          "oid": "efc1216ebce86f8cc8382442ac13107e4f023cac"
+        },
+        {
+          "old_ref": "refs/heads/worktree-agent-a08ad8c0200014f1b",
+          "new_ref": "refs/conservation/branches-20261118/worktree-agent-a08ad8c0200014f1b",
+          "oid": "0b74b17b4eab1f16680373511e15eac7fca73daa"
+        },
+        {
+          "old_ref": "refs/heads/worktree-agent-a0edadd2142083ef5",
+          "new_ref": "refs/conservation/branches-20261118/worktree-agent-a0edadd2142083ef5",
+          "oid": "51733a1a4779d5a62bbc34dd40c91d3610bbe756"
+        },
+        {
+          "old_ref": "refs/heads/worktree-agent-a193d17733f479c7e",
+          "new_ref": "refs/conservation/branches-20261118/worktree-agent-a193d17733f479c7e",
+          "oid": "18fd539a16a785baf18707535221823be388ec87"
+        },
+        {
+          "old_ref": "refs/heads/worktree-agent-a1eb7ab29a2629420",
+          "new_ref": "refs/conservation/branches-20261118/worktree-agent-a1eb7ab29a2629420",
+          "oid": "b35b17142d7f173c3b4aa8f1dcccb2b521ef396c"
+        },
+        {
+          "old_ref": "refs/heads/worktree-agent-a5fa54fe74a13a76b",
+          "new_ref": "refs/conservation/branches-20261118/worktree-agent-a5fa54fe74a13a76b",
+          "oid": "cf534e9c688a2cd22f313655a013ec495d2d0769"
+        },
+        {
+          "old_ref": "refs/heads/worktree-agent-a67d8b0ee4e960685",
+          "new_ref": "refs/conservation/branches-20261118/worktree-agent-a67d8b0ee4e960685",
+          "oid": "78cc2a139390b609b6d4f9c81cc1cee30326ef13"
+        },
+        {
+          "old_ref": "refs/heads/worktree-agent-a72a547013b4f8f8f",
+          "new_ref": "refs/conservation/branches-20261118/worktree-agent-a72a547013b4f8f8f",
+          "oid": "370fd06e6a8cd1356daff5653e9abce9bd02c279"
+        },
+        {
+          "old_ref": "refs/heads/worktree-agent-a7a377c401313c4de",
+          "new_ref": "refs/conservation/branches-20261118/worktree-agent-a7a377c401313c4de",
+          "oid": "c07a5da324b7ea2f98c73d5dbfe87ada07c072cf"
+        },
+        {
+          "old_ref": "refs/heads/worktree-agent-a7ec9ee6ef12c4e84",
+          "new_ref": "refs/conservation/branches-20261118/worktree-agent-a7ec9ee6ef12c4e84",
+          "oid": "a177ac424da2d65e19b475035fc8d4b1838ccac7"
+        },
+        {
+          "old_ref": "refs/heads/worktree-agent-a8b0be03bca34e954",
+          "new_ref": "refs/conservation/branches-20261118/worktree-agent-a8b0be03bca34e954",
+          "oid": "e46ede65c5d0bc9d57b7ac1c5ff27854e6b7fb87"
+        },
+        {
+          "old_ref": "refs/heads/worktree-agent-a9d7a16537d6635b2",
+          "new_ref": "refs/conservation/branches-20261118/worktree-agent-a9d7a16537d6635b2",
+          "oid": "dced76d02cf5b90b64288ebfc8c114a7b0ee72af"
+        },
+        {
+          "old_ref": "refs/heads/worktree-agent-aa0b1b1c3db90515e",
+          "new_ref": "refs/conservation/branches-20261118/worktree-agent-aa0b1b1c3db90515e",
+          "oid": "15b465aa2c235ccdd514d089516ddd50917a98dc"
+        },
+        {
+          "old_ref": "refs/heads/worktree-agent-ac6c53ada7f477b0f",
+          "new_ref": "refs/conservation/branches-20261118/worktree-agent-ac6c53ada7f477b0f",
+          "oid": "ba8676be5c62475ba6510766fc9f36bdfb2678e2"
+        },
+        {
+          "old_ref": "refs/heads/worktree-agent-ae56a95676ca23868",
+          "new_ref": "refs/conservation/branches-20261118/worktree-agent-ae56a95676ca23868",
+          "oid": "3d5e8b1b7c59be72415abff86c8f6815df86fdbe"
+        },
+        {
+          "old_ref": "refs/heads/worktree-agent-aec6f1cba30048d7f",
+          "new_ref": "refs/conservation/branches-20261118/worktree-agent-aec6f1cba30048d7f",
+          "oid": "f55aa21476b152e2f0751d45fa68feb5d578dbaf"
+        },
+        {
+          "old_ref": "refs/heads/worktree-agent-aecec5351f02a1dca",
+          "new_ref": "refs/conservation/branches-20261118/worktree-agent-aecec5351f02a1dca",
+          "oid": "101e623cca30f2ae9fe1e2cd8777ad33ef6cd3c3"
+        },
+        {
+          "old_ref": "refs/heads/worktree-agent-aed456a7c59210e6d",
+          "new_ref": "refs/conservation/branches-20261118/worktree-agent-aed456a7c59210e6d",
+          "oid": "c124b5ff3f0cb4fa4841fc55f45f8d07bf3c2b72"
+        },
+        {
+          "old_ref": "refs/heads/worktree-agent-aefed3c70671339f5",
+          "new_ref": "refs/conservation/branches-20261118/worktree-agent-aefed3c70671339f5",
+          "oid": "1d660cb539195450bce37ea48ec8d98e63237619"
+        },
+        {
+          "old_ref": "refs/heads/worktree-agent-af48dc5a4d878b4f5",
+          "new_ref": "refs/conservation/branches-20261118/worktree-agent-af48dc5a4d878b4f5",
+          "oid": "dbf886c4152c72c986f208c21af32ca33e269f80"
+        },
+        {
+          "old_ref": "refs/heads/worktree-agent-af801c3e82eb162ef",
+          "new_ref": "refs/conservation/branches-20261118/worktree-agent-af801c3e82eb162ef",
+          "oid": "883a1ce472a59c6d09d43b1e2551df8d4dfd52f7"
+        }
+      ]
+    },
+    {
+      "target": ".git/ai/worktrees",
+      "source": "~/Documents/Dev/BalloonSpace/.git/ai/worktrees",
+      "destination": "~/Documents/Dev/BalloonSpace/__deprecated/worktree-ui-cleanup-20261118/git-ai-worktrees",
+      "file_count": 1426,
+      "dir_count": 351,
+      "symlink_count": 0,
+      "logical_bytes": 250539866,
+      "allocated_bytes": 254099456
+    },
+    {
+      "target": "~/.codex/worktrees/__deprecated",
+      "source": "~/.codex/worktrees/__deprecated",
+      "destination": "~/Documents/Dev/BalloonSpace/__deprecated/worktree-ui-cleanup-20261118/codex-worktrees-deprecated-shells",
+      "file_count": 10,
+      "dir_count": 7,
+      "symlink_count": 0,
+      "logical_bytes": 20492,
+      "allocated_bytes": 28672,
+      "files": {
+        ".DS_Store": {
+          "size": 8196,
+          "sha256": "d467e70562c831775be189d4a135d7b16013bc6728c23002190d15165b27177a"
+        },
+        "v2-p3c2-integration-2026-09-27/.codex-worktree-name": {
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "v2-n3-product-bridge-2026-09-26/.codex-worktree-name": {
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "q71-world2-port-2026-09-27/.codex-worktree-name": {
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "q82-gate-prep/.codex-worktree-name": {
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "world2-g-app-experiment/.DS_Store": {
+          "size": 6148,
+          "sha256": "dc16d76cbd0b8475bac2630f0f0c43c4c5b3b93dd51e5f4fbc5f8499e0c68587"
+        },
+        "world2-g-app-experiment/.codex-worktree-name": {
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "v2-c2g-ccd-opt-2026-09-27/.DS_Store": {
+          "size": 6148,
+          "sha256": "a7d5b998899eb2bb2acb3337c78036069e8b0df5a9356cc7f6478f9c66f474c3"
+        },
+        "v2-c2g-ccd-opt-2026-09-27/.codex-worktree-name": {
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "edr-msaa-coverage/.codex-worktree-name": {
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    }
+  ],
+  "storage_metrics": {
+    "free_bytes_before": 14923452416,
+    "free_bytes_after": 14914015232,
+    "physical_reclamation_attributed_to_moves_bytes": 0,
+    "archive_carrier_bytes": 0,
+    "note": "200 non-active branches plus historical refs/heads/main (4f0bdf3722fc0d25f6453128ec930ef88c39d102) conserved before fast-forwarding main to codex/paused-1.5.17 (bad3623c825b785ab9019c98eb786f473f3ffa65) and committing cleanup changes onto main; codex/paused-1.5.17 retained unarchived in refs/heads/."
+  }
+}
