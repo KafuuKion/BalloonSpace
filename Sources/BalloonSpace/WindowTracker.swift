@@ -561,11 +561,15 @@ final class WindowTracker {
 
     static func pointerWindowRegions(_ rawWindows: [[String: Any]], ownPID: pid_t,
                                      mainScreenTop: CGFloat, dockPIDs: Set<pid_t>) -> [NSRect] {
-        rawWindows.compactMap { info in
+        let normalWindowLevel = Int(CGWindowLevelForKey(.normalWindow))
+        return rawWindows.compactMap { info in
             guard let pid = (info[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value,
-                  pid != ownPID, !dockPIDs.contains(pid),
+                  !dockPIDs.contains(pid),
                   info[kCGWindowOwnerName as String] as? String != "Dock",
                   let layer = (info[kCGWindowLayer as String] as? NSNumber)?.intValue, layer >= 0,
+                  // Our Settings window can cover a behind balloon, just like
+                  // another app's window. Our balloon surfaces use other levels.
+                  pid != ownPID || layer == normalWindowLevel,
                   (info[kCGWindowAlpha as String] as? NSNumber)?.doubleValue ?? 1 > 0.01,
                   let bounds = info[kCGWindowBounds as String] as? [String: Any],
                   let rect = CGRect(dictionaryRepresentation: bounds as CFDictionary),
