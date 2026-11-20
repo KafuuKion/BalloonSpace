@@ -3651,13 +3651,13 @@ final class BalloonRenderer {
 
     /// 一只气球看到的光源：最近的若干只其他气球，加上额外光源，按距离取前`maxLightsPerBalloon`个。
     /// 光源强度按对方的等效半径给出：大球照得更亮。
-    func lights(for balloon: BalloonSnapshot, among others: [BalloonSnapshot])
+    func lights(for balloon: BalloonSnapshot, among others: [BalloonSnapshot], sourceRadii: [Float]? = nil)
         -> [(position: SIMD2<Float>, radius: Float, intensity: Float, color: SIMD3<Float>)] {
         guard lightingGain > 0, maxLightsPerBalloon > 0 else { return [] }
         var candidates: [(distance: Float, value: (position: SIMD2<Float>, radius: Float, intensity: Float, color: SIMD3<Float>))] = []
-        for other in others where other.id != balloon.id {
+        for (index, other) in others.enumerated() where other.id != balloon.id {
             let d = simd_distance(other.centroid, balloon.centroid)
-            let radius = BalloonRenderer.equivalentRadius(other)
+            let radius = sourceRadii?[index] ?? BalloonRenderer.equivalentRadius(other)
             // 超过三倍半径基本看不出来，先剔掉，省得排序整张表
             if d > radius * 4 { continue }
             candidates.append((d, (other.centroid, radius,
@@ -4305,6 +4305,9 @@ final class BalloonRenderer {
                      lights: [(position: SIMD2<Float>, radius: Float, intensity: Float, color: SIMD3<Float>)],
                      liquidSurfaces: [LiquidSurfaceSnapshot]?, liquidSeal: SIMD4<Float>, wetOutlet: MTLBuffer?)] = []
         var outlineBalloons: [(outline: BalloonSnapshot, widthSource: BalloonSnapshot)] = []
+        // Three or more balloons reuse each source radius within this surface submission.
+        let lightSourceRadii = lightingGain > 0 && maxLightsPerBalloon > 0 && balloons.count > 2
+            ? balloons.map(BalloonRenderer.equivalentRadius) : nil
         for b in balloons {
             // Selected payloads must use an explicitly admitted paired-buffer path.
             // Never silently reconstruct legacy geometry from their physical boundary.
@@ -4349,7 +4352,7 @@ final class BalloonRenderer {
             }
             draws.append((offset, b.shape.rawValue, b.isSelected, rgba, b.id, surface, pattern,
                           b.centroid, b.decor,
-                          lights(for: b, among: balloons), b.liquidSurfaces,
+                          lights(for: b, among: balloons, sourceRadii: lightSourceRadii), b.liquidSurfaces,
                           b.liquidSurfaces?.isEmpty == false ? ReferenceInteriorSampling.liquidSeal(vertices:b.vertices,asset:asset,effectiveIndices:sharedWetSealVertexIndices[b.id]) : .zero, wetOutlet))
         }
         if !draws.isEmpty {
