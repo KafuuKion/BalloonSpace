@@ -13936,10 +13936,11 @@ public final class PhysicsWorld {
         return coverage >= threshold ? id : nil
     }
 
-    /// Connected overlapping windows share one simplified coverage obstacle.
+    /// Connected overlapping windows share one contact obstacle, while coverage uses the occupied area.
     private struct NumericalMergedWindowRegion {
         var frame: BoardRect
         var memberIDs: Set<Int>
+        var memberFrames: [BoardRect]
         var representativeID: Int { memberIDs.min() ?? 0 }
     }
     private var numericalMergedWindowRegions: [NumericalMergedWindowRegion] = []
@@ -13964,7 +13965,8 @@ public final class PhysicsWorld {
             let minX=members.map{windows[$0].frame.minX}.min()!,maxX=members.map{windows[$0].frame.maxX}.max()!
             let minY=members.map{windows[$0].frame.minY}.min()!,maxY=members.map{windows[$0].frame.maxY}.max()!
             result.append(NumericalMergedWindowRegion(frame:BoardRect(x:minX,y:minY,width:maxX-minX,height:maxY-minY),
-                memberIDs:Set(members.map{windows[$0].id})))
+                memberIDs:Set(members.map{windows[$0].id}),
+                memberFrames:members.map{windows[$0].frame}))
         }
         return result.sorted{$0.representativeID<$1.representativeID}
     }
@@ -13980,7 +13982,9 @@ public final class PhysicsWorld {
             let x0=max(frame.minX,box.minX),x1=min(frame.maxX,box.maxX)
             let y0=max(frame.minY,box.minY),y1=min(frame.maxY,box.maxY)
             guard x1>x0,y1>y0 else {continue}
-            let ratio=(x1-x0)*(y1-y0)/area
+            let coveredArea = region.memberFrames.count == 1
+                ? (x1-x0)*(y1-y0) : Self.rectUnionArea(region.memberFrames, clippedTo: box)
+            let ratio = coveredArea / area
             if ratio>best {best=ratio;bestID=region.representativeID}
         }
         return (best,bestID)
