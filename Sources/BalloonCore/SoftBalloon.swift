@@ -32833,8 +32833,6 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         provenancePending=stage
         try provenanceCommit(q,stage:stage,expectedRevision:expectedRevision)
     }
-    /// Current endpoint conflicts, including real touching/overlap. No history,
-    /// omitted-pair certificate or search budget participates in this scan.
     // Wet integration needs a non-crossing material boundary, not display-scale
     // overlap. Keep boundary contact allowed and the existing robust geometry
     // predicates; remove only the display-distance exemption for proper crosses.
@@ -32843,41 +32841,6 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         if regions.contains(where:{$0.selectedWetCavity != nil}) {return 0}
 #endif
         return OrientedBoundaryDomain.numericalSurfaceContactTolerance
-    }
-    private func referenceEndpointPairs(_ q:[Vector2])->[(Int,Int)] {
-        currentEndpointConflictScans += 1
-        func on(_ p:Vector2,_ a:Vector2,_ b:Vector2)->Bool {
-            let ab=b-a
-            return abs(ab.cross(p-a))<=1e-12*ab.length
-                && p.x>=min(a.x,b.x)-1e-12 && p.x<=max(a.x,b.x)+1e-12
-                && p.y>=min(a.y,b.y)-1e-12 && p.y<=max(a.y,b.y)+1e-12
-        }
-        var pairs:[(Int,Int)]=[]
-        for i in q.indices {
-            let ni=nextVertex[i],a=q[i],b=q[ni]
-            for j in (i+1)..<q.count {
-                let nj=nextVertex[j]
-                if ni==j || nj==i || ni==nj {continue}
-                let c=q[j],d=q[nj]
-                if max(a.x,b.x)+1e-12<min(c.x,d.x) || max(c.x,d.x)+1e-12<min(a.x,b.x)
-                    || max(a.y,b.y)+1e-12<min(c.y,d.y) || max(c.y,d.y)+1e-12<min(a.y,b.y) {continue}
-                let proper=PolygonMath.segmentsIntersect(a,b,c,d)
-                if proper || on(a,c,d) || on(b,c,d) || on(c,a,b) || on(d,a,b) {
-                    // Match the actual numerical endpoint: legal touch and
-                    // same-loop subpixel folding are not repair/search targets.
-                    if !proper {continue}
-                    if loopOfVertex[i]==loopOfVertex[j] {
-                        let depth=min(a.distance(to:PolygonMath.closestPoint(on:c,d,to:a)),
-                            b.distance(to:PolygonMath.closestPoint(on:c,d,to:b)),
-                            c.distance(to:PolygonMath.closestPoint(on:a,b,to:c)),
-                            d.distance(to:PolygonMath.closestPoint(on:a,b,to:d)))
-                        if depth<=referenceEndpointContactTolerance {continue}
-                    }
-                    pairs.append((i,j))
-                }
-            }
-        }
-        return pairs
     }
     /// Window contact is a two-dimensional bend, not a monotone tangent chain.
     /// One implicit local curvature response includes the free detachment arc;
@@ -33128,12 +33091,18 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             catch {return false}
             return true
         }
-        var pairs=referenceEndpointPairs(q)
+        let contactTolerance = referenceEndpointContactTolerance
+        func crossingPairs(_ pose: [Vector2]) throws -> [(Int, Int)] {
+            currentEndpointConflictScans += 1
+            return try domain.referenceRepairCrossings(in: pose, contactTolerance: contactTolerance)
+        }
+
+        var pairs = try crossingPairs(q)
         while !pairs.isEmpty {
             var best:([Vector2],Double,[(Int,Int)],[String:Any])?
-            func consider(_ trial:[Vector2],amount:Double,observation:[String:Any]) {
+            func consider(_ trial:[Vector2],amount:Double,observation:[String:Any]) throws {
                 guard best==nil || amount<best!.1,basics(trial) else {return}
-                let remaining=referenceEndpointPairs(trial)
+                let remaining = try crossingPairs(trial)
                 guard remaining.count<pairs.count else {return}
                 var record=observation;record["conflictsBefore"]=pairs.count;record["conflictsAfter"]=remaining.count
                 best=(trial,amount,remaining,record)
@@ -33156,7 +33125,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                     for (side,label) in sides {
                         guard tried.insert(side>0 ? 1:-1).inserted,side*distance<gap else {continue}
                         let movement=side*gap-distance;var trial=q;trial[vertex]+=normal*movement
-                        consider(trial,amount:abs(movement),observation:["kind":"point-edge","pair":[i,j],
+                        try consider(trial,amount:abs(movement),observation:["kind":"point-edge","pair":[i,j],
                             "vertex":vertex,"oppositeEdge":[a,b],"sideSource":label,"movementM":abs(movement)])
                     }
                 }
@@ -33171,7 +33140,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                         for side in [-1.0,1.0] {
                             let movement=side*max(0,distances.map{gap-side*$0}.max()!);guard movement != 0 else {continue}
                             var trial=q;trial[v]+=normal*movement;trial[other]+=normal*movement
-                            consider(trial,amount:abs(movement),observation:["kind":"point-edge-with-support-neighbor",
+                            try consider(trial,amount:abs(movement),observation:["kind":"point-edge-with-support-neighbor",
                                 "pair":[i,j],"vertices":[v,other],"movementM":abs(movement)])
                         }
                     }
@@ -33215,13 +33184,13 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                             trial[id]=q[first]+Vector2(x:real*d.x-imag*d.y,y:imag*d.x+real*d.y)
                         }
                         let amount=ids.map{trial[$0].distance(to:q[$0])}.max() ?? 0
-                        consider(trial,amount:amount,observation:["kind":"conflict-local-curve","vertices":ids,
+                        try consider(trial,amount:amount,observation:["kind":"conflict-local-curve","vertices":ids,
                             "fixedEndpoints":[first,last],"reference":"accepted-local-curve/current-endpoints",
                             "maximumMovementM":amount,"scale":hypot(real,imag),
                             "initialSupportCount":initialSupport.count])
                         if best != nil {break}
                         var expanded=support
-                        for (i,j) in referenceEndpointPairs(trial) {
+                        for (i,j) in try crossingPairs(trial) {
                             let incident=[i,nextVertex[i],j,nextVertex[j]]
                             guard incident.contains(where:{support.contains($0)}),
                                   incident.allSatisfy({loopOfVertex[$0]==loopOfVertex[first]}) else {continue}

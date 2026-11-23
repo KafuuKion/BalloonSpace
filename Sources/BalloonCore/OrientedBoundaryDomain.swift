@@ -465,6 +465,31 @@ public struct OrientedBoundaryDomain: Equatable, Sendable {
         }
     }
 
+    /// Crossing candidates for reference repair, in the boundary's original edge order.
+    func referenceRepairCrossings(in positions: [Vector2], contactTolerance: Double) throws -> [(Int, Int)] {
+        var pairs: [(Int, Int)] = []
+        let boxPadding = 1e-12
+        try forEachEndpointPair(in: positions, tolerance: boxPadding) { first, second in
+            let a = positions[first.a], b = positions[first.b]
+            let c = positions[second.a], d = positions[second.b]
+            // Retain the repair bounds even when broad-phase discovery falls back.
+            guard max(a.x, b.x) + boxPadding >= min(c.x, d.x),
+                  max(c.x, d.x) + boxPadding >= min(a.x, b.x),
+                  max(a.y, b.y) + boxPadding >= min(c.y, d.y),
+                  max(c.y, d.y) + boxPadding >= min(a.y, b.y),
+                  PolygonMath.segmentsIntersect(a, b, c, d) else { return }
+            if first.cycle == second.cycle {
+                let depth = min(a.distance(to: PolygonMath.closestPoint(on: c, d, to: a)),
+                                b.distance(to: PolygonMath.closestPoint(on: c, d, to: b)),
+                                c.distance(to: PolygonMath.closestPoint(on: a, b, to: c)),
+                                d.distance(to: PolygonMath.closestPoint(on: a, b, to: d)))
+                if depth <= contactTolerance { return }
+            }
+            pairs.append((first.a, second.a))
+        }
+        return pairs
+    }
+
     public func signedMeasure(in positions: [Vector2]) throws -> Measure {
         try check(positions)
         let origin = positions[vertexIDs[0]]
