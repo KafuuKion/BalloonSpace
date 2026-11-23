@@ -201,7 +201,7 @@ final class LayerManager {
             host.pressureChange(event)
         }
         override func viewWillMove(toWindow newWindow: NSWindow?) {
-            if newWindow !== window, manager?.futurePressureSurface === self {
+            if newWindow !== window, manager?.pressureHost(for: self) != nil {
                 manager?.invalidateFuturePressure()
             }
             super.viewWillMove(toWindow: newWindow)
@@ -491,50 +491,52 @@ final class LayerManager {
     /// 追踪器识别到的可见Dock背景栏，点坐标；只在主线程赋值。
     var dockClickRegions: [NSRect] = []
     /// 交互分发（P4）。
-    // Future-only: sole active surface owner, nil until explicit integration.
     let futurePressureCancellation = PressureHostCancellationClock()
-    private var futurePressurePreviousConfiguration: NSPressureConfiguration?
-    private var futurePressureConfigurationWasChanged = false
+    private var pressureViews: [(view: InteractiveView, previous: NSPressureConfiguration?)] = []
+
     @MainActor
     func prepareFuturePressureHostForSettings() throws -> AppKitPressureHost<BalloonID> {
         #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
-        guard let window = r141PreviewWindow, window.isVisible,
-              let view = window.contentView as? InteractiveView else {
+        var views: [InteractiveView] = []
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        if nativeDesktopRequested {
+            views = surfaces.compactMap { surface in
+                guard surface.probeLayer != .behind, surface.window.isVisible else { return nil }
+                return surface.window.contentView as? InteractiveView
+            }
+        }
+        #endif
+        if views.isEmpty, let window = r141PreviewWindow, window.isVisible,
+           let view = window.contentView as? InteractiveView {
+            views = [view]
+        }
+        guard !views.isEmpty, let router else {
             throw IPCError("当前没有可绑定的气球画布；此操作不会自行显示窗口。")
         }
-        try installFuturePressureHost(on: view, sink: { _, _, _ in })
-        guard let host = futurePressureHost else { throw IPCError("气球画布已失效") }
-        futurePressurePreviousConfiguration = view.pressureConfiguration
-        futurePressureConfigurationWasChanged = true
-        // View-local policy, set before pressure gestures; never system settings.
-        view.pressureConfiguration = NSPressureConfiguration(pressureBehavior: .primaryGeneric)
+        invalidateFuturePressure()
+        let host = try AppKitPressureHost<BalloonID>(owner: UUID(), surface: UUID(),
+            cancellationClock: futurePressureCancellation, sink: { _, _, _ in })
+        host.currentHold = { [weak router] in router?.currentPressureHold }
+        // All interactive overlays use the same input router and gesture owner.
+        pressureViews = views.map { ($0, $0.pressureConfiguration) }
+        let policy = NSPressureConfiguration(pressureBehavior: .primaryGeneric)
+        for view in views { view.pressureConfiguration = policy }
+        futurePressureHost = host
+        router.pressureGestureChanged = { [weak host] observation in
+            MainActor.assumeIsolated { host?.observe(observation) }
+        }
         return host
         #else
         throw IPCError("当前运行路径尚未接入压力消费。")
         #endif
     }
+
     @MainActor
     private func restoreFuturePressureViewPolicy() {
-        if futurePressureConfigurationWasChanged {
-            futurePressureSurface?.pressureConfiguration = futurePressurePreviousConfiguration
-        }
-        futurePressurePreviousConfiguration = nil; futurePressureConfigurationWasChanged = false
+        for entry in pressureViews { entry.view.pressureConfiguration = entry.previous }
+        pressureViews.removeAll()
     }
-    // Installation itself never enables pressure or invents calibration.
-    @MainActor
-    func installFuturePressureHost(on view: InteractiveView,
-                                  sink: @escaping (BalloonID, PressureOutput, UUID) -> Void) throws {
-        invalidateFuturePressure()
-        guard view.manager === self, view.window != nil, let router else { return }
-        let host = try AppKitPressureHost<BalloonID>(owner: UUID(), surface: UUID(),
-            cancellationClock: futurePressureCancellation, sink: sink)
-        host.currentHold = { [weak router] in router?.currentPressureHold }
-        futurePressureSurface = view
-        futurePressureHost = host
-        router.pressureGestureChanged = { [weak host] observation in
-            MainActor.assumeIsolated { host?.observe(observation) }
-        }
-    }
+
     func invalidateFuturePressure() {
         precondition(Thread.isMainThread)
         MainActor.assumeIsolated {
@@ -542,7 +544,6 @@ final class LayerManager {
         restoreFuturePressureViewPolicy()
         let old = futurePressureHost
         futurePressureHost = nil
-        futurePressureSurface = nil
         old?.invalidate() // remove owner before a sink can reenter
     
         }
@@ -553,7 +554,6 @@ final class LayerManager {
         guard let host = futurePressureHost, host.cancellationEpoch == cancelledEpoch else { return }
         restoreFuturePressureViewPolicy()
         futurePressureHost = nil
-        futurePressureSurface = nil
         host.invalidate()
     
         }
@@ -564,12 +564,11 @@ final class LayerManager {
         }
     }
     private(set) var futurePressureHost: AppKitPressureHost<BalloonID>?
-    weak var futurePressureSurface: NSView?
     private func pressureHost(for view: NSView) -> AppKitPressureHost<BalloonID>? {
-        futurePressureSurface === view ? futurePressureHost : nil
+        pressureViews.contains { $0.view === view } ? futurePressureHost : nil
     }
     private func retirePressureOutside(_ view: NSView) {
-        guard futurePressureSurface !== view else { return }
+        guard futurePressureHost != nil, pressureHost(for: view) == nil else { return }
         invalidateFuturePressure()
     }
 

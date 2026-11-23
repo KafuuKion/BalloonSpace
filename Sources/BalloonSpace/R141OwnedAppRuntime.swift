@@ -265,9 +265,8 @@ final class R141OwnedAppRuntime {
             return true
         }
     }
-    // Explicit future settings installation only; no production caller is added.
-    // Both consumers are connected in this isolated future candidate. Installing
-    // calibration and constructing this pane still configure the host OFF.
+    // Bind the calibrated desktop session to both existing consumers. Opening
+    // the pane still leaves pressure off until the user enables a mode.
     @MainActor
     func makeFuturePressureSettings(host: AppKitPressureHost<BalloonID>,
         calibration: AppKitPressureHost<BalloonID>.Coordinator.Calibration,

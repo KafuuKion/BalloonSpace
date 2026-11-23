@@ -3870,7 +3870,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let host = try layers.prepareFuturePressureHostForSettings()
             let calibration = try host.installCalibration(behavior: .generic, stage: 1)
             model.pressureCalibrationController = try runtime.makeFuturePressureSettings(host: host, calibration: calibration)
-            model.pressureCalibrationMessage = "已绑定当前画布。本次会话校准默认关闭；仅加力已接入，纵深尚未实现。"
+            model.pressureCalibrationMessage = "已绑定当前气球画布。压力默认关闭；校准后可选择局部按压或加力。"
         } catch {
             layers.invalidateFuturePressure()
             model.pressureCalibrationMessage = "未建立校准：\(error)"
