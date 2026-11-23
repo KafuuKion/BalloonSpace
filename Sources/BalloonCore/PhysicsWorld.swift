@@ -16218,10 +16218,13 @@ public final class PhysicsWorld {
                 }
             }
             if !covered, !txnIsHeld(b.id), let blockers = closingWindowPinch(b) {
-                // Keep the last accepted pose and velocity. The next substep runs
-                // on the retreat layer before the closing window projects it.
+                // Keep the last accepted pose and velocity. A window closing
+                // against the display top leaves a receding one-sided support.
                 b.retreat.forceRetreat(blockers: blockers, crowded: false,
                                        speedLimitSeconds: PhysicsWorld.retreatSpeedLimitSeconds)
+                if blockers.count == 1 {
+                    b.retreat.topWindowRelease = .init(floor: b.body.solverBoundingBox.minY)
+                }
                 b.layer = retreatLayer(for: b)
                 b.layerIsExplicit = false
                 b.retreatEnteredTick = tick
@@ -16669,7 +16672,18 @@ public final class PhysicsWorld {
             let dragged = (drag?.id == b.id) || (grab?.balloonID == b.id)
             let skipWalls = b.isRemoving || (settings.boundaryMode == .soft && dragged)
             let rigid = l3ActiveLayers.contains(b.layer)
-            let walls = skipWalls ? [] : wallsFor(b)
+            var walls = skipWalls ? [] : wallsFor(b)
+            if let floor = b.retreat.topWindowRelease?.floor {
+                if txnIsHeld(b.id) || !walls.contains(where: { $0.normal == Vector2(x: 0, y: -1) }) {
+                    b.retreat.topWindowRelease?.floor = nil
+                } else {
+                    let speed = max(settings.retreatMaxSpeed, 1e-3)
+                    let nextFloor = floor - speed * dt
+                    b.retreat.topWindowRelease?.floor = nextFloor
+                    walls.append(HalfPlaneWall(normal: Vector2(x: 0, y: 1), offset: nextFloor,
+                                               velocity: Vector2(x: 0, y: -speed), friction: 0))
+                }
+            }
             substepWalls[b.id] = walls
             b.body.currentNumericalEndpointWallPlanes=walls.filter{$0.velocity.lengthSquared==0}.map{($0.normal,$0.offset)}
             if !skipWalls {
@@ -17349,6 +17363,12 @@ public final class PhysicsWorld {
                 let result = queryHardContactFeatures(q, moved: moved, for: b, walls: substepWalls[b.id] ?? [])
                 return (result.features, provenanceCallbackFailureReason() ?? result.rejection)
             })
+            // Once the accepted contour has separated, the support no longer
+            // carries load and the body continues under the real screen walls.
+            if let floor = b.retreat.topWindowRelease?.floor,
+               b.body.solverBoundingBox.minY > floor + 4 * floor.ulp {
+                b.retreat.topWindowRelease?.floor = nil
+            }
             let endpointMilliseconds=(ProcessInfo.processInfo.systemUptime-endpointStarted)*1000
             let r141RecordingStarted=ProcessInfo.processInfo.systemUptime
             if diagnosticRunPhase=="owned-direct-projection" || r141StageCostEnabled {
@@ -17929,13 +17949,24 @@ public final class PhysicsWorld {
             return lastObstacles.windows.first { $0.id == id && $0.layer == .normal }
         }
 
-        guard let left = window(pushing: x), let right = window(pushing: x * -1),
-              left.id != right.id else { return nil }
-        let span = b.body.goalWidth(along: y)
-        guard [left, right].allSatisfy({
-            $0.frame.minY - display.minY < span && display.maxY - $0.frame.maxY < span
-        }), let regions = try? b.body.legacyRegionReferences() else { return nil }
-        let gap = right.frame.minX - left.frame.maxX
+        var corridor: (width: Double, blockers: Set<Int>)?
+        if contacts.contains(where: { $0.windowID == nil && $0.normal == y * -1 }),
+           let window = window(pushing: y) {
+            let span = b.body.goalWidth(along: x)
+            if window.frame.minX - display.minX < span && display.maxX - window.frame.maxX < span {
+                corridor = (display.maxY - window.frame.maxY, [window.id])
+            }
+        }
+        if corridor == nil, let left = window(pushing: x), let right = window(pushing: x * -1),
+           left.id != right.id {
+            let span = b.body.goalWidth(along: y)
+            if [left, right].allSatisfy({
+                $0.frame.minY - display.minY < span && display.maxY - $0.frame.maxY < span
+            }) {
+                corridor = (right.frame.minX - left.frame.maxX, [left.id, right.id])
+            }
+        }
+        guard let corridor, let regions = try? b.body.legacyRegionReferences() else { return nil }
         let targetArea = regions.reduce(0.0) { area, region in
             region.isThroat ? area : area + (region.targetArea ?? region.area)
         }
@@ -17944,13 +17975,13 @@ public final class PhysicsWorld {
         let perimeter = points.indices.reduce(0.0) { $0 + points[$1].distance(to: points[b.body.nextVertex[$1]]) }
         // The maximum-area outline at a fixed perimeter in a strip is a
         // stadium (or a circle once the strip no longer constrains it).
-        let width = min(max(gap, 0), perimeter / .pi)
+        let width = min(max(corridor.width, 0), perimeter / .pi)
         let capacity = width * (perimeter * 0.5 - .pi * width * 0.25)
-        return capacity < targetArea ? [left.id, right.id] : nil
+        return capacity < targetArea ? corridor.blockers : nil
     }
 
     private func isContactWindowRetreat(_ b: BalloonInstance) -> Bool {
-        b.retreat.isRetreated && b.retreat.blockerIDs.count == 2 &&
+        b.retreat.isRetreated && (b.retreat.blockerIDs.count == 2 || b.retreat.topWindowRelease != nil) &&
             !b.retreat.isCrowded && !b.retreat.isCovered && !b.retreat.isCrushed &&
             !b.retreat.isManualOnce && !b.retreat.isSpawnedBehind &&
             newWindowRetreatTicks[b.id] != b.retreatEnteredTick

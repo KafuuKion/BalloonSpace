@@ -104,6 +104,11 @@ public struct RetreatStateMachine: Equatable, Codable, Sendable {
     public private(set) var compressionBlockerIDs: Set<Int> = []
     /// 退避中时记录致压窗口。
     public private(set) var blockerIDs: Set<Int> = []
+    struct TopWindowRelease: Equatable, Codable, Sendable {
+        /// Last height of the receding support, until the contour separates.
+        var floor: Double?
+    }
+    var topWindowRelease: TopWindowRelease?
     public private(set) var isRetreated: Bool = false
     /// 最近一次计算的挤压量（诊断）。
     public private(set) var lastSqueeze: Double = 0
@@ -345,6 +350,7 @@ public struct RetreatStateMachine: Equatable, Codable, Sendable {
         isSpawnedBehind = spawnedBehind
         isManualOnce = manualOnce
         blockerIDs = blockers
+        topWindowRelease = nil
         compressionDuration = 0
         compressionBlockerIDs.removeAll()
         crowdDuration = 0
@@ -361,6 +367,7 @@ public struct RetreatStateMachine: Equatable, Codable, Sendable {
         isSpawnedBehind = false
         isManualOnce = false
         blockerIDs.removeAll()
+        topWindowRelease = nil
         retreatedDuration = 0
     }
 
