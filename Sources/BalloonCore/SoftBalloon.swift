@@ -35408,6 +35408,16 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     /// 无关键形态时为参考形状）在该处的矢高与弦长之比，乘当前弦长：平移、旋转、缩放不变，平衡态残差为零，
     /// 因此不与腔面积零柔度约束互相拉扯（这正是5.4排除「腔级标量周长约束」与「逐边非线性张力约束」的两个理由所在）。
     /// 投影沿弦法向，权重(1, -1/2, -1/2)，动量守恒。
+    private struct IterativeMembraneSpan {
+        let vertex: Int
+        let previous: Int
+        let next: Int
+        let targetSagitta: Double
+        let targetChord: Double
+        let band: Double
+        let stretchDenominator: Double
+    }
+
     func projectMembraneBending(dt: Double, options: SolverOptions) {
         guard provenancePoseMutationAllowed() else { return }
         guard options.membraneBendingScale > 0, options.tensionScale > 0, dt > 0 else { return }
@@ -35417,23 +35427,48 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         let cap = options.maxBendingCorrection
         let strides = bendingStrides
         let perScale = 1.0 / Double(strides.count)
+        let iterations = max(options.membraneIterations, 0)
+        guard iterations > 0 else { return }
+        let inverseMasses = workingMasses.map { 1.0 / $0 }
+        // The authored pose, masses and span coefficients stay fixed throughout
+        // this solve. Only the working contour changes between iterations.
+        let spans = strides.map { stride in
+            var rows: [IterativeMembraneSpan] = []
+            rows.reserveCapacity(vertexCount)
+            for i in 0..<vertexCount {
+                let li = loopOfVertex[i]
+                let range = loopRanges[li]
+                if range.count < 4 * stride { continue }
+                let k0 = i - range.start
+                let p = range.start + positiveModulo(k0 - stride, range.count)
+                let q = range.start + (k0 + stride) % range.count
+                if !hasCoherentBendingSpan(i, stride: stride) { continue }
+                let goalChord = bendingGoal[q] - bendingGoal[p]
+                let goalLength = goalChord.length
+                if goalLength < 1e-9 { continue }
+                let sigma = bendingScale[i]
+                let reliability = bendingSpanWeight(i, stride: stride)
+                let band = (1.0 - reliability) * options.membraneDeadBand * goalLength * sigma
+                let goalTangent = goalChord * (1.0 / goalLength)
+                let goalNormal = Vector2(x: goalTangent.y, y: -goalTangent.x)
+                let goalMidpoint = (bendingGoal[p] + bendingGoal[q]) * 0.5
+                let stretch = bendingLineStretch[i] * perScale
+                let restArc = arcLength(restArcPrefix, loopRestLength, from: p, to: q, in: li)
+                let stretchDenominator = stretch > 0 && restArc > 1e-9
+                    ? inverseMasses[p] + inverseMasses[q] + (restArc / stretch) / dt2 : 0
+                rows.append(IterativeMembraneSpan(vertex: i, previous: p, next: q,
+                    targetSagitta: (bendingGoal[i] - goalMidpoint).dot(goalNormal) * sigma,
+                    targetChord: goalLength * sigma, band: band, stretchDenominator: stretchDenominator))
+            }
+            return rows
+        }
         // 由粗到细：宽跨度先把大波长的偏离拉回来，再逐级细化。单尺度时局部算子是高通的，宽凹坑属于它的慢模态
         // （每次扫掠只收敛不到两成，实测按压2 cm仍只需0.09 N），多尺度等价于一次V循环的粗网格修正。
-        for _ in 0..<max(options.membraneIterations, 0) {
-            for stride in strides {
+        for _ in 0..<iterations {
+            for rows in spans {
                 var moved = false
-                for i in 0..<vertexCount {
-                    // 交界容差：关键形态在气嘴与喉道交界附近与平衡形态有毫米级差异（颈根带折角本来就交渲染阶段平滑，决策72）。
-                    // 早先的做法是把交界附近的刚度淡出到0，结果颈根成了整只气球唯一的软处，按压主体时全部形变跑到颈根，
-                    // 边λ到9.9（本机实测）。改为保留刚度、给一段死区：交界处容忍固定比例的偏差，超出部分照常按物理刚度抵抗。
-                    let reliability = bendingSpanWeight(i, stride: stride)
-                    let li = loopOfVertex[i]
-                    let range = loopRanges[li]
-                    if range.count < 4 * stride { continue }
-                    let k0 = i - range.start
-                    let p = range.start + positiveModulo(k0 - stride, range.count)
-                    let q = range.start + (k0 + stride) % range.count
-                    if !hasCoherentBendingSpan(i,stride:stride) {continue}
+                for row in rows {
+                    let i = row.vertex, p = row.previous, q = row.next
                     let l1 = workingPositions[i].distance(to: workingPositions[p])
                     let l2 = workingPositions[q].distance(to: workingPositions[i])
                     if l1 < 1e-9 || l2 < 1e-9 { continue }
@@ -35442,18 +35477,10 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                     if lc < 1e-9 { continue }
                     let t = chord * (1.0 / lc)
                     let nrm = Vector2(x: t.y, y: -t.x)
-                    let gChord = bendingGoal[q] - bendingGoal[p]
-                    let gl = gChord.length
-                    if gl < 1e-9 { continue }
-                    let sigma = bendingScale[i]
-                    let band = (1.0 - reliability) * options.membraneDeadBand * gl * sigma
-                    let wi = 1.0 / workingMasses[i], wp = 1.0 / workingMasses[p], wq = 1.0 / workingMasses[q]
-                    // 1) 矢高：顶点相对两端弦的法向偏移，目标是目标形状同跨度的矢高乘σ（平移、旋转不变）
-                    let gt = gChord * (1.0 / gl)
-                    let gn = Vector2(x: gt.y, y: -gt.x)
-                    let gm = (bendingGoal[p] + bendingGoal[q]) * 0.5
+                    let wi = inverseMasses[i], wp = inverseMasses[p], wq = inverseMasses[q]
+                    // 矢高：顶点相对两端弦的法向偏移。
                     let mid = (workingPositions[p] + workingPositions[q]) * 0.5
-                    let c = deadBand((workingPositions[i] - mid).dot(nrm) - (bendingGoal[i] - gm).dot(gn) * sigma, band)
+                    let c = deadBand((workingPositions[i] - mid).dot(nrm) - row.targetSagitta, row.band)
                     let f = bendingLineForce[i] * perScale
                     if c != 0 && f > 0 {
                         let alpha = 1.0 / (f * (1.0 / l1 + 1.0 / l2))
@@ -35473,24 +35500,18 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                     // 2) 弦长：跨度两端的距离，目标是目标形状同跨度的弦长乘σ。
                     // 只有逐边均匀化时材料可以在环上长波长地重分配（按压处边λ +10%、对侧-12%，局部曲率却分毫不差，
                     // 于是弯曲项全部满足而气球照样被压扁）；逐边约束本身是硬的，慢的是这个长波长模态的收敛。
-                    let stretch = bendingLineStretch[i] * perScale
-                    let restArc = arcLength(restArcPrefix, loopRestLength, from: p, to: q, in: li)
-                    // 只抗拉不抗压：膜受压会起皱而不是撑住（放空时球皮本来就该皱起来）。
-                    // 双向约束会把放空中的气球硬拽向未充气关键形态，bunny放空时单帧位移到1.3 m、再也充不回去（本机实测）。
-                    let cc = max(deadBand(lc - gl * sigma, band), 0.0)
-                    if cc != 0 && stretch > 0 && restArc > 1e-9 {
-                        let alpha = restArc / stretch
-                        let denom = wp + wq + alpha / dt2
-                        if denom > 1e-18 {
-                            var dl = -cc / denom
-                            if cap.isFinite {
-                                let maxDisp = max(wp, wq) * abs(dl)
-                                if maxDisp > cap { dl *= cap / maxDisp }
-                            }
-                            bendingDelta[q] += t * (wq * dl)
-                            bendingDelta[p] -= t * (wp * dl)
-                            moved = true
+                    // 只抗拉不抗压，保留放空气球的松弛响应。
+                    let cc = max(deadBand(lc - row.targetChord, row.band), 0.0)
+                    let denom = row.stretchDenominator
+                    if cc != 0 && denom > 1e-18 {
+                        var dl = -cc / denom
+                        if cap.isFinite {
+                            let maxDisp = max(wp, wq) * abs(dl)
+                            if maxDisp > cap { dl *= cap / maxDisp }
                         }
+                        bendingDelta[q] += t * (wq * dl)
+                        bendingDelta[p] -= t * (wp * dl)
+                        moved = true
                     }
                 }
                 if !moved { continue }
