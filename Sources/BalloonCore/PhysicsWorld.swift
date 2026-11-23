@@ -17229,6 +17229,25 @@ public final class PhysicsWorld {
                 try b.body.projectStaticWallMaterialOrder()
             }
         }
+        if runtimeBackend == .ownedProduction && !ContactSolver.materialRunResponseEnabled && bodies.count > 1 {
+            // A wall can reopen peer penetration after the early response.
+            // Keep that contact through the final pose while either body is
+            // supported, even when the centroid overlap flag changes.
+            let supported = balloons.map { $0.frameContacts.contains { !$0.isBalloon } }
+            if supported.contains(true) {
+                let compressedPeers = frameCandidates.filter { candidate in
+                    let i = candidate.vertexBalloon, j = candidate.edgeBalloon
+                    return i != j && bodies[i].useCurrentNumericalEndpoint && bodies[j].useCurrentNumericalEndpoint
+                        && balloons[i].layer == .normal && balloons[j].layer == .normal
+                        && (supported[i] || supported[j])
+                }
+                if !compressedPeers.isEmpty {
+                    contactSolver.project(compressedPeers, balloons: bodies, friction: 0, dt: dt,
+                                          normalPositionOnly: true)
+                    try checkProvenanceBodyFailures(phase: "late_reference_peer_contact")
+                }
+            }
+        }
         // Final numerical contact uses the geometry after every actual normal
         // projection, before any body's accepted pose is committed.
         for b in balloons {b.body.normalizeFinalSharedNumericalContact()}
