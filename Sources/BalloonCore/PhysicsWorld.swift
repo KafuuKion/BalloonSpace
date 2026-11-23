@@ -18118,6 +18118,9 @@ public final class PhysicsWorld {
                 movement.lengthSquared==0 && w.velocity.lengthSquared==0 {continue}
             var touchedNormal: Vector2? = nil
             var flatContactNormals:[Vector2]=[]
+            var flatFrictionOrigins: [Int: (point: Vector2, normal: Vector2)] = [:]
+            let trackFrictionOrder = !normalOnly && mu > 0 && ramp >= 1 &&
+                movement == .zero && w.velocity == .zero && !SoftBalloon.contactLambdaFalloff
             let sweep = movement.length > 0.01
             let dir = sweep ? movement * (1.0 / movement.length) : .zero
             for i in 0..<body.vertexCount {
@@ -18192,6 +18195,9 @@ public final class PhysicsWorld {
                     } else {
                         body.resolveContact(vertex:i,penetration:d*ramp,normal:n,bodyVelocity:w.velocity,
                             friction:mu,dt:dt,fromWindow:true,hardContactOffset:offset)
+                        if trackFrictionOrder && (abs(n.x) == 1 || abs(n.y) == 1) {
+                            flatFrictionOrigins[i] = (p,n)
+                        }
                     }
                     guard body.provenanceFailureReason == nil else {return}
                 }
@@ -18209,6 +18215,27 @@ public final class PhysicsWorld {
                     if abs(body.solverPositions[i].dot(n)-flatOffset)<=1e-12 {
                         flatContactNormals.append(n)
                     }
+                }
+            }
+            // Adjacent material points on the same flat face can share slip.
+            // Independent friction must not reverse the edge between them.
+            if flatFrictionOrigins.count > 1 {
+                for i in 0..<body.vertexCount {
+                    let j = body.nextVertex[i]
+                    guard let a = flatFrictionOrigins[i], let b = flatFrictionOrigins[j],
+                          a.normal == b.normal else { continue }
+                    let tangent = Vector2(x: a.normal.y, y: -a.normal.x)
+                    let priorSpan = (b.point - a.point).dot(tangent)
+                    let pi = body.solverPositions[i], pj = body.solverPositions[j]
+                    guard priorSpan != 0, priorSpan * (pj - pi).dot(tangent) <= 0 else { continue }
+
+                    let slideI = (pi - a.point).dot(tangent)
+                    let slideJ = (pj - b.point).dot(tangent)
+                    let mi = body.solverMasses[i], mj = body.solverMasses[j]
+                    let sharedSlide = (mi * slideI + mj * slideJ) / (mi + mj)
+                    body.setVertex(i, position: pi + tangent * (sharedSlide - slideI))
+                    body.setVertex(j, position: pj + tangent * (sharedSlide - slideJ))
+                    guard body.provenanceFailureReason == nil else { return }
                 }
             }
             // One local 2D bend spans actual contact and its free transition.
