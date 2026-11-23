@@ -16433,7 +16433,13 @@ public final class PhysicsWorld {
         for b in balloons {b.body.useCurrentNumericalEndpoint = runtimeBackend == .ownedProduction && b.body.runtimeBackend == .reference}
         frameCandidates = contactSolver.buildCandidates(
             balloons: bodies, layers: layers,
-            excluded: { i, j in self.balloons[i].isRemoving || self.balloons[j].isRemoving || matrix[i * count + j] },
+            excluded: { i, j in
+                // Centroid separation assists deep overlap, but cannot replace
+                // contour contact on the default reference endpoint route.
+                self.balloons[i].isRemoving || self.balloons[j].isRemoving
+                    || (matrix[i * count + j] && (ContactSolver.materialRunResponseEnabled
+                        || (!bodies[i].useCurrentNumericalEndpoint && !bodies[j].useCurrentNumericalEndpoint)))
+            },
             excludedVertices: nodeOf.isEmpty ? nil : excludedVertexSets,
             skipLayers: l3Layers,
             frameDt: frameDt)
