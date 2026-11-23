@@ -16217,6 +16217,16 @@ public final class PhysicsWorld {
                     continue
                 }
             }
+            if !covered, !txnIsHeld(b.id), let blockers = closingWindowPinch(b) {
+                // Keep the last accepted pose and velocity. The next substep runs
+                // on the retreat layer before the closing window projects it.
+                b.retreat.forceRetreat(blockers: blockers, crowded: false,
+                                       speedLimitSeconds: PhysicsWorld.retreatSpeedLimitSeconds)
+                b.layer = retreatLayer(for: b)
+                b.layerIsExplicit = false
+                b.retreatEnteredTick = tick
+                continue
+            }
             guard crowded || covered || crushed else {
                 if PhysicsWorld.diagnosticRetreatCountsEnabled {
                     PhysicsWorld.diagnosticRetreatCounts["三条都不成立", default: 0] += 1
@@ -17268,6 +17278,11 @@ public final class PhysicsWorld {
 #endif
             o.maxVertexSpeed = vertexSpeedLimit(for: b)
             o.maxRigidSpeed = PhysicsWorld.maxVertexSpeed
+            // Do not turn rebound from releasing opposed window contacts into a throw.
+            if b.retreat.speedLimitRemaining > 0, !txnIsHeld(b.id), isContactWindowRetreat(b) {
+                o.maxRigidSpeed = max(settings.retreatMaxSpeed, 1e-3)
+                o.maxVertexSpeed = min(o.maxVertexSpeed, o.maxRigidSpeed)
+            }
             provenancePhase = "end_substep"; provenanceBodyID = b.id; provenanceBody = b.body
             try checkProvenanceFailureInjection()
             var ownedEmptyCheck: (([Vector2],[Vector2])->Bool)?
@@ -17529,6 +17544,7 @@ public final class PhysicsWorld {
                 // 退避只换层级、不挪位置：气球留在窗口下面，三条返回判据（致压窗口离开安全区、遮盖比例降下来、
                 // 拥挤解除）没有一条会自己成立，于是永久回不来（需求方2026-09-16「退避后倾向于不回归窗口层」）。
                 // 退避层不与窗口碰撞，没有任何力推得动它，必须显式给一个脱离方向。三条路径都要。
+                let contactWindowRetreat = isContactWindowRetreat(b)
                 if PhysicsWorld.driftOutOfCoverEnabled {
                     try driftOutOfCover(b, windowID: windowCoverage(of: b).windowID, dt: frameDt)
                 }
@@ -17579,6 +17595,8 @@ public final class PhysicsWorld {
                     }
                 } else if newWindowRetreatTicks[b.id] == b.retreatEnteredTick, newWindowReleaseHeld(b) {
                     // Keep newly retreated balls off the normal layer until window and peer occupancy clear.
+                } else if contactWindowRetreat, windowSqueezeReturnBlocked(b) {
+                    // Returning would put the recovering body back inside a normal window.
                 } else if b.retreat.observeRetreated(windows: lastObstacles.windows, boundingBox: b.body.solverBoundingBox,
                                                      restBox: restReleaseBox(b),
                                                      maxOverlap: RetreatStateMachine.squeezeReleaseMaxOverlap) {
@@ -17892,6 +17910,56 @@ public final class PhysicsWorld {
     /// 由新窗口或移动窗口前置退避送走的球与它的退避时刻（`retreatEnteredTick`），两者一致才算数：
     /// 球被别的路径重新退避或放回之后，时刻对不上，这一项自动失效。只有这些球多一道放回前提，其余退避照旧（决策194）。
     private var newWindowRetreatTicks: [BalloonID: Int] = [:]
+
+    /// Previous accepted contacts identify who's actually pinching. Use the
+    /// current sample's gap before projection, rather than grading the crushed pose.
+    private func closingWindowPinch(_ b: BalloonInstance) -> Set<Int>? {
+        let contacts = b.frameContacts
+        guard settings.squeezeThreshold.isFinite, contacts.count >= 2, !contacts.contains(where: \.isBalloon),
+              b.body.loopRanges.count == 1,
+              let display = lastObstacles.displays.first(where: {
+                  $0.frame.contains(b.body.solverBoundingBox.center)
+              })?.frame else { return nil }
+
+        let x = Vector2(x: 1, y: 0), y = Vector2(x: 0, y: 1)
+        func window(pushing direction: Vector2) -> WindowObstacle? {
+            guard let id = contacts.first(where: { $0.normal == direction && $0.windowID != nil })?.windowID else {
+                return nil
+            }
+            return lastObstacles.windows.first { $0.id == id && $0.layer == .normal }
+        }
+
+        guard let left = window(pushing: x), let right = window(pushing: x * -1),
+              left.id != right.id else { return nil }
+        let span = b.body.goalWidth(along: y)
+        guard [left, right].allSatisfy({
+            $0.frame.minY - display.minY < span && display.maxY - $0.frame.maxY < span
+        }), let regions = try? b.body.legacyRegionReferences() else { return nil }
+        let gap = right.frame.minX - left.frame.maxX
+        let targetArea = regions.reduce(0.0) { area, region in
+            region.isThroat ? area : area + (region.targetArea ?? region.area)
+        }
+        guard targetArea > 0 else { return nil }
+        let points = b.body.solverPositions
+        let perimeter = points.indices.reduce(0.0) { $0 + points[$1].distance(to: points[b.body.nextVertex[$1]]) }
+        // The maximum-area outline at a fixed perimeter in a strip is a
+        // stadium (or a circle once the strip no longer constrains it).
+        let width = min(max(gap, 0), perimeter / .pi)
+        let capacity = width * (perimeter * 0.5 - .pi * width * 0.25)
+        return capacity < targetArea ? [left.id, right.id] : nil
+    }
+
+    private func isContactWindowRetreat(_ b: BalloonInstance) -> Bool {
+        b.retreat.isRetreated && b.retreat.blockerIDs.count == 2 &&
+            !b.retreat.isCrowded && !b.retreat.isCovered && !b.retreat.isCrushed &&
+            !b.retreat.isManualOnce && !b.retreat.isSpawnedBehind &&
+            newWindowRetreatTicks[b.id] != b.retreatEnteredTick
+    }
+
+    private func windowSqueezeReturnBlocked(_ b: BalloonInstance) -> Bool {
+        let box = restReleaseBox(b)
+        return lastObstacles.windows.contains { $0.layer == .normal && $0.frame.intersects(box) }
+    }
 
     /// 前置窗口退避送走的球此刻不放回：
     /// 一、普通层窗口仍接触同一外扩安全区，即使采样速度为零。退避层不与窗口碰撞；这时放回，
