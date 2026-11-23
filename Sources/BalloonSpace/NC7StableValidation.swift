@@ -37,11 +37,14 @@ enum NC7StableValidation {
         let value = try JSONDecoder().decode(type, from: CandidateJSONCodec.encode(raw))
         // Reject unknown fields, omitted required/defaulted values and lossy decoding.
         var expected = raw
-        if T.self == AppSettings.self, case .object(var fields) = raw,
-           fields[CandidateText("materialCurves")] == nil {
-            // Existing schema-9 settings predate the library. Admit that one default
-            // only; unknown fields, corrupt libraries and all other loss remain errors.
-            fields[CandidateText("materialCurves")] = try json(MaterialCurveLibrary.empty)
+        if let settings = value as? AppSettings, case .object(var fields) = raw {
+            // Existing schema-9 records may predate these settings.
+            if fields[CandidateText("materialCurves")] == nil {
+                fields[CandidateText("materialCurves")] = try json(MaterialCurveLibrary.empty)
+            }
+            if fields[CandidateText("pressureModePreference")] == nil {
+                fields[CandidateText("pressureModePreference")] = try json(settings.pressureModePreference)
+            }
             expected = .object(fields)
         }
         try demand(json(value) == expected, "Noncanonical, unknown or missing payload fields")
