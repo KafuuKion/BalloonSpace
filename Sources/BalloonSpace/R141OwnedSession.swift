@@ -1,7 +1,7 @@
 #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
 import Foundation
 import CryptoKit
-import BalloonCore
+@testable import BalloonCore
 
 /// Current numerical checkpoint; legacy version-1 inputs are read once for migration.
 /// No prior owner identity or geometry proof is serialized.
@@ -25,6 +25,23 @@ struct R141OwnedSession: Codable {
     // Optional for old v3 archives. New snapshots bind numeric decor offsets to
     // existing slot UUIDs, so later reorder/delete cannot silently reinterpret them.
     var overlaySlotReferences: [String: [UUID]]? = nil
+
+    func matchesConfiguration(resources: [String: String], settings currentSettings: PhysicsSettings,
+                              reconcileCurrentSettings: Bool) -> Bool {
+        let supportedVersion = version == 3 || version == 2 || (version == 1 && !steps.isEmpty)
+        return supportedVersion && resources == self.resources &&
+            (settings == currentSettings || (version == 3 && reconcileCurrentSettings))
+    }
+
+    func reconcilingSettings(_ currentSettings: PhysicsSettings, after commands: [WorldCommand],
+                             in world: PhysicsWorld) throws -> [WorldCommand] {
+        guard version == 3, settings != currentSettings else { return commands }
+        let update = WorldCommand.applySettings(currentSettings)
+        try preflightOwnedRuntimeCommands([update])
+        let next = commands + [update]
+        _ = try OrdinaryMaterialCommandAdmission.project(next, from: world.ordinaryMaterialCommandState)
+        return next
+    }
 
     static func overlayReferences(_ settings: AppSettings) -> [String: [UUID]] {
         settings.shapeOverlays.mapValues { $0.slots.map(\.id) }

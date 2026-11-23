@@ -789,7 +789,7 @@ final class R141OwnedAppRuntime {
             var restoredFromCheckpoint = false
             if !nativeResetCountOnLaunch, FileManager.default.fileExists(atPath: Self.checkpoint.path) {
                 do {
-                    try restoreCheckpoint()
+                    try restoreCheckpoint(reconcileCurrentSettings: true)
                     restoredFromCheckpoint = true
                 } catch {
                     log(["event": "checkpoint-restore-fallback-fresh", "error": String(describing: error)])
@@ -1657,7 +1657,7 @@ final class R141OwnedAppRuntime {
             log(["event": "saved", "checkpoint": Self.checkpoint.path, "bytes": data.count, "steps": 0, "format": "direct-mixed-v3", "tick": saved.tick, "frameDigest": saved.frameDigest])
             if let journal=consumedInputJournal {journal.flush(reason:"product-save");log(["event":"consumed-input-journal","status":journal.status])}
     }
-    private func restoreCheckpoint() throws {
+    private func restoreCheckpoint(reconcileCurrentSettings: Bool = false) throws {
         #if BALLOON_SHARED_WET_REFERENCE_FUTURE && BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         drainWetPublicationsOnQueue()
         #endif
@@ -1665,7 +1665,8 @@ final class R141OwnedAppRuntime {
         let start = ProcessInfo.processInfo.systemUptime
         let data = try Data(contentsOf: Self.checkpoint)
         let saved = try JSONDecoder().decode(R141OwnedSession.self, from: data)
-        guard ([2,3].contains(saved.version) || (saved.version == 1 && !saved.steps.isEmpty)), saved.resources == resourceIdentity, saved.settings == initialSettings else {
+        guard saved.matchesConfiguration(resources: resourceIdentity, settings: initialSettings,
+                                         reconcileCurrentSettings: reconcileCurrentSettings) else {
             throw IPCError("Owned session configuration mismatch; saved file retained")
         }
         if saved.version == 3 {
@@ -1724,6 +1725,21 @@ final class R141OwnedAppRuntime {
             }
         }
         guard let frame = final else { throw IPCError("Owned checkpoint has no state; saved file retained") }
+        // Pointer lifetimes belong to the old process. Preserve all discrete
+        // accepted commands, including births, one-shot gas and selection.
+        var restoredCommands = saved.version == 3 ? saved.pending.filter { command in
+            switch command {
+            case .grabBegin,.grabMove,.grabEnd,.dragBegin,.dragMove,.dragEnd,
+                 .surfaceForceBegin,.surfaceForceMove,.surfaceForceSet,.surfaceForceEnd,
+                 .inflateHoldBegin,.inflateHoldSet,.inflateHoldEnd: return false
+            default: return true
+            }
+        } : saved.pending
+        if reconcileCurrentSettings {
+            // Settings can have reached disk after the last World checkpoint.
+            // Restore that World first and apply the newer settings in queue order.
+            restoredCommands = try saved.reconcilingSettings(initialSettings, after: restoredCommands, in: replacement)
+        }
         let restoredDigest = try R141OwnedSession.frameDigest(frame)
         let exactStateMatch = restoredDigest == saved.frameDigest
         consumedInputJournal?.confirmRestoreDigest(restoredDigest)
@@ -1740,16 +1756,7 @@ final class R141OwnedAppRuntime {
         #if BALLOON_SHARED_WET_REFERENCE_FUTURE
         admittedWaterHold = nil
         #endif
-        // Pointer lifetimes belong to the old process. Preserve all discrete
-        // accepted commands, including births, one-shot gas and selection.
-        pending = saved.version==3 ? saved.pending.filter { command in
-            switch command {
-            case .grabBegin,.grabMove,.grabEnd,.dragBegin,.dragMove,.dragEnd,
-                 .surfaceForceBegin,.surfaceForceMove,.surfaceForceSet,.surfaceForceEnd,
-                 .inflateHoldBegin,.inflateHoldSet,.inflateHoldEnd: return false
-            default: return true
-            }
-        } : saved.pending
+        pending = restoredCommands
         var userPaused = saved.paused ?? true
         for command in pending {
             switch command { case .pause: userPaused = true; case .resume: userPaused = false; default: break }
