@@ -161,6 +161,9 @@ struct GasRamp: Equatable, Codable {
     // Selected dry explicit zero command only; never inferred from small stock.
     var selectedDryEmptyGoal: UUID? = nil
     var selectedDryQuinticArrival = false
+    // An explicit dry return owns its scheduled removal until it completes.
+    // Optional so older in-flight checkpoint ramps still decode.
+    var isStandardReturn: Bool? = nil
     // Tagged command time only. Never an inventory threshold or pressure waiver.
     var selectedDryElapsedCompensation = 0.0
 
@@ -1272,7 +1275,8 @@ public final class GasNetwork {
                     && balloon.selectedPresetInflationExperimentPolicy == .quinticCompensatedFromEmpty
                 ramps[ci].append(GasRamp(deltaMoles: delta, species: delta > 0 ? species : nil, deltaLiquid: 0,
                                          duration: max(duration, 0), elapsed: 0,
-                                         selectedDryQuinticArrival: smoothPreset))
+                                         selectedDryQuinticArrival: smoothPreset,
+                                         isStandardReturn: target == .standard && delta < 0 ? true : nil))
             }
         } else {
             for ci in chamberIndices {
@@ -1538,6 +1542,7 @@ public final class GasNetwork {
         var ventedMoles = 0.0  // 本子步从气嘴带推力排出的摩尔数
         var ventedLiquid = 0.0  // 本子步从气嘴带推力排出的液体体积，m³
         // 1. 斜坡
+        var returningToStandard = false
         for ci in chamberIndices {
             if ramps[ci].isEmpty { continue }
             for k in 0..<ramps[ci].count {
@@ -1556,6 +1561,7 @@ public final class GasNetwork {
                     guard f.isFinite, f >= 0, f <= 1 else { throw SelectedDryFailure.invalidInventory }
                 }
                 let r = ramps[ci][k]
+                returningToStandard = returningToStandard || r.isStandardReturn == true
                 let dn = r.deltaMoles * f
                 if dn > 0 {
                     mixtures[ci].add(species: r.species ?? .air, moles: dn)
@@ -1701,7 +1707,7 @@ public final class GasNetwork {
             ventedMoles += -mixtures[nozzleChamber].addProportionally(-rate * dt)
         }
         // 4. 过充恢复
-        if settings.overInflationRecoverySlider > 0 {
+        if settings.overInflationRecoverySlider > 0 && !returningToStandard {
             let total = totalMoles
             if total > standardMoles {
                 let r = settings.overInflationRecoverySlider / 100.0 * (maxMoles - standardMoles) / 0.2
@@ -1894,6 +1900,7 @@ public final class GasNetwork {
         var ventedMoles = 0.0  // 本子步从气嘴带推力排出的摩尔数
         var ventedLiquid = 0.0  // 本子步从气嘴带推力排出的液体体积，m³
         // 1. 斜坡
+        var returningToStandard = false
         for ci in chamberIndices {
             if ramps[ci].isEmpty { continue }
             for k in 0..<ramps[ci].count {
@@ -1903,6 +1910,7 @@ public final class GasNetwork {
                     guard f.isFinite, f >= 0, f <= 1 else { throw SelectedDryFailure.invalidInventory }
                 }
                 let r = ramps[ci][k]
+                returningToStandard = returningToStandard || r.isStandardReturn == true
                 let dn = r.deltaMoles * f
                 if dn > 0 {
                     mixtures[ci].add(species: r.species ?? .air, moles: dn)
@@ -2009,7 +2017,7 @@ public final class GasNetwork {
             ventedMoles += -mixtures[nozzleChamber].addProportionally(-rate * dt)
         }
         // 4. 过充恢复
-        if settings.overInflationRecoverySlider > 0 {
+        if settings.overInflationRecoverySlider > 0 && !returningToStandard {
             let total = mixtures.reduce(0.0) { $0 + $1.totalMoles }
             if total > standardMoles {
                 let r = settings.overInflationRecoverySlider / 100.0 * (maxMoles - standardMoles) / 0.2
