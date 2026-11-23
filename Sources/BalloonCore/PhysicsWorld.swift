@@ -17949,12 +17949,12 @@ public final class PhysicsWorld {
             return lastObstacles.windows.first { $0.id == id && $0.layer == .normal }
         }
 
-        var corridor: (width: Double, blockers: Set<Int>)?
+        var corridor: (width: Double, blockers: Set<Int>, ceiling: Double?)?
         if contacts.contains(where: { $0.windowID == nil && $0.normal == y * -1 }),
            let window = window(pushing: y) {
             let span = b.body.goalWidth(along: x)
             if window.frame.minX - display.minX < span && display.maxX - window.frame.maxX < span {
-                corridor = (display.maxY - window.frame.maxY, [window.id])
+                corridor = (display.maxY - window.frame.maxY, [window.id], display.maxY)
             }
         }
         if corridor == nil, let left = window(pushing: x), let right = window(pushing: x * -1),
@@ -17963,7 +17963,7 @@ public final class PhysicsWorld {
             if [left, right].allSatisfy({
                 $0.frame.minY - display.minY < span && display.maxY - $0.frame.maxY < span
             }) {
-                corridor = (right.frame.minX - left.frame.maxX, [left.id, right.id])
+                corridor = (right.frame.minX - left.frame.maxX, [left.id, right.id], nil)
             }
         }
         guard let corridor, let regions = try? b.body.legacyRegionReferences() else { return nil }
@@ -17972,12 +17972,57 @@ public final class PhysicsWorld {
         }
         guard targetArea > 0 else { return nil }
         let points = b.body.solverPositions
-        let perimeter = points.indices.reduce(0.0) { $0 + points[$1].distance(to: points[b.body.nextVertex[$1]]) }
+        var perimeter = 0.0
+        for i in points.indices { perimeter += points[i].distance(to: points[b.body.nextVertex[i]]) }
+        var pocketArea = 0.0
+        if let ceiling = corridor.ceiling,
+           let profile = supportedTopProfile(points, previous: b.body.prevVertex, ceiling: ceiling) {
+            perimeter = profile.perimeter
+            pocketArea = profile.pocketArea
+        }
         // The maximum-area outline at a fixed perimeter in a strip is a
         // stadium (or a circle once the strip no longer constrains it).
         let width = min(max(corridor.width, 0), perimeter / .pi)
         let capacity = width * (perimeter * 0.5 - .pi * width * 0.25)
-        return capacity < targetArea ? corridor.blockers : nil
+        return capacity - pocketArea < targetArea ? corridor.blockers : nil
+    }
+
+    private func supportedTopProfile(_ points: [Vector2], previous: [Int], ceiling: Double)
+        -> (perimeter: Double, pocketArea: Double)? {
+        let supported = points.map { point in
+            abs(point.y - ceiling) <= 4 * max(point.x.ulp, point.y.ulp, ceiling.ulp)
+        }
+        guard points.indices.filter({ supported[$0] && !supported[previous[$0]] }).count > 1 else {
+            return nil
+        }
+
+        // Between separate loaded runs, recessed membrane does not extend
+        // the exterior span. Its pocket is also unavailable to the chamber.
+        let sorted = points.sorted { $0.x == $1.x ? $0.y < $1.y : $0.x < $1.x }
+        func chain(_ ordered: some Sequence<Vector2>) -> [Vector2] {
+            var hull: [Vector2] = []
+            for point in ordered {
+                while hull.count >= 2,
+                      (hull[hull.count - 1] - hull[hull.count - 2]).cross(point - hull[hull.count - 1]) <= 0 {
+                    hull.removeLast()
+                }
+                hull.append(point)
+            }
+            return hull
+        }
+        let outline = chain(sorted).dropLast() + chain(sorted.reversed()).dropLast()
+        guard outline.count > 2 else { return nil }
+        var perimeter = 0.0, hullArea = 0.0, materialArea = 0.0
+        let origin = outline[0]
+        for i in outline.indices {
+            let next = outline[(i + 1) % outline.count]
+            perimeter += outline[i].distance(to: next)
+            hullArea += (outline[i] - origin).cross(next - origin)
+        }
+        for i in points.indices {
+            materialArea += (points[previous[i]] - origin).cross(points[i] - origin)
+        }
+        return (perimeter, max(0, (hullArea - abs(materialArea)) * 0.5))
     }
 
     private func isContactWindowRetreat(_ b: BalloonInstance) -> Bool {
