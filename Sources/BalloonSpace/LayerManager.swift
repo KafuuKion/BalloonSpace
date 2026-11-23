@@ -237,7 +237,7 @@ final class LayerManager {
             #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
             manager?.r141RecordPointer("mouseDragged")
             #endif
-            manager?.router?.mouseDragged(to: screenPoint(for: event), modifiers: event.modifierFlags)
+            manager?.router?.mouseDragged(to: screenPoint(for: event), modifiers: event.modifierFlags, rightButton: false)
             pressureDelivery?()
         }
         override func mouseUp(with event: NSEvent) {
@@ -253,7 +253,7 @@ final class LayerManager {
             #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
             manager?.r141RecordPointer("mouseUp")
             #endif
-            manager?.router?.mouseUp(at: point, modifiers: event.modifierFlags)
+            manager?.router?.mouseUp(at: point, modifiers: event.modifierFlags, rightButton: false)
             pressureDelivery?()
         }
         override func rightMouseDown(with event: NSEvent) {
@@ -276,7 +276,7 @@ final class LayerManager {
             #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
             manager?.r141RecordPointer("rightMouseDragged")
             #endif
-            manager?.router?.mouseDragged(to: screenPoint(for: event), modifiers: event.modifierFlags)
+            manager?.router?.mouseDragged(to: screenPoint(for: event), modifiers: event.modifierFlags, rightButton: true)
         }
         override func rightMouseUp(with event: NSEvent) {
             let point = screenPoint(for: event)
@@ -290,7 +290,7 @@ final class LayerManager {
             #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
             manager?.r141RecordPointer("rightMouseUp")
             #endif
-            manager?.router?.mouseUp(at: point, modifiers: event.modifierFlags)
+            manager?.router?.mouseUp(at: point, modifiers: event.modifierFlags, rightButton: true)
         }
     }
 

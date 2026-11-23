@@ -110,7 +110,6 @@ final class InputRouter {
         let pressureTarget: BalloonID?
         switch g.kind {
         case .grab, .surfaceForce:
-            // Right-menu grab defaults fromRightButton=false in this exact donor.
             pressureTarget = !g.fromRightButton && !g.pendingMenu ? g.balloonID : nil
         default: pressureTarget = nil
         }
@@ -342,7 +341,8 @@ final class InputRouter {
             // 屏幕位移是否过阈值，不依赖世界侧有没有抓取。
             begin(Gesture(kind: .grab, balloonID: id, startWorld: world,
                           startTime: Date.timeIntervalSinceReferenceDate, moved: false,
-                          pendingMenu: true, contextMenuSelectionIDs: contextSelection.ids, startScreen: screenPoint), pressureDispatch: pressureDispatch)
+                          pendingMenu: true, contextMenuSelectionIDs: contextSelection.ids,
+                          startScreen: screenPoint, fromRightButton: true), pressureDispatch: pressureDispatch)
             // 按下这一刻就把菜单要作用的球标成选中（需求方2026-09-18定案）。
             // 在此之前右键只记`pendingMenu`、选中集合原封不动（决策182起连`grabBegin`也不发），
             // 于是右键一只没选中的球时描边不出现，看不出菜单待会儿作用在谁身上。
@@ -369,8 +369,8 @@ final class InputRouter {
         send(commands)
     }
 
-    func mouseDragged(to screenPoint: NSPoint, modifiers: NSEvent.ModifierFlags) {
-        guard var g = gesture else { return }
+    func mouseDragged(to screenPoint: NSPoint, modifiers: NSEvent.ModifierFlags, rightButton: Bool? = nil) {
+        guard var g = gesture, (rightButton ?? g.fromRightButton) == g.fromRightButton else { return }
         let world = toWorld(screenPoint)
         if world.distance(to: g.startWorld) > 0 { g.moved = true }
         if g.kind == .connectionMenu {
@@ -433,8 +433,8 @@ final class InputRouter {
         }
     }
 
-    func mouseUp(at screenPoint: NSPoint, modifiers: NSEvent.ModifierFlags) {
-        guard let g = gesture else { return }
+    func mouseUp(at screenPoint: NSPoint, modifiers: NSEvent.ModifierFlags, rightButton: Bool? = nil) {
+        guard let g = gesture, (rightButton ?? g.fromRightButton) == g.fromRightButton else { return }
         let world = toWorld(screenPoint)
         switch g.kind {
         case .connectionDrag:
