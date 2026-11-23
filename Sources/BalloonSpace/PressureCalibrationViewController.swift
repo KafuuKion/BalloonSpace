@@ -9,6 +9,7 @@ final class PressureCalibrationViewController: NSViewController {
     private let revoke: () throws -> Void
     private let consumerAvailable: Bool
     private let supportedModes: [PressureMode]
+    private let saveModePreference: (PressureMode) throws -> Void
     private var cancelled = false
     private let status = NSTextField(wrappingLabelWithString: "功能默认关闭。先测量普通点击，再测量舒适重按。")
     private let values = NSTextField(labelWithString: "普通点击：未标记；舒适重按：未标记")
@@ -22,12 +23,15 @@ final class PressureCalibrationViewController: NSViewController {
     }
 
     init(profile: PressureProfile, consumerAvailable: Bool = false, supportedModes: [PressureMode] = [.depthPress, .amplify],
+         preferredMode: PressureMode = .depthPress,
+         saveModePreference: @escaping (PressureMode) throws -> Void = { _ in },
          apply: @escaping (PressureConfiguration) throws -> Void,
          revoke: @escaping () throws -> Void) throws {
-        let initial = try PressureCalibrationSettings(profile: profile)
+        let initial = try PressureCalibrationSettings(profile: profile, preferredMode: preferredMode)
         // A previously configured host must really be OFF, not merely displayed OFF.
         try apply(initial.configuration)
         model = initial
+        self.saveModePreference = saveModePreference
         self.apply = apply; self.revoke = revoke; self.consumerAvailable = consumerAvailable; self.supportedModes = supportedModes
         super.init(nibName: nil, bundle: nil)
     }
@@ -86,7 +90,15 @@ final class PressureCalibrationViewController: NSViewController {
             if model.configuration.enabled && !supportedModes.contains(selected) {
                 try model.setEnabled(false, apply: apply)
             }
-            try model.selectMode(selected, apply: apply)
+            let previous = model.configuration
+            try model.selectMode(selected) { next in
+                try apply(next)
+                do { try saveModePreference(selected) }
+                catch {
+                    try? apply(previous)
+                    throw error
+                }
+            }
             status.stringValue = "模式已选择；不会自动开启效果。"
         } catch { status.stringValue = "未应用模式：校准已失效或主机拒绝，请重新进入校准。" }
         refresh()

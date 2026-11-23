@@ -620,6 +620,7 @@ struct AppSettings: Codable, Equatable {
     /// `cursorPull`是新默认：抓住光标按下时压住的那片球皮，之后鼠标移动就是把它拉向光标，
     /// 方向隐含在光标怎么走里，因此这一档下shift不再切换按压与拉扯。
     var surfaceGestureStyle: SurfaceGestureStyle = .cursorPull
+    var pressureModePreference: PressureMode = .depthPress
     /// Q62：2.x移动输入是否允许气球随迎风阻力转向；缺键与出厂默认均为允许。
     var allowRotationWhileMoving = true
     /// Q62：2.x抓取输入是否允许气球绕抓取点自转；缺键与出厂默认均为允许。
@@ -785,6 +786,7 @@ struct AppSettings: Codable, Equatable {
         d.customGases = get(.customGases, d.customGases)
         d.globalSizeScale = get(.globalSizeScale, d.globalSizeScale)
         d.surfaceGestureStyle = get(.surfaceGestureStyle, d.surfaceGestureStyle)
+        d.pressureModePreference = get(.pressureModePreference, d.pressureModePreference)
         d.allowRotationWhileMoving = get(.allowRotationWhileMoving, d.allowRotationWhileMoving)
         d.allowSpinWhileGrabbed = get(.allowSpinWhileGrabbed, d.allowSpinWhileGrabbed)
         d.interactionBindings = get(.interactionBindings, d.interactionBindings)

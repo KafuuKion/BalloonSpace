@@ -3869,7 +3869,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         do {
             let host = try layers.prepareFuturePressureHostForSettings()
             let calibration = try host.installCalibration(behavior: .generic, stage: 1)
-            model.pressureCalibrationController = try runtime.makeFuturePressureSettings(host: host, calibration: calibration)
+            model.pressureCalibrationController = try runtime.makeFuturePressureSettings(
+                host: host, calibration: calibration, preferredMode: settingsStore.settings.pressureModePreference,
+                saveModePreference: { [weak self] mode in
+                    guard let self else { throw IPCError("Pressure settings owner unavailable") }
+                    try self.settingsStore.updateAdmitted { $0.pressureModePreference = mode }
+                })
             model.pressureCalibrationMessage = "已绑定当前气球画布。压力默认关闭；校准后可选择局部按压或加力。"
         } catch {
             layers.invalidateFuturePressure()

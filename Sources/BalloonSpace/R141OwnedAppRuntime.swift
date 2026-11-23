@@ -270,6 +270,7 @@ final class R141OwnedAppRuntime {
     @MainActor
     func makeFuturePressureSettings(host: AppKitPressureHost<BalloonID>,
         calibration: AppKitPressureHost<BalloonID>.Coordinator.Calibration,
+        preferredMode: PressureMode, saveModePreference: @escaping (PressureMode) throws -> Void,
         depthTuning: PressureDepthTuning = .initialVisual) throws -> PressureCalibrationViewController {
         _ = try host.calibrationProfile(for: calibration)
         queue.sync { pressureSettingsCalibration = calibration }
@@ -279,7 +280,9 @@ final class R141OwnedAppRuntime {
             return self.resumeFuturePressure(demand,calibration:calibration)
         }
         let controller = try PressureCalibrationViewController(profile: host.calibrationProfile(for: calibration),
-            consumerAvailable: true, supportedModes: [.depthPress,.amplify], apply: { [weak self, weak host] config in
+            consumerAvailable: true, supportedModes: [.depthPress,.amplify],
+            preferredMode: preferredMode, saveModePreference: saveModePreference,
+            apply: { [weak self, weak host] config in
                 guard let self, let host else { throw IPCError("Pressure owner unavailable") }
                 _ = try host.calibrationProfile(for: calibration)
                 try self.configureFuturePressure(config, calibration: calibration, depthTuning:depthTuning)
@@ -3177,6 +3180,10 @@ final class R141OwnedAppRuntime {
         onSnapshot?(snapshot)
         let drawStarted = ProcessInfo.processInfo.systemUptime
         let pipelineDrawBegin = pipelineEnabled ? CACurrentMediaTime() : 0
+        // Desktop frame equality does not include the shader's pressure field.
+        if nativeDesktopRendering && pressureUniforms != lastRenderedPressureUniforms {
+            layers.invalidateFrameCache()
+        }
         layers.render(snapshot, displays: displays, requireOffscreen: requireOffscreen)
         geometryMS.append((drawStarted - preparationStarted) * 1000)
         renderMS.append((ProcessInfo.processInfo.systemUptime - drawStarted) * 1000)

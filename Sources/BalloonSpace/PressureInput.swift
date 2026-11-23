@@ -1,7 +1,7 @@
 import Foundation
 
 // Pure relative-signal proposal. No AppKit, mouse event synthesis or physical units.
-enum PressureMode: Equatable { case depthPress, amplify }
+enum PressureMode: String, Codable { case depthPress, amplify }
 struct StageRange: Equatable {
     let baseline: Double
     let saturation: Double
