@@ -41,6 +41,7 @@ APP_INFO_TEMPLATE="$ROOT/packaging/Info.plist"
 APP_EXECUTABLE_NAME="BalloonSpace"
 INCLUDE_NC7_RESOURCES=0
 INCLUDE_R141_OWNED_RESOURCES=0
+SVG_AUTHORING_RUNTIME=""
 case "$APP_BUNDLE_PROFILE" in
   generic)
     [[ "$SOURCE_PROFILE_KIND" == "generic" ]] || { echo "Generic bundle identity does not match source profile $SOURCE_PROFILE_KIND" >&2; exit 1; }
@@ -51,6 +52,12 @@ case "$APP_BUNDLE_PROFILE" in
     APP_EXECUTABLE_NAME="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP_INFO_TEMPLATE")"
     INCLUDE_NC7_RESOURCES=1
     INCLUDE_R141_OWNED_RESOURCES=1
+    SVG_AUTHORING_RUNTIME="${BALLOON_SVG_AUTHORING_RUNTIME:-}"
+    if [[ -z "$SVG_AUTHORING_RUNTIME" || ! -s "$SVG_AUTHORING_RUNTIME/RUNTIME-FILES.json" ]]; then
+      echo "Stage the pinned SVG authoring runtime with scripts/package_svg_python_runtime.py and set BALLOON_SVG_AUTHORING_RUNTIME." >&2
+      exit 1
+    fi
+    SVG_AUTHORING_RUNTIME="$(cd "$SVG_AUTHORING_RUNTIME" && pwd -P)"
     ;;
   nc7-ordinary1x-daily|nc7-ordinary1x-daily-liquid|nc7-ordinary1x-gas-product|nc7-ordinary1x-gas-product-tests)
     echo "This source profile does not have a reviewed matching bundle identity." >&2
@@ -149,12 +156,13 @@ fi
 chmod +x "$MACOS/$APP_EXECUTABLE_NAME"
 
 # Required runtime resources are preflighted and copied by one fail-closed helper.
-bash "$ROOT/scripts/package_resources.sh" "$ROOT" "$RESOURCES" "$ICON_FILENAME" "$INCLUDE_NC7_RESOURCES" "$INCLUDE_R141_OWNED_RESOURCES"
+bash "$ROOT/scripts/package_resources.sh" "$ROOT" "$RESOURCES" "$ICON_FILENAME" "$INCLUDE_NC7_RESOURCES" "$INCLUDE_R141_OWNED_RESOURCES" "$SVG_AUTHORING_RUNTIME"
 
 GIT_REVISION="$(git rev-parse --short HEAD 2>/dev/null || printf 'uncommitted')"
 if RELEASE_INPUT_STATUS="$(git -C "$ROOT" status --porcelain --untracked-files=all -- \
   Package.swift Package.resolved packaging/Info.plist packaging/SVGNext-Info.plist packaging/liquid/build-profile.json scripts/build_app.sh \
   scripts/package_resources.sh Sources Resources/meshes Resources/NC7 Resources/R141Owned Resources/MenuBar \
+  packaging/svg-next packaging/liquid/Resources scripts/package_svg_python_runtime.py \
   "Resources/$ICON_RESOURCE_NAME" 2>/dev/null)"; then
   if [[ -z "$RELEASE_INPUT_STATUS" ]]; then
     SOURCE_TREE_STATE="clean"
@@ -172,6 +180,10 @@ RELEASE_INPUTS_SHA256="$(
     source_dirs=("$ROOT/Sources" "$ROOT/Resources/meshes" "$ROOT/Resources/MenuBar")
     if [[ "$INCLUDE_NC7_RESOURCES" == "1" ]]; then source_dirs+=("$ROOT/Resources/NC7"); fi
     if [[ "$INCLUDE_R141_OWNED_RESOURCES" == "1" ]]; then source_dirs+=("$ROOT/Resources/R141Owned"); fi
+    if [[ -n "$SVG_AUTHORING_RUNTIME" ]]; then
+      printf '%s\n' "$ROOT/scripts/package_svg_python_runtime.py"
+      source_dirs+=("$ROOT/packaging/svg-next" "$ROOT/packaging/liquid/Resources")
+    fi
     for source_dir in "${source_dirs[@]}"; do
       if [[ -d "$source_dir" ]]; then
         find "$source_dir" -type f
@@ -197,7 +209,11 @@ printf 'bundle_identifier=%s\nversion=%s\nbuild=%s\nsource_tree_state=%s\nreleas
 
 # 复制进bundle并改过Info.plist后必须重新做ad hoc签名，否则taskgated会以「Code Signature Invalid」杀掉进程
 # 指定按bundle identifier匹配的designated requirement：ad hoc签名默认按cdhash匹配，每次重建都会让「辅助功能」授权失效
-codesign --force --deep --sign - --identifier "$BUNDLE_IDENTIFIER" \
+SIGN_NESTED=(--deep)
+# The pinned authoring runtime contains already signed binaries. Re-signing them
+# would change the bytes authenticated by the provider catalog.
+if [[ -n "$SVG_AUTHORING_RUNTIME" ]]; then SIGN_NESTED=(); fi
+codesign --force ${SIGN_NESTED[@]+"${SIGN_NESTED[@]}"} --sign - --identifier "$BUNDLE_IDENTIFIER" \
   --requirements "=designated => identifier \"$BUNDLE_IDENTIFIER\"" "$APP" >/dev/null 2>&1 || { echo "codesign failed" >&2; exit 1; }
 
 if [[ ! -x "$MACOS/$APP_EXECUTABLE_NAME" ]]; then
