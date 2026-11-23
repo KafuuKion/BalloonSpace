@@ -26841,11 +26841,14 @@ extension PhysicsWorld {
             b.body=body;b.gas=gas
             return
         }
-        guard b.body.runtimeBackend == .reference,let asset=meshes[b.shape] else {
+        guard b.body.runtimeBackend == .reference else {
             throw OwnedRuntimeFailure.unsupportedTransition("water_input_body_scope")
         }
         let regions=try b.body.legacyRegionReferences()
         if regions.contains(where:{$0.selectedWetCavity != nil}) {return}
+        guard let asset=meshes[b.shape] else {
+            throw OwnedRuntimeFailure.unsupportedTransition("water_input_body_scope")
+        }
         if !b.gas.hasSelectedDryGasReference {
             let (body,gas)=try prepareExistingBodyForFirstWater(b,asset:asset)
             b.body=body;b.gas=gas
@@ -26871,8 +26874,15 @@ extension PhysicsWorld {
             return
         }
         guard sharedWetReferenceBirths,!provenanceStepInProgress,ownedFailure==nil,
-              let b=instance(balloonID),b.body.runtimeBackend == .reference,
-              let asset=meshes[b.shape] else {
+              let b=instance(balloonID),b.body.runtimeBackend == .reference else {
+            throw OwnedRuntimeFailure.unsupportedTransition("water_input_body_scope")
+        }
+        let regions=try b.body.legacyRegionReferences()
+        if let wet=regions.lazy.compactMap(\.selectedWetCavity).first {
+            try b.gas.validateSharedWaterInput(wet,env:currentEnvironment)
+            return
+        }
+        guard let asset=meshes[b.shape] else {
             throw OwnedRuntimeFailure.unsupportedTransition("water_input_body_scope")
         }
         if !b.gas.hasSelectedDryGasReference {

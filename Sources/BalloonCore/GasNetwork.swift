@@ -2743,16 +2743,16 @@ extension GasNetwork {
         _ = try wet.evaluate(points:balloon.positions,env:env)
         return (ci,region,wet)
     }
-    /// Read-only admission uses the exact installation preparation, not family names.
+    /// Read-only admission for a cavity that already owns the water stock.
+    func validateSharedWaterInput(_ wet:SelectedWetCavity,env:GasEnvironment) throws {
+        try checkSharedWetReference(wet)
+        _ = try wet.evaluate(points:balloon.positions,env:env)
+    }
+    /// Before the first input, use the same geometry preparation as installation.
     func validateSharedWaterInput(outer:[Int],holes:[[Int]],knots:[Int],lips:[Int],
         nozzleVertices:Set<Int>,env:GasEnvironment) throws {
-        if !isOwned,let wet=try balloon.legacyRegionReferences().compactMap({$0.selectedWetCavity}).first {
-            try checkSharedWetReference(wet)
-            _ = try wet.evaluate(points:balloon.positions,env:env)
-        } else {
-            _ = try prepareSharedWetReference(water:0,outer:outer,holes:holes,knots:knots,
-                lips:lips,nozzleVertices:nozzleVertices,env:env)
-        }
+        _ = try prepareSharedWetReference(water:0,outer:outer,holes:holes,knots:knots,
+            lips:lips,nozzleVertices:nozzleVertices,env:env)
     }
     func installSharedWetReference(water:Double,outer:[Int],holes:[[Int]],knots:[Int],
         lips:[Int],nozzleVertices:Set<Int>,env:GasEnvironment) throws {
