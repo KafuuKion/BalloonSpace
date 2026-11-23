@@ -161,8 +161,29 @@ struct ColorValueField: View {
 struct BalloonSettingsTab: View {
     @ObservedObject var model: SettingsModel
 
-    private var legacySurfaceControlsAvailable: Bool {
+    private var surfaceControlsAvailable: Bool {
+        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
+        true
+        #else
         ProcessInfo.processInfo.arguments.contains(World2BackendCandidate.legacyWorld1LaunchArgument)
+        #endif
+    }
+
+    private var surfaceGestureDescription: String {
+        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
+        if model.settings.surfaceGestureStyle == .cursorPull {
+            return L("按住⌘点击固定整只气球，局部施力随指针移动。")
+        }
+        return L("按住⌘点击固定整只气球，在最初点击处沿法向按压；按住Shift向外拉。")
+        #else
+        if !surfaceControlsAvailable {
+            return L("当前按光标拉动球皮，法向按压与力度调整暂不可用。")
+        }
+        if model.settings.surfaceGestureStyle == .cursorPull {
+            return L("抓住按下时压住的那片球皮，之后鼠标移动就是把它拉向光标；往球里推是按压、往外拉是拉扯，不用再按shift。")
+        }
+        return L("力沿受力面法向，按住shift在向内按压与向外拉扯之间切换；受力面随光标移动重新选取。")
+        #endif
     }
 
     var body: some View {
@@ -327,30 +348,26 @@ struct BalloonSettingsTab: View {
                 }
             }
             Section(L("按压与拉扯")) {
-                Picker(L("球皮手势"), selection: legacySurfaceControlsAvailable ? $model.settings.surfaceGestureStyle : .constant(.cursorPull)) {
+                Picker(L("球皮手势"), selection: surfaceControlsAvailable ? $model.settings.surfaceGestureStyle : .constant(.cursorPull)) {
                     Text(L("拉扯光标处的球皮")).tag(SurfaceGestureStyle.cursorPull)
                     Text(L("沿法向按压或拉扯")).tag(SurfaceGestureStyle.normalPress)
                 }
-                .disabled(!legacySurfaceControlsAvailable)
-                Text(!legacySurfaceControlsAvailable
-                     ? L("当前按光标拉动球皮，法向按压与力度调整暂不可用。")
-                     : model.settings.surfaceGestureStyle == .cursorPull
-                     ? L("抓住按下时压住的那片球皮，之后鼠标移动就是把它拉向光标；往球里推是按压、往外拉是拉扯，不用再按shift。")
-                     : L("力沿受力面法向，按住shift在向内按压与向外拉扯之间切换；受力面随光标移动重新选取。"))
+                .disabled(!surfaceControlsAvailable)
+                Text(surfaceGestureDescription)
                     .font(.callout).foregroundStyle(.secondary)
                 if model.handRotationControlsAvailable {
                     Toggle(L("拖移过程中允许气球旋转"), isOn: $model.settings.allowRotationWhileMoving)
                     Toggle(L("抓取时允许气球自转"), isOn: $model.settings.allowSpinWhileGrabbed)
                 }
-                SliderWithField(title: L("按压力度"), value: $model.settings.surfaceForceNewtons, range: 0...20, suffix: "N", enabled: legacySurfaceControlsAvailable)
-                SliderWithField(title: L("加力键倍率"), value: $model.settings.surfaceForceBoostMultiplier, range: 1...5, suffix: L("倍"), enabled: legacySurfaceControlsAvailable)
-                SliderWithField(title: L("受力面宽度"), value: $model.settings.surfaceForcePatchWidthMM, range: 1...500, suffix: "mm", enabled: legacySurfaceControlsAvailable)
-                SliderWithField(title: L("力度斜坡时长"), value: $model.settings.surfaceForceRampSeconds, range: 0...5, suffix: L("秒"), enabled: legacySurfaceControlsAvailable)
-                SliderWithField(title: L("最大内陷比例"), value: $model.settings.surfaceForceMaxDepthFraction, range: 0.05...0.9, enabled: legacySurfaceControlsAvailable)
+                SliderWithField(title: L("按压力度"), value: $model.settings.surfaceForceNewtons, range: 0...20, suffix: "N", enabled: surfaceControlsAvailable)
+                SliderWithField(title: L("加力键倍率"), value: $model.settings.surfaceForceBoostMultiplier, range: 1...5, suffix: L("倍"), enabled: surfaceControlsAvailable)
+                SliderWithField(title: L("受力面宽度"), value: $model.settings.surfaceForcePatchWidthMM, range: 1...500, suffix: "mm", enabled: surfaceControlsAvailable)
+                SliderWithField(title: L("力度斜坡时长"), value: $model.settings.surfaceForceRampSeconds, range: 0...5, suffix: L("秒"), enabled: surfaceControlsAvailable)
+                SliderWithField(title: L("最大内陷比例"), value: $model.settings.surfaceForceMaxDepthFraction, range: 0.05...0.9, enabled: surfaceControlsAvailable)
                 SectionResetButton(model: model) { d, s in
                     s.allowRotationWhileMoving = d.allowRotationWhileMoving
                     s.allowSpinWhileGrabbed = d.allowSpinWhileGrabbed
-                    if legacySurfaceControlsAvailable {
+                    if surfaceControlsAvailable {
                         s.surfaceGestureStyle = d.surfaceGestureStyle
                         s.surfaceForceNewtons = d.surfaceForceNewtons
                         s.surfaceForceBoostMultiplier = d.surfaceForceBoostMultiplier
