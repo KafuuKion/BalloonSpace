@@ -210,7 +210,14 @@ final class LayerManager {
         #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
         override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
         #endif
+        /// Use the delivered event's position even when the cursor has already advanced.
+        private func screenPoint(for event: NSEvent) -> NSPoint {
+            let point = event.locationInWindow
+            return event.window?.convertPoint(toScreen: point) ?? point
+        }
+
         override func mouseDown(with event: NSEvent) {
+            let point = screenPoint(for: event)
             #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
             manager?.r141RecordPointer("mouseDown")
             if manager?.r141PreviewWindow === window { window?.makeKey() }
@@ -218,11 +225,11 @@ final class LayerManager {
             manager?.retirePressureOutside(self)
             if let host = manager?.pressureHost(for: self), let router = manager?.router {
                 host.mouseDown(event, currentGesture: { router.pressureGestureIdentity }) { token in
-                    router.mouseDown(at: NSEvent.mouseLocation, modifiers: event.modifierFlags,
+                    router.mouseDown(at: point, modifiers: event.modifierFlags,
                                      rightButton: false, pressureDispatch: token)
                 }
             } else {
-            manager?.router?.mouseDown(at: NSEvent.mouseLocation, modifiers: event.modifierFlags, rightButton: false)
+                manager?.router?.mouseDown(at: point, modifiers: event.modifierFlags, rightButton: false)
             }
         }
         override func mouseDragged(with event: NSEvent) {
@@ -230,26 +237,27 @@ final class LayerManager {
             #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
             manager?.r141RecordPointer("mouseDragged")
             #endif
-            manager?.router?.mouseDragged(to: NSEvent.mouseLocation, modifiers: event.modifierFlags)
+            manager?.router?.mouseDragged(to: screenPoint(for: event), modifiers: event.modifierFlags)
             pressureDelivery?()
         }
         override func mouseUp(with event: NSEvent) {
-            let screenPoint = NSEvent.mouseLocation
+            let point = screenPoint(for: event)
             defer {
                 #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
                 manager?.r141UpdatePointerCapture()
                 #else
-                manager?.updateClickThrough(at: screenPoint)
+                manager?.updateClickThrough(at: NSEvent.mouseLocation)
                 #endif
             }
             let pressureDelivery = manager?.pressureHost(for: self)?.captureAuxiliary(event)
             #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
             manager?.r141RecordPointer("mouseUp")
             #endif
-            manager?.router?.mouseUp(at: screenPoint, modifiers: event.modifierFlags)
+            manager?.router?.mouseUp(at: point, modifiers: event.modifierFlags)
             pressureDelivery?()
         }
         override func rightMouseDown(with event: NSEvent) {
+            let point = screenPoint(for: event)
             #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
             manager?.r141RecordPointer("rightMouseDown")
             if manager?.r141PreviewWindow === window { window?.makeKey() }
@@ -257,32 +265,32 @@ final class LayerManager {
             manager?.retirePressureOutside(self)
             if let host = manager?.pressureHost(for: self), let router = manager?.router {
                 host.mouseDown(event, currentGesture: { router.pressureGestureIdentity }) { token in
-                    router.mouseDown(at: NSEvent.mouseLocation, modifiers: event.modifierFlags,
+                    router.mouseDown(at: point, modifiers: event.modifierFlags,
                                      rightButton: true, pressureDispatch: token)
                 }
             } else {
-            manager?.router?.mouseDown(at: NSEvent.mouseLocation, modifiers: event.modifierFlags, rightButton: true)
+                manager?.router?.mouseDown(at: point, modifiers: event.modifierFlags, rightButton: true)
             }
         }
         override func rightMouseDragged(with event: NSEvent) {
             #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
             manager?.r141RecordPointer("rightMouseDragged")
             #endif
-            manager?.router?.mouseDragged(to: NSEvent.mouseLocation, modifiers: event.modifierFlags)
+            manager?.router?.mouseDragged(to: screenPoint(for: event), modifiers: event.modifierFlags)
         }
         override func rightMouseUp(with event: NSEvent) {
-            let screenPoint = NSEvent.mouseLocation
+            let point = screenPoint(for: event)
             defer {
                 #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
                 manager?.r141UpdatePointerCapture()
                 #else
-                manager?.updateClickThrough(at: screenPoint)
+                manager?.updateClickThrough(at: NSEvent.mouseLocation)
                 #endif
             }
             #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
             manager?.r141RecordPointer("rightMouseUp")
             #endif
-            manager?.router?.mouseUp(at: screenPoint, modifiers: event.modifierFlags)
+            manager?.router?.mouseUp(at: point, modifiers: event.modifierFlags)
         }
     }
 
