@@ -200,7 +200,8 @@ public struct OrientedBoundaryDomain: Equatable, Sendable {
                                    collectionBudget: PhysicalConflictCollectionBudget? = nil,
                                    allowBoundaryContact: Bool = false,
                                    contactTolerance: Double = 0,
-                                   allowSameCycleFolding: Bool = false) throws {
+                                   allowSameCycleFolding: Bool = false,
+                                   referenceCrossings: ((Int, Int) -> Void)? = nil) throws {
         let collection = collectionBudget.map {
             ConflictCollection(budget: $0, pointCount: positions.count,
                                memberCount: vertexIDs.count, edgeCount: edges.count,
@@ -253,6 +254,7 @@ public struct OrientedBoundaryDomain: Equatable, Sendable {
                 }
             }
         }
+        var firstReferenceCrossing: ValidationConflict?
         try forEachEndpointPair(in:positions,tolerance:lengthTolerance,collection:collection) {a,b in
             // The current owned 2D scalar solver permits a folded material ring.
             // Its local self-crossing is a response/appearance issue, not a reason
@@ -274,9 +276,16 @@ public struct OrientedBoundaryDomain: Equatable, Sendable {
             }
             if (allowBoundaryContact ? meaningfulCrossing:Self.intersects(pa,pb,pc,pd,tolerance:lengthTolerance)) {
                 let event = ValidationConflict.edges(a,b)
-                if let collection { try collection.record(event) } else { throw event }
+                if let collection { try collection.record(event) }
+                else if let referenceCrossings {
+                    // A single-cycle reference repair consumes these same
+                    // crossings. Finish the sweep before reporting the first.
+                    referenceCrossings(a.a, b.a)
+                    if firstReferenceCrossing == nil { firstReferenceCrossing = event }
+                } else { throw event }
             }
         }
+        if let firstReferenceCrossing { throw firstReferenceCrossing }
         if let collection, let first = collection.first {
             // Completeness means all physical conflict predicates were visited.
             // The original failure remains; later admission gates are not claimed.

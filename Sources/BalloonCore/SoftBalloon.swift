@@ -33075,7 +33075,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         var q=input
         do {try domain.validateReportingConflict(in:q,allowBoundaryContact:true,contactTolerance:referenceEndpointContactTolerance);return q}
         catch let conflict as OrientedBoundaryDomain.ValidationConflict {guard case .edges=conflict else {throw conflict}}
-        func basics(_ p:[Vector2])->Bool {
+        func basics(_ p:[Vector2], referenceCrossings: ((Int, Int) -> Void)? = nil)->Bool {
             guard p.allSatisfy({$0.x.isFinite && $0.y.isFinite}),
                   currentNumericalEndpointWallPlanes.allSatisfy({plane in p.allSatisfy{$0.dot(plane.normal)-plane.offset>=0}}) else {return false}
             if let nz=nozzle,regions.indices.contains(nz.regionIndex) {
@@ -33086,7 +33086,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             // A legal flattened mouth/wall touch must not veto an unrelated
             // local repair that removes a visible crossing.
             do {try domain.validateReportingConflict(in:p,allowBoundaryContact:true,
-                contactTolerance:referenceEndpointContactTolerance)}
+                contactTolerance:referenceEndpointContactTolerance,referenceCrossings:referenceCrossings)}
             catch let conflict as OrientedBoundaryDomain.ValidationConflict {guard case .edges=conflict else {return false}}
             catch {return false}
             return true
@@ -33101,8 +33101,17 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         while !pairs.isEmpty {
             var best:([Vector2],Double,[(Int,Int)],[String:Any])?
             func consider(_ trial:[Vector2],amount:Double,observation:[String:Any]) throws {
-                guard best==nil || amount<best!.1,basics(trial) else {return}
-                let remaining = try crossingPairs(trial)
+                guard best==nil || amount<best!.1 else {return}
+                let remaining: [(Int, Int)]
+                if domain.cycles.count == 1, contactTolerance > 0 {
+                    var crossings: [(Int, Int)] = []
+                    guard basics(trial, referenceCrossings: { crossings.append(($0, $1)) }) else {return}
+                    currentEndpointConflictScans += 1
+                    remaining = crossings
+                } else {
+                    guard basics(trial) else {return}
+                    remaining = try crossingPairs(trial)
+                }
                 guard remaining.count<pairs.count else {return}
                 var record=observation;record["conflictsBefore"]=pairs.count;record["conflictsAfter"]=remaining.count
                 best=(trial,amount,remaining,record)
