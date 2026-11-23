@@ -17549,7 +17549,7 @@ public final class PhysicsWorld {
                         txnReturnToNormal(b, txnSaved)
                     }
                 } else if newWindowRetreatTicks[b.id] == b.retreatEnteredTick, newWindowReleaseHeld(b) {
-                    // Keep newly retreated balls off the normal layer until moving-window and peer occupancy clear.
+                    // Keep newly retreated balls off the normal layer until window and peer occupancy clear.
                 } else if b.retreat.observeRetreated(windows: lastObstacles.windows, boundingBox: b.body.solverBoundingBox,
                                                      restBox: restReleaseBox(b),
                                                      maxOverlap: RetreatStateMachine.squeezeReleaseMaxOverlap) {
@@ -17865,7 +17865,7 @@ public final class PhysicsWorld {
     private var newWindowRetreatTicks: [BalloonID: Int] = [:]
 
     /// 前置窗口退避送走的球此刻不放回：
-    /// 一、还在动的普通层窗口接触同一外扩安全区。退避层不与窗口碰撞，球在窗口下面停着；这时放回，
+    /// 一、普通层窗口仍接触同一外扩安全区，即使采样速度为零。退避层不与窗口碰撞；这时放回，
     /// 窗口内侧的顶点会被采样间扫掠搬到窗口前沿（dragcorner 第878帧包围盒由0.27 m宽变0.75 m，随后单帧跳0.20 m）。
     /// 二、过了最短停留之后，它的轮廓与普通层的球相交或落在其内。退避层与普通层的球不碰撞，
     /// 它被送走后，被它压扁的邻球会胀回原位；这时放回，下一帧就是球与球的端点穿透，世界拒收（A4 的出现场景）。
@@ -17874,8 +17874,7 @@ public final class PhysicsWorld {
         // Use the same safety zone as pre-contact moving-window entry. Testing
         // only the raw bounds released a ball one frame before re-entry.
         let box = b.body.solverBoundingBox.expanded(by: RetreatStateMachine.safetyMargin)
-        if lastObstacles.windows.contains(where: { w in w.layer == .normal && w.frame.intersects(box) &&
-            (w.velocity != .zero || (w.previousFrame.map { $0 != w.frame } ?? false)) }) { return true }
+        if lastObstacles.windows.contains(where: { w in w.layer == .normal && w.frame.intersects(box) }) { return true }
         return b.retreat.retreatedDuration >= RetreatStateMachine.minRetreatDwellSeconds && releaseBlockedByNormalPeer(b)
     }
 
