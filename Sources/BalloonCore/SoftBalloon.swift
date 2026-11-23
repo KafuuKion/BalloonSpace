@@ -24049,14 +24049,14 @@ public final class SoftBalloon {
                     let prepared = chart.realizer.prepared
 #if BALLOON_SHARED_WET_REFERENCE_FUTURE
                     if let wet=regions.compactMap({$0.selectedWetCavity}).first {
-                        // One connected fluid cavity has no physical wall at the
-                        // historical neck/body partition's artificial closing edge.
-                        // Retain the actual outer/hole boundary and calibrated
-                        // body-domain checks, at their unchanged tolerances.
-                        let physical=try OrientedBoundaryDomain(outer:wet.outer,holes:wet.holes)
-                        try physical.validate(in:candidate,lengthTolerance:PreparedApprovedHoleGeometry.lengthTolerance,areaTolerance:PreparedApprovedHoleGeometry.areaTolerance)
-                        let body=try OrientedBoundaryDomain(outer:wet.calibratedAreaCycles[0],holes:Array(wet.calibratedAreaCycles.dropFirst()))
-                        try body.validate(in:candidate,lengthTolerance:PreparedApprovedHoleGeometry.lengthTolerance,areaTolerance:PreparedApprovedHoleGeometry.areaTolerance)
+                        let physical = try OrientedBoundaryDomain(outer: wet.outer, holes: wet.holes)
+                        try physical.validate(in: candidate, lengthTolerance: PreparedApprovedHoleGeometry.lengthTolerance,
+                                              areaTolerance: PreparedApprovedHoleGeometry.areaTolerance)
+                        // The root chord closes the capacity integral. Only the
+                        // actual membrane forms the connected cavity boundary.
+                        let body = try OrientedBoundaryDomain(outer: wet.calibratedAreaCycles[0],
+                                                             holes: Array(wet.calibratedAreaCycles.dropFirst()))
+                        try OwnedGasGeometryPolicy.dryRetainedBodyScalarV1.validateScalarCycles(body, in: candidate)
                     } else {try prepared.validateRuntimePhysicalDomains(candidate)}
 #else
                     try prepared.validateRuntimePhysicalDomains(candidate)
