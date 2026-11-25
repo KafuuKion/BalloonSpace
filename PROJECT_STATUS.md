@@ -1,6 +1,10 @@
 # BalloonSpace当前状态
 
-更新日期：2026-11-20。2D 本机开发从冻结基线单独续接，Windows 与 3D 不在本轮范围。现行需求与约束见[确认需求](docs/requirements/confirmed-current.md)、[约束](docs/requirements/constraints.md)和[长期用户要求](docs/requirements/user-guidance-20261030/README.md)。
+本页记录 BalloonSpace 2D。2026-11-20 本机开发从冻结基线续接，Windows 移植保持冻结。2026-11-23 用户确认本机 2D 可以按独立职责并行推进，锁屏期间做离屏工作（`Sentinel_219525abcebc819190f5a489c50af459`）。
+
+2026-11-25 用户明确授权本机推进 3D 模型、资产和物理，并新增独立的 Apple Silicon macOS 项目 BalloonBox（`Sentinel_c734b4b47af48191b6041d1dc502a342`）。BalloonBox 现阶段开发主要在本机完成，与 3D 资产和物理工作并行，按实际进展合流。
+
+现行需求与约束见[确认需求](docs/requirements/confirmed-current.md)、[约束](docs/requirements/constraints.md)和[长期用户要求](docs/requirements/user-guidance-20261030/README.md)。
 
 ## 源码和交付身份
 
