@@ -486,6 +486,14 @@ struct PhysicsSettingsTab: View {
         }
     }
 
+    private var gravityRange: ClosedRange<Double> {
+        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
+        return NC7StableValidation.gravityRange
+        #else
+        return -1000...1000
+        #endif
+    }
+
     /// 米制字段在界面上用毫米（决策159）：平铺尺寸是几十毫米，用米填会是0.07这种数。
     private func mmBinding(_ path: WritableKeyPath<LatexProperties, Double>) -> Binding<Double> {
         Binding(get: { model.settings.latex[keyPath: path] * 1000 },
@@ -496,7 +504,7 @@ struct PhysicsSettingsTab: View {
         Form {
             Section {
                 HStack {
-                    ValidatedDoubleField(title: L("环境重力"), value: $model.settings.gravity, range: -1000...1000, suffix: "m/s²")
+                    ValidatedDoubleField(title: L("环境重力"), value: $model.settings.gravity, range: gravityRange, suffix: "m/s²")
                     Button(L("回到地球")) { model.settings.gravity = PhysicsConstants.standardGravity }
                 }
                 HStack {
