@@ -240,7 +240,7 @@ final class HotkeyRecorderNSView: NSView {
 
     override func keyDown(with event: NSEvent) {
         guard recording else { super.keyDown(with: event); return }
-        let mods = event.modifierFlags.intersection(.deviceIndependentFlagsMask).rawValue
+        let mods = HotkeyManager.shortcutModifiers(event.modifierFlags)
         // 单独的Escape取消录入
         if event.keyCode == 53 && mods == 0 {
             recording = false

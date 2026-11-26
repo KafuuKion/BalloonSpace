@@ -63,13 +63,22 @@ final class HotkeyManager {
 
     // MARK: - 本地
 
+    static func shortcutModifiers(_ flags: NSEvent.ModifierFlags) -> UInt {
+        flags.intersection(.deviceIndependentFlagsMask).subtracting(.capsLock).rawValue
+    }
+
     private func handleLocal(_ event: NSEvent) -> Bool {
-        let mods = event.modifierFlags.intersection(.deviceIndependentFlagsMask).rawValue
-        for (action, binding) in bindings where binding.keyCode == event.keyCode && binding.modifiers == mods {
-            perform?(action)
-            return true
+        let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        let mods = Self.shortcutModifiers(flags)
+        // Preserve distinct bindings saved by earlier versions when there is an exact match.
+        let exact = bindings.first { $0.value.keyCode == event.keyCode && $0.value.modifiers == flags.rawValue }
+        let match = exact ?? bindings.first {
+            $0.value.keyCode == event.keyCode
+                && Self.shortcutModifiers(.init(rawValue: $0.value.modifiers)) == mods
         }
-        return false
+        guard let match else { return false }
+        perform?(match.key)
+        return true
     }
 
     // MARK: - 全局
