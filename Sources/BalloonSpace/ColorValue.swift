@@ -227,45 +227,45 @@ struct HotkeyRecorderView: NSViewRepresentable {
 final class HotkeyRecorderNSView: NSView {
     var onChange: ((HotkeyBinding?) -> Void)?
     var binding: HotkeyBinding?
-    private var recording = false
+    private(set) var isRecording = false
 
     override var intrinsicContentSize: NSSize { NSSize(width: 110, height: 22) }
     override var acceptsFirstResponder: Bool { true }
 
     override func mouseDown(with event: NSEvent) {
-        recording = true
+        isRecording = true
         window?.makeFirstResponder(self)
         needsDisplay = true
     }
 
     override func keyDown(with event: NSEvent) {
-        guard recording else { super.keyDown(with: event); return }
+        guard isRecording else { super.keyDown(with: event); return }
         let mods = HotkeyManager.shortcutModifiers(event.modifierFlags)
         // 单独的Escape取消录入
         if event.keyCode == 53 && mods == 0 {
-            recording = false
+            isRecording = false
             needsDisplay = true
             return
         }
         binding = HotkeyBinding(keyCode: event.keyCode, modifiers: mods)
         onChange?(binding)
-        recording = false
+        isRecording = false
         needsDisplay = true
     }
 
     override func resignFirstResponder() -> Bool {
-        recording = false
+        isRecording = false
         needsDisplay = true
         return true
     }
 
     override func draw(_ dirtyRect: NSRect) {
         let path = NSBezierPath(roundedRect: bounds.insetBy(dx: 1, dy: 1), xRadius: 5, yRadius: 5)
-        (recording ? NSColor.controlAccentColor.withAlphaComponent(0.18) : NSColor.controlBackgroundColor).setFill()
+        (isRecording ? NSColor.controlAccentColor.withAlphaComponent(0.18) : NSColor.controlBackgroundColor).setFill()
         path.fill()
         NSColor.separatorColor.setStroke()
         path.stroke()
-        let text = recording ? L("按下快捷键…") : (binding.map { HotkeyManager.displayString($0) } ?? L("未设置"))
+        let text = isRecording ? L("按下快捷键…") : (binding.map { HotkeyManager.displayString($0) } ?? L("未设置"))
         let attributes: [NSAttributedString.Key: Any] = [
             .font: NSFont.systemFont(ofSize: 11),
             .foregroundColor: binding == nil && !recording ? NSColor.secondaryLabelColor : NSColor.labelColor

@@ -77,6 +77,8 @@ final class HotkeyManager {
                 && Self.shortcutModifiers(.init(rawValue: $0.value.modifiers)) == mods
         }
         guard let match else { return false }
+        let responder = (event.window ?? NSApp?.keyWindow)?.firstResponder
+        if (responder as? HotkeyRecorderNSView)?.isRecording == true { return false }
         perform?(match.key)
         return true
     }
