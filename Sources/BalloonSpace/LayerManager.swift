@@ -226,10 +226,11 @@ final class LayerManager {
             if let host = manager?.pressureHost(for: self), let router = manager?.router {
                 host.mouseDown(event, currentGesture: { router.pressureGestureIdentity }) { token in
                     router.mouseDown(at: point, modifiers: event.modifierFlags,
-                                     rightButton: false, pressureDispatch: token)
+                                     rightButton: false, timestamp: event.timestamp, pressureDispatch: token)
                 }
             } else {
-                manager?.router?.mouseDown(at: point, modifiers: event.modifierFlags, rightButton: false)
+                manager?.router?.mouseDown(at: point, modifiers: event.modifierFlags,
+                                           rightButton: false, timestamp: event.timestamp)
             }
         }
         override func mouseDragged(with event: NSEvent) {
@@ -237,7 +238,8 @@ final class LayerManager {
             #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
             manager?.r141RecordPointer("mouseDragged")
             #endif
-            manager?.router?.mouseDragged(to: screenPoint(for: event), modifiers: event.modifierFlags, rightButton: false)
+            manager?.router?.mouseDragged(to: screenPoint(for: event), modifiers: event.modifierFlags,
+                                          rightButton: false, timestamp: event.timestamp)
             pressureDelivery?()
         }
         override func mouseUp(with event: NSEvent) {

@@ -1048,7 +1048,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 guard let self, self.r141InputVisible else { return }
                 let pressureDelivery = MainActor.assumeIsolated { self.futurePressureHost?.captureAuxiliary(event) }
                 self.layers.r141RecordModifierChange(event.modifierFlags)
-                self.router.flagsChanged(event.modifierFlags)
+                self.router.flagsChanged(event.modifierFlags, timestamp: event.timestamp)
                 MainActor.assumeIsolated { pressureDelivery?() }
             }
         }
@@ -1057,7 +1057,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 guard let self, self.r141InputVisible else { return event }
                 let pressureDelivery = MainActor.assumeIsolated { self.futurePressureHost?.captureAuxiliary(event) }
                 self.layers.r141RecordModifierChange(event.modifierFlags)
-                self.router.flagsChanged(event.modifierFlags)
+                self.router.flagsChanged(event.modifierFlags, timestamp: event.timestamp)
                 MainActor.assumeIsolated { pressureDelivery?() }
                 return event
             }
@@ -2101,12 +2101,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // 修饰键中途变化（需求方2026-09-15）：全局监视器需要辅助功能授权，没授权时退化为「按下时定方向」
         flagsMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.flagsChanged]) { [weak self] event in
             let pressureDelivery = MainActor.assumeIsolated { self?.futurePressureHost?.captureAuxiliary(event) }
-            self?.router.flagsChanged(event.modifierFlags)
+            self?.router.flagsChanged(event.modifierFlags, timestamp: event.timestamp)
             MainActor.assumeIsolated { pressureDelivery?() }
         }
         localFlagsMonitor = NSEvent.addLocalMonitorForEvents(matching: [.flagsChanged]) { [weak self] event in
             let pressureDelivery = MainActor.assumeIsolated { self?.futurePressureHost?.captureAuxiliary(event) }
-            self?.router.flagsChanged(event.modifierFlags)
+            self?.router.flagsChanged(event.modifierFlags, timestamp: event.timestamp)
             MainActor.assumeIsolated { pressureDelivery?() }
             return event
         }

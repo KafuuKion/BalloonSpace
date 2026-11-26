@@ -26,6 +26,7 @@ final class InputRouter {
         /// 球皮外力手势当前的方向与加力（中途改修饰键时更新）。
         var mode: SurfaceForceMode?
         var boosted: Bool = false
+        var surfaceModifierTimestamp: TimeInterval?
         /// 按住持续充放气中（需求方2026-09-16：option系列改成按住持续，不再步进）。nil表示不在充放气。
         var puffDeflate: Bool?
         /// 在气球上按下右键但还没决定是弹菜单还是框选（决策126）。
@@ -283,7 +284,7 @@ final class InputRouter {
     // MARK: - 事件
 
     func mouseDown(at screenPoint: NSPoint, modifiers: NSEvent.ModifierFlags, rightButton: Bool,
-                   pressureDispatch: PressureRouterDispatchID? = nil) {
+                   timestamp: TimeInterval? = nil, pressureDispatch: PressureRouterDispatchID? = nil) {
         // New presses must pass Dock protection even while an earlier gesture continues.
         guard allowsNewPress(screenPoint) else { return }
         if interceptClick(screenPoint) { return }
@@ -340,7 +341,7 @@ final class InputRouter {
             let boosted = bindings.isBoosted(modifiers: InteractionModifiers(nsFlags: modifiers))
             begin(Gesture(kind: .surfaceForce, balloonID: id, startWorld: world,
                           startTime: Date.timeIntervalSinceReferenceDate, moved: false,
-                          mode: mode, boosted: boosted), pressureDispatch: pressureDispatch)
+                          mode: mode, boosted: boosted, surfaceModifierTimestamp: timestamp), pressureDispatch: pressureDispatch)
             // 按住期间同时视为抓住：移动鼠标就拖动气球（需求方2026-09-15澄清）
             send(clearSelectionIfOutside(id)
                  + [.grabBegin(id: id, worldPoint: world),
@@ -390,7 +391,8 @@ final class InputRouter {
         send(commands)
     }
 
-    func mouseDragged(to screenPoint: NSPoint, modifiers: NSEvent.ModifierFlags, rightButton: Bool? = nil) {
+    func mouseDragged(to screenPoint: NSPoint, modifiers: NSEvent.ModifierFlags, rightButton: Bool? = nil,
+                      timestamp: TimeInterval? = nil) {
         guard var g = gesture, (rightButton ?? g.fromRightButton) == g.fromRightButton else { return }
         let world = toWorld(screenPoint)
         if world.distance(to: g.startWorld) > 0 { g.moved = true }
@@ -445,10 +447,10 @@ final class InputRouter {
         case .surfaceForce:
             // A drag carries the current modifiers even if no flagsChanged event arrived.
             var commands: [WorldCommand] = []
-            if let change = surfaceForceChange(&g, modifiers: modifiers) {
-                gesture = g
+            if let change = surfaceForceChange(&g, modifiers: modifiers, timestamp: timestamp) {
                 commands.append(change)
             }
+            gesture = g
             commands.append(.grabMove(worldPoint: world))
             commands.append(.surfaceForceMove(worldPoint: world))
             send(commands)
@@ -538,7 +540,7 @@ final class InputRouter {
 
     /// 修饰键在手势进行中变化（需求方2026-09-15）：option改力度、shift改按压与拉扯，都即时生效且不重开手势
     /// （不重置斜坡与受力面）。只作用于已经在进行的球皮外力手势；普通抓取不会因为中途按下command变成按压。
-    func flagsChanged(_ modifiers: NSEvent.ModifierFlags) {
+    func flagsChanged(_ modifiers: NSEvent.ModifierFlags, timestamp: TimeInterval? = nil) {
         // 按住持续充放气时，shift的按下与松开即时切换方向（需求方2026-09-16）
         if var g = gesture, g.puffDeflate != nil {
             let m = InteractionModifiers(nsFlags: modifiers)
@@ -550,13 +552,19 @@ final class InputRouter {
             }
             return
         }
-        guard var g = gesture, g.kind == .surfaceForce,
-              let change = surfaceForceChange(&g, modifiers: modifiers) else { return }
+        guard var g = gesture, g.kind == .surfaceForce else { return }
+        let change = surfaceForceChange(&g, modifiers: modifiers, timestamp: timestamp)
         gesture = g
-        send([change])
+        if let change { send([change]) }
     }
 
-    private func surfaceForceChange(_ g: inout Gesture, modifiers: NSEvent.ModifierFlags) -> WorldCommand? {
+    private func surfaceForceChange(_ g: inout Gesture, modifiers: NSEvent.ModifierFlags,
+                                    timestamp: TimeInterval?) -> WorldCommand? {
+        // The global flags monitor can deliver a snapshot after a newer local drag.
+        if let timestamp {
+            guard timestamp.isFinite, timestamp >= (g.surfaceModifierTimestamp ?? timestamp) else { return nil }
+            g.surfaceModifierTimestamp = timestamp
+        }
         let m = InteractionModifiers(nsFlags: modifiers)
         // 修饰键全松开时也保持当前动作，直到松开左键（需求方：松开左键才算结束）
         let mode = bindings.surfaceForceMode(modifiers: m) ?? g.mode
