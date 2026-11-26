@@ -3518,7 +3518,13 @@ struct R141OwnedRenderGeometry {
                 boundaryDistance: diagnostic == "uniform-distance" ? 0.5 : data.logicalBoundaryDistance[logical],
                 regionShape: data.logicalShape[logical], inPlaneNormal: diagnostic == "zero-normal" ? .zero : normal)
         }
-        let indices = data.triangles.flatMap { $0.map(UInt32.init) }
+        var indices: [UInt32] = []
+        indices.reserveCapacity(data.triangles.count * 3)
+        for triangle in data.triangles {
+            for index in triangle {
+                indices.append(UInt32(index))
+            }
+        }
         guard let buffer = device.makeBuffer(bytes: indices, length: indices.count * MemoryLayout<UInt32>.stride, options: .storageModeShared) else { throw IPCError("Owned index buffer allocation") }
         indexBuffer = buffer; indexCount = indices.count
         geometry = .init(vertices: vertices, physicalBoundary: snapshot.vertices, outlineVertices: snapshot.vertices, outlineLoopSizes: data.loopSizes)
