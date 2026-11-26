@@ -9889,9 +9889,12 @@ public final class SoftBalloon {
                                             displays: [DisplayRegion] = []) {
         let omega = Double.pi / (2.0 * max(crossingTime, 1e-3))
         let k = omega * omega
+        let offsetToScreen = displays.count > 1
+            ? DisplayRegion.lateralAttractionOffset(for: boundingBox, displays: displays)
+            : nil
         for i in 0..<vertexCount {
-            let offset = DisplayRegion.lateralAttractionOffset(from: positions[i], displays: displays,
-                                                               minX: minX, maxX: maxX)
+            let x = positions[i].x
+            let offset = offsetToScreen ?? (min(max(x, minX), maxX) - x)
             if offset != 0 {
                 externalForces[i].x += k * masses[i] * offset
             }
@@ -20517,9 +20520,12 @@ public final class SoftBalloon {
                                             displays: [DisplayRegion] = []) {
         let omega = Double.pi / (2.0 * max(crossingTime, 1e-3))
         let k = omega * omega
+        let offsetToScreen = displays.count > 1
+            ? DisplayRegion.lateralAttractionOffset(for: boundingBox, displays: displays)
+            : nil
         for i in 0..<vertexCount {
-            let offset = DisplayRegion.lateralAttractionOffset(from: positions[i], displays: displays,
-                                                               minX: minX, maxX: maxX)
+            let x = positions[i].x
+            let offset = offsetToScreen ?? (min(max(x, minX), maxX) - x)
             if offset != 0 {
                 externalForces[i].x += k * masses[i] * offset
             }
@@ -34301,9 +34307,12 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                                             displays: [DisplayRegion] = []) {
         let omega = Double.pi / (2.0 * max(crossingTime, 1e-3))
         let k = omega * omega
+        let offsetToScreen = displays.count > 1
+            ? DisplayRegion.lateralAttractionOffset(for: solverBoundingBox, displays: displays)
+            : nil
         for i in 0..<vertexCount {
-            let offset = DisplayRegion.lateralAttractionOffset(from: workingPositions[i], displays: displays,
-                                                               minX: minX, maxX: maxX)
+            let x = workingPositions[i].x
+            let offset = offsetToScreen ?? (min(max(x, minX), maxX) - x)
             if offset != 0 {
                 workingExternalForces[i].x += k * workingMasses[i] * offset
             }
@@ -46934,9 +46943,12 @@ public final class SoftBalloon {
                                             displays: [DisplayRegion] = []) {
         let omega = Double.pi / (2.0 * max(crossingTime, 1e-3))
         let k = omega * omega
+        let offsetToScreen = displays.count > 1
+            ? DisplayRegion.lateralAttractionOffset(for: boundingBox, displays: displays)
+            : nil
         for i in 0..<vertexCount {
-            let offset = DisplayRegion.lateralAttractionOffset(from: positions[i], displays: displays,
-                                                               minX: minX, maxX: maxX)
+            let x = positions[i].x
+            let offset = offsetToScreen ?? (min(max(x, minX), maxX) - x)
             if offset != 0 {
                 externalForces[i].x += k * masses[i] * offset
             }

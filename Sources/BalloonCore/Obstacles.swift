@@ -57,18 +57,22 @@ public struct DisplayRegion: Equatable, Sendable {
         self.frame = frame
     }
 
-    /// Horizontal movement to the nearest screen at this height. At a height with
-    /// no screen, retain the outer horizontal bounds because moving sideways
-    /// cannot enter a display from there.
-    static func lateralAttractionOffset(from point: Vector2, displays: [DisplayRegion],
-                                        minX: Double, maxX: Double) -> Double {
-        var closest: Double?
-        for display in displays where point.y >= display.frame.minY && point.y <= display.frame.maxY {
-            let offset = min(max(point.x, display.frame.minX), display.frame.maxX) - point.x
-            if offset == 0 { return 0 }
-            if closest.map({ abs(offset) < abs($0) }) ?? true { closest = offset }
+    /// Return a horizontal offset toward the nearest display on the balloon's row.
+    /// Inset the target by the balloon's half width so the pull does not taper
+    /// to zero against the screen edge while the balloon is still outside.
+    static func lateralAttractionOffset(for body: BoardRect, displays: [DisplayRegion]) -> Double? {
+        let center = body.center
+        var closest: (offset: Double, screenWidth: Double)?
+        for display in displays where center.y >= display.frame.minY && center.y <= display.frame.maxY {
+            let offset = min(max(center.x, display.frame.minX), display.frame.maxX) - center.x
+            if offset == 0 { return nil }
+            if closest.map({ abs(offset) < abs($0.offset) }) ?? true {
+                closest = (offset, display.frame.width)
+            }
         }
-        return closest ?? (min(max(point.x, minX), maxX) - point.x)
+        guard let closest else { return nil }
+        let inset = min(body.width, closest.screenWidth) / 2
+        return closest.offset + (closest.offset > 0 ? inset : -inset)
     }
 }
 
