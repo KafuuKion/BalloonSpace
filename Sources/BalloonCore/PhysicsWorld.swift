@@ -18048,7 +18048,7 @@ public final class PhysicsWorld {
         return capacity - pocketArea < targetArea ? (corridor.blockers, corridor.ceiling != nil) : nil
     }
 
-    /// Adjacent windows with overlapping flat tops can close the same gap as a single wide window.
+    /// At the support height, neighboring windows can close the same gap as a single wide window.
     private func topSupportBlockers(startingAt contact: WindowObstacle, in display: BoardRect,
                                     escapeWidth: Double) -> Set<Int>? {
         func closesEscape(left: Double, right: Double) -> Bool {
@@ -18058,9 +18058,11 @@ public final class PhysicsWorld {
 
         let height = contact.frame.maxY
         let spans = lastObstacles.windows.compactMap { window -> (left: Double, right: Double, id: Int)? in
-            guard window.layer == .normal,
-                  abs(window.frame.maxY - height) <= 4 * max(window.frame.maxY.ulp, height.ulp) else { return nil }
             let frame = window.frame
+            let tolerance = 4 * max(frame.maxY.ulp, height.ulp)
+            guard window.layer == .normal, frame.minY <= height,
+                  frame.maxY >= height - tolerance else { return nil }
+            // The inset keeps the span within the window even at its rounded top or bottom.
             let radius = max(0, min(window.cornerRadius, frame.width / 2, frame.height / 2))
             let left = max(display.minX, frame.minX + radius)
             let right = min(display.maxX, frame.maxX - radius)
