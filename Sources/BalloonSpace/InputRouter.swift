@@ -424,6 +424,12 @@ final class InputRouter {
             break
         case .grab:
             if !menuOpen {
+                // The drag may carry newer flags than the last flagsChanged event.
+                if g.puffDeflate != nil,
+                   let puff = bindings.puffAction(modifiers: InteractionModifiers(nsFlags: modifiers)) {
+                    g.puffDeflate = puff == .deflateOnce
+                    gesture = g
+                }
                 send(g.puffDeflate != nil
                      ? [.grabMove(worldPoint: world), .inflateHoldBegin(id: g.balloonID ?? -1, deflate: g.puffDeflate!, cursor: world)]
                      : [.grabMove(worldPoint: world)])
