@@ -432,15 +432,17 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
     }
 
     @objc private func sizeFieldChanged(_ sender: NSTextField) {
-        guard sender.tag > 0 else { return }
+        guard sender.tag > 0,
+              let slider = sender.superview?.subviews.compactMap({ $0 as? NSSlider }).first else { return }
+        let displayedSize = SettingsInput.formatNumber(slider.doubleValue)
+        // Display rounding must not resize the balloon on an untouched or repeated commit.
+        guard sender.stringValue != displayedSize else { return }
         guard let value = SettingsInput.number(sender.stringValue, in: 0.25...4) else {
-            if let slider = sender.superview?.subviews.compactMap({ $0 as? NSSlider }).first {
-                sender.stringValue = SettingsInput.formatNumber(slider.doubleValue)
-            }
+            sender.stringValue = displayedSize
             return
         }
         sender.stringValue = SettingsInput.formatNumber(value)
-        if let slider = sender.superview?.subviews.compactMap({ $0 as? NSSlider }).first { slider.doubleValue = value }
+        slider.doubleValue = value
         send([.setSizeMultiplier(id: sender.tag, value: value)])
     }
 
