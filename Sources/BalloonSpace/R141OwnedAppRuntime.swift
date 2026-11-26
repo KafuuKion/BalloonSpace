@@ -1977,16 +1977,16 @@ final class R141OwnedAppRuntime {
         queue.sync {
             guard let balloons = current()?.metadata.balloons else { return [] }
             var pendingSelection: Set<BalloonID>?
-            var pendingRemovals = Set<BalloonID>()
+            var unavailable = world.retiringBalloonIDs
             for command in pending {
                 switch command {
                 case let .selectionChanged(ids): pendingSelection = Set(ids)
-                case let .removeBalloon(id): pendingRemovals.insert(id)
+                case let .removeBalloon(id): unavailable.insert(id)
                 default: break
                 }
             }
 
-            let available = balloons.filter { !pendingRemovals.contains($0.id) }
+            let available = balloons.filter { !unavailable.contains($0.id) }
             let selected = available.filter { pendingSelection?.contains($0.id) ?? $0.isSelected }
             if !selected.isEmpty { return selected.map(\.id) }
             if let lastSelectedID, available.contains(where: { $0.id == lastSelectedID }) {

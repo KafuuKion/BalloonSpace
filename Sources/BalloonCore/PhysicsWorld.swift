@@ -27045,3 +27045,10 @@ extension PhysicsWorld {
     }
 }
 #endif
+
+extension PhysicsWorld {
+    /// Read on the World owner. Retiring bodies may still appear in presentation frames.
+    public var retiringBalloonIDs: Set<BalloonID> {
+        Set(balloons.lazy.filter(\.isRemoving).map(\.id))
+    }
+}
