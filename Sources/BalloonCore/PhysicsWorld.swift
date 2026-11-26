@@ -19174,14 +19174,24 @@ public final class PhysicsWorld {
     /// The re-step commands without the dropped hold; the surface force ends inside the frame (owned writes).
     private func txnWithoutHold(_ commands: [WorldCommand], _ id: BalloonID, _ held: TxnHold)
         -> (commands: [WorldCommand], originalIndices: [Int?]) {
+        // Moves and ends have no body ID. A surviving begin starts a new
+        // interaction in its command family, even within the refused batch.
+        var suppressed = held
         let kept = commands.enumerated().filter { _, c in
             switch c {
-            case .grabBegin(let other, _), .dragBegin(let other, _): return other != id
-            case .surfaceForceBegin(let other, _, _, _): return other != id
+            case .grabBegin(let other, _):
+                suppressed.grab = other == id
+                return !suppressed.grab
+            case .dragBegin(let other, _):
+                suppressed.drag = other == id
+                return !suppressed.drag
+            case .surfaceForceBegin(let other, _, _, _):
+                suppressed.surface = other == id
+                return !suppressed.surface
             case .inflateHoldBegin(let other, _, _): return other != id   // InputRouter re-sends it with every move
-            case .grabMove, .grabEnd: return !held.grab
-            case .dragMove, .dragEnd: return !held.drag
-            case .surfaceForceMove, .surfaceForceSet, .surfaceForceEnd: return !held.surface
+            case .grabMove, .grabEnd: return !suppressed.grab
+            case .dragMove, .dragEnd: return !suppressed.drag
+            case .surfaceForceMove, .surfaceForceSet, .surfaceForceEnd: return !suppressed.surface
             default: return true
             }
         }
