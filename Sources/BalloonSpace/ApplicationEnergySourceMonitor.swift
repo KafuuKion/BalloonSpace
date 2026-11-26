@@ -59,9 +59,15 @@ struct ApplicationEnergySourceMonitor: Equatable {
 
     mutating func seed(alreadyRunning processes: [ApplicationEnergyProcess]) {
         let wasRunning = hasRunningTarget
+        let previousBundles = runningBundleByPID
+        let previousLaunchDates = runningLaunchDateByPID
         runningBundleByPID.removeAll(keepingCapacity: true)
         runningLaunchDateByPID.removeAll(keepingCapacity: true)
         for process in processes { insert(process) }
+        // Repeated workspace notifications can report the same target processes.
+        // Preserve a manual release until a target really launches or exits.
+        if hasRunningTarget, previousBundles == runningBundleByPID,
+           previousLaunchDates == runningLaunchDateByPID { return }
         applyLastTargetExitIfNeeded(wasRunning: wasRunning)
     }
 
