@@ -31,9 +31,10 @@ enum Localization {
     }
 
     static let english: [String: String] = [
+        "未设置可用的球皮施力组合。": "No mouse modifier combination is set for balloon surface force.",
         "压力关闭或不可用时，可用鼠标和修饰键对球皮施力。": "When pressure effects are off or unavailable, use the mouse and modifier keys to apply force to the balloon surface.",
-        "%1$@：按住%2$@和鼠标左键。": "%1$@: Hold %2$@ and the left mouse button.",
-        "%1$@并加力：按住%2$@和鼠标左键。": "%1$@ with Boost: Hold %2$@ and the left mouse button.",
+        "%1$@：按住%2$@，在气球上按住左键。": "%1$@: Hold %2$@ and hold the left button on the balloon.",
+        "%1$@并加力：按住%2$@，在气球上按住左键。": "%1$@ with Boost: Hold %2$@ and hold the left button on the balloon.",
         "在气球配置中设置鼠标修饰键": "Change Mouse Modifier Keys in Balloon Settings",
         "触摸板压力": "Trackpad Pressure",
         "校准当前气球画布": "Calibrate for the Current Balloon Canvas",
@@ -514,9 +515,10 @@ enum Localization {
     ]
 
     static let japanese: [String: String] = [
+        "未设置可用的球皮施力组合。": "気球の表面に力を加える修飾キーの組み合わせが設定されていません。",
         "压力关闭或不可用时，可用鼠标和修饰键对球皮施力。": "圧力効果がオフまたは使用できない場合は、マウスと修飾キーで気球の表面に力を加えられます。",
-        "%1$@：按住%2$@和鼠标左键。": "%1$@：%2$@とマウスの左ボタンを押したままにします。",
-        "%1$@并加力：按住%2$@和鼠标左键。": "%1$@（力を増幅）：%2$@とマウスの左ボタンを押したままにします。",
+        "%1$@：按住%2$@，在气球上按住左键。": "%1$@：%2$@を押しながら、気球の上でマウスの左ボタンを長押しします。",
+        "%1$@并加力：按住%2$@，在气球上按住左键。": "%1$@（力を増幅）：%2$@を押しながら、気球の上でマウスの左ボタンを長押しします。",
         "在气球配置中设置鼠标修饰键": "気球設定でマウスの修飾キーを変更",
         "触摸板压力": "トラックパッドの圧力",
         "校准当前气球画布": "現在の気球キャンバスで調整",

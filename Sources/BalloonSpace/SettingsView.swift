@@ -327,7 +327,7 @@ struct GeneralSettingsTab: View {
             let symbols = (flags.control ? "⌃" : "") + (flags.option ? "⌥" : "")
                 + (flags.shift ? "⇧" : "") + (flags.command ? "⌘" : "")
             let title = followsPointer ? L("拉扯光标处的球皮") : (mode == .press ? L("按压") : L("拉扯"))
-            let format = boosted ? "%1$@并加力：按住%2$@和鼠标左键。" : "%1$@：按住%2$@和鼠标左键。"
+            let format = boosted ? "%1$@并加力：按住%2$@，在气球上按住左键。" : "%1$@：按住%2$@，在气球上按住左键。"
             return String(format: L(format), title, symbols)
         }
 
@@ -346,7 +346,9 @@ struct GeneralSettingsTab: View {
                 #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
                 let instructions = Self.mouseSurfaceInstructions(model.settings)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(L("压力关闭或不可用时，可用鼠标和修饰键对球皮施力。"))
+                    Text(L(instructions.isEmpty
+                        ? "未设置可用的球皮施力组合。"
+                        : "压力关闭或不可用时，可用鼠标和修饰键对球皮施力。"))
                     ForEach(instructions, id: \.self) { Text($0) }
                     Button(L("在气球配置中设置鼠标修饰键")) { model.selectedTab = .balloons }
                 }
