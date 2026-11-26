@@ -550,6 +550,7 @@ final class R141OwnedAppRuntime {
     private var autosaveTimer: Timer?
     private var pointerWindows: [WindowObstacle] = []
     private var pointerMappingReady = true
+    private var windowInterpolator = WindowFrameInterpolator()
     private var obstacles: ObstacleSnapshot {
         didSet { publishPointerWindowStateOnQueue() }
     }
@@ -1033,6 +1034,7 @@ final class R141OwnedAppRuntime {
 
     private func setSystemSuspendedOnQueue(_ value: Bool) {
         if value && !systemSuspended && !paused { retirePointerHoldOnQueue() }
+        if value != systemSuspended { windowInterpolator.reset() }
         systemSuspended = value
     }
 
@@ -1047,6 +1049,7 @@ final class R141OwnedAppRuntime {
 
     private func setPausedOnQueue(_ value: Bool) {
         if value && !paused && !systemSuspended { retirePointerHoldOnQueue() }
+        if value != paused { windowInterpolator.reset() }
         clearPublishedPressureDepth()
         world.revokePressureAmplification()
         pendingPressureBegins.removeAll(); consumedPressure = nil; latestPressureDemand = nil
@@ -1671,6 +1674,7 @@ final class R141OwnedAppRuntime {
             guard obstacleReplayIdentity == nil else { throw IPCError("Recorded obstacle replay has a fixed display mapping") }
             displayMappingChangedAt = ProcessInfo.processInfo.systemUptime
             waitingForDisplaySnapshot = true
+            windowInterpolator.reset()
             obstacles.displays = regions
             world.numericalContactMetersPerPixel = pixelSize
         }
@@ -1832,6 +1836,7 @@ final class R141OwnedAppRuntime {
         revokePressureOnQueue()
         cancelProductConnectionDragOnQueue(); ropeInteractionScope = NSObject(); syncProductConnectionStateOnQueue()
         world = replacement; activeCheckpoint = checkpoint; checkpointBytes = data.count
+        windowInterpolator.reset()
         refusalRecoveries = 0; lastRefusalRecovery = nil; droppedHoldID = nil   // Workflow 5: the replacement world carries fresh Core recovery state
         #if BALLOON_SHARED_WET_REFERENCE_FUTURE
         admittedWaterHold = nil
@@ -2084,7 +2089,7 @@ final class R141OwnedAppRuntime {
     /// Calls the Core policy for the refused frame with the same inputs. Non-nil: the re-stepped accepted frame.
     /// Nil: not recoverable or out of options; the world is back at the last accepted state with the failure latched
     /// and the full refusal JSON already written, so the caller pauses through `fail()` as before.
-    private func recoverRefusal(commands: [WorldCommand]) -> OwnedWorldFrame? {
+    private func recoverRefusal(commands: [WorldCommand], obstacles: ObstacleSnapshot) -> OwnedWorldFrame? {
         let result = world.recoverRefusedFrame(realElapsed: physicsFrameInterval, obstacles: obstacles,
                                                commands: commands, substepsPerFrame: physicsSubstepsPerFrame)
         let event = result.event
@@ -2181,14 +2186,19 @@ final class R141OwnedAppRuntime {
             gesture.lastCursor=target;tripleMixedGesture=gesture
         }
         let start = ProcessInfo.processInfo.systemUptime
+        // Pace live samples at the scheduled physics step. Retry with the
+        // same presented rectangles, without advancing the interpolation again.
+        let stepObstacles = obstacleReplayIdentity == nil && !pressureFixtureStep
+            ? windowInterpolator.step(raw: obstacles, dt: physicsFrameInterval)
+            : obstacles
         do {
             let pipelineBegin = pipelineEnabled ? CACurrentMediaTime() : 0
             let frame: OwnedWorldFrame
             do {
-                frame = try world.stepOwned(realElapsed: physicsFrameInterval, obstacles: obstacles, commands: commands, substepsPerFrame: physicsSubstepsPerFrame)
+                frame = try world.stepOwned(realElapsed: physicsFrameInterval, obstacles: stepObstacles, commands: commands, substepsPerFrame: physicsSubstepsPerFrame)
             } catch {
                 // Workflow 5: roll back, retreat the refused ball, re-step. Nil = last resort, pause as before.
-                guard let recovered = recoverRefusal(commands: commands) else { throw error }
+                guard let recovered = recoverRefusal(commands: commands, obstacles: stepObstacles) else { throw error }
                 frame = recovered
             }
             let pipelineEnd = pipelineEnabled ? CACurrentMediaTime() : 0

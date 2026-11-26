@@ -46,9 +46,8 @@ public struct WindowFrameInterpolator {
     }
 
     private var segments: [Int: Segment] = [:]
-    /// 上一物理帧真正喂给世界的矩形。既是下一段插值的起点，也是喂出去的`previousFrame`——
-    /// `PhysicsWorld`的采样间扫掠与`windowContactRamp`都按`previousFrame`判「上一次这个窗口在哪」，
-    /// 给它原始的上一份采样矩形会让扫掠又按整段位移走一次，等于白插值。
+    /// 上一物理帧真正喂给世界的矩形，用于衔接下一段插值及已在上一份采样出现的窗口的扫掠。
+    /// `previousFrame`为空时，`windowContactRamp`用它识别首次出现的窗口。
     private var presented: [Int: BoardRect] = [:]
     /// 上一份**原始**快照的采样时间戳，用来判断「这一帧是不是来了新采样」并量真实采样间隔。
     private var lastRawTimestamp: Double?
@@ -113,7 +112,7 @@ public struct WindowFrameInterpolator {
             }
             var out = w
             out.frame = frame
-            out.previousFrame = presented[w.id] ?? w.previousFrame
+            out.previousFrame = w.previousFrame.map { presented[w.id] ?? $0 }
             // `velocity`照抄原始采样值：它是这个窗口**真实**的速度（`WindowTracker.velocity`按两次
             // 采样差分算的），插值不改变窗口真的走多快，只改变这段位移分几帧走完。稳态下
             // 呈现值的逐帧位移正好等于`velocity / physicsHz`，两者自洽。
