@@ -747,6 +747,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             if model.isPaused != paused { model.isPaused = paused }
         }
         runtime.onPauseChanged?()
+        runtime.onPointerHoldRetired = { [weak self, weak runtime] identity in
+            guard let self, let runtime, self.r141OwnedRuntime === runtime else { return }
+            self.router.retirePointerHold(identity)
+        }
         runtime.onHoldDropped = { [weak self] id in self?.router.abandonHold(id) }   // Workflow 5 refusal recovery
         runtime.onSnapshot = { [weak self] (snapshot: WorldSnapshot) in
             guard let self else { return }
@@ -944,6 +948,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         layers.router = router
         router.snapshot = { [weak self] in self?.currentSnapshot() }
         router.selectedIDsForInput = { [weak self] in self?.r141OwnedRuntime?.productSelectedIDs() }
+        router.allowsNewPointerHold = { [weak self] in self?.r141OwnedRuntime?.allowsNewPointerHold() ?? false }
         #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         router.toWorld = { [displays] point in displays.toWorld(point) }
         router.pointsToMeters = 1 / displays.pointsPerMeter

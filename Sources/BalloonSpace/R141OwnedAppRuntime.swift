@@ -180,6 +180,8 @@ final class R141OwnedAppRuntime {
     // separately follows the matching frame whose wet values are ready.
     private var latestAccepted: OwnedWorldFrame?
     private var pending: [WorldCommand] = []
+    private var admittedPointerHold: PressureRouterGestureID?
+    var onPointerHoldRetired: ((PressureRouterGestureID) -> Void)?
     private var pressureFixtureActive = false, pressureFixtureRan = false
     private var pressureFixtureCamera: (Vector2,Vector2)?
     // Isolated hidden capture only; never changes World state or visible UI.
@@ -995,7 +997,50 @@ final class R141OwnedAppRuntime {
             self?.layers.retireFuturePressure(cancelledEpoch: retired)
         }
     }
+    private static func isPointerHoldCommand(_ command: WorldCommand) -> Bool {
+        switch command {
+        case .grabBegin, .grabMove, .grabEnd, .dragBegin, .dragMove, .dragEnd,
+             .surfaceForceBegin, .surfaceForceMove, .surfaceForceSet, .surfaceForceEnd,
+             .inflateHoldBegin, .inflateHoldSet, .inflateHoldEnd: return true
+        default: return false
+        }
+    }
+
+    func allowsNewPointerHold() -> Bool { queue.sync { !paused && !systemSuspended } }
+
+    private func retirePointerHoldOnQueue() {
+        let retired = admittedPointerHold
+        admittedPointerHold = nil
+        // End consumed lifetimes before the next advancing frame can use them.
+        // Preserve discrete commands in their original order and leave scheduling alone.
+        pending.removeAll(where: Self.isPointerHoldCommand)
+        pending.insert(contentsOf: [.inflateHoldEnd, .surfaceForceEnd, .grabEnd, .dragEnd], at: 0)
+        pendingPressureBegins.removeAll()
+        droppedHoldID = nil
+        #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+        admittedWaterHold = nil
+        #endif
+        if let retired {
+            DispatchQueue.main.async { [weak self] in self?.onPointerHoldRetired?(retired) }
+        }
+    }
+
+    private func setSystemSuspendedOnQueue(_ value: Bool) {
+        if value && !systemSuspended && !paused { retirePointerHoldOnQueue() }
+        systemSuspended = value
+    }
+
+    private func admittingPointerInput(_ commands: [WorldCommand], gesture: PressureRouterGestureID?) -> [WorldCommand] {
+        if paused || systemSuspended { return commands.filter { !Self.isPointerHoldCommand($0) } }
+        if let gesture, gesture != admittedPointerHold,
+           !commands.contains(where: { if case .grabBegin = $0 { return true }; return false }) {
+            return commands.filter { !Self.isPointerHoldCommand($0) }
+        }
+        return commands
+    }
+
     private func setPausedOnQueue(_ value: Bool) {
+        if value && !paused && !systemSuspended { retirePointerHoldOnQueue() }
         clearPublishedPressureDepth()
         world.revokePressureAmplification()
         pendingPressureBegins.removeAll(); consumedPressure = nil; latestPressureDemand = nil
@@ -1233,7 +1278,12 @@ final class R141OwnedAppRuntime {
             for command in pending {
                 if case let .applySettings(value) = command { acceptedSettings = value }
             }
-            var effective = try NC7BirthCommandNormalizer.normalize(withoutStaleHold(commands), assets: ordinaryAssets,   // Workflow 5
+            let pointerInput = admittingPointerInput(commands, gesture: pressureGesture)
+            if pointerInput.isEmpty && !commands.isEmpty {
+                if pressureGesture == nil { throw IPCError("Pointer hold is unavailable while paused") }
+                return
+            }
+            var effective = try NC7BirthCommandNormalizer.normalize(withoutStaleHold(pointerInput), assets: ordinaryAssets,
                 settings: acceptedSettings, obstacles: obstacles,
                 existing: current()?.metadata.balloons ?? [], resolveDecor: { _ in .none },
                 preservingRawBirths: [.donut])
@@ -1256,7 +1306,14 @@ final class R141OwnedAppRuntime {
             }
             if let identity = pressureGesture {
                 for (offset, command) in accepted.enumerated() {
-                    if case .grabBegin = command { pendingPressureBegins[pending.count + offset] = identity }
+                    switch command {
+                    case .grabBegin:
+                        admittedPointerHold = identity
+                        pendingPressureBegins[pending.count + offset] = identity
+                    case .grabEnd where admittedPointerHold == identity:
+                        admittedPointerHold = nil
+                    default: break
+                    }
                 }
             }
             #if BALLOON_SHARED_WET_REFERENCE_FUTURE
@@ -1513,7 +1570,7 @@ final class R141OwnedAppRuntime {
     func setSystemSuspended(_ value: Bool) {
         precondition(Thread.isMainThread)
         if value { layers.invalidateFuturePressure() }
-        queue.sync { systemSuspended = value }
+        queue.sync { setSystemSuspendedOnQueue(value) }
         presentationSuspended = value
     }
     func applyCadence(physicsHz: Int, maxRenderFPS: Int) {
@@ -1553,7 +1610,7 @@ final class R141OwnedAppRuntime {
             reducedRenderFPS: reducedRenderFPS)
         queue.sync {
             if level >= .frozen { cancelProductConnectionDragOnQueue() }
-            systemSuspended = level >= .frozen
+            setSystemSuspendedOnQueue(level >= .frozen)
             physicsFrameInterval = cadence.physicsStepInterval
             scheduledPhysicsInterval = cadence.scheduledPhysicsInterval
             renderFrameInterval = cadence.renderInterval
@@ -1740,14 +1797,7 @@ final class R141OwnedAppRuntime {
         guard let frame = final else { throw IPCError("Owned checkpoint has no state; saved file retained") }
         // Pointer lifetimes belong to the old process. Preserve all discrete
         // accepted commands, including births, one-shot gas and selection.
-        var restoredCommands = saved.version == 3 ? saved.pending.filter { command in
-            switch command {
-            case .grabBegin,.grabMove,.grabEnd,.dragBegin,.dragMove,.dragEnd,
-                 .surfaceForceBegin,.surfaceForceMove,.surfaceForceSet,.surfaceForceEnd,
-                 .inflateHoldBegin,.inflateHoldSet,.inflateHoldEnd: return false
-            default: return true
-            }
-        } : saved.pending
+        var restoredCommands = saved.version == 3 ? saved.pending.filter { !Self.isPointerHoldCommand($0) } : saved.pending
         if reconcileCurrentSettings {
             // Settings can have reached disk after the last World checkpoint.
             // Restore that World first and apply the newer settings in queue order.

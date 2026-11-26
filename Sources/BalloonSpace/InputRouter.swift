@@ -65,6 +65,7 @@ final class InputRouter {
     var visibleConnectionAt: (NSPoint) -> ConnectionSnapshot? = { _ in nil }
     var isBalloonVisibleAt: (NSPoint, BalloonSnapshot) -> Bool = { _, _ in true }
     var allowsNewPress: (NSPoint) -> Bool = { _ in true }
+    var allowsNewPointerHold: () -> Bool = { true }
     /// 框选矩形变化（UI绘制用；nil表示结束）。
     var onMarquee: (BoardRect?) -> Void = { _ in }
     /// 当前修饰键绑定（P5设置项）。
@@ -148,6 +149,12 @@ final class InputRouter {
         gestureGeneration &+= 1
         menuOpen = false
         lastMarqueeSelection = []
+        endGesture()
+    }
+
+    /// The owned queue has already ended this hold. Ignore a late notification for a replaced gesture.
+    func retirePointerHold(_ identity: PressureRouterGestureID) {
+        guard currentPressureHold?.identity == identity else { return }
         endGesture()
     }
 
@@ -326,6 +333,7 @@ final class InputRouter {
             }
             return
         }
+        guard rightButton || allowsNewPointerHold() else { return }
         let m = InteractionModifiers(nsFlags: modifiers)
         let mode = bindings.surfaceForceMode(modifiers: m)
         if !rightButton, let mode {
