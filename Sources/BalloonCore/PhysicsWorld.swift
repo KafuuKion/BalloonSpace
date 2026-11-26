@@ -13807,7 +13807,12 @@ public final class PhysicsWorld {
     }
 
     private func wallsForPosition(_ c: Vector2) -> [HalfPlaneWall] {
-        if frameWallsPerDisplay.count <= 1 { return frameWalls }
+        guard let index = displayWallIndex(for: c) else { return frameWalls }
+        return frameWallsPerDisplay[index]
+    }
+
+    private func displayWallIndex(for c: Vector2) -> Int? {
+        guard frameWallsPerDisplay.count > 1 else { return nil }
         var best = 0
         var bestDistance = Double.infinity
         for (i, d) in lastObstacles.displays.enumerated() {
@@ -13816,7 +13821,7 @@ public final class PhysicsWorld {
             let distance = dx * dx + dy * dy
             if distance < bestDistance { bestDistance = distance; best = i }
         }
-        return best < frameWallsPerDisplay.count ? frameWallsPerDisplay[best] : frameWalls
+        return best < frameWallsPerDisplay.count ? best : nil
     }
 
     private func instance(_ id: BalloonID) -> BalloonInstance? {
@@ -15568,25 +15573,86 @@ public final class PhysicsWorld {
         return force * fade
     }
 
-    /// Continuous geometric mapping for Command load only. The response length
-    /// is the existing half patch width, not a new millimetre safety threshold.
-    /// Inward/tangential loads are unchanged; display-wall clearance controls
-    /// only the outward component. Windows and peer bodies are not inputs.
+    struct CommandDisplayEdgeOpening {
+        let wall: HalfPlaneWall
+        let spans: [ClosedRange<Double>]
+
+        func openness(at point: Vector2, responseLength: Double) -> Double {
+            let tangent = wall.normal.x == 0 ? point.x : point.y
+            var depth = 0.0
+            for span in spans {
+                depth = max(depth, min(tangent - span.lowerBound, span.upperBound - tangent))
+            }
+            return PhysicsWorld.commandBoundaryFade(depth / responseLength)
+        }
+    }
+
+    static func commandDisplayEdgeOpenings(displayIndex: Int, displays: [DisplayRegion]) -> [CommandDisplayEdgeOpening] {
+        let frame = displays[displayIndex].frame
+        let sides: [(normal: Vector2, offset: Double, facingEdge: KeyPath<BoardRect, Double>)] = [
+            (.init(x: 1, y: 0), frame.minX, \.maxX),
+            (.init(x: -1, y: 0), -frame.maxX, \.minX),
+            (.init(x: 0, y: 1), frame.minY, \.maxY),
+            (.init(x: 0, y: -1), -frame.maxY, \.minY)
+        ]
+        return sides.compactMap { side in
+            let vertical = side.normal.x != 0
+            let low = vertical ? frame.minY : frame.minX
+            let high = vertical ? frame.maxY : frame.maxX
+            let sign = side.normal.x + side.normal.y
+            var openings: [ClosedRange<Double>] = []
+            for (index, display) in displays.enumerated() where index != displayIndex {
+                let neighbor = display.frame
+                let edgeOffset = sign * neighbor[keyPath: side.facingEdge]
+                guard abs(edgeOffset - side.offset) <= displayTouchTolerance else { continue }
+                let start = max(low, vertical ? neighbor.minY : neighbor.minX)
+                let end = min(high, vertical ? neighbor.maxY : neighbor.maxX)
+                if end - start > displayTouchTolerance { openings.append(start...end) }
+            }
+            guard !openings.isEmpty else { return nil }
+
+            // Merge adjacent openings before tapering their endpoints.
+            var merged: [ClosedRange<Double>] = []
+            for opening in openings.sorted(by: { $0.lowerBound < $1.lowerBound }) {
+                if let last = merged.last, opening.lowerBound <= last.upperBound + displayTouchTolerance {
+                    merged[merged.count - 1] = last.lowerBound...max(last.upperBound, opening.upperBound)
+                } else {
+                    merged.append(opening)
+                }
+            }
+            let spans = merged.map { span in
+                let start = span.lowerBound == low ? -Double.infinity : span.lowerBound
+                let end = span.upperBound == high ? Double.infinity : span.upperBound
+                return start...end
+            }
+            return CommandDisplayEdgeOpening(wall: .init(normal: side.normal, offset: side.offset), spans: spans)
+        }
+    }
+
+    private static func commandBoundaryFade(_ fraction: Double) -> Double {
+        let t = Swift.max(0, Swift.min(fraction, 1))
+        return t * t * (3 - 2 * t)
+    }
+
+    /// Fade only the outward load at a display edge. A connected seam opens
+    /// just the overlapping span, with the same taper at either end.
     static func commandDisplayBoundaryLoad(_ force: Vector2, at point: Vector2,
-        walls: [HalfPlaneWall], responseLength: Double) -> Vector2 {
+        walls: [HalfPlaneWall], responseLength: Double, openings: [CommandDisplayEdgeOpening] = []) -> Vector2 {
         guard responseLength.isFinite, responseLength > 0 else { return force }
         var result = force
-        for wall in walls {
+        func attenuate(at wall: HalfPlaneWall, opening: CommandDisplayEdgeOpening? = nil) {
             let length = wall.normal.length
-            guard length.isFinite, length > 0 else { continue }
+            guard length.isFinite, length > 0 else { return }
             let normal = wall.normal / length
             let outward = result.dot(normal)
-            guard outward < 0 else { continue }
+            guard outward < 0 else { return }
             let clearance = point.dot(normal) - wall.offset / length
-            let t = Swift.max(0, Swift.min(clearance / responseLength, 1))
-            let fade = t * t * (3 - 2 * t)
-            result -= normal * (outward * (1 - fade))
+            let fade = commandBoundaryFade(clearance / responseLength)
+            let blocked = 1 - (opening?.openness(at: point, responseLength: responseLength) ?? 0)
+            result -= normal * (outward * (1 - fade) * blocked)
         }
+        for wall in walls { attenuate(at: wall) }
+        for opening in openings { attenuate(at: opening.wall, opening: opening) }
         return result
     }
 
@@ -15685,10 +15751,17 @@ public final class PhysicsWorld {
         let dragged = drag?.id == b.id || grab?.balloonID == b.id
         let displayWalls = b.isRemoving || (settings.boundaryMode == .soft && dragged)
             ? [] : wallsFor(b)
+        let edgeOpenings: [CommandDisplayEdgeOpening]
+        if !b.isRemoving, settings.boundaryMode == .connected, settings.surfaceGestureStyle == .cursorPull,
+           displayWalls.count < 4, let index = displayWallIndex(for: centroidNow) {
+            edgeOpenings = Self.commandDisplayEdgeOpenings(displayIndex: index, displays: lastObstacles.displays)
+        } else {
+            edgeOpenings = []
+        }
         for (i, w) in state.patch {
             let load = Self.commandDisplayBoundaryLoad(normal * (total * w / wAll),
                 at: body.solverPositions[i], walls: displayWalls,
-                responseLength: settings.surfaceForcePatchWidth * 0.5)
+                responseLength: settings.surfaceForcePatchWidth * 0.5, openings: edgeOpenings)
             applied[i] += Self.commandContactAttenuation(load,
                 enabled: ContactSolver.grabPenetrationFade,
                 directional: ContactSolver.grabFadeDirectional,
