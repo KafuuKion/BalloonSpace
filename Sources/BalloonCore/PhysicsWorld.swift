@@ -17616,6 +17616,14 @@ public final class PhysicsWorld {
                                      squeezeThreshold: threshold, balloonSqueezeThreshold: balloonThreshold) {
                     b.retreat.forceRetreat(blockers: b.retreat.blockerIDs, crowded: false,
                                            speedLimitSeconds: PhysicsWorld.retreatSpeedLimitSeconds)
+                    // The timed squeeze can admit a retreat even with an open side.
+                    // Carry the accepted support into recovery just as the closed-corridor path does.
+                    if !txnIsHeld(b.id), b.body.loopRanges.count == 1,
+                       !b.frameContacts.contains(where: \.isBalloon),
+                       b.frameContacts.contains(where: { $0.windowID == nil && $0.normal == Vector2(x: 0, y: -1) }),
+                       b.frameContacts.contains(where: { $0.windowID != nil && $0.normal == Vector2(x: 0, y: 1) }) {
+                        b.retreat.topWindowRelease = .init(floor: b.body.solverBoundingBox.minY)
+                    }
                     b.layer = retreatLayer(for: b)
                     b.layerIsExplicit = false
                     b.retreatEnteredTick = tick
