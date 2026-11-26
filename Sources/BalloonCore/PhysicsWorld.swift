@@ -12097,6 +12097,7 @@ public final class PhysicsWorld {
         var referenceRadius: Double?
         /// 受力面顶点与权重，按下时固定；光标移动时清空重取。
         var patch: [(Int, Double)] = []
+        var clickedPatch: [(Int, Double)] = []
         /// Gesture-start material pose; immutable, copied by the existing frame transaction.
         var heldBodyReference: [Vector2] = []
         var heldBodyWeights: [Double] = []
@@ -13560,6 +13561,7 @@ public final class PhysicsWorld {
                 // Capture the clicked material before a queued Move can change the cursor.
                 // The original normal style keeps this material patch; cursor style follows Move.
                 state.patch = makeSurfacePatch(body: b.body, worldPoint: point)
+                state.clickedPatch = state.patch
                 state.heldBodyReference = b.body.solverPositions
                 let bodyMasses = b.body.solverMasses
                 let bodyTotal = bodyMasses.reduce(0,+)
@@ -13790,7 +13792,19 @@ public final class PhysicsWorld {
     private func updateSettings(_ newSettings: PhysicsSettings) {
         if newSettings == settings { return }
         let needsTransition = newSettings.needsEnvironmentTransition(from: settings)
+        let surfaceStyleChanged = newSettings.surfaceGestureStyle != settings.surfaceGestureStyle
         settings = newSettings
+        if surfaceStyleChanged, var state = surfaceForce, let body = instance(state.balloonID)?.body {
+            switch settings.surfaceGestureStyle {
+            case .normalPress:
+                state.patch = state.clickedPatch
+            case .cursorPull:
+                state.patch = makeSurfacePatch(body: body, worldPoint: state.worldPoint)
+            }
+            state.referenceRadius = nil
+            applyHandMass(body: body, patch: state.patch)
+            surfaceForce = state
+        }
         // 球皮拉伸性质与气体摩尔质量（决策159）：律只对之后出生的气球生效，摩尔质量立刻生效
         law = newSettings.latex.law
         // 先同步注册表再同步覆盖表（IF-5）：覆盖表的setter会按注册表重算摩尔质量缓存
