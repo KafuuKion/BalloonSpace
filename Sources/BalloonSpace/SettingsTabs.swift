@@ -120,11 +120,15 @@ struct ColorSettingsTab: View {
         ColorPickerBridge.shared.pick(current: current) { color in
             guard let index = model.settings.colors.firstIndex(where: { $0.id == id }),
                   let rgb = color.usingColorSpace(.sRGB) else { return }
-            model.settings.colors[index].red = Double(rgb.redComponent)
-            model.settings.colors[index].green = Double(rgb.greenComponent)
-            model.settings.colors[index].blue = Double(rgb.blueComponent)
-            model.settings.colors[index].alpha = Double(rgb.alphaComponent)
-            model.settings.colors[index].refreshNameIfAutomatic()
+            var edited = model.settings.colors[index]
+            edited.red = Double(rgb.redComponent)
+            edited.green = Double(rgb.greenComponent)
+            edited.blue = Double(rgb.blueComponent)
+            edited.alpha = Double(rgb.alphaComponent)
+            edited.refreshNameIfAutomatic()
+            if edited != model.settings.colors[index] {
+                model.settings.colors[index] = edited
+            }
         }
     }
 }
