@@ -34308,7 +34308,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         let omega = Double.pi / (2.0 * max(crossingTime, 1e-3))
         let k = omega * omega
         let offsetToScreen = displays.count > 1
-            ? DisplayRegion.lateralAttractionOffset(for: solverBoundingBox, displays: displays)
+            ? DisplayRegion.lateralAttractionOffset(for: workingBoundingBox, displays: displays)
             : nil
         for i in 0..<vertexCount {
             let x = workingPositions[i].x
