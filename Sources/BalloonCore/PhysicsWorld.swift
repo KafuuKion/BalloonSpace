@@ -16039,6 +16039,7 @@ public final class PhysicsWorld {
         replacement.restLength = restLength
         rubberBands[index] = replacement
         chains[connectionID] = RopeChain(count: PhysicsWorld.ropeBeadCount, from: knot, to: hit)
+        materialRopes.removeValue(forKey: connectionID)
     }
 
     /// 线段与矩形边界的进入点（起点在矩形外时）。
