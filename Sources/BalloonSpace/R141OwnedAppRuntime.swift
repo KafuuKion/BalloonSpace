@@ -85,10 +85,7 @@ final class R141OwnedAppRuntime {
     private var world: PhysicsWorld { didSet { world.transactionalFrames = true } }
     private var refusalRecoveries = 0
     private var lastRefusalRecovery: [String: Any]?
-    /// Main-thread callback: the ball whose hold (grab, surface force, inflate hold) the recovery ended.
-    var onHoldDropped: ((BalloonID) -> Void)?
-    /// The ball whose hold a recovery dropped, until the InputRouter ends that gesture (`abandonHold`, mouse-up) or a
-    /// new one begins. Until then every mouse-move re-sends `inflateHoldBegin` for it, which would restart the puff.
+    /// Filter a dropped ball's repeated puff commands until its pointer lifetime ends or a new one begins.
     private var droppedHoldID: BalloonID?
     // END refusal recovery
     private let initialSettings: PhysicsSettings
@@ -180,7 +177,7 @@ final class R141OwnedAppRuntime {
     // separately follows the matching frame whose wet values are ready.
     private var latestAccepted: OwnedWorldFrame?
     private var pending: [WorldCommand] = []
-    private var admittedPointerHold: PressureRouterGestureID?
+    private var admittedPointerHold: (identity: PressureRouterGestureID, target: BalloonID)?
     var onPointerHoldRetired: ((PressureRouterGestureID) -> Void)?
     private var pressureFixtureActive = false, pressureFixtureRan = false
     private var pressureFixtureCamera: (Vector2,Vector2)?
@@ -1008,9 +1005,14 @@ final class R141OwnedAppRuntime {
 
     func allowsNewPointerHold() -> Bool { queue.sync { !paused && !systemSuspended } }
 
-    private func retirePointerHoldOnQueue() {
-        let retired = admittedPointerHold
+    private func retireAdmittedPointerHoldOnQueue() {
+        guard let retired = admittedPointerHold?.identity else { return }
         admittedPointerHold = nil
+        DispatchQueue.main.async { [weak self] in self?.onPointerHoldRetired?(retired) }
+    }
+
+    private func retirePointerHoldOnQueue() {
+        retireAdmittedPointerHoldOnQueue()
         // End consumed lifetimes before the next advancing frame can use them.
         // Preserve discrete commands in their original order and leave scheduling alone.
         pending.removeAll(where: Self.isPointerHoldCommand)
@@ -1020,9 +1022,6 @@ final class R141OwnedAppRuntime {
         #if BALLOON_SHARED_WET_REFERENCE_FUTURE
         admittedWaterHold = nil
         #endif
-        if let retired {
-            DispatchQueue.main.async { [weak self] in self?.onPointerHoldRetired?(retired) }
-        }
     }
 
     private func setSystemSuspendedOnQueue(_ value: Bool) {
@@ -1032,7 +1031,7 @@ final class R141OwnedAppRuntime {
 
     private func admittingPointerInput(_ commands: [WorldCommand], gesture: PressureRouterGestureID?) -> [WorldCommand] {
         if paused || systemSuspended { return commands.filter { !Self.isPointerHoldCommand($0) } }
-        if let gesture, gesture != admittedPointerHold,
+        if let gesture, gesture != admittedPointerHold?.identity,
            !commands.contains(where: { if case .grabBegin = $0 { return true }; return false }) {
             return commands.filter { !Self.isPointerHoldCommand($0) }
         }
@@ -1307,10 +1306,10 @@ final class R141OwnedAppRuntime {
             if let identity = pressureGesture {
                 for (offset, command) in accepted.enumerated() {
                     switch command {
-                    case .grabBegin:
-                        admittedPointerHold = identity
+                    case let .grabBegin(target, _):
+                        admittedPointerHold = (identity, target)
                         pendingPressureBegins[pending.count + offset] = identity
-                    case .grabEnd where admittedPointerHold == identity:
+                    case .grabEnd where admittedPointerHold?.identity == identity:
                         admittedPointerHold = nil
                     default: break
                     }
@@ -2098,7 +2097,8 @@ final class R141OwnedAppRuntime {
             g.releasedAt = now; tripleMixedGesture = g; mixedGesturePhase = "dropped-by-refusal-recovery"
         }
         droppedHoldID = id
-        if let notify = onHoldDropped { DispatchQueue.main.async { notify(id) } }
+        // A different target may already have a begin in the successful re-step.
+        if admittedPointerHold?.target == id { retireAdmittedPointerHoldOnQueue() }
     }
     /// Removes the dropped ball's `inflateHoldBegin` until its gesture ends (in order, so `grabBegin` of a new gesture
     /// clears it before that gesture's own `inflateHoldBegin`). Moves of the dropped grab are no-ops in Core.

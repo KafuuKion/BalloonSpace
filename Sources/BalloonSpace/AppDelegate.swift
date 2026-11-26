@@ -751,7 +751,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             guard let self, let runtime, self.r141OwnedRuntime === runtime else { return }
             self.router.retirePointerHold(identity)
         }
-        runtime.onHoldDropped = { [weak self] id in self?.router.abandonHold(id) }   // Workflow 5 refusal recovery
         runtime.onSnapshot = { [weak self] (snapshot: WorldSnapshot) in
             guard let self else { return }
             self.lock.lock(); self.latestSnapshot = snapshot; self.lock.unlock()

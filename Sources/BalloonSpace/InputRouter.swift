@@ -159,24 +159,6 @@ final class InputRouter {
         endGesture()
     }
 
-    // BEGIN refusal recovery (Workflow 5)
-    /// Core ended this ball's hold during a recovered refused frame. Drop the matching gesture so later mouse-moves do not
-    /// re-issue the grab (A1 D.3). The commands only close hold lifetimes that Core already cleared, so they are idempotent.
-    func abandonHold(_ id: BalloonID) {
-        guard let g = gesture, g.balloonID == id else { return }
-        switch g.kind {
-        case .grab where !g.pendingMenu:
-            send(g.puffDeflate != nil ? [.inflateHoldEnd, .grabEnd] : [.grabEnd])
-        case .surfaceForce:
-            send([.surfaceForceEnd, .grabEnd])
-        default: return
-        }
-        gestureGeneration &+= 1
-        menuOpen = false
-        endGesture()
-    }
-    // END refusal recovery
-
     private func setMarquee(_ rect: BoardRect?) {
         activeMarquee = rect
         onMarquee(rect)
