@@ -423,7 +423,15 @@ final class InputRouter {
                      : [.grabMove(worldPoint: world)])
             }
         case .surfaceForce:
-            send([.grabMove(worldPoint: world), .surfaceForceMove(worldPoint: world)])
+            // A drag carries the current modifiers even if no flagsChanged event arrived.
+            var commands: [WorldCommand] = []
+            if let change = surfaceForceChange(&g, modifiers: modifiers) {
+                gesture = g
+                commands.append(change)
+            }
+            commands.append(.grabMove(worldPoint: world))
+            commands.append(.surfaceForceMove(worldPoint: world))
+            send(commands)
         case .marquee:
             let rect = BoardRect(x: min(g.startWorld.x, world.x), y: min(g.startWorld.y, world.y),
                                  width: abs(world.x - g.startWorld.x), height: abs(world.y - g.startWorld.y))
@@ -522,16 +530,21 @@ final class InputRouter {
             }
             return
         }
-        guard var g = gesture, g.kind == .surfaceForce else { return }
+        guard var g = gesture, g.kind == .surfaceForce,
+              let change = surfaceForceChange(&g, modifiers: modifiers) else { return }
+        gesture = g
+        send([change])
+    }
+
+    private func surfaceForceChange(_ g: inout Gesture, modifiers: NSEvent.ModifierFlags) -> WorldCommand? {
         let m = InteractionModifiers(nsFlags: modifiers)
         // 修饰键全松开时也保持当前动作，直到松开左键（需求方：松开左键才算结束）
         let mode = bindings.surfaceForceMode(modifiers: m) ?? g.mode
         let boosted = bindings.isBoosted(modifiers: m)
-        guard mode != g.mode || boosted != g.boosted, let mode else { return }
+        guard mode != g.mode || boosted != g.boosted, let mode else { return nil }
         g.mode = mode
         g.boosted = boosted
-        gesture = g
-        send([.surfaceForceSet(mode: mode, boosted: boosted)])
+        return .surfaceForceSet(mode: mode, boosted: boosted)
     }
 
     /// 屏幕点到米的换算（点击判定用）。由App注入。
