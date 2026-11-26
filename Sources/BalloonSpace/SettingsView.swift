@@ -176,6 +176,18 @@ struct SettingsView: View {
 
 // MARK: - 数字输入
 
+private struct SettingsNumericDraft {
+    var text = ""
+    private var displayedText = ""
+
+    var editedText: String? { text == displayedText ? nil : text }
+
+    mutating func display(_ formatted: String) {
+        text = formatted
+        displayedText = formatted
+    }
+}
+
 /// 需求4.1.4的数字输入行为：全角转半角；小数或异常字符串在回车或离开输入框时丢弃并还原为已设定值。
 struct ValidatedIntField: View {
     let title: String
@@ -185,7 +197,7 @@ struct ValidatedIntField: View {
     /// 输入框宽度。默认96；窄栏（「图案配置」的左右两栏）里传小一点，
     /// 不然一行排不下、后面的控件整个溢出到可视区之外（需求方2026-09-18实测第3条）。
     var fieldWidth: CGFloat = 96
-    @State private var text: String = ""
+    @State private var draft = SettingsNumericDraft()
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -193,7 +205,7 @@ struct ValidatedIntField: View {
         HStack(spacing: 8) {
             Text(title).lineLimit(2).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 8)
-            TextField("", text: $text)
+            TextField("", text: $draft.text)
                 .multilineTextAlignment(.trailing)
                 .frame(width: fieldWidth)
                 .focused($focused)
@@ -205,13 +217,13 @@ struct ValidatedIntField: View {
                     .lineLimit(1)
             }
         }
-        .onAppear { text = String(value) }
-        .onChange(of: value) { _, v in if !focused { text = String(v) } }
+        .onAppear { draft.display(String(value)) }
+        .onChange(of: value) { _, v in if !focused { draft.display(String(v)) } }
     }
 
     private func commit() {
-        if let v = SettingsInput.integer(text, in: range) { value = v }
-        text = String(value)   // 非法输入直接还原
+        if let text = draft.editedText, let parsed = SettingsInput.integer(text, in: range) { value = parsed }
+        draft.display(String(value))
     }
 }
 
@@ -225,7 +237,7 @@ struct ValidatedDoubleField: View {
     var format: String = "%.2f"
     /// 输入框宽度，理由同`ValidatedIntField.fieldWidth`。
     var fieldWidth: CGFloat = 96
-    @State private var text: String = ""
+    @State private var draft = SettingsNumericDraft()
     @FocusState private var focused: Bool
 
     /// 组合控件（滑块加输入框）里只要输入框本身，不要再排一次标题。
@@ -237,7 +249,7 @@ struct ValidatedDoubleField: View {
                 Text(title).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 8)
             }
-            TextField("", text: $text)
+            TextField("", text: $draft.text)
                 .multilineTextAlignment(.trailing)
                 .frame(width: fieldWidth)
                 .focused($focused)
@@ -249,13 +261,13 @@ struct ValidatedDoubleField: View {
                     .lineLimit(1)
             }
         }
-        .onAppear { text = String(format: format, value) }
-        .onChange(of: value) { _, v in if !focused { text = String(format: format, v) } }
+        .onAppear { draft.display(String(format: format, value)) }
+        .onChange(of: value) { _, v in if !focused { draft.display(String(format: format, v)) } }
     }
 
     private func commit() {
-        if let v = SettingsInput.number(text, in: range) { value = v }
-        text = String(format: format, value)
+        if let text = draft.editedText, let parsed = SettingsInput.number(text, in: range) { value = parsed }
+        draft.display(String(format: format, value))
     }
 }
 
