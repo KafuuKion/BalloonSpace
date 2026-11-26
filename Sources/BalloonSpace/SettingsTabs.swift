@@ -132,27 +132,29 @@ struct ColorSettingsTab: View {
 /// 色值输入（需求4.1.4.2）：6位HEX按RGB、8位HEX按ARGB，都自动补`#`；`rgb()`、`rgba()`、`argb()`原样解析。
 struct ColorValueField: View {
     @Binding var preset: ColorPreset
-    @State private var text = ""
+    @State private var draft = SettingsNumericDraft()
     @FocusState private var focused: Bool
 
     var body: some View {
-        TextField("", text: $text)
+        TextField("", text: $draft.text)
             .focused($focused)
             .onSubmit(commit)
             .onChange(of: focused) { _, f in if !f { commit() } }
-            .onAppear { text = ColorValueParser.format(preset) }
-            .onChange(of: preset) { _, p in if !focused { text = ColorValueParser.format(p) } }
+            .onAppear { draft.display(ColorValueParser.format(preset)) }
+            .onChange(of: preset) { _, p in if !focused { draft.display(ColorValueParser.format(p)) } }
     }
 
     private func commit() {
-        if let parsed = ColorValueParser.parse(text) {
-            preset.red = parsed.red
-            preset.green = parsed.green
-            preset.blue = parsed.blue
-            preset.alpha = parsed.alpha
-            preset.refreshNameIfAutomatic()
+        if let text = draft.editedText, let parsed = ColorValueParser.parse(text) {
+            var edited = preset
+            edited.red = parsed.red
+            edited.green = parsed.green
+            edited.blue = parsed.blue
+            edited.alpha = parsed.alpha
+            edited.refreshNameIfAutomatic()
+            if edited != preset { preset = edited }
         }
-        text = ColorValueParser.format(preset)
+        draft.display(ColorValueParser.format(preset))
     }
 }
 

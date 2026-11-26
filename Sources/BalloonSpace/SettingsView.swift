@@ -176,7 +176,7 @@ struct SettingsView: View {
 
 // MARK: - 数字输入
 
-private struct SettingsNumericDraft {
+struct SettingsNumericDraft {
     var text = ""
     private var displayedText = ""
 
