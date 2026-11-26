@@ -13540,7 +13540,7 @@ public final class PhysicsWorld {
         case let .setNextGas(species):
             nextGas = species
         case let .inflateHoldBegin(id, deflate, cursor):
-            if instance(id) != nil { inflateHold = (id, deflate, cursor) }
+            if let balloon = instance(id), !balloon.isRemoving { inflateHold = (id, deflate, cursor) }
         case let .inflateHoldSet(deflate):
             if var h = inflateHold { h.deflate = deflate; inflateHold = h }
         case .inflateHoldEnd:
