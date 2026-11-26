@@ -405,7 +405,7 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
         slider.action = #selector(sizeSliderChanged(_:))
         let field = NSTextField(frame: NSRect(x: 215, y: 5, width: 43, height: 22))
         field.alignment = .right
-        field.stringValue = String(format: "%.2f", slider.doubleValue)
+        field.stringValue = SettingsInput.formatNumber(slider.doubleValue)
         field.isEnabled = b != nil
         field.tag = b?.id ?? 0
         field.target = self
@@ -426,7 +426,7 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
         guard sender.tag > 0 else { return }
         let value = (sender.doubleValue * 100).rounded() / 100
         if let field = sender.superview?.subviews.compactMap({ $0 as? NSTextField }).first(where: { $0.isEditable }) {
-            field.stringValue = String(format: "%.2f", value)
+            field.stringValue = SettingsInput.formatNumber(value)
         }
         send([.setSizeMultiplier(id: sender.tag, value: value)])
     }
@@ -435,11 +435,11 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
         guard sender.tag > 0 else { return }
         guard let value = SettingsInput.number(sender.stringValue, in: 0.25...4) else {
             if let slider = sender.superview?.subviews.compactMap({ $0 as? NSSlider }).first {
-                sender.stringValue = String(format: "%.2f", slider.doubleValue)
+                sender.stringValue = SettingsInput.formatNumber(slider.doubleValue)
             }
             return
         }
-        sender.stringValue = String(format: "%.2f", value)
+        sender.stringValue = SettingsInput.formatNumber(value)
         if let slider = sender.superview?.subviews.compactMap({ $0 as? NSSlider }).first { slider.doubleValue = value }
         send([.setSizeMultiplier(id: sender.tag, value: value)])
     }

@@ -261,13 +261,13 @@ struct ValidatedDoubleField: View {
                     .lineLimit(1)
             }
         }
-        .onAppear { draft.display(String(format: format, value)) }
-        .onChange(of: value) { _, v in if !focused { draft.display(String(format: format, v)) } }
+        .onAppear { draft.display(SettingsInput.formatNumber(value, format: format)) }
+        .onChange(of: value) { _, v in if !focused { draft.display(SettingsInput.formatNumber(v, format: format)) } }
     }
 
     private func commit() {
         if let text = draft.editedText, let parsed = SettingsInput.number(text, in: range) { value = parsed }
-        draft.display(String(format: format, value))
+        draft.display(SettingsInput.formatNumber(value, format: format))
     }
 }
 

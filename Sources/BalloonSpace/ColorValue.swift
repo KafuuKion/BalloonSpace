@@ -13,7 +13,7 @@ enum ColorValueParser {
     }
 
     static func parse(_ raw: String) -> Parsed? {
-        let text = SettingsInput.normalize(raw, keepingSeparators: true).lowercased()
+        let text = SettingsInput.normalize(raw).lowercased()
         guard !text.isEmpty else { return nil }
         if let open = text.firstIndex(of: "("), text.hasSuffix(")") {
             let name = String(text[text.startIndex..<open])
