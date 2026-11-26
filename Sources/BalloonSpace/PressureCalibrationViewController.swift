@@ -139,6 +139,9 @@ final class PressureCalibrationViewController: NSViewController {
         } catch { statusKey = "未安装：请确认舒适重按高于普通点击，且校准上下文仍有效。" }
         refresh()
     }
+
+    var isSessionActive: Bool { !cancelled }
+
     @objc private func cancelCalibration() { invalidate() }
     func invalidate() {
         guard !cancelled else { return }

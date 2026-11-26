@@ -3868,6 +3868,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard let model = settingsWindow?.model else { return }
         #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
         guard let runtime = r141OwnedRuntime else { model.pressureCalibrationMessageKey = "当前运行路径未提供压力消费。"; return }
+        if model.pressureCalibrationController?.isSessionActive == true,
+           let host = layers.futurePressureHost,
+           layers.futurePressureCancellation.isCurrent(host.cancellationEpoch) {
+            return
+        }
         model.pressureCalibrationController?.invalidate()
         model.pressureCalibrationController = nil
         do {
