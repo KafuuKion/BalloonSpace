@@ -249,6 +249,11 @@ final class InputRouter {
         return ([id], [.selectionChanged(ids: [id])])
     }
 
+    func backgroundClick(for event: NSEvent) {
+        let point = event.locationInWindow
+        backgroundClick(at: event.window?.convertPoint(toScreen: point) ?? point)
+    }
+
     /// 点在气球之外的桌面上（由`AppDelegate`的全局监视器转来）。
     ///
     /// 不能走`mouseDown`：光标不在气球上时覆盖窗口是穿透的（`shouldCapture`为false），

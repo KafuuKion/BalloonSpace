@@ -1050,9 +1050,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
         if backgroundClickMonitor == nil {
-            backgroundClickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown]) { [weak self] _ in
+            backgroundClickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown]) { [weak self] event in
                 guard let self, self.r141InputVisible else { return }
-                self.router.backgroundClick(at: NSEvent.mouseLocation)
+                self.router.backgroundClick(for: event)
             }
         }
         if let scale = r141OwnedRuntime?.previewPointsToMeters() {
@@ -2074,9 +2074,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         // 点到气球之外解除选择（决策148）。必须走全局监视器：光标不在气球上时覆盖窗口是穿透的，
         // 本地事件根本到不了。监视器只旁观、不吞事件，所以系统原生动作不受影响（需求4.1.1的底线）。
-        // 全局监视器给的`locationInWindow`没有本应用的窗口可依，直接取屏幕坐标
-        backgroundClickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown]) { [weak self] _ in
-            self?.router.backgroundClick(at: NSEvent.mouseLocation)
+        backgroundClickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown]) { [weak self] event in
+            self?.router.backgroundClick(for: event)
         }
         router.onBackgroundClick = { [weak self] in
             self?.wakeFromQuiet()
