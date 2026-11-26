@@ -15693,7 +15693,9 @@ public final class PhysicsWorld {
         var pullScale = 1.0
         switch settings.surfaceGestureStyle {
         case .normalPress:
-            let chord = body.solverPositions[last] - body.solverPositions[first]
+            // A one-vertex patch still has a local tangent along the contour.
+            let (start, end) = state.patch.count == 1 ? (body.prevVertex[first], body.nextVertex[first]) : (first, last)
+            let chord = body.solverPositions[end] - body.solverPositions[start]
             normal = Vector2(x: chord.y, y: -chord.x).normalized(or: Vector2(x: 0, y: 1))
             if state.mode == .press { normal = normal * -1 }
         case .cursorPull:
