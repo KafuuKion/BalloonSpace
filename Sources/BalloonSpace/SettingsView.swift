@@ -39,6 +39,8 @@ final class SettingsModel: ObservableObject {
     var resolveDecor: (BalloonShape) -> BalloonDecor = { _ in .none }
     /// 暂停状态与可用形状由App回填。
     @Published var isPaused = false
+    /// Returns whether the active runtime handled the toggle.
+    var tryTogglePause: () -> Bool = { false }
     @Published var availableShapes: [BalloonShape] = BalloonShape.allCases
     @Published var customShapeNames: [String: String] = [:]
     var configurableShapes: [BalloonShape] {
@@ -485,7 +487,9 @@ struct GeneralSettingsTab: View {
             Section {
                 HStack {
                     Button(model.isPaused ? L("解除暂停") : L("暂停")) {
-                        model.send([model.isPaused ? .resume : .pause])
+                        if !model.tryTogglePause() {
+                            model.send([model.isPaused ? .resume : .pause])
+                        }
                     }
                     Button(L("重启渲染")) { model.restartRendering() }
                     Button(L("退出")) { NSApplication.shared.terminate(nil) }

@@ -102,6 +102,8 @@ final class R141OwnedAppRuntime {
     private var consumedInputJournal: R141ConsumedInputJournal?
     private var restoreReceipt: [String: Any]?
     var onSnapshot: ((WorldSnapshot) -> Void)?
+    /// Main-thread notification to reread the current scheduler pause state.
+    var onPauseChanged: (() -> Void)?
     var onProductIPC: ((String, [String: IPCValue]) throws -> [String: IPCValue])?
     #if BALLOONSPACE_SVG_FUTURE
     var onProductAuthoringIPC: ((String, [String: IPCValue]) throws -> [String: IPCValue])?
@@ -353,7 +355,13 @@ final class R141OwnedAppRuntime {
         }
         if pressureFixtureActive { pressureFixtureAdmission = ["accepted":accepted,"sourceAgeSeconds":ProcessInfo.processInfo.systemUptime-sampledAt] }
     }
-    private var paused = true
+    private var paused = true {
+        didSet {
+            if paused != oldValue {
+                DispatchQueue.main.async { [weak self] in self?.onPauseChanged?() }
+            }
+        }
+    }
     private var systemSuspended = false
     private var terminationPending = false
     private var presentationSuspended = false

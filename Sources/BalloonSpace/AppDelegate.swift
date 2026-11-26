@@ -740,6 +740,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             settings: settingsStore.settings, shapes: availableShapes(), colors: settingsStore.balloonColors,
             resolveDecor: { self.resolveOverlayDecor(shape: $0) })
         #endif
+        runtime.onPauseChanged = { [weak self, weak runtime] in
+            guard let self, let runtime, self.r141OwnedRuntime === runtime,
+                  let model = self.settingsWindow?.model else { return }
+            let paused = runtime.productMenuState().paused
+            if model.isPaused != paused { model.isPaused = paused }
+        }
+        runtime.onPauseChanged?()
         runtime.onHoldDropped = { [weak self] id in self?.router.abandonHold(id) }   // Workflow 5 refusal recovery
         runtime.onSnapshot = { [weak self] (snapshot: WorldSnapshot) in
             guard let self else { return }
@@ -3760,6 +3767,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if settingsWindow == nil {
             let controller = SettingsWindowController()
             controller.model.send = { [weak self] commands in self?.enqueue(commands) }
+            #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
+            controller.model.tryTogglePause = { [weak self] in
+                guard let runtime = self?.r141OwnedRuntime else { return false }
+                runtime.togglePaused()
+                return true
+            }
+            #endif
             controller.model.resolveDecor = { [weak self] shape in self?.resolveOverlayDecor(shape: shape) ?? .none }
             controller.model.availableShapes = registeredShapes
             controller.model.customShapeNames = customShapeSettingsNames()
