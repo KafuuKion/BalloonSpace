@@ -16,6 +16,7 @@ final class AppKitPressureHost<Target: Equatable> {
         let output: PressureOutput
         let sourceSampleTimestamp: Double?
         let cancellationEpoch: UUID
+        var isRetirement = false
     }
     // Optional richer publication, not a consumer/enable switch. Its receiver must
     // bind this exact lease at ordinary pending-command consumption, not by target.
@@ -194,7 +195,7 @@ final class AppKitPressureHost<Target: Equatable> {
             guard publication == revision, coordinator.activeLease == lease else { return }
             if let oldLease, let oldIdentity {
                 demandSink?(Demand(lease: oldLease, routerIdentity: oldIdentity, output: PressureOutput(),
-                    sourceSampleTimestamp: nil, cancellationEpoch: cancellationEpoch))
+                    sourceSampleTimestamp: nil, cancellationEpoch: cancellationEpoch, isRetirement: true))
             }
             guard publication == revision, coordinator.activeLease == lease, admitted() else { return }
         }

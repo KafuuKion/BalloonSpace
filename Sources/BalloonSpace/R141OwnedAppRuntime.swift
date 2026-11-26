@@ -308,11 +308,11 @@ final class R141OwnedAppRuntime {
             // Neutral from a retired epoch may retire its own current binding only.
             if demand.sourceSampleTimestamp == nil {
                 if self.latestPressureDemand?.lease == demand.lease { self.latestPressureDemand = nil }
-                if let current = self.consumedPressure, current.identity == demand.routerIdentity {
-                    self.world.neutralizePressureAmplification(current.lease, target: current.target)
-                    self.clearPublishedPressureDepth()
-                }
-                return
+                guard let current = self.consumedPressure, current.identity == demand.routerIdentity else { return }
+                self.world.neutralizePressureAmplification(current.lease, target: current.target)
+                self.clearPublishedPressureDepth()
+                // An active binding can finish its mode switch at zero without a new sample.
+                guard !demand.isRetirement else { return }
             }
             guard !self.paused, !self.systemSuspended, !self.terminationPending,
                   self.pressureCancellationClock.isCurrent(demand.cancellationEpoch) else { return }
@@ -323,7 +323,6 @@ final class R141OwnedAppRuntime {
     private func applyFuturePressureOnQueue() {
         guard let demand = latestPressureDemand, var current = consumedPressure,
               demand.routerIdentity == current.identity, demand.lease.target == current.target,
-              let sampledAt = demand.sourceSampleTimestamp,
               pressureCancellationClock.isCurrent(demand.cancellationEpoch),
               demand.output.requestedMode == configuredPressureMode else { return }
         if demand.output.appliedMode != consumingPressureMode {
@@ -340,6 +339,7 @@ final class R141OwnedAppRuntime {
             consumingPressureMode = configuredPressureMode
             clearPublishedPressureDepth()
         }
+        guard let sampledAt = demand.sourceSampleTimestamp else { return }
         let accepted: Bool
         if consumingPressureMode == .depthPress {
             if let mapping=depthMapping ?? gestureDepthMapping,
