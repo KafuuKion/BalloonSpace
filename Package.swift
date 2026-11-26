@@ -9,6 +9,9 @@ let profileURL = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
     .appendingPathComponent("packaging/liquid/build-profile.json")
 let profile = try JSONDecoder().decode(ReleaseProfile.self, from: Data(contentsOf: profileURL))
 func flags(_ module: String) -> [SwiftSetting] { profile.modules[module]!.map { .define($0) } }
+// Keep Core on the frozen Release profile even in the explicit capture QA app.
+let windowCaptureQA: [SwiftSetting] = ProcessInfo.processInfo.environment["BALLOON_BUILD_WINDOW_CAPTURE_QA"] == "1"
+    ? [.define("BALLOONSPACE_WINDOW_CAPTURE_QA", .when(configuration: .release))] : []
 let package = Package(
     name: "BalloonSpaceLiquid",
     platforms: [.macOS("26.0")],
@@ -26,7 +29,7 @@ let package = Package(
                 linkerSettings: [.linkedFramework("Accelerate")]),
         .executableTarget(name: "BalloonSpace", dependencies: ["BalloonCore", "BalloonMeshKit", "BalloonWorld2"],
             sources: profile.sources["BalloonSpace"],
-            swiftSettings: flags("BalloonSpace"),
+            swiftSettings: flags("BalloonSpace") + windowCaptureQA,
             linkerSettings: [.linkedFramework("AppKit"), .linkedFramework("QuartzCore"), .linkedFramework("Metal"), .linkedFramework("CoreGraphics"), .linkedFramework("CoreVideo"), .linkedFramework("IOKit"), .linkedFramework("Accelerate"), .linkedFramework("CoreMotion")])
     ],
     swiftLanguageVersions: [.v5]

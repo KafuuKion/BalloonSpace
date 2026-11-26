@@ -16,7 +16,7 @@ enum LiquidReleaseBootstrap {
     #endif
     static let observationArgument = "--liquid-release-observe-loop"
     static let isHeadless = CommandLine.arguments.contains(headlessArgument)
-    #if DEBUG
+    #if DEBUG || BALLOONSPACE_WINDOW_CAPTURE_QA
     static let consumedInputCaptureArgument = "--dev-capture-consumed-input"
     static let capturesConsumedInput = CommandLine.arguments.contains(consumedInputCaptureArgument)
     #else

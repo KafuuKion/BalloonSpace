@@ -9,6 +9,7 @@ CONFIGURATION="${1:-debug}"
 VARIANT="${2:-}"
 BUILD_JOBS="${BALLOON_BUILD_JOBS:-2}"
 ENABLE_MODULE_TESTABILITY="${BALLOON_ENABLE_MODULE_TESTABILITY:-0}"
+WINDOW_CAPTURE_QA="${BALLOON_BUILD_WINDOW_CAPTURE_QA:-0}"
 BUILD_CACHE_VARIANT="${BALLOON_SWIFTPM_CACHE_VARIANT:-${BUILD_CACHE_VARIANT:-}}"
 if [[ -z "$BUILD_CACHE_VARIANT" ]]; then
   if [[ "$VARIANT" == "dev" ]]; then BUILD_CACHE_VARIANT="dev"; else BUILD_CACHE_VARIANT="main"; fi
@@ -16,6 +17,13 @@ fi
 case "$BUILD_CACHE_VARIANT" in
   main|dev|tasks/*) ;;
   *) echo "BALLOON_SWIFTPM_CACHE_VARIANT must be main, dev, or tasks/<slug>" >&2; exit 1 ;;
+esac
+case "$WINDOW_CAPTURE_QA" in
+  0) ;;
+  1) [[ "$CONFIGURATION" == "release" && "$BUILD_CACHE_VARIANT" == tasks/* && "$VARIANT" != "dev" ]] || {
+    echo "Window capture QA requires an isolated Release task cache and a new versioned app." >&2; exit 1;
+  } ;;
+  *) echo "BALLOON_BUILD_WINDOW_CAPTURE_QA must be 0 or 1" >&2; exit 1 ;;
 esac
 SWIFT_EXTRA_ARGS=()
 case "$ENABLE_MODULE_TESTABILITY" in
@@ -97,6 +105,10 @@ else
   else
     APP="$ROOT/build/BalloonSpace-SVGNextCandidate-$VERSION.app"
   fi
+fi
+if [[ "$WINDOW_CAPTURE_QA" == 1 && -e "$APP" ]]; then
+  echo "Window capture QA requires a new bundle path: $APP" >&2
+  exit 1
 fi
 CONTENTS="$APP/Contents"
 MACOS="$CONTENTS/MacOS"
@@ -206,6 +218,9 @@ printf 'revision=%s\nbuilt_at=%s\nconfiguration=%s\nbuild_jobs=%s\nmodule_testab
 printf 'bundle_identifier=%s\nversion=%s\nbuild=%s\nsource_tree_state=%s\nrelease_inputs_sha256=%s\n' \
   "$BUNDLE_IDENTIFIER" "$VERSION" "$BUILD_NUMBER" "$SOURCE_TREE_STATE" "$RELEASE_INPUTS_SHA256" \
   >> "$RESOURCES/BuildInfo.txt"
+if [[ "$WINDOW_CAPTURE_QA" == 1 ]]; then
+  printf 'window_capture_qa=1\n' >> "$RESOURCES/BuildInfo.txt"
+fi
 
 # 复制进bundle并改过Info.plist后必须重新做ad hoc签名，否则taskgated会以「Code Signature Invalid」杀掉进程
 # 指定按bundle identifier匹配的designated requirement：ad hoc签名默认按cdhash匹配，每次重建都会让「辅助功能」授权失效
