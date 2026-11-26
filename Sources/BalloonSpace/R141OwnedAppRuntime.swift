@@ -381,6 +381,9 @@ final class R141OwnedAppRuntime {
     private var lastRenderedTick = -1
     private var lastRenderedFrame: OwnedWorldFrame?
     private var lastRenderedPublicationGeneration: UUID?
+    #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+    private var lastDesktopPublication: RenderPublication?
+    #endif
     private var renderedFrames = 0
     // Main draws fresh published frames; only one main request may be pending.
     private var renderOnPublication = true
@@ -479,7 +482,11 @@ final class R141OwnedAppRuntime {
     private var pipelineSameTickSkips = 0
     private var pipelineSuspendedSkips = 0
     private var pipelineGPURejected = 0
-    private func currentForRender() -> (OwnedWorldFrame, PipelineWorldStamp?, [BalloonID: PressureVisualHeightRequest], UUID?, [BalloonID: [LiquidSurfaceSnapshot]], [BalloonID: [Int]], [[String: Any]], UUID)? {
+    private typealias RenderPublication = (
+        OwnedWorldFrame, PipelineWorldStamp?, [BalloonID: PressureVisualHeightRequest], UUID?,
+        [BalloonID: [LiquidSurfaceSnapshot]], [BalloonID: [Int]], [[String: Any]], UUID
+    )
+    private func currentForRender() -> RenderPublication? {
         frameLock.lock(); defer { frameLock.unlock() }
         guard let frame = latest, let generation = publishedGeneration else { return nil }
         return (frame, latestPipelineStamp, publishedPressureDepth, publishedPressureDepthEpoch, publishedSharedWetSurfaces, publishedSharedWetSeals, publishedSharedWetExact, generation)
@@ -1554,12 +1561,23 @@ final class R141OwnedAppRuntime {
     }
     /// User appearance changes redraw the accepted frame without a World step,
     /// pause change or reinstallation of visible input monitors.
-    func refreshPresentation() throws {
+    func refreshPresentation(rebuildDesktop: Bool = false) throws {
         precondition(Thread.isMainThread)
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        let rebuiltDesktop = rebuildDesktop && layers.nativeDesktopRequested
+        if rebuiltDesktop { layers.nativeShowDesktop(displays: displays) }
+        #endif
         layers.invalidateFrameCache()
         lastRenderedTick = -1
         #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
-        try renderLatest(requireOffscreen: !layers.nativeDesktopVisible)
+        if rebuiltDesktop && powerLevel == .frozen {
+            guard layers.nativeDesktopVisible else { return }
+            // A pending wet completion may have published since the last desktop draw.
+            try renderLatest(requireOffscreen: false, allowSuspendedInitialFrame: true,
+                             retainedDesktopPublication: lastDesktopPublication)
+        } else {
+            try renderLatest(requireOffscreen: !layers.nativeDesktopVisible)
+        }
         #else
         try renderLatest()
         #endif
@@ -3168,7 +3186,8 @@ final class R141OwnedAppRuntime {
         #endif
     }
     private func renderLatest(requireOffscreen: Bool = R141OwnedAppRuntime.defaultRenderRequiresOffscreen,
-                              allowSuspendedInitialFrame: Bool = false) throws {
+                              allowSuspendedInitialFrame: Bool = false,
+                              retainedDesktopPublication: RenderPublication? = nil) throws {
         layers.tickFuturePressure() // before unchanged-frame returns
         let pipelineCallback = pipelineEnabled ? CACurrentMediaTime() : 0
         if pipelineEnabled && pipelineArmed && !pipelineClosed { pipelineRenderCalls += 1 }
@@ -3185,7 +3204,7 @@ final class R141OwnedAppRuntime {
             }
         }
         refreshOwnedPointerCapture()
-        guard let pair = currentForRender(), let renderer = layers.renderer else { return }
+        guard let pair = retainedDesktopPublication ?? currentForRender(), let renderer = layers.renderer else { return }
         // Expiry and host invalidation are checked even if the physics tick did
         // not advance. No render-time refresh of the source sample timestamp.
         let now=ProcessInfo.processInfo.systemUptime
@@ -3285,6 +3304,9 @@ final class R141OwnedAppRuntime {
         guard layers.r141LastRenderSucceeded else { throw IPCError("Live LayerManager/renderer draw failed") }
         lastRenderedTick = m.tick; lastRenderedPressureUniforms=pressureUniforms; renderedFrames += 1
         lastRenderedFrame = frame; lastRenderedPublicationGeneration = pair.7
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        if nativeDesktopRendering { lastDesktopPublication = pair }
+        #endif
         recordPipeline(frame: frame, stamp: pair.1, callback: pipelineCallback,
             begin: pipelineBegin, draw: pipelineDrawBegin, renderer: renderer)
     }

@@ -1158,10 +1158,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         tracker.resetVelocityHistory()
         do {
             try r141OwnedRuntime?.refreshDisplayMapping()
-            #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
-            if layers.nativeDesktopRequested { layers.nativeShowDesktop(displays: displays) }
-            #endif
-            try r141OwnedRuntime?.refreshPresentation()
+            try r141OwnedRuntime?.refreshPresentation(rebuildDesktop: true)
         }
         catch { NSLog("R141 screen update failed: %@", String(describing: error)) }
     }
@@ -4751,6 +4748,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             DispatchQueue.main.async { [weak self] in self?.customShapeDraftsWindow?.refreshLocalizedInterface() }
             settingsWindow?.refreshLocalizedInterface()
         }
+        var displayMappingChanged = false
         if previous?.multiDisplayMode != s.multiDisplayMode
             || previous?.selectedDisplayIDs != s.selectedDisplayIDs
             || previous?.mainDisplayOnly != s.mainDisplayOnly
@@ -4761,9 +4759,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             tracker.resetVelocityHistory()
             do {
                 try runtime.refreshDisplayMapping()
-                #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
-                if layers.nativeDesktopRequested { layers.nativeShowDesktop(displays: displays) }
-                #endif
+                displayMappingChanged = true
             }
             catch { NSLog("R141 display update failed: %@", String(describing: error)) }
         }
@@ -4782,7 +4778,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             tracker.boundsInsetPoints = CGFloat(s.windowBoundsInset)
             tracker.filter = s.windowObstacleFilter
         }
-        do { try runtime.refreshPresentation() }
+        do { try runtime.refreshPresentation(rebuildDesktop: displayMappingChanged) }
         catch { NSLog("R141 settings redraw failed: %@", String(describing: error)) }
         #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         applyApplicationEnergySourceSettings()
