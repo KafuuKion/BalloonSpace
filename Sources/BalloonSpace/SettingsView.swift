@@ -72,7 +72,7 @@ final class SettingsModel: ObservableObject {
     var openCustomShapeDrafts: @MainActor () -> Void = {}
     var preparePressureCalibration: @MainActor () -> Void = {}
     @Published var pressureCalibrationController: PressureCalibrationViewController? = nil
-    @Published var pressureCalibrationMessage = "默认关闭；校准不会自动开启。仅当前已存在的气球画布可绑定。"
+    @Published var pressureCalibrationMessageKey = "默认关闭；校准不会自动开启。仅当前已存在的气球画布可绑定。"
     var releaseApplicationEnergySource: @MainActor () -> Void = {}
     /// 当前选中的页签（图案批次5：「气球配置」页签的「图案…」按钮要跳转到「图案配置」页签）。
     @Published var selectedTab: SettingsTabID = .general
@@ -315,7 +315,7 @@ struct GeneralSettingsTab: View {
         Form {
             Section(L("触摸板压力")) {
                 Button(L("校准当前气球画布")) { model.preparePressureCalibration() }
-                Text(model.pressureCalibrationMessage).font(.caption)
+                Text(L(model.pressureCalibrationMessageKey)).font(.caption)
                 if let controller = model.pressureCalibrationController {
                     PressureCalibrationPane(controller: controller).frame(minHeight: 440)
                 }

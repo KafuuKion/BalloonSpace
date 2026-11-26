@@ -3862,7 +3862,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func prepareFuturePressureCalibration() {
         guard let model = settingsWindow?.model else { return }
         #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
-        guard let runtime = r141OwnedRuntime else { model.pressureCalibrationMessage = "当前运行路径未提供压力消费。"; return }
+        guard let runtime = r141OwnedRuntime else { model.pressureCalibrationMessageKey = "当前运行路径未提供压力消费。"; return }
         model.pressureCalibrationController?.invalidate()
         model.pressureCalibrationController = nil
         do {
@@ -3874,13 +3874,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     guard let self else { throw IPCError("Pressure settings owner unavailable") }
                     try self.settingsStore.updateAdmitted { $0.pressureModePreference = mode }
                 })
-            model.pressureCalibrationMessage = "已绑定当前气球画布。压力默认关闭；校准后可选择局部按压或加力。"
+            model.pressureCalibrationMessageKey = "已绑定当前气球画布。压力默认关闭；校准后可选择局部按压或加力。"
         } catch {
             layers.invalidateFuturePressure()
-            model.pressureCalibrationMessage = "未建立校准：\(error)"
+            model.pressureCalibrationMessageKey = "未建立校准。请确认气球画布可用后重试。"
+            NSLog("Pressure calibration setup failed: %@", String(describing: error))
         }
         #else
-        model.pressureCalibrationMessage = "当前运行路径尚未接入压力消费。"
+        model.pressureCalibrationMessageKey = "当前运行路径尚未接入压力消费。"
         #endif
     }
 
@@ -4714,9 +4715,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             // Keep the candidate controls and its hidden input lifecycle.
             r141ConfigureVisibleUI(r141InputVisible)
             DispatchQueue.main.async { [weak self] in self?.customShapeDraftsWindow?.refreshLocalizedInterface() }
-            if settingsWindow != nil {
-                settingsWindow?.close(); settingsWindow = nil; openSettings()
-            }
+            settingsWindow?.refreshLocalizedInterface()
         }
         if previous?.multiDisplayMode != s.multiDisplayMode
             || previous?.selectedDisplayIDs != s.selectedDisplayIDs
@@ -4804,7 +4803,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 NSLog("BalloonSpace: 登录项设置失败：%@", message)
             }
         }
-        // 语言改了要重建界面：`L()`不是可观察的，SwiftUI不会自己刷新
+        // Refresh localized settings content on the existing window and controller.
         if previous?.language != s.language {
             configureMainMenu()
             configureStatusItem()
@@ -4812,11 +4811,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             DispatchQueue.main.async { [weak self] in
                 self?.customShapeDraftsWindow?.refreshLocalizedInterface()
             }
-            if settingsWindow != nil {
-                settingsWindow?.close()
-                settingsWindow = nil
-                openSettings()
-            }
+            settingsWindow?.refreshLocalizedInterface()
         }
         // 显示相关：多显示器模式、选定显示器、默认气球大小、EDR高光开关
         // （最后一条切的是像素格式`.rgba16Float`/`.bgra8Unorm`——`CAMetalLayer`的像素格式在建表面时钉死，
