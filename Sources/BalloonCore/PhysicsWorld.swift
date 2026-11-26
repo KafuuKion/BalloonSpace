@@ -16209,12 +16209,12 @@ public final class PhysicsWorld {
                     continue
                 }
             }
-            if !covered, !txnIsHeld(b.id), let blockers = closingWindowPinch(b) {
+            if !covered, !txnIsHeld(b.id), let pinch = closingWindowPinch(b) {
                 // Keep the last accepted pose and velocity. A window closing
                 // against the display top leaves a receding one-sided support.
-                b.retreat.forceRetreat(blockers: blockers, crowded: false,
+                b.retreat.forceRetreat(blockers: pinch.blockers, crowded: false,
                                        speedLimitSeconds: PhysicsWorld.retreatSpeedLimitSeconds)
-                if blockers.count == 1 {
+                if pinch.atTop {
                     b.retreat.topWindowRelease = .init(floor: b.body.solverBoundingBox.minY)
                 }
                 b.layer = retreatLayer(for: b)
@@ -17921,7 +17921,7 @@ public final class PhysicsWorld {
 
     /// Previous accepted contacts identify who's actually pinching. Use the
     /// current sample's gap before projection, rather than grading the crushed pose.
-    private func closingWindowPinch(_ b: BalloonInstance) -> Set<Int>? {
+    private func closingWindowPinch(_ b: BalloonInstance) -> (blockers: Set<Int>, atTop: Bool)? {
         let contacts = b.frameContacts
         guard settings.squeezeThreshold.isFinite, contacts.count >= 2, !contacts.contains(where: \.isBalloon),
               b.body.loopRanges.count == 1,
@@ -17941,8 +17941,8 @@ public final class PhysicsWorld {
         if contacts.contains(where: { $0.windowID == nil && $0.normal == y * -1 }),
            let window = window(pushing: y) {
             let span = b.body.goalWidth(along: x)
-            if window.frame.minX - display.minX < span && display.maxX - window.frame.maxX < span {
-                corridor = (display.maxY - window.frame.maxY, [window.id], display.maxY)
+            if let blockers = topSupportBlockers(startingAt: window, in: display, escapeWidth: span) {
+                corridor = (display.maxY - window.frame.maxY, blockers, display.maxY)
             }
         }
         if corridor == nil, let left = window(pushing: x), let right = window(pushing: x * -1),
@@ -17972,7 +17972,43 @@ public final class PhysicsWorld {
         // stadium (or a circle once the strip no longer constrains it).
         let width = min(max(corridor.width, 0), perimeter / .pi)
         let capacity = width * (perimeter * 0.5 - .pi * width * 0.25)
-        return capacity - pocketArea < targetArea ? corridor.blockers : nil
+        return capacity - pocketArea < targetArea ? (corridor.blockers, corridor.ceiling != nil) : nil
+    }
+
+    /// Adjacent windows with overlapping flat tops can close the same gap as a single wide window.
+    private func topSupportBlockers(startingAt contact: WindowObstacle, in display: BoardRect,
+                                    escapeWidth: Double) -> Set<Int>? {
+        func closesEscape(left: Double, right: Double) -> Bool {
+            left - display.minX < escapeWidth && display.maxX - right < escapeWidth
+        }
+        if closesEscape(left: contact.frame.minX, right: contact.frame.maxX) { return [contact.id] }
+
+        let height = contact.frame.maxY
+        let spans = lastObstacles.windows.compactMap { window -> (left: Double, right: Double, id: Int)? in
+            guard window.layer == .normal,
+                  abs(window.frame.maxY - height) <= 4 * max(window.frame.maxY.ulp, height.ulp) else { return nil }
+            let frame = window.frame
+            let radius = max(0, min(window.cornerRadius, frame.width / 2, frame.height / 2))
+            let left = max(display.minX, frame.minX + radius)
+            let right = min(display.maxX, frame.maxX - radius)
+            return left < right ? (left, right, window.id) : nil
+        }.sorted { $0.left < $1.left }
+
+        var left = 0.0, right = -Double.infinity
+        var blockers: Set<Int> = []
+        for span in spans {
+            if span.left > right {
+                if blockers.contains(contact.id) { break }
+                left = span.left
+                right = span.right
+                blockers.removeAll(keepingCapacity: true)
+            } else {
+                right = max(right, span.right)
+            }
+            blockers.insert(span.id)
+        }
+        guard blockers.contains(contact.id), closesEscape(left: left, right: right) else { return nil }
+        return blockers
     }
 
     private func supportedTopProfile(_ points: [Vector2], previous: [Int], ceiling: Double)
