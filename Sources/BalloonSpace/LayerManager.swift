@@ -1212,6 +1212,9 @@ final class LayerManager {
         let surfaceKeys = surfaces.map { "\($0.displayID)/\($0.layer.rawValue)" }
         let assignmentNow = byKey.mapValues { $0.map { $0.id } }
         let order = LayerManager.surfaceCommitOrder(keys: surfaceKeys, previous: lastFrameAssignment, current: assignmentNow)
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        var waitingForSurface = Set<BalloonID>()
+        #endif
         for index in order {
             let s = surfaces[index]
             let key = surfaceKeys[index]
@@ -1220,6 +1223,13 @@ final class LayerManager {
             let glows = glowsByKey[key] ?? []
             // 本帧与上帧都空时不提交（整屏透明层的提交也要花电）
             if list.isEmpty && lines.isEmpty && glows.isEmpty && !s.hadContent { continue }
+            #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+            if !waitingForSurface.isEmpty,
+               (lastFrameAssignment[key] ?? []).contains(where: { waitingForSurface.contains($0) && !(assignmentNow[key] ?? []).contains($0) }) {
+                waitingForSurface.formUnion(assignmentNow[key] ?? [])
+                continue
+            }
+            #endif
             let world = displays.toWorld(s.screenFrame)
             let drew = renderer.render(layer: s.metalLayer, balloons: list, windows: windows,
                                        origin: Vector2(x: world.minX, y: world.minY),
@@ -1242,9 +1252,18 @@ final class LayerManager {
             } else if drew {
                 consecutiveEmptyDraws = 0
             }
+            #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+            guard drew else {
+                waitingForSurface.formUnion(assignmentNow[key] ?? [])
+                continue
+            }
+            lastFrameAssignment[key] = assignmentNow[key]
+            #endif
             surfaces[index].hadContent = !list.isEmpty || !lines.isEmpty || !glows.isEmpty
         }
+        #if !BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         lastFrameAssignment = assignmentNow
+        #endif
         lastCommitOrder = order.map { surfaceKeys[$0] }
         #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         // Do not let the normal identical-frame cache hide a failed submission.
