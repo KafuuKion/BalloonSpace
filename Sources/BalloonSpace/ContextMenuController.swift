@@ -100,12 +100,8 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
                 let state = controller.connectionState?() ?? .init(snapshot: controller.snapshot(), scope: controller.connectionScope())
                 guard let snapshot = state.snapshot,
                       let balloon = snapshot.balloons.first(where: { $0.id == connection.balloonA }) else { return nil }
-                let nozzle = Vector2(x: Double(balloon.nozzle.base.x), y: Double(balloon.nozzle.base.y))
-                return controller.windows().lazy.compactMap { window -> (Int, WindowEdgeAnchor)? in
-                    guard !window.blocksAllBalloonLayers, snapshot.connectionWindowIDs?.contains(window.id) != false,
-                          let anchor = WindowEdgeAnchor.nearest(to: nozzle, in: window.frame) else { return nil }
-                    return (window.id, anchor)
-                }.first
+                return Self.frontmostWindowEdge(for: balloon, windows: controller.windows(),
+                                                committedWindowIDs: snapshot.connectionWindowIDs)
             }
             add(menu, L("重新连接到最上层窗口"), enabled: stillExists(self) && reconnectConnection != nil && target(self) != nil) { [weak self] in
                 guard let self, stillExists(self), let scope, let reconnect = self.reconnectConnection,
@@ -115,6 +111,18 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
             if target(self) == nil { menu.items.last?.toolTip = L("没有可连接的窗口") }
         }
         return menu
+    }
+
+    private static func frontmostWindowEdge(for balloon: BalloonSnapshot, windows: [WindowObstacle],
+                                            committedWindowIDs: [Int]?) -> (Int, WindowEdgeAnchor)? {
+        let nozzle = Vector2(x: Double(balloon.nozzle.base.x), y: Double(balloon.nozzle.base.y))
+        let committed = committedWindowIDs.map { Set($0) }
+        for window in windows where !window.blocksAllBalloonLayers && committed?.contains(window.id) != false {
+            if let anchor = WindowEdgeAnchor.nearest(to: nozzle, in: window.frame) {
+                return (window.id, anchor)
+            }
+        }
+        return nil
     }
 
     func build(for id: BalloonID?, selection: [BalloonID]? = nil) -> NSMenu {
@@ -131,7 +139,6 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
         var seen: Set<BalloonID> = []
         let selectedIDs = requested.filter { validIDs.contains($0) && seen.insert($0).inserted }
         let trackedWindows = windows()
-        let committedWindowIDs = snap?.connectionWindowIDs.map { Set($0) }
 
         add(menu, L("贴住"), enabled: hasBalloon, requires: b.map { WorldCommand.pin(id: $0.id, worldPoint: Vector2(x: Double($0.centroid.x), y: Double($0.centroid.y))) }) { [weak self] in
             guard let id = b?.id, let self else { return }
@@ -141,19 +148,16 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
         switch selectedIDs.count {
         case 1:
             let source = snap?.balloons.first { $0.id == selectedIDs[0] }
-            let nozzle = source.map { Vector2(x: Double($0.nozzle.base.x), y: Double($0.nozzle.base.y)) }
-            let connection = trackedWindows.lazy.compactMap { window -> (Int, WindowEdgeAnchor)? in
-                guard !window.blocksAllBalloonLayers, let nozzle,
-                      committedWindowIDs?.contains(window.id) != false,
-                      let anchor = WindowEdgeAnchor.nearest(to: nozzle, in: window.frame) else { return nil }
-                return (window.id, anchor)
-            }.first
+            let connection = source.flatMap {
+                Self.frontmostWindowEdge(for: $0, windows: trackedWindows,
+                                         committedWindowIDs: snap?.connectionWindowIDs)
+            }
             add(menu, L("连接到最上层窗口"), enabled: connection != nil, requires: connection.map { WorldCommand.connectToWindowEdge(id: selectedIDs[0], windowID: $0.0, anchor: $0.1) }) { [weak self] in
-                guard let self, let connection, let current = self.snapshot(),
-                      current.balloons.contains(where: { $0.id == selectedIDs[0] }),
-                      current.connectionWindowIDs?.contains(connection.0) != false,
-                      self.windows().contains(where: { $0.id == connection.0 && !$0.blocksAllBalloonLayers }) else { return }
-                self.send([.connectToWindowEdge(id: selectedIDs[0], windowID: connection.0, anchor: connection.1)])
+                guard let self, let current = self.snapshot(),
+                      let source = current.balloons.first(where: { $0.id == selectedIDs[0] }),
+                      let (windowID, anchor) = Self.frontmostWindowEdge(for: source, windows: self.windows(),
+                                                                     committedWindowIDs: current.connectionWindowIDs) else { return }
+                self.send([.connectToWindowEdge(id: source.id, windowID: windowID, anchor: anchor)])
             }
             if connection == nil { menu.items.last?.toolTip = L("没有可连接的窗口") }
         case 2:
