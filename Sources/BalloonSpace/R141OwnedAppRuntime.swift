@@ -659,8 +659,13 @@ final class R141OwnedAppRuntime {
         texture = target
         try FileManager.default.createDirectory(at: Self.output, withIntermediateDirectories: true)
         // Default off: no journal object, numeric copies, file or callback.
-        if ProcessInfo.processInfo.environment["BALLOON_R141_CONSUMED_INPUT_JOURNAL"] == "1" {
-            let root=try R141ConsumedInputJournal.investigationRoot(containing:Self.output)
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        let captureRoot = LiquidReleaseBootstrap.capturesConsumedInput ? Self.output : nil
+        #else
+        let captureRoot: URL? = nil
+        #endif
+        if captureRoot != nil || ProcessInfo.processInfo.environment["BALLOON_R141_CONSUMED_INPUT_JOURNAL"] == "1" {
+            let root = try captureRoot ?? R141ConsumedInputJournal.investigationRoot(containing: Self.output)
             let requested=ProcessInfo.processInfo.environment["BALLOON_R141_CONSUMED_INPUT_JOURNAL_DIR"]
                 .map{URL(fileURLWithPath:$0,isDirectory:true)} ?? Self.output.appendingPathComponent("consumed-input-journal",isDirectory:true)
             let journal=try R141ConsumedInputJournal(directory:requested,allowedRoot:root)
@@ -805,13 +810,19 @@ final class R141OwnedAppRuntime {
         syncProductConnectionStateOnQueue()
         do {
             #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
-            let startup = try R141OwnedCheckpointStartup.select(primary: Self.checkpoint,
-                reset: nativeResetCountOnLaunch, restore: { url in
-                    try restoreCheckpoint(at: url, reconcileCurrentSettings: true)
-                }, onRefusedPrimary: { error, recovery in
-                    log(["event": "checkpoint-restore-fallback-fresh", "error": String(describing: error),
-                         "preservedCheckpoint": Self.checkpoint.path, "checkpoint": recovery.path])
-                })
+            let startup: (url: URL, restored: Bool)
+            if LiquidReleaseBootstrap.capturesConsumedInput {
+                try restoreCheckpoint(at: Self.checkpoint)
+                startup = (Self.checkpoint, true)
+            } else {
+                startup = try R141OwnedCheckpointStartup.select(primary: Self.checkpoint,
+                    reset: nativeResetCountOnLaunch, restore: { url in
+                        try restoreCheckpoint(at: url, reconcileCurrentSettings: true)
+                    }, onRefusedPrimary: { error, recovery in
+                        log(["event": "checkpoint-restore-fallback-fresh", "error": String(describing: error),
+                             "preservedCheckpoint": Self.checkpoint.path, "checkpoint": recovery.path])
+                    })
+            }
             activeCheckpoint = startup.url
             if !startup.restored {
                 let births = try NC7BirthCommandNormalizer.normalize(nativeStartupBirths,
@@ -1756,6 +1767,11 @@ final class R141OwnedAppRuntime {
         let checkpoint = url ?? activeCheckpoint
         let data = try Data(contentsOf: checkpoint)
         let saved = try JSONDecoder().decode(R141OwnedSession.self, from: data)
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        if LiquidReleaseBootstrap.capturesConsumedInput, saved.version != 3 || saved.worldState == nil {
+            throw IPCError("Development input capture requires a version 3 World checkpoint")
+        }
+        #endif
         guard saved.matchesConfiguration(resources: resourceIdentity, settings: initialSettings,
                                          reconcileCurrentSettings: reconcileCurrentSettings) else {
             throw IPCError("Owned session configuration mismatch; saved file retained")
@@ -1827,6 +1843,11 @@ final class R141OwnedAppRuntime {
         let restoredDigest = try R141OwnedSession.frameDigest(frame)
         let exactStateMatch = restoredDigest == saved.frameDigest
         consumedInputJournal?.confirmRestoreDigest(restoredDigest)
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        if LiquidReleaseBootstrap.capturesConsumedInput, !exactStateMatch {
+            throw IPCError("Development input capture restore digest differs")
+        }
+        #endif
         if saved.version == 1 && !exactStateMatch {
             throw IPCError("Owned legacy replay state differs; saved file retained")
         }
