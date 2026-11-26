@@ -79,6 +79,8 @@ final class HotkeyManager {
         guard let match else { return false }
         let responder = (event.window ?? NSApp?.keyWindow)?.firstResponder
         if (responder as? HotkeyRecorderNSView)?.isRecording == true { return false }
+        if let calibration = responder as? PressureCalibrationSurface,
+           MainActor.assumeIsolated({ calibration.handlesCalibrationKey(event) }) { return false }
         perform?(match.key)
         return true
     }

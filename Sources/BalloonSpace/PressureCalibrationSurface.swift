@@ -1,6 +1,6 @@
 import AppKit
 
-/// FUTURE SETTINGS EMBED ONLY — not instantiated by the current application.
+/// Calibration pad embedded in Settings.
 /// This dedicated calibration pad never forwards mouse events to balloon input.
 /// B = mark ordinary click; R = mark comfortable press, while still holding.
 /// The owner supplies the actual calibration profile and model callbacks.
@@ -67,9 +67,19 @@ final class PressureCalibrationSurface: NSView {
         message = "相对压力 \(String(format: "%.3f", eventPressure))。按 B / R 标记；不是牛顿或安全力。"
         needsDisplay = true
     }
-    override func keyDown(with event: NSEvent) {
+    private static func calibrationKey(for event: NSEvent) -> String? {
         guard event.modifierFlags.intersection([.command, .control, .option]).isEmpty,
-              let key = event.charactersIgnoringModifiers?.lowercased(), key == "b" || key == "r" else {
+              let key = event.charactersIgnoringModifiers?.lowercased(),
+              key == "b" || key == "r" else { return nil }
+        return key
+    }
+
+    func handlesCalibrationKey(_ event: NSEvent) -> Bool {
+        valid && down && Self.calibrationKey(for: event) != nil
+    }
+
+    override func keyDown(with event: NSEvent) {
+        guard let key = Self.calibrationKey(for: event) else {
             super.keyDown(with: event); return
         }
         guard down, let latest else {
