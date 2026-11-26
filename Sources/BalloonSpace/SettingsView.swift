@@ -311,11 +311,48 @@ struct SliderWithField: View {
 struct GeneralSettingsTab: View {
     @ObservedObject var model: SettingsModel
 
+    static func mouseSurfaceInstructions(_ settings: AppSettings) -> [String] {
+        let bindings = settings.interactionBindings
+        let followsPointer = settings.surfaceGestureStyle == .cursorPull
+
+        func instruction(_ mode: SurfaceForceMode, keys: ModifierCombo, boosted: Bool) -> String? {
+            guard !keys.isEmpty else { return nil }
+            let boost = boosted ? bindings.boost : ModifierCombo()
+            let flags = InteractionModifiers(command: keys.command || boost.command,
+                                             shift: keys.shift || boost.shift,
+                                             option: keys.option || boost.option,
+                                             control: keys.control || boost.control)
+            guard bindings.surfaceForceMode(modifiers: flags) == mode,
+                  bindings.isBoosted(modifiers: flags) == boosted else { return nil }
+            let symbols = (flags.control ? "⌃" : "") + (flags.option ? "⌥" : "")
+                + (flags.shift ? "⇧" : "") + (flags.command ? "⌘" : "")
+            let title = followsPointer ? L("拉扯光标处的球皮") : (mode == .press ? L("按压") : L("拉扯"))
+            let format = boosted ? "%1$@并加力：按住%2$@和鼠标左键。" : "%1$@：按住%2$@和鼠标左键。"
+            return String(format: L(format), title, symbols)
+        }
+
+        return [false, true].flatMap { boosted -> [String] in
+            let press = instruction(.press, keys: bindings.press, boosted: boosted)
+            let pull = instruction(.pull, keys: bindings.pull, boosted: boosted)
+            return followsPointer ? [press ?? pull].compactMap { $0 } : [press, pull].compactMap { $0 }
+        }
+    }
+
     var body: some View {
         Form {
             Section(L("触摸板压力")) {
                 Button(L("校准当前气球画布")) { model.preparePressureCalibration() }
                 Text(L(model.pressureCalibrationMessageKey)).font(.caption)
+                #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
+                let instructions = Self.mouseSurfaceInstructions(model.settings)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(L("压力关闭或不可用时，可用鼠标和修饰键对球皮施力。"))
+                    ForEach(instructions, id: \.self) { Text($0) }
+                    Button(L("在气球配置中设置鼠标修饰键")) { model.selectedTab = .balloons }
+                }
+                .font(.callout)
+                .fixedSize(horizontal: false, vertical: true)
+                #endif
                 if let controller = model.pressureCalibrationController {
                     PressureCalibrationPane(controller: controller).frame(minHeight: 440)
                 }

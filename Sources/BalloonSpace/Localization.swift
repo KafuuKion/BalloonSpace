@@ -31,6 +31,10 @@ enum Localization {
     }
 
     static let english: [String: String] = [
+        "压力关闭或不可用时，可用鼠标和修饰键对球皮施力。": "When pressure effects are off or unavailable, use the mouse and modifier keys to apply force to the balloon surface.",
+        "%1$@：按住%2$@和鼠标左键。": "%1$@: Hold %2$@ and the left mouse button.",
+        "%1$@并加力：按住%2$@和鼠标左键。": "%1$@ with Boost: Hold %2$@ and the left mouse button.",
+        "在气球配置中设置鼠标修饰键": "Change Mouse Modifier Keys in Balloon Settings",
         "触摸板压力": "Trackpad Pressure",
         "校准当前气球画布": "Calibrate for the Current Balloon Canvas",
         "默认关闭；校准不会自动开启。仅当前已存在的气球画布可绑定。": "Pressure effects start off. Calibration uses the currently available balloon canvas.",
@@ -510,6 +514,10 @@ enum Localization {
     ]
 
     static let japanese: [String: String] = [
+        "压力关闭或不可用时，可用鼠标和修饰键对球皮施力。": "圧力効果がオフまたは使用できない場合は、マウスと修飾キーで気球の表面に力を加えられます。",
+        "%1$@：按住%2$@和鼠标左键。": "%1$@：%2$@とマウスの左ボタンを押したままにします。",
+        "%1$@并加力：按住%2$@和鼠标左键。": "%1$@（力を増幅）：%2$@とマウスの左ボタンを押したままにします。",
+        "在气球配置中设置鼠标修饰键": "気球設定でマウスの修飾キーを変更",
         "触摸板压力": "トラックパッドの圧力",
         "校准当前气球画布": "現在の気球キャンバスで調整",
         "默认关闭；校准不会自动开启。仅当前已存在的气球画布可绑定。": "圧力効果は初期状態ではオフです。調整には現在使用できる気球キャンバスを使います。",
