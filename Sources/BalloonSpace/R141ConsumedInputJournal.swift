@@ -120,7 +120,7 @@ final class R141ConsumedInputJournal {
          "unreplayableReasons":reasons.sorted(),"ioError":firstIOError as Any? ?? NSNull(),
          "refusalRecoveries":refusalRecoveries,
          "worldStepFailed":worldFailed,"replayValidation":"NOT_RUN_FOR_THIS_STREAM",
-         "coverage":"fresh-v3-restore + grabBegin/grabMove/grabEnd; one or four requested substeps; incomplete or unknown records require rejection",
+         "coverage":"fresh-v3-restore + resume + grabBegin/grabMove/grabEnd; one or four requested substeps; incomplete or unknown records require rejection",
          "AppUIValidation":"NOT_ESTABLISHED_BY_THIS_JOURNAL"]
     }
     private func writeStatus(reason:String) {

@@ -26719,8 +26719,8 @@ extension PhysicsWorld {
 #endif
 
 #if BALLOON_DONUT_PRODUCT_PREPARATION
-// Narrow consumed-input diagnostic. Reuses the existing Codable WorldCommand;
-// only three typed grab cases are covered. No general object/closure reflection.
+// Narrow consumed-input diagnostic. Reuses the existing Codable WorldCommand
+// for grab commands and the scheduler's explicit resume after restore.
 struct OwnedGrabInputTraceRecord: Codable, Equatable {
     enum Event: String, Codable { case freshRestore, stepBegin, commandWillApply, commandDidApply, substepEnvironment, grabForceApplied, stepAccepted, stepFailed }
     struct Environment: Codable, Equatable {
@@ -26792,7 +26792,10 @@ extension PhysicsWorld {
         env:GasEnvironment?=nil,tensionScale:Double?=nil,force:OwnedGrabInputTraceRecord.Force?=nil,failure:String?=nil) {
         guard let observer=diagnosticConsumedInputObserver else {return}
         let covered:Bool?=command.map { c in
-            switch c {case .grabBegin,.grabMove,.grabEnd:return true;default:return false}
+            switch c {
+            case .grabBegin, .grabMove, .grabEnd, .resume: return true
+            default: return false
+            }
         }
         let inputEvent=event == .freshRestore || event == .stepBegin
         let spring:OwnedGrabInputTraceRecord.Spring?=inputEvent ? .init(enabled:Self.grabSpringEnabled,
