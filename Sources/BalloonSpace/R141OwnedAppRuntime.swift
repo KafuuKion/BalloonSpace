@@ -1971,6 +1971,30 @@ final class R141OwnedAppRuntime {
     private func current() -> OwnedWorldFrame? { frameLock.lock(); defer { frameLock.unlock() }; return latestAccepted }
     /// Product targets follow accepted World state, independently of rendering.
     func currentCommandMetadata() -> WorldSnapshot? { current()?.metadata }
+
+    /// A selected-ball shortcut follows the input already admitted ahead of it.
+    func productSelectedHotkeyTargets(lastSelectedID: BalloonID?) -> [BalloonID] {
+        queue.sync {
+            guard let balloons = current()?.metadata.balloons else { return [] }
+            var pendingSelection: Set<BalloonID>?
+            var pendingRemovals = Set<BalloonID>()
+            for command in pending {
+                switch command {
+                case let .selectionChanged(ids): pendingSelection = Set(ids)
+                case let .removeBalloon(id): pendingRemovals.insert(id)
+                default: break
+                }
+            }
+
+            let available = balloons.filter { !pendingRemovals.contains($0.id) }
+            let selected = available.filter { pendingSelection?.contains($0.id) ?? $0.isSelected }
+            if !selected.isEmpty { return selected.map(\.id) }
+            if let lastSelectedID, available.contains(where: { $0.id == lastSelectedID }) {
+                return [lastSelectedID]
+            }
+            return []
+        }
+    }
     private func fail(_ error: Error) {
         cancelProductConnectionDragOnQueue()
         revokePressureOnQueue()

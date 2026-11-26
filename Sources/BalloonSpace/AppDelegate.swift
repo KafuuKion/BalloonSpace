@@ -4353,6 +4353,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     /// 当前快照里的气球ID；`selected`为选中的，无选中时退回「最后选择的气球」（需求原文）。
     private func hotkeyTargets(selectedOnly: Bool) -> [BalloonID] {
+        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
+        if selectedOnly, let runtime = r141OwnedRuntime {
+            return runtime.productSelectedHotkeyTargets(lastSelectedID: lastSelectedID)
+        }
+        #endif
         let snap = currentCommandTargetSnapshot()
         guard let snap else { return [] }
         let selected = snap.balloons.filter { $0.isSelected }.map { $0.id }
