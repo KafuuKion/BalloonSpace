@@ -56,6 +56,20 @@ public struct DisplayRegion: Equatable, Sendable {
         self.id = id
         self.frame = frame
     }
+
+    /// Horizontal movement to the nearest screen at this height. At a height with
+    /// no screen, retain the outer horizontal bounds because moving sideways
+    /// cannot enter a display from there.
+    static func lateralAttractionOffset(from point: Vector2, displays: [DisplayRegion],
+                                        minX: Double, maxX: Double) -> Double {
+        var closest: Double?
+        for display in displays where point.y >= display.frame.minY && point.y <= display.frame.maxY {
+            let offset = min(max(point.x, display.frame.minX), display.frame.maxX) - point.x
+            if offset == 0 { return 0 }
+            if closest.map({ abs(offset) < abs($0) }) ?? true { closest = offset }
+        }
+        return closest ?? (min(max(point.x, minX), maxX) - point.x)
+    }
 }
 
 /// 一个曾经追踪过的窗口为什么不在当前屏幕障碍物里。

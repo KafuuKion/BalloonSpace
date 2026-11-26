@@ -9885,15 +9885,15 @@ public final class SoftBalloon {
     public static var liquidSloshMaxTilt: Double = 40.0 * Double.pi / 180.0
 
     /// 广域模式横向吸引：屏外顶点受F = -k·m·(x - x_edge)，k使跨越半屏约`crossingTime`秒（算法设计5.4）。
-    public func accumulateLateralAttraction(minX: Double, maxX: Double, crossingTime: Double = 2.0) {
+    public func accumulateLateralAttraction(minX: Double, maxX: Double, crossingTime: Double = 2.0,
+                                            displays: [DisplayRegion] = []) {
         let omega = Double.pi / (2.0 * max(crossingTime, 1e-3))
         let k = omega * omega
         for i in 0..<vertexCount {
-            let x = positions[i].x
-            if x < minX {
-                externalForces[i].x += -k * masses[i] * (x - minX)
-            } else if x > maxX {
-                externalForces[i].x += -k * masses[i] * (x - maxX)
+            let offset = DisplayRegion.lateralAttractionOffset(from: positions[i], displays: displays,
+                                                               minX: minX, maxX: maxX)
+            if offset != 0 {
+                externalForces[i].x += k * masses[i] * offset
             }
         }
     }
@@ -20513,15 +20513,15 @@ public final class SoftBalloon {
     public static var liquidSloshMaxTilt: Double = 40.0 * Double.pi / 180.0
 
     /// 广域模式横向吸引：屏外顶点受F = -k·m·(x - x_edge)，k使跨越半屏约`crossingTime`秒（算法设计5.4）。
-    public func accumulateLateralAttraction(minX: Double, maxX: Double, crossingTime: Double = 2.0) {
+    public func accumulateLateralAttraction(minX: Double, maxX: Double, crossingTime: Double = 2.0,
+                                            displays: [DisplayRegion] = []) {
         let omega = Double.pi / (2.0 * max(crossingTime, 1e-3))
         let k = omega * omega
         for i in 0..<vertexCount {
-            let x = positions[i].x
-            if x < minX {
-                externalForces[i].x += -k * masses[i] * (x - minX)
-            } else if x > maxX {
-                externalForces[i].x += -k * masses[i] * (x - maxX)
+            let offset = DisplayRegion.lateralAttractionOffset(from: positions[i], displays: displays,
+                                                               minX: minX, maxX: maxX)
+            if offset != 0 {
+                externalForces[i].x += k * masses[i] * offset
             }
         }
     }
@@ -34297,15 +34297,15 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     public static var liquidSloshMaxTilt: Double = 40.0 * Double.pi / 180.0
 
     /// 广域模式横向吸引：屏外顶点受F = -k·m·(x - x_edge)，k使跨越半屏约`crossingTime`秒（算法设计5.4）。
-    public func accumulateLateralAttraction(minX: Double, maxX: Double, crossingTime: Double = 2.0) {
+    public func accumulateLateralAttraction(minX: Double, maxX: Double, crossingTime: Double = 2.0,
+                                            displays: [DisplayRegion] = []) {
         let omega = Double.pi / (2.0 * max(crossingTime, 1e-3))
         let k = omega * omega
         for i in 0..<vertexCount {
-            let x = workingPositions[i].x
-            if x < minX {
-                workingExternalForces[i].x += -k * workingMasses[i] * (x - minX)
-            } else if x > maxX {
-                workingExternalForces[i].x += -k * workingMasses[i] * (x - maxX)
+            let offset = DisplayRegion.lateralAttractionOffset(from: workingPositions[i], displays: displays,
+                                                               minX: minX, maxX: maxX)
+            if offset != 0 {
+                workingExternalForces[i].x += k * workingMasses[i] * offset
             }
         }
     }
@@ -46930,15 +46930,15 @@ public final class SoftBalloon {
     public static var liquidSloshMaxTilt: Double = 40.0 * Double.pi / 180.0
 
     /// 广域模式横向吸引：屏外顶点受F = -k·m·(x - x_edge)，k使跨越半屏约`crossingTime`秒（算法设计5.4）。
-    public func accumulateLateralAttraction(minX: Double, maxX: Double, crossingTime: Double = 2.0) {
+    public func accumulateLateralAttraction(minX: Double, maxX: Double, crossingTime: Double = 2.0,
+                                            displays: [DisplayRegion] = []) {
         let omega = Double.pi / (2.0 * max(crossingTime, 1e-3))
         let k = omega * omega
         for i in 0..<vertexCount {
-            let x = positions[i].x
-            if x < minX {
-                externalForces[i].x += -k * masses[i] * (x - minX)
-            } else if x > maxX {
-                externalForces[i].x += -k * masses[i] * (x - maxX)
+            let offset = DisplayRegion.lateralAttractionOffset(from: positions[i], displays: displays,
+                                                               minX: minX, maxX: maxX)
+            if offset != 0 {
+                externalForces[i].x += k * masses[i] * offset
             }
         }
     }

@@ -3732,12 +3732,8 @@ public final class PhysicsWorld {
         }
         if settings.boundaryMode == .wideArea, let bounds = lastObstacles.allowedBounds {
             for b in balloons where !b.isRemoving {
-                var minX = bounds.maxX, maxX = bounds.minX
-                for d in lastObstacles.displays {
-                    minX = min(minX, d.frame.minX); maxX = max(maxX, d.frame.maxX)
-                }
-                // 单显示器时与边界一致，不触发；多显示器时把屏外顶点吸向最近显示器横向范围
-                b.body.accumulateLateralAttraction(minX: minX, maxX: maxX)
+                b.body.accumulateLateralAttraction(minX: bounds.minX, maxX: bounds.maxX,
+                                                   displays: lastObstacles.displays)
             }
         }
 
@@ -9516,12 +9512,8 @@ public final class PhysicsWorld {
         }
         if settings.boundaryMode == .wideArea, let bounds = lastObstacles.allowedBounds {
             for b in balloons where !b.isRemoving {
-                var minX = bounds.maxX, maxX = bounds.minX
-                for d in lastObstacles.displays {
-                    minX = min(minX, d.frame.minX); maxX = max(maxX, d.frame.maxX)
-                }
-                // 单显示器时与边界一致，不触发；多显示器时把屏外顶点吸向最近显示器横向范围
-                b.body.accumulateLateralAttraction(minX: minX, maxX: maxX)
+                b.body.accumulateLateralAttraction(minX: bounds.minX, maxX: bounds.maxX,
+                                                   displays: lastObstacles.displays)
             }
         }
 
@@ -16557,12 +16549,8 @@ public final class PhysicsWorld {
         }
         if settings.boundaryMode == .wideArea, let bounds = lastObstacles.allowedBounds {
             for b in balloons where !b.isRemoving {
-                var minX = bounds.maxX, maxX = bounds.minX
-                for d in lastObstacles.displays {
-                    minX = min(minX, d.frame.minX); maxX = max(maxX, d.frame.maxX)
-                }
-                // 单显示器时与边界一致，不触发；多显示器时把屏外顶点吸向最近显示器横向范围
-                b.body.accumulateLateralAttraction(minX: minX, maxX: maxX)
+                b.body.accumulateLateralAttraction(minX: bounds.minX, maxX: bounds.maxX,
+                                                   displays: lastObstacles.displays)
             }
         }
 
@@ -23797,12 +23785,8 @@ public final class PhysicsWorld {
         }
         if settings.boundaryMode == .wideArea, let bounds = lastObstacles.allowedBounds {
             for b in balloons where !b.isRemoving {
-                var minX = bounds.maxX, maxX = bounds.minX
-                for d in lastObstacles.displays {
-                    minX = min(minX, d.frame.minX); maxX = max(maxX, d.frame.maxX)
-                }
-                // 单显示器时与边界一致，不触发；多显示器时把屏外顶点吸向最近显示器横向范围
-                b.body.accumulateLateralAttraction(minX: minX, maxX: maxX)
+                b.body.accumulateLateralAttraction(minX: bounds.minX, maxX: bounds.maxX,
+                                                   displays: lastObstacles.displays)
             }
         }
 
