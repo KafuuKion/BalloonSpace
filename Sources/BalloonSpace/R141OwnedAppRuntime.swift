@@ -788,7 +788,18 @@ final class R141OwnedAppRuntime {
         queue.async { [weak self] in
             guard let self, !value.displays.isEmpty, self.obstacleReplayIdentity == nil,
                   value.timestamp >= self.displayMappingChangedAt else { return }
-            self.obstacles = value
+            var next = value
+            // A newer tracker sample can arrive before the World consumes a confirmed removal.
+            let pending = self.obstacles.windowLifecycleEvents.filter { $0.reason.disconnectsConnection }
+            let removed = self.obstacles.removedWindowIDs
+            if !pending.isEmpty || !removed.isEmpty {
+                next.windowLifecycleEvents = ObstacleSnapshot.resolvedWindowLifecycleEvents(
+                    presentWindowIDs: Set(value.windows.map(\.id)),
+                    events: pending + value.windowLifecycleEvents,
+                    removedWindowIDs: removed + value.removedWindowIDs)
+                next.removedWindowIDs = next.windowLifecycleEvents.filter { $0.reason.disconnectsConnection }.map(\.windowID)
+            }
+            self.obstacles = next
             self.waitingForDisplaySnapshot = false
             #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
             if !self.initialized { self.nativeStartupTrackerSource = "live-tracker" }
@@ -2221,6 +2232,13 @@ final class R141OwnedAppRuntime {
                 // Workflow 5: roll back, retreat the refused ball, re-step. Nil = last resort, pause as before.
                 guard let recovered = recoverRefusal(commands: commands, obstacles: stepObstacles) else { throw error }
                 frame = recovered
+            }
+            if obstacleReplayIdentity == nil,
+               !obstacles.removedWindowIDs.isEmpty || obstacles.windowLifecycleEvents.contains(where: { $0.reason.disconnectsConnection }) {
+                var consumed = obstacles
+                consumed.removedWindowIDs.removeAll()
+                consumed.windowLifecycleEvents.removeAll { $0.reason.disconnectsConnection }
+                obstacles = consumed
             }
             let pipelineEnd = pipelineEnabled ? CACurrentMediaTime() : 0
             durations.append((ProcessInfo.processInfo.systemUptime - start) * 1000)
