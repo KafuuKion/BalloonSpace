@@ -67,10 +67,28 @@ final class SettingsTests: XCTestCase {
         var preset = ColorPreset(name: "测试", red: 0.1, green: 0.5, blue: 0.9, alpha: 0.4)
         let text = ColorValueParser.format(preset)
         let parsed = try XCTUnwrap(ColorValueParser.parse(text))
-        XCTAssertEqual(parsed.red, preset.red, accuracy: 0.005)
-        XCTAssertEqual(parsed.alpha, preset.alpha, accuracy: 0.005)
+        XCTAssertEqual(parsed.red, preset.red)
+        XCTAssertEqual(parsed.green, preset.green)
+        XCTAssertEqual(parsed.blue, preset.blue)
+        XCTAssertEqual(parsed.alpha, preset.alpha)
+        preset.red = 32.0 / 255.0
+        preset.green = 96.0 / 255.0
+        preset.blue = 159.0 / 255.0
         preset.alpha = 1
-        XCTAssertEqual(ColorValueParser.format(preset).count, 7, "不透明时写6位HEX")
+        XCTAssertEqual(ColorValueParser.format(preset), "#20609F", "能精确表示的不透明颜色写6位HEX")
+    }
+
+    func testColorValueRoundTripWithDecimalComma() throws {
+        let locale = Locale(identifier: "de_DE")
+        let parsed = try XCTUnwrap(ColorValueParser.parse("rgba(0,125 0,375 0,625 / 0,9992)", locale: locale))
+        XCTAssertEqual([parsed.red, parsed.green, parsed.blue, parsed.alpha], [0.125, 0.375, 0.625, 0.9992])
+
+        let preset = ColorPreset(name: "测试", red: parsed.red, green: parsed.green,
+                                 blue: parsed.blue, alpha: parsed.alpha)
+        let echoed = ColorValueParser.format(preset)
+        let readBack = try XCTUnwrap(ColorValueParser.parse(echoed, locale: locale))
+        XCTAssertEqual([readBack.red, readBack.green, readBack.blue, readBack.alpha],
+                       [parsed.red, parsed.green, parsed.blue, parsed.alpha])
     }
 
     func testColorNaming() {

@@ -12,29 +12,53 @@ enum ColorValueParser {
         var alpha: Double
     }
 
-    static func parse(_ raw: String) -> Parsed? {
+    static func parse(_ raw: String, locale: Locale = .current) -> Parsed? {
         let text = SettingsInput.normalize(raw).lowercased()
         guard !text.isEmpty else { return nil }
         if let open = text.firstIndex(of: "("), text.hasSuffix(")") {
             let name = String(text[text.startIndex..<open])
             let body = String(text[text.index(after: open)..<text.index(before: text.endIndex)])
-            let fields: [Substring]
-            if body.contains(",") {
-                fields = body.split(separator: ",", omittingEmptySubsequences: false)
-            } else {
-                let groups = body.split(separator: "/", omittingEmptySubsequences: false)
-                guard groups.count <= 2, groups.allSatisfy({ $0.contains { !$0.isWhitespace } }) else { return nil }
-                fields = groups.flatMap { $0.split(whereSeparator: \.isWhitespace) }
-            }
-            let parts = fields.compactMap { Double($0.trimmingCharacters(in: .whitespacesAndNewlines)) }
-            guard parts.count == fields.count, parts.allSatisfy(\.isFinite) else { return nil }
+            let count: Int
             switch name {
-            case "rgb" where parts.count == 3:
+            case "rgb": count = 3
+            case "rgba", "argb": count = 4
+            default: return nil
+            }
+
+            func values(_ fields: [Substring], decimalComma: Bool = false) -> [Double]? {
+                guard fields.count == count else { return nil }
+                let parts = fields.compactMap { field -> Double? in
+                    let value = field.trimmingCharacters(in: .whitespacesAndNewlines)
+                    guard decimalComma, value.contains(",") else { return Double(value) }
+                    let sides = value.split(separator: ",", omittingEmptySubsequences: false)
+                    guard sides.count == 2, sides[0].last?.isNumber == true,
+                          sides[1].first?.isNumber == true else { return nil }
+                    return Double(value.replacingOccurrences(of: ",", with: "."))
+                }
+                guard parts.count == count, parts.allSatisfy(\.isFinite) else { return nil }
+                return parts
+            }
+
+            let parts: [Double]
+            if body.contains(","),
+               let standard = values(body.split(separator: ",", omittingEmptySubsequences: false)) {
+                // The App's own comma-separated, decimal-dot RGBA is valid in every locale.
+                parts = standard
+            } else {
+                // Spaces and slash delimit channels when a locale uses comma for decimals.
+                let groups = body.split(separator: "/", omittingEmptySubsequences: false)
+                guard groups.count <= 2, groups.allSatisfy({ $0.contains { !$0.isWhitespace } }),
+                      let spaced = values(groups.flatMap { $0.split(whereSeparator: \.isWhitespace) },
+                                          decimalComma: locale.decimalSeparator == ",") else { return nil }
+                parts = spaced
+            }
+            switch name {
+            case "rgb":
                 return Parsed(red: channel(parts[0]), green: channel(parts[1]), blue: channel(parts[2]), alpha: 1)
-            case "rgba" where parts.count == 4:
+            case "rgba":
                 return Parsed(red: channel(parts[0]), green: channel(parts[1]), blue: channel(parts[2]),
                               alpha: alphaChannel(parts[3]))
-            case "argb" where parts.count == 4:
+            case "argb":
                 return Parsed(red: channel(parts[1]), green: channel(parts[2]), blue: channel(parts[3]),
                               alpha: alphaChannel(parts[0]))
             default:
@@ -66,20 +90,17 @@ enum ColorValueParser {
         return min(max(x, 0), 1)
     }
 
-    /// 透明度能以一个字节表示时回填HEX，否则用已有的RGBA格式保留实际透明度。
+    /// 所有通道都能以字节精确表示时回填HEX，其余以已有的RGBA格式保留精度。
     static func format(_ preset: ColorPreset) -> String {
-        func bounded(_ value: Double) -> Double { min(max(value, 0), 1) }
-        func byte(_ value: Double) -> Int { Int((bounded(value) * 255).rounded()) }
-
-        let alpha = bounded(preset.alpha)
-        let alphaByte = byte(alpha)
-        guard Double(alphaByte) / 255 == alpha else {
-            return "rgba(\(bounded(preset.red)),\(bounded(preset.green)),\(bounded(preset.blue)),\(alpha))"
+        let channels = [preset.red, preset.green, preset.blue, preset.alpha].map { min(max($0, 0), 1) }
+        let bytes = channels.map { Int(($0 * 255).rounded()) }
+        guard zip(channels, bytes).allSatisfy({ $0.0 == Double($0.1) / 255 }) else {
+            return "rgba(" + channels.map { String($0) }.joined(separator: ",") + ")"
         }
 
-        let rgb = String(format: "%02X%02X%02X", byte(preset.red), byte(preset.green), byte(preset.blue))
-        if alphaByte == 255 { return "#" + rgb }
-        return String(format: "#%02X", alphaByte) + rgb
+        let rgb = String(format: "%02X%02X%02X", bytes[0], bytes[1], bytes[2])
+        if bytes[3] == 255 { return "#" + rgb }
+        return String(format: "#%02X", bytes[3]) + rgb
     }
 }
 
