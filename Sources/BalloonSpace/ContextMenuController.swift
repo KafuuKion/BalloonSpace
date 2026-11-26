@@ -48,6 +48,7 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
     private var onClose: (() -> Void)?
     /// 「新增气球」二级菜单里暂存的数量与颜色勾选（点形状那一行才真正新增，需求4.1.3）。
     private var addCount = 1
+    private var addCountLimit: Int { max(1, maxBalloonCount()) }
 
     func show(for id: BalloonID?, selection: [BalloonID], at screenPoint: NSPoint, onClose: @escaping () -> Void) {
         self.onClose = onClose
@@ -490,6 +491,8 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
     /// 父项回到原生带二级菜单的普通项（需求方2026-09-18第12条，弃用自绘父项），
     /// 「随机气球」＝随机类型随机颜色（图案按该类型配置解析），固定放二级菜单第一位。
     private func addBalloonMenu() -> NSMenuItem {
+        let limit = addCountLimit
+        addCount = min(addCount, limit)
         let sub = NSMenu()
         sub.autoenablesItems = false
 
@@ -505,7 +508,7 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
         field.target = self
         field.action = #selector(countFieldChanged(_:))
         slider.minValue = 1
-        slider.maxValue = Double(max(maxBalloonCount(), 1))
+        slider.maxValue = Double(limit)
         slider.integerValue = addCount
         slider.numberOfTickMarks = 0
         slider.allowsTickMarkValuesOnly = false
@@ -534,13 +537,20 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
 
     @objc private func countFieldChanged(_ sender: NSTextField) {
         // 输入校验与设置界面同一口径：全角转半角，非法输入还原为已设定值（需求4.1.4）
-        if let v = SettingsInput.integer(sender.stringValue, in: 1...max(maxBalloonCount(), 1)) { addCount = v }
+        let limit = addCountLimit
+        addCount = SettingsInput.integer(sender.stringValue, in: 1...limit) ?? min(addCount, limit)
         sender.integerValue = addCount
-        if let slider = sender.superview?.subviews.first(where: { $0.tag == 1 }) as? NSSlider { slider.integerValue = addCount }
+        if let slider = sender.superview?.subviews.first(where: { $0.tag == 1 }) as? NSSlider {
+            slider.maxValue = Double(limit)
+            slider.integerValue = addCount
+        }
     }
 
     @objc private func countSliderChanged(_ sender: NSSlider) {
-        addCount = max(1, sender.integerValue)
+        let limit = addCountLimit
+        addCount = min(max(1, sender.integerValue), limit)
+        sender.maxValue = Double(limit)
+        sender.integerValue = addCount
         if let field = sender.superview?.subviews.first(where: { $0.tag == 2 }) as? NSTextField { field.integerValue = addCount }
     }
 
@@ -582,6 +592,7 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
     ]
 
     private func performAdd(shape: BalloonShape?, color: BalloonColor?, pattern: String?) {
+        addCount = min(addCount, addCountLimit)
         let available = shapes()
         let pool = colors()
         var commands: [WorldCommand] = []
