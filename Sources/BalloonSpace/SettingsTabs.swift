@@ -1505,7 +1505,8 @@ struct PatternSettingsTab: View {
             Button {
                 let current = NSColor(srgbRed: rgba.red, green: rgba.green, blue: rgba.blue, alpha: 1)
                 ColorPickerBridge.shared.pick(current: current) { color in
-                    guard let rgb = color.usingColorSpace(.sRGB) else { return }
+                    guard case .fixed = tint.wrappedValue,
+                          let rgb = color.usingColorSpace(.sRGB) else { return }
                     tint.wrappedValue = .fixed(OverlayRGBA(red: Double(rgb.redComponent), green: Double(rgb.greenComponent),
                                                            blue: Double(rgb.blueComponent)))
                 }
