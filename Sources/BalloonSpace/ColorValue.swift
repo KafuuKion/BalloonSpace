@@ -66,13 +66,20 @@ enum ColorValueParser {
         return min(max(x, 0), 1)
     }
 
-    /// 回填用文本：不透明时写6位HEX，带透明度时写8位ARGB。
+    /// 透明度能以一个字节表示时回填HEX，否则用已有的RGBA格式保留实际透明度。
     static func format(_ preset: ColorPreset) -> String {
-        func hex(_ v: Double) -> String { String(format: "%02X", Int((min(max(v, 0), 1) * 255).rounded())) }
-        if preset.alpha >= 0.999 {
-            return "#" + hex(preset.red) + hex(preset.green) + hex(preset.blue)
+        func bounded(_ value: Double) -> Double { min(max(value, 0), 1) }
+        func byte(_ value: Double) -> Int { Int((bounded(value) * 255).rounded()) }
+
+        let alpha = bounded(preset.alpha)
+        let alphaByte = byte(alpha)
+        guard Double(alphaByte) / 255 == alpha else {
+            return "rgba(\(bounded(preset.red)),\(bounded(preset.green)),\(bounded(preset.blue)),\(alpha))"
         }
-        return "#" + hex(preset.alpha) + hex(preset.red) + hex(preset.green) + hex(preset.blue)
+
+        let rgb = String(format: "%02X%02X%02X", byte(preset.red), byte(preset.green), byte(preset.blue))
+        if alphaByte == 255 { return "#" + rgb }
+        return String(format: "#%02X", alphaByte) + rgb
     }
 }
 
