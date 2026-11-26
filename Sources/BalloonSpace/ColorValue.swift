@@ -268,7 +268,7 @@ final class HotkeyRecorderNSView: NSView {
         let text = isRecording ? L("按下快捷键…") : (binding.map { HotkeyManager.displayString($0) } ?? L("未设置"))
         let attributes: [NSAttributedString.Key: Any] = [
             .font: NSFont.systemFont(ofSize: 11),
-            .foregroundColor: binding == nil && !recording ? NSColor.secondaryLabelColor : NSColor.labelColor
+            .foregroundColor: binding == nil && !isRecording ? NSColor.secondaryLabelColor : NSColor.labelColor
         ]
         let size = (text as NSString).size(withAttributes: attributes)
         (text as NSString).draw(at: NSPoint(x: (bounds.width - size.width) / 2,
