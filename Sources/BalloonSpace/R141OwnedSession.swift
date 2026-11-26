@@ -82,4 +82,27 @@ struct R141OwnedSession: Codable {
         return digest(try JSONEncoder().encode(words))
     }
 }
+#if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+enum R141OwnedCheckpointStartup {
+    static func select(primary: URL, reset: Bool, restore: (URL) throws -> Void,
+                       onRefusedPrimary: (Error, URL) -> Void) throws -> (url: URL, restored: Bool) {
+        // A recovery checkpoint becomes the working save once it exists.
+        // The refused primary stays at its original path.
+        let recovery = primary.deletingPathExtension()
+            .appendingPathExtension("recovery").appendingPathExtension("json")
+        if FileManager.default.fileExists(atPath: recovery.path) {
+            if !reset { try restore(recovery) }
+            return (recovery, !reset)
+        }
+        guard !reset, FileManager.default.fileExists(atPath: primary.path) else { return (primary, false) }
+        do {
+            try restore(primary)
+            return (primary, true)
+        } catch {
+            onRefusedPrimary(error, recovery)
+            return (recovery, false)
+        }
+    }
+}
+#endif
 #endif

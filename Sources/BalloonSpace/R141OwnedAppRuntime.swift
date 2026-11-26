@@ -97,6 +97,8 @@ final class R141OwnedAppRuntime {
     private var ordinaryResourceIdentity: [String:String]
     private var customAssetReferences: [String: CustomShapeWorldAssetReference]
     private var checkpointBytes = 0
+    // The owned queue selects the save target before publishing the startup frame.
+    private var activeCheckpoint = R141OwnedAppRuntime.checkpoint
     private var consumedInputJournal: R141ConsumedInputJournal?
     private var restoreReceipt: [String: Any]?
     var onSnapshot: ((WorldSnapshot) -> Void)?
@@ -788,16 +790,15 @@ final class R141OwnedAppRuntime {
         syncProductConnectionStateOnQueue()
         do {
             #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
-            var restoredFromCheckpoint = false
-            if !nativeResetCountOnLaunch, FileManager.default.fileExists(atPath: Self.checkpoint.path) {
-                do {
-                    try restoreCheckpoint(reconcileCurrentSettings: true)
-                    restoredFromCheckpoint = true
-                } catch {
-                    log(["event": "checkpoint-restore-fallback-fresh", "error": String(describing: error)])
-                }
-            }
-            if !restoredFromCheckpoint {
+            let startup = try R141OwnedCheckpointStartup.select(primary: Self.checkpoint,
+                reset: nativeResetCountOnLaunch, restore: { url in
+                    try restoreCheckpoint(at: url, reconcileCurrentSettings: true)
+                }, onRefusedPrimary: { error, recovery in
+                    log(["event": "checkpoint-restore-fallback-fresh", "error": String(describing: error),
+                         "preservedCheckpoint": Self.checkpoint.path, "checkpoint": recovery.path])
+                })
+            activeCheckpoint = startup.url
+            if !startup.restored {
                 let births = try NC7BirthCommandNormalizer.normalize(nativeStartupBirths,
                     assets: ordinaryAssets, settings: initialSettings, obstacles: obstacles,
                     existing: [], resolveDecor: { _ in .none }, preservingRawBirths: [.donut])
@@ -1452,7 +1453,8 @@ final class R141OwnedAppRuntime {
         }
         guard current()?.metadata.balloons.first(where: { $0.id == body.id })?.decor ==
             BalloonDecor(slots: [1,0], tints: [1,2], seed: 77) else { throw IPCError("Live reorder identity mismatch") }
-        let beforeDeleteCheckpoint = try Data(contentsOf: Self.checkpoint)
+        let checkpoint = queue.sync { activeCheckpoint }
+        let beforeDeleteCheckpoint = try Data(contentsOf: checkpoint)
         try store.updateAdmitted { settings in
             var config = settings.shapeOverlays[body.shape.rawValue]!
             OverlaySlotEditor.removeSlot(&config, id: slots[0].id)
@@ -1464,9 +1466,9 @@ final class R141OwnedAppRuntime {
         }
         // Restore the checkpoint saved BEFORE the last settings commit. Its old
         // numeric offsets must resolve by UUID, not silently select another image.
-        let afterDeleteCheckpoint = try Data(contentsOf: Self.checkpoint)
+        let afterDeleteCheckpoint = try Data(contentsOf: checkpoint)
         try afterDeleteCheckpoint.write(to: Self.output.appendingPathComponent("overlay-post-delete-checkpoint.json"), options: .atomic)
-        try beforeDeleteCheckpoint.write(to: Self.checkpoint, options: .atomic)
+        try beforeDeleteCheckpoint.write(to: checkpoint, options: .atomic)
         try queue.sync { try restoreCheckpoint() }
         guard current()?.metadata.balloons.first(where: { $0.id == body.id })?.decor == expected,
               try NC7StableCheckpoint.readSettings() == store.settings else { throw IPCError("Durable UUID remap mismatch") }
@@ -1627,9 +1629,9 @@ final class R141OwnedAppRuntime {
     func saveForTermination() throws -> String? {
         try queue.sync {
             if let failure {
-                let warning = "Simulation failed (\(failure)); existing checkpoint left untouched at \(Self.checkpoint.path). Current failed state and uncommitted input were not saved."
+                let warning = "Simulation failed (\(failure)); existing checkpoint left untouched at \(activeCheckpoint.path). Current failed state and uncommitted input were not saved."
                 log(["event": "quit-with-unsaved-failed-state", "error": failure,
-                     "checkpoint": Self.checkpoint.path, "checkpointOverwritten": false])
+                     "checkpoint": activeCheckpoint.path, "checkpointOverwritten": false])
                 return warning
             }
             if canWriteCheckpoint { try saveCheckpointOnQueue() }
@@ -1653,19 +1655,20 @@ final class R141OwnedAppRuntime {
             saved.overlaySlotReferences = R141OwnedSession.overlayReferences(try NC7StableCheckpoint.readSettings())
             let encoder = JSONEncoder(); encoder.outputFormatting = [.sortedKeys]
             let data = try encoder.encode(saved)
-            try FileManager.default.createDirectory(at: Self.checkpoint.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try data.write(to: Self.checkpoint, options: .atomic)
+            try FileManager.default.createDirectory(at: activeCheckpoint.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try data.write(to: activeCheckpoint, options: .atomic)
             checkpointBytes = data.count
-            log(["event": "saved", "checkpoint": Self.checkpoint.path, "bytes": data.count, "steps": 0, "format": "direct-mixed-v3", "tick": saved.tick, "frameDigest": saved.frameDigest])
+            log(["event": "saved", "checkpoint": activeCheckpoint.path, "bytes": data.count, "steps": 0, "format": "direct-mixed-v3", "tick": saved.tick, "frameDigest": saved.frameDigest])
             if let journal=consumedInputJournal {journal.flush(reason:"product-save");log(["event":"consumed-input-journal","status":journal.status])}
     }
-    private func restoreCheckpoint(reconcileCurrentSettings: Bool = false) throws {
+    private func restoreCheckpoint(at url: URL? = nil, reconcileCurrentSettings: Bool = false) throws {
         #if BALLOON_SHARED_WET_REFERENCE_FUTURE && BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         drainWetPublicationsOnQueue()
         #endif
         publicationGeneration = UUID()
         let start = ProcessInfo.processInfo.systemUptime
-        let data = try Data(contentsOf: Self.checkpoint)
+        let checkpoint = url ?? activeCheckpoint
+        let data = try Data(contentsOf: checkpoint)
         let saved = try JSONDecoder().decode(R141OwnedSession.self, from: data)
         guard saved.matchesConfiguration(resources: resourceIdentity, settings: initialSettings,
                                          reconcileCurrentSettings: reconcileCurrentSettings) else {
@@ -1753,7 +1756,7 @@ final class R141OwnedAppRuntime {
         // adaptive grid's indices; retain that observation without a false gate.
         revokePressureOnQueue()
         cancelProductConnectionDragOnQueue(); ropeInteractionScope = NSObject(); syncProductConnectionStateOnQueue()
-        world = replacement; checkpointBytes = data.count
+        world = replacement; activeCheckpoint = checkpoint; checkpointBytes = data.count
         refusalRecoveries = 0; lastRefusalRecovery = nil; droppedHoldID = nil   // Workflow 5: the replacement world carries fresh Core recovery state
         #if BALLOON_SHARED_WET_REFERENCE_FUTURE
         admittedWaterHold = nil
@@ -1765,11 +1768,19 @@ final class R141OwnedAppRuntime {
         }
         setPausedOnQueue(userPaused)
         publish(frame)
-        restoreReceipt = ["event": "restored", "checkpoint": Self.checkpoint.path, "bytes": data.count,
+        restoreReceipt = ["event": "restored", "checkpoint": checkpoint.path, "bytes": data.count,
             "steps": saved.version == 1 ? saved.steps.count : 0, "format": saved.version == 1 ? "legacy-inputs-v1" : (saved.version == 2 ? "direct-owned-v2" : "direct-mixed-v3"), "tick": saved.tick, "frameDigest": restoredDigest,
             "restoreMS": (ProcessInfo.processInfo.systemUptime - start) * 1000, "exactStateMatch": exactStateMatch]
         log(restoreReceipt!)
-        if let receipt = restoreReceipt { try JSONSerialization.data(withJSONObject: receipt, options: [.prettyPrinted, .sortedKeys]).write(to: Self.output.appendingPathComponent("restore-receipt.json")) }
+        if let receipt = restoreReceipt {
+            do {
+                try JSONSerialization.data(withJSONObject: receipt, options: [.prettyPrinted, .sortedKeys])
+                    .write(to: Self.output.appendingPathComponent("restore-receipt.json"))
+            } catch {
+                // A diagnostic write cannot turn an installed World into a restore refusal.
+                log(["event": "restore-receipt-write-error", "error": String(describing: error)])
+            }
+        }
     }
     private func publish(_ frame: OwnedWorldFrame, pipeline: PipelineWorldStamp? = nil) {
         #if BALLOON_SHARED_WET_REFERENCE_FUTURE && BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
@@ -2198,7 +2209,7 @@ final class R141OwnedAppRuntime {
         value["checkpointWriteEnabled"] = canWriteCheckpoint
         value["obstacleDisplays"] = obstacles.displays.map { ["id":$0.id,"x":$0.frame.minX,"y":$0.frame.minY,"width":$0.frame.width,"height":$0.frame.height] }
         value["obstacleWindows"] = obstacles.windows.count
-        value["checkpoint"] = Self.checkpoint.path
+        value["checkpoint"] = activeCheckpoint.path
         value["journalSteps"] = 0
         value["checkpointFormat"] = "direct-mixed-v3"
         value["checkpointBytes"] = checkpointBytes
@@ -2854,7 +2865,7 @@ final class R141OwnedAppRuntime {
                     }
                     guard let save = self.onProductSave else { throw IPCError("Product save not connected") }
                     try save()
-                    return ["saved": .bool(true), "checkpoint": .string(Self.checkpoint.path)]
+                    return ["saved": .bool(true), "checkpoint": .string(self.queue.sync { self.activeCheckpoint.path })]
                 }
             }
             return try result.get()
