@@ -18,15 +18,23 @@ enum ColorValueParser {
         if let open = text.firstIndex(of: "("), text.hasSuffix(")") {
             let name = String(text[text.startIndex..<open])
             let body = String(text[text.index(after: open)..<text.index(before: text.endIndex)])
-            let parts = body.split(whereSeparator: { $0 == "," || $0 == " " || $0 == "/" })
-                .compactMap { Double($0.trimmingCharacters(in: .whitespaces)) }
+            let fields: [Substring]
+            if body.contains(",") {
+                fields = body.split(separator: ",", omittingEmptySubsequences: false)
+            } else {
+                let groups = body.split(separator: "/", omittingEmptySubsequences: false)
+                guard groups.count <= 2, groups.allSatisfy({ $0.contains { !$0.isWhitespace } }) else { return nil }
+                fields = groups.flatMap { $0.split(whereSeparator: \.isWhitespace) }
+            }
+            let parts = fields.compactMap { Double($0.trimmingCharacters(in: .whitespacesAndNewlines)) }
+            guard parts.count == fields.count, parts.allSatisfy(\.isFinite) else { return nil }
             switch name {
-            case "rgb" where parts.count >= 3:
+            case "rgb" where parts.count == 3:
                 return Parsed(red: channel(parts[0]), green: channel(parts[1]), blue: channel(parts[2]), alpha: 1)
-            case "rgba" where parts.count >= 4:
+            case "rgba" where parts.count == 4:
                 return Parsed(red: channel(parts[0]), green: channel(parts[1]), blue: channel(parts[2]),
                               alpha: alphaChannel(parts[3]))
-            case "argb" where parts.count >= 4:
+            case "argb" where parts.count == 4:
                 return Parsed(red: channel(parts[1]), green: channel(parts[2]), blue: channel(parts[3]),
                               alpha: alphaChannel(parts[0]))
             default:
