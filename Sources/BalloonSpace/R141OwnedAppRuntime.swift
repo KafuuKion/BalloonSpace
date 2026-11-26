@@ -1972,8 +1972,8 @@ final class R141OwnedAppRuntime {
     /// Product targets follow accepted World state, independently of rendering.
     func currentCommandMetadata() -> WorldSnapshot? { current()?.metadata }
 
-    /// A selected-ball shortcut follows the input already admitted ahead of it.
-    func productSelectedHotkeyTargets(lastSelectedID: BalloonID?) -> [BalloonID] {
+    /// Selection follows input already admitted ahead of the next gesture or shortcut.
+    func productSelectedIDs(fallingBackTo lastSelectedID: BalloonID? = nil) -> [BalloonID] {
         queue.sync {
             guard let balloons = current()?.metadata.balloons else { return [] }
             var pendingSelection: Set<BalloonID>?

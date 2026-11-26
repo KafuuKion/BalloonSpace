@@ -936,6 +936,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         applyAppearanceSettings()
         layers.router = router
         router.snapshot = { [weak self] in self?.currentSnapshot() }
+        router.selectedIDsForInput = { [weak self] in self?.r141OwnedRuntime?.productSelectedIDs() }
         #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         router.toWorld = { [displays] point in displays.toWorld(point) }
         router.pointsToMeters = 1 / displays.pointsPerMeter
@@ -4355,7 +4356,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func hotkeyTargets(selectedOnly: Bool) -> [BalloonID] {
         #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
         if selectedOnly, let runtime = r141OwnedRuntime {
-            return runtime.productSelectedHotkeyTargets(lastSelectedID: lastSelectedID)
+            return runtime.productSelectedIDs(fallingBackTo: lastSelectedID)
         }
         #endif
         let snap = currentCommandTargetSnapshot()

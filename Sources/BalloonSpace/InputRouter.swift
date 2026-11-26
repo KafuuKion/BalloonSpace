@@ -47,6 +47,8 @@ final class InputRouter {
     var send: ([WorldCommand]) -> Void = { _ in }
     /// 取最新快照（命中测试用）。
     var snapshot: () -> WorldSnapshot? = { nil }
+    /// The input owner may have accepted a newer selection than the rendered frame.
+    var selectedIDsForInput: (() -> [BalloonID]?)?
     /// 屏幕点与世界坐标互换。
     var toWorld: (NSPoint) -> Vector2 = { _ in .zero }
     /// 打开右键菜单（返回菜单关闭的回调时机由调用方负责）。
@@ -222,12 +224,16 @@ final class InputRouter {
             && (balloon(at: screenPoint) != nil || visibleConnectionAt(screenPoint) != nil))
     }
 
+    private func inputSelectionIDs() -> [BalloonID] {
+        if let selected = selectedIDsForInput?() { return selected }
+        return snapshot()?.balloons.filter { $0.isSelected }.map { $0.id } ?? []
+    }
+
     /// 点到选中范围之外就解除选择（需求方2026-09-16「左键点到被选气球之外即解除选择」，决策148）。
     /// 返回要**先于**本次手势发出的命令。点在已选中的球上时什么都不做，否则多选拖动会在按下瞬间掉选。
     /// 右键不走这里：菜单要对当前选中集合生效（「你们永远在一起吧」「解除全部连接」），清了就废了。
     private func clearSelectionIfOutside(_ id: BalloonID?) -> [WorldCommand] {
-        guard let snap = snapshot() else { return [] }
-        let selected = snap.balloons.filter { $0.isSelected }.map { $0.id }
+        let selected = inputSelectionIDs()
         if selected.isEmpty { return [] }
         if let id, selected.contains(id) { return [] }
         return [.selectionChanged(ids: [])]
@@ -244,7 +250,7 @@ final class InputRouter {
     /// 不用`clearSelectionIfOutside`那条：它只会把选择清空，清空之后菜单就没有作用对象了
     /// （`ContextMenuController.selectedIDs`在选中不足两只时退回右键点中的那一只，但描边不会出现）。
     private func contextMenuSelection(for id: BalloonID) -> (ids: [BalloonID], commands: [WorldCommand]) {
-        let selected = snapshot()?.balloons.filter { $0.isSelected }.map { $0.id } ?? []
+        let selected = inputSelectionIDs()
         if selected.contains(id) { return (selected, []) }
         return ([id], [.selectionChanged(ids: [id])])
     }
