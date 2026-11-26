@@ -31,6 +31,7 @@ enum Localization {
     }
 
     static let english: [String: String] = [
+        "编辑": "Edit", "剪切": "Cut", "复制": "Copy", "粘贴": "Paste", "全选": "Select All",
         "未设置可用的球皮施力组合。": "No mouse modifier combination is set for balloon surface force.",
         "压力关闭或不可用时，可用鼠标和修饰键对球皮施力。": "When pressure effects are off or unavailable, use the mouse and modifier keys to apply force to the balloon surface.",
         "%1$@：按住%2$@，在气球上按住左键。": "%1$@: Hold %2$@ and hold the left button on the balloon.",
@@ -515,6 +516,7 @@ enum Localization {
     ]
 
     static let japanese: [String: String] = [
+        "编辑": "編集", "剪切": "カット", "复制": "コピー", "粘贴": "ペースト", "全选": "すべてを選択",
         "未设置可用的球皮施力组合。": "気球の表面に力を加える修飾キーの組み合わせが設定されていません。",
         "压力关闭或不可用时，可用鼠标和修饰键对球皮施力。": "圧力効果がオフまたは使用できない場合は、マウスと修飾キーで気球の表面に力を加えられます。",
         "%1$@：按住%2$@，在气球上按住左键。": "%1$@：%2$@を押しながら、気球の上でマウスの左ボタンを長押しします。",
