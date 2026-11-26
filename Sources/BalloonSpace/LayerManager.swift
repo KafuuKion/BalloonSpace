@@ -577,10 +577,17 @@ final class LayerManager {
             invalidateFuturePressure()
             router?.visibleConnectionAt = { [weak self] in self?.connection(at: $0) }
             router?.visibleScopedConnectionAt = { [weak self] in self?.scopedConnection(at: $0) }
-            router?.isLayerVisibleAt = { [weak self] point, layer in
-                guard let self, let router = self.router else { return false }
-                return Self.layerIsVisible(layer, at: router.toWorld(point), windows: self.windows,
-                                           screenPoint: point, pointerWindows: self.pointerWindowSnapshot)
+            router?.isBalloonVisibleAt = { [weak self] point, balloon in
+                guard let self, let router = self.router,
+                      Self.layerIsVisible(balloon.layer, at: router.toWorld(point), windows: self.windows,
+                                          screenPoint: point, pointerWindows: self.pointerWindowSnapshot) else { return false }
+                #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
+                if let preview = self.r141PreviewWindow, preview.isVisible {
+                    return preview.frame.contains(point)
+                }
+                #endif
+                return Self.balloonSurfaceContains(balloon, screenPoint: point, pointsToMeters: router.pointsToMeters,
+                                                   surfaces: self.surfaces)
             }
             router?.allowsNewPress = { [weak self] point in
                 guard let self else { return false }
@@ -615,6 +622,17 @@ final class LayerManager {
         return !protected.contains { $0.contains(screenPoint) }
     }
 
+    /// A balloon's desktop geometry is clipped to the same screen selected for drawing.
+    static func balloonSurfaceContains(_ balloon: BalloonSnapshot, screenPoint: NSPoint,
+                                       pointsToMeters: Double, surfaces: [SurfaceProbeLike]) -> Bool {
+        guard pointsToMeters.isFinite, pointsToMeters > 0 else { return false }
+        let center = NSPoint(x: Double(balloon.centroid.x) / pointsToMeters,
+                             y: Double(balloon.centroid.y) / pointsToMeters)
+        guard let index = DisplayDiagnostics.surfaceIndex(centerPoints: center, layer: balloon.layer,
+                                                          surfaces: surfaces).index else { return false }
+        return surfaces[index].probeScreenFrame.contains(screenPoint)
+    }
+
     /// Ropes render once, on A's layer and A's chosen display. Hit only that clipped surface, in draw order.
     static func visibleConnectionHit(snapshot: WorldSnapshot, surfaces: [SurfaceProbeLike], screenPoint: NSPoint,
                                      worldPoint: Vector2, pointsToMeters: Double, windows: [WindowObstacle],
@@ -625,8 +643,11 @@ final class LayerManager {
               newPressAllowed(surfaces: surfaces, screenPoint: screenPoint,
                               dockRegions: dockRegions, dockEdge: dockEdge,
                               pointerWindows: pointerWindows, now: now) else { return nil }
-        let visibleBalloons = snapshot.balloons.filter { layerIsVisible($0.layer, at: worldPoint, windows: windows,
-            screenPoint: screenPoint, pointerWindows: pointerWindows, now: now) }
+        let visibleBalloons = snapshot.balloons.filter {
+            balloonSurfaceContains($0, screenPoint: screenPoint, pointsToMeters: pointsToMeters, surfaces: surfaces)
+                && layerIsVisible($0.layer, at: worldPoint, windows: windows, screenPoint: screenPoint,
+                                  pointerWindows: pointerWindows, now: now)
+        }
         if BalloonHitTest.topmost(in: visibleBalloons, point: SIMD2(Float(worldPoint.x), Float(worldPoint.y))) != nil { return nil }
         for layer in BalloonHitTest.layerOrder {
             for connection in snapshot.connections.reversed() where connection.isActive && connection.id != nil {

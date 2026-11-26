@@ -61,7 +61,7 @@ final class InputRouter {
     var endConnectionDrag: ((AnyObject, Bool) -> Void)?
     /// LayerManager supplies surface clipping, window occlusion and Dock protection for actual visible ropes.
     var visibleConnectionAt: (NSPoint) -> ConnectionSnapshot? = { _ in nil }
-    var isLayerVisibleAt: (NSPoint, BalloonLayer) -> Bool = { _, _ in true }
+    var isBalloonVisibleAt: (NSPoint, BalloonSnapshot) -> Bool = { _, _ in true }
     var allowsNewPress: (NSPoint) -> Bool = { _ in true }
     /// 框选矩形变化（UI绘制用；nil表示结束）。
     var onMarquee: (BoardRect?) -> Void = { _ in }
@@ -187,20 +187,22 @@ final class InputRouter {
         if want == nil && activeMarquee != nil { setMarquee(nil) }
     }
 
-    /// 光标是否落在某只气球上（覆盖窗口据此开关穿透）。
-    func balloon(at screenPoint: NSPoint) -> BalloonID? {
+    private func hitBalloon(at screenPoint: NSPoint) -> BalloonSnapshot? {
         guard let snap = snapshot() else { return nil }
         let w = toWorld(screenPoint)
-        let visible = snap.balloons.filter { isLayerVisibleAt(screenPoint, $0.layer) }
-        return BalloonHitTest.topmost(in: visible, point: SIMD2(Float(w.x), Float(w.y)))
+        let visible = snap.balloons.filter { isBalloonVisibleAt(screenPoint, $0) }
+        guard let id = BalloonHitTest.topmost(in: visible, point: SIMD2(Float(w.x), Float(w.y))) else { return nil }
+        return visible.first { $0.id == id }
     }
 
-    /// 光标下最上面那只球的层级（点击穿透的分层判据用，需求方2026-09-18 第6条）。
-    /// 与`balloon(at:)`走同一个`BalloonHitTest.topmost`，不另起一套命中口径。
+    /// 光标下的可见气球（覆盖窗口据此开关穿透）。
+    func balloon(at screenPoint: NSPoint) -> BalloonID? {
+        hitBalloon(at: screenPoint)?.id
+    }
+
+    /// 点击穿透与按下事件共用同一次快照的命中和层级。
     func balloonLayer(at screenPoint: NSPoint) -> BalloonLayer? {
-        guard let snap = snapshot() else { return nil }
-        guard let id = balloon(at: screenPoint) else { return nil }
-        return snap.balloons.first { $0.id == id }?.layer
+        hitBalloon(at: screenPoint)?.layer
     }
 
     /// 与光标下有没有球无关、必须收事件的那几种状态：拾取模式、手势进行中、右键菜单开着。
