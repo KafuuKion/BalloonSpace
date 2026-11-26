@@ -1063,9 +1063,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             self.runHotkey(action)
         }
         hotkeys.apply(settings: settingsStore.settings)
+        refreshR141Menus()
+    }
+
+    private func refreshR141Menus() {
         #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
-        configureNativeProductMenus()
+        if !LiquidReleaseBootstrap.isHeadless { configureNativeProductMenus() }
         #else
+        guard r141InputVisible else { return }
         if statusItem == nil {
             statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
             statusItem.button?.image = AppDelegate.statusBarIcon()
@@ -4712,8 +4717,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             NSLog("BalloonSpace: 登录项设置失败：%@", message)
         }
         if previous?.language != s.language {
-            // Keep the candidate controls and its hidden input lifecycle.
-            r141ConfigureVisibleUI(r141InputVisible)
+            // Updating menu titles must not reassign the router and revoke calibrations.
+            refreshR141Menus()
             DispatchQueue.main.async { [weak self] in self?.customShapeDraftsWindow?.refreshLocalizedInterface() }
             settingsWindow?.refreshLocalizedInterface()
         }
