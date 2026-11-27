@@ -1517,22 +1517,58 @@ struct PatternSettingsTab: View {
             if case .fixed = previous { return previous }
             return .fixed(.white)
         case .randomList:
-            if case .randomList = previous { return previous }
-            return .randomList([])
+            return Self.startingRandomTint(previous)
         case .followBalloon:
             if case .followBalloon = previous { return previous }
             return .followBalloon(lighten: 0.3)
         }
     }
 
+    static func startingRandomTint(_ current: OverlayTintSource, selectedPreset: String? = nil) -> OverlayTintSource {
+        switch current {
+        case let .fixed(color):
+            return .randomList([.literal(color)])
+        case .followBalloon:
+            guard let selectedPreset else { return current }
+            return .randomList([.preset(selectedPreset)])
+        case .randomList:
+            return current
+        }
+    }
+
     @ViewBuilder
     private func tintSourceEditor(_ tint: Binding<OverlayTintSource>) -> some View {
-        Picker(L("颜色来源"), selection: Binding(
-            get: { tintKind(tint.wrappedValue) },
-            set: { kind in tint.wrappedValue = makeTint(kind, previous: tint.wrappedValue) })) {
-            Text(L("固定颜色")).tag(TintKind.fixed)
-            Text(L("随机颜色列表")).tag(TintKind.randomList)
-            Text(L("取气球色")).tag(TintKind.followBalloon)
+        if case .followBalloon = tint.wrappedValue {
+            // This mode varies by balloon, so it has no single color to copy.
+            // Leave it alone until the user chooses an explicit first preset.
+            LabeledContent(L("颜色来源")) {
+                Menu(L("取气球色")) {
+                    Button(L("固定颜色")) { tint.wrappedValue = makeTint(.fixed, previous: tint.wrappedValue) }
+                    if !model.settings.colors.isEmpty {
+                        Menu(L("随机颜色列表")) {
+                            ForEach(model.settings.colors) { preset in
+                                Button(preset.name) {
+                                    guard case .followBalloon = tint.wrappedValue,
+                                          let selected = model.settings.colors.first(where: { $0.id == preset.id }) else { return }
+                                    tint.wrappedValue = Self.startingRandomTint(tint.wrappedValue, selectedPreset: selected.name)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if model.settings.colors.isEmpty {
+                Text(L("先添加颜色预设，再建立随机颜色列表。"))
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        } else {
+            Picker(L("颜色来源"), selection: Binding(
+                get: { tintKind(tint.wrappedValue) },
+                set: { kind in tint.wrappedValue = makeTint(kind, previous: tint.wrappedValue) })) {
+                Text(L("固定颜色")).tag(TintKind.fixed)
+                Text(L("随机颜色列表")).tag(TintKind.randomList)
+                Text(L("取气球色")).tag(TintKind.followBalloon)
+            }
         }
         if case .fixed = tint.wrappedValue {
             fixedColorSwatch(tint)
@@ -1573,14 +1609,15 @@ struct PatternSettingsTab: View {
     private func randomListEditor(_ tint: Binding<OverlayTintSource>) -> some View {
         if case let .randomList(candidates) = tint.wrappedValue {
             ForEach(Array(candidates.enumerated()), id: \.offset) { idx, candidate in
-                candidateRow(candidate, idx: idx, tint: tint)
+                candidateRow(candidate, idx: idx, canRemove: candidates.count > 1, tint: tint)
             }
         }
         addCandidateMenu(tint)
     }
 
     @ViewBuilder
-    private func candidateRow(_ candidate: OverlayTintCandidate, idx: Int, tint: Binding<OverlayTintSource>) -> some View {
+    private func candidateRow(_ candidate: OverlayTintCandidate, idx: Int, canRemove: Bool,
+                              tint: Binding<OverlayTintSource>) -> some View {
         HStack {
             switch candidate {
             case let .preset(name):
@@ -1591,12 +1628,14 @@ struct PatternSettingsTab: View {
                     .frame(width: 24, height: 14)
             }
             Spacer()
-            Button {
-                if case var .randomList(list) = tint.wrappedValue, idx < list.count {
-                    list.remove(at: idx)
-                    tint.wrappedValue = .randomList(list)
-                }
-            } label: { Image(systemName: "xmark.circle") }.buttonStyle(.plain)
+            if canRemove {
+                Button {
+                    if case var .randomList(list) = tint.wrappedValue, list.count > 1, list.indices.contains(idx) {
+                        list.remove(at: idx)
+                        tint.wrappedValue = .randomList(list)
+                    }
+                } label: { Image(systemName: "xmark.circle") }.buttonStyle(.plain)
+            }
         }
     }
 
