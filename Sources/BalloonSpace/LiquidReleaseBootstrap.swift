@@ -89,7 +89,12 @@ enum LiquidReleaseBootstrap {
             guard !testRoot.isEmpty, (testRoot as NSString).isAbsolutePath else {
                 throw CocoaError(.fileWriteInvalidFileName)
             }
-            base = URL(fileURLWithPath: testRoot, isDirectory: true)
+            let selected = URL(fileURLWithPath: testRoot, isDirectory: true)
+            guard !selected.pathComponents.contains(where: { $0 == "." || $0 == ".." }) else {
+                throw CocoaError(.fileWriteInvalidFileName)
+            }
+            try NC7OrdinaryAppCandidate.validateDirectoryAncestors(selected.appendingPathComponent("runs", isDirectory: true))
+            base = selected
             storageLocation = "explicit-headless-test"
         } else {
             // Product state must not depend on where the .app is installed.
@@ -98,11 +103,12 @@ enum LiquidReleaseBootstrap {
             // replace an existing per-user session with development state.
             let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
                 ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support", isDirectory: true)
-            base = support.appendingPathComponent(applicationSupportComponent, isDirectory: true)
+            base = support.appendingPathComponent(applicationSupportComponent, isDirectory: true).standardizedFileURL
             storageLocation = "application-support"
         }
-        // The state lease traverses without following /var or other aliases.
-        dataRoot = capturesConsumedInput ? base : base.standardizedFileURL
+        // Keep validated explicit paths as supplied. Foundation may shorten
+        // /private/var to the /var symlink, which the no-follow lease must reject.
+        dataRoot = base
         stateRoot = dataRoot.appendingPathComponent("state", isDirectory: true)
         checkpoint = dataRoot.appendingPathComponent("owned-session.json")
         try FileManager.default.createDirectory(at: dataRoot, withIntermediateDirectories: true,
