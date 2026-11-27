@@ -64,11 +64,14 @@ struct MaterialCurveLibraryView: View {
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
             completeImport?(result)
         }
-        .alert(L("替换已保存的曲线库？"), isPresented: $session.confirmsImport) {
+        .alert(L("导入文件中的曲线？"), isPresented: $session.confirmsImport) {
             Button(L("取消"), role: .cancel) { session.cancelImport(requestID: confirmationID) }
+            Button(L("添加为副本")) { session.confirmImport(requestID: confirmationID, appendCopies: true) }
+                .disabled(session.pendingImport?.canAppendCopies != true)
             Button(L("替换曲线库"), role: .destructive) { session.confirmImport(requestID: confirmationID) }
         } message: {
-            Text(String(format: L("将用文件中的 %d 条曲线替换当前库。此操作不会启用自定义物理。"), session.pendingImport?.count ?? 0))
+            Text(String(format: L("文件中有 %d 条曲线。添加副本会保留当前库；替换会移除现有曲线。不会启用自定义物理。"),
+                        session.pendingImport?.count ?? 0))
         }
         .fileExporter(isPresented: $exporting, document: MaterialCurveLibraryDocument(data: session.exportData), contentType: .json,
                       defaultFilename: "material-curves.json") { result in
@@ -110,7 +113,10 @@ final class MaterialCurveLibrarySession: ObservableObject {
         let id: UUID
         let data: Data
         let original: MaterialCurveLibrary
-        let count: Int
+        let imported: MaterialCurveLibrary
+
+        var count: Int { imported.configurations.count }
+        var canAppendCopies: Bool { count > 0 && original.configurations.count + count <= 64 }
     }
     @Published private(set) var editor: MaterialCurveSettingsEditor?
     @Published private(set) var pendingImport: PendingImport?
@@ -165,7 +171,7 @@ final class MaterialCurveLibrarySession: ObservableObject {
                 defer { if access { url.stopAccessingSecurityScopedResource() } }
                 let data = try MaterialCurveLibraryFile.read(url)
                 let library = try MaterialCurveLibrary.read(data)
-                self.pendingImport = PendingImport(id: id, data: data, original: original, count: library.configurations.count)
+                self.pendingImport = PendingImport(id: id, data: data, original: original, imported: library)
                 self.confirmsImport = true
             } catch {
                 if (error as NSError).domain != NSCocoaErrorDomain || (error as NSError).code != CocoaError.Code.userCancelled.rawValue {
@@ -178,13 +184,20 @@ final class MaterialCurveLibrarySession: ObservableObject {
         guard let requestID, pendingImport?.id == requestID else { return }
         pendingImport = nil; confirmsImport = false
     }
-    func confirmImport(requestID: UUID?) {
+    func confirmImport(requestID: UUID?, appendCopies: Bool = false) {
         guard isActive, editor == nil, let requestID, let pending = pendingImport,
               pending.id == requestID else { return }
         defer { cancelImport(requestID: requestID) }
         do {
-            try model.restoreMaterialCurveLibrary(pending.data, replacing: pending.original)
-            status = L("曲线库已导入；气球物理未改变。")
+            if appendCopies {
+                guard pending.canAppendCopies else { return }
+                let updated = try MaterialCurveLibraryFile.appendCopies(from: pending.imported, to: pending.original)
+                try model.restoreMaterialCurveLibrary(updated.savedData(), replacing: pending.original)
+                status = L("曲线副本已添加；原曲线库保持不变。")
+            } else {
+                try model.restoreMaterialCurveLibrary(pending.data, replacing: pending.original)
+                status = L("曲线库已导入；气球物理未改变。")
+            }
         } catch { status = materialCurveMessage(error) }
     }
     func prepareExport() -> ((Result<URL, Error>) -> Void)? {
