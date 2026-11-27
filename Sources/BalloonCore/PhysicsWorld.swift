@@ -18469,6 +18469,12 @@ public final class PhysicsWorld {
                                                 window: WindowObstacle, previous: BoardRect) -> Bool {
         guard segmentIntersectsRect(from: start, to: end, rect: previous) else { return false }
         let outline = RoundedRectSDF(rect: previous, cornerRadius: window.cornerRadius)
+        let initial = outline.evaluate(start)
+        // Only a new entry is a sweep hit. A point already in the old
+        // outline can be on the trailing face of a withdrawing window;
+        // let the current SDF handle any overlap without moving it to the far face.
+        guard initial.distance > 0 ||
+              (initial.distance == 0 && (end - start).dot(initial.normal) < 0) else { return false }
         let radius = outline.cornerRadius
         guard radius > 0 else { return true }
         let horizontal = BoardRect(x: previous.minX, y: previous.minY + radius,
