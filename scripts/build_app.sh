@@ -134,12 +134,20 @@ if [[ ! -x "$EXECUTABLE" ]]; then
   echo "Build failed: executable not found at $EXECUTABLE" >&2
   exit 1
 fi
+if [[ "$APP_BUNDLE_PROFILE" == nc7-ordinary1x-daily-svg && ! -x "$BIN_DIR/balloonctl" ]]; then
+  echo "Build failed: the SVG candidate requires its balloonctl companion." >&2
+  exit 1
+fi
 
 # 旧实例还活着时不能覆盖它正在执行的二进制：覆盖并重签之后进程会卡在退出流程里（本机实测，2026-09-16）。
 # 先请它自己退出，等不到就报错让人工处理，不强杀。
 # 只看本次要覆盖的那一个包：版本化命名之后，需求方开着别的版本对比是正常的，不该被打断。
 APP_PROCESS="$(basename "$APP")/Contents/MacOS/$APP_EXECUTABLE_NAME"
 if [[ "$VARIANT" != "dev" ]] && pgrep -f "$APP_PROCESS" >/dev/null 2>&1; then
+  if [[ "$APP_BUNDLE_PROFILE" == nc7-ordinary1x-daily-svg ]]; then
+    echo "此候选使用独立控制口。请先正常退出这个候选，再重新打包。" >&2
+    exit 1
+  fi
   echo "检测到正在运行的BalloonSpace，先请它退出…"
   CTL="$BIN_DIR/balloonctl"
   [[ -x "$CTL" ]] && "$CTL" quit >/dev/null 2>&1 || true

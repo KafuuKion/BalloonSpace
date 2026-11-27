@@ -19,3 +19,11 @@ macOS桌面软体气球项目。项目当前暂停，本机生产源码基准对
 开发恢复时按现行profile选择构建、测试或运行入口。构建前先查对应说明与输入；临时缓存按项目规范生成。旧实验的代码、条件与结论通过历史入口查询。
 
 上一轮[整理报告](data/investigations/project-cleanup-audit-20261115/FINAL-REPORT.md)记录Git映射和保留集合。`__deprecated/`是用户可清空的回收目录，有价值的唯一内容先保留在正常项目目录。
+
+### CLI（SVG QA 候选）
+
+签包构建包含 `Contents/MacOS/balloonctl`。本候选的每次运行有独立的
+`product-use/current-control.json`；从**要控制的运行**取其中的 `socket`，
+再调用 `balloonctl list --socket "$socket" --raw` 或
+`balloonctl settings.get --key defaultBalloonCount --socket "$socket"`。
+不指定控制口不会误连旧版应用，旧版 CLI 的默认路径不变。

@@ -12,17 +12,23 @@ func flags(_ module: String) -> [SwiftSetting] { profile.modules[module]!.map { 
 // Keep Core on the frozen Release profile even in the explicit capture QA app.
 let windowCaptureQA: [SwiftSetting] = ProcessInfo.processInfo.environment["BALLOON_BUILD_WINDOW_CAPTURE_QA"] == "1"
     ? [.define("BALLOONSPACE_WINDOW_CAPTURE_QA", .when(configuration: .release))] : []
+// The SVG QA candidate uses a run-scoped socket, never the legacy product socket.
+let appFlags = Set(profile.modules["BalloonSpace"]!)
+let candidateControlSocket: [SwiftSetting] = appFlags.isSuperset(of: ["BALLOONSPACE_NC7_ORDINARY1X_DAILY", "BALLOONSPACE_SELF_CONTAINED_SVG_RELEASE"])
+    ? [.define("BALLOONSPACE_CANDIDATE_CONTROL_SOCKET")] : []
 let package = Package(
     name: "BalloonSpaceLiquid",
     platforms: [.macOS("26.0")],
     products: [
         .executable(name: "BalloonSpace", targets: ["BalloonSpace"]),
+        .executable(name: "balloonctl", targets: ["balloonctl"]),
         .library(name: "BalloonCore", targets: ["BalloonCore"]),
         .library(name: "BalloonMeshKit", targets: ["BalloonMeshKit"]),
         .library(name: "BalloonWorld2", targets: ["BalloonWorld2"])
     ],
     targets: [
         .target(name: "OrientationEnvironment", path: "Sources/OrientationEnvironment", publicHeadersPath: "include"),
+        .executableTarget(name: "balloonctl", sources: ["main.swift"], swiftSettings: candidateControlSocket),
         .target(name: "BalloonCore", dependencies: ["OrientationEnvironment"], sources: profile.sources["BalloonCore"], swiftSettings: flags("BalloonCore")),
         .target(name: "BalloonMeshKit", dependencies: ["BalloonCore"], sources: profile.sources["BalloonMeshKit"], swiftSettings: flags("BalloonMeshKit")),
         .target(name: "BalloonWorld2", dependencies: ["BalloonCore"], sources: profile.sources["BalloonWorld2"], swiftSettings: flags("BalloonWorld2"),
