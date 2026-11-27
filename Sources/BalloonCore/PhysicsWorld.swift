@@ -12834,10 +12834,10 @@ public final class PhysicsWorld {
                     }
                 }
             }
-            beginFrame(frameDt: delta)
+            let topEscape = beginFrame(frameDt: delta)
             r141AddCost("framePreparation",since:r141WorldStarted)
             for _ in 0..<n {
-                try substep(dt: dt)
+                try substep(dt: dt, topEscape: topEscape)
                 provenanceCompletedSubsteps += 1
             }
             let r141EndFrameStarted=ProcessInfo.processInfo.systemUptime
@@ -16352,7 +16352,13 @@ public final class PhysicsWorld {
         }
     }
 
-    private func beginFrame(frameDt: Double) {
+    private struct TopWindowEscape {
+        let supportID: Int
+        let acceleration: Double
+        let slipVelocity: Double
+    }
+
+    private func beginFrame(frameDt: Double) -> [BalloonID: TopWindowEscape] {
         // 单帧位移上限的基准（决策181）：必须在`applyCrowdingRetreat`换层与子步开跑之前登记，
         // 否则帧首那条退避路径造成的位移就落在基准之外、量不到。
         for b in balloons {
@@ -16362,7 +16368,11 @@ public final class PhysicsWorld {
         applyCrowdingRetreat(frameDt: frameDt)
         // 刚体模式冻结/解冻
         let rigid = isRigid
+        var topEscape: [BalloonID: TopWindowEscape] = [:]
         for b in balloons {
+            if !rigid, let escape = topWindowEscape(for: b, frameDt: frameDt) {
+                topEscape[b.id] = escape
+            }
             b.body.updateWorldFreeze(rigid:rigid)
             b.frameContacts.removeAll(keepingCapacity: true)
             b.contactNormals.removeAll(keepingCapacity: true)
@@ -16543,9 +16553,10 @@ public final class PhysicsWorld {
             skipLayers: l3Layers,
             frameDt: frameDt)
         firstSubstepOfFrame = true
+        return topEscape
     }
 
-    private func substep(dt: Double) throws {
+    private func substep(dt: Double, topEscape: [BalloonID: TopWindowEscape]) throws {
         // Diagnostic routing is consistent within a substep, but is reread next
         // substep so runtime research setting changes are not frozen globally.
         let diagnosticRunPhase = ProcessInfo.processInfo.environment["BALLOON_R141_RUN_PHASE"] ?? ""
@@ -16644,6 +16655,14 @@ public final class PhysicsWorld {
             }
         }
 
+        if !topEscape.isEmpty {
+            for b in balloons {
+                guard let escape = topEscape[b.id] else { continue }
+                for i in 0..<b.body.vertexCount {
+                    b.body.externalForces[i].x += b.body.solverMasses[i] * escape.acceleration
+                }
+            }
+        }
         applySurfaceForce(dt: dt)
         applyGrabSpring(dt: dt)
         // 角动量逐阶段收支（诊断用，决策91）：定位「哪个阶段在往气球里注入转动」。
@@ -16766,14 +16785,22 @@ public final class PhysicsWorld {
             b.body.currentNumericalEndpointWallPlanes=walls.filter{$0.velocity.lengthSquared==0}.map{($0.normal,$0.offset)}
             if !skipWalls {
                 for wall in walls {
-                    if rigid { projectWallRigid(wall, on: b, dt: dt) } else { projectWallRecording(wall, on: b, dt: dt) }
+                    if rigid {
+                        projectWallRigid(wall, on: b, dt: dt)
+                    } else {
+                        projectWallRecording(wall, on: b, dt: dt, escape: topEscape[b.id])
+                    }
                     try checkProvenanceBodyFailures(phase: "wall_projection")
                 }
             }
             if !rigid {try b.body.projectStaticWallMaterialOrder()}
             if b.layer == .normal {
                 if !rigid {prepareCoveredWindowRecovery(on:b,walls:walls)}
-                if rigid { projectWindowsRigid(on: b, dt: dt) } else { projectWindows(on: b, dt: dt) }
+                if rigid {
+                    projectWindowsRigid(on: b, dt: dt)
+                } else {
+                    projectWindows(on: b, dt: dt, escape: topEscape[b.id])
+                }
                 try checkProvenanceBodyFailures(phase: "window_projection")
             }
         }
@@ -17371,7 +17398,8 @@ public final class PhysicsWorld {
             o.maxVertexSpeed = vertexSpeedLimit(for: b)
             o.maxRigidSpeed = PhysicsWorld.maxVertexSpeed
             // Do not turn rebound from releasing opposed window contacts into a throw.
-            if b.retreat.speedLimitRemaining > 0, !txnIsHeld(b.id), isContactWindowRetreat(b) {
+            let coolingFromRetreat = b.retreat.speedLimitRemaining > 0 && isContactWindowRetreat(b)
+            if !txnIsHeld(b.id), coolingFromRetreat || topEscape[b.id] != nil {
                 o.maxRigidSpeed = max(settings.retreatMaxSpeed, 1e-3)
                 o.maxVertexSpeed = min(o.maxVertexSpeed, o.maxRigidSpeed)
             }
@@ -17940,8 +17968,13 @@ public final class PhysicsWorld {
         return nil
     }
 
-    private func projectWallRecording(_ wall: HalfPlaneWall, on b: BalloonInstance, dt: Double, normalOnly: Bool = false) {
+    private func projectWallRecording(_ wall: HalfPlaneWall, on b: BalloonInstance, dt: Double,
+                                      normalOnly: Bool = false, escape: TopWindowEscape? = nil) {
         let body = b.body
+        var contactVelocity = wall.velocity
+        if let escape, wall.normal == Vector2(x: 0, y: -1) {
+            contactVelocity.x += escape.slipVelocity
+        }
         var touched = false
         for i in 0..<body.vertexCount {
             let point = body.solverPositions[i]
@@ -17949,7 +17982,7 @@ public final class PhysicsWorld {
             if distance < 0 {
                 touched = true
                 let inset = normalOnly ? 4 * max(point.x.ulp,point.y.ulp,wall.offset.ulp) : 0
-                body.resolveContact(vertex: i, penetration: distance - inset, normal: wall.normal, bodyVelocity: wall.velocity,
+                body.resolveContact(vertex: i, penetration: distance - inset, normal: wall.normal, bodyVelocity: contactVelocity,
                                     friction: normalOnly ? 0 : wall.friction, dt: dt,
                                     hardContactOffset: SoftBalloon.contactLambdaFalloff ? nil : wall.offset); guard body.provenanceFailureReason == nil else { return }
                 b.contactNormals[i] = ContactNormalSnapshot(vertex: i, normal: SIMD2(Float(wall.normal.x), Float(wall.normal.y)), windowID: nil)
@@ -18071,6 +18104,62 @@ public final class PhysicsWorld {
         let width = min(max(corridor.width, 0), perimeter / .pi)
         let capacity = width * (perimeter * 0.5 - .pi * width * 0.25)
         return capacity - pocketArea < targetArea ? (corridor.blockers, corridor.ceiling != nil) : nil
+    }
+
+    /// A flat rising face has no horizontal contact normal. Its trapped contour
+    /// can only gain horizontal motion if a free route is reachable beside it.
+    private func topWindowEscape(for b: BalloonInstance, frameDt: Double) -> TopWindowEscape? {
+        let up = Vector2(x: 0, y: 1), right = Vector2(x: 1, y: 0)
+        guard frameDt > 0, b.layer == .normal, !b.isRemoving, pins[b.id] == nil, !txnIsHeld(b.id),
+              b.body.useCurrentNumericalEndpoint, b.body.loopRanges.count == 1,
+              !b.frameContacts.contains(where: \.isBalloon),
+              b.frameContacts.contains(where: { $0.windowID == nil && $0.normal == up * -1 }),
+              let supportID = b.frameContacts.first(where: { $0.windowID != nil && $0.normal.y > 0 })?.windowID,
+              let support = lastObstacles.windows.first(where: { $0.id == supportID && $0.layer == .normal }),
+              let previous = lastSeenWindowFrames[supportID] else { return nil }
+
+        let box = b.body.solverBoundingBox
+        guard let display = lastObstacles.displays.first(where: { $0.frame.contains(box.center) })?.frame else { return nil }
+        let rise = support.frame.maxY - previous.maxY
+        let gap = display.maxY - support.frame.maxY
+        let width = max(box.width, b.body.goalWidth(along: right))
+        guard rise > 0, gap < b.body.goalWidth(along: up), width > 0,
+              topSupportBlockers(startingAt: support, in: display, escapeWidth: width) == nil else { return nil }
+
+        var closest: Double?
+        for (edge, direction) in [(support.frame.minX - width / 2, -1.0), (support.frame.maxX + width / 2, 1.0)] {
+            let offset = edge - box.center.x
+            guard offset * direction > 0, edge - width / 2 >= display.minX,
+                  edge + width / 2 <= display.maxX else { continue }
+            let left = min(box.center.x, edge) - width / 2
+            let right = max(box.center.x, edge) + width / 2
+            let obstructed = lastObstacles.windows.contains { other in
+                other.id != supportID && (other.layer == .normal || other.blocksAllBalloonLayers)
+                    && other.frame.minX < right && other.frame.maxX > left
+                    && other.frame.maxY >= support.frame.maxY && other.frame.minY < display.maxY
+            }
+            if !obstructed, abs(offset) < abs(closest ?? .infinity) { closest = offset }
+        }
+        guard let offset = closest, let regions = try? b.body.legacyRegionReferences() else { return nil }
+
+        // A strip of height h can enclose no more than h * perimeter / 2.
+        // Use the remaining travel before that area limit, not the time until
+        // the window reaches the display edge, to pace the escape.
+        let area = regions.reduce(0.0) { $1.isThroat ? $0 : $0 + ($1.targetArea ?? $1.area) }
+        let points = b.body.solverPositions
+        let perimeter = points.indices.reduce(0.0) { $0 + points[$1].distance(to: points[b.body.nextVertex[$1]]) }
+        let speed = settings.retreatMaxSpeed
+        guard area > 0, perimeter > 0, speed > 0 else { return nil }
+        let direction = offset.sign == .minus ? -1.0 : 1.0
+        let remaining = max(gap - 2 * area / perimeter, rise)
+        let desired = min(speed, abs(offset) * rise / (remaining * frameDt))
+        let current = b.body.rigidVelocity().vc.x * direction
+        let acceleration = min(speed * speed / width, max(0, (desired - current) / frameDt))
+        // The opposed faces still resist local sliding. Exclude only the
+        // coherent tangential motion toward the verified exit from that slip.
+        let slipVelocity = min(desired, max(0, current + acceleration * frameDt))
+        return TopWindowEscape(supportID: supportID, acceleration: direction * acceleration,
+                               slipVelocity: direction * slipVelocity)
     }
 
     /// At the support height, neighboring windows can close the same gap as a single wide window.
@@ -18269,7 +18358,7 @@ public final class PhysicsWorld {
         }
     }
 
-    private func projectWindows(on b: BalloonInstance, dt: Double, normalOnly:Bool=false,skipJointStatic:Bool=false) {
+    private func projectWindows(on b: BalloonInstance, dt: Double, normalOnly:Bool=false,skipJointStatic:Bool=false,escape:TopWindowEscape?=nil) {
         let body = b.body
         let mu = normalOnly ? 0:settings.windowFriction
         for (w, sdf, movement) in frameWindows where w.layer == b.layer {
@@ -18362,7 +18451,11 @@ public final class PhysicsWorld {
                         body.resolveContactPositionOnly(vertex:i,penetration:d*ramp,normal:n,
                             fromWindow:true,hardContactOffset:offset)
                     } else {
-                        body.resolveContact(vertex:i,penetration:d*ramp,normal:n,bodyVelocity:w.velocity,
+                        var contactVelocity = w.velocity
+                        if let escape, w.id == escape.supportID, n == Vector2(x: 0, y: 1) {
+                            contactVelocity.x += escape.slipVelocity
+                        }
+                        body.resolveContact(vertex:i,penetration:d*ramp,normal:n,bodyVelocity:contactVelocity,
                             friction:mu,dt:dt,fromWindow:true,hardContactOffset:offset)
                         if trackFrictionOrder && (abs(n.x) == 1 || abs(n.y) == 1) {
                             flatFrictionOrigins[i] = (p,n)
