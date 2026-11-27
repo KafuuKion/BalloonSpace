@@ -18290,13 +18290,21 @@ public final class PhysicsWorld {
             var flatFrictionOrigins: [Int: (point: Vector2, normal: Vector2)] = [:]
             let trackFrictionOrder = !normalOnly && mu > 0 && ramp >= 1 &&
                 movement == .zero && w.velocity == .zero && !SoftBalloon.contactLambdaFalloff
-            let sweep = movement.length > 0.01
-            let dir = sweep ? movement * (1.0 / movement.length) : .zero
+            let sweepMovement: Vector2
+            if !normalOnly && firstSubstepOfFrame, movement != .zero, let previous = w.previousFrame {
+                sweepMovement = windowSweepTranslation(from: previous, to: w.frame, centerMovement: movement)
+            } else {
+                sweepMovement = .zero
+            }
+            let sweepLength = sweepMovement.length
+            let sweep = sweepLength > 0.01
+            let dir = sweep ? sweepMovement * (1.0 / sweepLength) : .zero
             for i in 0..<body.vertexCount {
                 var p = body.solverPositions[i]
-                if !normalOnly && firstSubstepOfFrame && sweep, let prev = w.previousFrame {
-                    // 采样间扫掠：窗口相对顶点的运动轨迹穿过上一矩形 → 把顶点搬到当前矩形沿运动方向的前沿之外
-                    if segmentIntersectsRoundedWindow(from: p, to: p - movement, window: w, previous: prev) {
+                if sweep, let prev = w.previousFrame {
+                    // Sweep only the translation shared by opposite edges. The
+                    // current SDF below handles the actual resized outline.
+                    if segmentIntersectsRoundedWindow(from: p, to: p - sweepMovement, window: w, previous: prev) {
                         if let tFar = rayExit(from: p, dir: dir, rect: w.frame) {
                             let target = p + dir * (tFar + 1e-4)
                             var v = body.solverVelocities[i]
@@ -18433,6 +18441,21 @@ public final class PhysicsWorld {
                 b.frameContacts.append(WindowContactObservation(normal: n, windowID: w.id))
             }
         }
+    }
+
+    /// A resized edge can move the center while the opposite edge stays put.
+    /// Only displacement shared by both edges can sweep the whole old outline.
+    private func windowSweepTranslation(from previous: BoardRect, to frame: BoardRect,
+                                        centerMovement: Vector2) -> Vector2 {
+        func sharedShift(_ a: Double, _ b: Double) -> Double {
+            max(0, min(a, b)) + min(0, max(a, b))
+        }
+        return Vector2(
+            x: frame.width == previous.width ? centerMovement.x :
+                sharedShift(frame.minX - previous.minX, frame.maxX - previous.maxX),
+            y: frame.height == previous.height ? centerMovement.y :
+                sharedShift(frame.minY - previous.minY, frame.maxY - previous.maxY)
+        )
     }
 
     private func segmentIntersectsRect(from a: Vector2, to b: Vector2, rect: BoardRect) -> Bool {
