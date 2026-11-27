@@ -334,25 +334,26 @@ extension InputRouterTests {
         XCTAssertEqual(selections(commands), [[7]])
     }
 
-    /// 右键拖成框选（决策126）不受影响：先有「立刻选中那一只」，拖过阈值后由框选路径接管，
-    /// 菜单不弹、也没有`grabBegin`/`grabEnd`。
-    func testRightDragStillBecomesMarqueeAfterTheImmediateSelection() {
+    /// 拖框出现的第一条事件就更新选择（决策135），不等第二次移动或松手。
+    func testRightDragSelectsOnTheFirstMarqueeFrame() {
         var commands: [WorldCommand] = []
         var opened: [BalloonID?] = []
         var marquees: [BoardRect?] = []
         let router = makeRouter(sent: { commands.append(contentsOf: $0) },
                                 menuOpened: { opened.append($0) }, marquee: { marquees.append($0) })
         let start = NSPoint(x: 100, y: 100)
+        let end = NSPoint(x: 3100, y: 1100)
         router.mouseDown(at: start, modifiers: [], rightButton: true)
-        XCTAssertEqual(selections(commands).first ?? [], [7], "按下先把它选上")
-        router.mouseDragged(to: NSPoint(x: 100 + InputRouter.menuDragThresholdPoints + 20, y: 400),
-                            modifiers: [])
+        XCTAssertEqual(selections(commands), [[7]], "按下先把它选上")
+        router.mouseDragged(to: end, modifiers: [], rightButton: true)
         XCTAssertFalse(marquees.isEmpty, "拖过阈值转框选")
+        XCTAssertEqual(selections(commands), [[7], [7, 8]], "框出现时已选中两只，无需再动鼠标")
+        XCTAssertTrue(opened.isEmpty, "右键仍按着，不弹菜单")
         XCTAssertFalse(commands.contains { if case .grabBegin = $0 { return true } else { return false } })
         XCTAssertFalse(commands.contains { if case .grabEnd = $0 { return true } else { return false } })
-        // 松开时框选路径按框住的集合再发一次，覆盖掉按下那一刻的单只选中——这正是要的语义
-        router.mouseUp(at: NSPoint(x: 100 + InputRouter.menuDragThresholdPoints + 20, y: 400), modifiers: [])
-        XCTAssertGreaterThan(selections(commands).count, 1, "框选结束要自己发一次选中集合")
+        router.mouseUp(at: end, modifiers: [], rightButton: true)
+        XCTAssertEqual(selections(commands).last, [7, 8])
+        XCTAssertEqual(opened.first ?? nil, 7, "松手菜单作用于刚框中的集合")
         XCTAssertNil(marquees.last ?? nil, "矩形要收起")
     }
 

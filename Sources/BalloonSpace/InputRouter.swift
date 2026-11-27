@@ -389,19 +389,14 @@ final class InputRouter {
         // 右键按在气球上、又拖开了：转成框选（决策126）；决策182起这条路径本就没抓取可放
         if g.pendingMenu {
             let dx = screenPoint.x - g.startScreen.x, dy = screenPoint.y - g.startScreen.y
-            if (dx * dx + dy * dy).squareRoot() > InputRouter.menuDragThresholdPoints {
-                // 转框选：不发`.grabEnd`（决策182起这条手势从没发过`.grabBegin`，发了反而是孤儿）。
-                g.pendingMenu = false
-                g.kind = .marquee
-                g.balloonID = nil
-                g.fromRightButton = true
-                gesture = g
-                setMarquee(BoardRect(x: min(g.startWorld.x, world.x), y: min(g.startWorld.y, world.y),
-                                     width: abs(world.x - g.startWorld.x), height: abs(world.y - g.startWorld.y)))
-                return
-            }
-            // Decision 182: a pending right menu never began a world grab, including tiny mouse movement.
-            return
+            // Tiny motion stays a pending menu; no world grab was begun.
+            guard (dx * dx + dy * dy).squareRoot() > InputRouter.menuDragThresholdPoints else { return }
+            g.pendingMenu = false
+            g.kind = .marquee
+            g.balloonID = nil
+            g.fromRightButton = true
+            // Set the marquee and update its selection in the same first drag.
+            lastMarqueeSelection = selectedIDsForInput?() ?? g.contextMenuSelectionIDs
         }
         gesture = g
         switch g.kind {
