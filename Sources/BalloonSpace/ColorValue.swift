@@ -274,8 +274,22 @@ final class HotkeyRecorderNSView: NSView {
         needsDisplay = true
     }
 
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        // AppKit checks menu shortcuts before falling back to keyDown.
+        guard isRecording, window?.firstResponder === self,
+              event.type == .keyDown, event.modifierFlags.contains(.command) else {
+            return super.performKeyEquivalent(with: event)
+        }
+        recordKeyDown(event)
+        return true
+    }
+
     override func keyDown(with event: NSEvent) {
         guard isRecording else { super.keyDown(with: event); return }
+        recordKeyDown(event)
+    }
+
+    private func recordKeyDown(_ event: NSEvent) {
         let mods = HotkeyManager.shortcutModifiers(event.modifierFlags)
         // 单独的Escape取消录入
         if event.keyCode == 53 && mods == 0 {
