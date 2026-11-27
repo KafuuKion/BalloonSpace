@@ -1250,6 +1250,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func applicationWillHide(_ notification: Notification) {
         layers.invalidateFuturePressure()
+        router.cancelCurrentInteraction()
     }
     @objc private func futurePressureWillSleep(_ notification: Notification) {
         let retired = layers.futurePressureCancellation.revoke()
