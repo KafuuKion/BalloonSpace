@@ -95,7 +95,12 @@ struct ApplicationEnergySourceMonitor: Equatable {
     }
 
     mutating func setTargets(_ identifiers: [String], alreadyRunning processes: [ApplicationEnergyProcess]) {
-        targetBundleIdentifiers = Set(ApplicationEnergyTargets.normalized(identifiers, ownBundleIdentifier: ownBundleIdentifier))
+        let targets = Set(ApplicationEnergyTargets.normalized(identifiers, ownBundleIdentifier: ownBundleIdentifier))
+        // Removing a target from Settings is not an application exit. Compare
+        // the next snapshot only against processes still selected by this edit.
+        runningBundleByPID = runningBundleByPID.filter { targets.contains($0.value) }
+        runningLaunchDateByPID = runningLaunchDateByPID.filter { runningBundleByPID[$0.key] != nil }
+        targetBundleIdentifiers = targets
         seed(alreadyRunning: processes)
     }
 
