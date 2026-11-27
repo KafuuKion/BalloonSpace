@@ -234,7 +234,19 @@ private struct MaterialCurveDraftView: View {
     }
 
     var body: some View {
-        let preview = Result { try form.draft().pressureSamples() }
+        let preview = Result {
+            let draft = try form.draft()
+            let curve = try draft.validatedCurve()
+            let uniform = try draft.pressureSamples()
+            let sampledStretches = Set(uniform.map(\.stretch))
+            // Keep every control knot as well as the existing uniform samples.
+            // For linear T on each interval, T/λ is monotone there; any peak
+            // or trough lies at a knot and must not be skipped by the plot.
+            let knots = try curve.points.filter { !sampledStretches.contains($0.stretch) }
+                .map { try curve.pressure($0.stretch) }
+            let pressure = (uniform + knots).sorted { $0.stretch < $1.stretch }
+            return (tensionKnots: curve.points, pressure: pressure)
+        }
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text(L("曲线名称"))
@@ -278,14 +290,12 @@ private struct MaterialCurveDraftView: View {
                 }
             }.frame(minHeight: 90, maxHeight: .infinity)
             switch preview {
-            case .success(let samples):
+            case .success(let plot):
                 HStack(spacing: 16) {
-                    // Plot exact knots for T: dense imports must not be resampled on save.
-                    let curve = try? form.draft().validatedCurve()
                     MaterialCurvePlot(title: L("张力 T (N/m)"),
-                        points: curve?.points.map { ($0.stretch, $0.tensionNPerM) } ?? [])
+                        points: plot.tensionKnots.map { ($0.stretch, $0.tensionNPerM) })
                     MaterialCurvePlot(title: L("球形绝对压力 (Pa)"),
-                        points: samples.map { ($0.stretch, $0.absolutePressurePa) })
+                        points: plot.pressure.map { ($0.stretch, $0.absolutePressurePa) })
                 }.frame(height: 120)
             case .failure(let error):
                 Text(materialCurveMessage(error)).foregroundStyle(.red)
@@ -319,7 +329,7 @@ private struct MaterialCurveDraftView: View {
             TextField(label, text: text).labelsHidden()
         }.frame(maxWidth: .infinity)
     }
-    private func isValid(_ result: Result<[MaterialPressureSample], Error>) -> Bool {
+    private func isValid<Value>(_ result: Result<Value, Error>) -> Bool {
         if case .success = result { return true }; return false
     }
 }
