@@ -1129,17 +1129,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             DispatchQueue.main.async { [weak self] in self?.r141SystemLifecycleChanged(note) }
             return
         }
+        var interruptsInput = false
         switch note.name {
-        case NSWorkspace.screensDidSleepNotification: powerState.displayAsleep = true
-        case NSWorkspace.screensDidWakeNotification: powerState.displayAsleep = false
-        case NSWorkspace.sessionDidResignActiveNotification: powerState.systemAsleep = true
-        case NSWorkspace.sessionDidBecomeActiveNotification: powerState.systemAsleep = false
-        case Notification.Name("com.apple.screenIsLocked"): powerState.screenLocked = true
-        case Notification.Name("com.apple.screenIsUnlocked"): powerState.screenLocked = false
+        case NSWorkspace.screensDidSleepNotification:
+            powerState.displayAsleep = true
+            interruptsInput = true
+        case NSWorkspace.screensDidWakeNotification:
+            powerState.displayAsleep = false
+        case NSWorkspace.sessionDidResignActiveNotification:
+            powerState.systemAsleep = true
+            interruptsInput = true
+        case NSWorkspace.sessionDidBecomeActiveNotification:
+            powerState.systemAsleep = false
+        case Notification.Name("com.apple.screenIsLocked"):
+            powerState.screenLocked = true
+            interruptsInput = true
+        case Notification.Name("com.apple.screenIsUnlocked"):
+            powerState.screenLocked = false
         default: return
         }
-        layers.invalidateFuturePressure()
-        router.cancelCurrentInteraction()
+        // A resume notification can arrive after input is already available.
+        // Only entering an interruption retires the active input here.
+        if interruptsInput {
+            layers.invalidateFuturePressure()
+            router.cancelCurrentInteraction()
+        }
         r141RefreshSystemSuspension()
     }
     private func r141RefreshSystemSuspension() {
