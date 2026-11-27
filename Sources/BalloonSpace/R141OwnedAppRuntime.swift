@@ -372,6 +372,7 @@ final class R141OwnedAppRuntime {
         }
     }
     private var displayMappingChangedAt = 0.0
+    private var displayMappingInProgress = false
     private var failure: String?
     private var durations: [Double] = []
     private var camera: (Vector2, Vector2)?
@@ -816,7 +817,8 @@ final class R141OwnedAppRuntime {
         #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         guard !terminationPending else { return }
         #endif
-        guard startupRequested, receivedTrackerSnapshot, !initialized, failure == nil else { return }
+        guard startupRequested, receivedTrackerSnapshot, !displayMappingInProgress, !waitingForDisplaySnapshot,
+              !initialized, failure == nil else { return }
         initialized = true
         syncProductConnectionStateOnQueue()
         do {
@@ -1687,12 +1689,23 @@ final class R141OwnedAppRuntime {
         }
     }
     #endif
+    func beginDisplayMappingChange() {
+        precondition(Thread.isMainThread)
+        queue.sync {
+            guard obstacleReplayIdentity == nil else { return }
+            // Tracker can publish while the main thread updates its mapping.
+            // Keep accepting lifecycle events, but wait to advance geometry.
+            displayMappingInProgress = true
+        }
+    }
+
     func refreshDisplayMapping() throws {
         precondition(Thread.isMainThread)
         let regions = displays.regions
         let backing = displays.selectedScreens.map { Double($0.backingScaleFactor) }.max() ?? 1
         let pixelSize = 1 / (displays.pointsPerMeter * backing)
         try queue.sync {
+            defer { displayMappingInProgress = false }
             guard obstacleReplayIdentity == nil else { throw IPCError("Recorded obstacle replay has a fixed display mapping") }
             displayMappingChangedAt = ProcessInfo.processInfo.systemUptime
             waitingForDisplaySnapshot = true
@@ -2176,7 +2189,8 @@ final class R141OwnedAppRuntime {
         #endif
         guard !pressureFixtureActive || pressureFixtureStep else { return }
         let pipelineCallback = pipelineEnabled ? CACurrentMediaTime() : 0
-        guard initialized, !paused, !systemSuspended, !terminationPending, !waitingForDisplaySnapshot, failure == nil else { return }
+        guard initialized, !paused, !systemSuspended, !terminationPending,
+              !displayMappingInProgress, !waitingForDisplaySnapshot, failure == nil else { return }
         #if BALLOON_SHARED_WET_REFERENCE_FUTURE && BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         finishWetPublicationsOnQueue()
         guard wetPublications.count < wetPublicationLimit else {

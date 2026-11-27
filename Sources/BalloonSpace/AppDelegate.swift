@@ -1152,6 +1152,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         #endif
     }
     @objc private func r141ScreensChanged() {
+        r141OwnedRuntime?.beginDisplayMappingChange()
         layers.invalidateFuturePressure()
         router.cancelCurrentInteraction()
         applyDisplaySelection(); applyDisplayScale(); displays.refresh(); refreshScreenProbeCache()
@@ -4754,7 +4755,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             || previous?.mainDisplayOnly != s.mainDisplayOnly
             || previous?.defaultBalloonSizePercent != s.defaultBalloonSizePercent {
             router.cancelCurrentInteraction()
-            applyDisplaySelection(); backfillDefaultBalloonSize(); applyDisplayScale(); displays.refresh()
+            applyDisplaySelection(); backfillDefaultBalloonSize()
+            runtime.beginDisplayMappingChange()
+            applyDisplayScale(); displays.refresh()
             refreshScreenProbeCache()
             tracker.resetVelocityHistory()
             do {
