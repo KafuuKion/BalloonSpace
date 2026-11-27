@@ -175,6 +175,19 @@ final class WindowFrameInterpolationTests: XCTestCase {
         }
     }
 
+    func testReappearingWindowDoesNotInterpolateFromBeforeAnUnconsumedAbsence() {
+        var interpolator = WindowFrameInterpolator()
+        _ = interpolator.step(raw: sample(index: 0, captureHz: 30, speed: 0.5), dt: physicsDt)
+        var reappeared = sample(index: 2, captureHz: 30, speed: 0.5)
+        reappeared.windows[0].previousFrame = nil
+        reappeared.windows[0].velocity = .zero
+
+        for _ in 0..<3 {
+            let fed = interpolator.step(raw: reappeared, dt: physicsDt)
+            XCTAssertEqual(fed.windows, reappeared.windows)
+        }
+    }
+
     /// 一段插值最长不超过`maxSegmentSeconds`：一次长时间断采（冻结后恢复）不该被摊成几秒钟的慢动作。
     func testLongGapIsCappedBySegmentLimit() {
         var interpolator = WindowFrameInterpolator()
@@ -182,6 +195,7 @@ final class WindowFrameInterpolationTests: XCTestCase {
         _ = interpolator.step(raw: first, dt: physicsDt)
         // 隔了5秒才来第二份
         first.timestamp += 5
+        first.windows[0].previousFrame = first.windows[0].frame
         first.windows[0].frame = BoardRect(x: 1.0, y: 0.4, width: 0.6, height: 0.6)
         var frames = 0
         var reached = false

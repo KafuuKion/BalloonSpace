@@ -81,9 +81,10 @@ public struct WindowFrameInterpolator {
             var next: [Int: Segment] = [:]
             next.reserveCapacity(raw.windows.count)
             for w in raw.windows {
-                // 只有「上一帧就呈现过这个窗口」才插值。刚出现的窗口直接全额呈现，
-                // 它的渐进由决策173 的`windowContactRamp`负责，两条机制不叠加。
-                if duration >= minSegmentSeconds, let from = presented[w.id], from != w.frame {
+                // Tracker可能在两个物理帧之间看到窗口先消失再重现。
+                // previousFrame为空时直接呈现当前矩形，旧的presented不再是插值起点。
+                if w.previousFrame != nil, duration >= minSegmentSeconds,
+                   let from = presented[w.id], from != w.frame {
                     next[w.id] = Segment(from: from, to: w.frame, progress: 0, duration: duration)
                 } else {
                     next[w.id] = Segment(from: w.frame, to: w.frame, progress: 1, duration: 0)
