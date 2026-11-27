@@ -217,6 +217,48 @@ extension AppSettings {
     }
 }
 
+enum ColorPresetTintLinkError: Error {
+    case ambiguousName
+}
+
+extension AppSettings {
+    /// The saved tint format links by name and resolves the first matching
+    /// preset. Preserve those links in the same settings edit as a rename.
+    mutating func updateColorPresetKeepingTintLinks(_ edited: ColorPreset) throws {
+        guard let index = colors.firstIndex(where: { $0.id == edited.id }), colors[index] != edited else { return }
+        let oldName = colors[index].name
+        let newName = edited.name
+        guard oldName != newName else { colors[index] = edited; return }
+
+        let followsOld = colors.first { $0.name == oldName }?.id == edited.id
+        let priorNewID = colors.first { $0.name == newName }?.id
+        var next = self
+        next.colors[index] = edited
+        let newID = next.colors.first { $0.name == newName }?.id
+        for (shape, saved) in shapeOverlays {
+            var overlay = saved
+            for i in overlay.slots.indices {
+                guard case let .randomList(candidates) = overlay.slots[i].tint else { continue }
+                let updated = try candidates.map { candidate -> OverlayTintCandidate in
+                    guard case let .preset(name) = candidate else { return candidate }
+                    if name == oldName, followsOld {
+                        guard newID == edited.id else { throw ColorPresetTintLinkError.ambiguousName }
+                        return .preset(newName)
+                    }
+                    // A duplicate name must not quietly change another tint's source.
+                    if name == newName, let priorNewID, newID != priorNewID {
+                        throw ColorPresetTintLinkError.ambiguousName
+                    }
+                    return candidate
+                }
+                if updated != candidates { overlay.slots[i].tint = .randomList(updated) }
+            }
+            if overlay != saved { next.shapeOverlays[shape] = overlay }
+        }
+        self = next
+    }
+}
+
 /// 一条颜色配置（需求4.1.4.2）。
 struct ColorPreset: Codable, Equatable, Identifiable {
     var id = UUID()

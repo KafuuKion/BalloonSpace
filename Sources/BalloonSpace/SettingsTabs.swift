@@ -28,14 +28,9 @@ struct ColorSettingsTab: View {
             ScrollView {
                 VStack(spacing: 0) {
                 ForEach($model.settings.colors) { $item in
+                    let id = item.id
                     HStack(spacing: 8) {
-                        TextField("", text: Binding(get: { item.name },
-                                                    set: {
-                                                        let trimmed = String($0.prefix(100))
-                                                        // 用户动过名字就不再自动重算（决策153）
-                                                        if trimmed != item.name { item.nameIsCustom = true }
-                                                        item.name = trimmed
-                                                    }))
+                        ColorPresetNameField(name: item.name) { renameColorPreset(id, to: $0) }
                             .frame(width: 150)
                         Button {
                             pickColor(for: item.id)
@@ -47,7 +42,7 @@ struct ColorSettingsTab: View {
                         }
                         .buttonStyle(.plain)
                         .frame(width: 56, alignment: .leading)
-                        ColorValueField(preset: $item).frame(width: 120)
+                        ColorValueField(preset: Binding(get: { item }, set: updateColorPreset)).frame(width: 120)
                         Picker("", selection: $item.material) {
                             Text(L("水晶")).tag(BalloonMaterialKind.crystal)
                             Text(L("珠光")).tag(BalloonMaterialKind.pearl)
@@ -126,10 +121,57 @@ struct ColorSettingsTab: View {
             edited.blue = Double(rgb.blueComponent)
             edited.alpha = Double(rgb.alphaComponent)
             edited.refreshNameIfAutomatic()
-            if edited != model.settings.colors[index] {
-                model.settings.colors[index] = edited
-            }
+            updateColorPreset(edited)
         }
+    }
+
+    private func renameColorPreset(_ id: UUID, to name: String) -> String {
+        guard var edited = model.settings.colors.first(where: { $0.id == id }) else { return "" }
+        if edited.name != name {
+            // 用户动过名字就不再自动重算（决策153）。
+            edited.nameIsCustom = true
+            edited.name = name
+            updateColorPreset(edited)
+        }
+        return model.settings.colors.first(where: { $0.id == id })?.name ?? ""
+    }
+
+    private func updateColorPreset(_ edited: ColorPreset) {
+        var next = model.settings
+        do {
+            try next.updateColorPresetKeepingTintLinks(edited)
+            if next != model.settings { model.settings = next }
+        } catch {
+            model.settingsSaveError = L("此名称会改变现有图案的取色来源，请使用不同的颜色名称。")
+        }
+    }
+}
+
+/// Commit the whole name: a temporary prefix may equal another preset name.
+private struct ColorPresetNameField: View {
+    let name: String
+    let apply: (String) -> String
+    @State private var draft = ""
+    @State private var displayed = ""
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        TextField("", text: $draft)
+            .focused($focused)
+            .onSubmit(commit)
+            .onChange(of: focused) { _, f in if !f { commit() } }
+            .onAppear { display(name) }
+            .onChange(of: name) { _, value in if !focused { display(value) } }
+    }
+
+    private func display(_ accepted: String) {
+        displayed = accepted
+        draft = accepted
+    }
+
+    private func commit() {
+        guard draft != displayed else { display(name); return }
+        display(apply(String(draft.prefix(100))))
     }
 }
 
