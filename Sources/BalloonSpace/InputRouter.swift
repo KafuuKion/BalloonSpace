@@ -87,8 +87,9 @@ final class InputRouter {
         guard let identity=pressureGestureIdentity,let g=gesture,
               (g.kind == .grab || g.kind == .surfaceForce),
               !g.fromRightButton,!g.pendingMenu,let target=g.balloonID else {return nil}
-        return PressureRouterHold(identity:identity,target:target,
-            generation:UInt64(truncatingIfNeeded:gestureGeneration))
+        return PressureRouterHold(identity: identity, target: target,
+            generation: UInt64(truncatingIfNeeded: gestureGeneration),
+            usesSurfaceForce: g.kind == .surfaceForce)
     }
     private var gesture: Gesture?
     private var menuOpen = false
