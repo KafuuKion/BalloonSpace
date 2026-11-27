@@ -18296,7 +18296,7 @@ public final class PhysicsWorld {
                 var p = body.solverPositions[i]
                 if !normalOnly && firstSubstepOfFrame && sweep, let prev = w.previousFrame {
                     // 采样间扫掠：窗口相对顶点的运动轨迹穿过上一矩形 → 把顶点搬到当前矩形沿运动方向的前沿之外
-                    if segmentIntersectsRect(from: p, to: p - movement, rect: prev) {
+                    if segmentIntersectsRoundedWindow(from: p, to: p - movement, window: w, previous: prev) {
                         if let tFar = rayExit(from: p, dir: dir, rect: w.frame) {
                             let target = p + dir * (tFar + 1e-4)
                             var v = body.solverVelocities[i]
@@ -18439,6 +18439,34 @@ public final class PhysicsWorld {
         segmentRectEntry(from: a, to: b, rect: rect) != nil
     }
 
+    /// Narrow the sweep from the enclosing rectangle to the actual contact outline.
+    /// Test the old window outline in relative coordinates. The two bands and
+    /// corner disks cover the same rounded rectangle as the contact SDF.
+    private func segmentIntersectsRoundedWindow(from start: Vector2, to end: Vector2,
+                                                window: WindowObstacle, previous: BoardRect) -> Bool {
+        guard segmentIntersectsRect(from: start, to: end, rect: previous) else { return false }
+        let outline = RoundedRectSDF(rect: previous, cornerRadius: window.cornerRadius)
+        let radius = outline.cornerRadius
+        guard radius > 0 else { return true }
+        let horizontal = BoardRect(x: previous.minX, y: previous.minY + radius,
+                                   width: previous.width, height: previous.height - 2 * radius)
+        let vertical = BoardRect(x: previous.minX + radius, y: previous.minY,
+                                 width: previous.width - 2 * radius, height: previous.height)
+        if segmentIntersectsRect(from: start, to: end, rect: horizontal) ||
+            segmentIntersectsRect(from: start, to: end, rect: vertical) { return true }
+
+        let motion = end - start
+        let lengthSquared = motion.lengthSquared
+        guard lengthSquared > 0 else { return outline.evaluate(start).distance <= 0 }
+        for x in [vertical.minX, vertical.maxX] {
+            for y in [horizontal.minY, horizontal.maxY] {
+                let center = Vector2(x: x, y: y)
+                let t = min(1, max(0, (center - start).dot(motion) / lengthSquared))
+                if (start + motion * t - center).lengthSquared <= radius * radius { return true }
+            }
+        }
+        return false
+    }
     /// 射线p + dir·t离开矩形时的t（射线与矩形相交时）；起点在矩形外且射线穿过时返回远交点。
     private func rayExit(from p: Vector2, dir: Vector2, rect: BoardRect) -> Double? {
         var tNear = -Double.infinity
