@@ -364,14 +364,14 @@ final class R141OwnedAppRuntime {
     private var systemSuspended = false
     private var terminationPending = false
     private var presentationSuspended = false
-    private var waitingForDisplaySnapshot = false {
+    private var waitingForTrackerSnapshot = false {
         didSet {
-            if oldValue != waitingForDisplaySnapshot {
+            if oldValue != waitingForTrackerSnapshot {
                 publishPointerWindowStateOnQueue()
             }
         }
     }
-    private var displayMappingChangedAt = 0.0
+    private var minimumTrackerSnapshotTime = 0.0
     private var displayMappingInProgress = false
     private var failure: String?
     private var durations: [Double] = []
@@ -556,11 +556,11 @@ final class R141OwnedAppRuntime {
         didSet { publishPointerWindowStateOnQueue() }
     }
     private func publishPointerWindowStateOnQueue() {
-        // Publish table and readiness together. Mapping changes invalidate old
-        // world coordinates until the existing timestamp guard accepts a fresh sample.
+        // Publish the table and readiness together. Mapping changes and a
+        // tracker restart make the previous table unusable until a fresh sample arrives.
         frameLock.lock()
         pointerWindows = obstacles.windows
-        pointerMappingReady = !waitingForDisplaySnapshot
+        pointerMappingReady = !waitingForTrackerSnapshot
         frameLock.unlock()
         DispatchQueue.main.async { [weak self] in self?.refreshOwnedPointerCapture() }
     }
@@ -788,7 +788,7 @@ final class R141OwnedAppRuntime {
     func updateObstacles(_ value: ObstacleSnapshot) {
         queue.async { [weak self] in
             guard let self, !value.displays.isEmpty, self.obstacleReplayIdentity == nil,
-                  value.timestamp >= self.displayMappingChangedAt else { return }
+                  value.timestamp >= self.minimumTrackerSnapshotTime else { return }
             var next = value
             // A newer tracker sample can arrive before the World consumes a confirmed removal.
             let pending = self.obstacles.windowLifecycleEvents.filter { $0.reason.disconnectsConnection }
@@ -801,7 +801,7 @@ final class R141OwnedAppRuntime {
                 next.removedWindowIDs = next.windowLifecycleEvents.filter { $0.reason.disconnectsConnection }.map(\.windowID)
             }
             self.obstacles = next
-            self.waitingForDisplaySnapshot = false
+            self.waitingForTrackerSnapshot = false
             #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
             if !self.initialized { self.nativeStartupTrackerSource = "live-tracker" }
             #endif
@@ -817,7 +817,7 @@ final class R141OwnedAppRuntime {
         #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         guard !terminationPending else { return }
         #endif
-        guard startupRequested, receivedTrackerSnapshot, !displayMappingInProgress, !waitingForDisplaySnapshot,
+        guard startupRequested, receivedTrackerSnapshot, !displayMappingInProgress, !waitingForTrackerSnapshot,
               !initialized, failure == nil else { return }
         initialized = true
         syncProductConnectionStateOnQueue()
@@ -1058,7 +1058,17 @@ final class R141OwnedAppRuntime {
 
     private func setSystemSuspendedOnQueue(_ value: Bool) {
         if value && !systemSuspended && !paused { retirePointerHoldOnQueue() }
-        if value != systemSuspended { windowInterpolator.reset() }
+        if value != systemSuspended {
+            windowInterpolator.reset()
+            #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+            if !value && initialized && obstacleReplayIdentity == nil {
+                // Power arbitration restarts the tracker after resuming this
+                // timer. A closed or moved window must not survive that gap.
+                minimumTrackerSnapshotTime = ProcessInfo.processInfo.systemUptime
+                waitingForTrackerSnapshot = true
+            }
+            #endif
+        }
         systemSuspended = value
     }
 
@@ -1707,8 +1717,8 @@ final class R141OwnedAppRuntime {
         try queue.sync {
             defer { displayMappingInProgress = false }
             guard obstacleReplayIdentity == nil else { throw IPCError("Recorded obstacle replay has a fixed display mapping") }
-            displayMappingChangedAt = ProcessInfo.processInfo.systemUptime
-            waitingForDisplaySnapshot = true
+            minimumTrackerSnapshotTime = ProcessInfo.processInfo.systemUptime
+            waitingForTrackerSnapshot = true
             windowInterpolator.reset()
             obstacles.displays = regions
             world.numericalContactMetersPerPixel = pixelSize
@@ -2248,7 +2258,7 @@ final class R141OwnedAppRuntime {
         guard !pressureFixtureActive || pressureFixtureStep else { return }
         let pipelineCallback = pipelineEnabled ? CACurrentMediaTime() : 0
         guard initialized, !paused, !systemSuspended, !terminationPending,
-              !displayMappingInProgress, !waitingForDisplaySnapshot, failure == nil else { return }
+              !displayMappingInProgress, !waitingForTrackerSnapshot, failure == nil else { return }
         #if BALLOON_SHARED_WET_REFERENCE_FUTURE && BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         finishWetPublicationsOnQueue()
         guard wetPublications.count < wetPublicationLimit else {
