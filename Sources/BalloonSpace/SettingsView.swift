@@ -80,7 +80,7 @@ final class SettingsModel: ObservableObject {
     @Published var selectedTab: SettingsTabID = .general
     @Published var showsMaterialCurveLibrary = false
     lazy var materialCurveLibrarySession = MaterialCurveLibrarySession(model: self)
-    var openDroppedBalloonSpaceFile: ((URL) -> Void)?
+    var openDroppedBalloonSpaceFiles: (([URL]) -> Void)?
     /// 跳转目标形状：非nil时`PatternSettingsTab`据此选中对应的形状行，用完立刻清空，
     /// 不然下次单纯点开「图案配置」页签也会被强制跳一次选中。
     @Published var patternJumpShape: BalloonShape?
@@ -161,17 +161,29 @@ struct SettingsView: View {
             HotkeySettingsTab(model: model).tabItem { Label(L("快捷键"), systemImage: "keyboard") }
                 .tag(SettingsTabID.hotkeys)
         }
-        .sheet(isPresented: $model.showsMaterialCurveLibrary) { MaterialCurveLibraryView(model: model) }
+        .sheet(isPresented: $model.showsMaterialCurveLibrary, onDismiss: {
+            if model.materialCurveLibrarySession.hasWaitingExternalImport {
+                model.showsMaterialCurveLibrary = true
+            }
+        }) { MaterialCurveLibraryView(model: model) }
         .onDrop(of: [UTType.fileURL], isTargeted: nil) { providers in
-            guard model.openDroppedBalloonSpaceFile != nil else { return false }
+            guard let deliver = model.openDroppedBalloonSpaceFiles else { return false }
             let files = providers.filter { $0.canLoadObject(ofClass: NSURL.self) }
-            for file in files {
+            guard !files.isEmpty else { return false }
+            let reads = DispatchGroup()
+            var ordered = [URL?](repeating: nil, count: files.count)
+            for (index, file) in files.enumerated() {
+                reads.enter()
                 _ = file.loadObject(ofClass: NSURL.self) { object, _ in
-                    guard let url = object as? URL, url.isFileURL else { return }
-                    DispatchQueue.main.async { model.openDroppedBalloonSpaceFile?(url) }
+                    let url = object as? URL
+                    DispatchQueue.main.async {
+                        if let url, url.isFileURL { ordered[index] = url }
+                        reads.leave()
+                    }
                 }
             }
-            return !files.isEmpty
+            reads.notify(queue: .main) { deliver(ordered.compactMap { $0 }) }
+            return true
         }
         .safeAreaInset(edge: .top, spacing: 0) {
             if let message = model.settingsSaveError {

@@ -50,7 +50,7 @@ struct MaterialCurveLibraryView: View {
                         exporting = exportCompletion != nil
                     }
                     Spacer()
-                    Button(L("关闭")) { session.disappear(); dismiss() }.keyboardShortcut(.cancelAction)
+                    Button(L("关闭")) { dismiss() }.keyboardShortcut(.cancelAction)
                 }
             }
         }
@@ -128,14 +128,26 @@ final class MaterialCurveLibrarySession: ObservableObject {
     private var epoch = UUID()
     private var importID: UUID?
     private var exportID: UUID?
+    private struct ExternalImport {
+        let id: UUID
+        let data: Data
+        let decision: CheckedContinuation<Void, Error>
+    }
+    private var externalImport: ExternalImport?
+    var hasWaitingExternalImport: Bool {
+        guard let request = externalImport else { return false }
+        return pendingImport?.id != request.id
+    }
 
     init(model: SettingsModel) { self.model = model }
     func appear() {
         guard !isActive else { return }
         epoch = UUID(); isActive = true; status = ""
+        presentExternalImportIfReady()
     }
     func disappear() {
         isActive = false; epoch = UUID()
+        if let id = pendingImport?.id { finishExternalImport(id) }
         invalidateRequests()
         editor?.cancel(); editor = nil
     }
@@ -148,7 +160,7 @@ final class MaterialCurveLibrarySession: ObservableObject {
         catch { status = materialCurveMessage(error) }
     }
     func edit(_ curve: MaterialCurveConfiguration) {
-        guard isActive else { return }
+        guard isActive, pendingImport == nil else { return }
         invalidateRequests(); editor?.cancel()
         editor = model.materialCurveEditor(for: curve); status = ""
     }
@@ -156,15 +168,17 @@ final class MaterialCurveLibrarySession: ObservableObject {
         guard isActive, editor === expected else { return }
         editor = nil
         status = saved ? L("曲线已保存到库；气球物理未改变。") : ""
+        presentExternalImportIfReady()
     }
     func prepareImport() -> ((Result<URL, Error>) -> Void)? {
-        guard isActive, editor == nil else { return nil }
+        guard isActive, editor == nil, pendingImport == nil else { return nil }
         let id = UUID(), generation = epoch, original = model.settings.materialCurves
         importID = id; pendingImport = nil; confirmsImport = false
         return { [weak self] result in
             guard let self, self.isActive, self.epoch == generation,
                   self.importID == id, self.editor == nil else { return }
             self.importID = nil
+            defer { self.presentExternalImportIfReady() }
             do {
                 let url = try result.get()
                 let access = url.startAccessingSecurityScopedResource()
@@ -178,15 +192,27 @@ final class MaterialCurveLibrarySession: ObservableObject {
             }
         }
     }
-    func requestExternalImport(_ data: Data) throws {
-        guard editor == nil, pendingImport == nil, importID == nil, exportID == nil else {
-            throw MaterialCurveOpenError.finishCurrentEdit
+    @MainActor
+    func waitForExternalImportDecision(_ data: Data) async throws {
+        // The App's document queue owns one external import through dismissal.
+        try await withCheckedThrowingContinuation { decision in
+            externalImport = ExternalImport(id: UUID(), data: data, decision: decision)
+            presentExternalImportIfReady()
         }
-        try stageImport(data, id: UUID(), original: model.settings.materialCurves)
     }
-    private enum MaterialCurveOpenError: LocalizedError {
-        case finishCurrentEdit
-        var errorDescription: String? { L("请先完成当前曲线编辑或导入，再打开另一个曲线库。") }
+
+    private func presentExternalImportIfReady() {
+        guard let request = externalImport, isActive, editor == nil,
+              pendingImport == nil, importID == nil, exportID == nil else { return }
+        do { try stageImport(request.data, id: request.id, original: model.settings.materialCurves) }
+        catch { finishExternalImport(request.id, error: error) }
+    }
+
+    private func finishExternalImport(_ id: UUID, error: Error? = nil) {
+        guard let request = externalImport, request.id == id else { return }
+        externalImport = nil
+        if let error { request.decision.resume(throwing: error) }
+        else { request.decision.resume() }
     }
     private func stageImport(_ data: Data, id: UUID, original: MaterialCurveLibrary) throws {
         let library = try MaterialCurveLibrary.read(data)
@@ -196,6 +222,8 @@ final class MaterialCurveLibrarySession: ObservableObject {
     func cancelImport(requestID: UUID?) {
         guard let requestID, pendingImport?.id == requestID else { return }
         pendingImport = nil; confirmsImport = false
+        finishExternalImport(requestID)
+        presentExternalImportIfReady()
     }
     func confirmImport(requestID: UUID?, appendCopies: Bool = false) {
         guard isActive, editor == nil, let requestID, let pending = pendingImport,
@@ -214,7 +242,7 @@ final class MaterialCurveLibrarySession: ObservableObject {
         } catch { status = materialCurveMessage(error) }
     }
     func prepareExport() -> ((Result<URL, Error>) -> Void)? {
-        guard isActive, editor == nil else { return nil }
+        guard isActive, editor == nil, pendingImport == nil else { return nil }
         do { exportData = try model.settings.materialCurves.savedData() }
         catch { status = materialCurveMessage(error); return nil }
         let id = UUID(), generation = epoch
@@ -223,6 +251,7 @@ final class MaterialCurveLibrarySession: ObservableObject {
             guard let self, self.isActive, self.epoch == generation,
                   self.exportID == id, self.editor == nil else { return }
             self.exportID = nil
+            defer { self.presentExternalImportIfReady() }
             switch result {
             case .success: self.status = L("已导出保存的曲线库。")
             case .failure(let error):

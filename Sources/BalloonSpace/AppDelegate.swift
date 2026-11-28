@@ -3805,7 +3805,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             controller.model.restartRendering = { [weak self] in self?.restartRendering() }
             controller.model.openCustomShapeDrafts = { [weak self] in self?.openCustomShapeDrafts() }
             #if BALLOONSPACE_SELF_CONTAINED_SVG_RELEASE
-            controller.model.openDroppedBalloonSpaceFile = { [weak self] url in self?.enqueueDocumentOpen([url]) }
+            controller.model.openDroppedBalloonSpaceFiles = { [weak self] urls in self?.enqueueDocumentOpen(urls) }
             #endif
             controller.model.preparePressureCalibration = { [weak self] in self?.prepareFuturePressureCalibration() }
             controller.model.releaseApplicationEnergySource = { [weak self] in
@@ -5134,10 +5134,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     case .materialCurves(let data):
                         self.openSettings()
                         guard let model = self.settingsWindow?.model else { throw CocoaError(.fileReadUnknown) }
-                        try model.materialCurveLibrarySession.requestExternalImport(data)
                         model.showsMaterialCurveLibrary = true
+                        try await model.materialCurveLibrarySession.waitForExternalImportDecision(data)
                     case .shapeDraft(let draft):
-                        try self.customShapeDraftLibrary().openPortableDraft(draft)
+                        try await self.customShapeDraftLibrary().openPortableDraft(draft)
                     }
                 } catch { self.showWorldFileError(error, title: url.lastPathComponent) }
             }

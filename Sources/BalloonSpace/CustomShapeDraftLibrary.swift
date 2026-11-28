@@ -149,12 +149,12 @@ final class CustomShapeDraftLibraryController: NSWindowController, NSWindowDeleg
         editor.onClosed = { [weak self] in self?.editors.removeValue(forKey: key); self?.onClosed() }
         editor.show()
     }
-    func openPortableDraft(_ draft: CustomShapeDraftFile) throws {
+    func openPortableDraft(_ draft: CustomShapeDraftFile) async throws {
         guard !model.isClosing else { throw CocoaError(.userCancelled) }
         let editor = CustomShapeDraftWizardController(model: CustomShapeDraftWizardModel(
             store: CustomShapeStore(root: model.storageRoot), authoringFactory: authoringFactory))
         attach(editor)
-        Task { await editor.model.readPortableDraft(draft) }
+        await editor.model.readPortableDraft(draft)
     }
 
     private func openNewDraft(_ choice: CustomShapeDraftWizardModel.FileChoice) {
