@@ -4681,6 +4681,12 @@ final class BalloonRenderer {
             let gpu = commands.gpuEndTime - commands.gpuStartTime
             if gpu > 0 { lastGPUSeconds = gpu }
         }
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        // The desktop submits an empty pass to clear a layer that just lost its content.
+        if present != nil && balloons.isEmpty && connections.isEmpty && glows.isEmpty {
+            return true
+        }
+        #endif
         return drew
     }
 
