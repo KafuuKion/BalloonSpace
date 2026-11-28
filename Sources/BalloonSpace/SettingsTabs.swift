@@ -972,7 +972,10 @@ struct PatternSettingsTab: View {
     }
 
     private func requestPreviewRender(_ request: PatternRenderPreview.Request?) {
-        guard let request, !previews.contains(where: { $0.request == request }) else { return }
+        guard let request, !previews.contains(where: { $0.request == request }) else {
+            PatternRenderPreview.shared.cancelRender()
+            return
+        }
         PatternRenderPreview.shared.requestRender(request) { image in
             let activeRequest = previewRequest
             guard let image, activeRequest?.shape != request.shape || activeRequest == request else { return }
