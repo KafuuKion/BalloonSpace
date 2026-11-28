@@ -46,7 +46,9 @@ def generated_boundary_report(mesh_bytes, seed_bytes=None):
             result["materialEdgeOwnership"] = bind_seed_edge_owners(partition, mesh, seed_bytes)
         if partition.get("edgePartitionExact"):
             from .chart_render_mapping import bind_render_mapping
-            result["renderChartMapping"] = bind_render_mapping(mesh, partition, hashlib.sha256(mesh_bytes).hexdigest())
+            owns_seed_edges = result.get("materialEdgeOwnership", {}).get("status") == "existing-seed-material-edge-owners-bound"
+            result["renderChartMapping"] = bind_render_mapping(mesh, partition, hashlib.sha256(mesh_bytes).hexdigest(),
+                                                              seed_bound=owns_seed_edges)
             if result["renderChartMapping"]["status"] == "fullyAssigned":
                 from .reference_render_continuity import evaluate_reference_continuity
                 result["referenceRenderContinuity"] = evaluate_reference_continuity(mesh, result["renderChartMapping"], hashlib.sha256(mesh_bytes).hexdigest())

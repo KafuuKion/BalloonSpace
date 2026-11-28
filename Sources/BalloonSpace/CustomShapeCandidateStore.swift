@@ -43,7 +43,6 @@ final class CustomShapeCandidateStore {
     private static let writerLock = NSLock()
     private static let pointerFormat = "custom-shape-candidate-current-v1"
     private static let revisionFormat = "custom-shape-candidate-revision-v1"
-    private static let generatedFileByteLimit = 8_000_000
     private struct Current: Codable {
         let format: String
         let id: CustomShapeID
@@ -126,7 +125,11 @@ final class CustomShapeCandidateStore {
         let generated = request.stage == .generatedUncertified
         try writeAndRead(sourceSVG, at: destination.appendingPathComponent("source.svg"), maximum: generated ? 100_000 : nil)
         try writeAndRead(validated.manifestBytes, at: destination.appendingPathComponent("bundle.manifest.json"), maximum: generated ? 1024 * 1024 : nil)
-        for file in validated.files { try writeAndRead(file.bytes, at: destination.appendingPathComponent(file.relativePath), maximum: generated ? Self.generatedFileByteLimit : nil) }
+        guard !generated || Bundle.fitsGeneratedPayload(validated.files.map { $0.bytes.count }) else { throw StoreError.invalidRecord }
+        for file in validated.files {
+            try writeAndRead(file.bytes, at: destination.appendingPathComponent(file.relativePath),
+                             maximum: generated ? file.bytes.count : nil)
+        }
         try writeAndRead(envelopeBytes, at: destination.appendingPathComponent("revision.json"), maximum: generated ? 4 * 1024 : nil)
         // Reopen every final file as a complete revision and run Bundle.verify again.
         let newMetadata = try metadataUnlocked(id: request.id, current: current, boundedGeneratedRead: request.stage == .generatedUncertified)
@@ -148,7 +151,7 @@ final class CustomShapeCandidateStore {
     /// Reopen a verified prior generated result for this shape and provider. The UI
     /// separately labels an older draft binding, and uses its revision for replacement.
     /// Uses the same metadata/readback path and never creates a second source pointer.
-    func loadGenerated(draft: CustomShapeRecord, dependencies: [Bundle.Dependency]) throws -> Snapshot? {
+    func loadGenerated(draft: CustomShapeRecord, dependencies: [Bundle.Dependency], previousDependencies: [Bundle.Dependency]? = nil) throws -> Snapshot? {
         #if BALLOONSPACE_NC7_ORDINARY1X_DAILY && !BALLOONSPACE_SVG_FUTURE
         throw CustomShapeError.invalidInput("稳定专用NC7检查点不支持未来生成候选。")
         #else
@@ -157,9 +160,11 @@ final class CustomShapeCandidateStore {
         let metadata = try metadataUnlocked(id: draft.id, boundedGeneratedRead: true)
         let manifest = metadata.manifest
         guard manifest.stage == .generatedUncertified else { throw StoreError.requestMismatch }
+        let recorded = manifest.recipe.dependencies
+        guard recorded == dependencies || recorded == previousDependencies else { throw StoreError.requestMismatch }
         return try snapshotUnlocked(metadata: metadata, request: Request(id: draft.id, sourceDraftRevision: metadata.envelope.sourceDraftRevision,
             sourceSHA256: manifest.sourceSHA256, options: manifest.recipe.options, generation: .init(pipelineRevision: CustomShapeNativeGenerationTool.revision,
-                appliedNeck: .standard, fallbackReason: nil), dependencies: dependencies, bundleSHA256: manifest.bundleSHA256, stage: .generatedUncertified), boundedGeneratedRead: true)
+                appliedNeck: .standard, fallbackReason: nil), dependencies: recorded, bundleSHA256: manifest.bundleSHA256, stage: .generatedUncertified), boundedGeneratedRead: true)
         #endif
     }
 
@@ -241,15 +246,8 @@ final class CustomShapeCandidateStore {
         if boundedGeneratedRead || request.stage == .generatedUncertified || metadata.manifest.stage == .generatedUncertified {
             try Bundle.validateRoles(metadata.manifest.files.map(\.role))
         }
-        if boundedGeneratedRead {
-            // Keep the existing four-role total budget. Older producers distribute it differently.
-            var remainingBytes = Self.generatedFileByteLimit * metadata.manifest.files.count
-            for descriptor in metadata.manifest.files {
-                guard descriptor.byteCount > 0, descriptor.byteCount <= remainingBytes else {
-                    throw StoreError.invalidRecord
-                }
-                remainingBytes -= descriptor.byteCount
-            }
+        guard !boundedGeneratedRead || Bundle.fitsGeneratedPayload(metadata.manifest.files.map(\.byteCount)) else {
+            throw StoreError.invalidRecord
         }
         let destination = revisionDirectory(request.id, envelope.revision)
         let source = try read(destination.appendingPathComponent("source.svg"), maximum: boundedGeneratedRead ? 100_000 : nil)

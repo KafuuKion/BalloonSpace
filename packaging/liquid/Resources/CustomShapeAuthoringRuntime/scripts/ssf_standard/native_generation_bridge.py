@@ -21,8 +21,8 @@ def read(path, cap=CAP):
 def digest(data):
     return hashlib.sha256(data).hexdigest()
 
-def write(path, data):
-    if len(data) > CAP or path.exists() or path.is_symlink():
+def write(path, data, cap=CAP):
+    if len(data) > cap or path.exists() or path.is_symlink():
         raise ValueError("output limit or existing output")
     with path.open("xb") as f:
         f.write(data)
@@ -55,7 +55,11 @@ def main():
     from scripts.ssf_standard.recipe import RECIPE_ID, CANONICAL_PARAMS
     import numpy
     request = json.loads(read(job / "request.json", 65536))
-    seed = read(job / "seed.json")
+    # Native callers supply the same existing four-attachment budget as the store.
+    payload_cap = request.get("payloadByteLimit", CAP)
+    if type(payload_cap) is not int or not 0 < payload_cap <= 4 * CAP:
+        raise ValueError("invalid candidate payload budget")
+    seed = read(job / "seed.json", payload_cap)
     closure = {"scripts/ssf_standard/" + n: digest(read(root / "scripts/ssf_standard" / n)) for n in SCRIPT_NAMES}
     closure["driver"] = digest(read(Path(__file__).resolve()))
     closure["python"] = digest(read(Path(sys.executable).resolve(), 64_000_000))
@@ -75,7 +79,7 @@ def main():
     try:
         result = generate_standard_seed(seed, expected_input_sha256=request["seedSHA256"],
             source_id=request["sourceID"], recipe_id=RECIPE_ID, params=dict(CANONICAL_PARAMS),
-            limits=ResourceLimits(max_input_bytes=CAP, max_boundary_vertices=4096,
+            limits=ResourceLimits(max_input_bytes=payload_cap, max_boundary_vertices=4096,
                 max_interior_vertices=12000, max_triangles=24000, max_weight_entries=10_000_000,
                 max_dense_weight_cells=10_000_000, max_bem_panels=4096, max_regions=32))
         raw_mesh = result.mesh_bytes
@@ -92,8 +96,8 @@ def main():
         except (ValueError, KeyError, TypeError, IndexError) as error:
             receipt["referenceTopologyRepair"] = {"status": "unsupported-original-retained",
                 "sourceMeshSHA256": digest(raw_mesh), "reason": str(error), "runtimeAdmitted": False}
-        write(job / "raw.balloonmesh", raw_mesh)
-        write(job / "ssf.json", result.sidecar_bytes)
+        write(job / "raw.balloonmesh", raw_mesh, payload_cap)
+        write(job / "ssf.json", result.sidecar_bytes, payload_cap)
         receipt.update(status=result.status, meshSHA256=digest(raw_mesh),
                        sidecarSHA256=digest(result.sidecar_bytes))
         attach_boundary_report(receipt, raw_mesh, seed)

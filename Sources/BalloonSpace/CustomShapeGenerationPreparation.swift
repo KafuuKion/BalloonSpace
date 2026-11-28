@@ -10,10 +10,11 @@ enum CustomShapeGenerationPreparation {
         let cutDepthSVGUnits: Double
         let transitionHeightMeters: Double
         let transitionSegments: Int
-        /// Explicit research recipe, not an automatically chosen product default.
-        static func singleRegion(transitionHeightMeters: Double) -> Self {
-            Self(revision: "existing-single-region-hole-preserving-static-chain-v2", cutDepthSVGUnits: 10,
-                 transitionHeightMeters: transitionHeightMeters, transitionSegments: 12)
+        /// An explicit connection comes from saved nozzle options; older drafts retain the standard cut.
+        static func singleRegion(transitionHeightMeters: Double, connection: CustomShapeImportOptions.StandardNeckConnection? = nil) -> Self {
+            Self(revision: "existing-single-region-hole-preserving-static-chain-v2",
+                 cutDepthSVGUnits: connection?.cutDepthSVGUnits ?? CustomShapeImportOptions.StandardNeckConnection.defaults.cutDepthSVGUnits,
+                 transitionHeightMeters: connection?.transitionHeightMeters ?? transitionHeightMeters, transitionSegments: 12)
         }
     }
     struct Prepared {
@@ -66,7 +67,8 @@ enum CustomShapeGenerationPreparation {
         let context = CustomShapeStandardMeshSeedExporter.InitializationContext(
             ringSectorMaxLambdaFraction: 0.9, knotWidthRatio: 0.9, knotTipRatio: 0)
         let exportLimits = CustomShapeStandardMeshSeedExporter.Limits(sourceBytes: 100000,
-            bindingBytes: 4000000, seedBytes: 8000000, textBytes: 16384,
+            bindingBytes: CustomShapeCandidateBundle.generatedPayloadByteLimit,
+            seedBytes: CustomShapeCandidateBundle.generatedPayloadByteLimit, textBytes: 16384,
             planEntries: 1000000, regionPairWork: 100000)
         let preparedHash = try CustomShapeStandardMeshSeedExporter.bindingSHA256(
             prepared: mesh, initializationContext: context, limits: exportLimits)

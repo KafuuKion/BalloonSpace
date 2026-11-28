@@ -139,6 +139,7 @@ struct CustomShapeImportPreviewSession {
     let document: CustomShapeImportPreviewDocument
     private(set) var mode: Mode = .automatic
     private(set) var neckLengthMultiplier: Double = 1
+    private(set) var standardNeckConnection: CustomShapeImportOptions.StandardNeckConnection?
     private(set) var nozzle: CustomShapeNeckSelection?
     private(set) var region: [CustomShapePoint] = []
     private(set) var regionIsComplete = false
@@ -150,6 +151,7 @@ struct CustomShapeImportPreviewSession {
         // Changing the source frame requires a deliberate edit, never an automatic refit.
         if let savedFrame = restoredOptions.previewFrame, savedFrame != document.frame { throw CustomShapeError.invalidInput("保存的选择与当前SVG坐标范围不一致") }
         neckLengthMultiplier = restoredOptions.neckLengthMultiplier
+        standardNeckConnection = restoredOptions.standardNeckConnection
         switch restoredOptions.neckSelection {
         case .automaticStandard: mode = .automatic
         case .nozzle: mode = .nozzle; nozzle = restoredOptions.neckSelection
@@ -160,6 +162,12 @@ struct CustomShapeImportPreviewSession {
     mutating func setNeckLength(_ length: Double) throws {
         _ = try CustomShapeImportOptions(neckLengthMultiplier: length)
         neckLengthMultiplier = length
+    }
+    mutating func setStandardNeckConnection(_ connection: CustomShapeImportOptions.StandardNeckConnection) throws {
+        guard let nozzle else { throw CustomShapeError.invalidInput("请拖拽选择气嘴位置和方向") }
+        _ = try CustomShapeImportOptions(neckSelection: nozzle, neckLengthMultiplier: neckLengthMultiplier,
+                                         previewFrame: document.frame, standardNeckConnection: connection)
+        standardNeckConnection = connection
     }
     mutating func useSuggestedNozzle() throws {
         guard let suggested = document.suggestedNozzle else { throw CustomShapeError.invalidInput("无法建议气嘴位置，请在轮廓上手选") }
@@ -199,7 +207,8 @@ struct CustomShapeImportPreviewSession {
             guard regionIsComplete else { throw CustomShapeError.invalidInput("请完成颈部区域选择") }
             selection = .preserveSVGNeck(region: region)
         }
-        return try CustomShapeImportOptions(neckSelection: selection, neckLengthMultiplier: neckLengthMultiplier, previewFrame: document.frame)
+        return try CustomShapeImportOptions(neckSelection: selection, neckLengthMultiplier: neckLengthMultiplier,
+                                            previewFrame: document.frame, standardNeckConnection: mode == .nozzle ? standardNeckConnection : nil)
     }
     func saveDraft(store: CustomShapeStore, id: CustomShapeID, expectedRevision: UUID?, displayName: String, now: Date = Date()) throws -> CustomShapeRecord {
         try store.save(id: id, expectedRevision: expectedRevision, displayName: displayName, originalFilename: document.originalFilename, sourceSVG: document.sourceSVG, options: options(), now: now)

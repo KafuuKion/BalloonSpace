@@ -5,6 +5,8 @@ import BalloonCore
 /// schema-2 storage, runtime registration or topology/physical validation is implemented.
 enum CustomShapeCandidateBundle {
     static let contractVersion = "custom-shape-candidate-bundle-v1"
+    // Existing four attachment roles share their former total budget.
+    static let generatedPayloadByteLimit = 4 * 8_000_000
     static let generatedContractVersion = "custom-shape-generated-candidate-bundle-v2"
     static let generatedDependencyNames: Set<String> = ["generator", "standard-neck-reference"]
     static let digestVersion = "sorted-json-role-dependency-v1"
@@ -92,6 +94,15 @@ enum CustomShapeCandidateBundle {
         case meshProvenanceMismatch
         case manifestMismatch
         case expectedBundleMismatch
+    }
+
+    static func fitsGeneratedPayload(_ byteCounts: [Int]) -> Bool {
+        var remaining = generatedPayloadByteLimit
+        for count in byteCounts {
+            guard count > 0, count <= remaining else { return false }
+            remaining -= count
+        }
+        return true
     }
 
     private struct DependencyPayload: Encodable {

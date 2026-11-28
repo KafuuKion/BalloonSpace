@@ -10,7 +10,8 @@ actor CustomShapeGenerationCoordinator {
         let packagedMeshSHA256: String
         let seedSHA256: String
     }
-    private struct MappingRecipe: Codable {
+    private struct MappingRecipe: Encodable {
+        static let version = "native-generation-mapping-recipe-v2"
         let format: String
         let stage: String
         let futureReport: String
@@ -24,7 +25,6 @@ actor CustomShapeGenerationCoordinator {
         let packagedMeshSHA256: String
         let nativeImplementationSHA256: String
         let seedBytes: Data
-        let rawMeshBytes: Data
         let toolReceiptBytes: Data
         let boundaryDisposition: CustomShapeBoundaryDisposition
     }
@@ -95,19 +95,21 @@ actor CustomShapeGenerationCoordinator {
         var packaged = Data(#"{"sourceSVG":"source.svg","#.utf8)
         packaged.append(output.rawMesh.dropFirst())
         let rawHash = CustomShapeDigest.sha256(output.rawMesh), packagedHash = CustomShapeDigest.sha256(packaged)
-        let mapping = MappingRecipe(format: "native-generation-mapping-recipe-v1", stage: "generatedUncertified",
+        let mapping = MappingRecipe(format: MappingRecipe.version, stage: "generatedUncertified",
             futureReport: "pending", semanticValidation: "unvalidated", sourceDraftRevision: expectedDraftRevision,
             sourceSHA256: expectedSourceSHA256, options: expectedOptions, preparationRecipe: recipe,
             seedSHA256: preparation.seed.sha256, rawMeshSHA256: rawHash, packagedMeshSHA256: packagedHash,
             nativeImplementationSHA256: nativeImplementationSHA256, seedBytes: preparation.seed.bytes,
-            rawMeshBytes: output.rawMesh, toolReceiptBytes: output.receipt,
+            toolReceiptBytes: output.receipt,
             boundaryDisposition: .read(receipt: output.receipt, expectedMeshSHA256: rawHash))
         let files: [CustomShapeCandidateBundle.File] = [
             .init(role: .mesh, version: "balloonmesh/1.1", bytes: packaged),
             .init(role: .ssfSidecar, version: "historical-rn3-ssf-v1", bytes: output.sidecar),
-            .init(role: .mappingRecipe, version: "native-generation-mapping-recipe-v1", bytes: try CustomShapeDigest.encode(mapping)),
+            // Raw bytes remain in the job. The persisted mesh recovers them by undoing the
+            // one provenance prefix above and checking rawMeshSHA256; avoid a second copy.
+            .init(role: .mappingRecipe, version: MappingRecipe.version, bytes: try CustomShapeDigest.encode(mapping)),
             .init(role: .materialRegions, version: "static-calibrated-regions-v1", bytes: try CustomShapeDigest.encode(preparation.seed.seed.material))]
-        guard files.allSatisfy({ $0.bytes.count <= CustomShapeNativeGenerationTool.cap }) else {
+        guard CustomShapeCandidateBundle.fitsGeneratedPayload(files.map { $0.bytes.count }) else {
             throw CustomShapeGenerationFailure(code: "output_limit", reason: "候选包超出文件大小限制。")
         }
         guard let receipt = try JSONSerialization.jsonObject(with: output.receipt) as? [String: Any] else {

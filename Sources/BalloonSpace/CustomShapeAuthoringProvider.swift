@@ -142,7 +142,8 @@ enum CustomShapeAuthoringProvider {
         let reference = manifest.repository.appendingPathComponent("Sources/BalloonSpace/FrozenRoundStandardNeckProfile.swift")
         guard CustomShapeDigest.sha256(try CustomShapeNativeGenerationTool.read(reference)) == manifest.referenceImplementationSHA256 else { throw failure("provider_binding") }
         try verifyRuntime(manifest, binding: runtime)
-        let outputRoot = storageRoot.deletingLastPathComponent().appendingPathComponent("custom-shape-authoring", isDirectory: true)
+        let outputRoot = storageRoot.deletingLastPathComponent().resolvingSymlinksInPath()
+            .appendingPathComponent("custom-shape-authoring", isDirectory: true)
         guard outputRoot.standardizedFileURL == outputRoot.resolvingSymlinksInPath() else { throw failure("provider_binding") }
         let tool = try CustomShapeNativeGenerationTool(configuration: .init(python: manifest.python, driver: manifest.driver,
             repository: manifest.repository, jobsRoot: outputRoot.appendingPathComponent("jobs"),
@@ -163,13 +164,28 @@ enum CustomShapeAuthoringProvider {
         let dependencies: [CustomShapeCandidateBundle.Dependency] = [
             .init(name: "generator", revision: CustomShapeNativeGenerationTool.revision, sha256: CustomShapeDigest.sha256(try CustomShapeDigest.encode(closure))),
             .init(name: "standard-neck-reference", revision: FrozenRoundStandardNeckProfile.recipeID, sha256: manifest.referenceImplementationSHA256)]
+        // Continue presenting revisions made by the same numerical closure before the
+        // native bridge adopted the candidate aggregate limit.
+        var previousPins = manifest.closurePins
+        previousPins["driver"] = "d2e6016c5e246c22ad4f4803ea5fb46548789a6ea13993f3f44f869cc235ccc0"
+        previousPins["scripts/ssf_standard/chart_render_mapping.py"] = "9082cbe727a7beb0856c33483af18dec1a36453f6e557b0b1b958f7284b02df4"
+        previousPins["scripts/ssf_standard/authoring_boundary_report.py"] = "5ce911bfd3f5ce76f7d1e50bf8248835095427c3c34fe44fe7998f68af4b362d"
+        var previousClosure = closure
+        previousClosure["tool"] = CustomShapeDigest.sha256(try CustomShapeDigest.encode(previousPins))
+        let previousDependencies = [
+            CustomShapeCandidateBundle.Dependency(name: "generator", revision: CustomShapeNativeGenerationTool.revision,
+                sha256: CustomShapeDigest.sha256(try CustomShapeDigest.encode(previousClosure))),
+            dependencies[1]
+        ]
         return CustomShapeAuthoringService(generate: { request in
             try verifyRuntime(manifest, binding: runtime)
             return try await coordinator.generate(id: request.record.id, expectedDraftRevision: request.record.revision,
                 expectedSourceSHA256: request.record.sourceSHA256, expectedOptions: request.record.options,
-                recipe: .singleRegion(transitionHeightMeters: request.transitionHeightMeters), expectedCandidateRevision: request.previousCandidateRevision).candidate
+                recipe: .singleRegion(transitionHeightMeters: request.transitionHeightMeters,
+                                      connection: request.record.options.standardNeckConnection),
+                expectedCandidateRevision: request.previousCandidateRevision).candidate
         }, load: { record in
-            try CustomShapeCandidateStore(root: candidateRoot).loadGenerated(draft: record, dependencies: dependencies)
+            try CustomShapeCandidateStore(root: candidateRoot).loadGenerated(draft: record, dependencies: dependencies, previousDependencies: previousDependencies)
         })
     }
     private static func contained(_ relative: String, in root: URL) throws -> URL {
@@ -207,8 +223,9 @@ enum CustomShapeAuthoringProvider {
                     guard values.isSymbolicLink != true else { throw failure("provider_binding") }
                     if values.isDirectory == true { folders.append(item) }
                     else {
-                        guard values.isRegularFile == true, item.path.hasPrefix(binding.root.path + "/") else { throw failure("provider_binding") }
-                        actualFiles.insert(String(item.path.dropFirst(binding.root.path.count + 1)))
+                        let path = item.resolvingSymlinksInPath().path
+                        guard values.isRegularFile == true, path.hasPrefix(binding.root.path + "/") else { throw failure("provider_binding") }
+                        actualFiles.insert(String(path.dropFirst(binding.root.path.count + 1)))
                     }
                 }
             }

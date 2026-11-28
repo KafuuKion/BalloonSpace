@@ -5745,7 +5745,8 @@ extension AppDelegate {
         if command == "authoring.edit" {
             guard let old = model.options, let name = args["displayName"]?.stringValue,
                   let length = args["neckLengthMultiplier"]?.doubleValue else { throw IPCError("Name and real neck multiplier required") }
-            let options = try CustomShapeImportOptions(neckSelection: old.neckSelection, neckLengthMultiplier: length, previewFrame: old.previewFrame)
+            let options = try CustomShapeImportOptions(neckSelection: old.neckSelection, neckLengthMultiplier: length,
+                previewFrame: old.previewFrame, standardNeckConnection: old.standardNeckConnection)
             model.displayName = name; model.options = options
             guard model.canSave else { throw IPCError("No valid draft edit") }
             revisionAuthoringBusy = true; revisionAuthoringStage = "savingDraft"; revisionAuthoringError = nil

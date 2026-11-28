@@ -77,6 +77,12 @@ final class CustomShapeNativeGenerationTool: @unchecked Sendable {
         }
         closureSHA256 = CustomShapeDigest.sha256(try CustomShapeDigest.encode(expectedClosure))
     }
+    private static func processPath(_ url: URL) throws -> String {
+        // Foundation shortens /private/var; the Python bridge compares POSIX realpaths.
+        guard let path = realpath(url.path, nil) else { throw CocoaError(.fileReadInvalidFileName) }
+        defer { free(path) }
+        return String(cString: path)
+    }
     private static func requireDirectory(_ url: URL) throws {
         let attributes = try FileManager.default.attributesOfItem(atPath: url.path)
         guard attributes[.type] as? FileAttributeType == .typeDirectory else {
@@ -120,7 +126,8 @@ final class CustomShapeNativeGenerationTool: @unchecked Sendable {
     }
     private func execute(seed: Data, expectedSHA256: String, sourceID: String, running: Running) throws -> Output {
         try running.check()
-        guard seed.count <= Self.cap, CustomShapeDigest.sha256(seed) == expectedSHA256,
+        let payloadLimit = CustomShapeCandidateBundle.generatedPayloadByteLimit
+        guard seed.count <= payloadLimit, CustomShapeDigest.sha256(seed) == expectedSHA256,
               sourceID.utf8.count <= 16384 else { throw CustomShapeGenerationFailure(code: "input_drift", reason: "标准种子输入绑定不匹配。") }
         guard try Self.measure(configuration) == expectedClosure else { throw CustomShapeGenerationFailure(code: "tool_drift", reason: "工具依赖发生变化。") }
         try Self.requireDirectory(configuration.repository)
@@ -131,13 +138,18 @@ final class CustomShapeNativeGenerationTool: @unchecked Sendable {
             try FileManager.default.createDirectory(at: root, withIntermediateDirectories: false)
         }
         let fs = try FileManager.default.attributesOfFileSystem(forPath: root.path)
-        guard ((fs[.systemFreeSize] as? NSNumber)?.int64Value ?? 0) >= 10 * 1024 * 1024 * 1024 + 6 * Int64(Self.cap) else {
+        guard ((fs[.systemFreeSize] as? NSNumber)?.int64Value ?? 0) >= 10 * 1024 * 1024 * 1024 + 6 * Int64(payloadLimit) else {
             throw CustomShapeGenerationFailure(code: "disk_limit", reason: "磁盘可用空间不足10 GiB，未启动生成。")
         }
         let job = UUID(), destination = root.appendingPathComponent(job.uuidString.lowercased(), isDirectory: true)
         try FileManager.default.createDirectory(at: destination, withIntermediateDirectories: false)
         try Self.requireDirectory(destination)
-        let request = ["seedSHA256": expectedSHA256, "sourceID": sourceID]
+        struct Request: Encodable {
+            let seedSHA256: String
+            let sourceID: String
+            let payloadByteLimit: Int
+        }
+        let request = Request(seedSHA256: expectedSHA256, sourceID: sourceID, payloadByteLimit: payloadLimit)
         try seed.write(to: destination.appendingPathComponent("seed.json"), options: .atomic)
         try CustomShapeDigest.encode(request).write(to: destination.appendingPathComponent("request.json"), options: .atomic)
         let log = destination.appendingPathComponent("tool.log")
@@ -145,7 +157,9 @@ final class CustomShapeNativeGenerationTool: @unchecked Sendable {
         let handle = try FileHandle(forWritingTo: log); defer { try? handle.close() }
         let p = Process()
         p.executableURL = configuration.python
-        p.arguments = ["-I", "-B", configuration.driver.path, "--repository", configuration.repository.path, "--job", destination.path]
+        p.arguments = ["-I", "-B", try Self.processPath(configuration.driver),
+                       "--repository", try Self.processPath(configuration.repository),
+                       "--job", try Self.processPath(destination)]
         p.environment = ["PATH": "/usr/bin:/bin", "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1", "MKL_NUM_THREADS": "1", "VECLIB_MAXIMUM_THREADS": "1", "PYTHONDONTWRITEBYTECODE": "1"]
         // Build-owned child paths only. Finder users provide no runtime environment.
         if let path = configuration.frameworkSearchPath { p.environment?["DYLD_FRAMEWORK_PATH"] = path.path }
@@ -175,7 +189,8 @@ final class CustomShapeNativeGenerationTool: @unchecked Sendable {
                 if FileManager.default.fileExists(atPath: url.path) {
                     let a = try FileManager.default.attributesOfItem(atPath: url.path)
                     guard a[.type] as? FileAttributeType == .typeRegular,
-                          ((a[.size] as? NSNumber)?.int64Value ?? Int64.max) <= Int64(Self.cap) else {
+                          ((a[.size] as? NSNumber)?.int64Value ?? Int64.max) <= Int64(
+                            n == "raw.balloonmesh" || n == "ssf.json" ? payloadLimit : Self.cap) else {
                         throw CustomShapeGenerationFailure(code: "output_limit", reason: "生成工具输出超出限制。")
                     }
                 }
@@ -195,8 +210,8 @@ final class CustomShapeNativeGenerationTool: @unchecked Sendable {
         guard object["status"] as? String == "generatedUncertified" else {
             throw CustomShapeGenerationFailure(code: object["code"] as? String ?? "tool_refused", reason: Self.readableReason(object["code"] as? String ?? "tool_refused"))
         }
-        let raw = try Self.read(destination.appendingPathComponent("raw.balloonmesh"))
-        let sidecar = try Self.read(destination.appendingPathComponent("ssf.json"))
+        let raw = try Self.read(destination.appendingPathComponent("raw.balloonmesh"), maximum: payloadLimit)
+        let sidecar = try Self.read(destination.appendingPathComponent("ssf.json"), maximum: payloadLimit)
         guard CustomShapeDigest.sha256(raw) == object["meshSHA256"] as? String,
               CustomShapeDigest.sha256(sidecar) == object["sidecarSHA256"] as? String else {
             throw CustomShapeGenerationFailure(code: "output_drift", reason: "生成工具输出SHA-256不匹配。")
@@ -207,12 +222,11 @@ final class CustomShapeNativeGenerationTool: @unchecked Sendable {
                   actual.count == relocation.expectedPins.count else {
                 throw CustomShapeGenerationFailure(code: "runtime_binding", reason: "包内数值运行时依赖不完整。")
             }
-            let prefix = relocation.actualPrefix.path
+            let prefix = try Self.processPath(relocation.actualPrefix)
             var canonical: [String: String] = [:]
             for (path, digest) in actual {
                 let url = URL(fileURLWithPath: path)
-                guard path.hasPrefix(prefix + "/"), url.standardizedFileURL.path == path,
-                      url.standardizedFileURL == url.resolvingSymlinksInPath() else {
+                guard path.hasPrefix(prefix + "/"), try Self.processPath(url) == path else {
                     throw CustomShapeGenerationFailure(code: "runtime_binding", reason: "数值运行时越出包内边界。")
                 }
                 let key = relocation.canonicalPrefix + String(path.dropFirst(prefix.count))

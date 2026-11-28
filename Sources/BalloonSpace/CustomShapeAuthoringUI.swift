@@ -29,7 +29,7 @@ enum CustomShapeAuthoringStatus: Equatable {
         case .running: return L("正在生成并检查候选…")
         case .cancelling: return L("正在取消生成，等待任务结束…")
         case .cancelled: return L("生成已取消。原草稿和已有结果保留。")
-        case .completed: return L("已生成，未认证，不能添加为气球。")
+        case .completed: return L("已生成未认证候选。")
         case .refused(let code):
             switch code {
             case "provider_unconfigured", "provider_binding", "tool_configuration", "tool_drift", "runtime_binding": return L("受信任生成器未配置或已改变。请联系构建提供者，原草稿保留。")
@@ -61,7 +61,8 @@ struct CustomShapeGeneratedPreview: Sendable {
     let usesRuntimeBody: Bool
     init(snapshot: CustomShapeCandidateStore.Snapshot, runtimeSession: CustomShapeRuntimeSession? = nil) throws {
         guard snapshot.stage == .generatedUncertified,
-              let file = snapshot.bundle.files.first(where: { $0.role == .mesh }), file.bytes.count <= 8_000_000 else { throw CustomShapeError.unavailable([]) }
+              let file = snapshot.bundle.files.first(where: { $0.role == .mesh }),
+              file.bytes.count <= CustomShapeCandidateBundle.generatedPayloadByteLimit else { throw CustomShapeError.unavailable([]) }
         // Read the same source-bound result used by generation routing. Historical
         // candidates without this diagnostic remain viewable and unclassified.
         struct MappingEvidence: Decodable { let packagedMeshSHA256: String; let rawMeshSHA256: String; let toolReceiptBytes: Data }

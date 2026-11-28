@@ -37,6 +37,22 @@ struct CustomShapeImportPreviewView: View {
             if session.mode == .automatic {
                 Button(L("采用建议位置并手动调整")) { perform { try session.useSuggestedNozzle() } }.disabled(session.document.suggestedNozzle == nil)
             }
+            if session.mode == .nozzle, session.nozzle != nil {
+                HStack {
+                    Text(L("切深（SVG单位）"))
+                    TextField("", value: Binding(get: { connection.cutDepthSVGUnits }, set: { value in
+                        perform { try session.setStandardNeckConnection(.init(cutDepthSVGUnits: value,
+                            transitionHeightMeters: connection.transitionHeightMeters)) }
+                    }), format: .number.precision(.fractionLength(0...10)))
+                    .frame(width: 122).accessibilityLabel(L("切深（SVG单位）"))
+                    Text(L("连接过渡高度（毫米）"))
+                    TextField("", value: Binding(get: { connection.transitionHeightMeters * 1000 }, set: { value in
+                        perform { try session.setStandardNeckConnection(.init(cutDepthSVGUnits: connection.cutDepthSVGUnits,
+                            transitionHeightMeters: value / 1000)) }
+                    }), format: .number)
+                    .frame(width: 80).accessibilityLabel(L("连接过渡高度（毫米）"))
+                }
+            }
             if session.mode == .region {
                 HStack {
                     Button(L("完成区域")) { perform { try session.completeRegion() } }.disabled(session.region.count < 3 || session.regionIsComplete)
@@ -54,6 +70,7 @@ struct CustomShapeImportPreviewView: View {
             if let message { Text(message).font(.callout).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true) }
         }.padding().onAppear { publish() }
     }
+    private var connection: CustomShapeImportOptions.StandardNeckConnection { session.standardNeckConnection ?? .defaults }
     private var instructions: String {
         switch session.mode {
         case .automatic: return L("圆点和箭头是建议的气嘴位置与朝向。可以采用建议后调整，也可以自己选择。最终可用性仍需检查。")

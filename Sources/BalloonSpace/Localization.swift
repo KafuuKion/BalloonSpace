@@ -534,6 +534,10 @@ enum Localization {
             "The cut is too narrow for the standard nozzle. Your draft has been kept.",
         "颈部无法平顺接入。请减小连接过渡高度后重试。":
             "The neck cannot join smoothly. Reduce the transition height and try again.",
+        "已生成未认证候选。": "An uncertified candidate is ready.",
+        "切深（SVG单位）": "Cut depth (SVG units)",
+        "连接过渡高度（毫米）": "Transition height (mm)",
+        "手选气嘴的切深和过渡高度必须大于零。": "Cut depth and transition height must be greater than zero.",
         "生成输入超出当前资源限制，原草稿已保留。":
             "This shape exceeds the generator’s resource limit. Your draft has been kept.",
         "颈部区域至少需要3个有效点": "The neck region needs at least 3 valid points.",
@@ -1043,6 +1047,10 @@ enum Localization {
             "切り口が狭く、標準ノズルを接続できません。下書きは保持されています。",
         "颈部无法平顺接入。请减小连接过渡高度后重试。":
             "ネックを滑らかに接続できません。接続部の高さを下げて再試行してください。",
+        "已生成未认证候选。": "未認証の候補を生成しました。",
+        "切深（SVG单位）": "切り込みの深さ（SVG 単位）",
+        "连接过渡高度（毫米）": "接続部の高さ（mm）",
+        "手选气嘴的切深和过渡高度必须大于零。": "切り込みの深さと接続部の高さには正の値を入力してください。",
         "生成输入超出当前资源限制，原草稿已保留。":
             "この形状は生成処理のリソース上限を超えています。下書きは保持されています。",
         "颈部区域至少需要3个有效点": "首部分の範囲には有効な点が3つ以上必要です。",

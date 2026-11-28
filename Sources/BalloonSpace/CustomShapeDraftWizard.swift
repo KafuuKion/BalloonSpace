@@ -67,7 +67,7 @@ final class CustomShapeDraftWizardModel: ObservableObject {
     @Published private(set) var generationResult: CustomShapeCandidateStore.Snapshot?
     @Published private(set) var generatedPreview: CustomShapeGeneratedPreview?
     @Published private(set) var generationStartedAt: Date?
-    @Published var transitionHeightMillimeters = 80.0
+    @Published var transitionHeightMillimeters = CustomShapeImportOptions.StandardNeckConnection.defaults.transitionHeightMeters * 1000
     weak var ownerWindow: NSWindow?
     var onSaved: (CustomShapeRecord) -> Void = { _ in }
     var onCancel: () -> Void = {}
@@ -96,7 +96,8 @@ final class CustomShapeDraftWizardModel: ObservableObject {
     var isCheckingProvider: Bool { authoringStatus == .loading }
     var isBusy: Bool { editorClosed || isReading || isSaving || libraryCloseInProgress || isGenerating || isCheckingProvider }
     var canGenerate: Bool { authoringEnabled && authoringService != nil && savedRecord != nil && !isBusy && !isDirty &&
-        transitionHeightMillimeters.isFinite && transitionHeightMillimeters > 0 && transitionHeightMillimeters <= 1000 }
+        (savedRecord?.options.standardNeckConnection != nil ||
+            (transitionHeightMillimeters.isFinite && transitionHeightMillimeters > 0 && transitionHeightMillimeters <= 1000)) }
     var resultIsCurrent: Bool { generationResult?.sourceDraftRevision == expectedRevision && !isDirty }
     func setAuthoringEnabled(_ enabled: Bool) async {
         guard !editorClosed, !isGenerating, !isCheckingProvider, !isReading, !isSaving, !libraryCloseInProgress else { return }
@@ -353,8 +354,10 @@ struct CustomShapeDraftWizardView: View {
                 if model.authoringEnabled {
                     Text(model.authoringStatus.text).font(.caption).fixedSize(horizontal: false, vertical: true)
                     HStack {
-                        Text(L("连接过渡高度（毫米）"))
-                        TextField("", value: $model.transitionHeightMillimeters, format: .number).frame(width: 70).disabled(model.isBusy)
+                        if model.options?.standardNeckConnection == nil {
+                            Text(L("连接过渡高度（毫米）"))
+                            TextField("", value: $model.transitionHeightMillimeters, format: .number).frame(width: 70).disabled(model.isBusy)
+                        }
                         Button(L("生成未认证候选")) { model.startGeneration() }.disabled(!model.canGenerate)
                         Button(L("取消生成")) { model.cancelGeneration() }.disabled(!model.isGenerating)
                     }
