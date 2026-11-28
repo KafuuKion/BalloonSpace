@@ -18065,9 +18065,18 @@ public final class PhysicsWorld {
         if contacts.contains(where: { !$0.isBalloon && $0.windowID == nil && $0.normal == y * -1 }),
            let window = window(pushing: y) {
             let span = b.body.goalWidth(along: x)
-            if let blockers = topSupportBlockers(startingAt: window, in: display, escapeWidth: span) {
-                let gap = display.maxY - window.frame.maxY
-                let isClosing = window.previousFrame.map { window.frame.maxY > $0.maxY } ?? false
+            let isClosing = window.previousFrame.map { window.frame.maxY > $0.maxY } ?? false
+            let frame = window.frame
+            let radius = max(0, min(window.cornerRadius, frame.width / 2, frame.height / 2))
+            let center = b.body.solverBoundingBox.center.x
+            // A rising local window can close the vertical slit under the whole
+            // body before either side of the window is reachable by normal motion.
+            let fullySupported = center - span / 2 >= frame.minX + radius
+                && center + span / 2 <= frame.maxX - radius
+            let blockers = topSupportBlockers(startingAt: window, in: display, escapeWidth: span)
+                ?? (isClosing && fullySupported ? Set([window.id]) : nil)
+            if let blockers {
+                let gap = display.maxY - frame.maxY
                 // A peer contact cannot veto a closing slit supported by both the window and the display wall.
                 if hasPeerContact && !isClosing { return nil }
                 if !singleLoop {
