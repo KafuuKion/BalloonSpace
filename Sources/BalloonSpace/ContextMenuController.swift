@@ -471,7 +471,9 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
                     // 按`config.slots`本来的顺序过滤出「打勾的那些」，与`OverlayResolver.resolve`
                     // 的`.fixed(ids)`分支同一口径（chosen顺序跟`ids`走，这里`ids`就是配置顺序）
                     let ids = config.slots.map { $0.id }.filter { next.contains($0) }
-                    self.send([.setDecor(id: b.id, decor: self.resolveDecorForSelection(b.shape, .fixed(ids)))])
+                    let decor = ids.isEmpty ? BalloonDecor(seed: b.decor.seed)
+                        : self.resolveDecorForSelection(b.shape, .fixed(ids))
+                    self.send([.setDecor(id: b.id, decor: decor)])
                 }
             }
             sub.addItem(.separator())
@@ -482,7 +484,8 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
         }
         add(sub, L("无图案"), enabled: b != nil) { [weak self] in
             guard let b, let self else { return }
-            self.send([.setDecor(id: b.id, decor: .none)])
+            // Clear the printed image, keeping the seed of the separate latex pattern.
+            self.send([.setDecor(id: b.id, decor: BalloonDecor(seed: b.decor.seed))])
         }
         item.submenu = sub
         item.isEnabled = b != nil
