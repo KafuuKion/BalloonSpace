@@ -889,6 +889,14 @@ struct PatternSettingsTab: View {
     @State private var previewCustomColor: BalloonColor?
     /// 保留最近两个形状的 Metal 图，切回相同输入时可以立即显示。
     @State private var previews: [RenderedPreview] = []
+    @State private var previewActivity: PreviewActivity?
+
+    private struct PreviewActivity {
+        enum Phase: Equatable { case waiting, rendering, failed }
+        let id = UUID()
+        let request: PatternRenderPreview.Request
+        var phase: Phase
+    }
 
     private struct RenderedPreview {
         let request: PatternRenderPreview.Request
@@ -904,6 +912,7 @@ struct PatternSettingsTab: View {
     var body: some View {
         let request = previewRequest
         let image = previews.first { $0.request == request }?.image
+        let phase = image == nil && previewActivity?.request == request ? previewActivity?.phase : nil
         VStack(alignment: .leading, spacing: 8) {
             Text(L("图案与「颜色配置」里的材质、花纹互不冲突，可自由组合：材质决定球皮的光泽，花纹决定球皮里的体色分布，图案是印在球皮外面的图像。位置按每类气球配置，与颜色无关。"))
                 .font(.callout).foregroundStyle(.secondary)
@@ -914,7 +923,8 @@ struct PatternSettingsTab: View {
                 leftColumn
                     .frame(minWidth: PatternSettingsLayout.leftColumnMinWidth,
                            maxWidth: PatternSettingsLayout.leftColumnMaxWidth)
-                rightColumn(previewImage: image).frame(minWidth: PatternSettingsLayout.rightColumnMinWidth)
+                rightColumn(previewImage: image, previewPhase: phase)
+                    .frame(minWidth: PatternSettingsLayout.rightColumnMinWidth)
             }
             // 第16条第1项：`HSplitView`必须真正撑满页签的可用高度，两栏各自的`ScrollView`才会在
             // 内部滚动，而不是把自己的「理想高度」报成内容的全部高度、把整个页签越撑越高——
@@ -937,6 +947,14 @@ struct PatternSettingsTab: View {
         .onChange(of: model.settings.shapeOverlays) { _, _ in syncSelection() }
         .onChange(of: request, initial: true) { _, request in
             requestPreviewRender(request)
+        }
+        .task(id: previewActivity?.id) {
+            guard let activity = previewActivity, activity.phase == .waiting else { return }
+            do { try await Task.sleep(for: .milliseconds(250)) }
+            catch { return }
+            guard !Task.isCancelled, previewActivity?.id == activity.id,
+                  previewActivity?.phase == .waiting else { return }
+            previewActivity?.phase = .rendering
         }
         .onAppear {
             if let shape = model.patternJumpShape {
@@ -973,11 +991,21 @@ struct PatternSettingsTab: View {
 
     private func requestPreviewRender(_ request: PatternRenderPreview.Request?) {
         guard let request, !previews.contains(where: { $0.request == request }) else {
+            previewActivity = nil
             PatternRenderPreview.shared.cancelRender()
             return
         }
+        let stillRendering = previewActivity?.phase == .rendering
+            && previewActivity?.request.shape == request.shape
+            && previewActivity?.request.asset == request.asset
+        let activity = PreviewActivity(request: request, phase: stillRendering ? .rendering : .waiting)
+        previewActivity = activity
         PatternRenderPreview.shared.requestRender(request) { image in
             let activeRequest = previewRequest
+            if previewActivity?.id == activity.id, activeRequest == request {
+                if image == nil { previewActivity?.phase = .failed }
+                else { previewActivity = nil }
+            }
             guard let image, activeRequest?.shape != request.shape || activeRequest == request else { return }
             previews.removeAll { $0.request.shape == request.shape }
             previews.insert(RenderedPreview(request: request, image: image), at: 0)
@@ -1336,7 +1364,7 @@ struct PatternSettingsTab: View {
     /// 标题块压没了」，不是`Picker`展开触发的瞬时重算（那是最初的怀疑，按现在这版实测结果
     /// 应当撤回，但仍然按`rightTitleMinHeight`给标题留一个最小高度兜底，双保险）。
     /// 与`leftColumn`同一个解法：整栏包`ScrollView`，装不下就滚，不再让`VStack`去猜「该压缩谁」。
-    private func rightColumn(previewImage: CGImage?) -> some View {
+    private func rightColumn(previewImage: CGImage?, previewPhase: PreviewActivity.Phase?) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 8) {
                 VStack(alignment: .leading, spacing: 2) {
@@ -1432,6 +1460,21 @@ struct PatternSettingsTab: View {
                            minHeight: PatternSettingsLayout.canvasMinSide,
                            maxHeight: PatternSettingsLayout.canvasMaxSide)
                     .border(Color.secondary.opacity(0.3))
+                    .overlay(alignment: .topLeading) {
+                        if let previewPhase, previewPhase != .waiting {
+                            HStack(spacing: 6) {
+                                if previewPhase == .rendering {
+                                    ProgressView().controlSize(.small).accessibilityHidden(true)
+                                }
+                                Text(L(previewPhase == .rendering ? "正在生成图案预览…" : "图案预览暂不可用"))
+                            }
+                            .font(.caption)
+                            .padding(6)
+                            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 6))
+                            .padding(8)
+                            .allowsHitTesting(false)
+                        }
+                    }
                     .padding(.horizontal)
 
                 // 第16条第5项：属性面板持续显示，不再随选中状态隐藏／出现——`syncSelection()`

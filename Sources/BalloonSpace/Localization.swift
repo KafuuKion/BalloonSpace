@@ -454,6 +454,7 @@ enum Localization {
         "位置按标准充气状态配置；气球充放气与受力变形时，图案随球皮一起拉伸。":
             "Position is configured against the standard-inflation shape; the pattern stretches together with the skin as the balloon inflates, deflates, or deforms under force.",
         "可视化配置": "Visual Editor",
+        "正在生成图案预览…": "Preparing pattern preview…", "图案预览暂不可用": "Pattern preview unavailable",
 
         // 节能设置（排期批三，`docs/power-saving-design.md`§6）
         "空闲时自动节能": "Auto Power Saving When Idle",
@@ -972,6 +973,7 @@ enum Localization {
         "位置按标准充气状态配置；气球充放气与受力变形时，图案随球皮一起拉伸。":
             "位置は標準膨張状態を基準に設定します。膨らませたりしぼませたり、力で変形したりすると、柄も皮と一緒に伸び縮みします。",
         "可视化配置": "ビジュアルエディタ",
+        "正在生成图案预览…": "柄のプレビューを準備中…", "图案预览暂不可用": "柄のプレビューを表示できません",
 
         // 节能设置（排期批三，`docs/power-saving-design.md`§6）
         "空闲时自动节能": "アイドル時に自動節電",

@@ -108,10 +108,6 @@ final class PatternRenderPreview {
                 DispatchQueue.main.async {
                     guard isLatest() else { return }
                     completion(nil)
-                    let alert = NSAlert()
-                    alert.messageText = "Preview simulation stopped"
-                    alert.informativeText = message
-                    alert.runModal()
                 }
             }
         }
