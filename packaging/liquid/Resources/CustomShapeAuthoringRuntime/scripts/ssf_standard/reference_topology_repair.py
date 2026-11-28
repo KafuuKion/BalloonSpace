@@ -7,6 +7,7 @@ unsupported patches remain explicit instead of escalating to a remesher.
 """
 import copy,math
 from collections import defaultdict
+from fractions import Fraction
 if __package__:
     from .material_cycle_partition import partition_material_cycles
     from .chart_render_mapping import bind_render_mapping
@@ -25,7 +26,8 @@ def repair_reference_topology(mesh,seed,source_mesh_sha256):
         raise ValueError('authored material seed does not match source mesh reference')
     loops=[list(range(l['start'],l['start']+l['count'])) for l in mesh['loops']]
     boundary=[(p['x'],p['y']) for p in mesh['keyframes']['standard']]
-    partition=partition_material_cycles(boundary,loops)
+    # Partition predicates use the exact stored binary coordinates.
+    partition=partition_material_cycles([(Fraction(x),Fraction(y)) for x,y in boundary],loops)
     mapping=bind_render_mapping(mesh,partition,source_mesh_sha256)
     positions={name:mapped_keyframe_positions(mesh,mapping,name) for name in mesh['keyframes']}
     positions['staticReference']=boundary+[(p['x'],p['y']) for p in mesh['interior']['interiorPoints']]

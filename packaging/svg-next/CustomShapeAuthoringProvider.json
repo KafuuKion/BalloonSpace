@@ -20,7 +20,7 @@
     "scripts/ssf_standard/authoring_edge_ownership.py": "08cbce5d67feb4bda16ab4df511567df99173c113524436031b7d4bf393c7e8f",
     "scripts/ssf_standard/chart_render_mapping.py": "dbb8de39de56ff9eb9c227ce0bd5082b8e611782e584d6d3d51aac435c1ad9ba",
     "scripts/ssf_standard/reference_render_continuity.py": "633b9cb943be00e6f8cd699a745d5793d2aac1703816f41e15b17b0612e75698",
-    "scripts/ssf_standard/reference_topology_repair.py": "ed0d28a7bc64fbec45eb65c96bc209ebb91cc39efc3454d351f312ec40c4f7f2"
+    "scripts/ssf_standard/reference_topology_repair.py": "8bce6168daa2bf6bd0b837b91ee68d7adf5300f03e6722f4e18e2c46f36d5b0a"
   },
   "numericalRuntimePins": {
     "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/site-packages/numpy/__config__.py": "df6bbb3864fa13e45f26132422d14bfffe3b48f262c55d8a70ae05d7324630b4",
