@@ -287,7 +287,7 @@ final class PatternCanvasPreviewTests: XCTestCase {
     func testImageLibraryRowWidthIsIndependentOfContent() {
         func width(_ image: PatternImage, refs: Int) -> CGFloat {
             let host = NSHostingView(rootView: PatternImageLibraryRow(image: image, referenceCount: refs,
-                                                                      rename: { _ in }))
+                                                                      rename: { _ in image.name }))
             return host.fittingSize.width
         }
         let short = PatternImage(name: "兔", pixelWidth: 8, pixelHeight: 8,

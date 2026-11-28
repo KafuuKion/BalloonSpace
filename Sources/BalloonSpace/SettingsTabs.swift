@@ -30,7 +30,7 @@ struct ColorSettingsTab: View {
                 ForEach($model.settings.colors) { $item in
                     let id = item.id
                     HStack(spacing: 8) {
-                        ColorPresetNameField(name: item.name) { renameColorPreset(id, to: $0) }
+                        SettingsNameField(name: item.name) { renameColorPreset(id, to: $0) }
                             .frame(width: 150)
                         Button {
                             pickColor(for: item.id)
@@ -147,8 +147,8 @@ struct ColorSettingsTab: View {
     }
 }
 
-/// Commit the whole name: a temporary prefix may equal another preset name.
-private struct ColorPresetNameField: View {
+/// Commit the complete name while editing a draft locally.
+private struct SettingsNameField: View {
     let name: String
     let apply: (String) -> String
     @State private var draft = ""
@@ -826,13 +826,13 @@ enum PatternSettingsLayout {
 struct PatternImageLibraryRow: View {
     let image: PatternImage
     let referenceCount: Int
-    let rename: (String) -> Void
+    let rename: (String) -> String
 
     var body: some View {
         HStack(spacing: 6) {
             thumbnail.frame(width: 24, height: 24)
             VStack(alignment: .leading, spacing: 1) {
-                TextField("", text: Binding(get: { image.name }, set: rename))
+                SettingsNameField(name: image.name, apply: rename)
                     .lineLimit(1)
                     .frame(maxWidth: 200)
                 Text(summary)
@@ -1079,9 +1079,12 @@ struct PatternSettingsTab: View {
             image: image,
             referenceCount: PatternLibraryEditor.shapesReferencing(image.id, in: model.settings.shapeOverlays).count,
             rename: { newValue in
-                var images = model.settings.patternImages
-                PatternLibraryEditor.rename(&images, id: image.id, to: newValue)
-                model.settings.patternImages = images
+                if !newValue.isEmpty {
+                    var images = model.settings.patternImages
+                    PatternLibraryEditor.rename(&images, id: image.id, to: newValue)
+                    model.settings.patternImages = images
+                }
+                return model.settings.patternImages.first(where: { $0.id == image.id })?.name ?? image.name
             })
     }
 
