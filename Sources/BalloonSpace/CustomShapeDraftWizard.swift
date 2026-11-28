@@ -191,7 +191,7 @@ final class CustomShapeDraftWizardModel: ObservableObject {
         guard let url else { return }
         let suffix = url.pathExtension.lowercased()
         let isDraftFile = suffix == CustomShapeDraftFile.filenameExtension || suffix == "json"
-        await readImport(isDraftFile: isDraftFile) {
+        try? await readImport(isDraftFile: isDraftFile) {
             let access = url.startAccessingSecurityScopedResource()
             defer { if access { url.stopAccessingSecurityScopedResource() } }
             if isDraftFile { return try Self.portableDraft(try CustomShapeDraftFile.read(from: url)) }
@@ -201,8 +201,8 @@ final class CustomShapeDraftWizardModel: ObservableObject {
         }
     }
 
-    func readPortableDraft(_ draft: CustomShapeDraftFile) async {
-        await readImport(isDraftFile: true) { try Self.portableDraft(draft) }
+    func readPortableDraft(_ draft: CustomShapeDraftFile) async throws {
+        try await readImport(isDraftFile: true) { try Self.portableDraft(draft) }
     }
 
     private nonisolated static func portableDraft(_ draft: CustomShapeDraftFile) throws
@@ -213,12 +213,13 @@ final class CustomShapeDraftWizardModel: ObservableObject {
     }
 
     private func readImport(isDraftFile: Bool,
-                            _ read: @escaping @Sendable () throws -> (CustomShapeDraftDocumentTransfer, String, CustomShapeImportOptions)) async {
-        guard !editorClosed, !isSaving, !isGenerating, isNewImport else { return }
+                            _ read: @escaping @Sendable () throws -> (CustomShapeDraftDocumentTransfer, String, CustomShapeImportOptions)) async throws {
+        guard !editorClosed, !isSaving, !isGenerating, isNewImport else { throw CocoaError(.userCancelled) }
         let token = UUID(); readToken = token; isReading = true; errorMessage = nil; lastError = nil
+        defer { if token == readToken { isReading = false } }
         do {
             let result = try await Task.detached(priority: .userInitiated, operation: read).value
-            guard token == readToken else { return }
+            guard token == readToken else { throw CocoaError(.userCancelled) }
             if isDraftFile {
                 closeAuthoringSession()
                 authoringService = nil
@@ -226,8 +227,10 @@ final class CustomShapeDraftWizardModel: ObservableObject {
             document = result.0.document(); displayName = result.1; options = result.2
             editorInitialOptions = options; editorIdentity = UUID()
             baselineName = nil; baselineOptions = nil; saveNotice = nil; hasPreviousResult = false
-        } catch { if token == readToken { lastError = error; errorMessage = Self.message(for: error) } }
-        if token == readToken { isReading = false }
+        } catch {
+            if token == readToken { lastError = error; errorMessage = Self.message(for: error) }
+            throw error
+        }
     }
     func restore(id: CustomShapeID, expectedRevision: UUID?) async {
         guard !editorClosed, !isSaving, !isGenerating else { return }
@@ -315,7 +318,7 @@ final class CustomShapeDraftWizardModel: ObservableObject {
             lastError = nil; errorMessage = nil
         } catch { lastError = error; errorMessage = Self.message(for: error) }
     }
-    static func message(for error: Error) -> String {
+    nonisolated static func message(for error: Error) -> String {
         if let svgError = error as? SVGOutlineError {
             switch svgError {
             case .inputTooLarge: return L("SVG文件超过当前读取上限。")

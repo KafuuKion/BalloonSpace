@@ -5190,7 +5190,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let alert = NSAlert()
         alert.alertStyle = .warning
         alert.messageText = title
-        alert.informativeText = (error as? IPCError)?.message ?? error.localizedDescription
+        alert.informativeText = (error as? IPCError)?.message ?? CustomShapeDraftWizardModel.message(for: error)
         alert.runModal()
     }
 
