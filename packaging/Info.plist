@@ -28,6 +28,23 @@
 	<array>
 		<dict>
 			<key>UTTypeIdentifier</key>
+			<string>dev.kion.balloonspace.custom-shape-draft</string>
+			<key>UTTypeDescription</key>
+			<string>BalloonSpace Custom Shape Draft</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.json</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>bsshape</string>
+				</array>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeIdentifier</key>
 			<string>dev.kion.balloonspace.material-curve-library</string>
 			<key>UTTypeDescription</key>
 			<string>BalloonSpace Material Curve Library</string>

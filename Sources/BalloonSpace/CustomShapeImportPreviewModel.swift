@@ -60,6 +60,50 @@ struct CustomShapeImportPreviewDocument {
     }
 }
 
+/// A portable source draft. The original filename is display metadata.
+struct CustomShapeDraftFile: Codable {
+    static let filenameExtension = "bsshape"
+    private static let currentSchema = "balloonspace-shape-draft/1"
+
+    let schema: String
+    let displayName: String
+    let originalFilename: String
+    let sourceSVG: Data
+    let options: CustomShapeImportOptions
+
+    init(displayName: String, document: CustomShapeImportPreviewDocument, options: CustomShapeImportOptions) {
+        schema = Self.currentSchema
+        self.displayName = displayName
+        originalFilename = document.originalFilename
+        sourceSVG = document.sourceSVG
+        self.options = options
+    }
+
+    static func read(from url: URL) throws -> Self {
+        let fileURL = url.resolvingSymlinksInPath()
+        guard try fileURL.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else {
+            throw CustomShapeError.invalidInput("形状草稿文件格式无效。")
+        }
+        let bytes = try Data(contentsOf: fileURL, options: .mappedIfSafe)
+        let draft: Self
+        do { draft = try JSONDecoder().decode(Self.self, from: bytes) }
+        catch is DecodingError { throw CustomShapeError.invalidInput("形状草稿文件格式无效。") }
+        guard draft.schema == currentSchema else {
+            throw CustomShapeError.invalidInput("此形状草稿文件版本暂不支持。")
+        }
+        guard !draft.displayName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            throw CustomShapeError.invalidInput("形状草稿文件缺少名称。")
+        }
+        return draft
+    }
+
+    func write(to url: URL) throws {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .withoutEscapingSlashes
+        try encoder.encode(self).write(to: url, options: .atomic)
+    }
+}
+
 /// A draft editor, independent of mesh generation, certification and the physics world.
 struct CustomShapeImportPreviewSession {
     enum Mode: Int, CaseIterable { case automatic, nozzle, region }

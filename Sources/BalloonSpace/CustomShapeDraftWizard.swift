@@ -18,6 +18,12 @@ struct CustomShapeDraftDocumentTransfer: Sendable {
         holes = document.holes.map { $0.map { Point(x: $0.x, y: $0.y) } }
         suggestion = document.suggestedNozzle
     }
+    static func restore(sourceSVG: Data, originalFilename: String, options: CustomShapeImportOptions) throws
+        -> (Self, CustomShapeImportOptions) {
+        let document = try CustomShapeImportPreviewDocument.read(data: sourceSVG, originalFilename: originalFilename)
+        let session = try CustomShapeImportPreviewSession(document: document, restoredOptions: options)
+        return (Self(document), try session.options())
+    }
     @MainActor func document() -> CustomShapeImportPreviewDocument {
         .init(sourceSVG: source, originalFilename: filename, frame: frame, outer: outer.map { CGPoint(x: $0.x, y: $0.y) }, holes: holes.map { $0.map { CGPoint(x: $0.x, y: $0.y) } }, suggestedNozzle: suggestion)
     }
@@ -25,6 +31,9 @@ struct CustomShapeDraftDocumentTransfer: Sendable {
 
 @MainActor
 final class CustomShapeDraftWizardModel: ObservableObject {
+    enum FileChoice { case svg, shapeDraft, either }
+    private static let shapeDraftType = UTType(exportedAs: "dev.kion.balloonspace.custom-shape-draft", conformingTo: .json)
+
     let storageRoot: URL
     private(set) var id: CustomShapeID
     private(set) var expectedRevision: UUID?
@@ -169,7 +178,9 @@ final class CustomShapeDraftWizardModel: ObservableObject {
         return "failed"
     }
     var isDirty: Bool { document != nil && (baselineName == nil || displayName != baselineName || options != baselineOptions) }
-    var canSave: Bool { !isBusy && document != nil && options != nil && !displayName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && isDirty }
+    private var draftName: String { displayName.trimmingCharacters(in: .whitespacesAndNewlines) }
+    var canExport: Bool { !isBusy && document != nil && options != nil && !draftName.isEmpty }
+    var canSave: Bool { canExport && isDirty }
     var isNewImport: Bool { expectedRevision == nil && !restoringExistingDraft }
     func refreshLocalizedInterface() {
         localizationRevision += 1
@@ -183,14 +194,25 @@ final class CustomShapeDraftWizardModel: ObservableObject {
     func readFile(_ url: URL?) async {
         guard !editorClosed, let url, !isSaving, !isGenerating, isNewImport else { return }
         let token = UUID(); readToken = token; isReading = true; errorMessage = nil; lastError = nil
+        let isDraftFile = url.pathExtension.lowercased() == CustomShapeDraftFile.filenameExtension
         do {
-            let transfer = try await Task.detached(priority: .userInitiated) {
-                CustomShapeDraftDocumentTransfer(try CustomShapeImportPreviewDocument.read(fileURL: url))
+            let result = try await Task.detached(priority: .userInitiated) {
+                if isDraftFile {
+                    let draft = try CustomShapeDraftFile.read(from: url)
+                    let (transfer, options) = try CustomShapeDraftDocumentTransfer.restore(
+                        sourceSVG: draft.sourceSVG, originalFilename: draft.originalFilename, options: draft.options)
+                    return (transfer, draft.displayName, options)
+                }
+                let document = try CustomShapeImportPreviewDocument.read(fileURL: url)
+                return (CustomShapeDraftDocumentTransfer(document), url.deletingPathExtension().lastPathComponent,
+                        try CustomShapeImportOptions(previewFrame: document.frame))
             }.value
             guard token == readToken else { return }
-            let parsed = transfer.document()
-            document = parsed; displayName = url.deletingPathExtension().lastPathComponent
-            options = try CustomShapeImportOptions(previewFrame: parsed.frame)
+            if isDraftFile {
+                closeAuthoringSession()
+                authoringService = nil
+            }
+            document = result.0.document(); displayName = result.1; options = result.2
             editorInitialOptions = options; editorIdentity = UUID()
             baselineName = nil; baselineOptions = nil; saveNotice = nil; hasPreviousResult = false
         } catch { if token == readToken { lastError = error; errorMessage = Self.message(for: error) } }
@@ -206,18 +228,16 @@ final class CustomShapeDraftWizardModel: ObservableObject {
             let files = try await draftLoader(root, id, expectedRevision)
             guard !editorClosed, token == readToken else { return }
             let result = try await Task.detached(priority: .userInitiated) {
-                let doc = try CustomShapeImportPreviewDocument.read(data: files.sourceSVG, originalFilename: files.record.originalFilename)
-                // Validate saved coordinates before replacing the user's current document.
-                let session = try CustomShapeImportPreviewSession(document: doc, restoredOptions: files.record.options)
-                return (files.record, CustomShapeDraftDocumentTransfer(doc), try session.options())
+                try CustomShapeDraftDocumentTransfer.restore(sourceSVG: files.sourceSVG,
+                    originalFilename: files.record.originalFilename, options: files.record.options)
             }.value
             guard token == readToken else { return }
-            self.id = result.0.id; self.expectedRevision = result.0.revision
-            savedRecord = result.0
-            document = result.1.document(); displayName = result.0.displayName; options = result.2
-            editorInitialOptions = result.2; editorIdentity = UUID()
+            self.id = files.record.id; self.expectedRevision = files.record.revision
+            savedRecord = files.record
+            document = result.0.document(); displayName = files.record.displayName; options = result.1
+            editorInitialOptions = result.1; editorIdentity = UUID()
             baselineName = displayName; baselineOptions = options; saveNotice = nil
-            hasPreviousResult = result.0.assetSHA256 != nil || result.0.certification != nil || result.0.generation != nil
+            hasPreviousResult = files.record.assetSHA256 != nil || files.record.certification != nil || files.record.generation != nil
         } catch { if token == readToken { lastError = error; errorMessage = Self.message(for: error) } }
         if token == readToken { isReading = false }
     }
@@ -225,7 +245,7 @@ final class CustomShapeDraftWizardModel: ObservableObject {
         guard canSave, let document, let options else { return nil }
         isSaving = true; errorMessage = nil; lastError = nil
         let root = storageRoot, id = self.id, revision = expectedRevision
-        let name = displayName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let name = draftName
         let source = document.sourceSVG, filename = document.originalFilename
         defer { isSaving = false }
         do {
@@ -239,28 +259,50 @@ final class CustomShapeDraftWizardModel: ObservableObject {
             return record
         } catch { lastError = error; errorMessage = Self.message(for: error); return nil }
     }
-    func chooseFile() {
-        guard isNewImport, !isBusy, let ownerWindow else { return }
+    func chooseFile(_ choice: FileChoice = .either) {
+        guard isNewImport, !isBusy, let ownerWindow, ownerWindow.attachedSheet == nil else { return }
         if isDirty {
             let alert = NSAlert(); alert.messageText = L("舍弃未保存的修改？")
             alert.informativeText = L("重新选择文件会舍弃当前未保存的选择。")
             alert.addButton(withTitle: L("舍弃修改")); alert.addButton(withTitle: L("继续编辑"))
             alert.beginSheetModal(for: ownerWindow) { [weak self] response in
                 if response == .alertFirstButtonReturn {
-                    DispatchQueue.main.async { self?.openFilePanel() }
+                    DispatchQueue.main.async { self?.openFilePanel(choice) }
                 }
             }
-        } else { openFilePanel() }
+        } else { openFilePanel(choice) }
     }
-    private func openFilePanel() {
-        guard let ownerWindow else { return }
-        let panel = NSOpenPanel(); panel.allowedContentTypes = [.svg]
+    private func openFilePanel(_ choice: FileChoice) {
+        guard !isBusy, let ownerWindow, ownerWindow.attachedSheet == nil else { return }
+        let panel = NSOpenPanel()
+        switch choice {
+        case .svg: panel.allowedContentTypes = [.svg]; panel.prompt = L("选择SVG文件")
+        case .shapeDraft: panel.allowedContentTypes = [Self.shapeDraftType]
+        case .either: panel.allowedContentTypes = [.svg, Self.shapeDraftType]
+        }
         panel.allowsMultipleSelection = false; panel.canChooseDirectories = false; panel.canChooseFiles = true
-        panel.prompt = L("选择SVG文件")
         panel.beginSheetModal(for: ownerWindow) { [weak self] response in
             guard response == .OK, let self else { return }
             Task { await self.readFile(panel.url) }
         }
+    }
+    func chooseExportLocation() {
+        guard canExport, let ownerWindow, ownerWindow.attachedSheet == nil else { return }
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [Self.shapeDraftType]
+        panel.nameFieldStringValue = "custom-shape." + CustomShapeDraftFile.filenameExtension
+        panel.canCreateDirectories = true
+        panel.beginSheetModal(for: ownerWindow) { [weak self] response in
+            guard response == .OK, let url = panel.url else { return }
+            self?.exportDraft(to: url)
+        }
+    }
+    func exportDraft(to url: URL) {
+        guard canExport, let document, let options else { return }
+        do {
+            try CustomShapeDraftFile(displayName: draftName, document: document, options: options).write(to: url)
+            lastError = nil; errorMessage = nil
+        } catch { lastError = error; errorMessage = Self.message(for: error) }
     }
     static func message(for error: Error) -> String {
         if let svgError = error as? SVGOutlineError {
@@ -296,8 +338,8 @@ struct CustomShapeDraftWizardView: View {
         VStack(alignment: .leading, spacing: 12) {
             Text(L("自定义形状草稿")).font(.title2)
             Text(model.hasPreviousResult ? L("本次只保存SVG和选择，不沿用已有生成结果或检查记录。") : L("保存SVG轮廓和气嘴、颈部选择。草稿尚未生成或认证，不能添加为气球。")).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            if model.isNewImport { Button(L("选择SVG文件…")) { model.chooseFile() }.disabled(model.isBusy) }
-            if model.isReading || model.isSaving { ProgressView(model.isSaving ? L("正在保存草稿…") : L("正在读取SVG…")) }
+            if model.isNewImport { Button(L("选择形状文件…")) { model.chooseFile() }.disabled(model.isBusy) }
+            if model.isReading || model.isSaving { ProgressView(model.isSaving ? L("正在保存草稿…") : L("正在读取形状文件…")) }
             ScrollView {
                 if let document = model.document {
                     VStack(alignment: .leading, spacing: 8) {
@@ -305,7 +347,7 @@ struct CustomShapeDraftWizardView: View {
                         TextField(L("形状名称"), text: $model.displayName)
                         editor(for: document).id(model.editorIdentity)
                     }.disabled(model.isBusy)
-                } else if !model.isReading { Text(model.isNewImport ? L("选择一个SVG文件开始。取消文件选择不会创建草稿。") : L("草稿无法恢复，请关闭并从列表重新打开。")).foregroundStyle(.secondary) }
+                } else if !model.isReading { Text(model.isNewImport ? L("选择SVG或形状草稿文件开始。") : L("草稿无法恢复，请关闭并从列表重新打开。")).foregroundStyle(.secondary) }
             }
             if model.options == nil, model.document != nil { Text(L("请完成气嘴方向或颈部区域，或选择自动气嘴，再保存草稿。")).font(.caption).foregroundStyle(.secondary) }
             if let error = model.errorMessage { Text(error).foregroundStyle(.red).textSelection(.enabled).fixedSize(horizontal: false, vertical: true) }
@@ -338,6 +380,7 @@ struct CustomShapeDraftWizardView: View {
                 Text(model.hasPreviousResult ? L("候选状态见生成结果") : L("未认证")).font(.caption).foregroundStyle(.secondary)
                 Spacer()
                 Button(L("关闭")) { model.onCancel() }.disabled(model.isSaving)
+                Button(L("另存为 .bsshape…")) { model.chooseExportLocation() }.disabled(!model.canExport)
                 Button(L("保存草稿")) { Task { await model.save() } }.disabled(!model.canSave)
             }
         }.padding().frame(minWidth: 650, minHeight: 640).disabled(model.libraryCloseInProgress)

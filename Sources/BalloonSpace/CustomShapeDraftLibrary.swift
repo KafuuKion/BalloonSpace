@@ -62,7 +62,7 @@ final class CustomShapeDraftLibraryModel: ObservableObject {
 @MainActor
 private struct CustomShapeDraftLibraryView: View {
     @ObservedObject var model: CustomShapeDraftLibraryModel
-    let onImport: () -> Void
+    let onImport: (CustomShapeDraftWizardModel.FileChoice) -> Void
     let onEdit: (CustomShapeDraftInspection) -> Void
     let onAuthor: (CustomShapeDraftInspection) -> Void
     var body: some View {
@@ -71,7 +71,8 @@ private struct CustomShapeDraftLibraryView: View {
             Text(L("自定义形状草稿")).font(.title2)
             Text(L("这里保存SVG轮廓和选择；在生成结果中可显式添加可用候选。")).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             HStack {
-                Button(L("导入SVG…"), action: onImport)
+                Button(L("导入SVG…")) { onImport(.svg) }
+                Button(L("打开形状草稿文件…")) { onImport(.shapeDraft) }
                 Button(L("刷新")) { Task { await model.refresh() } }.disabled(model.isRefreshing)
                 if model.isRefreshing { ProgressView().controlSize(.small) }
             }
@@ -123,7 +124,7 @@ final class CustomShapeDraftLibraryController: NSWindowController, NSWindowDeleg
         window.title = L("自定义形状草稿"); window.isReleasedWhenClosed = false
         window.collectionBehavior.insert(.moveToActiveSpace)
         super.init(window: window); window.delegate = self
-        window.contentViewController = NSHostingController(rootView: CustomShapeDraftLibraryView(model: model, onImport: { [weak self] in self?.openNewDraft() }, onEdit: { [weak self] item in self?.openDraft(item) }, onAuthor: { [weak self] item in self?.openDraft(item, authoring: true) }))
+        window.contentViewController = NSHostingController(rootView: CustomShapeDraftLibraryView(model: model, onImport: { [weak self] choice in self?.openNewDraft(choice) }, onEdit: { [weak self] item in self?.openDraft(item) }, onAuthor: { [weak self] item in self?.openDraft(item, authoring: true) }))
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
     func show() {
@@ -148,10 +149,10 @@ final class CustomShapeDraftLibraryController: NSWindowController, NSWindowDeleg
         editor.onClosed = { [weak self] in self?.editors.removeValue(forKey: key); self?.onClosed() }
         editor.show()
     }
-    private func openNewDraft() {
+    private func openNewDraft(_ choice: CustomShapeDraftWizardModel.FileChoice) {
         guard !model.isClosing else { return }
         let editor = CustomShapeDraftWizardController(model: CustomShapeDraftWizardModel(store: CustomShapeStore(root: model.storageRoot), authoringFactory: authoringFactory))
-        attach(editor); editor.model.chooseFile()
+        attach(editor); editor.model.chooseFile(choice)
     }
     private func openDraft(_ item: CustomShapeDraftInspection, authoring: Bool = false) {
         guard !model.isClosing, item.isReadable, let record = item.record else { return }
