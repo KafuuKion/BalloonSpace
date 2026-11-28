@@ -1043,6 +1043,21 @@ final class R141OwnedAppRuntime {
         DispatchQueue.main.async { [weak self] in self?.onPointerHoldRetired?(retired) }
     }
 
+    /// The Core already released attachments on this body. Discard only
+    /// its admitted App lifetime; another body may have been grabbed in the same step.
+    private func retireRemovedPointerHoldOnQueue(_ frame: OwnedWorldFrame) {
+        guard let hold = admittedPointerHold,
+              world.retiringBalloonIDs.contains(hold.target) ||
+                !frame.metadata.balloons.contains(where: { $0.id == hold.target }) else { return }
+        if consumedPressure?.identity == hold.identity {
+            consumedPressure = nil
+            gestureDepthMapping = nil
+            clearPublishedPressureDepth()
+        }
+        if latestPressureDemand?.routerIdentity == hold.identity { latestPressureDemand = nil }
+        retireAdmittedPointerHoldOnQueue()
+    }
+
     private func retirePointerHoldOnQueue() {
         retireAdmittedPointerHoldOnQueue()
         // End consumed lifetimes before the next advancing frame can use them.
@@ -2324,6 +2339,7 @@ final class R141OwnedAppRuntime {
                 deferredStartupBirths = births.hasPendingRequests ? births : nil
             }
             #endif
+            retireRemovedPointerHoldOnQueue(frame)
             if obstacleReplayIdentity == nil,
                !obstacles.removedWindowIDs.isEmpty || obstacles.windowLifecycleEvents.contains(where: { $0.reason.disconnectsConnection }) {
                 var consumed = obstacles
