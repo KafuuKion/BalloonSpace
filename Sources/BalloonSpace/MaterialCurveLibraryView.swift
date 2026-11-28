@@ -338,8 +338,14 @@ private struct MaterialCurveDraftView: View {
                     do { try form.insertPoint(); status = "" } catch { status = materialCurveMessage(error) }
                 }.disabled(form.rows.count >= 4096 || !isValid(preview))
             }
-            ScrollView {
-                LazyVStack(spacing: 5) {
+            ScrollViewReader { proxy in
+                Button(L("前往末端控制点")) {
+                    if let id = form.rows.dropLast().last?.id {
+                        proxy.scrollTo(id, anchor: .top)
+                    }
+                }
+                ScrollView {
+                    LazyVStack(spacing: 5) {
                     ForEach($form.rows) { $row in
                         let endpoint = row.id == form.rows.first?.id || row.id == form.rows.last?.id
                         HStack {
@@ -355,8 +361,9 @@ private struct MaterialCurveDraftView: View {
                             Button(L("移除")) { form.removePoint(id: row.id) }.disabled(endpoint)
                         }
                     }
-                }
-            }.frame(minHeight: 90, maxHeight: .infinity)
+                    }
+                }.frame(minHeight: 90, maxHeight: .infinity)
+            }
             switch preview {
             case .success(let plot):
                 MaterialCurvePreviewPlots(tension: plot.tensionKnots, pressure: plot.pressure,
