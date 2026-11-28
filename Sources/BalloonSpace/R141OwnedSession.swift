@@ -105,4 +105,37 @@ enum R141OwnedCheckpointStartup {
     }
 }
 #endif
+#if BALLOONSPACE_SELF_CONTAINED_SVG_RELEASE
+enum R141WorldFile {
+    static let fileExtension = "bssave"
+    // The direct checkpoint contains a base64 World payload, with up to 200 bodies.
+    private static let maximumBytes = 128 * 1024 * 1024
+
+    static func read(_ url: URL) throws -> Data {
+        guard try url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else {
+            throw CocoaError(.fileReadUnsupportedScheme)
+        }
+        let file = try FileHandle(forReadingFrom: url)
+        defer { try? file.close() }
+        var data = Data()
+        while let chunk = try file.read(upToCount: min(1_048_576, maximumBytes + 1 - data.count)),
+              !chunk.isEmpty {
+            data.append(chunk)
+            guard data.count <= maximumBytes else { throw CocoaError(.fileReadTooLarge) }
+        }
+        return data
+    }
+
+    static func write(_ data: Data, to url: URL, protecting root: URL) throws {
+        var relationship: FileManager.URLRelationship = .other
+        try FileManager.default.getRelationship(&relationship, ofDirectoryAt: root,
+            toItemAt: url.deletingLastPathComponent().resolvingSymlinksInPath())
+        guard relationship == .other, url.pathExtension.lowercased() == fileExtension else {
+            throw CocoaError(.fileWriteInvalidFileName)
+        }
+        guard data.count <= maximumBytes else { throw CocoaError(.fileReadTooLarge) }
+        try data.write(to: url, options: .atomic)
+    }
+}
+#endif
 #endif

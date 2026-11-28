@@ -43,6 +43,23 @@
 				</array>
 			</dict>
 		</dict>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>dev.kion.balloonspace.world-save</string>
+			<key>UTTypeDescription</key>
+			<string>BalloonSpace World Save</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.json</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>bssave</string>
+				</array>
+			</dict>
+		</dict>
 	</array>
 </dict>
 </plist>

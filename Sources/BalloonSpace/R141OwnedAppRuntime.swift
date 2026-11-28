@@ -1760,44 +1760,71 @@ final class R141OwnedAppRuntime {
         }
     }
     func saveCheckpoint() throws { try queue.sync { try saveCheckpointOnQueue() } }
-    private func saveCheckpointOnQueue() throws {
-            #if BALLOON_SHARED_WET_REFERENCE_FUTURE && BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
-            drainWetPublicationsOnQueue()
-            #endif
-            guard canWriteCheckpoint else {
-                throw IPCError("Mixed fixtures require an absolute independent BALLOON_R141_CHECKPOINT_PATH to save; the default checkpoint is protected")
-            }
-            guard failure == nil, let frame = current() else { throw IPCError("No accepted owned state to save") }
-            var saved = R141OwnedSession(version: 3, resources: resourceIdentity, settings: submittedSettings(),
-                steps: [], worldState: try world.captureOwnedCheckpoint(), pending: pending, frameDigest: try R141OwnedSession.frameDigest(frame), tick: frame.metadata.tick, simTime: frame.metadata.simTime,
-                paused:paused,ordinaryResources:ordinaryResourceIdentity)
-            saved.customAssetReferences = try CustomShapeWorldReferences.capture(
-                shapeIDs: Array(ordinaryResourceIdentity.keys), loaded: customAssetReferences)
-            saved.overlaySlotReferences = R141OwnedSession.overlayReferences(try NC7StableCheckpoint.readSettings())
-            let encoder = JSONEncoder(); encoder.outputFormatting = [.sortedKeys]
-            let data = try encoder.encode(saved)
-            try FileManager.default.createDirectory(at: activeCheckpoint.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try data.write(to: activeCheckpoint, options: .atomic)
-            checkpointBytes = data.count
-            log(["event": "saved", "checkpoint": activeCheckpoint.path, "bytes": data.count, "steps": 0, "format": "direct-mixed-v3", "tick": saved.tick, "frameDigest": saved.frameDigest])
-            if let journal=consumedInputJournal {journal.flush(reason:"product-save");log(["event":"consumed-input-journal","status":journal.status])}
+    #if BALLOONSPACE_SELF_CONTAINED_SVG_RELEASE
+    func captureWorldFile() throws -> Data {
+        try queue.sync {
+            guard !terminationPending else { throw IPCError("World is stopping") }
+            return try encodeCheckpointOnQueue().data
+        }
     }
-    private func restoreCheckpoint(at url: URL? = nil, reconcileCurrentSettings: Bool = false) throws {
+
+    func openWorldFile(_ data: Data) throws {
+        try queue.sync {
+            guard initialized, !terminationPending, failure == nil, current() != nil else {
+                throw IPCError("No active accepted World to replace")
+            }
+            try restoreCheckpoint(external: data)
+        }
+    }
+    #endif
+
+    private func encodeCheckpointOnQueue() throws -> (data: Data, session: R141OwnedSession) {
         #if BALLOON_SHARED_WET_REFERENCE_FUTURE && BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         drainWetPublicationsOnQueue()
         #endif
-        publicationGeneration = UUID()
+        guard canWriteCheckpoint else {
+            throw IPCError("Mixed fixtures require an absolute independent BALLOON_R141_CHECKPOINT_PATH to save; the default checkpoint is protected")
+        }
+        guard failure == nil, let frame = current() else { throw IPCError("No accepted owned state to save") }
+        var saved = R141OwnedSession(version: 3, resources: resourceIdentity, settings: submittedSettings(),
+            steps: [], worldState: try world.captureOwnedCheckpoint(), pending: pending,
+            frameDigest: try R141OwnedSession.frameDigest(frame), tick: frame.metadata.tick,
+            simTime: frame.metadata.simTime, paused: paused, ordinaryResources: ordinaryResourceIdentity)
+        saved.customAssetReferences = try CustomShapeWorldReferences.capture(
+            shapeIDs: Array(ordinaryResourceIdentity.keys), loaded: customAssetReferences)
+        saved.overlaySlotReferences = R141OwnedSession.overlayReferences(try NC7StableCheckpoint.readSettings())
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        return (try encoder.encode(saved), saved)
+    }
+
+    private func saveCheckpointOnQueue() throws {
+        let (data, saved) = try encodeCheckpointOnQueue()
+        try FileManager.default.createDirectory(at: activeCheckpoint.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try data.write(to: activeCheckpoint, options: .atomic)
+        checkpointBytes = data.count
+        log(["event": "saved", "checkpoint": activeCheckpoint.path, "bytes": data.count, "steps": 0, "format": "direct-mixed-v3", "tick": saved.tick, "frameDigest": saved.frameDigest])
+        if let journal=consumedInputJournal {journal.flush(reason:"product-save");log(["event":"consumed-input-journal","status":journal.status])}
+    }
+    private func restoreCheckpoint(at url: URL? = nil, reconcileCurrentSettings: Bool = false,
+                                   external externalData: Data? = nil) throws {
+        #if BALLOON_SHARED_WET_REFERENCE_FUTURE && BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        drainWetPublicationsOnQueue()
+        #endif
+        if externalData == nil { publicationGeneration = UUID() }
         let start = ProcessInfo.processInfo.systemUptime
         let checkpoint = url ?? activeCheckpoint
-        let data = try Data(contentsOf: checkpoint)
+        let data = try externalData ?? Data(contentsOf: checkpoint)
         let saved = try JSONDecoder().decode(R141OwnedSession.self, from: data)
         #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         if LiquidReleaseBootstrap.capturesConsumedInput, saved.version != 3 || saved.worldState == nil {
             throw IPCError("Development input capture requires a version 3 World checkpoint")
         }
         #endif
-        guard saved.matchesConfiguration(resources: resourceIdentity, settings: initialSettings,
-                                         reconcileCurrentSettings: reconcileCurrentSettings) else {
+        let expectedSettings = externalData == nil ? initialSettings
+            : NC7AppliedSettings(settings: try NC7StableCheckpoint.readSettings()).physics
+        guard saved.matchesConfiguration(resources: resourceIdentity, settings: expectedSettings,
+                                         reconcileCurrentSettings: externalData == nil && reconcileCurrentSettings) else {
             throw IPCError("Owned session configuration mismatch; saved file retained")
         }
         if saved.version == 3 {
@@ -1810,6 +1837,17 @@ final class R141OwnedAppRuntime {
         }
         try CustomShapeWorldReferences.validate(shapeIDs: Array((saved.ordinaryResources ?? [:]).keys),
             saved: saved.customAssetReferences, loaded: customAssetReferences)
+        if externalData != nil {
+            // Mesh registration comes from the current verified catalog, never the file.
+            func usesEmbeddedMesh(_ commands: [WorldCommand]) -> Bool {
+                commands.contains { if case .registerMesh = $0 { return true }; return false }
+            }
+            guard (1..<Int.max).contains(saved.tick), saved.simTime.isFinite, saved.simTime >= 0,
+                  !usesEmbeddedMesh(saved.pending),
+                  saved.steps.allSatisfy({ $0.elapsed.isFinite && $0.elapsed >= 0 && !usesEmbeddedMesh($0.commands) }) else {
+                throw IPCError("Invalid commands in world file")
+            }
+        }
         let replacement = try Self.makeRuntimeWorld(settings: saved.settings, rng: RandomSource(seed: 917))
         try replacement.configureDonutProductPreparation(recipe: recipe)
         replacement.numericalContactMetersPerPixel=world.numericalContactMetersPerPixel
@@ -1825,7 +1863,13 @@ final class R141OwnedAppRuntime {
         }
         var final: OwnedWorldFrame?
         if saved.version==3, let state=saved.worldState {
-            final=try replacement.restoreOwnedCheckpoint(state,obstacles:obstacles,assets:ordinaryAssets)
+            let fileBinding = externalData.map { _ in
+                PhysicsWorld.OwnedCheckpointFileBinding(settings: saved.settings,
+                    pending: saved.pending, shapes: Set((saved.ordinaryResources ?? [:]).keys),
+                    tick: saved.tick, simTime: saved.simTime)
+            }
+            final=try replacement.restoreOwnedCheckpoint(state,obstacles:obstacles,assets:ordinaryAssets,
+                fileBinding: fileBinding)
         } else if saved.version == 2, let state = saved.worldState {
             // Rebuild the fixed current candidate recipe once, then install its
             // saved numerical state. Runtime scales with current geometry, not age.
@@ -1841,6 +1885,11 @@ final class R141OwnedAppRuntime {
                 final = try replacement.stepOwned(realElapsed: step.elapsed, obstacles: obstacles,
                     commands: registrations + step.commands)
                 if index == 0 { replacement.setMaterialTailRowCandidateEnabled(true) }
+            }
+        }
+        if externalData != nil {
+            guard let frame = final, frame.metadata.tick == saved.tick, frame.metadata.simTime == saved.simTime else {
+                throw IPCError("World file and restored frame do not match")
             }
         }
         if let references = saved.overlaySlotReferences, let restored = final {
@@ -1859,7 +1908,7 @@ final class R141OwnedAppRuntime {
         // Pointer lifetimes belong to the old process. Preserve all discrete
         // accepted commands, including births, one-shot gas and selection.
         var restoredCommands = saved.version == 3 ? saved.pending.filter { !Self.isPointerHoldCommand($0) } : saved.pending
-        if reconcileCurrentSettings {
+        if externalData == nil && reconcileCurrentSettings {
             // Settings can have reached disk after the last World checkpoint.
             // Restore that World first and apply the newer settings in queue order.
             restoredCommands = try saved.reconcilingSettings(initialSettings, after: restoredCommands, in: replacement)
@@ -1878,9 +1927,14 @@ final class R141OwnedAppRuntime {
         // A direct checkpoint validates real boundary/gas state on installation.
         // Its freshly generated interior mesh need not reproduce a historical
         // adaptive grid's indices; retain that observation without a false gate.
+        if externalData != nil { publicationGeneration = UUID() }
         revokePressureOnQueue()
         cancelProductConnectionDragOnQueue(); ropeInteractionScope = NSObject(); syncProductConnectionStateOnQueue()
-        world = replacement; activeCheckpoint = checkpoint; checkpointBytes = data.count
+        world = replacement
+        if externalData == nil {
+            activeCheckpoint = checkpoint
+            checkpointBytes = data.count
+        }
         windowInterpolator.reset()
         refusalRecoveries = 0; lastRefusalRecovery = nil; droppedHoldID = nil   // Workflow 5: the replacement world carries fresh Core recovery state
         #if BALLOON_SHARED_WET_REFERENCE_FUTURE
@@ -1893,6 +1947,10 @@ final class R141OwnedAppRuntime {
         }
         setPausedOnQueue(userPaused)
         publish(frame)
+        if externalData != nil {
+            log(["event": "world-file-opened", "bytes": data.count, "version": saved.version, "tick": saved.tick])
+            return
+        }
         restoreReceipt = ["event": "restored", "checkpoint": checkpoint.path, "bytes": data.count,
             "steps": saved.version == 1 ? saved.steps.count : 0, "format": saved.version == 1 ? "legacy-inputs-v1" : (saved.version == 2 ? "direct-owned-v2" : "direct-mixed-v3"), "tick": saved.tick, "frameDigest": restoredDigest,
             "restoreMS": (ProcessInfo.processInfo.systemUptime - start) * 1000, "exactStateMatch": exactStateMatch]

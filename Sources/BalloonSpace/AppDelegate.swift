@@ -2,6 +2,7 @@ import AppKit
 import BalloonCore
 import BalloonMeshKit
 import QuartzCore
+import UniformTypeIdentifiers
 // 「使用电池时自动启用」节能模式（§5三个触发条件之一）要查"现在是不是在用电池供电"，
 // 标准做法是IOKit的电源信息API（只读查询、不需要任何权限）——见`isOnBatteryPower()`。
 import IOKit.ps
@@ -5086,6 +5087,64 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         #endif
     }
 
+    #if BALLOONSPACE_SELF_CONTAINED_SVG_RELEASE
+    private static let worldFileType = UTType(exportedAs: "dev.kion.balloonspace.world-save", conformingTo: .json)
+
+    @objc private func saveWorldCopy() {
+        guard let runtime = r141OwnedRuntime else { return }
+        let panel = NSSavePanel()
+        panel.title = L("另存世界副本…")
+        panel.allowedContentTypes = [Self.worldFileType]
+        panel.nameFieldStringValue = "BalloonSpace." + R141WorldFile.fileExtension
+        guard panel.runModal() == .OK, let url = panel.url, r141OwnedRuntime === runtime else { return }
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        do {
+            let data = try runtime.captureWorldFile()
+            try R141WorldFile.write(data, to: url, protecting: LiquidReleaseBootstrap.dataRoot)
+        } catch { showWorldFileError(error, title: L("无法保存世界副本")) }
+    }
+
+    @objc private func openWorldFile() {
+        guard let runtime = r141OwnedRuntime else { return }
+        let panel = NSOpenPanel()
+        panel.title = L("打开世界存档…")
+        panel.allowedContentTypes = [Self.worldFileType, .json]
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = false
+        guard panel.runModal() == .OK, let url = panel.url, r141OwnedRuntime === runtime else { return }
+        let confirmation = NSAlert()
+        confirmation.messageText = L("打开此世界存档？")
+        confirmation.informativeText = L("运行中的世界将切换为所选存档。之后会按正常设置自动保存。")
+        confirmation.addButton(withTitle: L("取消"))
+        confirmation.addButton(withTitle: L("打开世界"))
+        guard confirmation.runModal() == .alertSecondButtonReturn, r141OwnedRuntime === runtime else { return }
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        do {
+            try runtime.openWorldFile(R141WorldFile.read(url))
+            router.cancelCurrentInteraction(notifyWorld: false)
+            rebuildStatusMenu()
+        } catch { showWorldFileError(error, title: L("无法打开世界存档")) }
+    }
+
+    private func showWorldFileError(_ error: Error, title: String) {
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = title
+        alert.informativeText = (error as? IPCError)?.message ?? error.localizedDescription
+        alert.runModal()
+    }
+
+    private func worldFileMenuItems() -> [NSMenuItem] {
+        guard r141OwnedRuntime != nil else { return [] }
+        return [
+            menuItem(L("另存世界副本…"), #selector(saveWorldCopy), ""),
+            menuItem(L("打开世界存档…"), #selector(openWorldFile), ""),
+        ]
+    }
+    #endif
+
     // MARK: 菜单与指标
 
     private func configureMainMenu() {
@@ -5101,6 +5160,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         appMenu.addItem(menuItem(L("全部充气一次"), #selector(inflateAll), "i"))
         appMenu.addItem(menuItem(L("全部换成氦气"), #selector(heliumAll), "h"))
         appMenu.addItem(menuItem(L("重置气球"), #selector(resetBalloons), "r"))
+        #if BALLOONSPACE_SELF_CONTAINED_SVG_RELEASE
+        for item in worldFileMenuItems() { appMenu.addItem(item) }
+        #endif
         appMenu.addItem(menuItem(L("设置…"), #selector(openSettings), ","))
         appMenu.addItem(menuItem(L("请求辅助功能权限（事件模式追踪）"), #selector(requestAccessibility), ""))
         appMenu.addItem(.separator())
@@ -5348,7 +5410,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func systemActionItems() -> [NSMenuItem] {
         let s = settingsStore.settings
         // 「暂停」已按需求方2026-09-18菜单变更第4项提到顶层（`topLevelRuntimeItems()`），这里不再重复。
-        return [
+        var items = [
             checkItem(L("全局快捷键"), isOn: s.globalHotkeys, #selector(toggleGlobalHotkeys)),
             // 全局「禁用退避」（需求方2026-09-18菜单变更第3项）。按决策158 的口径**直接镜像设置本身**，
             // 不做只在菜单里生效的override——设置里的「退避总开关」就是下面这两个「允许…退避」，
@@ -5366,6 +5428,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             checkItem(L("使用电池时启用节能模式"), isOn: s.energySavingModeOnBatteryEnabled, #selector(toggleEnergySavingOnBattery)),
             menuItem(L("重启渲染"), #selector(restartRendering), ""),
         ]
+        #if BALLOONSPACE_SELF_CONTAINED_SVG_RELEASE
+        items += worldFileMenuItems()
+        #endif
+        return items
     }
 
     @objc private func toggleEnergySavingManual() { mutateSettings { $0.energySavingModeManualEnabled.toggle() } }

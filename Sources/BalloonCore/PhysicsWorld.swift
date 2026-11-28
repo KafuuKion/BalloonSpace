@@ -26659,8 +26659,25 @@ extension PhysicsWorld {
         #endif
         return GasSpecies.gasSlots.contains(species)
     }
+
+    public struct OwnedCheckpointFileBinding {
+        let settings: PhysicsSettings
+        let pending: [WorldCommand]
+        let shapes: Set<String>
+        let tick: Int
+        let simTime: Double
+
+        public init(settings: PhysicsSettings, pending: [WorldCommand], shapes: Set<String>, tick: Int, simTime: Double) {
+            self.settings = settings
+            self.pending = pending
+            self.shapes = shapes
+            self.tick = tick
+            self.simTime = simTime
+        }
+    }
+
     public func restoreOwnedCheckpoint(_ data: Data, obstacles: ObstacleSnapshot,
-        assets: [BalloonMeshAsset] = []) throws -> OwnedWorldFrame {
+        assets: [BalloonMeshAsset] = [], fileBinding: OwnedCheckpointFileBinding? = nil) throws -> OwnedWorldFrame {
         let saved=try Self.checkpointDecoder().decode(OwnedSavedWorld.self,from:data)
         provenanceExecutionLock.lock();defer {provenanceExecutionLock.unlock()}
         let ids=saved.bodies.map(\.id)
@@ -26669,6 +26686,29 @@ extension PhysicsWorld {
               ids.allSatisfy({$0>0 && $0<Int.max}),Set(ids).count==ids.count,
               saved.nextID>(ids.max() ?? 0),checkpointAcceptsNextGas(saved.nextGas) else {
             throw OwnedRuntimeFailure.unsupportedTransition("checkpoint_world_binding")
+        }
+        if let fileBinding {
+            // A user file cannot use its inner World to bypass the outer settings
+            // or mesh checks. A paused capture can still have a queued settings edit.
+            guard let state = saved.state, saved.tick == fileBinding.tick,
+                  saved.simTime == fileBinding.simTime, saved.bodies.count <= state.settings.maxBalloonCount,
+                  state.law.admittedMaterialParameters,
+                  saved.bodies.allSatisfy({ $0.construction?.law.admittedMaterialParameters == true }),
+                  (saved.bodies.map(\.shape) + state.births.map(\.shape))
+                    .allSatisfy({ $0 == .donut || fileBinding.shapes.contains($0.rawValue) }) else {
+                throw OwnedRuntimeFailure.unsupportedTransition("checkpoint_file_binding")
+            }
+            var settings = state.settings
+            try preflightOwnedRuntimeCommands([.applySettings(settings)])
+            for command in fileBinding.pending {
+                if case let .applySettings(next) = command {
+                    try preflightOwnedRuntimeCommands([command])
+                    settings = next
+                }
+            }
+            guard settings == fileBinding.settings else {
+                throw OwnedRuntimeFailure.unsupportedTransition("checkpoint_file_settings")
+            }
         }
         if saved.version==1 {
             guard saved.bodies.count==balloons.count,

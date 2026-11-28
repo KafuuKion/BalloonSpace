@@ -136,8 +136,8 @@ final class InputRouter {
 
     /// A hidden or replaced surface cannot deliver the matching mouse-up.
     /// End only world lifetimes this router actually began, then invalidate old menu callbacks.
-    func cancelCurrentInteraction() {
-        if let g = gesture {
+    func cancelCurrentInteraction(notifyWorld: Bool = true) {
+        if let g = gesture, notifyWorld {
             switch g.kind {
             case .connectionDrag:
                 if let scope = g.connectionScope { endConnectionDrag?(scope, true) }
