@@ -293,6 +293,7 @@ private struct MaterialCurveDraftView: View {
     let onDone: (Bool) -> Void
     @State private var form: MaterialCurveEditorForm
     @State private var status = ""
+    @State private var showsEndpointDetail = false
 
     init(editor: MaterialCurveSettingsEditor, onDone: @escaping (Bool) -> Void) {
         self.editor = editor; self.onDone = onDone
@@ -358,12 +359,8 @@ private struct MaterialCurveDraftView: View {
             }.frame(minHeight: 90, maxHeight: .infinity)
             switch preview {
             case .success(let plot):
-                HStack(spacing: 16) {
-                    MaterialCurvePlot(title: L("张力 T (N/m)"),
-                        points: plot.tensionKnots.map { ($0.stretch, $0.tensionNPerM) })
-                    MaterialCurvePlot(title: L("球形绝对压力 (Pa)"),
-                        points: plot.pressure.map { ($0.stretch, $0.absolutePressurePa) })
-                }.frame(height: 120)
+                MaterialCurvePreviewPlots(tension: plot.tensionKnots, pressure: plot.pressure,
+                                          showsEndpointDetail: $showsEndpointDetail)
             case .failure(let error):
                 Text(materialCurveMessage(error)).foregroundStyle(.red)
                     .fixedSize(horizontal: false, vertical: true)
@@ -401,20 +398,52 @@ private struct MaterialCurveDraftView: View {
     }
 }
 
+private struct MaterialCurvePreviewPlots: View {
+    let tension: [MaterialCurvePoint]
+    let pressure: [MaterialPressureSample]
+    @Binding var showsEndpointDetail: Bool
+
+    var body: some View {
+        let canFocusEndpoint = tension.count > 3
+        let lowerStretch = canFocusEndpoint && showsEndpointDetail ? tension.suffix(3).first?.stretch : nil
+        VStack(alignment: .leading, spacing: 6) {
+            if canFocusEndpoint {
+                Toggle(L("放大末端两个区间"), isOn: $showsEndpointDetail)
+                    .toggleStyle(.checkbox)
+            }
+            HStack(spacing: 16) {
+                MaterialCurvePlot(title: L("张力 T (N/m)"),
+                    points: tension.map { ($0.stretch, $0.tensionNPerM) }, lowerStretch: lowerStretch)
+                MaterialCurvePlot(title: L("球形绝对压力 (Pa)"),
+                    points: pressure.map { ($0.stretch, $0.absolutePressurePa) }, lowerStretch: lowerStretch)
+            }.frame(height: 120)
+        }
+    }
+}
+
 private struct MaterialCurvePlot: View {
     let title: String
     let points: [(Double, Double)]
+    let lowerStretch: Double?
+
     var body: some View {
-        let maximum = max(points.map { $0.1 }.max() ?? 0, 1)
-        let upper = points.last?.0 ?? 2
+        let lower = lowerStretch ?? 1
+        let visible = lowerStretch == nil ? points : points.filter { $0.0 >= lower }
+        let upper = visible.last?.0 ?? 2
+        let values = visible.map { $0.1 }
+        let minimum = lowerStretch == nil ? 0 : values.min() ?? 0
+        let maximum = lowerStretch == nil ? max(values.max() ?? 0, 1) : values.max() ?? minimum
         VStack(alignment: .leading, spacing: 3) {
             Text(title).font(.caption)
-            Text(String(format: "0 … %.4g", maximum)).font(.caption2).foregroundStyle(.secondary)
+            Text(lowerStretch == nil ? String(format: "0 … %.4g", maximum)
+                : axisLabels(minimum, maximum))
+                .font(.caption2).foregroundStyle(.secondary)
             GeometryReader { area in
                 Path { path in
-                    for (index, point) in points.enumerated() {
-                        let p = CGPoint(x: CGFloat((point.0 - 1) / (upper - 1)) * area.size.width,
-                                        y: CGFloat(1 - point.1 / maximum) * area.size.height)
+                    for (index, point) in visible.enumerated() {
+                        let relativeValue = maximum > minimum ? (point.1 - minimum) / (maximum - minimum) : 0.5
+                        let p = CGPoint(x: CGFloat((point.0 - lower) / (upper - lower)) * area.size.width,
+                                        y: CGFloat(1 - relativeValue) * area.size.height)
                         if index == 0 { path.move(to: p) } else { path.addLine(to: p) }
                     }
                 }
@@ -422,9 +451,18 @@ private struct MaterialCurvePlot: View {
                 .background(Color.secondary.opacity(0.06))
                 .overlay(Rectangle().stroke(Color.secondary.opacity(0.25)))
             }
-            Text(String(format: "λ: 1 … %.4g", upper)).font(.caption2).foregroundStyle(.secondary)
+            Text(lowerStretch == nil ? String(format: "λ: 1 … %.4g", upper)
+                : "λ: " + axisLabels(lower, upper))
+                .font(.caption2).foregroundStyle(.secondary)
         }
         .accessibilityElement(children: .combine)
+    }
+
+    private func axisLabels(_ lower: Double, _ upper: Double) -> String {
+        let first = String(format: "%.8g", lower), last = String(format: "%.8g", upper)
+        if lower == upper { return first }
+        if first == last { return "\(lower) … \(upper)" }
+        return "\(first) … \(last)"
     }
 }
 
