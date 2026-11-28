@@ -1,5 +1,6 @@
 import Foundation
 import CoreGraphics
+import BalloonCore
 import BalloonMeshKit
 
 /// Screen layout only. Persistent selections stay in the original SVG frame.
@@ -26,6 +27,34 @@ struct CustomShapeImportPreviewLayout {
         return result
     }
     func svgPoint(_ point: CGPoint) -> CGPoint { screenPoint(.init(x: (point.x - frame.minX) / frame.width, y: (point.y - frame.minY) / frame.height)) }
+
+    /// Snap only a deliberate gesture near the drawn outer edge, in screen points.
+    func nozzleBase(near location: CGPoint, outer: [CGPoint]) -> CustomShapePoint? {
+        guard outer.count >= 2 else { return nil }
+        let target = Vector2(x: location.x, y: location.y)
+        let points = outer.map { source -> Vector2 in
+            let point = svgPoint(source)
+            return Vector2(x: point.x, y: point.y)
+        }
+        let roundoff = 1e-9
+        var nearest: Vector2?
+        var distance = Double.infinity
+        var ambiguous = false
+        for i in points.indices {
+            let point = PolygonMath.closestPoint(on: points[i], points[(i + 1) % points.count], to: target)
+            let candidateDistance = point.distance(to: target)
+            guard candidateDistance <= 6 else { continue }
+            if let nearest, abs(candidateDistance - distance) <= roundoff {
+                if point.distance(to: nearest) > roundoff { ambiguous = true }
+            } else if candidateDistance < distance {
+                nearest = point
+                distance = candidateDistance
+                ambiguous = false
+            }
+        }
+        guard !ambiguous, let nearest else { return nil }
+        return normalizedPoint(CGPoint(x: nearest.x, y: nearest.y))
+    }
 }
 
 struct CustomShapeImportPreviewDocument {
@@ -140,6 +169,14 @@ struct CustomShapeImportPreviewSession {
         let selection = CustomShapeNeckSelection.nozzle(base: base, directionX: end.x - base.x, directionY: end.y - base.y)
         _ = try CustomShapeImportOptions(neckSelection: selection, neckLengthMultiplier: neckLengthMultiplier, previewFrame: document.frame)
         nozzle = selection; mode = .nozzle
+    }
+    mutating func setNozzle(start: CGPoint, end: CGPoint, layout: CustomShapeImportPreviewLayout) throws {
+        guard let base = layout.nozzleBase(near: start, outer: document.outer) else {
+            throw CustomShapeError.invalidInput("请从外轮廓边缘向外拖拽。")
+        }
+        // The snap moves the base only. Retain the user's drag vector.
+        try setNozzle(base: base, end: .init(x: base.x + (end.x - start.x) / layout.drawingRect.width,
+                                            y: base.y + (end.y - start.y) / layout.drawingRect.height))
     }
     mutating func appendRegionPoint(_ point: CustomShapePoint) throws {
         guard point.isValid, !regionIsComplete else { throw CustomShapeError.invalidInput("请先重新选择颈部区域") }

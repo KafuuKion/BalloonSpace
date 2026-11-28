@@ -115,7 +115,7 @@ final class CustomShapeDraftWizardModel: ObservableObject {
             authoringService = service
         } catch {
             guard !editorClosed, authoringToken == token else { return }
-            authoringStatus = .refused(Self.authoringCode(error))
+            authoringStatus = .refused(CustomShapeAuthoringStatus.refusalCode(for: error))
         }
     }
     func startGeneration() {
@@ -136,7 +136,7 @@ final class CustomShapeDraftWizardModel: ObservableObject {
                 self.acceptResult(result); self.authoringStatus = .completed
             } catch {
                 guard let self, self.authoringToken == token else { return }
-                self.authoringStatus = error is CancellationError ? .cancelled : .refused(Self.authoringCode(error))
+                self.authoringStatus = error is CancellationError ? .cancelled : .refused(CustomShapeAuthoringStatus.refusalCode(for: error))
             }
             guard let self, self.authoringToken == token else { return }
             self.generationTask = nil; self.generationStartedAt = nil
@@ -171,11 +171,6 @@ final class CustomShapeDraftWizardModel: ObservableObject {
         } else {
             generatedPreview = try? CustomShapeGeneratedPreview(snapshot: result)
         }
-    }
-    private static func authoringCode(_ error: Error) -> String {
-        if let failure = error as? CustomShapeGenerationFailure { return failure.code }
-        if case CustomShapeError.conflict = error { return "stale_draft" }
-        return "failed"
     }
     var isDirty: Bool { document != nil && (baselineName == nil || displayName != baselineName || options != baselineOptions) }
     private var draftName: String { displayName.trimmingCharacters(in: .whitespacesAndNewlines) }

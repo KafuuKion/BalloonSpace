@@ -527,6 +527,15 @@ enum Localization {
         "请完成颈部区域选择": "Finish selecting the neck region.",
         "颈长倍率必须在0.6至1.5之间": "Neck length must be between 0.6 and 1.5 times.",
         "气嘴位置或方向无效": "The nozzle position or direction is invalid.",
+        "请从外轮廓边缘向外拖拽。": "Start on the outer outline and drag outward.",
+        "无法确定单一切口。请手选嘴部外缘中间的位置，向外拖拽后保存草稿。":
+            "A single cut could not be found. Start at the middle of the mouth’s outer edge, drag outward, then save the draft.",
+        "此处切口太窄，无法接入标准气嘴。原草稿已保留。":
+            "The cut is too narrow for the standard nozzle. Your draft has been kept.",
+        "颈部无法平顺接入。请减小连接过渡高度后重试。":
+            "The neck cannot join smoothly. Reduce the transition height and try again.",
+        "生成输入超出当前资源限制，原草稿已保留。":
+            "This shape exceeds the generator’s resource limit. Your draft has been kept.",
         "颈部区域至少需要3个有效点": "The neck region needs at least 3 valid points.",
         "颈部区域面积不能为0": "The neck region must have nonzero area.",
         "无法建议气嘴位置，请在轮廓上手选": "No nozzle position could be suggested. Choose one manually on the outline.",
@@ -1027,6 +1036,15 @@ enum Localization {
         "请完成颈部区域选择": "首部分の範囲を選択してください。",
         "颈长倍率必须在0.6至1.5之间": "首部分の長さは0.6〜1.5倍の範囲で指定してください。",
         "气嘴位置或方向无效": "ノズルの位置または向きが無効です。",
+        "请从外轮廓边缘向外拖拽。": "外側の輪郭から外向きにドラッグしてください。",
+        "无法确定单一切口。请手选嘴部外缘中间的位置，向外拖拽后保存草稿。":
+            "切り口を一つに特定できません。口の外縁の中央から外向きにドラッグし、下書きを保存してください。",
+        "此处切口太窄，无法接入标准气嘴。原草稿已保留。":
+            "切り口が狭く、標準ノズルを接続できません。下書きは保持されています。",
+        "颈部无法平顺接入。请减小连接过渡高度后重试。":
+            "ネックを滑らかに接続できません。接続部の高さを下げて再試行してください。",
+        "生成输入超出当前资源限制，原草稿已保留。":
+            "この形状は生成処理のリソース上限を超えています。下書きは保持されています。",
         "颈部区域至少需要3个有效点": "首部分の範囲には有効な点が3つ以上必要です。",
         "颈部区域面积不能为0": "首部分の範囲の面積は0にできません。",
         "无法建议气嘴位置，请在轮廓上手选": "ノズル位置を提案できません。輪郭上で手動選択してください。",
