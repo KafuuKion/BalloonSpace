@@ -18044,9 +18044,10 @@ public final class PhysicsWorld {
     /// current sample's gap before projection, rather than grading the crushed pose.
     private func closingWindowPinch(_ b: BalloonInstance) -> (blockers: Set<Int>, atTop: Bool)? {
         let contacts = b.frameContacts
+        let hasPeerContact = contacts.contains(where: \.isBalloon)
         let singleLoop = b.body.loopRanges.count == 1
         let ownedDonut = b.shape == .donut && b.body.runtimeBackend == .ownedProduction
-        guard settings.squeezeThreshold.isFinite, contacts.count >= 2, !contacts.contains(where: \.isBalloon),
+        guard settings.squeezeThreshold.isFinite, contacts.count >= 2,
               singleLoop || ownedDonut,
               let display = lastObstacles.displays.first(where: {
                   $0.frame.contains(b.body.solverBoundingBox.center)
@@ -18061,14 +18062,16 @@ public final class PhysicsWorld {
         }
 
         var corridor: (width: Double, blockers: Set<Int>, ceiling: Double?)?
-        if contacts.contains(where: { $0.windowID == nil && $0.normal == y * -1 }),
+        if contacts.contains(where: { !$0.isBalloon && $0.windowID == nil && $0.normal == y * -1 }),
            let window = window(pushing: y) {
             let span = b.body.goalWidth(along: x)
             if let blockers = topSupportBlockers(startingAt: window, in: display, escapeWidth: span) {
                 let gap = display.maxY - window.frame.maxY
+                let isClosing = window.previousFrame.map { window.frame.maxY > $0.maxY } ?? false
+                // A peer contact cannot veto a closing slit supported by both the window and the display wall.
+                if hasPeerContact && !isClosing { return nil }
                 if !singleLoop {
-                    guard let previous = window.previousFrame, window.frame.maxY > previous.maxY,
-                          let outer = b.body.loopRanges.first else { return nil }
+                    guard isClosing, let outer = b.body.loopRanges.first else { return nil }
                     // Only the outer loop bounds the occupied footprint. Including
                     // the hole's perimeter makes a closing slit look larger than it is.
                     let points = b.body.solverPositions
@@ -18088,7 +18091,7 @@ public final class PhysicsWorld {
                 corridor = (gap, blockers, display.maxY)
             }
         }
-        if singleLoop, corridor == nil, let left = window(pushing: x), let right = window(pushing: x * -1),
+        if singleLoop, !hasPeerContact, corridor == nil, let left = window(pushing: x), let right = window(pushing: x * -1),
            left.id != right.id {
             let span = b.body.goalWidth(along: y)
             if [left, right].allSatisfy({
