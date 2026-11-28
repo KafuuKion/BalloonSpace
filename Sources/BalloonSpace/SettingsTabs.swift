@@ -888,7 +888,7 @@ struct PatternSettingsTab: View {
     /// 仅作用于当前预览，不写回「颜色配置」里的用户预设。
     @State private var previewCustomColor: BalloonColor?
     /// 真管线离屏渲染结果（第16条第4、7项，`PatternRenderPreview`）。nil时画布退回线稿+2D近似。
-    @State private var previewImage: CGImage?
+    @State private var preview: (shape: BalloonShape, image: CGImage)?
     /// 画布当前的实际尺寸（由`rightColumn`里的`GeometryReader`回填）：渲染纹理要按同一尺寸开，
     /// 与`OverlayCanvasGeometry`用的是同一份`viewSize`，画面与点选命中的相机参数才对得上。
     @State private var canvasSize: CGSize = CGSize(width: PatternSettingsLayout.canvasMinSide,
@@ -926,8 +926,13 @@ struct PatternSettingsTab: View {
             syncSelection()
             model.patternJumpShape = nil
         }
-        .onChange(of: selectedShape) { _, _ in syncSelection() }
-        .onChange(of: model.settings.shapeOverlays[selectedShape.rawValue]) { _, _ in
+        .onChange(of: selectedShape) { _, _ in
+            syncSelection()
+            requestPreviewRender()
+        }
+        .onChange(of: model.settings.shapeOverlays) { previous, current in
+            let shape = selectedShape.rawValue
+            guard previous[shape] != current[shape] else { return }
             syncSelection()
             requestPreviewRender()
         }
@@ -964,7 +969,7 @@ struct PatternSettingsTab: View {
     /// 由`AppDelegate`在打开设置窗口时填，理论上应当已经有）直接清空预览、退回线稿+2D近似。
     private func requestPreviewRender() {
         guard let asset = model.meshAssets[selectedShape.rawValue] else {
-            previewImage = nil
+            preview = nil
             return
         }
         let config = model.settings.shapeOverlays[selectedShape.rawValue] ?? ShapeOverlayConfig()
@@ -978,7 +983,7 @@ struct PatternSettingsTab: View {
             // 请求发出之后用户可能已经换了形状：那份结果对当前画面已经不适用，丢弃即可，
             // 下一次`requestPreviewRender()`（`selectedShape`的`onChange`触发）会补上正确的一份。
             guard self.selectedShape == requestedShape else { return }
-            self.previewImage = image
+            self.preview = image.map { (requestedShape, $0) }
         }
     }
 
@@ -1402,7 +1407,7 @@ struct PatternSettingsTab: View {
                         colorPresets: model.settings.colors,
                         selectedSlotID: selectedSlotID,
                         // 第4、7项：真管线离屏渲染结果，非nil时画布背景整张换成这张图
-                        realPreviewImage: previewImage,
+                        realPreviewImage: preview?.shape == selectedShape ? preview?.image : nil,
                         onSelect: { selectedSlotID = $0 },
                         onDelete: { id in
                             let binding = configBinding(for: selectedShape)
