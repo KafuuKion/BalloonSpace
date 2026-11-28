@@ -65,8 +65,51 @@ enum CustomShapeStandardMeshBuilder {
         let recoveryScanProxy: Int
         let denseWeightCellUpperBound: Int
     }
+    struct Boundary: Equatable {
+        typealias Standard = CustomShapeStandardNeckBoundary
+        let outer: [Vector2]
+        let holes: [[Vector2]]
+        let semantics: Standard.Semantics
+        let input: CustomShapeGeometryInput
+        let recipe: Standard.Recipe
+        let revision: String
+        fileprivate let standard: Standard?
+        var appliedTubeLengthMultiplier: Double { input.conversionRecipe.neckLengthMultiplier }
+
+        init(_ standard: Standard) {
+            outer = standard.outer; holes = standard.holes; semantics = standard.semantics
+            input = standard.cut.input; recipe = standard.recipe; self.standard = standard
+            revision = Standard.strategyRevision
+        }
+        init(preserving input: CustomShapeGeometryInput) throws {
+            outer = input.outer; holes = input.holes
+            semantics = try CustomShapePreservedNeckBoundary.recognize(input)
+            self.input = input; standard = nil
+            revision = CustomShapePreservedNeckBoundary.revision
+            recipe = .init(referenceRecipeID: revision, referenceSHA256: input.sourceSHA256,
+                           transitionHeightMeters: 0, transitionSegments: 0)
+        }
+        var hasBoundReference: Bool {
+            if standard != nil {
+                return recipe.referenceSHA256 == FrozenRoundStandardNeckProfile.sourceSHA256
+                    && recipe.referenceRecipeID == FrozenRoundStandardNeckProfile.recipeID
+            }
+            return recipe.referenceSHA256 == input.sourceSHA256 && recipe.referenceRecipeID == revision
+        }
+        fileprivate func verify() throws {
+            let rebuilt: Boundary
+            if let standard {
+                rebuilt = Boundary(try Standard.prepare(cut: standard.cut, recipe: standard.recipe))
+            } else {
+                let reparsed = try CustomShapeGeometryInput.prepare(id: input.id, sourceSVG: input.sourceSVG,
+                    expectedSourceSHA256: input.sourceSHA256, options: input.requestedOptions)
+                rebuilt = try Boundary(preserving: reparsed)
+            }
+            guard rebuilt == self else { throw PreparationError.boundaryDrift }
+        }
+    }
     struct Prepared {
-        let boundary: CustomShapeStandardNeckBoundary
+        let boundary: Boundary
         let plan: RegionPlan
         let interior: InteriorMesh
         let mapping: BoundaryMap
@@ -80,6 +123,12 @@ enum CustomShapeStandardMeshBuilder {
     static func prepare(boundary: CustomShapeStandardNeckBoundary,
                         regions specification: RegionSpecification, material: Material,
                         triangulation: Triangulator.Options, accuracy: Accuracy, limits: Limits) throws -> Prepared {
+        try prepare(boundary: Boundary(boundary), regions: specification, material: material,
+                    triangulation: triangulation, accuracy: accuracy, limits: limits)
+    }
+
+    static func prepare(boundary: Boundary, regions specification: RegionSpecification, material: Material,
+                        triangulation: Triangulator.Options, accuracy: Accuracy, limits: Limits) throws -> Prepared {
         // Apply cheap allocation/work bounds BEFORE upstream quadratic reconstruction.
         let ringCounts = [boundary.outer.count] + boundary.holes.map(\.count)
         guard ringCounts.allSatisfy({ $0 >= 3 }), limitsAreValid(limits) else { throw PreparationError.invalidParameters }
@@ -89,8 +138,7 @@ enum CustomShapeStandardMeshBuilder {
         _ = try boundedSum([specification.chambers.count, specification.nonNozzleThroats.count, 1], limit: limits.regions)
         _ = try boundedSum(specification.chambers.flatMap { [$0.vertexIDs.count, $0.adjacentThroats.count, $0.adjacentChambers.count] } + specification.nonNozzleThroats.flatMap { [$0.vertexIDs.count, $0.neighbors.count, $0.sideRanges.count] } + [6], limit: limits.regionEdges)
         _ = try boundedProduct(nb, nb, limit: limits.quadraticPairs)
-        let rebuilt = try CustomShapeStandardNeckBoundary.prepare(cut: boundary.cut, recipe: boundary.recipe)
-        guard rebuilt == boundary else { throw PreparationError.boundaryDrift }
+        try boundary.verify()
         guard valid(material, accuracy), triangulation.steinerSpacingFactor.isFinite,
               triangulation.steinerSpacingFactor > 0, triangulation.boundaryClearance.isFinite,
               triangulation.boundaryClearance >= 0 else { throw PreparationError.invalidParameters }
@@ -131,15 +179,15 @@ enum CustomShapeStandardMeshBuilder {
             guard oldToNew.indices.contains(mark.vertexID), roleIDs[mark.role] == nil else { throw PreparationError.invalidSemantics }
             roleIDs[mark.role] = oldToNew[mark.vertexID]
         }
-        guard roleIDs.count == 12 else { throw PreparationError.invalidSemantics }
+        guard roleIDs.count == (boundary.standard == nil ? 8 : 12) else { throw PreparationError.invalidSemantics }
         var frozen: [Int: Int] = [:]
-        for (i, source) in boundary.vertexSources.enumerated() {
+        for (i, source) in (boundary.standard?.vertexSources ?? []).enumerated() {
             if case .frozenStandardVertex(let referenceID) = source {
                 guard frozen[referenceID] == nil else { throw PreparationError.invalidSemantics }
                 frozen[referenceID] = oldToNew[i]
             }
         }
-        guard frozen.count == 44 else { throw PreparationError.invalidSemantics }
+        guard frozen.count == (boundary.standard == nil ? 0 : 44) else { throw PreparationError.invalidSemantics }
         let semanticRoles: [CustomShapeStandardNeckBoundary.Role] = [.leftRoot, .leftKnot, .leftLip, .rightLip, .rightKnot, .rightRoot]
         var nozzleIDs = semanticRoles.map { roleIDs[$0]! }
         let n = loops[0].count

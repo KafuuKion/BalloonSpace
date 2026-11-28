@@ -108,6 +108,8 @@ enum CustomShapeStandardMeshSeedExporter {
         let neckLengthMultiplier: Double
         let transitionHeightMeters: Double
         let transitionSegments: Int
+        // Present only when recognition bound both authored neck shoulders.
+        let authoredNeckShoulders: [Int]?
     }
     struct StandardMeshSeed: Equatable, Codable {
         let schema: String
@@ -161,7 +163,7 @@ enum CustomShapeStandardMeshSeedExporter {
     static func bindingSHA256(prepared p: CustomShapeStandardMeshBuilder.Prepared,
                               initializationContext: InitializationContext, limits: Limits) throws -> String {
         try preflight(p, context: initializationContext, limits: limits)
-        let b = p.boundary, input = b.cut.input
+        let b = p.boundary, input = b.input
         let binding = Binding(plan: p.plan, interior: p.interior, material: PreparedMaterial(p.material),
                               sourceSHA256: input.sourceSHA256, shapeID: input.id.rawValue,
                               referenceSHA256: b.recipe.referenceSHA256, referenceRecipeID: b.recipe.referenceRecipeID,
@@ -185,7 +187,7 @@ enum CustomShapeStandardMeshSeedExporter {
               [meshLimits.boundaryVertices, meshLimits.regions, meshLimits.regionEdges, meshLimits.latticeCandidates,
                meshLimits.totalVertices, meshLimits.triangles, meshLimits.denseWeightCells,
                meshLimits.quadraticPairs, meshLimits.recoveryScanProxy].allSatisfy({ $0 > 0 }) else { throw ExportError.invalidParameters }
-        let input = p.boundary.cut.input
+        let input = p.boundary.input
         guard CustomShapeDigest.sha256(input.sourceSVG) == input.sourceSHA256,
               expectedSourceSHA256 == input.sourceSHA256 else { throw ExportError.sourceDrift }
         let fingerprint = try bindingSHA256(prepared: p, initializationContext: context, limits: limits)
@@ -218,8 +220,7 @@ enum CustomShapeStandardMeshSeedExporter {
         for (i, oldID) in p.mapping.newToOld.enumerated() {
             guard old.indices.contains(oldID), p.mapping.oldToNew[oldID] == i, p.plan.positions[i] == old[oldID] else { throw ExportError.boundaryDrift }
         }
-        guard p.boundary.recipe.referenceSHA256 == FrozenRoundStandardNeckProfile.sourceSHA256,
-              p.boundary.recipe.referenceRecipeID == FrozenRoundStandardNeckProfile.recipeID else { throw ExportError.boundaryDrift }
+        guard p.boundary.hasBoundReference else { throw ExportError.boundaryDrift }
         let semantic = p.boundary.semantics
         guard semantic.lips.count == 2, semantic.knot.count == 2, semantic.nozzleVertices.count == 6,
               (semantic.lips + semantic.knot + semantic.nozzleVertices).allSatisfy({ p.mapping.oldToNew.indices.contains($0) }),
@@ -299,12 +300,19 @@ enum CustomShapeStandardMeshSeedExporter {
                                         initializationContext: context, calibratedRegions: regionSnapshots, nozzle: nozzle,
                                         boundaryEdgeOwner: balloon.edgeOwner, retainedNozzleEdges: retained, nozzleTransitionApplied: false)
         let b = p.boundary
+        let authoredShoulders: [Int]?
+        if case .preserveSVGNeck = input.selection {
+            guard let leftRoot = p.mapping.roleIDs[.leftRoot], let left = p.mapping.roleIDs[.leftBodyJoin],
+                  let right = p.mapping.roleIDs[.rightBodyJoin] else { throw ExportError.boundaryDrift }
+            authoredShoulders = p.plan.nozzle.vertices.first == leftRoot ? [left, right] : [right, left]
+        } else { authoredShoulders = nil }
         let source = Source(sourceID: sourceID, shapeID: input.id.rawValue, sourceSHA256: input.sourceSHA256,
                             preparedSHA256: fingerprint, referenceSHA256: b.recipe.referenceSHA256, referenceRecipeID: b.recipe.referenceRecipeID,
-                            boundaryRevision: CustomShapeStandardNeckBoundary.strategyRevision, builderRevision: CustomShapeStandardMeshBuilder.revision,
+                            boundaryRevision: b.revision, builderRevision: CustomShapeStandardMeshBuilder.revision,
                             exporterRevision: revision, sizePolicyRevision: input.conversionRecipe.sizePolicyRevision,
                             metersPerSVGUnit: input.conversionRecipe.metersPerSVGUnit, neckLengthMultiplier: b.appliedTubeLengthMultiplier,
-                            transitionHeightMeters: b.recipe.transitionHeightMeters, transitionSegments: b.recipe.transitionSegments)
+                            transitionHeightMeters: b.recipe.transitionHeightMeters, transitionSegments: b.recipe.transitionSegments,
+                            authoredNeckShoulders: authoredShoulders)
         let seed = StandardMeshSeed(schema: schema, stage: "standardMeshPrepared", vertexCount: p.plan.positions.count,
                                     standard: p.plan.positions, loops: p.plan.loops, nozzle: p.plan.nozzle,
                                     chambers: p.plan.chambers, throats: p.plan.throats, interior: p.interior,
@@ -326,7 +334,7 @@ enum CustomShapeStandardMeshSeedExporter {
         guard [l.sourceBytes, l.bindingBytes, l.seedBytes, l.textBytes, l.planEntries, l.regionPairWork].allSatisfy({ $0 > 0 }),
               [context.ringSectorMaxLambdaFraction, context.knotWidthRatio, context.knotTipRatio].allSatisfy(\.isFinite),
               context.ringSectorMaxLambdaFraction > 0, context.knotWidthRatio >= 0, context.knotTipRatio >= 0 else { throw ExportError.invalidParameters }
-        guard p.boundary.cut.input.sourceSVG.count <= l.sourceBytes else { throw ExportError.resourceLimit }
+        guard p.boundary.input.sourceSVG.count <= l.sourceBytes else { throw ExportError.resourceLimit }
         var counts: [Int] = [p.plan.positions.count, p.plan.loops.count, p.interior.interiorPoints.count, p.interior.boundaryDistance.count, p.interior.uv.count,
                              p.mapping.oldToNew.count, p.mapping.newToOld.count, p.mapping.edges.count]
         counts += p.plan.chambers.flatMap { [$0.vertexIDs.count, $0.adjacentThroats.count, $0.adjacentChambers.count] }
@@ -339,7 +347,7 @@ enum CustomShapeStandardMeshSeedExporter {
         guard regionCount > 0, regionCount <= l.regionPairWork / regionCount else { throw ExportError.resourceLimit }
         let texts = p.plan.chambers.flatMap { [$0.name] + $0.adjacentThroats + $0.adjacentChambers }
             + p.plan.throats.flatMap { [$0.name] + $0.neighbors } + p.plan.warnings
-            + [p.plan.nozzle.regionName, p.boundary.cut.input.sourceSHA256, p.boundary.recipe.referenceSHA256, p.boundary.recipe.referenceRecipeID]
+            + [p.plan.nozzle.regionName, p.boundary.input.sourceSHA256, p.boundary.recipe.referenceSHA256, p.boundary.recipe.referenceRecipeID]
         var textCount = 0
         for value in texts { guard value.utf8.count <= l.textBytes - textCount else { throw ExportError.resourceLimit }; textCount += value.utf8.count }
     }

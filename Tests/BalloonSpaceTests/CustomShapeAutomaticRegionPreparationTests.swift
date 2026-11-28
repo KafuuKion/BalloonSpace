@@ -34,9 +34,7 @@ final class CustomShapeAutomaticRegionPreparationTests: XCTestCase {
             XCTAssertEqual(mesh.plan.positions[mesh.mapping.oldToNew[oldID]], old[oldID], file: file, line: line)
         }
         XCTAssertEqual(mesh.mapping.frozenStandardIDs.count, 44, file: file, line: line)
-        XCTAssertEqual(mesh.boundary.vertexSources, b.vertexSources, file: file, line: line)
-        XCTAssertEqual(mesh.boundary.edgeSources, b.edgeSources, file: file, line: line)
-        XCTAssertEqual(mesh.boundary.holeOriginalVertexIndices, b.holeOriginalVertexIndices, file: file, line: line)
+        XCTAssertEqual(mesh.boundary, B.Boundary(b), file: file, line: line)
         try B.validateRegions(mesh.plan, accuracy: accuracy, limits: limits)
         try B.validateInterior(mesh.interior, plan: mesh.plan, accuracy: accuracy, limits: limits)
         let nozzle = try XCTUnwrap(mesh.plan.throats.first(where: \.isNozzle))

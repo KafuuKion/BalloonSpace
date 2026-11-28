@@ -164,19 +164,21 @@ enum CustomShapeAuthoringProvider {
         let dependencies: [CustomShapeCandidateBundle.Dependency] = [
             .init(name: "generator", revision: CustomShapeNativeGenerationTool.revision, sha256: CustomShapeDigest.sha256(try CustomShapeDigest.encode(closure))),
             .init(name: "standard-neck-reference", revision: FrozenRoundStandardNeckProfile.recipeID, sha256: manifest.referenceImplementationSHA256)]
-        // Continue presenting revisions made by the same numerical closure before the
-        // native bridge adopted the candidate aggregate limit.
+        // The two exact retained standard-only closures remain readable after the authored-neck addition.
+        func binding(for pins: [String: String]) throws -> [CustomShapeCandidateBundle.Dependency] {
+            var old = closure
+            old["tool"] = CustomShapeDigest.sha256(try CustomShapeDigest.encode(pins))
+            return [.init(name: "generator", revision: CustomShapeNativeGenerationTool.revision,
+                          sha256: CustomShapeDigest.sha256(try CustomShapeDigest.encode(old))), dependencies[1]]
+        }
         var previousPins = manifest.closurePins
+        previousPins["scripts/ssf_standard/seed_api.py"] = "b65d4242296cc84dc6390fcbe8588eaadfa472af431544968d13c379ec283a22"
+        previousPins["scripts/ssf_standard/ssf_generator_rn3.py"] = "c17094fbb0f3fce10ce1d1bd614cbc250e6be20ccbe2371be79cd7dce9b1e3b4"
+        let beforeAuthoredNeck = try binding(for: previousPins)
         previousPins["driver"] = "d2e6016c5e246c22ad4f4803ea5fb46548789a6ea13993f3f44f869cc235ccc0"
         previousPins["scripts/ssf_standard/chart_render_mapping.py"] = "9082cbe727a7beb0856c33483af18dec1a36453f6e557b0b1b958f7284b02df4"
         previousPins["scripts/ssf_standard/authoring_boundary_report.py"] = "5ce911bfd3f5ce76f7d1e50bf8248835095427c3c34fe44fe7998f68af4b362d"
-        var previousClosure = closure
-        previousClosure["tool"] = CustomShapeDigest.sha256(try CustomShapeDigest.encode(previousPins))
-        let previousDependencies = [
-            CustomShapeCandidateBundle.Dependency(name: "generator", revision: CustomShapeNativeGenerationTool.revision,
-                sha256: CustomShapeDigest.sha256(try CustomShapeDigest.encode(previousClosure))),
-            dependencies[1]
-        ]
+        let previousDependencies = [beforeAuthoredNeck, try binding(for: previousPins)]
         return CustomShapeAuthoringService(generate: { request in
             try verifyRuntime(manifest, binding: runtime)
             return try await coordinator.generate(id: request.record.id, expectedDraftRevision: request.record.revision,

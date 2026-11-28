@@ -151,7 +151,7 @@ final class CustomShapeCandidateStore {
     /// Reopen a verified prior generated result for this shape and provider. The UI
     /// separately labels an older draft binding, and uses its revision for replacement.
     /// Uses the same metadata/readback path and never creates a second source pointer.
-    func loadGenerated(draft: CustomShapeRecord, dependencies: [Bundle.Dependency], previousDependencies: [Bundle.Dependency]? = nil) throws -> Snapshot? {
+    func loadGenerated(draft: CustomShapeRecord, dependencies: [Bundle.Dependency], previousDependencies: [[Bundle.Dependency]] = []) throws -> Snapshot? {
         #if BALLOONSPACE_NC7_ORDINARY1X_DAILY && !BALLOONSPACE_SVG_FUTURE
         throw CustomShapeError.invalidInput("稳定专用NC7检查点不支持未来生成候选。")
         #else
@@ -161,10 +161,9 @@ final class CustomShapeCandidateStore {
         let manifest = metadata.manifest
         guard manifest.stage == .generatedUncertified else { throw StoreError.requestMismatch }
         let recorded = manifest.recipe.dependencies
-        guard recorded == dependencies || recorded == previousDependencies else { throw StoreError.requestMismatch }
+        guard recorded == dependencies || previousDependencies.contains(recorded) else { throw StoreError.requestMismatch }
         return try snapshotUnlocked(metadata: metadata, request: Request(id: draft.id, sourceDraftRevision: metadata.envelope.sourceDraftRevision,
-            sourceSHA256: manifest.sourceSHA256, options: manifest.recipe.options, generation: .init(pipelineRevision: CustomShapeNativeGenerationTool.revision,
-                appliedNeck: .standard, fallbackReason: nil), dependencies: recorded, bundleSHA256: manifest.bundleSHA256, stage: .generatedUncertified), boundedGeneratedRead: true)
+            sourceSHA256: manifest.sourceSHA256, options: manifest.recipe.options, generation: manifest.recipe.generation, dependencies: recorded, bundleSHA256: manifest.bundleSHA256, stage: .generatedUncertified), boundedGeneratedRead: true)
         #endif
     }
 
