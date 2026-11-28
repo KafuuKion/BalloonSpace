@@ -1848,8 +1848,9 @@ final class R141OwnedAppRuntime {
         #endif
         let expectedSettings = externalData == nil ? initialSettings
             : NC7AppliedSettings(settings: try NC7StableCheckpoint.readSettings()).physics
+        let reconcileSettings = reconcileCurrentSettings || externalData != nil
         guard saved.matchesConfiguration(resources: resourceIdentity, settings: expectedSettings,
-                                         reconcileCurrentSettings: externalData == nil && reconcileCurrentSettings) else {
+                                         reconcileCurrentSettings: reconcileSettings) else {
             throw IPCError("Owned session configuration mismatch; saved file retained")
         }
         if saved.version == 3 {
@@ -1933,10 +1934,10 @@ final class R141OwnedAppRuntime {
         // Pointer lifetimes belong to the old process. Preserve all discrete
         // accepted commands, including births, one-shot gas and selection.
         var restoredCommands = saved.version == 3 ? saved.pending.filter { !Self.isPointerHoldCommand($0) } : saved.pending
-        if externalData == nil && reconcileCurrentSettings {
-            // Settings can have reached disk after the last World checkpoint.
-            // Restore that World first and apply the newer settings in queue order.
-            restoredCommands = try saved.reconcilingSettings(initialSettings, after: restoredCommands, in: replacement)
+        if reconcileSettings {
+            // Reopen the archived World first, then apply the current settings in
+            // queue order. An explicit file open does not replace user preferences.
+            restoredCommands = try saved.reconcilingSettings(expectedSettings, after: restoredCommands, in: replacement)
         }
         let restoredDigest = try R141OwnedSession.frameDigest(frame)
         let exactStateMatch = restoredDigest == saved.frameDigest
