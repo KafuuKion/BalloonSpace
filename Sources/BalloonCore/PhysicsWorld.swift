@@ -18074,7 +18074,8 @@ public final class PhysicsWorld {
             let fullySupported = center - span / 2 >= frame.minX + radius
                 && center + span / 2 <= frame.maxX - radius
             let blockers = topSupportBlockers(startingAt: window, in: display, escapeWidth: span)
-                ?? (isClosing && fullySupported ? Set([window.id]) : nil)
+                ?? (isClosing && (fullySupported || (ownedDonut && risingRimSupportsDonut(b, window: window)))
+                    ? Set([window.id]) : nil)
             if let blockers {
                 let gap = display.maxY - frame.maxY
                 // A peer contact cannot veto a closing slit supported by both the window and the display wall.
@@ -18128,6 +18129,25 @@ public final class PhysicsWorld {
         let width = min(max(corridor.width, 0), perimeter / .pi)
         let capacity = width * (perimeter * 0.5 - .pi * width * 0.25)
         return capacity - pocketArea < targetArea ? (corridor.blockers, corridor.ceiling != nil) : nil
+    }
+
+    /// A rounded top can still block descent where the flat top no longer
+    /// spans the ring. Check the swept outline against the shoulder where
+    /// the curve reaches the vertical side, using the existing contact residual.
+    private func risingRimSupportsDonut(_ b: BalloonInstance, window: WindowObstacle) -> Bool {
+        guard let outer = b.body.loopRanges.first else { return false }
+        let points = b.body.solverPositions
+        let top = window.frame.maxY
+        var left = Double.infinity, right = -Double.infinity
+        for i in outer.start..<(outer.start + outer.count) where points[i].y < top {
+            left = min(left, points[i].x)
+            right = max(right, points[i].x)
+        }
+        guard left <= right else { return false }
+        let rim = window.sdf
+        let shoulder = top - rim.cornerRadius
+        return rim.evaluate(Vector2(x: left, y: shoulder)).distance <= terminalContactResidualSlop
+            && rim.evaluate(Vector2(x: right, y: shoulder)).distance <= terminalContactResidualSlop
     }
 
     /// At the support height, neighboring windows can close the same gap as a single wide window.
