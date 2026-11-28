@@ -43,6 +43,7 @@ final class CustomShapeCandidateStore {
     private static let writerLock = NSLock()
     private static let pointerFormat = "custom-shape-candidate-current-v1"
     private static let revisionFormat = "custom-shape-candidate-revision-v1"
+    private static let generatedFileByteLimit = 8_000_000
     private struct Current: Codable {
         let format: String
         let id: CustomShapeID
@@ -125,7 +126,7 @@ final class CustomShapeCandidateStore {
         let generated = request.stage == .generatedUncertified
         try writeAndRead(sourceSVG, at: destination.appendingPathComponent("source.svg"), maximum: generated ? 100_000 : nil)
         try writeAndRead(validated.manifestBytes, at: destination.appendingPathComponent("bundle.manifest.json"), maximum: generated ? 1024 * 1024 : nil)
-        for file in validated.files { try writeAndRead(file.bytes, at: destination.appendingPathComponent(file.relativePath), maximum: generated ? 8_000_000 : nil) }
+        for file in validated.files { try writeAndRead(file.bytes, at: destination.appendingPathComponent(file.relativePath), maximum: generated ? Self.generatedFileByteLimit : nil) }
         try writeAndRead(envelopeBytes, at: destination.appendingPathComponent("revision.json"), maximum: generated ? 4 * 1024 : nil)
         // Reopen every final file as a complete revision and run Bundle.verify again.
         let newMetadata = try metadataUnlocked(id: request.id, current: current, boundedGeneratedRead: request.stage == .generatedUncertified)
@@ -240,13 +241,25 @@ final class CustomShapeCandidateStore {
         if boundedGeneratedRead || request.stage == .generatedUncertified || metadata.manifest.stage == .generatedUncertified {
             try Bundle.validateRoles(metadata.manifest.files.map(\.role))
         }
+        if boundedGeneratedRead {
+            // Keep the existing four-role total budget. Older producers distribute it differently.
+            var remainingBytes = Self.generatedFileByteLimit * metadata.manifest.files.count
+            for descriptor in metadata.manifest.files {
+                guard descriptor.byteCount > 0, descriptor.byteCount <= remainingBytes else {
+                    throw StoreError.invalidRecord
+                }
+                remainingBytes -= descriptor.byteCount
+            }
+        }
         let destination = revisionDirectory(request.id, envelope.revision)
         let source = try read(destination.appendingPathComponent("source.svg"), maximum: boundedGeneratedRead ? 100_000 : nil)
         // Use enum-defined filenames, never descriptor.relativePath from disk. Bundle.verify
         // subsequently rejects any descriptor role/path/version/hash or byte-length drift.
         let bundleFiles = try metadata.manifest.files.map { descriptor in
-            Bundle.File(role: descriptor.role, version: descriptor.version,
-                        bytes: try read(destination.appendingPathComponent(descriptor.role.relativePath), maximum: boundedGeneratedRead ? 8_000_000 : nil))
+            let bytes = try read(destination.appendingPathComponent(descriptor.role.relativePath),
+                                 maximum: boundedGeneratedRead ? descriptor.byteCount : nil)
+            guard !boundedGeneratedRead || bytes.count == descriptor.byteCount else { throw StoreError.invalidRecord }
+            return Bundle.File(role: descriptor.role, version: descriptor.version, bytes: bytes)
         }
         let verified = try verify(metadata.manifestBytes, source: source, request: request, bundleFiles: bundleFiles)
         return Snapshot(revision: envelope.revision, sourceDraftRevision: envelope.sourceDraftRevision, sourceSVG: source, bundle: verified)
@@ -283,7 +296,7 @@ final class CustomShapeCandidateStore {
         var before = stat()
         guard fstat(fd, &before) == 0, before.st_mode & mode_t(S_IFMT) == mode_t(S_IFREG),
               before.st_size >= 0, before.st_size <= Int64(maximum) else { throw StoreError.invalidRecord }
-        let bytes = try handle.read(upToCount: maximum + 1) ?? Data()
+        let bytes = try handle.read(upToCount: Int(before.st_size) + 1) ?? Data()
         try afterBoundedRead?(url)
         var after = stat()
         guard fstat(fd, &after) == 0, after.st_mode & mode_t(S_IFMT) == mode_t(S_IFREG),

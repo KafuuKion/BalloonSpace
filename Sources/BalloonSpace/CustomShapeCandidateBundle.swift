@@ -126,7 +126,8 @@ enum CustomShapeCandidateBundle {
         try validateSHA(input.sourceSHA256)
         let actual = try CustomShapeGeometryInput.prepare(id: input.id, sourceSVG: input.sourceSVG,
                                                          expectedSourceSHA256: input.sourceSHA256,
-                                                         options: input.requestedOptions)
+                                                         options: input.requestedOptions,
+                                                         automaticAnchorPolicy: input.conversionRecipe.automaticAnchorPolicy)
         guard actual == input else { throw IntegrityError.geometryInputMismatch }
         try generation.validate(options: actual.requestedOptions)
         let dependencies = try sortedDependencies(dependencies, stage: stage)
@@ -175,7 +176,8 @@ enum CustomShapeCandidateBundle {
         guard manifest.bundleSHA256 == expectedBundleSHA256 else { throw IntegrityError.expectedBundleMismatch }
         let input = try CustomShapeGeometryInput.prepare(id: expectedID, sourceSVG: sourceSVG,
                                                         expectedSourceSHA256: expectedSourceSHA256,
-                                                        options: expectedOptions)
+                                                        options: expectedOptions,
+                                                        automaticAnchorPolicy: manifest.recipe.conversionRecipe.automaticAnchorPolicy)
         let actual = try prepare(input: input, generation: expectedGeneration,
                                  dependencies: expectedDependencies, files: files, stage: expectedStage)
         guard actual.manifest == manifest, actual.manifestBytes == manifestBytes else {

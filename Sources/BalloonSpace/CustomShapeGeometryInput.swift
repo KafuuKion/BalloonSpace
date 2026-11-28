@@ -23,9 +23,14 @@ struct CustomShapeGeometryInput: Equatable, Sendable {
         case preserveSVGNeck(region: [Vector2])
     }
 
+    enum AutomaticAnchorPolicy: String, Codable, Sendable {
+        case holePreservingOuterSupportV2 = "hole-preserving-outer-support-v2"
+    }
+
     struct ConversionRecipe: Equatable, Codable, Sendable {
         /// Root's 2026-10-01 implementation decision, not a newly asserted user decision.
         let sizePolicyRevision: String
+        var automaticAnchorPolicy: AutomaticAnchorPolicy? = nil
         let frame: CustomShapePreviewFrame
         /// Resolved SVG user coordinates, x right, y down; body outer loop only.
         let bodyBoundsSVG: BoardRect
@@ -53,7 +58,8 @@ struct CustomShapeGeometryInput: Equatable, Sendable {
 
     /// Reparse the exact saved source. No files are written and no asset is generated.
     static func prepare(id: CustomShapeID, sourceSVG: Data, expectedSourceSHA256: String,
-                        options: CustomShapeImportOptions) throws -> Self {
+                        options: CustomShapeImportOptions,
+                        automaticAnchorPolicy: AutomaticAnchorPolicy? = nil) throws -> Self {
         let sourceHash = CustomShapeDigest.sha256(sourceSVG)
         guard sourceHash == expectedSourceSHA256 else { throw PreparationError.sourceHashMismatch }
         // Decoded options do not pass through their validating initializer.
@@ -145,7 +151,19 @@ struct CustomShapeGeometryInput: Equatable, Sendable {
         let selection: Selection
         switch options.neckSelection {
         case .automaticStandard:
-            let base = parsed.outline.nozzleBase
+            var base = parsed.outline.nozzleBase
+            // Reproduce the saved producer's anchor. New drafts use the reader's default.
+            if automaticAnchorPolicy == .holePreservingOuterSupportV2, !parsed.outline.decalFound {
+                let outline = parsed.outline.outer
+                let bottom = outline.map(\.y).min()!
+                let support = outline.indices.filter { i in
+                    let next = (i + 1) % outline.count
+                    return outline[i].y == bottom && outline[next].y == bottom && outline[i].x != outline[next].x
+                }
+                if support.count == 1, let i = support.first {
+                    base = (outline[i] + outline[(i + 1) % outline.count]) / 2
+                }
+            }
             // Reader outline is already y up. meters() takes resolved SVG y down.
             let suggestion = NozzleSuggestion(base: try meters(Vector2(x: base.x, y: -base.y)),
                                              direction: try unitDirection(x: parsed.outline.nozzleDirection.x, y: parsed.outline.nozzleDirection.y))
@@ -163,7 +181,8 @@ struct CustomShapeGeometryInput: Equatable, Sendable {
             }
             selection = .preserveSVGNeck(region: converted)
         }
-        let recipe = ConversionRecipe(sizePolicyRevision: sizePolicyRevision, frame: frame,
+        let recipe = ConversionRecipe(sizePolicyRevision: sizePolicyRevision,
+                                      automaticAnchorPolicy: automaticAnchorPolicy, frame: frame,
                                       bodyBoundsSVG: BoardRect(x: minX, y: minY, width: width, height: height),
                                       originSVG: origin, metersPerSVGUnit: scale, netMaterialAreaSVG: area,
                                       targetNetMaterialAreaSquareMeters: targetNetMaterialAreaSquareMeters,
