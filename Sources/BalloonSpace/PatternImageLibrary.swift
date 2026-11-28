@@ -125,32 +125,44 @@ enum PatternImageLibrary {
         guard let data = try? Data(contentsOf: source) else {
             return .failed("读不到文件")
         }
-        let digest = sha256Hex(data)
-        if let hit = existing.first(where: { $0.sha256 == digest }) {
+        let sourceDigest = sha256Hex(data)
+        if let hit = existing.first(where: { $0.sha256 == sourceDigest }) {
             return .alreadyPresent(hit)
         }
+        #if !BALLOONSPACE_NC7_ORDINARY1X_DAILY
         guard existing.count < maxImages else {
             return .failed("图像库已满（上限\(maxImages)张）")
         }
+        #endif
         guard let src = CGImageSourceCreateWithData(data as CFData, nil),
               let image = CGImageSourceCreateImageAtIndex(src, 0, nil) else {
             return .failed("不是能识别的图像格式")
         }
-        guard let stats = analyse(image) else { return .failed("图像内容读不出来") }
-
-        var entry = PatternImage(name: name ?? source.deletingPathExtension().lastPathComponent,
-                                 pixelWidth: image.width, pixelHeight: image.height,
-                                 sha256: digest,
-                                 isMonochrome: stats.isMonochrome, hasAlpha: stats.hasAlpha)
-        // 一律重新编码成PNG再落盘：源文件可能是HEIC或带奇怪元数据的TIFF，
-        // 统一成PNG之后加载路径只有一条，也顺手去掉了EXIF之类与我们无关的东西。
+        // Reuse an archived image by the same PNG digest that the settings store records.
         #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
         let encoded = NSMutableData()
         guard let destination = CGImageDestinationCreateWithData(encoded as CFMutableData,
             UTType.png.identifier as CFString, 1, nil) else { return .failed("PNG编码失败") }
         CGImageDestinationAddImage(destination, image, nil)
         guard CGImageDestinationFinalize(destination) else { return .failed("PNG编码失败") }
-        do { entry.sha256 = try NC7StableCheckpoint.savePattern(id: entry.id, png: encoded as Data) }
+        let png = encoded as Data
+        let digest = sha256Hex(png)
+        if let hit = existing.first(where: { $0.sha256 == digest }) {
+            return .alreadyPresent(hit)
+        }
+        guard existing.count < maxImages else {
+            return .failed("图像库已满（上限\(maxImages)张）")
+        }
+        #else
+        let digest = sourceDigest
+        #endif
+        guard let stats = analyse(image) else { return .failed("图像内容读不出来") }
+        let entry = PatternImage(name: name ?? source.deletingPathExtension().lastPathComponent,
+                                 pixelWidth: image.width, pixelHeight: image.height,
+                                 sha256: digest,
+                                 isMonochrome: stats.isMonochrome, hasAlpha: stats.hasAlpha)
+        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
+        do { _ = try NC7StableCheckpoint.savePattern(id: entry.id, png: png) }
         catch { return .failed("稳定图案保存失败：\(error)") }
         #else
         guard writePNG(image, to: fileURL(for: entry.id)) else { return .failed("写入库目录失败") }
