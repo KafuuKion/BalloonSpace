@@ -18044,8 +18044,10 @@ public final class PhysicsWorld {
     /// current sample's gap before projection, rather than grading the crushed pose.
     private func closingWindowPinch(_ b: BalloonInstance) -> (blockers: Set<Int>, atTop: Bool)? {
         let contacts = b.frameContacts
+        let singleLoop = b.body.loopRanges.count == 1
+        let ownedDonut = b.shape == .donut && b.body.runtimeBackend == .ownedProduction
         guard settings.squeezeThreshold.isFinite, contacts.count >= 2, !contacts.contains(where: \.isBalloon),
-              b.body.loopRanges.count == 1,
+              singleLoop || ownedDonut,
               let display = lastObstacles.displays.first(where: {
                   $0.frame.contains(b.body.solverBoundingBox.center)
               })?.frame else { return nil }
@@ -18063,10 +18065,30 @@ public final class PhysicsWorld {
            let window = window(pushing: y) {
             let span = b.body.goalWidth(along: x)
             if let blockers = topSupportBlockers(startingAt: window, in: display, escapeWidth: span) {
-                corridor = (display.maxY - window.frame.maxY, blockers, display.maxY)
+                let gap = display.maxY - window.frame.maxY
+                if !singleLoop {
+                    guard let previous = window.previousFrame, window.frame.maxY > previous.maxY,
+                          let outer = b.body.loopRanges.first else { return nil }
+                    // Only the outer loop bounds the occupied footprint. Including
+                    // the hole's perimeter makes a closing slit look larger than it is.
+                    let points = b.body.solverPositions
+                    var perimeter = 0.0, twiceArea = 0.0
+                    let origin = points[outer.start]
+                    for i in outer.start..<(outer.start + outer.count) {
+                        let next = points[b.body.nextVertex[i]]
+                        perimeter += points[i].distance(to: next)
+                        twiceArea += (points[i] - origin).cross(next - origin)
+                    }
+                    let width = min(max(gap, 0), perimeter / .pi)
+                    let capacity = width * (perimeter * 0.5 - .pi * width * 0.25)
+                    // Reuse the existing strip capacity before projection. The
+                    // accepted outline includes the hole's actual footprint.
+                    return capacity < abs(twiceArea) * 0.5 ? (blockers, true) : nil
+                }
+                corridor = (gap, blockers, display.maxY)
             }
         }
-        if corridor == nil, let left = window(pushing: x), let right = window(pushing: x * -1),
+        if singleLoop, corridor == nil, let left = window(pushing: x), let right = window(pushing: x * -1),
            left.id != right.id {
             let span = b.body.goalWidth(along: y)
             if [left, right].allSatisfy({
