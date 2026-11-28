@@ -126,6 +126,7 @@ final class R141OwnedAppRuntime {
     // Product startup preferences arrive before start() hands World ownership
     // to the serial queue; restoring keeps the saved scheduler pause intact.
     var nativeStartupBirths: [WorldCommand] = []
+    private var deferredStartupBirths: NC7DefaultStartupBirths?
     var nativeResetCountOnLaunch = true
     #endif
     private let pressureCancellationClock: PressureHostCancellationClock
@@ -838,14 +839,13 @@ final class R141OwnedAppRuntime {
             }
             activeCheckpoint = startup.url
             if !startup.restored {
-                let births = try NC7BirthCommandNormalizer.normalize(nativeStartupBirths,
-                    assets: ordinaryAssets, settings: initialSettings, obstacles: obstacles,
-                    existing: [], resolveDecor: { _ in .none }, preservingRawBirths: [.donut])
-                // Preflight checks the registered catalog before executing any
-                // command. Prime it at zero elapsed time before default births.
-                _ = try world.stepOwned(realElapsed: 0, obstacles: obstacles,
+                // Prime the registered catalog before default births. The
+                // accepted empty frame can be presented while waiting for space.
+                let empty = try world.stepOwned(realElapsed: 0, obstacles: obstacles,
                     commands: ordinaryAssets.map { WorldCommand.registerMesh($0) })
-                let frame = try world.stepOwned(realElapsed: 0, obstacles: obstacles, commands: births)
+                var births = NC7DefaultStartupBirths(nativeStartupBirths)
+                let frame = try births.attempt(world: world, assets: ordinaryAssets, obstacles: obstacles, accepted: empty)
+                if births.hasPendingRequests { deferredStartupBirths = births }
                 world.setMaterialTailRowCandidateEnabled(true)
                 publish(frame)
             }
@@ -914,7 +914,7 @@ final class R141OwnedAppRuntime {
                 value["startupTrackerSource"] = nativeStartupTrackerSource
                 value["startupResetCountOnLaunch"] = nativeResetCountOnLaunch
                 value["startupRequestedBirthCount"] = nativeStartupBirths.count
-                value["startupPendingBirths"] = world.hasPendingBirths
+                value["startupPendingBirths"] = world.hasPendingBirths || deferredStartupBirths != nil
                 return value
             }
             ready["nativeRelease"] = true
@@ -1951,6 +1951,9 @@ final class R141OwnedAppRuntime {
         admittedWaterHold = nil
         #endif
         pending = restoredCommands
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        deferredStartupBirths = nil
+        #endif
         var userPaused = saved.paused ?? true
         for command in pending {
             switch command { case .pause: userPaused = true; case .resume: userPaused = false; default: break }
@@ -2307,7 +2310,7 @@ final class R141OwnedAppRuntime {
             : obstacles
         do {
             let pipelineBegin = pipelineEnabled ? CACurrentMediaTime() : 0
-            let frame: OwnedWorldFrame
+            var frame: OwnedWorldFrame
             do {
                 frame = try world.stepOwned(realElapsed: physicsFrameInterval, obstacles: stepObstacles, commands: commands, substepsPerFrame: physicsSubstepsPerFrame)
             } catch {
@@ -2315,6 +2318,12 @@ final class R141OwnedAppRuntime {
                 guard let recovered = recoverRefusal(commands: commands, obstacles: stepObstacles) else { throw error }
                 frame = recovered
             }
+            #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+            if var births = deferredStartupBirths {
+                frame = try births.attempt(world: world, assets: ordinaryAssets, obstacles: stepObstacles, accepted: frame)
+                deferredStartupBirths = births.hasPendingRequests ? births : nil
+            }
+            #endif
             if obstacleReplayIdentity == nil,
                !obstacles.removedWindowIDs.isEmpty || obstacles.windowLifecycleEvents.contains(where: { $0.reason.disconnectsConnection }) {
                 var consumed = obstacles
