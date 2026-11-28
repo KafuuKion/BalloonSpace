@@ -17,9 +17,9 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.5.89</string>
+	<string>1.5.90</string>
 	<key>CFBundleVersion</key>
-	<string>115</string>
+	<string>116</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>26.0</string>
 	<key>NSHighResolutionCapable</key>
@@ -27,14 +27,14 @@
 	<key>UTExportedTypeDeclarations</key>
 	<array>
 		<dict>
-			<key>UTTypeIdentifier</key>
-			<string>dev.kion.balloonspace.custom-shape-draft</string>
-			<key>UTTypeDescription</key>
-			<string>BalloonSpace Custom Shape Draft</string>
 			<key>UTTypeConformsTo</key>
 			<array>
 				<string>public.json</string>
 			</array>
+			<key>UTTypeDescription</key>
+			<string>BalloonSpace Custom Shape Draft</string>
+			<key>UTTypeIdentifier</key>
+			<string>dev.kion.balloonspace.custom-shape-draft</string>
 			<key>UTTypeTagSpecification</key>
 			<dict>
 				<key>public.filename-extension</key>
@@ -44,14 +44,14 @@
 			</dict>
 		</dict>
 		<dict>
-			<key>UTTypeIdentifier</key>
-			<string>dev.kion.balloonspace.material-curve-library</string>
-			<key>UTTypeDescription</key>
-			<string>BalloonSpace Material Curve Library</string>
 			<key>UTTypeConformsTo</key>
 			<array>
 				<string>public.json</string>
 			</array>
+			<key>UTTypeDescription</key>
+			<string>BalloonSpace Material Curve Library</string>
+			<key>UTTypeIdentifier</key>
+			<string>dev.kion.balloonspace.material-curve-library</string>
 			<key>UTTypeTagSpecification</key>
 			<dict>
 				<key>public.filename-extension</key>
@@ -61,14 +61,14 @@
 			</dict>
 		</dict>
 		<dict>
-			<key>UTTypeIdentifier</key>
-			<string>dev.kion.balloonspace.world-save</string>
-			<key>UTTypeDescription</key>
-			<string>BalloonSpace World Save</string>
 			<key>UTTypeConformsTo</key>
 			<array>
 				<string>public.json</string>
 			</array>
+			<key>UTTypeDescription</key>
+			<string>BalloonSpace World Save</string>
+			<key>UTTypeIdentifier</key>
+			<string>dev.kion.balloonspace.world-save</string>
 			<key>UTTypeTagSpecification</key>
 			<dict>
 				<key>public.filename-extension</key>
