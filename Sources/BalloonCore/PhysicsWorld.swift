@@ -12809,14 +12809,12 @@ public final class PhysicsWorld {
             if !retiring.isEmpty {
                 let retirementGravity = currentOptions().gravityEnabled ? currentEnvironment.gravity : .zero
                 for b in retiring {
+                    provenanceBodyID = b.id; provenanceBody = b.body
                     let old = b.removalVelocity ?? b.body.solverCenterVelocity
                     let velocity = old + retirementGravity * delta
                     b.removalVelocity = velocity
                     if b.body.runtimeBackend == .reference {
-                        // No membrane epoch is opened for a retired reference body.
-                        // Use the existing checked between-frame transform owner.
-                        try b.body.translateExternalCommitted(by: velocity * delta,
-                            shiftPrevious: true, hardContactValidator: nil)
+                        try b.body.translateRetiringReference(by: velocity * delta)
                     } else {
                         try b.body.translateCommitted(by: velocity * delta, shiftPrevious: true,
                             frameID: provenanceAttemptedFrame, hardContactValidator: nil)

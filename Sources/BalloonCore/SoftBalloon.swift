@@ -24482,6 +24482,19 @@ public final class SoftBalloon {
     /// Separate one-shot between-frame owner. Never refills a World frame ledger.
     public func translateExternalCommitted(by delta: Vector2, shiftPrevious: Bool,
         hardContactValidator: (([Vector2],[Int])->String?)?) throws {
+        try translateBetweenFrames(by: delta, shiftPrevious: shiftPrevious,
+            hardContactValidator: hardContactValidator, usesRecordedPlanes: true)
+    }
+
+    // A removed body leaves the contact solve and its rigid exit animation
+    // moves through the old floor. Keep the pose proof for that animation.
+    func translateRetiringReference(by delta: Vector2) throws {
+        try translateBetweenFrames(by: delta, shiftPrevious: true,
+            hardContactValidator: nil, usesRecordedPlanes: false)
+    }
+
+    private func translateBetweenFrames(by delta: Vector2, shiftPrevious: Bool,
+        hardContactValidator: (([Vector2],[Int])->String?)?, usesRecordedPlanes: Bool) throws {
         provenanceLease.lock()
         do {
             try provenanceCheckLifecycleControl()
@@ -24498,10 +24511,11 @@ public final class SoftBalloon {
             provenanceLease.lock(); defer { provenanceLease.unlock() }
             provenanceBudget = nil; provenanceThread = nil
         }
-        try provenanceTranslateOwned(by:delta,shiftPrevious:shiftPrevious,hardContactValidator:hardContactValidator)
+        try provenanceTranslateOwned(by: delta, shiftPrevious: shiftPrevious,
+            hardContactValidator: hardContactValidator, usesRecordedPlanes: usesRecordedPlanes)
     }
     private func provenanceTranslateOwned(by delta: Vector2, shiftPrevious: Bool,
-        hardContactValidator: (([Vector2],[Int])->String?)?) throws {
+        hardContactValidator: (([Vector2],[Int])->String?)?, usesRecordedPlanes: Bool = true) throws {
         guard let owner = provenanceOwner, provenanceBudget != nil else {
             throw provenanceFail("contact_provenance_missing_transport_owner")
         }
@@ -24524,9 +24538,11 @@ public final class SoftBalloon {
                 guard let area = SoftBalloon.nozzleOrientationMeasure(target,ids:regions[nz.regionIndex].vertexIDs),
                       area.area > 0, area.floatArea > 0 else { throw provenanceFail("contact_provenance_transform_nozzle") }
             }
-            guard !invalidHardContactFeature, hardContactPlanes.allSatisfy({ i,planes in
-                target.indices.contains(i) && planes.allSatisfy{$0.contains(target[i])}
-            }) else { throw provenanceFail("contact_provenance_transform_plane") }
+            if usesRecordedPlanes {
+                guard !invalidHardContactFeature, hardContactPlanes.allSatisfy({ i,planes in
+                    target.indices.contains(i) && planes.allSatisfy{$0.contains(target[i])}
+                }) else { throw provenanceFail("contact_provenance_transform_plane") }
+            }
             let stage: CoverageStage
             if ContactProvenancePair.exactTranslation(from:provenancePoints(workingPositions),to:provenancePoints(target)) {
                 stage = try owner.proposeTranslation(provenancePoints(target),certifyExactTranslation:ContactProvenancePair.exactTranslation)
