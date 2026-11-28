@@ -339,9 +339,16 @@ private struct MaterialCurveDraftView: View {
                 }.disabled(form.rows.count >= 4096 || !isValid(preview))
             }
             ScrollViewReader { proxy in
-                Button(L("前往末端控制点")) {
-                    if let id = form.rows.dropLast().last?.id {
-                        proxy.scrollTo(id, anchor: .top)
+                HStack {
+                    Button(L("前往首个控制点")) {
+                        if let id = form.rows.first?.id {
+                            proxy.scrollTo(id, anchor: .top)
+                        }
+                    }
+                    Button(L("前往末端控制点")) {
+                        if let id = form.rows.dropLast().last?.id {
+                            proxy.scrollTo(id, anchor: .top)
+                        }
                     }
                 }
                 ScrollView {
