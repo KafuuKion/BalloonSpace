@@ -87,7 +87,17 @@ struct MaterialCurveLibraryView: View {
                         .foregroundStyle(.secondary).padding(.vertical, 24)
                 }
                 ForEach(model.settings.materialCurves.configurations, id: \.id) { curve in
+                    let selected = model.settings.materialCurves.selectedID == curve.id
                     HStack {
+                        Button {
+                            session.select(curve)
+                        } label: {
+                            Image(systemName: selected ? "largecircle.fill.circle" : "circle")
+                        }
+                        .buttonStyle(.borderless)
+                        .disabled(selected)
+                        .help(L("选择曲线"))
+                        .accessibilityLabel(L(selected ? "已选曲线" : "选择曲线") + " " + curve.name)
                         VStack(alignment: .leading, spacing: 3) {
                             Text(curve.name).lineLimit(2)
                             Text(String(format: L("%d 个控制点 · 最大拉伸比 %.4g · 未认证"), curve.points.count, curve.maxStretch))
@@ -158,6 +168,13 @@ final class MaterialCurveLibrarySession: ObservableObject {
         guard isActive else { return }
         do { edit(try MaterialCurveEditorForm.example(name: L("未标定示例"))) }
         catch { status = materialCurveMessage(error) }
+    }
+    func select(_ curve: MaterialCurveConfiguration) {
+        guard isActive, editor == nil, pendingImport == nil else { return }
+        do {
+            try model.selectMaterialCurve(curve.id)
+            status = ""
+        } catch { status = materialCurveMessage(error) }
     }
     func edit(_ curve: MaterialCurveConfiguration) {
         guard isActive, pendingImport == nil else { return }

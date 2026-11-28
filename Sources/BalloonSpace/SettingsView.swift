@@ -124,6 +124,10 @@ final class SettingsModel: ObservableObject {
         MaterialCurveSettingsEditor(store: store, curve: curve)
     }
 
+    func selectMaterialCurve(_ id: String) throws {
+        try MaterialCurveSettingsEditor.select(id, in: store)
+    }
+
     func restoreMaterialCurveLibrary(_ data: Data, replacing expected: MaterialCurveLibrary) throws {
         guard store.settings.materialCurves == expected else { throw MaterialCurveFailure.staleEditor }
         try MaterialCurveSettingsEditor.restore(data, into: store)
