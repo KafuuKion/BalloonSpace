@@ -1680,6 +1680,7 @@ final class BalloonRenderer {
     static var overlayInkCoverage: Float = 0.75
     /// 墨随拉伸淡出的系数，与花纹同口径（需求方对Q50的定案）。同上由设置同步。
     static var overlayStretchFade: Float = 0.35
+    var patternOverlaySettings: PatternOverlayRenderSettings?
 
     /// `uvCentre`是该形状在材料坐标系里的重心，弧面映射沿「离开它」的方向拉开采样点。
     /// 由`register(asset:)`算好存起来，团块形状约在(0.5, 0.5)附近。
@@ -1826,7 +1827,8 @@ final class BalloonRenderer {
         // 交给`storeAction = .multisampleResolve`在提交时解析回调用方给的这张单采样`texture`——
         // `CAMetalLayer`的drawable本身不支持多重采样，onscreen与offscreen两条路径因此必须共用
         // 这一套「画到MS纹理、resolve回真正的渲染目标」，不能只在其中一条路径上做。
-        let sampleCount = BalloonRenderer.antialiasSampleCount > 1 ? 4 : 1
+        let patternSettings = patternOverlaySettings ?? .current
+        let sampleCount = patternSettings.antialiasSampleCount > 1 ? 4 : 1
         // 无有效选中轮廓的帧继续走原先的单编码器路径。只有真实会绘制选中带时，才保留MS
         // 主目标供每球覆盖图合成。
         let needsSelectionMask = balloons.contains { balloon in
@@ -2032,8 +2034,8 @@ final class BalloonRenderer {
                     } else {
                         let bbox = bboxAspects[d.shape] ?? 1
                         uniforms.overlayInfo = SIMD4(Float(Swift.min(overlays.count, 4)),
-                                                     BalloonRenderer.overlayInkCoverage, bbox,
-                                                     BalloonRenderer.overlayStretchFade)
+                                                     patternSettings.inkCoverage, bbox,
+                                                     patternSettings.stretchFade)
                         var place = (SIMD4<Float>.zero, SIMD4<Float>.zero, SIMD4<Float>.zero, SIMD4<Float>.zero)
                         var shape4 = (SIMD4<Float>.zero, SIMD4<Float>.zero, SIMD4<Float>.zero, SIMD4<Float>.zero)
                         var tint4 = (SIMD4<Float>.zero, SIMD4<Float>.zero, SIMD4<Float>.zero, SIMD4<Float>.zero)
@@ -2044,7 +2046,7 @@ final class BalloonRenderer {
                         // （方案§3.4：花纹与图案共用同一个强度开关，不能有第二个各管各的）。
                         let curvature = d.decor == BalloonDecor.none
                             ? Double(BalloonRenderer.overlayCurvatureForTesting)
-                            : Double(BalloonRenderer.patternCurvature)
+                            : Double(patternSettings.curvature)
                         withUnsafeMutableBytes(of: &place) { rp in
                             withUnsafeMutableBytes(of: &shape4) { rs in
                                 withUnsafeMutableBytes(of: &tint4) { rt in
@@ -4122,6 +4124,7 @@ final class BalloonRenderer {
     static var overlayInkCoverage: Float = 0.75
     /// 墨随拉伸淡出的系数，与花纹同口径（需求方对Q50的定案）。同上由设置同步。
     static var overlayStretchFade: Float = 0.35
+    var patternOverlaySettings: PatternOverlayRenderSettings?
 
     /// `uvCentre`是该形状在材料坐标系里的重心，弧面映射沿「离开它」的方向拉开采样点。
     /// 由`register(asset:)`算好存起来，团块形状约在(0.5, 0.5)附近。
@@ -4242,7 +4245,8 @@ final class BalloonRenderer {
         // 交给`storeAction = .multisampleResolve`在提交时解析回调用方给的这张单采样`texture`——
         // `CAMetalLayer`的drawable本身不支持多重采样，onscreen与offscreen两条路径因此必须共用
         // 这一套「画到MS纹理、resolve回真正的渲染目标」，不能只在其中一条路径上做。
-        let sampleCount = BalloonRenderer.antialiasSampleCount > 1 ? 4 : 1
+        let patternSettings = patternOverlaySettings ?? .current
+        let sampleCount = patternSettings.antialiasSampleCount > 1 ? 4 : 1
         // 无有效选中轮廓的帧继续走原先的单编码器路径。只有真实会绘制选中带时，才保留MS
         // 主目标供每球覆盖图合成。
         let needsSelectionMask = balloons.contains { balloon in
@@ -4432,8 +4436,8 @@ final class BalloonRenderer {
                     } else {
                         let bbox = bboxAspects[d.shape] ?? 1
                         uniforms.overlayInfo = SIMD4(Float(Swift.min(overlays.count, 4)),
-                                                     BalloonRenderer.overlayInkCoverage, bbox,
-                                                     BalloonRenderer.overlayStretchFade)
+                                                     patternSettings.inkCoverage, bbox,
+                                                     patternSettings.stretchFade)
                         var place = (SIMD4<Float>.zero, SIMD4<Float>.zero, SIMD4<Float>.zero, SIMD4<Float>.zero)
                         var shape4 = (SIMD4<Float>.zero, SIMD4<Float>.zero, SIMD4<Float>.zero, SIMD4<Float>.zero)
                         var tint4 = (SIMD4<Float>.zero, SIMD4<Float>.zero, SIMD4<Float>.zero, SIMD4<Float>.zero)
@@ -4444,7 +4448,7 @@ final class BalloonRenderer {
                         // （方案§3.4：花纹与图案共用同一个强度开关，不能有第二个各管各的）。
                         let curvature = d.decor == BalloonDecor.none
                             ? Double(BalloonRenderer.overlayCurvatureForTesting)
-                            : Double(BalloonRenderer.patternCurvature)
+                            : Double(patternSettings.curvature)
                         withUnsafeMutableBytes(of: &place) { rp in
                             withUnsafeMutableBytes(of: &shape4) { rs in
                                 withUnsafeMutableBytes(of: &tint4) { rt in

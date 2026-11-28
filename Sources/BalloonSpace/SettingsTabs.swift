@@ -887,8 +887,13 @@ struct PatternSettingsTab: View {
     @State private var previewColorName: String?
     /// 仅作用于当前预览，不写回「颜色配置」里的用户预设。
     @State private var previewCustomColor: BalloonColor?
-    /// 真管线离屏渲染结果（第16条第4、7项，`PatternRenderPreview`）。nil时画布退回线稿+2D近似。
-    @State private var preview: (shape: BalloonShape, image: CGImage)?
+    /// 保留最近两个形状的 Metal 图，切回相同输入时可以立即显示。
+    @State private var previews: [RenderedPreview] = []
+
+    private struct RenderedPreview {
+        let request: PatternRenderPreview.Request
+        let image: CGImage
+    }
     /// 画布当前的实际尺寸（由`rightColumn`里的`GeometryReader`回填）：渲染纹理要按同一尺寸开，
     /// 与`OverlayCanvasGeometry`用的是同一份`viewSize`，画面与点选命中的相机参数才对得上。
     @State private var canvasSize: CGSize = CGSize(width: PatternSettingsLayout.canvasMinSide,
@@ -897,6 +902,8 @@ struct PatternSettingsTab: View {
     private enum TintKind: Hashable { case fixed, randomList, followBalloon }
 
     var body: some View {
+        let request = previewRequest
+        let image = previews.first { $0.request == request }?.image
         VStack(alignment: .leading, spacing: 8) {
             Text(L("图案与「颜色配置」里的材质、花纹互不冲突，可自由组合：材质决定球皮的光泽，花纹决定球皮里的体色分布，图案是印在球皮外面的图像。位置按每类气球配置，与颜色无关。"))
                 .font(.callout).foregroundStyle(.secondary)
@@ -907,7 +914,7 @@ struct PatternSettingsTab: View {
                 leftColumn
                     .frame(minWidth: PatternSettingsLayout.leftColumnMinWidth,
                            maxWidth: PatternSettingsLayout.leftColumnMaxWidth)
-                rightColumn.frame(minWidth: PatternSettingsLayout.rightColumnMinWidth)
+                rightColumn(previewImage: image).frame(minWidth: PatternSettingsLayout.rightColumnMinWidth)
             }
             // 第16条第1项：`HSplitView`必须真正撑满页签的可用高度，两栏各自的`ScrollView`才会在
             // 内部滚动，而不是把自己的「理想高度」报成内容的全部高度、把整个页签越撑越高——
@@ -926,24 +933,11 @@ struct PatternSettingsTab: View {
             syncSelection()
             model.patternJumpShape = nil
         }
-        .onChange(of: selectedShape) { _, _ in
-            syncSelection()
-            requestPreviewRender()
+        .onChange(of: selectedShape) { _, _ in syncSelection() }
+        .onChange(of: model.settings.shapeOverlays) { _, _ in syncSelection() }
+        .onChange(of: request, initial: true) { _, request in
+            requestPreviewRender(request)
         }
-        .onChange(of: model.settings.shapeOverlays) { previous, current in
-            let shape = selectedShape.rawValue
-            guard previous[shape] != current[shape] else { return }
-            syncSelection()
-            requestPreviewRender()
-        }
-        .onChange(of: previewColorName) { _, _ in requestPreviewRender() }
-        .onChange(of: previewCustomColor) { _, _ in requestPreviewRender() }
-        .onChange(of: model.settings.colors) { _, _ in requestPreviewRender() }
-        .onChange(of: model.settings.patternImages) { _, _ in requestPreviewRender() }
-        .onChange(of: model.settings.patternCurvature) { _, _ in requestPreviewRender() }
-        .onChange(of: model.settings.overlayInkCoverage) { _, _ in requestPreviewRender() }
-        .onChange(of: model.settings.overlayStretchFade) { _, _ in requestPreviewRender() }
-        .onChange(of: canvasSize) { _, _ in requestPreviewRender() }
         .onAppear {
             if let shape = model.patternJumpShape {
                 selectedShape = shape
@@ -951,7 +945,6 @@ struct PatternSettingsTab: View {
             }
             if previewColorName == nil { previewColorName = model.settings.colors.first?.name }
             syncSelection()
-            requestPreviewRender()
         }
     }
 
@@ -964,26 +957,30 @@ struct PatternSettingsTab: View {
         selectedSlotID = slots.first?.id
     }
 
-    /// 请求一次真管线预览（第16条第4、7项）。节流与后台渲染都在`PatternRenderPreview`内部做，
-    /// 这里只负责把「当前该渲染什么」拼成一份`Request`；资产还没回填时（`model.meshAssets`
-    /// 由`AppDelegate`在打开设置窗口时填，理论上应当已经有）直接清空预览、退回线稿+2D近似。
-    private func requestPreviewRender() {
-        guard let asset = model.meshAssets[selectedShape.rawValue] else {
-            preview = nil
-            return
-        }
-        let config = model.settings.shapeOverlays[selectedShape.rawValue] ?? ShapeOverlayConfig()
-        let presets = model.settings.colors
+    private var previewRequest: PatternRenderPreview.Request? {
+        guard let asset = model.meshAssets[selectedShape.rawValue] else { return nil }
+        let settings = model.settings
+        let presets = settings.colors
         let color = Self.previewColor(custom: previewCustomColor, name: previewColorName, presets: presets)
-        let request = PatternRenderPreview.Request(shape: selectedShape, asset: asset, color: color, config: config,
-                                                   images: model.settings.patternImages, colorPresets: presets,
-                                                   viewSize: canvasSize)
-        let requestedShape = selectedShape
+        return PatternRenderPreview.Request(
+            shape: selectedShape, asset: asset, color: color,
+            config: settings.shapeOverlays[selectedShape.rawValue] ?? ShapeOverlayConfig(),
+            images: settings.patternImages, colorPresets: presets, viewSize: canvasSize,
+            overlaySettings: PatternOverlayRenderSettings(curvature: Float(settings.patternCurvature),
+                                                         inkCoverage: Float(settings.overlayInkCoverage),
+                                                         stretchFade: Float(settings.overlayStretchFade)))
+    }
+
+    private func requestPreviewRender(_ request: PatternRenderPreview.Request?) {
+        guard let request, !previews.contains(where: { $0.request == request }) else { return }
         PatternRenderPreview.shared.requestRender(request) { image in
-            // 请求发出之后用户可能已经换了形状：那份结果对当前画面已经不适用，丢弃即可，
-            // 下一次`requestPreviewRender()`（`selectedShape`的`onChange`触发）会补上正确的一份。
-            guard self.selectedShape == requestedShape else { return }
-            self.preview = image.map { (requestedShape, $0) }
+            let activeRequest = previewRequest
+            guard let image, activeRequest?.shape != request.shape || activeRequest == request else { return }
+            previews.removeAll { $0.request.shape == request.shape }
+            previews.insert(RenderedPreview(request: request, image: image), at: 0)
+            if previews.count > 2, let discard = previews.lastIndex(where: { $0.request != activeRequest }) {
+                previews.remove(at: discard)
+            }
         }
     }
 
@@ -1336,7 +1333,7 @@ struct PatternSettingsTab: View {
     /// 标题块压没了」，不是`Picker`展开触发的瞬时重算（那是最初的怀疑，按现在这版实测结果
     /// 应当撤回，但仍然按`rightTitleMinHeight`给标题留一个最小高度兜底，双保险）。
     /// 与`leftColumn`同一个解法：整栏包`ScrollView`，装不下就滚，不再让`VStack`去猜「该压缩谁」。
-    private var rightColumn: some View {
+    private func rightColumn(previewImage: CGImage?) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 8) {
                 VStack(alignment: .leading, spacing: 2) {
@@ -1407,7 +1404,7 @@ struct PatternSettingsTab: View {
                         colorPresets: model.settings.colors,
                         selectedSlotID: selectedSlotID,
                         // 第4、7项：真管线离屏渲染结果，非nil时画布背景整张换成这张图
-                        realPreviewImage: preview?.shape == selectedShape ? preview?.image : nil,
+                        realPreviewImage: previewImage,
                         onSelect: { selectedSlotID = $0 },
                         onDelete: { id in
                             let binding = configBinding(for: selectedShape)

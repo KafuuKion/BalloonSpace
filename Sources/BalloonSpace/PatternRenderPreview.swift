@@ -2,6 +2,19 @@ import AppKit
 import Metal
 import BalloonCore
 
+/// Values used for a single offscreen pattern image.
+struct PatternOverlayRenderSettings: Equatable {
+    var curvature: Float
+    var inkCoverage: Float
+    var stretchFade: Float
+    var antialiasSampleCount = BalloonRenderer.antialiasSampleCount
+
+    static var current: Self {
+        Self(curvature: BalloonRenderer.patternCurvature, inkCoverage: BalloonRenderer.overlayInkCoverage,
+             stretchFade: BalloonRenderer.overlayStretchFade)
+    }
+}
+
 /// 「图案配置」页签的真管线预览（需求方2026-09-18第16条第4、7项）。
 ///
 /// 方案`docs/pattern-overlay-design.md`§6.3原文要求画布背景走真正的Metal管线（材质/花纹/图案的
@@ -15,12 +28,7 @@ import BalloonCore
 /// `CGImage`两段是`RenderPreview.swift`里同名逻辑的最小复刻（那两个函数是`private`，
 /// 跨文件调不到；只复刻「标准态静置」与「预乘BGRA转直通alpha」这两小段，不复制其余诊断路径）。
 ///
-/// **弧面映射、着色三档、遮盖力、随拉伸淡出为什么自动与运行时一致**：这几个参数
-/// （`BalloonRenderer.patternCurvature`／`.overlayInkCoverage`／`.overlayStretchFade`）是
-/// **static**，全进程共用一份；用户在本页签拖滑杆时，`SettingsModel.settings.didSet`→
-/// `SettingsStore.update`→`SettingsStore.didChange`通知→`AppDelegate.applyOverlaySettings`
-/// 已经把新值写回这几个static——本类的渲染调用不需要（也不应该）另外设一遍，读到的必然是
-/// 当前生效的那一份，与桌面上真实气球用的同一份参数。
+/// 预览请求保存当时的颜色和印花设置，后台静置完成后仍用这份输入画图。
 ///
 /// **节流与线程**：`requestRender`把连续调用合并到最后一次（60 ms），真正的渲染在专用后台队列跑，
 /// 完成后切回主线程回调——设置窗口拖滑杆时不会每帧都占用主线程等GPU。
@@ -28,7 +36,7 @@ final class PatternRenderPreview {
     static let shared = PatternRenderPreview()
 
     private let renderer: BalloonRenderer?
-    private var registeredShapes: Set<String> = []
+    private var registeredAssets: [String: BalloonMeshAsset] = [:]
     /// 每个形状标准态的静置快照缓存：图案配置、颜色、全局参数都不影响气球本身的顶点几何，
     /// 只有形状变了才需要重新起一个物理世界静置（一次约240物理步，不必每次渲染都重跑）。
     private var settledByShape: [String: BalloonSnapshot] = [:]
@@ -43,7 +51,7 @@ final class PatternRenderPreview {
     }
 
     /// 一次渲染请求需要的全部输入。值类型，可以安全地从主线程构造后传给后台队列。
-    struct Request {
+    struct Request: Equatable {
         var shape: BalloonShape
         var asset: BalloonMeshAsset
         /// 「预览颜色」（需求方2026-09-18第16条第7项：原来没法选颜色看效果）。
@@ -54,6 +62,7 @@ final class PatternRenderPreview {
         /// 画布当前尺寸：渲染纹理按同一比例开，配合`OverlayCanvasGeometry`同一份`origin`/`span`，
         /// 保证渲染图与手柄/点选命中用的相机参数逐像素对齐，切换预览时画面不跳。
         var viewSize: CGSize
+        var overlaySettings = PatternOverlayRenderSettings.current
     }
 
     /// 节流请求一次渲染；`completion`在主线程回调。画布尺寸或资产不可用时直接回调nil，
@@ -139,12 +148,16 @@ final class PatternRenderPreview {
 
     private func renderSync(_ request: Request) throws -> CGImage? {
         guard let renderer else { return nil }
-        if registeredShapes.insert(request.shape.rawValue).inserted {
+        let shape = request.shape.rawValue
+        if registeredAssets[shape] != request.asset {
             renderer.register(asset: request.asset)
+            registeredAssets[shape] = request.asset
+            settledByShape.removeValue(forKey: shape)
         }
         guard var snap = try settled(shape: request.shape, asset: request.asset) else { return nil }
         guard let geo = OverlayCanvasGeometry(asset: request.asset, viewSize: request.viewSize) else { return nil }
 
+        renderer.patternOverlaySettings = request.overlaySettings
         renderer.setPatternImages(request.images)
         renderer.setShapeOverlays([request.shape.rawValue: request.config],
                                   images: request.images, colorPresets: request.colorPresets)
