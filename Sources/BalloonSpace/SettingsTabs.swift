@@ -1126,13 +1126,13 @@ struct PatternSettingsTab: View {
     }
 
     private func removeImage(_ image: PatternImage) {
-        var images = model.settings.patternImages
-        var overlays = model.settings.shapeOverlays
-        // 与「删叠加位」同一条删除路径（第6条）：`remove`内部逐位调`OverlaySlotEditor.removeSlot`，
-        // `.fixed(ids)`里的死引用也一并清掉；返回被摘掉的叠加位id用来清当前选中项。
-        let removedSlotIDs = PatternLibraryEditor.remove(imageID: image.id, images: &images, overlays: &overlays)
-        model.settings.patternImages = images
-        model.settings.shapeOverlays = overlays
+        var next = model.settings
+        // Commit the image and its slot references together. The settings
+        // store rejects a library with even a transient dangling reference.
+        let removedSlotIDs = PatternLibraryEditor.remove(imageID: image.id,
+            images: &next.patternImages, overlays: &next.shapeOverlays)
+        model.settings = next
+        guard !model.settings.patternImages.contains(where: { $0.id == image.id }) else { return }
         // 顺手把落盘的PNG也删掉，不然图像库目录只增不减（方案§2.1「图像原文件拷进App Support」）
         #if !BALLOONSPACE_NC7_ORDINARY1X_DAILY
         try? FileManager.default.removeItem(at: PatternImageLibrary.fileURL(for: image.id))
