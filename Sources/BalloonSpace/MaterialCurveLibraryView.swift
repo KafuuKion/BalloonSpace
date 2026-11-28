@@ -61,7 +61,7 @@ struct MaterialCurveLibraryView: View {
             requiresDecision: session.editor != nil || session.pendingImport != nil))
         .onAppear { session.appear() }
         .onDisappear { session.disappear() }
-        .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
+        .fileImporter(isPresented: $importing, allowedContentTypes: MaterialCurveLibraryDocument.readableContentTypes) { result in
             completeImport?(result)
         }
         .alert(L("导入文件中的曲线？"), isPresented: $session.confirmsImport) {
@@ -73,8 +73,8 @@ struct MaterialCurveLibraryView: View {
             Text(String(format: L("文件中有 %d 条曲线。添加副本会保留当前库；替换会移除现有曲线。不会启用自定义物理。"),
                         session.pendingImport?.count ?? 0))
         }
-        .fileExporter(isPresented: $exporting, document: MaterialCurveLibraryDocument(data: session.exportData), contentType: .json,
-                      defaultFilename: "material-curves.json") { result in
+        .fileExporter(isPresented: $exporting, document: MaterialCurveLibraryDocument(data: session.exportData),
+                      contentType: MaterialCurveLibraryDocument.contentType, defaultFilename: "material-curves.bscurve") { result in
             completeExport?(result)
         }
     }
@@ -362,7 +362,9 @@ private struct MaterialCurvePlot: View {
 }
 
 private struct MaterialCurveLibraryDocument: FileDocument {
-    static var readableContentTypes: [UTType] { [.json] }
+    static let contentType = UTType(exportedAs: "dev.kion.balloonspace.material-curve-library", conformingTo: .json)
+    static var readableContentTypes: [UTType] { [contentType, .json] }
+    static var writableContentTypes: [UTType] { [contentType] }
     var data: Data
     init(data: Data) { self.data = data }
     init(configuration: ReadConfiguration) throws {
