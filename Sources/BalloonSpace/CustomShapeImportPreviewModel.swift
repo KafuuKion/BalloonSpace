@@ -90,9 +90,9 @@ struct CustomShapeImportPreviewDocument {
 }
 
 /// A portable source draft. The original filename is display metadata.
-struct CustomShapeDraftFile: Codable {
+struct CustomShapeDraftFile: Codable, Sendable {
     static let filenameExtension = "bsshape"
-    private static let currentSchema = "balloonspace-shape-draft/1"
+    static let currentSchema = "balloonspace-shape-draft/1"
 
     let schema: String
     let displayName: String
@@ -113,7 +113,10 @@ struct CustomShapeDraftFile: Codable {
         guard try fileURL.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else {
             throw CustomShapeError.invalidInput("形状草稿文件格式无效。")
         }
-        let bytes = try Data(contentsOf: fileURL, options: .mappedIfSafe)
+        return try read(Data(contentsOf: fileURL, options: .mappedIfSafe))
+    }
+
+    static func read(_ bytes: Data) throws -> Self {
         let draft: Self
         do { draft = try JSONDecoder().decode(Self.self, from: bytes) }
         catch is DecodingError { throw CustomShapeError.invalidInput("形状草稿文件格式无效。") }

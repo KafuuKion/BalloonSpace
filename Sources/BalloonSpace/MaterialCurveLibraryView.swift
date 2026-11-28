@@ -16,7 +16,7 @@ struct MaterialCurveLibraryView: View {
 
     init(model: SettingsModel, session: MaterialCurveLibrarySession? = nil) {
         self.model = model
-        _session = StateObject(wrappedValue: session ?? MaterialCurveLibrarySession(model: model))
+        _session = StateObject(wrappedValue: session ?? model.materialCurveLibrarySession)
     }
 
     var body: some View {
@@ -124,7 +124,7 @@ final class MaterialCurveLibrarySession: ObservableObject {
     @Published private(set) var status = ""
     private(set) var exportData = Data()
     private(set) var isActive = false
-    private let model: SettingsModel
+    private unowned let model: SettingsModel
     private var epoch = UUID()
     private var importID: UUID?
     private var exportID: UUID?
@@ -170,15 +170,28 @@ final class MaterialCurveLibrarySession: ObservableObject {
                 let access = url.startAccessingSecurityScopedResource()
                 defer { if access { url.stopAccessingSecurityScopedResource() } }
                 let data = try MaterialCurveLibraryFile.read(url)
-                let library = try MaterialCurveLibrary.read(data)
-                self.pendingImport = PendingImport(id: id, data: data, original: original, imported: library)
-                self.confirmsImport = true
+                try self.stageImport(data, id: id, original: original)
             } catch {
                 if (error as NSError).domain != NSCocoaErrorDomain || (error as NSError).code != CocoaError.Code.userCancelled.rawValue {
                     self.status = materialCurveMessage(error)
                 }
             }
         }
+    }
+    func requestExternalImport(_ data: Data) throws {
+        guard editor == nil, pendingImport == nil, importID == nil, exportID == nil else {
+            throw MaterialCurveOpenError.finishCurrentEdit
+        }
+        try stageImport(data, id: UUID(), original: model.settings.materialCurves)
+    }
+    private enum MaterialCurveOpenError: LocalizedError {
+        case finishCurrentEdit
+        var errorDescription: String? { L("请先完成当前曲线编辑或导入，再打开另一个曲线库。") }
+    }
+    private func stageImport(_ data: Data, id: UUID, original: MaterialCurveLibrary) throws {
+        let library = try MaterialCurveLibrary.read(data)
+        pendingImport = PendingImport(id: id, data: data, original: original, imported: library)
+        confirmsImport = true
     }
     func cancelImport(requestID: UUID?) {
         guard let requestID, pendingImport?.id == requestID else { return }

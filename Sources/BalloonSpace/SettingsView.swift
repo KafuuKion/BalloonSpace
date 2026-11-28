@@ -78,6 +78,9 @@ final class SettingsModel: ObservableObject {
     var releaseApplicationEnergySource: @MainActor () -> Void = {}
     /// 当前选中的页签（图案批次5：「气球配置」页签的「图案…」按钮要跳转到「图案配置」页签）。
     @Published var selectedTab: SettingsTabID = .general
+    @Published var showsMaterialCurveLibrary = false
+    lazy var materialCurveLibrarySession = MaterialCurveLibrarySession(model: self)
+    var openDroppedBalloonSpaceFile: ((URL) -> Void)?
     /// 跳转目标形状：非nil时`PatternSettingsTab`据此选中对应的形状行，用完立刻清空，
     /// 不然下次单纯点开「图案配置」页签也会被强制跳一次选中。
     @Published var patternJumpShape: BalloonShape?
@@ -157,6 +160,18 @@ struct SettingsView: View {
                 .tag(SettingsTabID.physics)
             HotkeySettingsTab(model: model).tabItem { Label(L("快捷键"), systemImage: "keyboard") }
                 .tag(SettingsTabID.hotkeys)
+        }
+        .sheet(isPresented: $model.showsMaterialCurveLibrary) { MaterialCurveLibraryView(model: model) }
+        .onDrop(of: [UTType.fileURL], isTargeted: nil) { providers in
+            guard model.openDroppedBalloonSpaceFile != nil else { return false }
+            let files = providers.filter { $0.canLoadObject(ofClass: NSURL.self) }
+            for file in files {
+                _ = file.loadObject(ofClass: NSURL.self) { object, _ in
+                    guard let url = object as? URL, url.isFileURL else { return }
+                    DispatchQueue.main.async { model.openDroppedBalloonSpaceFile?(url) }
+                }
+            }
+            return !files.isEmpty
         }
         .safeAreaInset(edge: .top, spacing: 0) {
             if let message = model.settingsSaveError {

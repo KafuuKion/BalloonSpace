@@ -106,6 +106,76 @@ enum R141OwnedCheckpointStartup {
 }
 #endif
 #if BALLOONSPACE_SELF_CONTAINED_SVG_RELEASE
+enum BalloonSpaceOpenDocument: Sendable {
+    case world(Data)
+    case materialCurves(Data)
+    case shapeDraft(CustomShapeDraftFile)
+
+    enum OpenError: LocalizedError {
+        case unsupported, wrongWorldType
+        var errorDescription: String? {
+            switch self {
+            case .unsupported: return L("无法识别此 BalloonSpace 文件。")
+            case .wrongWorldType: return L("这个文件不是世界存档。")
+            }
+        }
+    }
+
+    private struct Header: Decodable {
+        let format: String?
+        let schema: String?
+        let version: Int?
+        let frameDigest: String?
+
+        enum CodingKeys: String, CodingKey { case format, schema, version, frameDigest }
+        init(from decoder: Decoder) throws {
+            let values = try decoder.container(keyedBy: CodingKeys.self)
+            format = try? values.decode(String.self, forKey: .format)
+            schema = try? values.decode(String.self, forKey: .schema)
+            version = try? values.decode(Int.self, forKey: .version)
+            frameDigest = try? values.decode(String.self, forKey: .frameDigest)
+        }
+
+        var isWorld: Bool { schema == nil && format == nil && version != nil && frameDigest != nil }
+    }
+
+    static func read(_ url: URL) throws -> Self {
+        guard url.isFileURL else { throw OpenError.unsupported }
+        let access = url.startAccessingSecurityScopedResource()
+        defer { if access { url.stopAccessingSecurityScopedResource() } }
+        switch url.pathExtension.lowercased() {
+        case R141WorldFile.fileExtension:
+            return .world(try worldData(url))
+        case "bscurve":
+            return .materialCurves(try MaterialCurveLibraryFile.read(url))
+        case CustomShapeDraftFile.filenameExtension:
+            return .shapeDraft(try CustomShapeDraftFile.read(from: url))
+        case "json":
+            let data = try R141WorldFile.read(url)
+            let header = try JSONDecoder().decode(Header.self, from: data)
+            if header.format == MaterialCurveLibrary.format {
+                _ = try MaterialCurveLibrary.read(data)
+                return .materialCurves(data)
+            }
+            if header.schema == CustomShapeDraftFile.currentSchema {
+                return .shapeDraft(try CustomShapeDraftFile.read(data))
+            }
+            if header.isWorld { return .world(data) }
+            throw OpenError.unsupported
+        default:
+            throw OpenError.unsupported
+        }
+    }
+
+    static func worldData(_ url: URL) throws -> Data {
+        let data = try R141WorldFile.read(url)
+        guard (try? JSONDecoder().decode(Header.self, from: data))?.isWorld == true else {
+            throw OpenError.wrongWorldType
+        }
+        return data
+    }
+}
+
 enum R141WorldFile {
     static let fileExtension = "bssave"
     // The direct checkpoint contains a base64 World payload, with up to 200 bodies.

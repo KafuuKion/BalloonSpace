@@ -188,21 +188,36 @@ final class CustomShapeDraftWizardModel: ObservableObject {
 
     /// Cancelling a picker is represented by nil and has no storage side effect.
     func readFile(_ url: URL?) async {
-        guard !editorClosed, let url, !isSaving, !isGenerating, isNewImport else { return }
+        guard let url else { return }
+        let suffix = url.pathExtension.lowercased()
+        let isDraftFile = suffix == CustomShapeDraftFile.filenameExtension || suffix == "json"
+        await readImport(isDraftFile: isDraftFile) {
+            let access = url.startAccessingSecurityScopedResource()
+            defer { if access { url.stopAccessingSecurityScopedResource() } }
+            if isDraftFile { return try Self.portableDraft(try CustomShapeDraftFile.read(from: url)) }
+            let document = try CustomShapeImportPreviewDocument.read(fileURL: url)
+            return (CustomShapeDraftDocumentTransfer(document), url.deletingPathExtension().lastPathComponent,
+                    try CustomShapeImportOptions(previewFrame: document.frame))
+        }
+    }
+
+    func readPortableDraft(_ draft: CustomShapeDraftFile) async {
+        await readImport(isDraftFile: true) { try Self.portableDraft(draft) }
+    }
+
+    private nonisolated static func portableDraft(_ draft: CustomShapeDraftFile) throws
+        -> (CustomShapeDraftDocumentTransfer, String, CustomShapeImportOptions) {
+        let (transfer, options) = try CustomShapeDraftDocumentTransfer.restore(
+            sourceSVG: draft.sourceSVG, originalFilename: draft.originalFilename, options: draft.options)
+        return (transfer, draft.displayName, options)
+    }
+
+    private func readImport(isDraftFile: Bool,
+                            _ read: @escaping @Sendable () throws -> (CustomShapeDraftDocumentTransfer, String, CustomShapeImportOptions)) async {
+        guard !editorClosed, !isSaving, !isGenerating, isNewImport else { return }
         let token = UUID(); readToken = token; isReading = true; errorMessage = nil; lastError = nil
-        let isDraftFile = url.pathExtension.lowercased() == CustomShapeDraftFile.filenameExtension
         do {
-            let result = try await Task.detached(priority: .userInitiated) {
-                if isDraftFile {
-                    let draft = try CustomShapeDraftFile.read(from: url)
-                    let (transfer, options) = try CustomShapeDraftDocumentTransfer.restore(
-                        sourceSVG: draft.sourceSVG, originalFilename: draft.originalFilename, options: draft.options)
-                    return (transfer, draft.displayName, options)
-                }
-                let document = try CustomShapeImportPreviewDocument.read(fileURL: url)
-                return (CustomShapeDraftDocumentTransfer(document), url.deletingPathExtension().lastPathComponent,
-                        try CustomShapeImportOptions(previewFrame: document.frame))
-            }.value
+            let result = try await Task.detached(priority: .userInitiated, operation: read).value
             guard token == readToken else { return }
             if isDraftFile {
                 closeAuthoringSession()
@@ -273,8 +288,8 @@ final class CustomShapeDraftWizardModel: ObservableObject {
         let panel = NSOpenPanel()
         switch choice {
         case .svg: panel.allowedContentTypes = [.svg]; panel.prompt = L("选择SVG文件")
-        case .shapeDraft: panel.allowedContentTypes = [Self.shapeDraftType]
-        case .either: panel.allowedContentTypes = [.svg, Self.shapeDraftType]
+        case .shapeDraft: panel.allowedContentTypes = [Self.shapeDraftType, .json]
+        case .either: panel.allowedContentTypes = [.svg, Self.shapeDraftType, .json]
         }
         panel.allowsMultipleSelection = false; panel.canChooseDirectories = false; panel.canChooseFiles = true
         panel.beginSheetModal(for: ownerWindow) { [weak self] response in

@@ -414,7 +414,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(futurePressureWillSleep(_:)),
             name: NSWorkspace.willSleepNotification, object: nil)
         #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
-        do { try startR141OwnedRuntime() }
+        do {
+            try startR141OwnedRuntime()
+            #if BALLOONSPACE_SELF_CONTAINED_SVG_RELEASE
+            readyForDocumentOpen = true
+            drainDocumentOpens()
+            #endif
+        }
         catch {
             FileHandle.standardError.write(Data(("BalloonSpace startup failed: \(error)\n").utf8))
             #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
@@ -3798,6 +3804,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             controller.model.meshAssets = meshAssetsByShape
             controller.model.restartRendering = { [weak self] in self?.restartRendering() }
             controller.model.openCustomShapeDrafts = { [weak self] in self?.openCustomShapeDrafts() }
+            #if BALLOONSPACE_SELF_CONTAINED_SVG_RELEASE
+            controller.model.openDroppedBalloonSpaceFile = { [weak self] url in self?.enqueueDocumentOpen([url]) }
+            #endif
             controller.model.preparePressureCalibration = { [weak self] in self?.prepareFuturePressureCalibration() }
             controller.model.releaseApplicationEnergySource = { [weak self] in
                 self?.applicationEnergySource.releaseRetainedSourceManually()
@@ -3930,19 +3939,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @MainActor
     private func openCustomShapeDrafts() {
-        if customShapeDraftsWindow == nil {
-            let store = CustomShapeStore(root: customShapeStorageRoot)
-            let controller = CustomShapeDraftLibraryController(store: store)
-            controller.onUseCandidate = { [weak self] snapshot in
-                guard let self else { throw CustomShapeError.unavailable([]) }
-                try self.useCustomShapeCandidate(snapshot)
-            }
-            controller.onClosed = { [weak self] in
-                self?.applyDockActivationPolicy()
-            }
-            customShapeDraftsWindow = controller
+        customShapeDraftLibrary().show()
+    }
+
+    @MainActor
+    private func customShapeDraftLibrary() -> CustomShapeDraftLibraryController {
+        if let existing = customShapeDraftsWindow { return existing }
+        let store = CustomShapeStore(root: customShapeStorageRoot)
+        let controller = CustomShapeDraftLibraryController(store: store)
+        controller.onUseCandidate = { [weak self] snapshot in
+            guard let self else { throw CustomShapeError.unavailable([]) }
+            try self.useCustomShapeCandidate(snapshot)
         }
-        customShapeDraftsWindow?.show()
+        controller.onClosed = { [weak self] in
+            self?.applyDockActivationPolicy()
+        }
+        customShapeDraftsWindow = controller
+        return controller
     }
 
     /// 已注册资产按形状建的索引（图案批次5）：`OverlayCanvasView`画标准态轮廓要用，
@@ -5089,6 +5102,47 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     #if BALLOONSPACE_SELF_CONTAINED_SVG_RELEASE
     private static let worldFileType = UTType(exportedAs: "dev.kion.balloonspace.world-save", conformingTo: .json)
+    private var documentOpens: [URL] = []
+    private var readyForDocumentOpen = false
+    private var handlingDocumentOpen = false
+
+    func application(_ application: NSApplication, open urls: [URL]) {
+        enqueueDocumentOpen(urls)
+    }
+
+    private func enqueueDocumentOpen(_ urls: [URL]) {
+        guard !LiquidReleaseBootstrap.isHeadless else { return }
+        documentOpens.append(contentsOf: urls)
+        drainDocumentOpens()
+    }
+
+    private func drainDocumentOpens() {
+        guard readyForDocumentOpen, !handlingDocumentOpen, !documentOpens.isEmpty else { return }
+        handlingDocumentOpen = true
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            defer { self.handlingDocumentOpen = false }
+            while !self.documentOpens.isEmpty {
+                let url = self.documentOpens.removeFirst()
+                do {
+                    let document = try await Task.detached(priority: .userInitiated) {
+                        try BalloonSpaceOpenDocument.read(url)
+                    }.value
+                    switch document {
+                    case .world(let data):
+                        try self.confirmWorldFile(data)
+                    case .materialCurves(let data):
+                        self.openSettings()
+                        guard let model = self.settingsWindow?.model else { throw CocoaError(.fileReadUnknown) }
+                        try model.materialCurveLibrarySession.requestExternalImport(data)
+                        model.showsMaterialCurveLibrary = true
+                    case .shapeDraft(let draft):
+                        try self.customShapeDraftLibrary().openPortableDraft(draft)
+                    }
+                } catch { self.showWorldFileError(error, title: url.lastPathComponent) }
+            }
+        }
+    }
 
     @objc private func saveWorldCopy() {
         guard let runtime = r141OwnedRuntime else { return }
@@ -5113,19 +5167,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = false
         guard panel.runModal() == .OK, let url = panel.url, r141OwnedRuntime === runtime else { return }
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        do { try confirmWorldFile(BalloonSpaceOpenDocument.worldData(url)) }
+        catch { showWorldFileError(error, title: L("无法打开世界存档")) }
+    }
+
+    private func confirmWorldFile(_ data: Data) throws {
+        guard let runtime = r141OwnedRuntime else { throw IPCError("No active accepted World to replace") }
         let confirmation = NSAlert()
         confirmation.messageText = L("打开此世界存档？")
         confirmation.informativeText = L("运行中的世界将切换为所选存档。之后会按正常设置自动保存。")
         confirmation.addButton(withTitle: L("取消"))
         confirmation.addButton(withTitle: L("打开世界"))
         guard confirmation.runModal() == .alertSecondButtonReturn, r141OwnedRuntime === runtime else { return }
-        let scoped = url.startAccessingSecurityScopedResource()
-        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        do {
-            try runtime.openWorldFile(R141WorldFile.read(url))
-            router.cancelCurrentInteraction(notifyWorld: false)
-            rebuildStatusMenu()
-        } catch { showWorldFileError(error, title: L("无法打开世界存档")) }
+        try runtime.openWorldFile(data)
+        router.cancelCurrentInteraction(notifyWorld: false)
+        rebuildStatusMenu()
     }
 
     private func showWorldFileError(_ error: Error, title: String) {
