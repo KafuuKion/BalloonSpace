@@ -3619,6 +3619,15 @@ final class BalloonRenderer {
                             skipping: nozzle)
         let activeStrength = DeflatedRenderSmoothing.apply(to: &vertices, from: 0, asset: asset, mesh: mesh,
                                                            physicalBoundary: physicalBoundary, fixed: fixed)
+        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
+        if snapshot.shape.isCustom && snapshot.loopSizes.count > 2 {
+            // At the ridges between holes, cancel opposing gradients instead of
+            // normalizing their small residual into a full-strength highlight.
+            let positions = vertices.map { Vector2(x: Double($0.position.x), y: Double($0.position.y)) }
+            r141ApplyCoherentNormals(to: &vertices, positions: positions, triangles: asset.interior.triangles,
+                distance: vertices.map { Double($0.boundaryDistance) })
+        }
+        #endif
         mesh.appendInserted(to: &vertices)
         let outline = activeStrength > 0
             ? DeflatedRenderSmoothing.orderedOutline(vertices: vertices, from: 0, mesh: mesh,
@@ -4842,6 +4851,11 @@ private func r141ApplyCoherentReferenceNormals(to vertices: inout [BalloonMeshBu
     // The lighting direction must follow this frame's actual surface, rather
     // than an authored distance field carried through a folded reference grid.
     let distance = r141CurrentReferenceDistances(positions: positions, boundary: boundary, loopSizes: loopSizes)
+    r141ApplyCoherentNormals(to: &vertices, positions: positions, triangles: triangles, distance: distance)
+}
+
+private func r141ApplyCoherentNormals(to vertices: inout [BalloonMeshBuffers.Vertex], positions: [Vector2],
+                                      triangles: [[Int]], distance: [Double]) {
     var sum = [Vector2](repeating: .zero, count: positions.count)
     var magnitude = [Double](repeating: 0, count: positions.count)
     for t in triangles {
