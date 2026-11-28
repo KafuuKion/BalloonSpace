@@ -61,8 +61,14 @@ struct MaterialCurveLibraryView: View {
             requiresDecision: session.editor != nil || session.pendingImport != nil))
         .onAppear { session.appear() }
         .onDisappear { session.disappear() }
-        .fileImporter(isPresented: $importing, allowedContentTypes: MaterialCurveLibraryDocument.readableContentTypes) { result in
-            completeImport?(result)
+        .fileImporter(isPresented: $importing, allowedContentTypes: MaterialCurveLibraryDocument.readableContentTypes,
+                      allowsMultipleSelection: false) { result in
+            completeImport?(result.flatMap { urls in
+                guard let url = urls.first else { return .failure(CocoaError(.fileReadUnknown)) }
+                return .success(url)
+            })
+        } onCancellation: {
+            completeImport?(.failure(CocoaError(.userCancelled)))
         }
         .alert(L("导入文件中的曲线？"), isPresented: $session.confirmsImport) {
             Button(L("取消"), role: .cancel) { session.cancelImport(requestID: confirmationID) }
@@ -74,8 +80,10 @@ struct MaterialCurveLibraryView: View {
                         session.pendingImport?.count ?? 0))
         }
         .fileExporter(isPresented: $exporting, document: MaterialCurveLibraryDocument(data: session.exportData),
-                      contentType: MaterialCurveLibraryDocument.contentType, defaultFilename: "material-curves.bscurve") { result in
+                      contentTypes: [MaterialCurveLibraryDocument.contentType], defaultFilename: "material-curves.bscurve") { result in
             completeExport?(result)
+        } onCancellation: {
+            completeExport?(.failure(CocoaError(.userCancelled)))
         }
     }
 
