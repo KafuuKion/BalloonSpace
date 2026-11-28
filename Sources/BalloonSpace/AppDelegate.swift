@@ -764,6 +764,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             if let scale = self.r141OwnedRuntime?.previewPointsToMeters() {
                 self.router.pointsToMeters = scale
             }
+            #if BALLOONSPACE_SELF_CONTAINED_SVG_RELEASE
+            self.drainDocumentOpens()
+            #endif
         }
         runtime.onProductIPC = { [weak self] command, args in
             guard let self else { throw IPCError("App unavailable") }
@@ -5102,7 +5105,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     #if BALLOONSPACE_SELF_CONTAINED_SVG_RELEASE
     private static let worldFileType = UTType(exportedAs: "dev.kion.balloonspace.world-save", conformingTo: .json)
-    private var documentOpens: [URL] = []
+    private struct DocumentOpen {
+        let url: URL
+        var confirmedWorld: Data? = nil
+    }
+
+    private var documentOpens: [DocumentOpen] = []
     private var readyForDocumentOpen = false
     private var handlingDocumentOpen = false
 
@@ -5112,7 +5120,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func enqueueDocumentOpen(_ urls: [URL]) {
         guard !LiquidReleaseBootstrap.isHeadless else { return }
-        documentOpens.append(contentsOf: urls)
+        documentOpens.append(contentsOf: urls.map { DocumentOpen(url: $0) })
         drainDocumentOpens()
     }
 
@@ -5122,15 +5130,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         Task { @MainActor [weak self] in
             guard let self else { return }
             defer { self.handlingDocumentOpen = false }
-            while !self.documentOpens.isEmpty {
-                let url = self.documentOpens.removeFirst()
+            while let request = self.documentOpens.first {
+                let url = request.url
                 do {
-                    let document = try await Task.detached(priority: .userInitiated) {
-                        try BalloonSpaceOpenDocument.read(url)
-                    }.value
+                    let document: BalloonSpaceOpenDocument
+                    if let data = request.confirmedWorld {
+                        document = .world(data)
+                    } else {
+                        document = try await Task.detached(priority: .userInitiated) {
+                            try BalloonSpaceOpenDocument.read(url)
+                        }.value
+                    }
                     switch document {
                     case .world(let data):
-                        try self.confirmWorldFile(data)
+                        // Full resource release can remove the runtime before or
+                        // during confirmation. Keep the request in FIFO order.
+                        guard self.documentOpenWorld != nil else { return }
+                        if request.confirmedWorld == nil {
+                            guard self.confirmWorldReplacement() else {
+                                self.documentOpens.removeFirst()
+                                continue
+                            }
+                            self.documentOpens[0].confirmedWorld = data
+                        }
+                        guard let runtime = self.documentOpenWorld else { return }
+                        try self.applyWorldFile(data, to: runtime)
                     case .materialCurves(let data):
                         self.openSettings()
                         guard let model = self.settingsWindow?.model else { throw CocoaError(.fileReadUnknown) }
@@ -5140,8 +5164,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                         try await self.customShapeDraftLibrary().openPortableDraft(draft)
                     }
                 } catch { self.showWorldFileError(error, title: url.lastPathComponent) }
+                self.documentOpens.removeFirst()
             }
         }
+    }
+
+    private var documentOpenWorld: R141OwnedAppRuntime? {
+        guard !worldReleased, let runtime = r141OwnedRuntime,
+              runtime.currentCommandMetadata() != nil else { return nil }
+        return runtime
     }
 
     @objc private func saveWorldCopy() {
@@ -5175,12 +5206,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func confirmWorldFile(_ data: Data) throws {
         guard let runtime = r141OwnedRuntime else { throw IPCError("No active accepted World to replace") }
+        guard confirmWorldReplacement(), r141OwnedRuntime === runtime else { return }
+        try applyWorldFile(data, to: runtime)
+    }
+
+    private func confirmWorldReplacement() -> Bool {
         let confirmation = NSAlert()
         confirmation.messageText = L("打开此世界存档？")
         confirmation.informativeText = L("运行中的世界将切换为所选存档。之后会按正常设置自动保存。")
         confirmation.addButton(withTitle: L("取消"))
         confirmation.addButton(withTitle: L("打开世界"))
-        guard confirmation.runModal() == .alertSecondButtonReturn, r141OwnedRuntime === runtime else { return }
+        return confirmation.runModal() == .alertSecondButtonReturn
+    }
+
+    private func applyWorldFile(_ data: Data, to runtime: R141OwnedAppRuntime) throws {
         try runtime.openWorldFile(data)
         router.cancelCurrentInteraction(notifyWorld: false)
         rebuildStatusMenu()
