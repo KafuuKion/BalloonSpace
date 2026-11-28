@@ -4671,23 +4671,23 @@ final class BalloonRenderer {
             }
             commands.present(present)
         }
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        // An empty scene still submits a transparent clear, including offscreen startup.
+        let clearsEmptyFrame = balloons.isEmpty && connections.isEmpty && glows.isEmpty
+        #else
+        let clearsEmptyFrame = false
+        #endif
         if present == nil && pipelineObservationEnabled { pipelineOffscreenCompletion = nil }
         commands.commit()
         if present == nil {
             commands.waitUntilCompleted()
             if pipelineObservationEnabled {
-                pipelineOffscreenCompletion = (CACurrentMediaTime(), drew && commands.status == .completed)
+                pipelineOffscreenCompletion = (CACurrentMediaTime(), (drew || clearsEmptyFrame) && commands.status == .completed)
             }
             let gpu = commands.gpuEndTime - commands.gpuStartTime
             if gpu > 0 { lastGPUSeconds = gpu }
         }
-        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
-        // The desktop submits an empty pass to clear a layer that just lost its content.
-        if present != nil && balloons.isEmpty && connections.isEmpty && glows.isEmpty {
-            return true
-        }
-        #endif
-        return drew
+        return drew || (clearsEmptyFrame && (present != nil || commands.status == .completed))
     }
 
     /// 轮转使用的顶点缓冲（三重缓冲，避免与GPU读取冲突）。
