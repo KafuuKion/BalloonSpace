@@ -56444,7 +56444,8 @@ extension SoftBalloon {
         constrainedBodyWeights: [Double]? = nil,
         emptyFreeCheck: (([Vector2],[Vector2])->Bool)?,
         contactCorrectionLimit:Double?,hardContactValidator:(([Vector2],[Int])->String?)?,
-        hardContactFeatureQuery:HardContactFeatureQuery?) throws {
+        hardContactFeatureQuery:HardContactFeatureQuery?,
+        legacyCleanGoalAdmission: LegacyOwnedCleanGoalWindowAdmission.WorldGate? = nil) throws {
         guard ownedEmptyFreeContext == nil, constrainedVelocityWeights == nil else {throw OwnedRuntimeBody.Failure.invalidPhase}
         if let weights = constrainedBodyWeights {
             guard weights.count == vertexCount, weights.allSatisfy({ $0.isFinite && $0 >= 0 }),
@@ -56461,6 +56462,12 @@ extension SoftBalloon {
             ownedEmptyFreeContext=(try owner.activeStepIdentity(),revalidate)
         }
         defer {ownedEmptyFreeContext=nil}
+        if runtimeBackend == .ownedProduction {
+            try ownedEndSubstep(dt:dt,options:options,contactCorrectionLimit:contactCorrectionLimit,
+                hardContactValidator:hardContactValidator,hardContactFeatureQuery:hardContactFeatureQuery,
+                legacyCleanGoalAdmission:legacyCleanGoalAdmission)
+            return
+        }
         try endSubstep(dt:dt,options:options,contactCorrectionLimit:contactCorrectionLimit,
             hardContactValidator:hardContactValidator,hardContactFeatureQuery:hardContactFeatureQuery)
     }
@@ -56876,7 +56883,8 @@ extension SoftBalloon {
 
     private func ownedEndSubstep(dt:Double,options:SolverOptions,
         contactCorrectionLimit:Double?,hardContactValidator:(([Vector2],[Int])->String?)?,
-        hardContactFeatureQuery:HardContactFeatureQuery?) throws {
+        hardContactFeatureQuery:HardContactFeatureQuery?,
+        legacyCleanGoalAdmission: LegacyOwnedCleanGoalWindowAdmission.WorldGate? = nil) throws {
         guard let owner=ownedRuntime,let prepared=ownedPrepared else {
             throw OwnedRuntimeFailure.uninstalledOwner
         }
@@ -56955,12 +56963,20 @@ extension SoftBalloon {
                         throw error
                     }
                 }
-                if !numericalConstraintResponseEnabled && (catchEntered || currentOwnedEndpointHolds >= 3 || isUnrecoverable),
-                   let restored = legacyOwnedCleanGoalPose(owner: owner, hardContactValidator: hardContactValidator) {
-                    workingPositions = restored
-                    workingPreviousPositions = restored
-                    workingVelocities = [Vector2](repeating: .zero, count: vertexCount)
-                    currentOwnedEndpointHolds = 0
+                if !numericalConstraintResponseEnabled && (catchEntered || currentOwnedEndpointHolds >= 3 || isUnrecoverable) {
+                    let propose = { self.legacyOwnedCleanGoalPose(owner: owner, hardContactValidator: hardContactValidator) }
+                    let restored: [Vector2]?
+                    if let admit = legacyCleanGoalAdmission {
+                        restored = admit(workingPositions, propose)
+                    } else {
+                        restored = propose()
+                    }
+                    if let restored {
+                        workingPositions = restored
+                        workingPreviousPositions = restored
+                        workingVelocities = [Vector2](repeating: .zero, count: vertexCount)
+                        currentOwnedEndpointHolds = 0
+                    }
                 }
             }
             checkedCurrentStep=workingPositions

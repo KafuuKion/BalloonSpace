@@ -132,3 +132,33 @@ public struct RoundedRectSDF: Equatable, Sendable {
         return (inner - cornerRadius, Vector2(x: 0, y: sy))
     }
 }
+
+
+extension RoundedRectSDF {
+    /// Reuse the actual rounded contact surface and the World's existing residual.
+    /// A rest-shape replacement must not add penetration to a supported endpoint.
+    func legacyCleanGoalPreservesWindowContact(_ pose: [Vector2], retaining: [Vector2],
+                                               residualSlop: Double) -> Bool {
+        zip(pose, retaining).allSatisfy { candidate, accepted in
+            let gap = evaluate(candidate).distance
+            return gap >= -residualSlop || gap >= evaluate(accepted).distance
+        }
+    }
+}
+
+/// A rejected optional reseed is not a successful hold recovery. Do not build
+/// or check it again for the same pose against the same frame's window input.
+struct LegacyOwnedCleanGoalWindowAdmission {
+    typealias WorldGate = ([Vector2], () -> [Vector2]?) -> [Vector2]?
+    private(set) var rejectedAnchor: [Vector2]?
+
+    mutating func admit(retaining: [Vector2], propose: () -> [Vector2]?,
+                        preservesContact: ([Vector2]) -> Bool) -> [Vector2]? {
+        guard rejectedAnchor != retaining, let pose = propose() else { return nil }
+        guard preservesContact(pose) else {
+            rejectedAnchor = retaining
+            return nil
+        }
+        return pose
+    }
+}

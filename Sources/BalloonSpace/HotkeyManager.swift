@@ -81,6 +81,14 @@ final class HotkeyManager {
         if (responder as? HotkeyRecorderNSView)?.isRecording == true { return false }
         if let calibration = responder as? PressureCalibrationSurface,
            MainActor.assumeIsolated({ calibration.handlesCalibrationKey(event) }) { return false }
+        // These are the native Edit menu equivalents. Leave them to AppKit
+        // only for the actual text responder; other custom chords still fire.
+        if let editor = responder as? NSTextView,
+           mods == NSEvent.ModifierFlags.command.rawValue,
+           let key = event.charactersIgnoringModifiers?.lowercased() {
+            if editor.isSelectable && (key == "a" || key == "c") { return false }
+            if editor.isEditable && (key == "x" || key == "v") { return false }
+        }
         perform?(match.key)
         return true
     }

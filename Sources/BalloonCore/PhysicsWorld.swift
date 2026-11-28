@@ -12537,6 +12537,8 @@ public final class PhysicsWorld {
         r141ContactPhasePoses.append(["phase":phase,"frame":provenanceAttemptedFrame,
             "tickBeforeCommit":tick,"substep":r141ContactPhaseSubstep,"pass":pass,"bodies":bodyRows])
     }
+    // Rejected optional reseeds are scoped to the actual consumed obstacle frame.
+    private var legacyCleanGoalAdmissions: [BalloonID: LegacyOwnedCleanGoalWindowAdmission] = [:]
     private var r141StageCosts: [String:Double] = [:]
     private func r141AddCost(_ name:String,since start:Double) {
         guard r141StageCostEnabled else {return}
@@ -16353,6 +16355,7 @@ public final class PhysicsWorld {
     }
 
     private func beginFrame(frameDt: Double) {
+        legacyCleanGoalAdmissions.removeAll(keepingCapacity: true)
         // 单帧位移上限的基准（决策181）：必须在`applyCrowdingRetreat`换层与子步开跑之前登记，
         // 否则帧首那条退避路径造成的位移就落在基准之外、量不到。
         for b in balloons {
@@ -17440,6 +17443,8 @@ public final class PhysicsWorld {
             }, hardContactFeatureQuery: { [self] q, moved in
                 let result = queryHardContactFeatures(q, moved: moved, for: b, walls: substepWalls[b.id] ?? [])
                 return (result.features, provenanceCallbackFailureReason() ?? result.rejection)
+            }, legacyCleanGoalAdmission: { [self] retained, propose in
+                admitLegacyOwnedCleanGoal(for: b, retaining: retained, propose: propose)
             })
             // Once the accepted contour has separated, the support no longer
             // carries load and the body continues under the real screen walls.
@@ -17804,6 +17809,26 @@ public final class PhysicsWorld {
             }
         }
         return (features, nil)
+    }
+
+    /// The legacy numerical gate can be finite-only during ordinary contact.
+    /// It cannot authorize an optional, instantaneous rest-shape overwrite into a window.
+    private func admitLegacyOwnedCleanGoal(for b: BalloonInstance, retaining: [Vector2],
+                                           propose: () -> [Vector2]?) -> [Vector2]? {
+        guard b.layer == .normal else { return propose() }
+        var admission = legacyCleanGoalAdmissions[b.id] ?? .init()
+        let restored = admission.admit(retaining: retaining, propose: propose) { pose in
+            for (w, sdf, _) in frameWindows
+                where w.layer == b.layer && windowContactRamp(w, bornAt: b.bornAt) >= 1 {
+                if !sdf.legacyCleanGoalPreservesWindowContact(pose, retaining: retaining,
+                                                              residualSlop: terminalContactResidualSlop) {
+                    return false
+                }
+            }
+            return true
+        }
+        if admission.rejectedAnchor != nil { legacyCleanGoalAdmissions[b.id] = admission }
+        return restored
     }
 
     /// Read-only final veto for moved vertices, using this substep's actual world geometry.
