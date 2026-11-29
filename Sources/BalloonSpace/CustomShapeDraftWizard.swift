@@ -39,6 +39,7 @@ final class CustomShapeDraftWizardModel: ObservableObject {
     private(set) var expectedRevision: UUID?
     private(set) var restoringExistingDraft = false
     @Published private(set) var document: CustomShapeImportPreviewDocument?
+    @Published private(set) var openedDraftURL: URL?
     @Published private(set) var editorIdentity = UUID()
     /// Restored parameters used only when establishing the editor's identity, never on every redraw.
     private(set) var editorInitialOptions: CustomShapeImportOptions?
@@ -234,7 +235,7 @@ final class CustomShapeDraftWizardModel: ObservableObject {
             }
             let document = try CustomShapeImportPreviewDocument.read(fileURL: file)
             return (CustomShapeDraftDocumentTransfer(document), file.deletingPathExtension().lastPathComponent,
-                    try CustomShapeImportOptions(previewFrame: document.frame), false)
+                    try CustomShapeImportOptions(previewFrame: document.frame), false, nil)
         }
     }
 
@@ -243,12 +244,12 @@ final class CustomShapeDraftWizardModel: ObservableObject {
     }
 
     private typealias ImportedDraft = (transfer: CustomShapeDraftDocumentTransfer, name: String,
-                                       options: CustomShapeImportOptions, isPortable: Bool)
+                                       options: CustomShapeImportOptions, isPortable: Bool, openedFrom: URL?)
 
     private nonisolated static func portableDraft(_ draft: CustomShapeDraftFile) throws -> ImportedDraft {
         let (transfer, options) = try CustomShapeDraftDocumentTransfer.restore(
             sourceSVG: draft.sourceSVG, originalFilename: draft.originalFilename, options: draft.options)
-        return (transfer, draft.displayName, options, true)
+        return (transfer, draft.displayName, options, true, draft.openedFrom)
     }
 
     private func readImport(_ read: @escaping @Sendable () throws -> ImportedDraft) async throws {
@@ -269,6 +270,7 @@ final class CustomShapeDraftWizardModel: ObservableObject {
                 authoringService = nil
             }
             document = result.transfer.document(); displayName = result.name; options = result.options
+            openedDraftURL = result.openedFrom
             editorInitialOptions = options; editorIdentity = UUID()
             baselineName = nil; baselineOptions = nil; notice = nil; hasPreviousResult = false
         } catch let cancellation as CocoaError where cancellation.code == .userCancelled {
@@ -295,6 +297,7 @@ final class CustomShapeDraftWizardModel: ObservableObject {
             self.id = files.record.id; self.expectedRevision = files.record.revision
             savedRecord = files.record
             document = result.0.document(); displayName = files.record.displayName; options = result.1
+            openedDraftURL = nil
             editorInitialOptions = result.1; editorIdentity = UUID()
             baselineName = displayName; baselineOptions = options; notice = nil
             hasPreviousResult = files.record.assetSHA256 != nil || files.record.certification != nil || files.record.generation != nil
@@ -406,6 +409,12 @@ struct CustomShapeDraftWizardView: View {
                 if let document = model.document {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(document.originalFilename).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
+                        if let url = model.openedDraftURL {
+                            Text(String(format: L("打开的草稿：%@"), url.path))
+                                .font(.caption).foregroundStyle(.secondary)
+                                .lineLimit(1).truncationMode(.middle)
+                                .textSelection(.enabled).help(url.path)
+                        }
                         TextField(L("形状名称"), text: $model.displayName)
                         editor(for: document).id(model.editorIdentity)
                     }.disabled(model.isBusy)

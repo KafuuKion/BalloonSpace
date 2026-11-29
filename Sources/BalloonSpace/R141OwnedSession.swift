@@ -252,7 +252,7 @@ enum BalloonSpaceOpenDocument: Sendable {
                 return .materialCurves(data)
             }
             if header.schema == CustomShapeDraftFile.currentSchema {
-                return .shapeDraft(try CustomShapeDraftFile.read(data))
+                return .shapeDraft(try CustomShapeDraftFile.read(data, openedFrom: file.resolvingSymlinksInPath()))
             }
             if header.isWorld { return .world(data) }
             throw OpenError.unsupported

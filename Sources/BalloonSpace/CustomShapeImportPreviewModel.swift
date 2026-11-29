@@ -108,6 +108,11 @@ struct CustomShapeDraftFile: Codable, Sendable {
     let originalFilename: String
     let sourceSVG: Data
     let options: CustomShapeImportOptions
+    private(set) var openedFrom: URL?
+
+    private enum CodingKeys: String, CodingKey {
+        case schema, displayName, originalFilename, sourceSVG, options
+    }
 
     init(displayName: String, document: CustomShapeImportPreviewDocument, options: CustomShapeImportOptions) {
         schema = Self.currentSchema
@@ -122,11 +127,11 @@ struct CustomShapeDraftFile: Codable, Sendable {
         guard try fileURL.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else {
             throw CustomShapeError.invalidInput("形状草稿文件格式无效。")
         }
-        return try read(Data(contentsOf: fileURL, options: .mappedIfSafe))
+        return try read(Data(contentsOf: fileURL, options: .mappedIfSafe), openedFrom: fileURL)
     }
 
-    static func read(_ bytes: Data) throws -> Self {
-        let draft: Self
+    static func read(_ bytes: Data, openedFrom: URL? = nil) throws -> Self {
+        var draft: Self
         do { draft = try JSONDecoder().decode(Self.self, from: bytes) }
         catch is DecodingError { throw CustomShapeError.invalidInput("形状草稿文件格式无效。") }
         guard draft.schema == currentSchema else {
@@ -135,6 +140,7 @@ struct CustomShapeDraftFile: Codable, Sendable {
         guard !draft.displayName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw CustomShapeError.invalidInput("形状草稿文件缺少名称。")
         }
+        draft.openedFrom = openedFrom
         return draft
     }
 
