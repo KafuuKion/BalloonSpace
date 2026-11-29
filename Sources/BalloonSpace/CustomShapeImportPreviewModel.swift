@@ -166,6 +166,10 @@ struct CustomShapeImportPreviewSession {
         _ = try CustomShapeImportOptions(neckLengthMultiplier: length)
         neckLengthMultiplier = length
     }
+    func connectionForEditing(transitionHeightMeters: Double) -> CustomShapeImportOptions.StandardNeckConnection {
+        standardNeckConnection ?? .init(cutDepthSVGUnits: CustomShapeImportOptions.StandardNeckConnection.defaults.cutDepthSVGUnits,
+                                       transitionHeightMeters: transitionHeightMeters)
+    }
     mutating func setStandardNeckConnection(_ connection: CustomShapeImportOptions.StandardNeckConnection) throws {
         guard let nozzle else { throw CustomShapeError.invalidInput("请拖拽选择气嘴位置和方向") }
         _ = try CustomShapeImportOptions(neckSelection: nozzle, neckLengthMultiplier: neckLengthMultiplier,
