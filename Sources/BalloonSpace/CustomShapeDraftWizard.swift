@@ -40,6 +40,9 @@ final class CustomShapeDraftWizardModel: ObservableObject {
     private(set) var restoringExistingDraft = false
     @Published private(set) var document: CustomShapeImportPreviewDocument?
     @Published private(set) var openedDraftURL: URL?
+    var portableLibraryStatus: String {
+        expectedRevision == nil ? L("此文件已打开编辑。保存后才会加入草稿库。") : L("此草稿已加入草稿库。")
+    }
     private var knownDraftFiles: [String: CustomShapeDraftFile.FileSnapshot] = [:]
     @Published private(set) var editorIdentity = UUID()
     /// Restored parameters used only when establishing the editor's identity, never on every redraw.
@@ -423,6 +426,7 @@ struct CustomShapeDraftWizardView: View {
                                 .font(.caption).foregroundStyle(.secondary)
                                 .lineLimit(1).truncationMode(.middle)
                                 .textSelection(.enabled).help(url.path)
+                            Text(model.portableLibraryStatus).font(.caption).foregroundStyle(.secondary)
                         }
                         TextField(L("形状名称"), text: $model.displayName)
                         editor(for: document).id(model.editorIdentity)
