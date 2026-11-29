@@ -183,7 +183,7 @@ enum R141WorldFile {
     private static let maximumBytes = 128 * 1024 * 1024
 
     static func read(_ url: URL) throws -> Data {
-        let fileURL = try BalloonSpaceDocumentLocation.resolvingFinderAlias(url)
+        let fileURL = try BalloonSpaceDocumentLocation.resolvingFinderAlias(url).resolvingSymlinksInPath()
         guard try fileURL.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else {
             throw CocoaError(.fileReadUnsupportedScheme)
         }
