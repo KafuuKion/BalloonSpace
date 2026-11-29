@@ -429,7 +429,8 @@ private struct MaterialCurvePreviewPlots: View {
                 MaterialCurvePlot(title: L("张力 T (N/m)"),
                     points: tension.map { ($0.stretch, $0.tensionNPerM) }, lowerStretch: lowerStretch)
                 MaterialCurvePlot(title: L("球形绝对压力 (Pa)"),
-                    points: pressure.map { ($0.stretch, $0.absolutePressurePa) }, lowerStretch: lowerStretch)
+                    points: pressure.map { ($0.stretch, $0.absolutePressurePa) }, lowerStretch: lowerStretch,
+                    overviewBaseline: pressure.first?.absolutePressurePa)
             }.frame(height: 120)
         }
     }
@@ -439,17 +440,19 @@ private struct MaterialCurvePlot: View {
     let title: String
     let points: [(Double, Double)]
     let lowerStretch: Double?
+    var overviewBaseline: Double? = nil
 
     var body: some View {
         let lower = lowerStretch ?? 1
         let visible = lowerStretch == nil ? points : points.filter { $0.0 >= lower }
         let upper = visible.last?.0 ?? 2
         let values = visible.map { $0.1 }
-        let minimum = lowerStretch == nil ? 0 : values.min() ?? 0
-        let maximum = lowerStretch == nil ? max(values.max() ?? 0, 1) : values.max() ?? minimum
+        let minimum = lowerStretch == nil ? overviewBaseline ?? 0 : values.min() ?? 0
+        let maximum = lowerStretch == nil && overviewBaseline == nil
+            ? max(values.max() ?? 0, 1) : values.max() ?? minimum
         VStack(alignment: .leading, spacing: 3) {
             Text(title).font(.caption)
-            Text(lowerStretch == nil ? String(format: "0 … %.4g", maximum)
+            Text(lowerStretch == nil && overviewBaseline == nil ? String(format: "0 … %.4g", maximum)
                 : axisLabels(minimum, maximum))
                 .font(.caption2).foregroundStyle(.secondary)
             GeometryReader { area in
