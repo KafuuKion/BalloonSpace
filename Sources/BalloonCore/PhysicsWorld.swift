@@ -18807,21 +18807,12 @@ public final class PhysicsWorld {
         for b in balloons {
             let zone = b.body.solverBoundingBox.expanded(by: RetreatStateMachine.safetyMargin)
             let zoneArea = Swift.max(zone.width * zone.height, 1e-12)
-            var allOverlap = 0.0
-            var blockerOverlap = 0.0
-            var tracked: [Int] = []
-            for w in lastObstacles.windows where w.layer == .normal {
-                let x0 = Swift.max(w.frame.minX, zone.minX), x1 = Swift.min(w.frame.maxX, zone.maxX)
-                let y0 = Swift.max(w.frame.minY, zone.minY), y1 = Swift.min(w.frame.maxY, zone.maxY)
-                let isBlocker = b.retreat.blockerIDs.contains(w.id)
-                if isBlocker { tracked.append(w.id) }
-                guard x1 > x0, y1 > y0 else { continue }
-                let area = (x1 - x0) * (y1 - y0)
-                allOverlap += area
-                if isBlocker { blockerOverlap += area }
-            }
-            allOverlap /= zoneArea
-            blockerOverlap /= zoneArea
+            // 与返回判据同一份并集算式（`RetreatStateMachine.overlapRatio`）：叠放窗口不重复计面积。
+            let normal = lastObstacles.windows.filter { $0.layer == .normal }
+            let tracked = normal.filter { b.retreat.blockerIDs.contains($0.id) }.map(\.id)
+            let allOverlap = PhysicsWorld.rectUnionArea(normal.map(\.frame), clippedTo: zone) / zoneArea
+            let blockerOverlap = PhysicsWorld.rectUnionArea(
+                normal.filter { b.retreat.blockerIDs.contains($0.id) }.map(\.frame), clippedTo: zone) / zoneArea
             let coverage = windowCoverage(of: b).coverage
             let retreatedOrOffLayer = b.retreat.isRetreated || b.layer != .normal
             let deficit = retreatedOrOffLayer ? b.body.standardAreaDeficit() : b.frameAreaDeficit
