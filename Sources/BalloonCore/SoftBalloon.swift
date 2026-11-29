@@ -37186,11 +37186,12 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             let rate = -Foundation.log(max(1-beta,1e-12))/max(baseRate,1e-12)
             shapeResponse=1-Foundation.exp(-max(referenceShapeSubstepDT,0)*rate/referenceConstraintResponseSeconds)
         } else if usedSelectedGoal, runtimeBackend == .ownedProduction, beta>0, beta<1 {
-            // The selected contour previously used beta once per substep.
-            // Interpret that existing beta at its 120 Hz calibration: one
-            // 60 Hz step now has the same frozen-target retention as two
-            // 120 Hz steps. This is time response, not a thickness floor.
-            let referenceMaterialStep = 1.0 / 120.0
+            // Owned Donut contour: beta once per 240 Hz substep (60 Hz x 4),
+            // the rate every ordinary reference body applies it at. The former
+            // 120 Hz reading gave this contour half their shape response
+            // (0.025 against 0.05 at softness 50), so drags deformed it and
+            // carried its hole about twice as far as Round and Heart.
+            let referenceMaterialStep = 1.0 / 240.0
             shapeResponse = -Foundation.expm1(Foundation.log1p(-beta) *
                 max(referenceShapeSubstepDT,0) / referenceMaterialStep)
         }
