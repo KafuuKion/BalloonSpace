@@ -25,13 +25,14 @@ struct MaterialCurveLibraryView: View {
         // must not retarget an already-running panel's result to another request.
         let completeImport = importCompletion
         let completeExport = exportCompletion
-        let confirmationID = session.pendingImport?.id
         return VStack(alignment: .leading, spacing: 12) {
             Text(L("材料曲线库")).font(.title2)
             Text(L("编辑单调张力曲线并预览球形压力。仅保存配置，尚不应用于气球。"))
                 .font(.callout).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            if let editor = session.editor {
+            if let request = session.pendingImport {
+                importPreview(request)
+            } else if let editor = session.editor {
                 let duplicateLabel = materialCurveDuplicateLabels(editor.original.configurations)[editor.draft.id]
                 MaterialCurveDraftView(editor: editor, duplicateLabel: duplicateLabel) { saved in
                     session.finishEditor(editor, saved: saved)
@@ -67,7 +68,7 @@ struct MaterialCurveLibraryView: View {
         }
         .padding(20)
         .frame(minWidth: 640, idealWidth: 720, minHeight: 640, idealHeight: 680)
-        .interactiveDismissDisabled(session.editor != nil)
+        .interactiveDismissDisabled(session.editor != nil || session.pendingImport != nil)
         .background(MaterialCurveSheetTerminationPolicy(
             requiresDecision: session.editor != nil || session.pendingImport != nil))
         .onAppear { session.appear() }
@@ -81,20 +82,41 @@ struct MaterialCurveLibraryView: View {
         } onCancellation: {
             completeImport?(.failure(CocoaError(.userCancelled)))
         }
-        .alert(L("导入文件中的曲线？"), isPresented: $session.confirmsImport) {
-            Button(L("取消"), role: .cancel) { session.cancelImport(requestID: confirmationID) }
-            Button(L("添加为副本")) { session.confirmImport(requestID: confirmationID, appendCopies: true) }
-                .disabled(session.pendingImport?.canAppendCopies != true)
-            Button(L("替换曲线库"), role: .destructive) { session.confirmImport(requestID: confirmationID) }
-        } message: {
-            Text(String(format: L("文件中有 %d 条曲线。添加副本会保留当前库；替换会移除现有曲线。不会启用自定义物理。"),
-                        session.pendingImport?.count ?? 0))
-        }
         .fileExporter(isPresented: $exporting, document: MaterialCurveLibraryDocument(data: session.exportData),
                       contentTypes: [MaterialCurveLibraryDocument.contentType], defaultFilename: exportFilename) { result in
             completeExport?(result)
         } onCancellation: {
             completeExport?(.failure(CocoaError(.userCancelled)))
+        }
+    }
+
+    private func importPreview(_ request: MaterialCurveLibrarySession.PendingImport) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(L("导入文件中的曲线？")).font(.headline)
+            Text(String(format: L("文件中有 %d 条曲线。添加副本会保留当前库；替换会移除现有曲线。不会启用自定义物理。"),
+                        request.count))
+                .font(.callout).fixedSize(horizontal: false, vertical: true)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 10) {
+                    ForEach(request.imported.configurations, id: \.id) { curve in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(curve.name)
+                            Text(materialCurveImportPreviewDetail(curve))
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .frame(maxHeight: .infinity)
+            HStack {
+                Button(L("取消"), role: .cancel) { session.cancelImport(requestID: request.id) }
+                    .keyboardShortcut(.cancelAction)
+                Spacer()
+                Button(L("添加为副本")) { session.confirmImport(requestID: request.id, appendCopies: true) }
+                    .disabled(!request.canAppendCopies)
+                Button(L("替换曲线库"), role: .destructive) { session.confirmImport(requestID: request.id) }
+            }
         }
     }
 
@@ -163,6 +185,11 @@ private func materialCurveDuplicateLabels(_ configurations: [MaterialCurveConfig
     return Dictionary(uniqueKeysWithValues: pairs)
 }
 
+private func materialCurveImportPreviewDetail(_ curve: MaterialCurveConfiguration) -> String {
+    let pressure = curve.pressurePreview.ambientPressurePa.formatted(.number.precision(.fractionLength(0...6)))
+    return String(format: L("参考压 %@ Pa · %d 个控制点"), pressure, curve.points.count)
+}
+
 /// Ephemeral UI ownership for one appearance and one panel request. The durable
 /// model and custom-physics quarantine are unchanged. The callback factories are
 /// also the explicit offscreen injection boundary; they never create file panels.
@@ -178,7 +205,6 @@ final class MaterialCurveLibrarySession: ObservableObject {
     }
     @Published private(set) var editor: MaterialCurveSettingsEditor?
     @Published private(set) var pendingImport: PendingImport?
-    @Published var confirmsImport = false
     @Published private(set) var status = ""
     private(set) var exportData = Data()
     private(set) var isActive = false
@@ -230,7 +256,7 @@ final class MaterialCurveLibrarySession: ObservableObject {
         libraryUndoManager.removeAllActions()
     }
     private func invalidateRequests() {
-        importID = nil; exportID = nil; pendingImport = nil; confirmsImport = false
+        importID = nil; exportID = nil; pendingImport = nil
     }
     func newExample() {
         guard isActive else { return }
@@ -268,7 +294,7 @@ final class MaterialCurveLibrarySession: ObservableObject {
     func prepareImport() -> ((Result<URL, Error>) -> Void)? {
         guard isActive, editor == nil, pendingImport == nil else { return nil }
         let id = UUID(), generation = epoch, original = model.settings.materialCurves
-        importID = id; pendingImport = nil; confirmsImport = false
+        importID = id; pendingImport = nil
         return { [weak self] result in
             guard let self, self.isActive, self.epoch == generation,
                   self.importID == id, self.editor == nil else { return }
@@ -312,7 +338,6 @@ final class MaterialCurveLibrarySession: ObservableObject {
     private func stageImport(_ data: Data, id: UUID, original: MaterialCurveLibrary) throws {
         let library = try MaterialCurveLibrary.read(data)
         pendingImport = PendingImport(id: id, data: data, original: original, imported: library)
-        confirmsImport = true
     }
     func cancelImport(requestID: UUID?) {
         guard let requestID else { return }
@@ -320,7 +345,7 @@ final class MaterialCurveLibrarySession: ObservableObject {
     }
     private func completeImport(_ requestID: UUID, error: Error? = nil) {
         guard pendingImport?.id == requestID else { return }
-        pendingImport = nil; confirmsImport = false
+        pendingImport = nil
         finishExternalImport(requestID, error: error)
         presentExternalImportIfReady()
     }
