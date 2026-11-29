@@ -84,10 +84,13 @@ final class HotkeyManager {
         // These are the native Edit menu equivalents. Leave them to AppKit
         // only for the actual text responder; other custom chords still fire.
         if let editor = responder as? NSTextView,
-           mods == NSEvent.ModifierFlags.command.rawValue,
            let key = event.charactersIgnoringModifiers?.lowercased() {
-            if editor.isSelectable && (key == "a" || key == "c") { return false }
-            if editor.isEditable && (key == "x" || key == "v") { return false }
+            if mods == NSEvent.ModifierFlags.command.rawValue {
+                if editor.isSelectable && (key == "a" || key == "c") { return false }
+                if editor.isEditable && (key == "x" || key == "v" || key == "z") { return false }
+            }
+            let redoModifiers = NSEvent.ModifierFlags([.command, .shift]).rawValue
+            if editor.isEditable && key == "z" && mods == redoModifiers { return false }
         }
         perform?(match.key)
         return true
