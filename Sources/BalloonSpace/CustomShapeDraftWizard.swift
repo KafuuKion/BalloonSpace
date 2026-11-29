@@ -32,7 +32,7 @@ struct CustomShapeDraftDocumentTransfer: Sendable {
 @MainActor
 final class CustomShapeDraftWizardModel: ObservableObject {
     enum FileChoice { case svg, shapeDraft, either }
-    private static let shapeDraftType = UTType(exportedAs: "dev.kion.balloonspace.custom-shape-draft", conformingTo: .json)
+    nonisolated static let shapeDraftType = UTType(exportedAs: "dev.kion.balloonspace.custom-shape-draft", conformingTo: .json)
 
     let storageRoot: URL
     private(set) var id: CustomShapeID

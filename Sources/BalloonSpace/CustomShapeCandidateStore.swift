@@ -194,6 +194,25 @@ final class CustomShapeCandidateStore {
         Self.writerLock.lock(); defer { Self.writerLock.unlock() }
         return try loadSelectionUnlocked(selection)
     }
+    /// A World carries the immutable revision locator and the exact source/mesh content.
+    func loadForWorld(_ reference: CustomShapeWorldAssetReference) throws -> Snapshot {
+        Self.writerLock.lock(); defer { Self.writerLock.unlock() }
+        guard let id = CustomShapeID(rawValue: reference.shapeID) else { throw StoreError.requestMismatch }
+        try checkOwnedDirectories(id)
+        let folder = revisionDirectory(id, reference.candidateRevision)
+        try rejectSymbolicLink(folder)
+        let bytes = try read(folder.appendingPathComponent("revision.json"), maximum: 4 * 1024)
+        let envelope = try JSONDecoder().decode(Envelope.self, from: bytes)
+        let snapshot = try loadSelectionUnlocked(.init(
+            id: id, revision: reference.candidateRevision, revisionSHA256: CustomShapeDigest.sha256(bytes),
+            manifestSHA256: envelope.manifestSHA256, bundleSHA256: envelope.bundleSHA256))
+        let manifest = snapshot.bundle.manifest
+        guard manifest.sourceSHA256 == reference.sourceSHA256, manifest.assetSHA256 == reference.assetSHA256 else {
+            throw StoreError.requestMismatch
+        }
+        return snapshot
+    }
+
     private func loadSelectionUnlocked(_ selection: Selection) throws -> Snapshot {
         let current = Current(format: Self.pointerFormat, id: selection.id, revision: selection.revision,
             revisionSHA256: selection.revisionSHA256, manifestSHA256: selection.manifestSHA256,

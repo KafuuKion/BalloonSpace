@@ -1793,12 +1793,29 @@ final class R141OwnedAppRuntime {
         }
     }
 
-    func openWorldFile(_ data: Data) throws {
+    func openWorldFile(_ data: Data, recovering catalog: CustomShapeStartupAssetCollection.Loaded? = nil,
+                       persistRecovery: () throws -> Void = {}) throws {
         try queue.sync {
             guard initialized, !terminationPending, failure == nil, current() != nil else {
                 throw IPCError("No active accepted World to replace")
             }
-            try restoreCheckpoint(external: data)
+            let recovery: WorldCatalogRecovery?
+            if let catalog {
+                let encoder = JSONEncoder(); encoder.outputFormatting = [.sortedKeys]
+                var digests = ordinaryResourceIdentity
+                var references = customAssetReferences
+                for asset in catalog.assets {
+                    guard digests[asset.shape] == nil, references[asset.shape] == nil,
+                          let reference = catalog.references[asset.shape] else {
+                        throw CustomShapeWorldRestoreError.changedAssetContent(asset.shape)
+                    }
+                    digests[asset.shape] = R141OwnedSession.digest(try encoder.encode(asset))
+                    references[asset.shape] = reference
+                }
+                recovery = WorldCatalogRecovery(assets: ordinaryAssets + catalog.assets,
+                    digests: digests, references: references)
+            } else { recovery = nil }
+            try restoreCheckpoint(external: data, recovery: recovery, persistRecovery: persistRecovery)
         }
     }
     #endif
@@ -1831,8 +1848,15 @@ final class R141OwnedAppRuntime {
         log(["event": "saved", "checkpoint": activeCheckpoint.path, "bytes": data.count, "steps": 0, "format": "direct-mixed-v3", "tick": saved.tick, "frameDigest": saved.frameDigest])
         if let journal=consumedInputJournal {journal.flush(reason:"product-save");log(["event":"consumed-input-journal","status":journal.status])}
     }
+    private struct WorldCatalogRecovery {
+        let assets: [BalloonMeshAsset]
+        let digests: [String: String]
+        let references: [String: CustomShapeWorldAssetReference]
+    }
+
     private func restoreCheckpoint(at url: URL? = nil, reconcileCurrentSettings: Bool = false,
-                                   external externalData: Data? = nil) throws {
+                                   external externalData: Data? = nil, recovery: WorldCatalogRecovery? = nil,
+                                   persistRecovery: () throws -> Void = {}) throws {
         #if BALLOON_SHARED_WET_REFERENCE_FUTURE && BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         drainWetPublicationsOnQueue()
         #endif
@@ -1853,8 +1877,10 @@ final class R141OwnedAppRuntime {
                                          reconcileCurrentSettings: reconcileSettings) else {
             throw IPCError("Owned session configuration mismatch; saved file retained")
         }
-        let meshShapes = try saved.admittedMeshShapes(ordinary: ordinaryResourceIdentity,
-            custom: customAssetReferences, openingUserFile: externalData != nil)
+        let restoreAssets = recovery?.assets ?? ordinaryAssets
+        let restoreDigests = recovery?.digests ?? ordinaryResourceIdentity
+        let meshShapes = try saved.admittedMeshShapes(ordinary: restoreDigests,
+            custom: recovery?.references ?? customAssetReferences, openingUserFile: externalData != nil)
         if externalData != nil {
             // Mesh registration comes from the current verified catalog, never the file.
             func usesEmbeddedMesh(_ commands: [WorldCommand]) -> Bool {
@@ -1872,7 +1898,7 @@ final class R141OwnedAppRuntime {
         if let journal=consumedInputJournal {
             if saved.version==3,let state=saved.worldState {
                 try journal.bindFreshRestore(to:replacement,state:state,settings:saved.settings,
-                    ordinaryResources:ordinaryResourceIdentity,
+                    ordinaryResources:restoreDigests,
                     donutResources:resourceIdentity.filter{$0.key != "settings.json"},obstacles:obstacles,
                     metersPerPixel:replacement.numericalContactMetersPerPixel,frameDigest:saved.frameDigest)
             } else {
@@ -1886,12 +1912,12 @@ final class R141OwnedAppRuntime {
                     pending: saved.pending, shapes: meshShapes,
                     tick: saved.tick, simTime: saved.simTime)
             }
-            final=try replacement.restoreOwnedCheckpoint(state,obstacles:obstacles,assets:ordinaryAssets,
+            final=try replacement.restoreOwnedCheckpoint(state,obstacles:obstacles,assets:restoreAssets,
                 fileBinding: fileBinding)
         } else if saved.version == 2, let state = saved.worldState {
             // Rebuild the fixed current candidate recipe once, then install its
             // saved numerical state. Runtime scales with current geometry, not age.
-            let commands = ordinaryAssets.map { WorldCommand.registerMesh($0) }
+            let commands = restoreAssets.map { WorldCommand.registerMesh($0) }
                 + [.addBalloon(shape: .donut, color: .ice, decor: .none, count: 1)]
             _ = try replacement.stepOwned(realElapsed: 0, obstacles: obstacles, commands: commands)
             replacement.setMaterialTailRowCandidateEnabled(true)
@@ -1899,7 +1925,7 @@ final class R141OwnedAppRuntime {
         } else if saved.version == 1 {
             // Existing saved input journal is migrated once, never extended.
             for (index, step) in saved.steps.enumerated() {
-                let registrations = index == 0 ? ordinaryAssets.map { WorldCommand.registerMesh($0) } : []
+                let registrations = index == 0 ? restoreAssets.map { WorldCommand.registerMesh($0) } : []
                 final = try replacement.stepOwned(realElapsed: step.elapsed, obstacles: obstacles,
                     commands: registrations + step.commands)
                 if index == 0 { replacement.setMaterialTailRowCandidateEnabled(true) }
@@ -1945,6 +1971,13 @@ final class R141OwnedAppRuntime {
         // A direct checkpoint validates real boundary/gas state on installation.
         // Its freshly generated interior mesh need not reproduce a historical
         // adaptive grid's indices; retain that observation without a false gate.
+        if let recovery {
+            // Commit selection only after a complete replacement has been admitted.
+            try persistRecovery()
+            ordinaryAssets = recovery.assets
+            ordinaryResourceIdentity = recovery.digests
+            customAssetReferences = recovery.references
+        }
         if externalData != nil { publicationGeneration = UUID() }
         revokePressureOnQueue()
         cancelProductConnectionDragOnQueue(); ropeInteractionScope = NSObject(); syncProductConnectionStateOnQueue()

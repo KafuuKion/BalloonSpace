@@ -5263,7 +5263,41 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func applyWorldFile(_ data: Data, to runtime: R141OwnedAppRuntime) throws {
-        try runtime.openWorldFile(data)
+        do {
+            try runtime.openWorldFile(data)
+        } catch CustomShapeWorldRestoreError.needsOriginalDrafts(let references) {
+            let panel = NSOpenPanel()
+            panel.title = L("查找原始形状草稿…")
+            panel.message = L("选择此世界使用的原始形状草稿。应用会查找本机保留的精确生成网格并重试打开。")
+            panel.prompt = L("找回并打开世界")
+            panel.allowedContentTypes = [CustomShapeDraftWizardModel.shapeDraftType, .json]
+            panel.allowsMultipleSelection = references.count > 1
+            panel.canChooseDirectories = false
+            guard panel.runModal() == .OK, r141OwnedRuntime === runtime else { return }
+            let drafts = try panel.urls.map { url in
+                let scoped = url.startAccessingSecurityScopedResource()
+                defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+                return try CustomShapeDraftFile.read(from: url)
+            }
+            let root = customShapeStorageRoot
+            let candidates = CustomShapeCandidateStore(root: root.deletingLastPathComponent()
+                .appendingPathComponent("custom-shape-authoring/candidates", isDirectory: true))
+            let snapshots = try R141OwnedSession.originalShapeSnapshots(drafts: drafts,
+                references: references, candidates: candidates)
+            let catalog = try CustomShapeStartupAssetCollection.load(baseAssets: [],
+                snapshots: snapshots, registerAsset: { _ in })
+            try runtime.openWorldFile(data, recovering: catalog) {
+                try CustomShapeSelectedAssetsStore(root: root).select(snapshots)
+            }
+            for asset in catalog.assets { layers.register(asset: asset) }
+            loadedAssets += catalog.assets
+            customShapeWorldAssetReferences.merge(catalog.references) { _, recovered in recovered }
+            registeredShapes = loadedAssets.compactMap { BalloonShape(rawValue: $0.shape) }
+            registeredCustomShapeNames = customShapeSettingsNames()
+            settingsWindow?.model.availableShapes = registeredShapes
+            settingsWindow?.model.customShapeNames = registeredCustomShapeNames
+            settingsWindow?.model.meshAssets = meshAssetsByShape
+        }
         router.cancelCurrentInteraction(notifyWorld: false)
         rebuildStatusMenu()
     }

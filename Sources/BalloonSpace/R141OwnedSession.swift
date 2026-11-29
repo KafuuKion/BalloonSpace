@@ -57,23 +57,65 @@ struct R141OwnedSession: Codable {
         let shapes = Set(meshes.keys)
         try CustomShapeWorldReferences.validate(shapeIDs: Array(shapes),
             saved: customAssetReferences, loaded: loadedCustom)
-        if directUserFile {
-            // App-queued births have not reached Core's saved birth queue yet.
-            for command in pending {
-                let shape: BalloonShape
-                switch command {
-                case let .addBalloon(value, _, _, _), let .positionedBirth(value, _, _, _),
-                     let .restoreBalloon(value, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _):
-                    shape = value
-                default:
-                    continue
+        if directUserFile,
+           let state = worldState,
+           let savedMeshes = ordinaryResources,
+           savedMeshes.keys.contains(where: { $0.hasPrefix("custom:") && !shapes.contains($0) }) {
+            let usage = try JSONDecoder().decode(CheckpointShapeUsage.self, from: state)
+            let needed = Set(usage.bodies.map(\.shape) + (usage.state?.births.map(\.shape) ?? []) + queuedBirthShapes)
+            let missing = try needed.filter { $0.isCustom && !shapes.contains($0.rawValue) }
+                .sorted { $0.rawValue < $1.rawValue }
+                .map { shape -> CustomShapeWorldAssetReference in
+                    let id = shape.rawValue
+                    guard savedMeshes[id] != nil, let reference = customAssetReferences?[id], reference.shapeID == id else {
+                        throw CustomShapeWorldRestoreError.missingSavedReference(id)
+                    }
+                    guard loaded[id] == nil, loadedCustom[id] == nil else {
+                        throw CustomShapeWorldRestoreError.changedAssetContent(id)
+                    }
+                    return reference
                 }
-                if shape.isCustom, !shapes.contains(shape.rawValue) {
-                    throw CustomShapeWorldRestoreError.missingLoadedAsset(shape.rawValue)
-                }
-            }
+            if !missing.isEmpty { throw CustomShapeWorldRestoreError.needsOriginalDrafts(missing) }
+        }
+        if directUserFile, let shape = queuedBirthShapes.first(where: { $0.isCustom && !shapes.contains($0.rawValue) }) {
+            throw CustomShapeWorldRestoreError.missingLoadedAsset(shape.rawValue)
         }
         return shapes
+    }
+
+    // Used only to name missing dependencies before asking for the originals.
+    // Core still decodes and validates the complete checkpoint for the actual restore.
+    private struct CheckpointShapeUsage: Decodable {
+        struct Entry: Decodable { let shape: BalloonShape }
+        struct State: Decodable { let births: [Entry] }
+        let bodies: [Entry]
+        let state: State?
+    }
+
+    private var queuedBirthShapes: [BalloonShape] {
+        pending.compactMap { command in
+            switch command {
+            case let .addBalloon(shape, _, _, _), let .positionedBirth(shape, _, _, _),
+                 let .restoreBalloon(shape, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _):
+                return shape
+            default: return nil
+            }
+        }
+    }
+
+    static func originalShapeSnapshots(drafts: [CustomShapeDraftFile], references: [CustomShapeWorldAssetReference],
+                                       candidates: CustomShapeCandidateStore) throws -> [CustomShapeCandidateStore.Snapshot] {
+        try references.map { reference in
+            let matching = drafts.filter { CustomShapeDigest.sha256($0.sourceSVG) == reference.sourceSHA256 }
+            guard !matching.isEmpty else { throw CustomShapeError.invalidInput(L("所选草稿不是此世界使用的原始形状。")) }
+            guard let snapshot = try? candidates.loadForWorld(reference) else {
+                throw CustomShapeError.invalidInput(L("找不到此草稿原先生成的网格。请先恢复原形状的生成结果。"))
+            }
+            guard matching.contains(where: { $0.options == snapshot.bundle.manifest.recipe.options }) else {
+                throw CustomShapeError.invalidInput(L("所选草稿不是此世界使用的原始形状。"))
+            }
+            return snapshot
+        }
     }
 
     func reconcilingSettings(_ currentSettings: PhysicsSettings, after commands: [WorldCommand],
