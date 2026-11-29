@@ -29,7 +29,7 @@ let package = Package(
     targets: [
         .target(name: "OrientationEnvironment", path: "Sources/OrientationEnvironment", publicHeadersPath: "include"),
         .executableTarget(name: "balloonctl", sources: ["main.swift"], swiftSettings: candidateControlSocket),
-        .target(name: "BalloonCore", dependencies: ["OrientationEnvironment"], sources: profile.sources["BalloonCore"], swiftSettings: flags("BalloonCore")),
+        .target(name: "BalloonCore", dependencies: ["OrientationEnvironment"], sources: profile.sources["BalloonCore"], swiftSettings: flags("BalloonCore") + [.unsafeFlags(["-enforce-exclusivity=unchecked"], .when(configuration: .release))]),
         .target(name: "BalloonMeshKit", dependencies: ["BalloonCore"], sources: profile.sources["BalloonMeshKit"], swiftSettings: flags("BalloonMeshKit")),
         .target(name: "BalloonWorld2", dependencies: ["BalloonCore"], sources: profile.sources["BalloonWorld2"], swiftSettings: flags("BalloonWorld2"),
                 linkerSettings: [.linkedFramework("Accelerate")]),
