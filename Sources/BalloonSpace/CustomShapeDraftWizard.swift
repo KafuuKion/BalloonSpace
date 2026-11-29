@@ -71,6 +71,7 @@ final class CustomShapeDraftWizardModel: ObservableObject {
     weak var ownerWindow: NSWindow?
     var onSaved: (CustomShapeRecord) -> Void = { _ in }
     var onCancel: () -> Void = {}
+    var confirmDiscardBeforeImport: (@escaping (Bool) -> Void) -> Void = { $0(false) }
     var onUseCandidate: ((CustomShapeCandidateStore.Snapshot) throws -> Void)?
     var canUseCandidate: Bool {
         resultIsCurrent && !isBusy && onUseCandidate != nil && generatedPreview?.boundaryDisposition == .validateDynamicContinuity
@@ -223,6 +224,12 @@ final class CustomShapeDraftWizardModel: ObservableObject {
         do {
             let result = try await Task.detached(priority: .userInitiated, operation: read).value
             guard token == readToken else { throw CocoaError(.userCancelled) }
+            if isDirty {
+                let confirmed: Bool = await withCheckedContinuation { continuation in
+                    confirmDiscardBeforeImport { continuation.resume(returning: $0) }
+                }
+                guard confirmed, token == readToken else { throw CocoaError(.userCancelled) }
+            }
             if result.isPortable {
                 closeAuthoringSession()
                 authoringService = nil
@@ -230,6 +237,8 @@ final class CustomShapeDraftWizardModel: ObservableObject {
             document = result.transfer.document(); displayName = result.name; options = result.options
             editorInitialOptions = options; editorIdentity = UUID()
             baselineName = nil; baselineOptions = nil; saveNotice = nil; hasPreviousResult = false
+        } catch let cancellation as CocoaError where cancellation.code == .userCancelled {
+            throw cancellation
         } catch {
             if token == readToken { lastError = error; errorMessage = Self.message(for: error) }
             throw error
@@ -429,6 +438,10 @@ final class CustomShapeDraftWizardController: NSWindowController, NSWindowDelega
         super.init(window: window)
         window.delegate = self; model.ownerWindow = window
         model.onCancel = { [weak self] in self?.window?.performClose(nil) }
+        model.confirmDiscardBeforeImport = { [weak self] completion in
+            guard let self else { completion(false); return }
+            self.confirmClose(completion)
+        }
         window.contentViewController = NSHostingController(rootView: CustomShapeDraftWizardView(model: model))
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
