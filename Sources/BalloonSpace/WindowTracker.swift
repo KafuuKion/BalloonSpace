@@ -528,10 +528,12 @@ final class WindowTracker {
 
     /// 全屏窗口判定：矩形与某个屏幕完全重合。纯函数，供离屏测试按任意布局验。
     static func isFullScreen(_ cgBounds: CGRect, screens: [ScreenProbe]) -> Bool {
-        for s in screens {
-            if abs(cgBounds.width - s.frame.width) < 2 && abs(cgBounds.height - s.frame.height) < 2 { return true }
+        let window = pointsFrame(cgBounds: cgBounds, mainScreenTop: mainScreenTopPoints(screens: screens),
+                                 insetPoints: 0)
+        return screens.contains { screen in
+            abs(window.minX - screen.frame.minX) < 2 && abs(window.minY - screen.frame.minY) < 2
+                && abs(window.width - screen.frame.width) < 2 && abs(window.height - screen.frame.height) < 2
         }
-        return false
     }
 
     /// 主屏在AppKit全局坐标里的上沿（点）。`kCGWindowBounds`的原点是**主屏左上、y向下**，

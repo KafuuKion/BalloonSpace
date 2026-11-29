@@ -145,14 +145,16 @@ final class WindowTrackerLayoutTests: XCTestCase {
         XCTAssertEqual(WindowTracker.pointsFrame(cgBounds: tiny, mainScreenTop: top, insetPoints: 30).width, 50)
     }
 
-    /// 全屏判定按「与某块屏尺寸重合」，与布局无关；上下布局里两块屏尺寸不同，不能互相误判。
-    func testFullScreenDetectionMatchesEachScreenSize() {
+    /// 全屏窗口必须与对应屏幕的位置和尺寸重合。
+    func testFullScreenDetectionMatchesEachScreenFrame() {
         let screens = verticalMainBottom
         XCTAssertTrue(WindowTracker.isFullScreen(CGRect(x: 0, y: 0, width: 1512, height: 982), screens: screens))
-        XCTAssertTrue(WindowTracker.isFullScreen(CGRect(x: 0, y: -1440, width: 2560, height: 1440), screens: screens))
+        XCTAssertTrue(WindowTracker.isFullScreen(CGRect(x: -462, y: -1440, width: 2560, height: 1440), screens: screens))
+        XCTAssertFalse(WindowTracker.isFullScreen(CGRect(x: 0, y: -1440, width: 2560, height: 1440), screens: screens))
+        XCTAssertFalse(WindowTracker.isFullScreen(CGRect(x: -462, y: -1368, width: 2560, height: 1440), screens: screens))
         XCTAssertFalse(WindowTracker.isFullScreen(CGRect(x: 0, y: 0, width: 1512, height: 900), screens: screens))
         XCTAssertFalse(WindowTracker.isFullScreen(CGRect(x: 0, y: 0, width: 1512, height: 982), screens: []),
-                       "屏幕列表为空时不该把任何窗口判成全屏（否则整张窗口表会被清空）")
+                       "屏幕列表为空时不该把任何窗口判成全屏")
     }
 
     /// 速度差分只看两帧米制矩形，与布局无关；但主屏上沿一变（换布局、插拔屏），
