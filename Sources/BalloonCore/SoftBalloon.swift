@@ -24028,7 +24028,6 @@ public final class SoftBalloon {
                 if provenanceFrameID != nil {
                     // R1 retains the old constitutive domains, but does not map a chart.
                     // Full swept contact coverage and hard-contact gates precede commit.
-                    let prepared = chart.realizer.prepared
 #if BALLOON_SHARED_WET_REFERENCE_FUTURE
                     if let wet=regions.compactMap({$0.selectedWetCavity}).first {
                         let physical = try OrientedBoundaryDomain(outer: wet.outer, holes: wet.holes)
@@ -24039,17 +24038,10 @@ public final class SoftBalloon {
                         let body = try OrientedBoundaryDomain(outer: wet.calibratedAreaCycles[0],
                                                              holes: Array(wet.calibratedAreaCycles.dropFirst()))
                         try OwnedGasGeometryPolicy.dryRetainedBodyScalarV1.validateScalarCycles(body, in: candidate)
-                    } else {
-                        // A reference Donut commits its current endpoint like every other
-                        // reference body: crossing or touching loops are a diagnostic, not a
-                        // refusal (the fold is left to contact, never held or stopped).
-                        do {try prepared.validateRuntimePhysicalDomains(candidate)}
-                        catch {NC7PerformanceObservation.counter("runtime.physical-pose-unvalidated", 1)}
                     }
-#else
-                    do {try prepared.validateRuntimePhysicalDomains(candidate)}
-                    catch {NC7PerformanceObservation.counter("runtime.physical-pose-unvalidated", 1)}
 #endif
+                    // A dry reference Donut commits its current endpoint like every other
+                    // reference body; the fold is left to contact, never held or stopped.
                     NC7PerformanceObservation.counter("runtime.physical-pose-commits", 1)
                     return .physicalPose(.init(owner: ObjectIdentifier(self), incarnation: provenanceBuildingID,
                         revision: destination, material: material.recipeIdentity, boundary: candidate))

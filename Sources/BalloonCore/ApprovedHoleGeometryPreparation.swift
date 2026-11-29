@@ -371,17 +371,6 @@ public struct PreparedApprovedHoleGeometry: Sendable {
         return validateFinalBoundary(p, parameters: pair)
     }
     /// Validate actual final combined geometry after ALL transforms/role edits, not an earlier goal.
-#if BALLOON_PHYSICAL_DRAWABLE_EPOCHS_R1
-    /// R1 old-law physical domains only. Fine mapping and Float chart are frame work.
-    func validateRuntimePhysicalDomains(_ positions: [Vector2]) throws {
-        guard positions.count == content.family.descriptor.boundaryCount else {
-            throw OrientedBoundaryDomain.Failure.invalidIndex
-        }
-        for domain in [physicalDomain, bodyDomain, nozzleDomain] {
-            try domain.validate(in: positions, lengthTolerance: Self.lengthTolerance, areaTolerance: Self.areaTolerance)
-        }
-    }
-#endif
     public func validateFinalBoundary(_ positions: [Vector2]) -> GoalResult {
         validateFinalBoundary(positions, parameters: nil)
     }
