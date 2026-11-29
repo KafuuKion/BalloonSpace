@@ -31,7 +31,8 @@ struct MaterialCurveLibraryView: View {
                 .font(.callout).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             if let editor = session.editor {
-                MaterialCurveDraftView(editor: editor) { saved in
+                let duplicateLabel = materialCurveDuplicateLabels(editor.original.configurations)[editor.draft.id]
+                MaterialCurveDraftView(editor: editor, duplicateLabel: duplicateLabel) { saved in
                     session.finishEditor(editor, saved: saved)
                 }
                 .id(ObjectIdentifier(editor))
@@ -100,14 +101,18 @@ struct MaterialCurveLibraryView: View {
     }
 
     private var library: some View {
-        ScrollView {
+        let configurations = model.settings.materialCurves.configurations
+        let duplicateLabels = materialCurveDuplicateLabels(configurations)
+        return ScrollView {
             VStack(alignment: .leading, spacing: 8) {
-                if model.settings.materialCurves.configurations.isEmpty {
+                if configurations.isEmpty {
                     Text(L("曲线库为空。新建示例或导入已有曲线库。"))
                         .foregroundStyle(.secondary).padding(.vertical, 24)
                 }
-                ForEach(model.settings.materialCurves.configurations, id: \.id) { curve in
+                ForEach(configurations, id: \.id) { curve in
                     let selected = model.settings.materialCurves.selectedID == curve.id
+                    let duplicateLabel = duplicateLabels[curve.id]
+                    let accessibleName = duplicateLabel.map { curve.name + ", " + $0 } ?? curve.name
                     HStack {
                         Button {
                             session.select(curve)
@@ -117,14 +122,18 @@ struct MaterialCurveLibraryView: View {
                         .buttonStyle(.borderless)
                         .disabled(selected)
                         .help(L("选择曲线"))
-                        .accessibilityLabel(L(selected ? "已选曲线" : "选择曲线") + " " + curve.name)
+                        .accessibilityLabel(L(selected ? "已选曲线" : "选择曲线") + " " + accessibleName)
                         VStack(alignment: .leading, spacing: 3) {
                             Text(curve.name).lineLimit(2)
+                            if let duplicateLabel {
+                                Text(duplicateLabel).font(.caption).foregroundStyle(.secondary)
+                            }
                             Text(String(format: L("%d 个控制点 · 最大拉伸比 %.4g · 未认证"), curve.points.count, curve.maxStretch))
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                         Spacer()
                         Button(L("编辑曲线")) { session.edit(curve) }
+                            .accessibilityLabel(L("编辑曲线") + " " + accessibleName)
                     }
                     .padding(10)
                     .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 6))
@@ -133,6 +142,18 @@ struct MaterialCurveLibraryView: View {
         }
         .frame(maxHeight: .infinity)
     }
+}
+
+/// Disambiguate imported copies in display order without changing archived names.
+private func materialCurveDuplicateLabels(_ configurations: [MaterialCurveConfiguration]) -> [String: String] {
+    let groups = Dictionary(grouping: configurations, by: \.name)
+    let format = L("同名曲线 %d/%d")
+    let pairs = groups.values.filter { $0.count > 1 }.flatMap { sameName in
+        sameName.enumerated().map { index, curve in
+            (curve.id, String(format: format, index + 1, sameName.count))
+        }
+    }
+    return Dictionary(uniqueKeysWithValues: pairs)
 }
 
 /// Ephemeral UI ownership for one appearance and one panel request. The durable
@@ -399,13 +420,16 @@ final class MaterialCurveLibrarySession: ObservableObject {
 
 private struct MaterialCurveDraftView: View {
     let editor: MaterialCurveSettingsEditor
+    let duplicateLabel: String?
     let onDone: (Bool) -> Void
     @State private var form: MaterialCurveEditorForm
     @State private var status = ""
     @State private var showsEndpointDetail = false
 
-    init(editor: MaterialCurveSettingsEditor, onDone: @escaping (Bool) -> Void) {
-        self.editor = editor; self.onDone = onDone
+    init(editor: MaterialCurveSettingsEditor, duplicateLabel: String?, onDone: @escaping (Bool) -> Void) {
+        self.editor = editor
+        self.duplicateLabel = duplicateLabel
+        self.onDone = onDone
         // The adapter was constructed only from an already-validated curve.
         _form = State(initialValue: MaterialCurveEditorForm(editor.draft))
     }
@@ -428,6 +452,9 @@ private struct MaterialCurveDraftView: View {
             HStack {
                 Text(L("曲线名称"))
                 TextField(L("曲线名称"), text: $form.name).labelsHidden()
+                if let duplicateLabel {
+                    Text(duplicateLabel).font(.caption).foregroundStyle(.secondary)
+                }
             }
             HStack {
                 field(L("最大拉伸比 λ"), text: $form.maximum)
