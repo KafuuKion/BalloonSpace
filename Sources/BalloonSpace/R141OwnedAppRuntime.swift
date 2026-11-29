@@ -1853,16 +1853,8 @@ final class R141OwnedAppRuntime {
                                          reconcileCurrentSettings: reconcileSettings) else {
             throw IPCError("Owned session configuration mismatch; saved file retained")
         }
-        if saved.version == 3 {
-            guard let savedResources = saved.ordinaryResources,
-                  savedResources.allSatisfy({ ordinaryResourceIdentity[$0.key] == $0.value }) else {
-                throw IPCError("Mixed session mesh resources differ; saved file retained")
-            }
-            // Newly explicitly selected assets may coexist with an older checkpoint;
-            // every saved asset still has to match its original content exactly.
-        }
-        try CustomShapeWorldReferences.validate(shapeIDs: Array((saved.ordinaryResources ?? [:]).keys),
-            saved: saved.customAssetReferences, loaded: customAssetReferences)
+        let meshShapes = try saved.admittedMeshShapes(ordinary: ordinaryResourceIdentity,
+            custom: customAssetReferences, openingUserFile: externalData != nil)
         if externalData != nil {
             // Mesh registration comes from the current verified catalog, never the file.
             func usesEmbeddedMesh(_ commands: [WorldCommand]) -> Bool {
@@ -1891,7 +1883,7 @@ final class R141OwnedAppRuntime {
         if saved.version==3, let state=saved.worldState {
             let fileBinding = externalData.map { _ in
                 PhysicsWorld.OwnedCheckpointFileBinding(settings: saved.settings,
-                    pending: saved.pending, shapes: Set((saved.ordinaryResources ?? [:]).keys),
+                    pending: saved.pending, shapes: meshShapes,
                     tick: saved.tick, simTime: saved.simTime)
             }
             final=try replacement.restoreOwnedCheckpoint(state,obstacles:obstacles,assets:ordinaryAssets,

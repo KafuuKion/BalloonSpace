@@ -33,6 +33,49 @@ struct R141OwnedSession: Codable {
             (settings == currentSettings || (version == 3 && reconcileCurrentSettings))
     }
 
+    func admittedMeshShapes(ordinary loaded: [String: String],
+                            custom loadedCustom: [String: CustomShapeWorldAssetReference],
+                            openingUserFile: Bool) throws -> Set<String> {
+        var meshes = ordinaryResources ?? [:]
+        let directUserFile = openingUserFile && version == 3 && worldState != nil
+        if directUserFile {
+            // Old saves list the entire installed catalog. Core will require the
+            // verified subset below for every body and internally queued birth.
+            meshes = meshes.filter { entry in
+                guard entry.key.hasPrefix("custom:") else { return true }
+                guard loaded[entry.key] == entry.value,
+                      let saved = customAssetReferences?[entry.key],
+                      let current = loadedCustom[entry.key] else { return false }
+                return saved.hasSameContent(as: current)
+            }
+        }
+        if version == 3 {
+            guard ordinaryResources != nil, meshes.allSatisfy({ loaded[$0.key] == $0.value }) else {
+                throw IPCError("Mixed session mesh resources differ; saved file retained")
+            }
+        }
+        let shapes = Set(meshes.keys)
+        try CustomShapeWorldReferences.validate(shapeIDs: Array(shapes),
+            saved: customAssetReferences, loaded: loadedCustom)
+        if directUserFile {
+            // App-queued births have not reached Core's saved birth queue yet.
+            for command in pending {
+                let shape: BalloonShape
+                switch command {
+                case let .addBalloon(value, _, _, _), let .positionedBirth(value, _, _, _),
+                     let .restoreBalloon(value, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _):
+                    shape = value
+                default:
+                    continue
+                }
+                if shape.isCustom, !shapes.contains(shape.rawValue) {
+                    throw CustomShapeWorldRestoreError.missingLoadedAsset(shape.rawValue)
+                }
+            }
+        }
+        return shapes
+    }
+
     func reconcilingSettings(_ currentSettings: PhysicsSettings, after commands: [WorldCommand],
                              in world: PhysicsWorld) throws -> [WorldCommand] {
         guard version == 3, settings != currentSettings else { return commands }
