@@ -34610,6 +34610,17 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                 grads[idx] = g
                 wsum += g.lengthSquared / workingMasses[ids[idx]]
             }
+            // A holed region's gas area belongs to its outer loop. The hole keeps its
+            // material place: pushing the hole loop by the ring's area error is what
+            // collapsed and inverted the hole under a window (DONUT-FOLD-DELIVERY F1).
+            if let cycles = region.boundaryDomain?.cycles, cycles.count > 1 {
+                let outer = Set(cycles[0])
+                wsum = 0
+                for idx in 0..<count {
+                    if !outer.contains(ids[idx]) { grads[idx] = .zero }
+                    wsum += grads[idx].lengthSquared / workingMasses[ids[idx]]
+                }
+            }
             if wsum < 1e-18 { continue }
             let response=referenceNetVelocityBlendEnabled ? referenceConstraintResponse(dt:dt):1.0
             var dl = -c / wsum * response
@@ -51406,9 +51417,11 @@ extension SoftBalloon {
         try endSubstep(dt:dt,options:options,contactCorrectionLimit:contactCorrectionLimit,
             hardContactValidator:hardContactValidator,hardContactFeatureQuery:hardContactFeatureQuery)
     }
-    /// Numerical contact can place a short connected hole arc just outside the
-    /// outer surface. Move that arc together by its actual deepest deficit;
-    /// keep the outer surface, material topology and unrelated hole points.
+    /// Numerical contact can place a short connected hole arc outside the outer
+    /// surface or against it. The hole keeps the ball-to-ball contact radius
+    /// inside the outer loop: an arc outside it or closer than that moves
+    /// together by its deepest deficit; keep the outer surface, material
+    /// topology and unrelated hole points.
     private func normalizeCurrentHoleContact(_ input:[Vector2],repairs:inout [[String:Any]]) -> [Vector2] {
         // Cross-loop displacement now belongs to the common material solve,
         // including after final wall/window contact. Keep actual final checks.
@@ -51433,27 +51446,28 @@ extension SoftBalloon {
             }
             return best
         }
+        let gap=PhysicsWorld.diagnosticsCapsuleRadius
+        func deficit(_ p:Vector2)->Double {let d=nearest(p).distance;return inside(p) ? gap-d:gap+d}
         var result=input
         for loop in loopRanges.dropFirst() {
             let ids=Array(loop.start..<(loop.start+loop.count))
             guard PolygonMath.signedArea(of:input,indices:ids)<0 else {continue}
-            let outside=ids.map{!inside(input[$0]) && nearest(input[$0]).distance>1e-12}
+            let outside=ids.map{deficit(input[$0])>0}
             // An entirely lost hole has no retained inside arc; leave it to the
             // actual final hole check, rather than inventing a replacement hole.
             guard let start=outside.firstIndex(of:false),outside.contains(true) else {continue}
             var component:[Int]=[]
             func translateComponent() {
-                guard let deepest=component.max(by:{nearest(input[$0]).distance<nearest(input[$1]).distance}) else {return}
-                let hit=nearest(input[deepest])
-                guard hit.distance>OrientedBoundaryDomain.numericalSurfaceContactTolerance else {return}
+                guard let deepest=component.max(by:{deficit(input[$0])<deficit(input[$1])}) else {return}
+                let hit=nearest(input[deepest]),depth=deficit(input[deepest])
+                guard depth>OrientedBoundaryDomain.numericalSurfaceContactTolerance else {return}
                 let edge=input[nextVertex[hit.edge]]-input[hit.edge],length=edge.length
                 guard length>1e-12 else {return}
                 let inward=Vector2(x:-edge.y/length,y:edge.x/length)
-                let bias=max(1e-12,4*max(abs(hit.point.x).ulp,abs(hit.point.y).ulp))
-                let delta=hit.point-input[deepest]+inward*bias
+                let delta=hit.point-input[deepest]+inward*gap
                 for v in component {result[v]=input[v]+delta}
                 repairs.append(["kind":"current-hole-contact-arc","vertices":component,
-                    "translation":[delta.x,delta.y],"actualOutsideDepthM":hit.distance,
+                    "translation":[delta.x,delta.y],"deficitM":depth,
                     "outerEdge":[hit.edge,nextVertex[hit.edge]]])
             }
             for k in 1...ids.count {
