@@ -61,6 +61,13 @@ final class NC7StableLease {
             // Interrupted temporaries/history copies are retained and never restored.
             // Current records are admitted before App singletons exist.
             for name in try namesUnlocked() where name != "instance.lock" {
+                // Finder metadata is not a checkpoint. Leave it untouched.
+                if name == ".DS_Store" {
+                    var metadata = stat()
+                    if fstatat(rootFD, name, &metadata, AT_SYMLINK_NOFOLLOW) == 0,
+                       metadata.st_mode & mode_t(S_IFMT) == mode_t(S_IFREG),
+                       metadata.st_uid == getuid() { continue }
+                }
                 #if BALLOONSPACE_SVG_FUTURE
                 if try admitCustomStoreDirectory(name) { continue }
                 #endif
