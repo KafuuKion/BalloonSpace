@@ -43,6 +43,8 @@ struct CustomShapeImportPreviewView: View {
             Text(coordinateDescription).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
             if session.mode == .automatic {
                 Button(L("采用建议位置并手动调整")) { perform { try session.useSuggestedNozzle() } }.disabled(session.document.suggestedNozzle == nil)
+            } else if session.mode == .nozzle, session.canUndoSuggestedNozzle {
+                Button(L("撤销采用建议位置")) { session.undoSuggestedNozzle(); publish() }
             }
             if session.mode == .nozzle, session.nozzle != nil {
                 HStack {

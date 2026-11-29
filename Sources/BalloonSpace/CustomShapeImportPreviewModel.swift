@@ -155,6 +155,8 @@ struct CustomShapeImportPreviewSession {
     private(set) var nozzle: CustomShapeNeckSelection?
     private(set) var region: [CustomShapePoint] = []
     private(set) var regionIsComplete = false
+    private var beforeSuggestedNozzle: (mode: Mode, nozzle: CustomShapeNeckSelection?)?
+    var canUndoSuggestedNozzle: Bool { beforeSuggestedNozzle != nil }
 
     init(document: CustomShapeImportPreviewDocument, restoredOptions: CustomShapeImportOptions? = nil) throws {
         self.document = document
@@ -187,11 +189,19 @@ struct CustomShapeImportPreviewSession {
     }
     mutating func useSuggestedNozzle() throws {
         guard let suggested = document.suggestedNozzle else { throw CustomShapeError.invalidInput("无法建议气嘴位置，请在轮廓上手选") }
+        beforeSuggestedNozzle = (mode, nozzle)
         mode = .nozzle; nozzle = suggested
+    }
+    mutating func undoSuggestedNozzle() {
+        guard let previous = beforeSuggestedNozzle else { return }
+        mode = previous.mode
+        nozzle = previous.nozzle
+        beforeSuggestedNozzle = nil
     }
     mutating func setNozzle(base: CustomShapePoint, end: CustomShapePoint) throws {
         let selection = CustomShapeNeckSelection.nozzle(base: base, directionX: end.x - base.x, directionY: end.y - base.y)
         _ = try CustomShapeImportOptions(neckSelection: selection, neckLengthMultiplier: neckLengthMultiplier, previewFrame: document.frame)
+        beforeSuggestedNozzle = nil
         nozzle = selection; mode = .nozzle
     }
     mutating func setNozzle(start: CGPoint, end: CGPoint, layout: CustomShapeImportPreviewLayout) throws {
