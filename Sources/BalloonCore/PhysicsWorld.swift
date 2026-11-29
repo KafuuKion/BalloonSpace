@@ -12806,6 +12806,10 @@ public final class PhysicsWorld {
             // integration that can fold an otherwise deleted body and stop live ones.
             let beforeRetirementStep = balloons
             let retiring = balloons.filter { $0.isRemoving }
+            // 退出动画的整体平移仍过来源账本；已提交状态本身不合格（例如轮廓自交、外环自折）时这一下过不去。
+            // 删除照样完成：这只球不再参加动画，本帧就从世界里拿掉，不让它的失败停住整个 World
+            // （`interaction-audit-20261129/algo-audit/ALGO-AUDIT.md` 第 2.7 节）。
+            var exitRefused = Set<BalloonID>()
             if !retiring.isEmpty {
                 let retirementGravity = currentOptions().gravityEnabled ? currentEnvironment.gravity : .zero
                 for b in retiring {
@@ -12813,11 +12817,15 @@ public final class PhysicsWorld {
                     let old = b.removalVelocity ?? b.body.solverCenterVelocity
                     let velocity = old + retirementGravity * delta
                     b.removalVelocity = velocity
-                    if b.body.runtimeBackend == .reference {
-                        try b.body.translateRetiringReference(by: velocity * delta)
-                    } else {
-                        try b.body.translateCommitted(by: velocity * delta, shiftPrevious: true,
-                            frameID: provenanceAttemptedFrame, hardContactValidator: nil)
+                    do {
+                        if b.body.runtimeBackend == .reference {
+                            try b.body.translateRetiringReference(by: velocity * delta)
+                        } else {
+                            try b.body.translateCommitted(by: velocity * delta, shiftPrevious: true,
+                                frameID: provenanceAttemptedFrame, hardContactValidator: nil)
+                        }
+                    } catch {
+                        exitRefused.insert(b.id)
                     }
                 }
                 balloons.removeAll { $0.isRemoving }
@@ -12827,6 +12835,7 @@ public final class PhysicsWorld {
                     let alive = Set(balloons.map { $0.id })
                     balloons = beforeRetirementStep.filter { b in
                         if !b.isRemoving { return alive.contains(b.id) }
+                        if exitRefused.contains(b.id) { return false }
                         // In a motionless zero-gravity environment no exit animation
                         // can make progress; a completed delete must still disappear.
                         guard (b.removalVelocity?.lengthSquared ?? 0) > 0 else { return false }
