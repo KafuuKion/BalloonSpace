@@ -4,7 +4,7 @@ import BalloonCore
 /// Durable library adapter for the SettingsTabs editor; does not activate physics.
 final class MaterialCurveSettingsEditor {
     private let store: SettingsStore
-    private let original: MaterialCurveLibrary
+    let original: MaterialCurveLibrary
     var draft: MaterialCurveEditorDraft
     private var closed = false
     init(store: SettingsStore, curve: MaterialCurveConfiguration) {
