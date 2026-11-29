@@ -1009,6 +1009,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             guard let self, self.r141InputVisible else { done(); return }
             self.contextMenu.show(for: id, selection: selection, at: point, onClose: done)
         }
+        router.onMenuClosed = { [weak self] in self?.layers.r141UpdatePointerCapture() }
         contextMenu.send = { [weak self] commands in
             guard let self, self.r141InputVisible else { return }
             self.enqueue(commands)

@@ -75,6 +75,10 @@ final class InputRouter {
     var interceptClick: (NSPoint) -> Bool = { _ in false }
     /// 空白处点击回调（用于唤醒静止节能）。
     var onBackgroundClick: (() -> Void)?
+    /// 菜单关闭、`menuOpen`复位之后调用。菜单在`mouseUp`里同步弹出，那次松手的穿透重算
+    /// 仍看到`menuOpen == true`；关闭回调是异步的，覆盖窗口要在这里按新状态重算，
+    /// 否则直到下一次窗口采样前，本屏整屏表面都会吃掉点击。
+    var onMenuClosed: (() -> Void)?
     /// 拾取模式：这段时间里所有点击都要吃掉（要能点到窗口上）。
     var captureEverything = false
 
@@ -109,6 +113,8 @@ final class InputRouter {
         if activeMarquee != nil { setMarquee(nil) }
         gestureGeneration &+= 1
         menuOpen = false
+        // 被新按下打断的框选不会走到它自己的`mouseUp`，上一次的实时选中集合不能留给下一次框选比较。
+        lastMarqueeSelection = []
         gesture = g
         let identity = PressureRouterGestureID()
         pressureGestureIdentity = identity
@@ -132,6 +138,15 @@ final class InputRouter {
         // Publish only after ordinary state is settled. No mutation after this callback:
         // a synchronous demand sink may create a replacement ordinary gesture.
         if let endedPressureIdentity { pressureGestureChanged?(.ended(endedPressureIdentity)) }
+    }
+
+    /// 三种菜单（球、连接、框选组）关闭时的同一个收尾。只清「开菜单时的那一个」手势：
+    /// 菜单还开着时又按下鼠标会开出新手势，无条件清会把新手势连同它的框选矩形一起丢掉（决策161）。
+    private func finishMenu(generation: Int) {
+        guard gestureGeneration == generation else { return }
+        menuOpen = false
+        endGesture()
+        onMenuClosed?()
     }
 
     /// A hidden or replaced surface cannot deliver the matching mouse-up.
@@ -317,7 +332,13 @@ final class InputRouter {
             }
             return
         }
-        guard rightButton || allowsNewPointerHold() else { return }
+        guard rightButton || allowsNewPointerHold() else {
+            // 暂停与系统挂起只挡抓持（世界侧同样只滤掉抓持命令）。点到选区外照常解除选择（决策148），
+            // 与同一时刻点空白的结果一致。
+            let commands = clearSelectionIfOutside(id)
+            if !commands.isEmpty { send(commands) }
+            return
+        }
         let m = InteractionModifiers(nsFlags: modifiers)
         let mode = bindings.surfaceForceMode(modifiers: m)
         if !rightButton, let mode {
@@ -463,10 +484,7 @@ final class InputRouter {
             menuOpen = true
             let generation = gestureGeneration
             openConnectionMenu(connection, g.connectionScope, screenPoint) { [weak self] in
-                guard let self else { return }
-                guard self.gestureGeneration == generation else { return }
-                self.menuOpen = false
-                self.endGesture()
+                self?.finishMenu(generation: generation)
             }
             return
         case .grab:
@@ -475,14 +493,9 @@ final class InputRouter {
                 // 没怎么移动，按右键的本意弹菜单；决策182起没有抓取要保持，球在菜单开着期间照常受物理影响
                 menuOpen = true
                 let generation = gestureGeneration
+                // 不发`.grabEnd`：这条手势（决策182起）从没发过`.grabBegin`，没有可放的抓取。
                 openContextMenu(id, g.contextMenuSelectionIDs, screenPoint) { [weak self] in
-                    guard let self else { return }
-                    // 只清「开菜单时的那一个」手势：菜单还开着时又按下鼠标会开出新手势，
-                    // 无条件清会把新手势连同它的框选矩形一起丢掉（决策161）
-                    guard self.gestureGeneration == generation else { return }
-                    self.menuOpen = false
-                    // 不发`.grabEnd`：这条手势（决策182起）从没发过`.grabBegin`，没有可放的抓取。
-                    self.endGesture()
+                    self?.finishMenu(generation: generation)
                 }
                 return
             }
@@ -505,10 +518,7 @@ final class InputRouter {
                 menuOpen = true
                 let generation = gestureGeneration
                 openContextMenu(selected[0], selected, screenPoint) { [weak self] in
-                    guard let self else { return }
-                    guard self.gestureGeneration == generation else { return }
-                    self.menuOpen = false
-                    self.endGesture()
+                    self?.finishMenu(generation: generation)
                 }
                 return
             }
