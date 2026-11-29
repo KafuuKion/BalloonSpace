@@ -2148,8 +2148,14 @@ final class R141OwnedAppRuntime {
         }
         return (visual, epoch)
     }
+    private var inputBalloonIDs: Set<BalloonID>?
+
     private func retainAcceptedFrame(_ frame: OwnedWorldFrame) {
-        frameLock.lock(); latestAccepted = frame; frameLock.unlock()
+        let interactive = Set(frame.metadata.balloons.lazy.map(\.id)).subtracting(world.retiringBalloonIDs)
+        frameLock.lock()
+        latestAccepted = frame
+        inputBalloonIDs = interactive
+        frameLock.unlock()
     }
     private func applyReadyPublication(_ frame: OwnedWorldFrame, pipeline: PipelineWorldStamp?,
         pressure: [BalloonID: PressureVisualHeightRequest], pressureEpoch: UUID?,
@@ -2283,6 +2289,19 @@ final class R141OwnedAppRuntime {
     private func current() -> OwnedWorldFrame? { frameLock.lock(); defer { frameLock.unlock() }; return latestAccepted }
     /// Product targets follow accepted World state, independently of rendering.
     func currentCommandMetadata() -> WorldSnapshot? { current()?.metadata }
+
+    /// Retiring bodies can still be drawn. Input uses drawn geometry for the
+    /// bodies that are still interactive in the latest accepted World.
+    func productInputSnapshot(_ displayed: WorldSnapshot?) -> WorldSnapshot? {
+        guard var displayed else { return nil }
+        frameLock.lock()
+        let interactive = inputBalloonIDs
+        frameLock.unlock()
+        if let interactive {
+            displayed.balloons.removeAll { !interactive.contains($0.id) }
+        }
+        return displayed
+    }
 
     /// Selection follows input already admitted ahead of the next gesture or shortcut.
     func productSelectedIDs(fallingBackTo lastSelectedID: BalloonID? = nil) -> [BalloonID] {

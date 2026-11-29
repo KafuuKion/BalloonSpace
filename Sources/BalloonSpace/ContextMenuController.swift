@@ -271,9 +271,10 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
         menu.addItem(.separator())
 
         menu.addItem(addBalloonMenu())
-        add(menu, L("移除气球"), enabled: hasBalloon) { [weak self] in
-            guard let id = b?.id else { return }
-            self?.send([.removeBalloon(id: id)])
+        let removeTargets = selectedIDs.isEmpty ? (b.map { [$0.id] } ?? []) : selectedIDs
+        let removeTitle = L(removeTargets.count > 1 ? "移除所选气球" : "移除气球")
+        add(menu, removeTitle, enabled: !removeTargets.isEmpty) { [weak self] in
+            self?.send(removeTargets.map { .removeBalloon(id: $0) })
         }
         menu.addItem(.separator())
         let paused = pauseState?() ?? snap?.isPaused ?? false

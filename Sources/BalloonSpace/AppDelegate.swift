@@ -957,7 +957,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         r141InputVisible = true
         applyAppearanceSettings()
         layers.router = router
-        router.snapshot = { [weak self] in self?.currentSnapshot() }
+        router.snapshot = { [weak self] in
+            guard let self else { return nil }
+            return self.r141OwnedRuntime?.productInputSnapshot(self.currentSnapshot())
+        }
         router.selectedIDsForInput = { [weak self] in self?.r141OwnedRuntime?.productSelectedIDs() }
         router.allowsNewPointerHold = { [weak self] in self?.r141OwnedRuntime?.allowsNewPointerHold() ?? false }
         #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
