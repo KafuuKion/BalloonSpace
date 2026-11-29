@@ -114,6 +114,7 @@ final class CustomShapeDraftLibraryController: NSWindowController, NSWindowDeleg
     var onUseCandidate: ((CustomShapeCandidateStore.Snapshot) throws -> Void)?
     private var editors: [UUID: CustomShapeDraftWizardController] = [:]
     private var closeApproved = false
+    private var portableOpenGeneration = UUID()
     private let authoringFactory: CustomShapeAuthoringFactory
     var hasVisibleWindows: Bool { window?.isVisible == true || editors.values.contains { $0.window?.isVisible == true } }
     init(store: CustomShapeStore) {
@@ -151,9 +152,15 @@ final class CustomShapeDraftLibraryController: NSWindowController, NSWindowDeleg
     }
     func openPortableDraft(_ draft: CustomShapeDraftFile) async throws {
         guard !model.isClosing else { throw CocoaError(.userCancelled) }
+        let generation = portableOpenGeneration
         let draftModel = CustomShapeDraftWizardModel(
             store: CustomShapeStore(root: model.storageRoot), authoringFactory: authoringFactory)
-        try await draftModel.readPortableDraft(draft)
+        do { try await draftModel.readPortableDraft(draft) }
+        catch {
+            guard generation == portableOpenGeneration else { return }
+            throw error
+        }
+        guard generation == portableOpenGeneration else { return }
         guard !model.isClosing else { throw CocoaError(.userCancelled) }
         attach(CustomShapeDraftWizardController(model: draftModel))
     }
@@ -206,5 +213,9 @@ final class CustomShapeDraftLibraryController: NSWindowController, NSWindowDeleg
             }
         }
     }
-    func windowWillClose(_ notification: Notification) { model.cancelRefresh(); onClosed() }
+    func windowWillClose(_ notification: Notification) {
+        portableOpenGeneration = UUID()
+        model.cancelRefresh()
+        onClosed()
+    }
 }
