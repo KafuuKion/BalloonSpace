@@ -515,6 +515,8 @@ enum Localization {
         "保留原颈部": "Keep Original Neck",
         "采用建议位置并手动调整": "Use Suggested Position and Adjust",
         "撤销采用建议位置": "Undo Suggested Position",
+        "上次生成的嘴位在 SVG 中为 (%.4g, %.4g)。若原 SVG 已有完整颈部，可选择「保留原颈部」，圈出颈部后另存。":
+            "The last generation used SVG nozzle point (%.4g, %.4g). If the original SVG already has a complete neck, choose Keep Original Neck, outline it, and save a copy.",
         "完成区域": "Finish Region",
         "撤销上一点": "Undo Last Point",
         "重新选择": "Start Over",
@@ -1039,6 +1041,8 @@ enum Localization {
         "保留原颈部": "元の首部分を保持",
         "采用建议位置并手动调整": "提案位置を使って手動調整",
         "撤销采用建议位置": "提案位置の適用を取り消す",
+        "上次生成的嘴位在 SVG 中为 (%.4g, %.4g)。若原 SVG 已有完整颈部，可选择「保留原颈部」，圈出颈部后另存。":
+            "前回の生成で使用した SVG 上のノズル位置は (%.4g, %.4g) です。元の SVG に完全なネックがある場合は「元のネックを保持」を選び、ネックを囲んで別名で保存してください。",
         "完成区域": "範囲を確定",
         "撤销上一点": "最後の点を取り消す",
         "重新选择": "選び直す",

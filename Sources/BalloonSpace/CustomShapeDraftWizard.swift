@@ -67,6 +67,7 @@ final class CustomShapeDraftWizardModel: ObservableObject {
     @Published private(set) var generationResult: CustomShapeCandidateStore.Snapshot?
     @Published private(set) var generatedPreview: CustomShapeGeneratedPreview?
     @Published private(set) var generationStartedAt: Date?
+    @Published private(set) var rejectedNozzleLocation: CGPoint?
     @Published var transitionHeightMillimeters = CustomShapeImportOptions.StandardNeckConnection.defaults.transitionHeightMeters * 1000
     weak var ownerWindow: NSWindow?
     var onSaved: (CustomShapeRecord) -> Void = { _ in }
@@ -132,6 +133,7 @@ final class CustomShapeDraftWizardModel: ObservableObject {
             : savedRecord.options.standardNeckConnection?.transitionHeightMeters ?? CustomShapeImportOptions.StandardNeckConnection.defaults.transitionHeightMeters
         let request = CustomShapeAuthoringService.Request(record: savedRecord, transitionHeightMeters: height,
             previousCandidateRevision: generationResult?.revision)
+        rejectedNozzleLocation = nil
         authoringStatus = .running; generationStartedAt = Date()
         generationTask = Task { [weak self] in
             do {
@@ -145,7 +147,18 @@ final class CustomShapeDraftWizardModel: ObservableObject {
                 self.acceptResult(result); self.authoringStatus = .completed
             } catch {
                 guard let self, self.authoringToken == token else { return }
-                self.authoringStatus = error is CancellationError ? .cancelled : .refused(CustomShapeAuthoringStatus.refusalCode(for: error))
+                if error is CancellationError {
+                    self.authoringStatus = .cancelled
+                } else {
+                    let code = CustomShapeAuthoringStatus.refusalCode(for: error)
+                    self.authoringStatus = .refused(code)
+                    if code == "cut_too_narrow" || code == "neck_order",
+                       case let .nozzle(base, _, _) = savedRecord.options.neckSelection,
+                       let frame = savedRecord.options.previewFrame {
+                        self.rejectedNozzleLocation = CGPoint(x: frame.minX + base.x * frame.width,
+                                                              y: frame.minY + base.y * frame.height)
+                    }
+                }
             }
             guard let self, self.authoringToken == token else { return }
             self.generationTask = nil; self.generationStartedAt = nil
@@ -160,6 +173,7 @@ final class CustomShapeDraftWizardModel: ObservableObject {
     func closeAuthoringSession() {
         authoringToken = UUID(); generationTask?.cancel(); generationTask = nil
         generationStartedAt = nil; authoringStatus = .idle; authoringEnabled = false
+        rejectedNozzleLocation = nil
     }
     /// A controller's real close is terminal; library reopen creates a new editor.
     /// Resetting authoring during restore remains separate from closing the editor.
@@ -390,6 +404,11 @@ struct CustomShapeDraftWizardView: View {
                     .disabled(model.isBusy)
                 if model.authoringEnabled {
                     Text(model.authoringStatus.text).font(.caption).fixedSize(horizontal: false, vertical: true)
+                    if let location = model.rejectedNozzleLocation, case .refused = model.authoringStatus {
+                        Text(String(format: L("上次生成的嘴位在 SVG 中为 (%.4g, %.4g)。若原 SVG 已有完整颈部，可选择「保留原颈部」，圈出颈部后另存。"),
+                                    Double(location.x), Double(location.y)))
+                            .font(.caption).fixedSize(horizontal: false, vertical: true)
+                    }
                     HStack {
                         if model.usesFallbackTransitionHeight {
                             Text(L("连接过渡高度（毫米）"))
