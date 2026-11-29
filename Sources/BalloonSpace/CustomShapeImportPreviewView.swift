@@ -7,10 +7,14 @@ struct CustomShapeImportPreviewView: View {
     @State private var dragStart: CGPoint?
     @State private var dragEnd: CGPoint?
     @State private var message: String?
+    private let fallbackTransitionHeightMeters: Double
     private let onOptionsChange: (CustomShapeImportOptions?) -> Void
 
-    init(document: CustomShapeImportPreviewDocument, restoredOptions: CustomShapeImportOptions? = nil, onOptionsChange: @escaping (CustomShapeImportOptions?) -> Void = { _ in }) throws {
+    init(document: CustomShapeImportPreviewDocument, restoredOptions: CustomShapeImportOptions? = nil,
+         fallbackTransitionHeightMeters: Double = CustomShapeImportOptions.StandardNeckConnection.defaults.transitionHeightMeters,
+         onOptionsChange: @escaping (CustomShapeImportOptions?) -> Void = { _ in }) throws {
         _session = State(initialValue: try CustomShapeImportPreviewSession(document: document, restoredOptions: restoredOptions))
+        self.fallbackTransitionHeightMeters = fallbackTransitionHeightMeters
         self.onOptionsChange = onOptionsChange
     }
     var body: some View {
@@ -70,7 +74,9 @@ struct CustomShapeImportPreviewView: View {
             if let message { Text(message).font(.callout).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true) }
         }.padding().onAppear { publish() }
     }
-    private var connection: CustomShapeImportOptions.StandardNeckConnection { session.standardNeckConnection ?? .defaults }
+    private var connection: CustomShapeImportOptions.StandardNeckConnection {
+        session.connectionForEditing(transitionHeightMeters: fallbackTransitionHeightMeters)
+    }
     private var instructions: String {
         switch session.mode {
         case .automatic: return L("圆点和箭头是建议的气嘴位置与朝向。可以采用建议后调整，也可以自己选择。最终可用性仍需检查。")

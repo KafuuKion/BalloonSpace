@@ -402,7 +402,12 @@ struct CustomShapeDraftWizardView: View {
         }.padding().frame(minWidth: 650, minHeight: 640).disabled(model.libraryCloseInProgress)
     }
     private func editor(for document: CustomShapeImportPreviewDocument) -> AnyView {
-        do { return AnyView(try CustomShapeImportPreviewView(document: document, restoredOptions: model.editorInitialOptions) { model.options = $0 }) }
+        do {
+            return AnyView(try CustomShapeImportPreviewView(
+                document: document, restoredOptions: model.editorInitialOptions,
+                fallbackTransitionHeightMeters: model.transitionHeightMillimeters / 1000
+            ) { model.options = $0 })
+        }
         catch { return AnyView(Text(CustomShapeDraftWizardModel.message(for: error)).foregroundStyle(.red)) }
     }
 }
