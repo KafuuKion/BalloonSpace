@@ -33418,28 +33418,41 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             terminalLastEpochMotionReason="discrete_endpoint_no_sweep"
             terminalLastCombinedDisplacement=0;terminalLastRestorationDisplacement=0
         } catch {
+            var backedOff: [Vector2]? = nil
+            var unvalidated = false
             if !numericalConstraintResponseEnabled, selfCCDStartPositions.count == vertexCount {
                 let epoch = selfCCDStartPositions
-                var backedOff: [Vector2]? = nil
-                for scale in [0.5, 0.25, 0.125, 0.0] {
-                    let trial = scale == 0.0 ? epoch : zip(epoch, q).map { a, b in a + (b - a) * scale }
+                // No scale 0.0 step: committing the accepted pose as success froze
+                // a folded body (ALGO-AUDIT.md 2.2).
+                for scale in [0.5, 0.25, 0.125] {
+                    let trial = zip(epoch, q).map { a, b in a + (b - a) * scale }
                     if let repaired = try? prepareReferenceEndpointGeometry(trial, repair: true),
                        (validate == nil || provenanceObserve({ validate!(repaired, Array(repaired.indices)) }) == nil) {
                         backedOff = repaired
                         break
                     }
                 }
-                if let safe = backedOff, (try? provenanceCommitCurrentEndpoint(safe, expectedRevision: revision, alreadyValidated: true)) != nil {
-                    // Backoff replaces the contact-transported endpoint; align
-                    // history so that transport does not become a false velocity.
-                    workingPreviousPositions = safe
-                    currentNumericalEndpointCommits += 1
-                    terminalLastReason = "reference_current_endpoint_committed"
-                    terminalLastEpochMotionReason = "discrete_endpoint_no_sweep"
-                    terminalLastCombinedDisplacement = 0; terminalLastRestorationDisplacement = 0
-                    return
-                }
             }
+            // The endpoint check is a diagnostic, not a hold: when no reduced
+            // step passes, commit the actual proposal. Own-fold contact pushes
+            // the fold apart in the next substeps.
+            if backedOff == nil, q.count == vertexCount, q.allSatisfy({ $0.x.isFinite && $0.y.isFinite }) {
+                backedOff = q
+                unvalidated = true
+                referencePredictionAccounting["unvalidatedEndpointCommit"] = String(describing: error)
+            }
+            if let safe = backedOff, (try? provenanceCommitCurrentEndpoint(safe, expectedRevision: revision, alreadyValidated: true)) != nil {
+                // Backoff replaces the contact-transported endpoint; align
+                // history so that transport does not become a false velocity.
+                workingPreviousPositions = safe
+                currentNumericalEndpointCommits += 1
+                terminalLastReason = unvalidated ? "reference_current_endpoint_unvalidated_" + String(describing: error)
+                    : "reference_current_endpoint_committed"
+                terminalLastEpochMotionReason = "discrete_endpoint_no_sweep"
+                terminalLastCombinedDisplacement = 0; terminalLastRestorationDisplacement = 0
+                return
+            }
+            // Only a nonfinite proposal or a refused provenance commit gets here.
             let reason="reference_current_endpoint_"+String(describing:error)
             var observation:[String:Any]=["reason":reason,
                 "positions":q.map{[$0.x,$0.y]},"successors":nextVertex,
