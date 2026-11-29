@@ -262,6 +262,15 @@ enum PatternLibraryEditor {
         return removed
     }
 
+    static func resetLibrary(to images: [PatternImage], in settings: inout AppSettings) {
+        let retainedIDs = Set(images.map(\.id))
+        let removedIDs = settings.patternImages.map(\.id).filter { !retainedIDs.contains($0) }
+        for id in removedIDs {
+            remove(imageID: id, images: &settings.patternImages, overlays: &settings.shapeOverlays)
+        }
+        settings.patternImages = images
+    }
+
     /// 改名。长度裁到100（与`ColorPreset.name`同一口径,`AppSettings.clamped()`没有覆盖这个字段，
     /// 在这里裁，界面上一次成型）。
     static func rename(_ images: inout [PatternImage], id: UUID, to name: String) {

@@ -883,6 +883,7 @@ struct PatternSettingsTab: View {
     @State private var selectedSlotID: UUID?
     @State private var importError: String?
     @State private var pendingRemoval: PatternImage?
+    @State private var confirmingImageLibraryReset = false
     /// 「预览颜色」（第16条第7项：原来画布上没法选气球颜色看实际渲染效果）。
     /// 默认取「颜色配置」第一个预设；找不到时`requestPreviewRender()`退回`BalloonColor.ice`。
     @State private var previewColorName: String?
@@ -1099,7 +1100,15 @@ struct PatternSettingsTab: View {
             if let importError {
                 Text(importError).font(.caption).foregroundStyle(.red)
             }
-            SectionResetButton(model: model) { d, s in s.patternImages = d.patternImages }
+            Button(L("恢复默认值")) { resetImageLibrary() }
+                .controlSize(.small)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .alert(L("恢复默认值"), isPresented: $confirmingImageLibraryReset) {
+                    Button(L("恢复默认值"), role: .destructive) { resetImageLibrary(confirmed: true) }
+                    Button(L("取消"), role: .cancel) {}
+                } message: {
+                    Text(L("恢复图像库默认值也会移除引用这些图像的叠加位。"))
+                }
         }
         .alert(item: $pendingRemoval) { image in
             let shapes = PatternLibraryEditor.shapesReferencing(image.id, in: model.settings.shapeOverlays)
@@ -1161,6 +1170,21 @@ struct PatternSettingsTab: View {
         // 才能保证「同一个id换了一张图」也跟着变（第4条「参数一变即重绘」的同款要求）。
         OverlayPatternPreview.invalidateCache()
         importError = errors.isEmpty ? nil : errors.joined(separator: "\n")
+    }
+
+    private func resetImageLibrary(confirmed: Bool = false) {
+        var next = model.settings
+        PatternLibraryEditor.resetLibrary(to: AppSettings().patternImages, in: &next)
+        if !confirmed, next.shapeOverlays != model.settings.shapeOverlays {
+            confirmingImageLibraryReset = true
+            return
+        }
+        model.settings = next
+        guard model.settings.patternImages == next.patternImages else { return }
+        if let id = selectedImageID, !next.patternImages.contains(where: { $0.id == id }) {
+            selectedImageID = nil
+        }
+        OverlayPatternPreview.invalidateCache()
     }
 
     private func requestRemoveSelectedImage() {
