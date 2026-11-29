@@ -5166,10 +5166,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @MainActor
     private func enqueueDocumentOpen(_ urls: [URL]) {
         guard !LiquidReleaseBootstrap.isHeadless else { return }
-        for url in urls {
-            let isPortableDraft = url.pathExtension.lowercased() == CustomShapeDraftFile.filenameExtension
-            let sequence = portableOpenSelection.receive(isPortableDraft: isPortableDraft)
-            documentOpens.append(DocumentOpen(url: url, sequence: sequence))
+        if !urls.isEmpty {
+            // A single Finder open action can contain several selected files.
+            let containsPortableDraft = urls.contains {
+                $0.pathExtension.lowercased() == CustomShapeDraftFile.filenameExtension
+            }
+            let sequence = portableOpenSelection.receive(isPortableDraft: containsPortableDraft)
+            documentOpens.append(contentsOf: urls.map { DocumentOpen(url: $0, sequence: sequence) })
         }
         drainDocumentOpens()
     }
