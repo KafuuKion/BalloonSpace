@@ -375,6 +375,8 @@ final class R141OwnedAppRuntime {
     private var minimumTrackerSnapshotTime = 0.0
     private var displayMappingInProgress = false
     private var failure: String?
+    private var failureRecoveries = 0
+    private var lastRecoveredFailure: String?
     private var durations: [Double] = []
     private var camera: (Vector2, Vector2)?
     private var fixedScreenViewport: R141FixedScreenViewport?
@@ -1111,11 +1113,76 @@ final class R141OwnedAppRuntime {
         // restored from an older session, before the next real advancing step.
         if !value { pending.append(.resume) }
     }
-    func togglePaused() { queue.sync { setPausedOnQueue(!paused) } }
+    /// User pause and resume. A failed World never steps again, so resuming it
+    /// first rebuilds the World from the last good checkpoint.
+    private func requestPausedOnQueue(_ value: Bool) {
+        if !value, failure != nil, !recoverFailedWorldOnQueue() { return }
+        setPausedOnQueue(value)
+    }
+    /// Rebuilds the World from the checkpoint this session last saved or restored,
+    /// the same replacement a world-file open uses. The failed World is never
+    /// written; input accepted after that checkpoint is lost, as on a failed quit.
+    private func recoverFailedWorldOnQueue() -> Bool {
+        guard let failed = failure else { return true }
+        var row: [String: Any] = ["error": failed, "checkpoint": activeCheckpoint.path,
+                                  "failedTick": current()?.metadata.tick ?? -1, "checkpointOverwritten": false]
+        do {
+            // Only this session's save or restore sets checkpointBytes. Before that,
+            // the file can still hold a session the user reset at launch.
+            guard checkpointBytes > 0, initialized, !terminationPending else {
+                throw IPCError("No checkpoint from this session yet")
+            }
+            try restoreCheckpoint(at: activeCheckpoint, reconcileCurrentSettings: true,
+                                  currentSettings: submittedSettings())
+        } catch {
+            row["event"] = "world-failure-recovery-refused"; row["recoveryError"] = String(describing: error)
+            log(row)
+            #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+            if !LiquidReleaseBootstrap.isHeadless {
+                DispatchQueue.main.async {
+                    let alert = NSAlert()
+                    alert.messageText = L("物理模拟已停止，无法从存档恢复")
+                    alert.informativeText = L("现有存档未被改动。请退出后重新打开 BalloonSpace。")
+                    alert.runModal()
+                }
+            }
+            #endif
+            return false
+        }
+        failure = nil
+        syncProductConnectionStateOnQueue()
+        failureRecoveries += 1; lastRecoveredFailure = failed
+        row["event"] = "world-failure-recovered"; row["restoredTick"] = current()?.metadata.tick ?? -1
+        row["recoveries"] = failureRecoveries
+        log(row)
+        return true
+    }
+    /// Core replaces the whole selected set, so the last selection in a batch wins.
+    static func latestSelection(in commands: [WorldCommand]) -> [BalloonID]? {
+        for command in commands.reversed() { if case let .selectionChanged(ids) = command { return ids } }
+        return nil
+    }
+    /// Paused selection runs in a zero-elapsed step, like the decor edit: no
+    /// physical frame, so positions and simTime stay and only the tick advances.
+    /// Births still waiting in Core would also be admitted by that step, so they
+    /// keep the selection queued until resume.
+    private func applyPausedSelectionOnQueue(_ ids: [BalloonID]) -> Bool {
+        guard paused, initialized, !terminationPending, failure == nil, !pressureFixtureActive,
+              !displayMappingInProgress, !waitingForTrackerSnapshot, !world.hasPendingBirths else { return false }
+        do {
+            let frame = try world.stepOwned(realElapsed: 0, obstacles: obstacles,
+                commands: [.selectionChanged(ids: ids)], substepsPerFrame: physicsSubstepsPerFrame)
+            // An older queued selection would overwrite this one at resume.
+            pending.removeAll { if case .selectionChanged = $0 { return true }; return false }
+            publish(frame)
+        } catch { fail(error) }
+        return true
+    }
+    func togglePaused() { queue.sync { requestPausedOnQueue(!paused) } }
     func productMenuState() -> (paused: Bool, windows: [WindowObstacle], maxBalloonCount: Int) {
         queue.sync { (paused, obstacles.windows, world.settings.maxBalloonCount) }
     }
-    func setProductPaused(_ value: Bool) { queue.sync { setPausedOnQueue(value) } }
+    func setProductPaused(_ value: Bool) { queue.sync { requestPausedOnQueue(value) } }
     /// Consult the same command preflight and actual target backend as stepOwned.
     func permitsProductMenuCommand(_ command: WorldCommand) -> Bool {
         queue.sync {
@@ -1362,8 +1429,14 @@ final class R141OwnedAppRuntime {
             let accepted = effective.filter {
                 switch $0 { case .pause, .resume: return false; default: return true }
             }
+            // A paused World does not step, but a selection must show at once.
+            // Only the latest selection is applied now; every other command stays queued in order.
+            var queued = accepted
+            if let ids = Self.latestSelection(in: accepted), applyPausedSelectionOnQueue(ids) {
+                queued.removeAll { if case .selectionChanged = $0 { return true }; return false }
+            }
             if let identity = pressureGesture {
-                for (offset, command) in accepted.enumerated() {
+                for (offset, command) in queued.enumerated() {
                     switch command {
                     case let .grabBegin(target, _):
                         admittedPointerHold = (identity, target)
@@ -1377,7 +1450,7 @@ final class R141OwnedAppRuntime {
             #if BALLOON_SHARED_WET_REFERENCE_FUTURE
             admittedWaterHold = waterAdmission.hold
             #endif
-            pending += accepted
+            pending += queued
             for command in effective {
                 switch command {
                 case .pause: setPausedOnQueue(true)
@@ -1855,7 +1928,9 @@ final class R141OwnedAppRuntime {
     }
 
     private func restoreCheckpoint(at url: URL? = nil, reconcileCurrentSettings: Bool = false,
-                                   external externalData: Data? = nil, recovery: WorldCatalogRecovery? = nil,
+                                   external externalData: Data? = nil,
+                                   currentSettings: PhysicsSettings? = nil,
+                                   recovery: WorldCatalogRecovery? = nil,
                                    persistRecovery: () throws -> Void = {}) throws {
         #if BALLOON_SHARED_WET_REFERENCE_FUTURE && BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         drainWetPublicationsOnQueue()
@@ -1870,8 +1945,8 @@ final class R141OwnedAppRuntime {
             throw IPCError("Development input capture requires a version 3 World checkpoint")
         }
         #endif
-        let expectedSettings = externalData == nil ? initialSettings
-            : NC7AppliedSettings(settings: try NC7StableCheckpoint.readSettings()).physics
+        let expectedSettings = try currentSettings ?? (externalData == nil ? initialSettings
+            : NC7AppliedSettings(settings: NC7StableCheckpoint.readSettings()).physics)
         let reconcileSettings = reconcileCurrentSettings || externalData != nil
         guard saved.matchesConfiguration(resources: resourceIdentity, settings: expectedSettings,
                                          reconcileCurrentSettings: reconcileSettings) else {
@@ -2456,7 +2531,8 @@ final class R141OwnedAppRuntime {
         let ordered = durations.sorted()
         var value: [String: Any] = ["event": event, "backend": "ownedProduction", "geometryPolicy": world.gasGeometryPolicy.rawValue,
             "tick": f?.metadata.tick ?? -1, "simTime": f?.metadata.simTime ?? 0, "paused": paused,
-            "failure": failure as Any? ?? NSNull(), "worldStepSamples": durations.count,
+            "failure": failure as Any? ?? NSNull(), "failureRecoveries": failureRecoveries,
+            "lastRecoveredFailure": lastRecoveredFailure as Any? ?? NSNull(), "worldStepSamples": durations.count,
             "worldMedianMS": ordered.isEmpty ? 0 : ordered[ordered.count / 2],
             "worldP95MS": ordered.isEmpty ? 0 : ordered[min(ordered.count - 1, Int(Double(ordered.count) * 0.95))],
             "worldMaxMS": ordered.last ?? 0, "worldCallsOver300MS": ordered.filter { $0 > 300 }.count]
@@ -3325,7 +3401,7 @@ final class R141OwnedAppRuntime {
                         }
                     }
                 }
-                setPausedOnQueue(false); return ["paused": .bool(false)]
+                requestPausedOnQueue(false); return ["paused": .bool(paused)]
             case "quit": DispatchQueue.main.async { NSApp.terminate(nil) }; return ["quitting": .bool(true)]
             default: throw IPCError("R141 candidate supports ping/list/metrics/add/remove/inflate/deflate/hotkey/menu/save/pause/resume/capture/quit")
             }
