@@ -826,6 +826,7 @@ enum PatternSettingsLayout {
 struct PatternImageLibraryRow: View {
     let image: PatternImage
     let referenceCount: Int
+    var imageMissing = false
     let rename: (String) -> String
 
     var body: some View {
@@ -835,7 +836,7 @@ struct PatternImageLibraryRow: View {
                 SettingsNameField(name: image.name, apply: rename)
                     .lineLimit(1)
                     .frame(maxWidth: 200)
-                Text(summary)
+                Text(imageMissing ? L("图像未加载，可重新导入原图") : summary)
                     .font(.caption).foregroundStyle(.secondary)
                     .lineLimit(1).truncationMode(.tail)
                     .frame(maxWidth: 220, alignment: .leading)
@@ -888,6 +889,7 @@ struct PatternSettingsTab: View {
     /// 仅作用于当前预览，不写回「颜色配置」里的用户预设。
     @State private var previewCustomColor: BalloonColor?
     /// 保留最近两个形状的 Metal 图，切回相同输入时可以立即显示。
+    @State private var missingImages: Set<UUID> = []
     @State private var previews: [RenderedPreview] = []
     @State private var previewActivity: PreviewActivity?
 
@@ -945,6 +947,7 @@ struct PatternSettingsTab: View {
         }
         .onChange(of: selectedShape) { _, _ in syncSelection() }
         .onChange(of: model.settings.shapeOverlays) { _, _ in syncSelection() }
+        .onChange(of: model.settings.patternImages) { _, _ in updateMissingImages() }
         .onChange(of: request, initial: true) { _, request in
             requestPreviewRender(request)
         }
@@ -962,6 +965,7 @@ struct PatternSettingsTab: View {
                 model.patternJumpShape = nil
             }
             if previewColorName == nil { previewColorName = model.settings.colors.first?.name }
+            updateMissingImages()
             syncSelection()
         }
     }
@@ -983,7 +987,8 @@ struct PatternSettingsTab: View {
         return PatternRenderPreview.Request(
             shape: selectedShape, asset: asset, color: color,
             config: settings.shapeOverlays[selectedShape.rawValue] ?? ShapeOverlayConfig(),
-            images: settings.patternImages, colorPresets: presets, viewSize: canvasSize,
+            images: settings.patternImages.filter { !missingImages.contains($0.id) },
+            colorPresets: presets, viewSize: canvasSize,
             overlaySettings: PatternOverlayRenderSettings(curvature: Float(settings.patternCurvature),
                                                          inkCoverage: Float(settings.overlayInkCoverage),
                                                          stretchFade: Float(settings.overlayStretchFade)))
@@ -1107,10 +1112,15 @@ struct PatternSettingsTab: View {
         }
     }
 
+    private func updateMissingImages() {
+        missingImages = PatternImageLibrary.missingImageIDs(in: model.settings.patternImages)
+    }
+
     private func imageRow(_ image: PatternImage) -> some View {
         PatternImageLibraryRow(
             image: image,
             referenceCount: PatternLibraryEditor.shapesReferencing(image.id, in: model.settings.shapeOverlays).count,
+            imageMissing: missingImages.contains(image.id),
             rename: { newValue in
                 if !newValue.isEmpty {
                     var images = model.settings.patternImages
@@ -1139,13 +1149,14 @@ struct PatternSettingsTab: View {
             case let .imported(entry):
                 images.append(entry)
                 selectedImageID = entry.id
-            case let .alreadyPresent(entry):
+            case let .alreadyPresent(entry), let .restored(entry):
                 selectedImageID = entry.id
             case let .failed(message):
                 errors.append("\(url.lastPathComponent)：\(message)")
             }
         }
-        model.settings.patternImages = images
+        if model.settings.patternImages != images { model.settings.patternImages = images }
+        updateMissingImages()
         // 画布的贴图预览按`PatternImage.id`缓存解码结果；导入会往库目录写新文件，清一次缓存
         // 才能保证「同一个id换了一张图」也跟着变（第4条「参数一变即重绘」的同款要求）。
         OverlayPatternPreview.invalidateCache()

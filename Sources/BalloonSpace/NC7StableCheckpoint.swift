@@ -424,6 +424,11 @@ enum NC7StableCheckpoint {
         }
         if let runtimeWorld { _ = try resolveDecorations(runtimeWorld, settings: settings) }
     }
+    static func missingPatternIDs(in images: [PatternImage]) throws -> Set<UUID> {
+        let names = Set(try required().lease.recordNames(prefix: "pattern-"))
+        return Set(images.lazy.filter { !names.contains(patternName($0.id)) }.map(\.id))
+    }
+
     static func readPattern(_ id: UUID) throws -> NC7PatternPayload? {
         try registry()
         guard let raw = try required().lease.payload(patternName(id), kind: "pattern") else { return nil }
@@ -431,11 +436,25 @@ enum NC7StableCheckpoint {
         try NC7StableValidation.demand(p.id == id, "Pattern filename identity")
         return p
     }
-    static func savePattern(id: UUID, png: Data) throws -> String {
+    static func restoreMissingPattern(id: UUID, png: Data) throws -> Bool {
+        policyLock.lock(); defer { policyLock.unlock() }
+        let digest = CandidateDigest.sha256(png)
+        if let present = try readPattern(id) {
+            try NC7StableValidation.demand(present.sha256 == digest, "Pattern metadata/content digest")
+            return false
+        }
+        try NC7StableValidation.demand(try readSettings().patternImages.contains {
+            $0.id == id && $0.sha256 == digest
+        }, "Pattern restoration does not match the saved image")
+        _ = try savePattern(id: id, png: png, requireAbsent: true)
+        return true
+    }
+    static func savePattern(id: UUID, png: Data, requireAbsent: Bool = false) throws -> String {
         try registry()
         let p = NC7PatternPayload(id: id, png: png, sha256: CandidateDigest.sha256(png))
         try NC7StableValidation.pattern(p)
-        try commit(required().lease.save(patternName(id), kind: "pattern", payload: NC7StableValidation.json(p)))
+        try commit(required().lease.save(patternName(id), kind: "pattern", payload: NC7StableValidation.json(p),
+                                        requireAbsent: requireAbsent))
         return p.sha256
     }
     private static func patternName(_ id: UUID) -> String { "pattern-" + id.uuidString.lowercased() + ".json" }
@@ -477,16 +496,24 @@ enum NC7StableCheckpoint {
             throw NC7StorageFailure(operation: "commit", reason: reason)
         }
     }
-    private static func checkPatterns(_ settings: AppSettings) throws {
+    private static func checkPatterns(_ settings: AppSettings, preserving saved: AppSettings? = nil) throws {
+        let previous = saved ?? currentSettings
         for image in settings.patternImages {
             guard let p = try readPattern(image.id) else {
-                throw NC7StorageFailure(operation: "pattern-reference", reason: "Missing archived image")
+                // Keep unresolved references already present in durable settings.
+                // New references still require their authenticated image on disk.
+                guard previous?.patternImages.contains(where: {
+                    $0.id == image.id && $0.sha256 == image.sha256
+                }) == true else {
+                    throw NC7StorageFailure(operation: "pattern-reference", reason: "Missing archived image")
+                }
+                continue
             }
             try NC7StableValidation.demand(p.sha256 == image.sha256, "Pattern metadata/content digest")
         }
     }
     private static func preflightReferences() throws {
-        let settings = try readSettings(); try checkPatterns(settings)
+        let settings = try readSettings(); try checkPatterns(settings, preserving: settings)
         currentSettings = settings
         _ = try inspectDrafts()
         for name in try required().lease.recordNames(prefix: "pattern-") {

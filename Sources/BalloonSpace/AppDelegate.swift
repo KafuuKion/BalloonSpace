@@ -219,6 +219,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         presentationEnabled = true
         thermalMonitor = ThermalPressureMonitor(temperatureSource: HIDTemperatureSource.shared)
         super.init()
+        NotificationCenter.default.addObserver(self, selector: #selector(patternImageRestored),
+            name: PatternImageLibrary.didRestore, object: nil)
     }
 
     #if BALLOONSPACE_SELECTED_DRY_LIFECYCLE_FIXTURE && BALLOONSPACE_NC7_ORDINARY1X_DAILY && BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
@@ -4645,6 +4647,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if decision.rebuildPrepared {
             renderer.setShapeOverlays(s.shapeOverlays, images: s.patternImages, colorPresets: s.colors)
         }
+    }
+
+    @objc private func patternImageRestored() {
+        applyOverlaySettings(previous: nil)
     }
 
     /// 光照设置到渲染层（需求4.2.3.3，P7）。
