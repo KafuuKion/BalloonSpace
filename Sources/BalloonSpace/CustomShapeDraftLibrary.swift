@@ -186,6 +186,8 @@ final class CustomShapeDraftLibraryController: NSWindowController, NSWindowDeleg
     private let portableOpenSelection: CustomShapePortableOpenSelection
     private let authoringFactory: CustomShapeAuthoringFactory
     var hasVisibleWindows: Bool { window?.isVisible == true || editors.values.contains { $0.window?.isVisible == true } }
+    var hasUnsavedDrafts: Bool { editors.values.contains { $0.model.isDirty } }
+    var isSavingDraft: Bool { editors.values.contains { $0.model.isSaving } }
     init(store: CustomShapeStore, portableOpenSelection: CustomShapePortableOpenSelection) {
         self.portableOpenSelection = portableOpenSelection
         model = CustomShapeDraftLibraryModel(store: store)

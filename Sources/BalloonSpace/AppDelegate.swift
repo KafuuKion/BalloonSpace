@@ -1201,7 +1201,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
     private var ordinaryTerminationState = OrdinaryReleaseCoordinator.TerminationState.unprepared
 
+    @MainActor
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        #if BALLOONSPACE_SELF_CONTAINED_SVG_RELEASE
+        if let drafts = customShapeDraftsWindow, !LiquidReleaseBootstrap.isHeadless {
+            guard !drafts.isSavingDraft else { return .terminateCancel }
+            if drafts.hasUnsavedDrafts {
+                let alert = NSAlert()
+                alert.messageText = L("舍弃未保存的修改？")
+                alert.informativeText = L("已保存的草稿会保留，当前未保存的修改会被舍弃。")
+                alert.addButton(withTitle: L("继续编辑"))
+                alert.addButton(withTitle: L("舍弃修改"))
+                guard alert.runModal() == .alertSecondButtonReturn else { return .terminateCancel }
+            }
+        }
+        #endif
         #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
         r141OwnedRuntime?.beginTermination()
         do {
