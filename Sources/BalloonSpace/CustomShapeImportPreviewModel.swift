@@ -89,6 +89,15 @@ struct CustomShapeImportPreviewDocument {
     }
 }
 
+/// Resolve selected Finder aliases without opening UI or mounting other volumes.
+enum BalloonSpaceDocumentLocation {
+    static func resolvingFinderAlias(_ url: URL) throws -> URL {
+        let file = url.resolvingSymlinksInPath()
+        guard try file.resourceValues(forKeys: [.isAliasFileKey]).isAliasFile == true else { return url }
+        return try URL(resolvingAliasFileAt: file, options: [.withoutUI, .withoutMounting]).resolvingSymlinksInPath()
+    }
+}
+
 /// A portable source draft. The original filename is display metadata.
 struct CustomShapeDraftFile: Codable, Sendable {
     static let filenameExtension = "bsshape"
@@ -109,7 +118,7 @@ struct CustomShapeDraftFile: Codable, Sendable {
     }
 
     static func read(from url: URL) throws -> Self {
-        let fileURL = url.resolvingSymlinksInPath()
+        let fileURL = try BalloonSpaceDocumentLocation.resolvingFinderAlias(url).resolvingSymlinksInPath()
         guard try fileURL.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else {
             throw CustomShapeError.invalidInput("形状草稿文件格式无效。")
         }

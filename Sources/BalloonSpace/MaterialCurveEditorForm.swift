@@ -96,14 +96,8 @@ enum MaterialCurveLibraryFile {
         return try MaterialCurveLibrary(configurations: original.configurations + copies, selectedID: original.selectedID)
     }
 
-    static func aliasTarget(at url: URL) throws -> URL? {
-        guard try url.resourceValues(forKeys: [.isAliasFileKey]).isAliasFile == true else { return nil }
-        return try URL(resolvingAliasFileAt: url, options: [.withoutUI, .withoutMounting])
-    }
-
     static func read(_ url: URL) throws -> Data {
-        let sourceURL = url.resolvingSymlinksInPath()
-        let fileURL = try aliasTarget(at: sourceURL)?.resolvingSymlinksInPath() ?? sourceURL
+        let fileURL = try BalloonSpaceDocumentLocation.resolvingFinderAlias(url).resolvingSymlinksInPath()
         guard try fileURL.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else {
             throw MaterialCurveFailure.corruptArchive
         }

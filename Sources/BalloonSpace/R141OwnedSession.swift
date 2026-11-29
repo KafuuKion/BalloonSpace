@@ -143,15 +143,16 @@ enum BalloonSpaceOpenDocument: Sendable {
         guard url.isFileURL else { throw OpenError.unsupported }
         let access = url.startAccessingSecurityScopedResource()
         defer { if access { url.stopAccessingSecurityScopedResource() } }
-        switch url.pathExtension.lowercased() {
+        let file = try BalloonSpaceDocumentLocation.resolvingFinderAlias(url)
+        switch file.pathExtension.lowercased() {
         case R141WorldFile.fileExtension:
-            return .world(try worldData(url))
+            return .world(try worldData(file))
         case MaterialCurveLibraryFile.filenameExtension:
-            return .materialCurves(try MaterialCurveLibraryFile.read(url))
+            return .materialCurves(try MaterialCurveLibraryFile.read(file))
         case CustomShapeDraftFile.filenameExtension:
-            return .shapeDraft(try CustomShapeDraftFile.read(from: url))
+            return .shapeDraft(try CustomShapeDraftFile.read(from: file))
         case "json":
-            let data = try R141WorldFile.read(url)
+            let data = try R141WorldFile.read(file)
             let header = try JSONDecoder().decode(Header.self, from: data)
             if header.format == MaterialCurveLibrary.format {
                 _ = try MaterialCurveLibrary.read(data)
@@ -163,10 +164,6 @@ enum BalloonSpaceOpenDocument: Sendable {
             if header.isWorld { return .world(data) }
             throw OpenError.unsupported
         default:
-            if let target = try? MaterialCurveLibraryFile.aliasTarget(at: url.resolvingSymlinksInPath()),
-               target.pathExtension.lowercased() == MaterialCurveLibraryFile.filenameExtension {
-                return .materialCurves(try MaterialCurveLibraryFile.read(target))
-            }
             throw OpenError.unsupported
         }
     }
@@ -186,10 +183,11 @@ enum R141WorldFile {
     private static let maximumBytes = 128 * 1024 * 1024
 
     static func read(_ url: URL) throws -> Data {
-        guard try url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else {
+        let fileURL = try BalloonSpaceDocumentLocation.resolvingFinderAlias(url)
+        guard try fileURL.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else {
             throw CocoaError(.fileReadUnsupportedScheme)
         }
-        let file = try FileHandle(forReadingFrom: url)
+        let file = try FileHandle(forReadingFrom: fileURL)
         defer { try? file.close() }
         var data = Data()
         while let chunk = try file.read(upToCount: min(1_048_576, maximumBytes + 1 - data.count)),

@@ -189,42 +189,45 @@ final class CustomShapeDraftWizardModel: ObservableObject {
     /// Cancelling a picker is represented by nil and has no storage side effect.
     func readFile(_ url: URL?) async {
         guard let url else { return }
-        let suffix = url.pathExtension.lowercased()
-        let isDraftFile = suffix == CustomShapeDraftFile.filenameExtension || suffix == "json"
-        try? await readImport(isDraftFile: isDraftFile) {
+        try? await readImport {
             let access = url.startAccessingSecurityScopedResource()
             defer { if access { url.stopAccessingSecurityScopedResource() } }
-            if isDraftFile { return try Self.portableDraft(try CustomShapeDraftFile.read(from: url)) }
-            let document = try CustomShapeImportPreviewDocument.read(fileURL: url)
-            return (CustomShapeDraftDocumentTransfer(document), url.deletingPathExtension().lastPathComponent,
-                    try CustomShapeImportOptions(previewFrame: document.frame))
+            let file = try BalloonSpaceDocumentLocation.resolvingFinderAlias(url)
+            let suffix = file.pathExtension.lowercased()
+            if suffix == CustomShapeDraftFile.filenameExtension || suffix == "json" {
+                return try Self.portableDraft(CustomShapeDraftFile.read(from: file))
+            }
+            let document = try CustomShapeImportPreviewDocument.read(fileURL: file)
+            return (CustomShapeDraftDocumentTransfer(document), file.deletingPathExtension().lastPathComponent,
+                    try CustomShapeImportOptions(previewFrame: document.frame), false)
         }
     }
 
     func readPortableDraft(_ draft: CustomShapeDraftFile) async throws {
-        try await readImport(isDraftFile: true) { try Self.portableDraft(draft) }
+        try await readImport { try Self.portableDraft(draft) }
     }
 
-    private nonisolated static func portableDraft(_ draft: CustomShapeDraftFile) throws
-        -> (CustomShapeDraftDocumentTransfer, String, CustomShapeImportOptions) {
+    private typealias ImportedDraft = (transfer: CustomShapeDraftDocumentTransfer, name: String,
+                                       options: CustomShapeImportOptions, isPortable: Bool)
+
+    private nonisolated static func portableDraft(_ draft: CustomShapeDraftFile) throws -> ImportedDraft {
         let (transfer, options) = try CustomShapeDraftDocumentTransfer.restore(
             sourceSVG: draft.sourceSVG, originalFilename: draft.originalFilename, options: draft.options)
-        return (transfer, draft.displayName, options)
+        return (transfer, draft.displayName, options, true)
     }
 
-    private func readImport(isDraftFile: Bool,
-                            _ read: @escaping @Sendable () throws -> (CustomShapeDraftDocumentTransfer, String, CustomShapeImportOptions)) async throws {
+    private func readImport(_ read: @escaping @Sendable () throws -> ImportedDraft) async throws {
         guard !editorClosed, !isSaving, !isGenerating, isNewImport else { throw CocoaError(.userCancelled) }
         let token = UUID(); readToken = token; isReading = true; errorMessage = nil; lastError = nil
         defer { if token == readToken { isReading = false } }
         do {
             let result = try await Task.detached(priority: .userInitiated, operation: read).value
             guard token == readToken else { throw CocoaError(.userCancelled) }
-            if isDraftFile {
+            if result.isPortable {
                 closeAuthoringSession()
                 authoringService = nil
             }
-            document = result.0.document(); displayName = result.1; options = result.2
+            document = result.transfer.document(); displayName = result.name; options = result.options
             editorInitialOptions = options; editorIdentity = UUID()
             baselineName = nil; baselineOptions = nil; saveNotice = nil; hasPreviousResult = false
         } catch {
