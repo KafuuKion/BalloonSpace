@@ -95,10 +95,11 @@ enum MaterialCurveLibraryFile {
     }
 
     static func read(_ url: URL) throws -> Data {
-        guard try url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else {
+        let fileURL = url.resolvingSymlinksInPath()
+        guard try fileURL.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else {
             throw MaterialCurveFailure.corruptArchive
         }
-        let handle = try FileHandle(forReadingFrom: url)
+        let handle = try FileHandle(forReadingFrom: fileURL)
         defer { try? handle.close() }
         var data = Data()
         while data.count <= 1_048_576 {
