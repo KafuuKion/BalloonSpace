@@ -82,7 +82,12 @@ final class R141OwnedAppRuntime {
     }
     // BEGIN refusal recovery (Workflow 5): the product world keeps a pre-frame snapshot so a refused frame is rolled back
     // and the refused ball retreats instead of pausing the whole world. didSet covers every later swap; init sets it once.
-    private var world: PhysicsWorld { didSet { world.transactionalFrames = true } }
+    private var world: PhysicsWorld {
+        didSet {
+            world.transactionalFrames = true
+            restoredRetirementIDs.removeAll()
+        }
+    }
     private var refusalRecoveries = 0
     private var lastRefusalRecovery: [String: Any]?
     /// Filter a dropped ball's repeated puff commands until its pointer lifetime ends or a new one begins.
@@ -168,6 +173,8 @@ final class R141OwnedAppRuntime {
     private var publishedSharedWetSurfaces: [BalloonID: [LiquidSurfaceSnapshot]] = [:]
     private var publishedSharedWetSeals: [BalloonID: [Int]] = [:]
     private var publishedSharedWetExact: [[String: Any]] = []
+    private var restoredRetirementIDs: Set<BalloonID> = []
+    private var publishedRestoredRetirementIDs: Set<BalloonID> = []
     private var sharedWetPresentationError: String?
     #if BALLOON_SHARED_WET_REFERENCE_FUTURE
     // Queue-owned admitted pointer lifetime; never inferred from global UI selection.
@@ -488,12 +495,15 @@ final class R141OwnedAppRuntime {
     private var pipelineGPURejected = 0
     private typealias RenderPublication = (
         OwnedWorldFrame, PipelineWorldStamp?, [BalloonID: PressureVisualHeightRequest], UUID?,
-        [BalloonID: [LiquidSurfaceSnapshot]], [BalloonID: [Int]], [[String: Any]], UUID
+        [BalloonID: [LiquidSurfaceSnapshot]], [BalloonID: [Int]], [[String: Any]], UUID,
+        hiddenRetirements: Set<BalloonID>
     )
     private func currentForRender() -> RenderPublication? {
         frameLock.lock(); defer { frameLock.unlock() }
         guard let frame = latest, let generation = publishedGeneration else { return nil }
-        return (frame, latestPipelineStamp, publishedPressureDepth, publishedPressureDepthEpoch, publishedSharedWetSurfaces, publishedSharedWetSeals, publishedSharedWetExact, generation)
+        return (frame, latestPipelineStamp, publishedPressureDepth, publishedPressureDepthEpoch,
+                publishedSharedWetSurfaces, publishedSharedWetSeals, publishedSharedWetExact, generation,
+                publishedRestoredRetirementIDs)
     }
     private func recordPipeline(frame: OwnedWorldFrame, stamp: PipelineWorldStamp?, callback: Double,
                                 begin: Double, draw: Double, renderer: BalloonRenderer) {
@@ -2057,6 +2067,7 @@ final class R141OwnedAppRuntime {
         revokePressureOnQueue()
         cancelProductConnectionDragOnQueue(); ropeInteractionScope = NSObject(); syncProductConnectionStateOnQueue()
         world = replacement
+        installRestoredRetirements(for: replacement)
         if externalData == nil {
             activeCheckpoint = checkpoint
             checkpointBytes = data.count
@@ -2150,6 +2161,12 @@ final class R141OwnedAppRuntime {
     }
     private var inputBalloonIDs: Set<BalloonID>?
 
+    private func installRestoredRetirements(for world: PhysicsWorld) {
+        // A saved retirement is already an accepted deletion. Keep the restored
+        // numerical state, but do not bring its departing bodies back on screen.
+        restoredRetirementIDs = world.retiringBalloonIDs
+    }
+
     private func retainAcceptedFrame(_ frame: OwnedWorldFrame) {
         let interactive = Set(frame.metadata.balloons.lazy.map(\.id)).subtracting(world.retiringBalloonIDs)
         frameLock.lock()
@@ -2164,7 +2181,9 @@ final class R141OwnedAppRuntime {
         publishedGeneration = publicationGeneration
         publishedPressureDepth=pressure;publishedPressureDepthEpoch=pressureEpoch
         publishedSharedWetSurfaces=wetSurfaces;publishedSharedWetSeals=wetSeals
-        publishedSharedWetExact=wetExact;frameLock.unlock()
+        publishedSharedWetExact=wetExact
+        publishedRestoredRetirementIDs = restoredRetirementIDs
+        frameLock.unlock()
         if renderOnPublication && !terminationPending { requestPublishedRender() }
     }
     #if BALLOON_SHARED_WET_REFERENCE_FUTURE && BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
@@ -3462,6 +3481,11 @@ final class R141OwnedAppRuntime {
         return true
         #endif
     }
+    private static func presentationIndices(_ frame: OwnedWorldFrame,
+                                            hiding restoredRetirements: Set<BalloonID>) -> [Int] {
+        (0..<frame.drawableCount).filter { !restoredRetirements.contains(frame.metadata.balloons[$0].id) }
+    }
+
     private func renderLatest(requireOffscreen: Bool = R141OwnedAppRuntime.defaultRenderRequiresOffscreen,
                               allowSuspendedInitialFrame: Bool = false,
                               retainedDesktopPublication: RenderPublication? = nil) throws {
@@ -3501,8 +3525,9 @@ final class R141OwnedAppRuntime {
         #else
         let nativeDesktopRendering = false
         #endif
+        let visibleIndices = Self.presentationIndices(frame, hiding: pair.hiddenRetirements)
         var balloons: [BalloonSnapshot] = [], geometry: [BalloonID: R141OwnedRenderGeometry] = [:]
-        for i in 0..<frame.drawableCount {
+        for i in visibleIndices {
             var raw = frame.metadata.balloons[i]
             #if BALLOON_SHARED_WET_REFERENCE_FUTURE
             // The dictionary was captured under the same publication lock as frame.
@@ -3528,7 +3553,7 @@ final class R141OwnedAppRuntime {
         else if let locked=pressureFixtureCamera { camera=locked }
         else if let fixed = fixedScreenViewport { camera = (fixed.origin, fixed.size) }
         if fixedCaptureCamera == nil, pressureFixtureCamera == nil, fixedScreenViewport == nil, camera == nil, balloons.count > 1 {
-            let p=frame.metadata.balloons.indices.flatMap{frame.physicalBoundary($0)}
+            let p = visibleIndices.flatMap { frame.physicalBoundary($0) }
             if !p.isEmpty {
                 let x=p.map(\.x),y=p.map(\.y),side=max(x.max()!-x.min()!,y.max()!-y.min()!)*1.5
                 camera=(Vector2(x:(x.min()!+x.max()!)/2-side/2,y:(y.min()!+y.max()!)/2-side/2),Vector2(x:side,y:side))
@@ -3549,7 +3574,7 @@ final class R141OwnedAppRuntime {
         #endif
         // Keep bodies created through the product entry visible in world units.
         if fixedCaptureCamera == nil, pressureFixtureCamera == nil, fixedScreenViewport == nil, balloons.count > 1, let fixed=camera {
-            let p=frame.metadata.balloons.indices.flatMap{frame.physicalBoundary($0)}
+            let p = visibleIndices.flatMap { frame.physicalBoundary($0) }
             if !p.isEmpty {
                 let x=p.map(\.x),y=p.map(\.y)
                 // View only: keep both actual bodies visible as one inflates.
