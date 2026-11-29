@@ -73,8 +73,10 @@ final class SettingsModel: ObservableObject {
     /// Current product world is the 1.x PhysicsWorld. The 2.x adapter enables these controls when it can forward Q62
     /// changes to World.setHandRotation; exposing them before then would present switches with no physical effect.
     @Published var handRotationControlsAvailable = false
-    /// 默认2.x权威后端消费休眠设置；显式1.x诊断后端不展示无效控制。
-    @Published var balloonSleepControlsAvailable = !CommandLine.arguments.contains(World2BackendCandidate.legacyWorld1LaunchArgument)
+    /// 「气球休眠」一节暂时隐藏，应用稳定后加回休眠功能（用户2026-11-30决定）。设置字段、存储键、选项与本地化文字都保留。
+    /// 加回时把右侧换回原条件`!CommandLine.arguments.contains(World2BackendCandidate.legacyWorld1LaunchArgument)`
+    /// （默认2.x权威后端消费休眠设置；显式1.x诊断后端不展示无效控制）。
+    @Published var balloonSleepControlsAvailable = false
     @Published var overloadIterationControlAvailable = false
     /// 世界里还装着的内容物名字（IF-5）：气体页签据此禁用「删除」。
     /// 做成闭包而不是`@Published`快照拷贝：设置窗口开着时用户随时会换气体，
