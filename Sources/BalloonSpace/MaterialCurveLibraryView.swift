@@ -176,7 +176,17 @@ final class MaterialCurveLibrarySession: ObservableObject {
     private(set) var exportData = Data()
     private(set) var isActive = false
     private unowned let model: SettingsModel
-    private enum LibraryChange { case edit, replace }
+    private enum LibraryChange {
+        case edit, replace, append
+
+        var actionName: String {
+            switch self {
+            case .edit: return L("编辑曲线")
+            case .replace: return L("替换曲线库")
+            case .append: return L("添加为副本")
+            }
+        }
+    }
     private let libraryUndoManager: UndoManager = {
         let manager = UndoManager()
         manager.groupsByEvent = false
@@ -317,7 +327,7 @@ final class MaterialCurveLibrarySession: ObservableObject {
                 guard pending.canAppendCopies else { return }
                 let updated = try MaterialCurveLibraryFile.appendCopies(from: pending.imported, to: pending.original)
                 try model.restoreMaterialCurveLibrary(updated.savedData(), replacing: pending.original)
-                libraryUndoManager.removeAllActions()
+                registerUndo(restoring: pending.original, replacing: updated, change: .append)
                 status = L("曲线副本已添加；原曲线库保持不变。")
             } else {
                 try model.restoreMaterialCurveLibrary(pending.data, replacing: pending.original)
@@ -376,8 +386,12 @@ final class MaterialCurveLibrarySession: ObservableObject {
             do {
                 let restored: MaterialCurveLibrary
                 switch change {
-                case .edit:
-                    restored = try MaterialCurveLibrary(configurations: previous.configurations, selectedID: current.selectedID)
+                case .edit, .append:
+                    var selection = current.selectedID
+                    if let selected = selection, !previous.configurations.contains(where: { $0.id == selected }) {
+                        selection = previous.selectedID
+                    }
+                    restored = try MaterialCurveLibrary(configurations: previous.configurations, selectedID: selection)
                 case .replace:
                     restored = previous
                 }
@@ -392,7 +406,7 @@ final class MaterialCurveLibrarySession: ObservableObject {
                 session.needsHistoryRewind = true
             }
         }
-        manager.setActionName(change == .edit ? L("编辑曲线") : L("替换曲线库"))
+        manager.setActionName(change.actionName)
         if opensGroup { manager.endUndoGrouping() }
     }
 
