@@ -96,8 +96,13 @@ final class CustomShapeDraftWizardModel: ObservableObject {
     var isGenerating: Bool { generationTask != nil }
     var isCheckingProvider: Bool { authoringStatus == .loading }
     var isBusy: Bool { editorClosed || isReading || isSaving || libraryCloseInProgress || isGenerating || isCheckingProvider }
+    var usesFallbackTransitionHeight: Bool {
+        guard let options, options.standardNeckConnection == nil else { return false }
+        if case .preserveSVGNeck = options.neckSelection { return false }
+        return true
+    }
     var canGenerate: Bool { authoringEnabled && authoringService != nil && savedRecord != nil && !isBusy && !isDirty &&
-        (savedRecord?.options.standardNeckConnection != nil ||
+        (!usesFallbackTransitionHeight ||
             (transitionHeightMillimeters.isFinite && transitionHeightMillimeters > 0 && transitionHeightMillimeters <= 1000)) }
     var resultIsCurrent: Bool { generationResult?.sourceDraftRevision == expectedRevision && !isDirty }
     func setAuthoringEnabled(_ enabled: Bool) async {
@@ -123,7 +128,9 @@ final class CustomShapeDraftWizardModel: ObservableObject {
     func startGeneration() {
         guard canGenerate, let savedRecord, let service = authoringService else { return }
         let token = UUID(); authoringToken = token
-        let request = CustomShapeAuthoringService.Request(record: savedRecord, transitionHeightMeters: transitionHeightMillimeters / 1000,
+        let height = usesFallbackTransitionHeight ? transitionHeightMillimeters / 1000
+            : savedRecord.options.standardNeckConnection?.transitionHeightMeters ?? CustomShapeImportOptions.StandardNeckConnection.defaults.transitionHeightMeters
+        let request = CustomShapeAuthoringService.Request(record: savedRecord, transitionHeightMeters: height,
             previousCandidateRevision: generationResult?.revision)
         authoringStatus = .running; generationStartedAt = Date()
         generationTask = Task { [weak self] in
@@ -384,7 +391,7 @@ struct CustomShapeDraftWizardView: View {
                 if model.authoringEnabled {
                     Text(model.authoringStatus.text).font(.caption).fixedSize(horizontal: false, vertical: true)
                     HStack {
-                        if model.options?.standardNeckConnection == nil {
+                        if model.usesFallbackTransitionHeight {
                             Text(L("连接过渡高度（毫米）"))
                             TextField("", value: $model.transitionHeightMillimeters, format: .number).frame(width: 70).disabled(model.isBusy)
                         }
