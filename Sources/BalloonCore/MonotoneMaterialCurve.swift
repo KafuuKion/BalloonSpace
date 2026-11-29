@@ -190,15 +190,23 @@ public struct MaterialCurveLibrary: Codable, Equatable, Sendable {
         try c.encode(Self.units, forKey: .units); try c.encode(Self.policy, forKey: .evaluationPolicy)
         try c.encode(configurations, forKey: .configurations); try c.encodeIfPresent(selectedID, forKey: .selectedID)
     }
+    private static let archiveByteLimit = 1_048_576
+
     public static func read(_ data: Data) throws -> Self {
-        guard data.count <= 1_048_576 else { throw MaterialCurveFailure.corruptArchive }
-        try MaterialCurveJSON.validate(data)
+        try MaterialCurveJSON.validate(data, maxBytes: archiveByteLimit)
         return try JSONDecoder().decode(Self.self, from: data)
     }
+
     public func savedData() throws -> Data {
-        let encoder = JSONEncoder(); encoder.outputFormatting = [.sortedKeys, .prettyPrinted]
-        let data = try encoder.encode(self)
-        guard data.count <= 1_048_576 else { throw MaterialCurveFailure.corruptArchive }
-        return data
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys, .prettyPrinted]
+        let formatted = try encoder.encode(self)
+        if formatted.count <= Self.archiveByteLimit { return formatted }
+
+        // A readable compact library can exceed the same limit once indented.
+        encoder.outputFormatting = [.sortedKeys]
+        let compact = try encoder.encode(self)
+        guard compact.count <= Self.archiveByteLimit else { throw MaterialCurveFailure.corruptArchive }
+        return compact
     }
 }
