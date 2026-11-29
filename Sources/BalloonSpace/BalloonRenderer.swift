@@ -3577,20 +3577,13 @@ final class BalloonRenderer {
             var currentTriangles = asset.interior.triangles
             let addedInteriorSamples = snapshot.liquidSurfaces?.isEmpty == false &&
                 ReferenceInteriorSampling.refine(vertices: &vertices, triangles: &currentTriangles, asset: asset)
-            let currentAtlasUV = asset.interior.uv + vertices.dropFirst(asset.interior.uv.count).map {
-                Vector2(x:Double($0.uv.x),y:Double($0.uv.y))
-            }
-            // Compute once on the original optical sampling atlas, then carry
-            // this field through the existing material sampler to any new mesh.
+            // In-plane normals of the drawn (deformed asset atlas) mesh.
             r141ApplyCoherentReferenceNormals(to: &vertices, triangles: currentTriangles,
                                                boundary: physicalBoundary, loopSizes: snapshot.loopSizes)
             do {
-                if let current = try CurrentContourRenderData.rebuildingIfNeeded(boundary: physicalBoundary,
-                    loopSizes: snapshot.loopSizes, atlasVertices: vertices, atlasTriangles: currentTriangles,
-                    atlasUV: currentAtlasUV) {
-                    vertices = current.renderVertices
-                    currentTriangles = current.triangles
-                }
+                // The asset atlas is triangulated once with the asset; every frame only moves its
+                // vertices (BalloonMeshBuffers.build). A flipped atlas triangle is drawn as it is:
+                // no horizontal-band contour rebuild on this reference path (D11-R, 2026-11-29).
                 if addedInteriorSamples || currentTriangles != asset.interior.triangles {
                     let indices = currentTriangles.flatMap { $0.map(UInt32.init) }
                     let storage = indices.isEmpty ? [UInt32(0)] : indices
