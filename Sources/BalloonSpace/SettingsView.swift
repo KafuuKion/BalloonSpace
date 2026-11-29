@@ -55,7 +55,12 @@ final class SettingsModel: ObservableObject {
     func configurableShapeName(_ shape: BalloonShape) -> String {
         #if BALLOONSPACE_SVG_FUTURE
         if case .custom = shape {
-            return customShapeNames[shape.rawValue] ?? (shape.displayName + " (" + String(shape.rawValue.suffix(8)) + ")")
+            let name = customShapeNames[shape.rawValue]
+            let hasSameName = availableShapes.contains { other in
+                other != shape && other.isCustom && customShapeNames[other.rawValue] == name
+            }
+            if let name, !hasSameName { return name }
+            return (name ?? shape.displayName) + " (" + String(shape.rawValue.suffix(8)) + ")"
         }
         #endif
         return shape.displayName

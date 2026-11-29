@@ -63,7 +63,7 @@ struct ColorSettingsTab: View {
                         // 「增加1个此颜色的气球」（决策167，需求方2026-09-17）：
                         // 左键直接用随机形状，右键弹形状菜单。做成一个自绘的`NSView`是因为
                         // SwiftUI的`Button`收不到右键，而这一行要区分左右键。
-                        AddOneBalloonButton(preset: item)
+                        AddOneBalloonButton(preset: item, shapeName: model.configurableShapeName)
                             .frame(width: 24, height: 20)
                         Spacer(minLength: 0)
                     }
@@ -1750,6 +1750,7 @@ struct ModifierComboRow: View {
 /// 用`NSViewRepresentable`而不是SwiftUI的`Button`：`Button`只认左键，收不到`rightMouseDown`。
 struct AddOneBalloonButton: NSViewRepresentable {
     let preset: ColorPreset
+    let shapeName: (BalloonShape) -> String
 
     /// 由`AppDelegate`在启动时接上：把命令发给世界，并提供当前已注册的形状。
     static var send: ([WorldCommand]) -> Void = { _ in }
@@ -1757,17 +1758,21 @@ struct AddOneBalloonButton: NSViewRepresentable {
     /// 出生解析（图案批次5）：与`ContextMenuController.resolveDecor`同一份`OverlayResolver`调用。
     static var resolveDecor: (BalloonShape) -> BalloonDecor = { _ in .none }
 
-    func makeNSView(context: Context) -> NSView { ClickView(preset: preset) }
+    func makeNSView(context: Context) -> NSView { ClickView(preset: preset, shapeName: shapeName) }
 
     func updateNSView(_ view: NSView, context: Context) {
-        (view as? ClickView)?.preset = preset
+        guard let clickView = view as? ClickView else { return }
+        clickView.preset = preset
+        clickView.shapeName = shapeName
     }
 
     final class ClickView: NSView {
         var preset: ColorPreset
+        var shapeName: (BalloonShape) -> String
 
-        init(preset: ColorPreset) {
+        init(preset: ColorPreset, shapeName: @escaping (BalloonShape) -> String) {
             self.preset = preset
+            self.shapeName = shapeName
             super.init(frame: .zero)
             toolTip = L("增加1个此颜色的气球")
         }
@@ -1795,7 +1800,7 @@ struct AddOneBalloonButton: NSViewRepresentable {
             let menu = NSMenu()
             menu.autoenablesItems = false
             for shape in AddOneBalloonButton.shapes() {
-                let item = NSMenuItem(title: L(shape.displayName), action: #selector(pick(_:)), keyEquivalent: "")
+                let item = NSMenuItem(title: shapeName(shape), action: #selector(pick(_:)), keyEquivalent: "")
                 item.target = self
                 item.representedObject = shape.rawValue
                 menu.addItem(item)
