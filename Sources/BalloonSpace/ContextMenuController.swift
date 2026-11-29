@@ -202,7 +202,7 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
         // 手动摆放层级（IF-6，需求方2026-09-17；2026-09-18改成两级，同日第12条改回原生父项）。
         // 父项回到原生带二级菜单的普通项；二级第一项「仅移动一次」（挪一次，之后退避与返回逻辑照常）；
         // 二级第二项「保持在前／后方」＝显式锁定，也就是 IF-6 原来那个勾选项——
-        // 已经在那一层时勾上，再点一次回普通层。
+        // 全部显式锁定在那一层时才勾上，再点一次回普通层。
         //
         // 选中的球身上都没有窗口时**二级「仅移动一次」置灰**（需求方2026-09-18定案）：那一下会被
         // 同一帧归还，点了看起来像没反应。判据与世界侧的返回判据同源，见`MenuStructure.canMoveOnce`。
@@ -213,11 +213,11 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
         let canMoveOnce = MenuStructure.canMoveOnce(balloons: moveTargets, windows: trackedWindows)
         for layer in [BalloonLayer.behind, .front] {
             let ids = selectedIDs
-            let allThere = !ids.isEmpty && ids.allSatisfy { id in
-                snap?.balloons.first { $0.id == id }?.layer == layer
+            let allKept = !moveTargets.isEmpty && moveTargets.allSatisfy {
+                $0.layer == layer && $0.layerIsExplicit
             }
             menu.addItem(MenuStructure.layerMoveItem(
-                layer: layer, all: false, enabled: hasBalloon, isCurrentLayer: allThere,
+                layer: layer, all: false, enabled: hasBalloon, isCurrentLayer: allKept,
                 canMoveOnce: canMoveOnce,
                 once: { [weak self] in self?.send([.setLayer(ids: ids, layer: layer, sticky: false)]) },
                 keep: { [weak self] target in self?.send([.setLayer(ids: ids, layer: target, sticky: true)]) }))
