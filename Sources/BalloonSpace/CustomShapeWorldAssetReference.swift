@@ -19,7 +19,7 @@ enum CustomShapeWorldRestoreError: Error, Equatable, CustomStringConvertible {
     case needsOriginalDrafts([CustomShapeWorldAssetReference])
     var description: String {
         switch self {
-        case .needsOriginalDrafts: return L("此世界需要原始形状草稿和已生成的网格。")
+        case .needsOriginalDrafts: return L("此世界需要原始生成网格。")
         case .missingSavedReference(let id): return "Custom asset restore has no saved content reference: \(id)"
         case .missingLoadedAsset(let id): return "Custom asset is not loaded with its verified content reference: \(id)"
         case .changedAssetContent(let id): return "Custom asset content changed since the saved world: \(id)"

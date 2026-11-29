@@ -103,9 +103,17 @@ struct R141OwnedSession: Codable {
         }
     }
 
-    static func originalShapeSnapshots(drafts: [CustomShapeDraftFile], references: [CustomShapeWorldAssetReference],
+    static func originalShapeSnapshots(drafts: [CustomShapeDraftFile], backupFolders: [URL] = [],
+                                       references: [CustomShapeWorldAssetReference],
                                        candidates: CustomShapeCandidateStore) throws -> [CustomShapeCandidateStore.Snapshot] {
         try references.map { reference in
+            for folder in backupFolders {
+                if let exact = try? candidates.loadForWorld(reference, fromRevision: folder) { return exact }
+                if let exact = try? CustomShapeCandidateStore(root: folder).loadForWorld(reference) { return exact }
+            }
+            if drafts.isEmpty {
+                throw CustomShapeError.invalidInput(L("所选文件夹没有此世界使用的原始生成结果。"))
+            }
             let matching = drafts.filter { CustomShapeDigest.sha256($0.sourceSVG) == reference.sourceSHA256 }
             guard !matching.isEmpty else { throw CustomShapeError.invalidInput(L("所选草稿不是此世界使用的原始形状。")) }
             guard let snapshot = try? candidates.loadForWorld(reference) else {

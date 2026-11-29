@@ -61,6 +61,7 @@ final class CustomShapeCandidateStore {
         let bundleSHA256: String
     }
     private struct Metadata {
+        let directory: URL
         let current: Current
         let envelope: Envelope
         let manifestBytes: Data
@@ -195,17 +196,17 @@ final class CustomShapeCandidateStore {
         return try loadSelectionUnlocked(selection)
     }
     /// A World carries the immutable revision locator and the exact source/mesh content.
-    func loadForWorld(_ reference: CustomShapeWorldAssetReference) throws -> Snapshot {
+    func loadForWorld(_ reference: CustomShapeWorldAssetReference, fromRevision folderOverride: URL? = nil) throws -> Snapshot {
         Self.writerLock.lock(); defer { Self.writerLock.unlock() }
         guard let id = CustomShapeID(rawValue: reference.shapeID) else { throw StoreError.requestMismatch }
-        try checkOwnedDirectories(id)
-        let folder = revisionDirectory(id, reference.candidateRevision)
+        if folderOverride == nil { try checkOwnedDirectories(id) }
+        let folder = folderOverride ?? revisionDirectory(id, reference.candidateRevision)
         try rejectSymbolicLink(folder)
         let bytes = try read(folder.appendingPathComponent("revision.json"), maximum: 4 * 1024)
         let envelope = try JSONDecoder().decode(Envelope.self, from: bytes)
         let snapshot = try loadSelectionUnlocked(.init(
             id: id, revision: reference.candidateRevision, revisionSHA256: CustomShapeDigest.sha256(bytes),
-            manifestSHA256: envelope.manifestSHA256, bundleSHA256: envelope.bundleSHA256))
+            manifestSHA256: envelope.manifestSHA256, bundleSHA256: envelope.bundleSHA256), in: folderOverride)
         let manifest = snapshot.bundle.manifest
         guard manifest.sourceSHA256 == reference.sourceSHA256, manifest.assetSHA256 == reference.assetSHA256 else {
             throw StoreError.requestMismatch
@@ -213,11 +214,45 @@ final class CustomShapeCandidateStore {
         return snapshot
     }
 
-    private func loadSelectionUnlocked(_ selection: Selection) throws -> Snapshot {
+    /// Keep a verified backup revision without replacing any current authoring result.
+    func retainWorldBackup(_ snapshot: Snapshot) throws {
+        Self.writerLock.lock(); defer { Self.writerLock.unlock() }
+        let manifest = snapshot.bundle.manifest
+        let id = manifest.id
+        try checkOwnedDirectories(id)
+        let destination = revisionDirectory(id, snapshot.revision)
+        try rejectSymbolicLink(destination)
+        let manifestHash = CustomShapeDigest.sha256(snapshot.bundle.manifestBytes)
+        let envelope = Envelope(format: Self.revisionFormat, id: id, revision: snapshot.revision,
+            sourceDraftRevision: snapshot.sourceDraftRevision, sourceSHA256: manifest.sourceSHA256,
+            manifestSHA256: manifestHash, bundleSHA256: manifest.bundleSHA256)
+        let bytes = try CustomShapeDigest.encode(envelope)
+        let selection = Selection(id: id, revision: snapshot.revision, revisionSHA256: CustomShapeDigest.sha256(bytes),
+            manifestSHA256: manifestHash, bundleSHA256: manifest.bundleSHA256)
+        if files.fileExists(atPath: destination.path) {
+            guard try loadSelectionUnlocked(selection) == snapshot else { throw StoreError.conflict }
+            return
+        }
+
+        let staging = revisions(id).appendingPathComponent(".restore-" + UUID().uuidString, isDirectory: true)
+        try files.createDirectory(at: staging, withIntermediateDirectories: true)
+        defer { if files.fileExists(atPath: staging.path) { try? files.removeItem(at: staging) } }
+        try checkOwnedDirectories(id)
+        try writeAndRead(bytes, at: staging.appendingPathComponent("revision.json"), maximum: 4 * 1024)
+        try writeAndRead(snapshot.bundle.manifestBytes, at: staging.appendingPathComponent("bundle.manifest.json"), maximum: 1024 * 1024)
+        try writeAndRead(snapshot.sourceSVG, at: staging.appendingPathComponent("source.svg"), maximum: 100_000)
+        for file in snapshot.bundle.files {
+            try writeAndRead(file.bytes, at: staging.appendingPathComponent(file.role.relativePath), maximum: file.bytes.count)
+        }
+        guard try loadSelectionUnlocked(selection, in: staging) == snapshot else { throw StoreError.readbackMismatch }
+        try files.moveItem(at: staging, to: destination)
+    }
+
+    private func loadSelectionUnlocked(_ selection: Selection, in folder: URL? = nil) throws -> Snapshot {
         let current = Current(format: Self.pointerFormat, id: selection.id, revision: selection.revision,
             revisionSHA256: selection.revisionSHA256, manifestSHA256: selection.manifestSHA256,
             bundleSHA256: selection.bundleSHA256)
-        let metadata = try metadataUnlocked(id: selection.id, current: current, boundedGeneratedRead: true)
+        let metadata = try metadataUnlocked(id: selection.id, current: current, boundedGeneratedRead: true, in: folder)
         let manifest = metadata.manifest
         return try snapshotUnlocked(metadata: metadata, request: Request(id: selection.id,
             sourceDraftRevision: metadata.envelope.sourceDraftRevision,
@@ -226,8 +261,9 @@ final class CustomShapeCandidateStore {
             bundleSHA256: manifest.bundleSHA256, stage: manifest.stage), boundedGeneratedRead: true)
     }
 
-    private func metadataUnlocked(id: CustomShapeID, current supplied: Current? = nil, boundedGeneratedRead: Bool = false) throws -> Metadata {
-        try checkOwnedDirectories(id)
+    private func metadataUnlocked(id: CustomShapeID, current supplied: Current? = nil,
+                                  boundedGeneratedRead: Bool = false, in folder: URL? = nil) throws -> Metadata {
+        if folder == nil { try checkOwnedDirectories(id) }
         let current: Current
         if let supplied { current = supplied } else {
             guard files.fileExists(atPath: pointer(id).path) else { throw StoreError.missingCurrent }
@@ -237,7 +273,7 @@ final class CustomShapeCandidateStore {
         }
         guard current.format == Self.pointerFormat, current.id == id,
               validSHA(current.revisionSHA256), validSHA(current.manifestSHA256), validSHA(current.bundleSHA256) else { throw StoreError.invalidRecord }
-        let destination = revisionDirectory(id, current.revision)
+        let destination = folder ?? revisionDirectory(id, current.revision)
         try rejectSymbolicLink(destination)
         let envelopeBytes = try read(destination.appendingPathComponent("revision.json"), maximum: boundedGeneratedRead ? 4 * 1024 : nil)
         guard CustomShapeDigest.sha256(envelopeBytes) == current.revisionSHA256 else { throw StoreError.invalidRecord }
@@ -252,7 +288,7 @@ final class CustomShapeCandidateStore {
         guard manifest.id == id, manifest.sourceSHA256 == envelope.sourceSHA256,
               manifest.bundleSHA256 == current.bundleSHA256,
               manifest.files.allSatisfy({ $0.relativePath == $0.role.relativePath }) else { throw StoreError.invalidRecord }
-        return Metadata(current: current, envelope: envelope, manifestBytes: manifestBytes, manifest: manifest)
+        return Metadata(directory: destination, current: current, envelope: envelope, manifestBytes: manifestBytes, manifest: manifest)
     }
     private func snapshotUnlocked(metadata: Metadata, request: Request, boundedGeneratedRead: Bool = false) throws -> Snapshot {
         let envelope = metadata.envelope
@@ -267,7 +303,7 @@ final class CustomShapeCandidateStore {
         guard !boundedGeneratedRead || Bundle.fitsGeneratedPayload(metadata.manifest.files.map(\.byteCount)) else {
             throw StoreError.invalidRecord
         }
-        let destination = revisionDirectory(request.id, envelope.revision)
+        let destination = metadata.directory
         let source = try read(destination.appendingPathComponent("source.svg"), maximum: boundedGeneratedRead ? 100_000 : nil)
         // Use enum-defined filenames, never descriptor.relativePath from disk. Bundle.verify
         // subsequently rejects any descriptor role/path/version/hash or byte-length drift.

@@ -5267,26 +5267,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             try runtime.openWorldFile(data)
         } catch CustomShapeWorldRestoreError.needsOriginalDrafts(let references) {
             let panel = NSOpenPanel()
-            panel.title = L("查找原始形状草稿…")
-            panel.message = L("选择此世界使用的原始形状草稿。应用会查找本机保留的精确生成网格并重试打开。")
+            panel.title = L("查找原始形状…")
+            panel.message = L("选择原形状草稿、生成结果文件夹或备份的 candidates 文件夹。确认精确网格后会重试打开世界。")
             panel.prompt = L("找回并打开世界")
-            panel.allowedContentTypes = [CustomShapeDraftWizardModel.shapeDraftType, .json]
+            panel.allowedContentTypes = [CustomShapeDraftWizardModel.shapeDraftType, .json, .folder]
             panel.allowsMultipleSelection = references.count > 1
-            panel.canChooseDirectories = false
+            panel.canChooseDirectories = true
             guard panel.runModal() == .OK, r141OwnedRuntime === runtime else { return }
-            let drafts = try panel.urls.map { url in
-                let scoped = url.startAccessingSecurityScopedResource()
-                defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-                return try CustomShapeDraftFile.read(from: url)
+            let access = panel.urls.filter { $0.startAccessingSecurityScopedResource() }
+            defer { for url in access { url.stopAccessingSecurityScopedResource() } }
+            var drafts: [CustomShapeDraftFile] = []
+            var backupFolders: [URL] = []
+            for url in panel.urls {
+                let target = try BalloonSpaceDocumentLocation.resolvingFinderAlias(url).resolvingSymlinksInPath()
+                if try target.resourceValues(forKeys: [.isDirectoryKey]).isDirectory == true {
+                    backupFolders.append(target)
+                } else {
+                    drafts.append(try CustomShapeDraftFile.read(from: target))
+                }
             }
             let root = customShapeStorageRoot
             let candidates = CustomShapeCandidateStore(root: root.deletingLastPathComponent()
                 .appendingPathComponent("custom-shape-authoring/candidates", isDirectory: true))
-            let snapshots = try R141OwnedSession.originalShapeSnapshots(drafts: drafts,
+            let snapshots = try R141OwnedSession.originalShapeSnapshots(drafts: drafts, backupFolders: backupFolders,
                 references: references, candidates: candidates)
             let catalog = try CustomShapeStartupAssetCollection.load(baseAssets: [],
                 snapshots: snapshots, registerAsset: { _ in })
             try runtime.openWorldFile(data, recovering: catalog) {
+                if !backupFolders.isEmpty {
+                    for snapshot in snapshots { try candidates.retainWorldBackup(snapshot) }
+                }
                 try CustomShapeSelectedAssetsStore(root: root).select(snapshots)
             }
             for asset in catalog.assets { layers.register(asset: asset) }
