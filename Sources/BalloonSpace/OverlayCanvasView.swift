@@ -191,27 +191,35 @@ enum OverlayPatternPreview {
     /// 按着色模式给贴图上色，返回一张新的`CGImage`。口径与着色器的三档一致
     /// （0原色、1乘色、2蒙版，见`OverlayTintMode.shaderIndex`）。
     static func inked(_ image: CGImage, mode: OverlayTintMode, tint: OverlayRGBA) -> CGImage? {
-        guard mode != .original else { return image }
+        if mode == .original || (mode == .multiply && tint == .white) { return image }
         let w = image.width, h = image.height
         guard w > 0, h > 0,
               let space = CGColorSpace(name: CGColorSpace.sRGB),
               let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
                                   space: space,
-                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue |
+                                      CGBitmapInfo.byteOrder32Big.rawValue) else { return nil }
         let rect = CGRect(x: 0, y: 0, width: w, height: h)
-        let color = CGColor(srgbRed: tint.red, green: tint.green, blue: tint.blue, alpha: 1)
         ctx.draw(image, in: rect)
-        ctx.setFillColor(color)
         switch mode {
         case .multiply:
-            ctx.setBlendMode(.multiply)
-            ctx.fill(rect)
-            // `.multiply`在dst全透明处的结果是src本身（分离式混合的Porter-Duff外壳），
-            // 不补这一步，图案外那一圈透明区会被整块填成实色。`.destinationIn`把alpha拿回来。
-            ctx.setBlendMode(.destinationIn)
-            ctx.draw(image, in: rect)
+            guard let data = ctx.data else { return nil }
+            let pixels = data.assumingMemoryBound(to: UInt8.self)
+            let red = Swift.max(0, Swift.min(1, tint.red))
+            let green = Swift.max(0, Swift.min(1, tint.green))
+            let blue = Swift.max(0, Swift.min(1, tint.blue))
+            // Scale premultiplied RGB directly to preserve alpha and avoid an opaque tint at the edges.
+            for y in 0..<h {
+                let row = pixels + y * ctx.bytesPerRow
+                for i in stride(from: 0, to: w * 4, by: 4) where row[i + 3] != 0 {
+                    row[i] = UInt8((Double(row[i]) * red).rounded())
+                    row[i + 1] = UInt8((Double(row[i + 1]) * green).rounded())
+                    row[i + 2] = UInt8((Double(row[i + 2]) * blue).rounded())
+                }
+            }
         case .stencil:
             // `.sourceIn`：结果 = 新颜色 × 原alpha，正好是「拿alpha当形状、整张换色」。
+            ctx.setFillColor(CGColor(srgbRed: tint.red, green: tint.green, blue: tint.blue, alpha: 1))
             ctx.setBlendMode(.sourceIn)
             ctx.fill(rect)
         case .original:
