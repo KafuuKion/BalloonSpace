@@ -1,11 +1,20 @@
 import SwiftUI
 
+private struct NozzleDragPreview {
+    let anchor: CGPoint?
+    var translation: CGSize
+
+    init(start: CGPoint, translation: CGSize, layout: CustomShapeImportPreviewLayout, outer: [CGPoint]) {
+        anchor = layout.nozzleBase(near: start, outer: outer).map(layout.screenPoint)
+        self.translation = translation
+    }
+}
+
 /// Hosts an independent editor. Nil options mean an unfinished selection and disable saving.
 /// The caller explicitly saves a draft; this view never generates or registers an asset.
 struct CustomShapeImportPreviewView: View {
     @State private var session: CustomShapeImportPreviewSession
-    @State private var dragStart: CGPoint?
-    @State private var dragEnd: CGPoint?
+    @GestureState private var dragPreview: NozzleDragPreview?
     @State private var message: String?
     private let fallbackTransitionHeightMeters: Double
     private let onOptionsChange: (CustomShapeImportOptions?) -> Void
@@ -34,10 +43,17 @@ struct CustomShapeImportPreviewView: View {
                     }
                         .background(Color.primary.opacity(0.04))
                         .contentShape(Rectangle())
-                        .gesture(DragGesture(minimumDistance: 0).onChanged { value in
-                            guard session.mode == .nozzle else { return }
-                            dragStart = value.startLocation; dragEnd = value.location
-                        }.onEnded { value in finishGesture(value, layout: layout) })
+                        .gesture(DragGesture(minimumDistance: 0)
+                            .updating($dragPreview) { value, preview, _ in
+                                guard session.mode == .nozzle else { return }
+                                if preview == nil {
+                                    preview = NozzleDragPreview(start: value.startLocation, translation: value.translation,
+                                                                layout: layout, outer: session.document.outer)
+                                } else {
+                                    preview?.translation = value.translation
+                                }
+                            }
+                            .onEnded { value in finishGesture(value, layout: layout) })
                 }
             }.frame(minHeight: 280, idealHeight: 360)
             Text(coordinateDescription).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
@@ -106,7 +122,6 @@ struct CustomShapeImportPreviewView: View {
         return L("选择未完成，请检查气嘴方向或颈部区域。")
     }
     private func finishGesture(_ value: DragGesture.Value, layout: CustomShapeImportPreviewLayout) {
-        dragStart = nil; dragEnd = nil
         switch session.mode {
         case .automatic: break
         case .nozzle:
@@ -155,7 +170,10 @@ struct CustomShapeImportPreviewView: View {
                 arrow(context: &context, start: start, end: end, color: session.mode == .automatic ? .secondary : .orange)
             }
         }
-        if let dragStart, let dragEnd { arrow(context: &context, start: dragStart, end: dragEnd, color: .orange) }
+        if session.mode == .nozzle, let preview = dragPreview, let start = preview.anchor {
+            let end = CGPoint(x: start.x + preview.translation.width, y: start.y + preview.translation.height)
+            arrow(context: &context, start: start, end: end, color: .orange)
+        }
     }
     private func marker(context: inout GraphicsContext, at point: CGPoint, color: Color) { context.fill(Path(ellipseIn: CGRect(x: point.x - 4, y: point.y - 4, width: 8, height: 8)), with: .color(color)) }
     private func arrow(context: inout GraphicsContext, start: CGPoint, end: CGPoint, color: Color) {
