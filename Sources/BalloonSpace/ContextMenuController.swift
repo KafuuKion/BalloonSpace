@@ -17,6 +17,7 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
     /// 当前设置（颜色预设、最大气球数、可用形状）。
     var colors: () -> [BalloonColor] = { BalloonColor.presets }
     var shapes: () -> [BalloonShape] = { [] }
+    var shapeName: (BalloonShape) -> String = { $0.displayName }
     var maxBalloonCount: () -> Int = { 20 }
     /// 打开取色器为气球换色。
     var pickCustomColor: (BalloonID) -> Void = { _ in }
@@ -535,7 +536,7 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
         // 而且「从选中的几个颜色里随机」这个语义在菜单栏那边根本不存在。
         add(sub, L("随机气球"), enabled: true) { [weak self] in self?.performAdd(shape: nil, color: nil, pattern: nil) }
         for shape in shapes() {
-            sub.addItem(colorAndPatternMenu(title: L(shape.displayName), shape: shape))
+            sub.addItem(colorAndPatternMenu(title: shapeName(shape), shape: shape))
         }
         return MenuStructure.submenuParent(L("新增气球"), submenu: sub, enabled: true)
     }

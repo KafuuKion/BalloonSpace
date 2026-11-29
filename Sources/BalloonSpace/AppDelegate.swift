@@ -1045,6 +1045,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         contextMenu.windows = { [weak self] in self?.r141OwnedRuntime?.productMenuState().windows ?? [] }
         contextMenu.maxBalloonCount = { [weak self] in self?.r141OwnedRuntime?.productMenuState().maxBalloonCount ?? 0 }
         contextMenu.shapes = { [weak self] in self?.registeredShapes ?? [] }
+        contextMenu.shapeName = { [weak self] shape in self?.placementShapeName(shape) ?? shape.displayName }
         contextMenu.colors = { [weak self] in self?.settingsStore.balloonColors ?? BalloonColor.presets }
         contextMenu.pickCustomColor = { [weak self] id in self?.pickColor(for: id) }
         contextMenu.resolveDecor = { [weak self] shape in self?.resolveOverlayDecor(shape: shape) ?? .none }
@@ -1383,6 +1384,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var colorTargetID: BalloonID?
     /// 已注册资产的形状（出生时按形状选择）。
     private var registeredShapes: [BalloonShape] = []
+    private var registeredCustomShapeNames: [String: String] = [:]
     /// 交互（P4）。
     private let router = InputRouter()
     // Future seam: nil by default; install only with verified responder/router hooks.
@@ -1991,6 +1993,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let custom = try CustomShapeStartupAssetCollection.load(baseAssets: loaded,
             snapshots: startupSnapshots, registerAsset: { [layers] asset in layers.register(asset: asset) })
         customShapeWorldAssetReferences = custom.references
+        registeredCustomShapeNames = customShapeSettingsNames()
         loaded = custom.assets
         if loaded.isEmpty { NSLog("BalloonSpace: 没找到资产，退回程序化圆形与占位绘制") }
         return loaded
@@ -2086,6 +2089,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             return self.latestObstacles.windows
         }
         contextMenu.shapes = { [weak self] in self?.registeredShapes ?? [] }
+        contextMenu.shapeName = { [weak self] shape in self?.placementShapeName(shape) ?? shape.displayName }
         // 颜色列表接到设置里的颜色配置（需求方2026-09-18菜单变更第1项「补齐到与菜单栏一致」）。
         // 在此之前这条线**从来没接过**，右键菜单一直用`ContextMenuController`里那个默认闭包
         // （`BalloonColor.presets`，硬编码三色），菜单栏用的却是`settingsStore.balloonColors`——
@@ -3805,7 +3809,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             #endif
             controller.model.resolveDecor = { [weak self] shape in self?.resolveOverlayDecor(shape: shape) ?? .none }
             controller.model.availableShapes = registeredShapes
-            controller.model.customShapeNames = customShapeSettingsNames()
+            controller.model.customShapeNames = registeredCustomShapeNames
             controller.model.meshAssets = meshAssetsByShape
             controller.model.restartRendering = { [weak self] in self?.restartRendering() }
             controller.model.openCustomShapeDrafts = { [weak self] in self?.openCustomShapeDrafts() }
@@ -3836,17 +3840,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         #endif
         settingsWindow?.model.conflicts = hotkeys.conflicts
         settingsWindow?.model.availableShapes = registeredShapes
-        settingsWindow?.model.customShapeNames = customShapeSettingsNames()
+        settingsWindow?.model.customShapeNames = registeredCustomShapeNames
         settingsWindow?.model.meshAssets = meshAssetsByShape
         settingsWindow?.show()
     }
 
+    private func placementShapeName(_ shape: BalloonShape) -> String {
+        SettingsModel.configurableShapeName(shape, among: registeredShapes, names: registeredCustomShapeNames)
+    }
+
     private func customShapeSettingsNames() -> [String: String] {
         #if BALLOONSPACE_SVG_FUTURE
-        guard let drafts = try? CustomShapeStore(root: customShapeStorageRoot).inspectDrafts() else { return [:] }
+        guard !customShapeWorldAssetReferences.isEmpty else { return [:] }
+        let store = CustomShapeStore(root: customShapeStorageRoot)
         var names: [String: String] = [:]
-        for draft in drafts where draft.isReadable {
-            if let record = draft.record { names[record.id.rawValue] = record.displayName }
+        for rawValue in customShapeWorldAssetReferences.keys {
+            if let id = CustomShapeID(rawValue: rawValue), let draft = try? store.loadDraft(id: id) {
+                names[rawValue] = draft.record.displayName
+            }
         }
         return names
         #else
@@ -3893,8 +3904,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         loadedAssets = merged.assets
         customShapeWorldAssetReferences.merge(merged.references) { _, new in new }
         registeredShapes = loadedAssets.compactMap { BalloonShape(rawValue: $0.shape) }
+        registeredCustomShapeNames = customShapeSettingsNames()
         settingsWindow?.model.availableShapes = registeredShapes
-        settingsWindow?.model.customShapeNames = customShapeSettingsNames()
+        settingsWindow?.model.customShapeNames = registeredCustomShapeNames
         settingsWindow?.model.meshAssets = meshAssetsByShape
         #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
         if r141OwnedRuntime != nil {
@@ -3957,6 +3969,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         controller.onUseCandidate = { [weak self] snapshot in
             guard let self else { throw CustomShapeError.unavailable([]) }
             try self.useCustomShapeCandidate(snapshot)
+        }
+        controller.onSaved = { [weak self] record in
+            guard let self, self.customShapeWorldAssetReferences[record.id.rawValue] != nil else { return }
+            self.registeredCustomShapeNames[record.id.rawValue] = record.displayName
+            self.settingsWindow?.model.customShapeNames = self.registeredCustomShapeNames
         }
         controller.onClosed = { [weak self] in
             self?.applyDockActivationPolicy()
@@ -5597,7 +5614,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 item.submenu?.autoenablesItems = false
                 return item
             })
-            return MenuStructure.submenuParent(shape.displayName, submenu: menu(of: colorItems), enabled: true)
+            return MenuStructure.submenuParent(placementShapeName(shape), submenu: menu(of: colorItems), enabled: true)
         })
         return items
     }

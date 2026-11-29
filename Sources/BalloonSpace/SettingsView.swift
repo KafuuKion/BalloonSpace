@@ -53,6 +53,11 @@ final class SettingsModel: ObservableObject {
         #endif
     }
     func configurableShapeName(_ shape: BalloonShape) -> String {
+        Self.configurableShapeName(shape, among: availableShapes, names: customShapeNames)
+    }
+
+    static func configurableShapeName(_ shape: BalloonShape, among availableShapes: [BalloonShape],
+                                      names customShapeNames: [String: String]) -> String {
         #if BALLOONSPACE_SVG_FUTURE
         if case .custom = shape {
             let name = customShapeNames[shape.rawValue]

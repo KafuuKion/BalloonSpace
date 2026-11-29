@@ -140,6 +140,7 @@ final class CustomShapeDraftLibraryController: NSWindowController, NSWindowDeleg
     let model: CustomShapeDraftLibraryModel
     var onClosed: () -> Void = {}
     var onUseCandidate: ((CustomShapeCandidateStore.Snapshot) throws -> Void)?
+    var onSaved: (CustomShapeRecord) -> Void = { _ in }
     private var editors: [UUID: CustomShapeDraftWizardController] = [:]
     private var closeApproved = false
     private let portableOpenSelection: CustomShapePortableOpenSelection
@@ -175,7 +176,11 @@ final class CustomShapeDraftLibraryController: NSWindowController, NSWindowDeleg
             guard let callback = self?.onUseCandidate else { throw CustomShapeError.unavailable([]) }
             try callback(snapshot)
         }
-        editor.model.onSaved = { [weak self] _ in guard let self else { return }; Task { await self.model.refresh() } }
+        editor.model.onSaved = { [weak self] record in
+            guard let self else { return }
+            self.onSaved(record)
+            Task { await self.model.refresh() }
+        }
         editor.onClosed = { [weak self] in self?.editors.removeValue(forKey: key); self?.onClosed() }
         editor.show()
     }
