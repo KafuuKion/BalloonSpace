@@ -13149,95 +13149,28 @@ public final class PhysicsWorld {
         return min(contactSolver.capsuleRadius, 0.00005) * Double.ulpOfOne.squareRoot()
     }
 
-    /// Pure copy of beginFrame's wall/window/applicability formulas. The copy is
-    /// deliberate: it does not run beginFrame, populate caches, increment clocks,
-    /// mark a window seen, build candidates, or change any physical state.
+    /// The hard gate's view of this frame: the same wall, window, ramp and fill
+    /// formulas `beginFrame` uses (shared helpers below), evaluated without
+    /// writing caches, advancing clocks, marking a window seen, building
+    /// candidates, or changing any physical state.
     /// DEBUG parity tests compare this context against the existing frame path.
     private func makeExternalHardGateContext(_ b: BalloonInstance) -> ExternalHardGateContext {
-        var currentWalls: [HalfPlaneWall] = []
-        var perDisplay: [[HalfPlaneWall]] = []
-        let mu = settings.windowFriction
-        func walls(of r: BoardRect, dropping open: (left: Bool, right: Bool, bottom: Bool, top: Bool) = (false, false, false, false)) -> [HalfPlaneWall] {
-            var out: [HalfPlaneWall] = []
-            if !open.left { out.append(HalfPlaneWall(normal: Vector2(x: 1, y: 0), offset: r.minX, friction: mu)) }
-            if !open.right { out.append(HalfPlaneWall(normal: Vector2(x: -1, y: 0), offset: -r.maxX, friction: mu)) }
-            if !open.bottom { out.append(HalfPlaneWall(normal: Vector2(x: 0, y: 1), offset: r.minY, friction: mu)) }
-            if !open.top { out.append(HalfPlaneWall(normal: Vector2(x: 0, y: -1), offset: -r.maxY, friction: mu)) }
-            return out
-        }
-        if settings.boundaryMode == .wideArea {
-            if let bounds = lastObstacles.allowedBounds { currentWalls = walls(of: bounds) }
-        } else {
-            let regions = lastObstacles.displays
-            let touch = PhysicsWorld.displayTouchTolerance
-            for (i, d) in regions.enumerated() {
-                var open = (left: false, right: false, bottom: false, top: false)
-                if settings.boundaryMode == .connected {
-                    for (j, o) in regions.enumerated() where j != i {
-                        let overlapY = min(d.frame.maxY, o.frame.maxY) - max(d.frame.minY, o.frame.minY)
-                        let overlapX = min(d.frame.maxX, o.frame.maxX) - max(d.frame.minX, o.frame.minX)
-                        if overlapY > touch {
-                            if abs(o.frame.maxX - d.frame.minX) <= touch { open.left = true }
-                            if abs(o.frame.minX - d.frame.maxX) <= touch { open.right = true }
-                        }
-                        if overlapX > touch {
-                            if abs(o.frame.maxY - d.frame.minY) <= touch { open.bottom = true }
-                            if abs(o.frame.minY - d.frame.maxY) <= touch { open.top = true }
-                        }
-                    }
-                }
-                perDisplay.append(walls(of: d.frame, dropping: open))
-            }
-            if perDisplay.count == 1 { currentWalls = perDisplay[0] }
-        }
-        if perDisplay.count > 1 {
-            let c = b.body.solverCentroid
-            var best = 0
-            var bestDistance = Double.infinity
-            for (i, d) in lastObstacles.displays.enumerated() {
-                let dx = max(d.frame.minX - c.x, 0, c.x - d.frame.maxX)
-                let dy = max(d.frame.minY - c.y, 0, c.y - d.frame.maxY)
-                let distance = dx * dx + dy * dy
-                if distance < bestDistance { bestDistance = distance; best = i }
-            }
-            if best < perDisplay.count { currentWalls = perDisplay[best] }
+        let (walls, perDisplay) = boundaryWalls()
+        var currentWalls = walls
+        if let index = displayWallIndex(for: b.body.solverCentroid, displays: perDisplay.count) {
+            currentWalls = perDisplay[index]
         }
         let dragged = (drag?.id == b.id) || (grab?.balloonID == b.id)
         if b.isRemoving || (settings.boundaryMode == .soft && dragged) { currentWalls = [] }
-        var firstSeen = windowFirstSeen
-        let seenNow = Set(lastObstacles.windows.map(\.id))
-        for w in lastObstacles.windows where firstSeen[w.id] == nil { firstSeen[w.id] = simTime }
-        firstSeen = firstSeen.filter { seenNow.contains($0.key) }
+        let firstSeen = windowFirstSeenAfterSample()
         var windows: [ExternalWindowGate] = []
         if b.layer == .normal {
             for w in lastObstacles.windows where w.layer == b.layer {
-                var movement = Vector2.zero
-                if let prev = w.previousFrame, lastSeenWindowFrames[w.id] != w.frame {
-                    movement = w.frame.center - prev.center
-                }
-                var ramp = normalEntryContactRamp(b)
-                let rampSeconds = PhysicsWorld.newWindowRampSeconds
-                if rampSeconds > 0 {
-                    var start = b.bornAt
-                    if w.previousFrame == nil, let first = firstSeen[w.id] { start = Swift.max(start, first) }
-                    ramp = Swift.min(ramp, Swift.max(0, (simTime - start) / rampSeconds))
-                }
-                windows.append(ExternalWindowGate(obstacle: w, sdf: w.sdf, movement: movement, ramp: ramp))
+                windows.append(ExternalWindowGate(obstacle: w, sdf: w.sdf, movement: sampledWindowMovement(w),
+                                                  ramp: windowContactRamp(w, for: b, firstSeen: firstSeen)))
             }
         }
-        var fill: [BalloonLayer: Double] = [:]
-        let regionArea = lastObstacles.displays.reduce(0.0) { $0 + $1.frame.width * $1.frame.height }
-        for peer in balloons where !peer.isRemoving {
-            var standardArea = 0.0
-            for r in peer.body.worldRegionInputs where !r.isThroat { standardArea += r.standardArea }
-            fill[peer.layer, default: 0] += standardArea
-        }
-        let rigid: Bool
-        if regionArea > 0, let area = fill[b.layer] {
-            rigid = area / regionArea > PhysicsWorld.l3FillFraction
-        } else {
-            rigid = false
-        }
+        let rigid = l3FillLayers().contains(b.layer)
         return ExternalHardGateContext(walls: currentWalls, windows: windows,
             contactFalloff: SoftBalloon.contactLambdaFalloff, rigid: rigid,
             numericalWallRoundoff: numericalHardWallRoundoff(for: b.body))
@@ -13827,7 +13760,12 @@ public final class PhysicsWorld {
     }
 
     private func displayWallIndex(for c: Vector2) -> Int? {
-        guard frameWallsPerDisplay.count > 1 else { return nil }
+        displayWallIndex(for: c, displays: frameWallsPerDisplay.count)
+    }
+
+    /// 质心归属的显示器（离质心最近的那块），`displays`是逐屏墙组的个数；只有一组时不分屏。
+    private func displayWallIndex(for c: Vector2, displays count: Int) -> Int? {
+        guard count > 1 else { return nil }
         var best = 0
         var bestDistance = Double.infinity
         for (i, d) in lastObstacles.displays.enumerated() {
@@ -13836,7 +13774,85 @@ public final class PhysicsWorld {
             let distance = dx * dx + dy * dy
             if distance < bestDistance { bestDistance = distance; best = i }
         }
-        return best < frameWallsPerDisplay.count ? best : nil
+        return best < count ? best : nil
+    }
+
+    /// 边界墙（算法设计5.6的五种多显示器模式），`beginFrame`与硬门上下文共用这一份。
+    /// 「广域」用全部显示器的外接矩形；其余模式逐屏建一组墙，气球按质心归属到某一屏。
+    /// 「连接」再把「与另一屏相邻且在该方向上有重叠」的那一侧墙去掉，等价于允许区域取矩形并集。
+    /// 单显示器时逐屏与外接矩形完全一致，走同一条路径。
+    private func boundaryWalls() -> (walls: [HalfPlaneWall], perDisplay: [[HalfPlaneWall]]) {
+        var current: [HalfPlaneWall] = []
+        var perDisplay: [[HalfPlaneWall]] = []
+        let mu = settings.windowFriction
+        @inline(__always) func walls(of r: BoardRect, dropping open: (left: Bool, right: Bool, bottom: Bool, top: Bool) = (false, false, false, false)) -> [HalfPlaneWall] {
+            var out: [HalfPlaneWall] = []
+            if !open.left { out.append(HalfPlaneWall(normal: Vector2(x: 1, y: 0), offset: r.minX, friction: mu)) }
+            if !open.right { out.append(HalfPlaneWall(normal: Vector2(x: -1, y: 0), offset: -r.maxX, friction: mu)) }
+            if !open.bottom { out.append(HalfPlaneWall(normal: Vector2(x: 0, y: 1), offset: r.minY, friction: mu)) }
+            if !open.top { out.append(HalfPlaneWall(normal: Vector2(x: 0, y: -1), offset: -r.maxY, friction: mu)) }
+            return out
+        }
+        if settings.boundaryMode == .wideArea {
+            if let bounds = lastObstacles.allowedBounds { current = walls(of: bounds) }
+        } else {
+            let regions = lastObstacles.displays
+            let touch = PhysicsWorld.displayTouchTolerance
+            for (i, d) in regions.enumerated() {
+                var open = (left: false, right: false, bottom: false, top: false)
+                if settings.boundaryMode == .connected {
+                    for (j, o) in regions.enumerated() where j != i {
+                        let overlapY = min(d.frame.maxY, o.frame.maxY) - max(d.frame.minY, o.frame.minY)
+                        let overlapX = min(d.frame.maxX, o.frame.maxX) - max(d.frame.minX, o.frame.minX)
+                        if overlapY > touch {
+                            if abs(o.frame.maxX - d.frame.minX) <= touch { open.left = true }
+                            if abs(o.frame.minX - d.frame.maxX) <= touch { open.right = true }
+                        }
+                        if overlapX > touch {
+                            if abs(o.frame.maxY - d.frame.minY) <= touch { open.bottom = true }
+                            if abs(o.frame.minY - d.frame.maxY) <= touch { open.top = true }
+                        }
+                    }
+                }
+                perDisplay.append(walls(of: d.frame, dropping: open))
+            }
+            if perDisplay.count == 1 { current = perDisplay[0] }
+        }
+        return (current, perDisplay)
+    }
+
+    /// 本次采样之后「每个窗口第一次被看到的模拟时刻」（决策173）：新出现的记为现在，已经消失的丢掉。
+    /// `beginFrame`把它写回`windowFirstSeen`，硬门上下文只读结果。
+    private func windowFirstSeenAfterSample() -> [Int: Double] {
+        var firstSeen = windowFirstSeen
+        var seenNow = Set<Int>()
+        for w in lastObstacles.windows {
+            seenNow.insert(w.id)
+            if firstSeen[w.id] == nil { firstSeen[w.id] = simTime }
+        }
+        return firstSeen.filter { seenNow.contains($0.key) }
+    }
+
+    /// 窗口本次采样的扫掠位移：只对本tick新出现的矩形变化做扫掠。
+    private func sampledWindowMovement(_ w: WindowObstacle) -> Vector2 {
+        if let prev = w.previousFrame, lastSeenWindowFrames[w.id] != w.frame { return w.frame.center - prev.center }
+        return .zero
+    }
+
+    /// 按层统计标准面积填充率，超过`l3FillFraction`的层整层走刚体模式（L3）。
+    private func l3FillLayers() -> Set<BalloonLayer> {
+        var fill: [BalloonLayer: Double] = [:]
+        let regionArea = lastObstacles.displays.reduce(0.0) { $0 + $1.frame.width * $1.frame.height }
+        for b in balloons where !b.isRemoving {
+            var std = 0.0
+            for r in b.body.worldRegionInputs where !r.isThroat { std += r.standardArea }
+            fill[b.layer, default: 0] += std
+        }
+        var layers = Set<BalloonLayer>()
+        if regionArea > 0 {
+            for (layer, a) in fill where a / regionArea > PhysicsWorld.l3FillFraction { layers.insert(layer) }
+        }
+        return layers
     }
 
     private func instance(_ id: BalloonID) -> BalloonInstance? {
@@ -16331,56 +16347,11 @@ public final class PhysicsWorld {
         // 边界墙（算法设计5.6的五种多显示器模式）。
         // 「广域」用全部显示器的外接矩形；其余模式逐屏建一组墙，气球按质心归属到某一屏。
         // 「连接」再把「与另一屏相邻且在该方向上有重叠」的那一侧墙去掉，等价于允许区域取矩形并集。
-        frameWalls.removeAll(keepingCapacity: true)
-        frameWallsPerDisplay.removeAll(keepingCapacity: true)
-        let mu = settings.windowFriction
-        @inline(__always) func walls(of r: BoardRect, dropping open: (left: Bool, right: Bool, bottom: Bool, top: Bool) = (false, false, false, false)) -> [HalfPlaneWall] {
-            var out: [HalfPlaneWall] = []
-            if !open.left { out.append(HalfPlaneWall(normal: Vector2(x: 1, y: 0), offset: r.minX, friction: mu)) }
-            if !open.right { out.append(HalfPlaneWall(normal: Vector2(x: -1, y: 0), offset: -r.maxX, friction: mu)) }
-            if !open.bottom { out.append(HalfPlaneWall(normal: Vector2(x: 0, y: 1), offset: r.minY, friction: mu)) }
-            if !open.top { out.append(HalfPlaneWall(normal: Vector2(x: 0, y: -1), offset: -r.maxY, friction: mu)) }
-            return out
-        }
-        if settings.boundaryMode == .wideArea {
-            if let bounds = lastObstacles.allowedBounds { frameWalls = walls(of: bounds) }
-        } else {
-            let regions = lastObstacles.displays
-            let touch = PhysicsWorld.displayTouchTolerance
-            for (i, d) in regions.enumerated() {
-                var open = (left: false, right: false, bottom: false, top: false)
-                if settings.boundaryMode == .connected {
-                    for (j, o) in regions.enumerated() where j != i {
-                        let overlapY = min(d.frame.maxY, o.frame.maxY) - max(d.frame.minY, o.frame.minY)
-                        let overlapX = min(d.frame.maxX, o.frame.maxX) - max(d.frame.minX, o.frame.minX)
-                        if overlapY > touch {
-                            if abs(o.frame.maxX - d.frame.minX) <= touch { open.left = true }
-                            if abs(o.frame.minX - d.frame.maxX) <= touch { open.right = true }
-                        }
-                        if overlapX > touch {
-                            if abs(o.frame.maxY - d.frame.minY) <= touch { open.bottom = true }
-                            if abs(o.frame.minY - d.frame.maxY) <= touch { open.top = true }
-                        }
-                    }
-                }
-                frameWallsPerDisplay.append(walls(of: d.frame, dropping: open))
-            }
-            // 单显示器时逐屏与外接矩形完全一致，走同一条路径，参考试验逐位不变
-            if frameWallsPerDisplay.count == 1 { frameWalls = frameWallsPerDisplay[0] }
-        }
+        (frameWalls, frameWallsPerDisplay) = boundaryWalls()
         // 窗口SDF与扫掠位移（只对本tick新出现的矩形变化做扫掠）
         // 记下每个窗口第一次被看到的时刻，并丢掉已经消失的（决策173）
-        var seenNow = Set<Int>()
-        for w in lastObstacles.windows {
-            seenNow.insert(w.id)
-            if windowFirstSeen[w.id] == nil { windowFirstSeen[w.id] = simTime }
-        }
-        windowFirstSeen = windowFirstSeen.filter { seenNow.contains($0.key) }
-        frameWindows = lastObstacles.windows.map { w in
-            var movement = Vector2.zero
-            if let prev = w.previousFrame, lastSeenWindowFrames[w.id] != w.frame { movement = w.frame.center - prev.center }
-            return (w, w.sdf, movement)
-        }
+        windowFirstSeen = windowFirstSeenAfterSample()
+        frameWindows = lastObstacles.windows.map { w in (w, w.sdf, sampledWindowMovement(w)) }
         lastSeenWindowFrames = Dictionary(uniqueKeysWithValues: lastObstacles.windows.map { ($0.id, $0.frame) })
         // 气球间接触候选（按层级分组；共享气嘴成员互相排除气嘴邻域）
         excludedVertexSets = balloons.map { _ in Set<Int>() }
@@ -16418,17 +16389,7 @@ public final class PhysicsWorld {
         let n = bodies.count
         let centroids = bodies.map { $0.solverCentroid }
         // L3判定：按层统计标准面积填充率
-        var fill: [BalloonLayer: Double] = [:]
-        let regionArea = lastObstacles.displays.reduce(0.0) { $0 + $1.frame.width * $1.frame.height }
-        for (i, b) in balloons.enumerated() where !b.isRemoving {
-            var std = 0.0
-            for r in b.body.worldRegionInputs where !r.isThroat { std += r.standardArea }
-            fill[layers[i], default: 0] += std
-        }
-        var l3Layers = Set<BalloonLayer>()
-        if regionArea > 0 {
-            for (layer, a) in fill where a / regionArea > PhysicsWorld.l3FillFraction { l3Layers.insert(layer) }
-        }
+        let l3Layers = l3FillLayers()
         l3ActiveLayers = l3Layers
         #if DEBUG
         for (body, expected) in parityContexts {
@@ -18205,12 +18166,16 @@ public final class PhysicsWorld {
     /// 人为让斜坡生效后首交错帧 0→2或3、峰交错 9→5）。这是**缓解不是根治**，
     /// 与两段式出生点配合才有意义。已经在场的球不受影响（`simTime - bornAt`早就越过斜坡）。
     private func windowContactRamp(_ w: WindowObstacle, for b: BalloonInstance) -> Double {
+        windowContactRamp(w, for: b, firstSeen: windowFirstSeen)
+    }
+    /// 同上，窗口首次出现时刻取`firstSeen`（硬门上下文用本次采样之后的表，不写回）。
+    private func windowContactRamp(_ w: WindowObstacle, for b: BalloonInstance, firstSeen: [Int: Double]) -> Double {
         let entry = normalEntryContactRamp(b)
         let ramp = PhysicsWorld.newWindowRampSeconds
         guard ramp > 0 else { return entry }
         // 有`previousFrame`说明这个窗口上一次采样就在，不是刚出现的；这时起点只由气球出生时刻决定
         var start = b.bornAt
-        if w.previousFrame == nil, let first = windowFirstSeen[w.id] { start = Swift.max(start, first) }
+        if w.previousFrame == nil, let first = firstSeen[w.id] { start = Swift.max(start, first) }
         return Swift.min(entry, Swift.max(0, (simTime - start) / ramp))
     }
 
