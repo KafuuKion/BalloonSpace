@@ -38,6 +38,16 @@ struct MaterialCurveLibraryView: View {
             } else {
                 library
                 if !session.status.isEmpty { Text(session.status).font(.callout).textSelection(.enabled) }
+                if session.canUndoReplacement || session.canRedoReplacement {
+                    HStack {
+                        Button(L("撤销替换")) { session.undoReplacement() }
+                            .disabled(!session.canUndoReplacement)
+                            .keyboardShortcut("z", modifiers: .command)
+                        Button(L("重做替换")) { session.redoReplacement() }
+                            .disabled(!session.canRedoReplacement)
+                            .keyboardShortcut("z", modifiers: [.command, .shift])
+                    }
+                }
                 HStack {
                     Button(L("新建示例曲线")) { session.newExample() }
                     .disabled(model.settings.materialCurves.configurations.count >= 64)
@@ -145,6 +155,11 @@ final class MaterialCurveLibrarySession: ObservableObject {
     private(set) var exportData = Data()
     private(set) var isActive = false
     private unowned let model: SettingsModel
+    private let replacementUndoManager: UndoManager = {
+        let manager = UndoManager()
+        manager.groupsByEvent = false
+        return manager
+    }()
     private var epoch = UUID()
     private var importID: UUID?
     private var exportID: UUID?
@@ -170,6 +185,7 @@ final class MaterialCurveLibrarySession: ObservableObject {
         if let id = pendingImport?.id { finishExternalImport(id) }
         invalidateRequests()
         editor?.cancel(); editor = nil
+        replacementUndoManager.removeAllActions()
     }
     private func invalidateRequests() {
         importID = nil; exportID = nil; pendingImport = nil; confirmsImport = false
@@ -194,6 +210,7 @@ final class MaterialCurveLibrarySession: ObservableObject {
     func finishEditor(_ expected: MaterialCurveSettingsEditor, saved: Bool) {
         guard isActive, editor === expected else { return }
         editor = nil
+        if saved { replacementUndoManager.removeAllActions() }
         status = saved ? L("曲线已保存到库；气球物理未改变。") : ""
         presentExternalImportIfReady()
     }
@@ -261,13 +278,54 @@ final class MaterialCurveLibrarySession: ObservableObject {
                 guard pending.canAppendCopies else { return }
                 let updated = try MaterialCurveLibraryFile.appendCopies(from: pending.imported, to: pending.original)
                 try model.restoreMaterialCurveLibrary(updated.savedData(), replacing: pending.original)
+                replacementUndoManager.removeAllActions()
                 status = L("曲线副本已添加；原曲线库保持不变。")
             } else {
                 try model.restoreMaterialCurveLibrary(pending.data, replacing: pending.original)
+                if pending.original != pending.imported {
+                    registerReplacementUndo(restoring: pending.original, replacing: pending.imported)
+                }
                 status = L("曲线库已导入；气球物理未改变。")
             }
         } catch { status = materialCurveMessage(error) }
     }
+    private var canReplayReplacement: Bool {
+        isActive && editor == nil && pendingImport == nil && importID == nil && exportID == nil
+    }
+    var canUndoReplacement: Bool { canReplayReplacement && replacementUndoManager.canUndo }
+    var canRedoReplacement: Bool { canReplayReplacement && replacementUndoManager.canRedo }
+
+    func undoReplacement() {
+        guard canUndoReplacement else { return }
+        replacementUndoManager.undo()
+    }
+
+    func redoReplacement() {
+        guard canRedoReplacement else { return }
+        replacementUndoManager.redo()
+    }
+
+    private func registerReplacementUndo(restoring previous: MaterialCurveLibrary, replacing applied: MaterialCurveLibrary) {
+        let manager = replacementUndoManager
+        let opensGroup = !manager.isUndoing && !manager.isRedoing
+        if opensGroup { manager.beginUndoGrouping() }
+        manager.registerUndo(withTarget: self) { session in
+            let current = session.model.settings.materialCurves
+            // A different selection is safe to capture for redo; changed presets are not.
+            guard current.configurations == applied.configurations else {
+                session.status = materialCurveMessage(MaterialCurveFailure.staleEditor)
+                return
+            }
+            do {
+                try session.model.restoreMaterialCurveLibrary(previous.savedData(), replacing: current)
+                session.registerReplacementUndo(restoring: current, replacing: previous)
+                session.status = ""
+            } catch { session.status = materialCurveMessage(error) }
+        }
+        manager.setActionName(L("替换曲线库"))
+        if opensGroup { manager.endUndoGrouping() }
+    }
+
     func prepareExport() -> ((Result<URL, Error>) -> Void)? {
         guard isActive, editor == nil, pendingImport == nil else { return nil }
         do { exportData = try model.settings.materialCurves.savedData() }
