@@ -3560,18 +3560,6 @@ final class BalloonRenderer {
         #endif
         var vertices = BalloonMeshBuffers.build(snapshot: appearanceSnapshot, asset: asset, windows: windows, indices: []).vertices
         let physicalBoundary = Array(vertices.prefix(mesh.boundaryCount).map(\.position))
-        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
-        if asset.shape == "donut", snapshot.loopSizes == [195, 48], vertices.count == 1418 {
-            let raw = vertices.map { Vector2(x: Double($0.position.x), y: Double($0.position.y)) }
-            let adjusted = R140MouthEdgeRendererAdjustment.positions(shapeName: asset.shape,
-                loopSizes: snapshot.loopSizes, drawToLogical: Array(vertices.indices),
-                localVertices: vertices.map(\.position), triangles: asset.interior.triangles,
-                source: raw)
-            for index in vertices.indices {
-                vertices[index].position = SIMD2(Float(adjusted[index].x), Float(adjusted[index].y))
-            }
-        }
-        #endif
         if asset.usesNC7OrdinaryExactBoundary {
             #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
             var currentTriangles = asset.interior.triangles

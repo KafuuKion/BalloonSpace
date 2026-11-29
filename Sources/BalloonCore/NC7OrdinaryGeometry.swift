@@ -10,9 +10,9 @@ extension BalloonMeshAsset {
             && sourceSHA256 == NC7OrdinaryGeometry.sourceSHA256
             && shape == "round" && vertexCount == 166
         #if BALLOON_NC7_ORDINARY_FAMILY_EXTENSION
-        return round || NC7OrdinaryFamilyGeometry.matchesExactBoundary(self)
+        return round || NC7OrdinaryFamilyGeometry.matchesExactBoundary(self) || NC7DonutExactBoundary.matches(self)
         #else
-        return round
+        return round || NC7DonutExactBoundary.matches(self)
         #endif
         #else
         return false
@@ -66,3 +66,14 @@ public enum NC7OrdinaryFamilyGeometry {
     }
 }
 #endif
+
+/// The Donut asset (R141Owned/donut.nc7geometry.json geometry payload) is drawn like the
+/// other exact-boundary reference assets: its 243-point physical boundary (outer 195, hole 48)
+/// and its authored interior triangulation (2,593 triangles), unsmoothed and unsubdivided.
+enum NC7DonutExactBoundary {
+    static func matches(_ asset: BalloonMeshAsset) -> Bool {
+        asset.shape == "donut" && asset.vertexCount == 243
+            && asset.loops.map(\.start) == [0, 195] && asset.loops.map(\.count) == [195, 48]
+            && asset.interior.triangles.count == 2593
+    }
+}
