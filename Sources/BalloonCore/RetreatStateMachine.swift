@@ -188,8 +188,9 @@ public struct RetreatStateMachine: Equatable, Codable, Sendable {
                 // 两处接触里只要有一处来自气球，就按「气球之间」那档阈值走
                 let threshold = (a.isBalloon || b.isBalloon) ? balloonThreshold : squeezeThreshold
                 guard threshold.isFinite else { continue }
-                let (width, free) = Self.localWidths(balloon: balloon, along: a.normal, faces: a.vertices, b.vertices)
-                let pair = free > 0 ? 1.0 - width / free : 0.0
+                // 截面线截不到当前或静止轮廓时，这一对量不出宽度，不参与取最大。
+                guard let w = Self.localWidths(balloon: balloon, along: a.normal, faces: a.vertices, b.vertices) else { continue }
+                let pair = w.free > 0 ? 1.0 - w.width / w.free : 0.0
                 q = max(q, pair)
                 if pair >= threshold { exceeded = true }
             }
@@ -226,8 +227,8 @@ public struct RetreatStateMachine: Equatable, Codable, Sendable {
     ///
     /// 只看球自己的形状，接触只用来确定在哪里量。截面取两面接触顶点横向范围相对的那一段的中点：
     /// 当前宽度是当前轮廓在该截面上的弦长；静止宽度是同一批顶点在静止形状上定出的截面的弦长，
-    /// 静止形状的朝向与面积缩放与`goalWidth`相同。
-    static func localWidths(balloon: SoftBalloon, along n: Vector2, faces a: [Int], _ b: [Int]) -> (width: Double, free: Double) {
+    /// 静止形状的朝向与面积缩放与`goalWidth`相同。截面线截不到任一轮廓时返回nil。
+    static func localWidths(balloon: SoftBalloon, along n: Vector2, faces a: [Int], _ b: [Int]) -> (width: Double, free: Double)? {
         let current = balloon.positions
         var d = n
         if SoftBalloon.rotationInvariantWidthEnabled {
@@ -238,8 +239,9 @@ public struct RetreatStateMachine: Equatable, Codable, Sendable {
         var lo = Double.infinity, hi = -Double.infinity
         for p in rest { lo = min(lo, p.dot(d)); hi = max(hi, p.dot(d)) }
         let scale = hi > lo ? balloon.goalWidth(along: n) / (hi - lo) : 1
-        return (chord(current, next: balloon.nextVertex, along: n, faces: a, b),
-                chord(rest, next: balloon.nextVertex, along: d, faces: a, b) * scale)
+        guard let width = chord(current, next: balloon.nextVertex, along: n, faces: a, b),
+              let free = chord(rest, next: balloon.nextVertex, along: d, faces: a, b) else { return nil }
+        return (width, free * scale)
     }
 
     /// 本帧的接触面。窗口与墙按逐顶点接触记录分面：同一个窗口（或墙）压在球上的顶点，按接触法线的主方向
@@ -285,8 +287,8 @@ public struct RetreatStateMachine: Equatable, Codable, Sendable {
     }
 
     /// 轮廓（含洞环）被一条沿`n`的直线截出的宽度。直线的横向位置：两面接触顶点横向范围相对的那一段的中点
-    /// （两段不相交时取两段之间空隙的中点）。
-    private static func chord(_ points: [Vector2], next: [Int], along n: Vector2, faces a: [Int], _ b: [Int]) -> Double {
+    /// （两段不相交时取两段之间空隙的中点）。直线截不到轮廓时返回nil。
+    private static func chord(_ points: [Vector2], next: [Int], along n: Vector2, faces a: [Int], _ b: [Int]) -> Double? {
         let across = Vector2(x: -n.y, y: n.x)
         let ta = a.map { points[$0].dot(across) }, tb = b.map { points[$0].dot(across) }
         let at = (max(ta.min()!, tb.min()!) + min(ta.max()!, tb.max()!)) / 2
@@ -298,7 +300,7 @@ public struct RetreatStateMachine: Equatable, Codable, Sendable {
             let t = (p + (q - p) * (up / (up - uq))).dot(n)
             lo = min(lo, t); hi = max(hi, t)
         }
-        return hi > lo ? hi - lo : 0
+        return hi > lo ? hi - lo : nil
     }
 
     /// 退避中每帧观测（「挤压」这一条）。返回true表示应当返回普通层。
