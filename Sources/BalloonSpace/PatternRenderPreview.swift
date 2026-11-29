@@ -213,15 +213,15 @@ final class PatternRenderPreview {
                                   images: request.images, colorPresets: request.colorPresets)
 
         snap.color = request.color
-        // 预览要看到「当前配置的全部叠加位」，不受`selection`（生成时随机策略）限制——
-        // 那是出生时的随机口径，编辑器里应当所见即所得地显示整份配置，与`OverlayPatternPreview`
-        // 2D近似「按数组顺序全部画出来」同一口径。tint索引固定取0（随机颜色列表的第一个候选），
-        // 与2D近似「取第一个候选」的既有约定一致。
-        let count = request.config.slots.count
-        snap.decor = count > 0
-            ? BalloonDecor(slots: (0..<count).map { UInt8(clamping: $0) },
-                           tints: [UInt8](repeating: 0, count: count), seed: 0)
-            : .none
+        // 预览按配置顺序绘制已启用且载体可用的叠加位。出生时的选择策略不影响编辑预览。
+        // 与 2D 回退一致，随机颜色列表预览第一个候选。
+        let availableImages = Set(request.images.map(\.id))
+        let slots = request.config.slots.enumerated().compactMap { index, slot in
+            slot.enabled && availableImages.contains(slot.imageID) ? UInt8(clamping: index) : nil
+        }
+        snap.decor = slots.isEmpty
+            ? .none
+            : BalloonDecor(slots: slots, tints: [UInt8](repeating: 0, count: slots.count), seed: 0)
 
         let longSide = 640.0
         let scale = longSide / Swift.max(request.viewSize.width, request.viewSize.height, 1)
