@@ -319,17 +319,18 @@ public struct RetreatStateMachine: Equatable, Codable, Sendable {
     ///
     /// 写成静态的（本身就不读实例状态，`include`要用`blockerIDs`的那一处由调用方闭包捕获），
     /// 这样`canHoldManualMove`那条纯函数能与四条返回判据共用同一份算式。
+    ///
+    /// 盖住的面积取**并集**（`PhysicsWorld.rectUnionArea`，与`windowLayerCrowding`同一份算式）：
+    /// 叠放的普通窗口按一个合并障碍算（需求方2026-10-25「重叠普通窗口合并为一个大障碍」）。
+    /// 按逐窗求和时，两扇叠着的窗只盖住安全区17%，却记成30%，压过0.25的返回门限，
+    /// 球就一直留在后层（P1 离屏回放 `interaction-audit-20261129/p1/w1-stacked-release`）。
+    /// 只有一扇窗与安全区相交时与原求和逐位相同。
     private static func overlapRatio(windows: [WindowObstacle], boundingBox: BoardRect,
                                      include: (WindowObstacle) -> Bool) -> Double {
         let zone = boundingBox.expanded(by: RetreatStateMachine.safetyMargin)
         let area = Swift.max(zone.width * zone.height, 1e-12)
-        var overlap = 0.0
-        for w in windows where include(w) {
-            let x0 = Swift.max(w.frame.minX, zone.minX), x1 = Swift.min(w.frame.maxX, zone.maxX)
-            let y0 = Swift.max(w.frame.minY, zone.minY), y1 = Swift.min(w.frame.maxY, zone.maxY)
-            if x1 > x0 && y1 > y0 { overlap += (x1 - x0) * (y1 - y0) }
-        }
-        return overlap / area
+        let frames = windows.filter(include).map(\.frame)
+        return PhysicsWorld.rectUnionArea(frames, clippedTo: zone) / area
     }
 
     /// `overlapRatio`的模块内入口：「新窗口深压即退避」用同一算式量进入（与挤压归还同口径）。

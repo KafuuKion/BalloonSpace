@@ -13214,12 +13214,12 @@ public final class PhysicsWorld {
                 if let prev = w.previousFrame, lastSeenWindowFrames[w.id] != w.frame {
                     movement = w.frame.center - prev.center
                 }
-                var ramp = 1.0
+                var ramp = normalEntryContactRamp(b)
                 let rampSeconds = PhysicsWorld.newWindowRampSeconds
                 if rampSeconds > 0 {
                     var start = b.bornAt
                     if w.previousFrame == nil, let first = firstSeen[w.id] { start = Swift.max(start, first) }
-                    ramp = Swift.min(1, Swift.max(0, (simTime - start) / rampSeconds))
+                    ramp = Swift.min(ramp, Swift.max(0, (simTime - start) / rampSeconds))
                 }
                 windows.append(ExternalWindowGate(obstacle: w, sdf: w.sdf, movement: movement, ramp: ramp))
             }
@@ -16492,7 +16492,7 @@ public final class PhysicsWorld {
             let skipWalls = body.isRemoving || (settings.boundaryMode == .soft && dragged)
             let windows = body.layer == .normal ? frameWindows.filter { $0.obstacle.layer == body.layer }.map {
                 ExternalWindowGate(obstacle: $0.obstacle, sdf: $0.sdf, movement: $0.movement,
-                    ramp: windowContactRamp($0.obstacle, bornAt: body.bornAt))
+                    ramp: windowContactRamp($0.obstacle, for: body))
             } : []
             let actual = ExternalHardGateContext(walls: skipWalls ? [] : wallsFor(body), windows: windows,
                 contactFalloff: SoftBalloon.contactLambdaFalloff, rigid: l3ActiveLayers.contains(body.layer),
@@ -17096,7 +17096,7 @@ public final class PhysicsWorld {
                     }
                     for (w,sdf,movement) in frameWindows where w.layer == instance.layer {
                         if numericalWindowRecoveryRegions[instance.id]?.contains(w.id)==true {continue}
-                        guard windowContactRamp(w,bornAt:instance.bornAt)>=1,
+                        guard windowContactRamp(w,for:instance)>=1,
                               !SoftBalloon.contactLambdaFalloff,movement.lengthSquared==0,
                               w.velocity.lengthSquared==0 else {continue}
                         let normals=[Vector2(x:-1,y:0),Vector2(x:1,y:0),Vector2(x:0,y:-1),Vector2(x:0,y:1)]
@@ -17785,7 +17785,7 @@ public final class PhysicsWorld {
         }
         if b.layer == .normal {
             for (w, sdf, movement) in frameWindows where w.layer == b.layer {
-                if windowContactRamp(w, bornAt: b.bornAt) < 1 { continue }
+                if windowContactRamp(w, for: b) < 1 { continue }
                 if movement.lengthSquared != 0 || w.velocity.lengthSquared != 0 {
                     if ContactSolver.materialRunResponseEnabled {
                         return ([], "unsupported_moving_window")
@@ -17817,7 +17817,7 @@ public final class PhysicsWorld {
         var admission = legacyCleanGoalAdmissions[b.id] ?? .init()
         let restored = admission.admit(retaining: retaining, propose: propose) { pose in
             for (w, sdf, _) in frameWindows
-                where w.layer == b.layer && windowContactRamp(w, bornAt: b.bornAt) >= 1 {
+                where w.layer == b.layer && windowContactRamp(w, for: b) >= 1 {
                 if !sdf.legacyCleanGoalPreservesWindowContact(pose, retaining: retaining,
                                                               residualSlop: terminalContactResidualSlop) {
                     return false
@@ -17858,7 +17858,7 @@ public final class PhysicsWorld {
         }
         if b.layer == .normal {
             for (w, sdf, movement) in frameWindows where w.layer == b.layer {
-                if windowContactRamp(w, bornAt: b.bornAt) < 1 { continue }
+                if windowContactRamp(w, for: b) < 1 { continue }
                 // Current numerical response already consumes moving-window
                 // sweep/impact and final normal position response. Motion alone
                 // is not penetration: validate the actual endpoint SDF below.
@@ -18259,13 +18259,25 @@ public final class PhysicsWorld {
     /// 新的是气球——接触在第0帧全额施加，正是出生交错的入口（交接段第十节怀疑2：
     /// 人为让斜坡生效后首交错帧 0→2或3、峰交错 9→5）。这是**缓解不是根治**，
     /// 与两段式出生点配合才有意义。已经在场的球不受影响（`simTime - bornAt`早就越过斜坡）。
-    private func windowContactRamp(_ w: WindowObstacle, bornAt: Double) -> Double {
+    private func windowContactRamp(_ w: WindowObstacle, for b: BalloonInstance) -> Double {
+        let entry = normalEntryContactRamp(b)
         let ramp = PhysicsWorld.newWindowRampSeconds
-        guard ramp > 0 else { return 1 }
+        guard ramp > 0 else { return entry }
         // 有`previousFrame`说明这个窗口上一次采样就在，不是刚出现的；这时起点只由气球出生时刻决定
-        var start = bornAt
+        var start = b.bornAt
         if w.previousFrame == nil, let first = windowFirstSeen[w.id] { start = Swift.max(start, first) }
-        return Swift.min(1, Swift.max(0, (simTime - start) / ramp))
+        return Swift.min(entry, Swift.max(0, (simTime - start) / ramp))
+    }
+
+    /// 刚回到普通层的球与每个普通层窗口也是「刚成为一对」：回去那一刻窗口碰撞由关到开，
+    /// 返回门限允许窗口仍盖住安全区一部分（压扁、出生在后层、仅移动一次为0.25，挤压为0.30），
+    /// 切进轮廓的那一截原来在下一帧整份推平。P1 离屏回放（`interaction-audit-20261129/p1/w2-return-ramp`）：
+    /// 单扇窗在重叠比0.249时放回，Heart 单帧推出42 mm、相邻 Donut 被撞开362 pt；渐进后为17 mm、190 pt。
+    /// 这里沿用「刚进普通层的0.35秒」（`normalLayerEntryRemaining`，`clampFrameDisplacement`登记）
+    /// 把接触修正渐进加满，与新窗口、新出生的球同一条斜坡；返回判据和门限不变。
+    private func normalEntryContactRamp(_ b: BalloonInstance) -> Double {
+        guard b.normalLayerEntryRemaining > 0 else { return 1 }
+        return Swift.max(0, 1 - b.normalLayerEntryRemaining / PhysicsWorld.retreatSpeedLimitSeconds)
     }
 
     /// External coverage starts from an accepted material shape. Select its
@@ -18292,7 +18304,7 @@ public final class PhysicsWorld {
               !SoftBalloon.contactLambdaFalloff else {return}
         let windows=frameWindows.filter { w,_,movement in
             w.layer==b.layer && movement.lengthSquared==0 && w.velocity.lengthSquared==0 &&
-                windowContactRamp(w,bornAt:b.bornAt)>=1
+                windowContactRamp(w,for:b)>=1
         }
         var deepest=terminalContactResidualSlop,seed:Int?
         for i in windows.indices {
@@ -18350,7 +18362,7 @@ public final class PhysicsWorld {
         let body = b.body
         let mu = normalOnly ? 0:settings.windowFriction
         for (w, sdf, movement) in frameWindows where w.layer == b.layer {
-            let ramp = windowContactRamp(w, bornAt: b.bornAt)
+            let ramp = windowContactRamp(w, for: b)
             // A covered material domain is prepared intact. Its rigid recovery
             // target and ALL static windows meet in late contact, rather than
             // flattening its rings separately before selected-area evaluation.
@@ -18404,7 +18416,7 @@ public final class PhysicsWorld {
                        let merged = mergedWindowRegion(containing: w.id), merged.memberIDs.count > 1 {
                         let target = p - n * (d * ramp)
                         var entersOverlappingWindow = false
-                        for (w2, sdf2, _) in frameWindows where w2.layer == b.layer && w2.id != w.id && windowContactRamp(w2, bornAt: b.bornAt) > 0 {
+                        for (w2, sdf2, _) in frameWindows where w2.layer == b.layer && w2.id != w.id && windowContactRamp(w2, for: b) > 0 {
                             let d2Before = sdf2.evaluate(p).distance
                             let d2After = sdf2.evaluate(target).distance
                             if d2After < min(-1e-5, d2Before) {
@@ -18424,7 +18436,7 @@ public final class PhysicsWorld {
                                 if let shallowest = candidates.max(by: { $0.0 < $1.0 }), abs(shallowest.0) < abs(d) {
                                     let mergedTarget = p - shallowest.1 * (shallowest.0 * ramp)
                                     let clean = !frameWindows.contains { w2, sdf2, _ in
-                                        w2.layer == b.layer && windowContactRamp(w2, bornAt: b.bornAt) > 0 && sdf2.evaluate(mergedTarget).distance < -1e-5
+                                        w2.layer == b.layer && windowContactRamp(w2, for: b) > 0 && sdf2.evaluate(mergedTarget).distance < -1e-5
                                     }
                                     if clean {
                                         if normalOnly {
