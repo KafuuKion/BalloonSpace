@@ -213,11 +213,14 @@ final class InputRouter {
         hitBalloon(at: screenPoint)?.layer
     }
 
-    /// 与光标下有没有球无关、必须收事件的那几种状态：拾取模式、手势进行中、右键菜单开着。
+    /// 与光标下有没有球无关、必须收事件的那几种状态：拾取模式、手势进行中。
     /// 单独拆出来是因为分层判据只能否决「因为光标下有球」这一条理由——
     /// 手势一旦开始就必须收到它的`mouseDragged`/`mouseUp`，否则球会永远粘在光标上。
+    /// 右键菜单开着时不算：菜单在`mouseUp`里弹出，手势只剩等菜单回调，没有事件要收。
+    /// 这时仍按命中收事件，菜单外点到别的 App 才会直接落到那个 App（系统菜单的行为），
+    /// 而不是落到本 App 的整屏表面、等菜单渐隐完才放行。
     var capturesRegardlessOfHit: Bool {
-        captureEverything || gesture != nil || menuOpen
+        captureEverything || (gesture != nil && !menuOpen)
     }
 
     /// 是否应该吃掉这次点击（光标在气球上，或正在进行一个手势）。

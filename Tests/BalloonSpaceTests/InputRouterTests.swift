@@ -584,4 +584,26 @@ extension InputRouterTests {
         router.mouseDragged(to: around7, modifiers: [], rightButton: true)
         XCTAssertEqual(commands, [.selectionChanged(ids: [7])], "第二次框选在拖动中就要发实时选中")
     }
+
+    /// I1 与菜单期间的穿透：菜单开着时只按命中收事件，菜单外点到别的 App 不被本 App 的整屏表面接住；
+    /// 菜单关闭的收尾调用 `onMenuClosed`，由可见 UI 立即重算穿透。
+    func testOpenMenuCapturesOnlyByHitAndCloseNotifies() {
+        let router = makeRouter(sent: { _ in }, menuOpened: { _ in }, marquee: { _ in })
+        var close: (() -> Void)?
+        var closed = 0
+        router.openContextMenu = { _, _, _, done in close = done }
+        router.onMenuClosed = { closed += 1 }
+        let ball = NSPoint(x: 500, y: 500), elsewhere = NSPoint(x: 1500, y: 500)
+        router.mouseDown(at: ball, modifiers: [], rightButton: true)
+        XCTAssertTrue(router.capturesRegardlessOfHit, "右键按住期间要收到它的松开")
+        router.mouseUp(at: ball, modifiers: [], rightButton: true)
+        XCTAssertNotNil(close, "原地松开应弹菜单")
+        XCTAssertTrue(router.isActive)
+        XCTAssertFalse(router.capturesRegardlessOfHit, "菜单开着时不再无条件收事件")
+        XCTAssertFalse(router.shouldCapture(at: elsewhere), "菜单外的空白处应穿透给别的 App")
+        XCTAssertTrue(router.shouldCapture(at: ball), "气球上照常收事件")
+        close?()
+        XCTAssertEqual(closed, 1)
+        XCTAssertFalse(router.isActive)
+    }
 }
