@@ -51714,19 +51714,13 @@ extension SoftBalloon {
         selfCCDStartPositions=workingPositions
         try provenanceBeginEpoch()
         // The retired owned runtime could save a Donut it was holding with its hole
-        // outside the outer loop or a loop crossed. The current endpoint repairs that
-        // pose once, as after any substep, and the repair carries the previous
-        // positions along (no velocity is injected); what it cannot repair is left
-        // to the following substeps instead of refusing the whole save.
-        var restoredPositions=saved.positions,restoredPrevious=saved.previous
-        if savedOwnedDonut,let repaired=try? prepareReferenceEndpointGeometry(saved.positions,repair:true) {
-            for i in 0..<vertexCount {restoredPrevious[i] += repaired[i]-saved.positions[i]}
-            restoredPositions=repaired
-        }
-        try provenanceCommitCurrentEndpoint(restoredPositions,expectedRevision:provenanceRevision,alreadyValidated:savedOwnedDonut)
+        // outside the outer loop or a loop crossed. The pose is committed as saved
+        // (finite values only) and the following substeps resolve it, instead of
+        // refusing the whole save.
+        try provenanceCommitCurrentEndpoint(saved.positions,expectedRevision:provenanceRevision,alreadyValidated:savedOwnedDonut)
         workingVelocities=saved.velocities
-        workingPreviousPositions=restoredPrevious;workingMasses=saved.masses
-        selfCCDStartPositions=restoredPositions;smoothedDeformation=saved.smoothing
+        workingPreviousPositions=saved.previous;workingMasses=saved.masses
+        selfCCDStartPositions=saved.positions;smoothedDeformation=saved.smoothing
         workingExternalForces=Array(repeating:.zero,count:vertexCount);workingExtraVertexMass=[]
         provenanceTied=saved.tied;selectedDryEnvironment=env
         selectedReferenceGoals=saved.goals;selectedBodyGoalMoles=saved.bodyGoalMoles
@@ -51751,7 +51745,7 @@ extension SoftBalloon {
             r.area=value.area;r.perimeter=value.perimeter;r.lambdaMean=value.lambdaMean
             r.virialPressure=value.virialPressure;r.imposedPressure=value.imposedPressure
             if r.hasSelectedDryGasReference {
-                try r.prepareSelectedDryGeometry(points:restoredPositions,provisional:true)
+                try r.prepareSelectedDryGeometry(points:saved.positions,provisional:true)
             }
             r.selectedDryTarget=value.target?.target
             r.targetArea=value.targetArea;r.targetPressureReference=value.targetPressure
