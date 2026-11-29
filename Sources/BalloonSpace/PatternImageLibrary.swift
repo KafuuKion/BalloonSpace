@@ -188,16 +188,23 @@ enum PatternImageLibrary {
         let matches = existing.filter { $0.sha256 == digest }
         guard let first = matches.first else { return nil }
         #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
+        var firstRestored: PatternImage?
+        defer {
+            if firstRestored != nil {
+                NotificationCenter.default.post(name: didRestore, object: nil)
+            }
+        }
         do {
+            // Older libraries can have distinct, referenced IDs for the same PNG.
             for image in matches {
                 if try NC7StableCheckpoint.restoreMissingPattern(id: image.id, png: bytes) {
-                    NotificationCenter.default.post(name: didRestore, object: nil)
-                    return .restored(image)
+                    firstRestored = firstRestored ?? image
                 }
             }
         } catch {
             return .failed("稳定图案恢复失败：\(error)")
         }
+        if let firstRestored { return .restored(firstRestored) }
         #endif
         return .alreadyPresent(first)
     }
