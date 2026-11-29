@@ -154,6 +154,35 @@ final class CustomShapeStore {
         #endif
     }
 
+    #if BALLOONSPACE_SVG_FUTURE
+    /// Refill only the missing file of the selected revision with its exact original bytes.
+    func recoverMissingDraftSource(id: CustomShapeID, revision: UUID, sourceSVG: Data) throws {
+        Self.writerLock.lock(); defer { Self.writerLock.unlock() }
+        let revisions = directory(id).appendingPathComponent("revisions", isDirectory: true)
+        let destination = revisionDirectory(id, revision)
+        for url in [root, directory(id), revisions, destination] {
+            try generationRequire(url, type: .typeDirectory)
+        }
+        let state = inspectSourceUnlocked(id: id, boundedGenerationRead: true)
+        guard let record = state.record, record.revision == revision else { throw CustomShapeError.conflict }
+        guard state.recordIssues.isEmpty, state.sourceIssues.map(\.code) == [.missingSource] else {
+            throw CustomShapeError.conflict
+        }
+        guard !sourceSVG.isEmpty, CustomShapeDigest.sha256(sourceSVG) == record.sourceSHA256 else {
+            throw CustomShapeError.invalidInput(L("所选SVG与草稿原文件不一致。"))
+        }
+
+        let staging = destination.appendingPathComponent(".recover-source-" + UUID().uuidString, isDirectory: true)
+        try files.createDirectory(at: staging, withIntermediateDirectories: false)
+        defer { try? files.removeItem(at: staging) }
+        let stagedSource = staging.appendingPathComponent("source.svg")
+        try sourceSVG.write(to: stagedSource)
+        // Link the complete file in one operation. Any existing file, including a
+        // broken symlink, makes the link fail without overwriting it.
+        try files.linkItem(at: stagedSource, to: destination.appendingPathComponent("source.svg"))
+    }
+    #endif
+
     /// Future generation reads the actual persisted source under the same lock as save/edit.
     /// This has no certification or registration meaning. All paths come from typed UUIDs.
     func loadGenerationDraft(id: CustomShapeID, expectedRevision: UUID? = nil) throws -> CustomShapeDraftFiles {

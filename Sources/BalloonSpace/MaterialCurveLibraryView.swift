@@ -161,6 +161,7 @@ final class MaterialCurveLibrarySession: ObservableObject {
         manager.groupsByEvent = false
         return manager
     }()
+    private var needsHistoryRewind = false
     private var epoch = UUID()
     private var importID: UUID?
     private var exportID: UUID?
@@ -276,15 +277,20 @@ final class MaterialCurveLibrarySession: ObservableObject {
         confirmsImport = true
     }
     func cancelImport(requestID: UUID?) {
-        guard let requestID, pendingImport?.id == requestID else { return }
+        guard let requestID else { return }
+        completeImport(requestID)
+    }
+    private func completeImport(_ requestID: UUID, error: Error? = nil) {
+        guard pendingImport?.id == requestID else { return }
         pendingImport = nil; confirmsImport = false
-        finishExternalImport(requestID)
+        finishExternalImport(requestID, error: error)
         presentExternalImportIfReady()
     }
     func confirmImport(requestID: UUID?, appendCopies: Bool = false) {
         guard isActive, editor == nil, let requestID, let pending = pendingImport,
               pending.id == requestID else { return }
-        defer { cancelImport(requestID: requestID) }
+        var externalError: Error?
+        defer { completeImport(requestID, error: externalError) }
         do {
             if appendCopies {
                 guard pending.canAppendCopies else { return }
@@ -299,7 +305,16 @@ final class MaterialCurveLibrarySession: ObservableObject {
                 }
                 status = L("曲线库已导入；气球物理未改变。")
             }
-        } catch { status = materialCurveMessage(error) }
+        } catch {
+            let message = materialCurveMessage(error)
+            if externalImport?.id == requestID {
+                // The document queue adds the original filename to this error.
+                status = ""
+                externalError = IPCError(message)
+            } else {
+                status = message
+            }
+        }
     }
     private var canReplayChange: Bool {
         isActive && editor == nil && pendingImport == nil && importID == nil && exportID == nil
@@ -309,12 +324,21 @@ final class MaterialCurveLibrarySession: ObservableObject {
 
     func undoChange() {
         guard canUndoChange else { return }
-        libraryUndoManager.undo()
+        replayHistory(undoing: true)
     }
 
     func redoChange() {
         guard canRedoChange else { return }
-        libraryUndoManager.redo()
+        replayHistory(undoing: false)
+    }
+
+    private func replayHistory(undoing: Bool) {
+        let manager = libraryUndoManager
+        if undoing { manager.undo() } else { manager.redo() }
+        guard needsHistoryRewind else { return }
+        needsHistoryRewind = false
+        // Return the failed action to its original stack without retrying disk I/O.
+        if undoing { manager.redo() } else { manager.undo() }
     }
 
     private func registerUndo(restoring previous: MaterialCurveLibrary, replacing applied: MaterialCurveLibrary, change: LibraryChange) {
@@ -339,7 +363,13 @@ final class MaterialCurveLibrarySession: ObservableObject {
                 try session.model.restoreMaterialCurveLibrary(restored.savedData(), replacing: current)
                 session.registerUndo(restoring: current, replacing: restored, change: change)
                 session.status = ""
-            } catch { session.status = materialCurveMessage(error) }
+            } catch {
+                session.status = materialCurveMessage(error)
+                session.libraryUndoManager.registerUndo(withTarget: session) { target in
+                    target.registerUndo(restoring: previous, replacing: applied, change: change)
+                }
+                session.needsHistoryRewind = true
+            }
         }
         manager.setActionName(change == .edit ? L("编辑曲线") : L("替换曲线库"))
         if opensGroup { manager.endUndoGrouping() }
