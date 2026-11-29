@@ -49,7 +49,21 @@ final class CustomShapeDraftWizardModel: ObservableObject {
     @Published var errorMessage: String?
     @Published var localizationRevision = 0
     @Published var libraryCloseInProgress = false
-    @Published private(set) var saveNotice: String?
+    private enum DraftNotice {
+        case saved
+        case exported(String)
+        case candidateAdded
+
+        var text: String {
+            switch self {
+            case .saved: return L("草稿已保存，尚不能添加为气球。")
+            case .exported(let name): return String(format: L("已导出形状草稿副本：%@"), name)
+            case .candidateAdded: return L("已添加候选气球，可从现有新增气球菜单再次选择。")
+            }
+        }
+    }
+    @Published private var notice: DraftNotice?
+    var saveNotice: String? { notice?.text }
     private(set) var hasPreviousResult = false
     private var baselineName: String?
     private var baselineOptions: CustomShapeImportOptions?
@@ -79,7 +93,7 @@ final class CustomShapeDraftWizardModel: ObservableObject {
     }
     func useCandidate() {
         guard canUseCandidate, let snapshot = generationResult, let onUseCandidate else { return }
-        do { try onUseCandidate(snapshot); saveNotice = L("已添加候选气球，可从现有新增气球菜单再次选择。") }
+        do { try onUseCandidate(snapshot); notice = .candidateAdded }
         catch { lastError = error; errorMessage = Self.message(for: error) }
     }
 
@@ -203,7 +217,6 @@ final class CustomShapeDraftWizardModel: ObservableObject {
     func refreshLocalizedInterface() {
         localizationRevision += 1
         if let lastError { errorMessage = Self.message(for: lastError) }
-        if saveNotice != nil { saveNotice = L("草稿已保存，尚不能添加为气球。") }
     }
     func prepareRestore(id: CustomShapeID) { guard !editorClosed else { return }; self.id = id; restoringExistingDraft = true }
     func cancelPendingRead() { readToken = UUID(); isReading = false }
@@ -257,7 +270,7 @@ final class CustomShapeDraftWizardModel: ObservableObject {
             }
             document = result.transfer.document(); displayName = result.name; options = result.options
             editorInitialOptions = options; editorIdentity = UUID()
-            baselineName = nil; baselineOptions = nil; saveNotice = nil; hasPreviousResult = false
+            baselineName = nil; baselineOptions = nil; notice = nil; hasPreviousResult = false
         } catch let cancellation as CocoaError where cancellation.code == .userCancelled {
             throw cancellation
         } catch {
@@ -283,7 +296,7 @@ final class CustomShapeDraftWizardModel: ObservableObject {
             savedRecord = files.record
             document = result.0.document(); displayName = files.record.displayName; options = result.1
             editorInitialOptions = result.1; editorIdentity = UUID()
-            baselineName = displayName; baselineOptions = options; saveNotice = nil
+            baselineName = displayName; baselineOptions = options; notice = nil
             hasPreviousResult = files.record.assetSHA256 != nil || files.record.certification != nil || files.record.generation != nil
         } catch { if token == readToken { lastError = error; errorMessage = Self.message(for: error) } }
         if token == readToken { isReading = false }
@@ -302,7 +315,7 @@ final class CustomShapeDraftWizardModel: ObservableObject {
             expectedRevision = record.revision; displayName = record.displayName
             savedRecord = record
             baselineName = displayName; baselineOptions = options; hasPreviousResult = false
-            saveNotice = L("草稿已保存，尚不能添加为气球。"); onSaved(record)
+            notice = .saved; onSaved(record)
             return record
         } catch { lastError = error; errorMessage = Self.message(for: error); return nil }
     }
@@ -346,9 +359,11 @@ final class CustomShapeDraftWizardModel: ObservableObject {
     }
     func exportDraft(to url: URL) {
         guard canExport, let document, let options else { return }
+        notice = nil
         do {
             try CustomShapeDraftFile(displayName: draftName, document: document, options: options).write(to: url)
             lastError = nil; errorMessage = nil
+            notice = .exported(url.lastPathComponent)
         } catch { lastError = error; errorMessage = Self.message(for: error) }
     }
     nonisolated static func message(for error: Error) -> String {
