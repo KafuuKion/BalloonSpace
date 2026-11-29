@@ -181,8 +181,10 @@ final class MaterialCurveLibrarySession: ObservableObject {
         presentExternalImportIfReady()
     }
     func disappear() {
+        guard isActive else { return }
         isActive = false; epoch = UUID()
-        if let id = pendingImport?.id { finishExternalImport(id) }
+        // A file still waiting behind a local panel belongs to this appearance too.
+        if let request = externalImport { finishExternalImport(request.id) }
         invalidateRequests()
         editor?.cancel(); editor = nil
         replacementUndoManager.removeAllActions()
