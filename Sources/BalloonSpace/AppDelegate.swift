@@ -5408,6 +5408,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         statusItem.button?.imagePosition = .imageOnly
         statusItem.button?.toolTip = "BalloonSpace"
         let menu = NSMenu()
+        // 启用状态只认菜单项自己的`isEnabled`（`MenuStructure`给的条件），与右键菜单同一口径。
+        // 自动启用会按「目标响应动作」把它覆盖掉：释放期间的暂停项、「释放所有资源」都会变回可点。
+        menu.autoenablesItems = false
         menu.delegate = self
         statusItem.menu = menu
         rebuildStatusMenu()
@@ -5526,6 +5529,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func submenu(_ title: String, items: [NSMenuItem]) -> NSMenuItem {
         let parent = NSMenuItem(title: title, action: nil, keyEquivalent: "")
         let sub = NSMenu(title: title)
+        sub.autoenablesItems = false
         for item in items { sub.addItem(item) }
         parent.submenu = sub
         return parent
