@@ -773,6 +773,58 @@ struct HotkeySettingsTab: View {
 
 // MARK: - 图案配置（图案批次5，方案`docs/pattern-overlay-design.md`§6）
 
+struct PatternImageHistory {
+    struct Target: Hashable {
+        let shape: BalloonShape
+        let slotID: UUID
+    }
+
+    private struct Change {
+        let previous: UUID
+        let replacement: UUID
+    }
+
+    private struct Actions {
+        var undo: [Change] = []
+        var redo: [Change] = []
+    }
+
+    private var actions: [Target: Actions] = [:]
+
+    mutating func record(_ target: Target, from previous: UUID, to replacement: UUID) {
+        actions[target, default: Actions()].undo.append(Change(previous: previous, replacement: replacement))
+        actions[target]?.redo.removeAll()
+    }
+
+    func canReplay(_ target: Target, undoing: Bool, in settings: AppSettings) -> Bool {
+        guard let history = actions[target],
+              let change = undoing ? history.undo.last : history.redo.last else { return false }
+        let expected = undoing ? change.replacement : change.previous
+        let destination = undoing ? change.previous : change.replacement
+        return settings.shapeOverlays[target.shape.rawValue]?.slots.first { $0.id == target.slotID }?.imageID == expected
+            && settings.patternImages.contains { $0.id == destination }
+    }
+
+    mutating func replay(_ target: Target, undoing: Bool, model: SettingsModel) {
+        let current = model.settings
+        guard canReplay(target, undoing: undoing, in: current), var history = actions[target],
+              let change = undoing ? history.undo.last : history.redo.last,
+              var config = current.shapeOverlays[target.shape.rawValue],
+              let index = config.slots.firstIndex(where: { $0.id == target.slotID }) else { return }
+        config.slots[index].imageID = undoing ? change.previous : change.replacement
+        model.settings.shapeOverlays[target.shape.rawValue] = config
+        guard model.settings.shapeOverlays[target.shape.rawValue] == config else { return }
+        if undoing {
+            history.undo.removeLast()
+            history.redo.append(change)
+        } else {
+            history.redo.removeLast()
+            history.undo.append(change)
+        }
+        actions[target] = history
+    }
+}
+
 /// 「图案配置」页签的宽度口径（需求方2026-09-18实测第2、3条：左右两栏都被内容撑开）。
 ///
 /// **写成常量而不是散在各处的字面量**，是因为这一条要能被离屏布局测试直接量：
@@ -884,6 +936,7 @@ struct PatternSettingsTab: View {
     @State private var importError: String?
     @State private var pendingRemoval: PatternImage?
     @State private var confirmingImageLibraryReset = false
+    @State private var imageHistory = PatternImageHistory()
     /// 「预览颜色」（第16条第7项：原来画布上没法选气球颜色看实际渲染效果）。
     /// 默认取「颜色配置」第一个预设；找不到时`requestPreviewRender()`退回`BalloonColor.ice`。
     @State private var previewColorName: String?
@@ -1540,8 +1593,12 @@ struct PatternSettingsTab: View {
             set: { newValue in
                 guard var config = model.settings.shapeOverlays[shape.rawValue],
                       let idx = config.slots.firstIndex(where: { $0.id == id }) else { return }
+                let previousImageID = config.slots[idx].imageID
                 config.slots[idx] = newValue
                 model.settings.shapeOverlays[shape.rawValue] = config
+                if previousImageID != newValue.imageID, model.settings.shapeOverlays[shape.rawValue] == config {
+                    imageHistory.record(.init(shape: shape, slotID: id), from: previousImageID, to: newValue.imageID)
+                }
             })
     }
 
@@ -1554,6 +1611,20 @@ struct PatternSettingsTab: View {
                 Picker(L("图像"), selection: slot.imageID) {
                     ForEach(model.settings.patternImages) { image in
                         Text(image.name).tag(image.id)
+                    }
+                }
+                if let selectedSlotID {
+                    let target = PatternImageHistory.Target(shape: selectedShape, slotID: selectedSlotID)
+                    let canUndo = imageHistory.canReplay(target, undoing: true, in: model.settings)
+                    let canRedo = imageHistory.canReplay(target, undoing: false, in: model.settings)
+                    if canUndo || canRedo {
+                        HStack {
+                            Button(L("撤销换图")) { imageHistory.replay(target, undoing: true, model: model) }
+                                .disabled(!canUndo)
+                            Button(L("重做换图")) { imageHistory.replay(target, undoing: false, model: model) }
+                                .disabled(!canRedo)
+                        }
+                        .controlSize(.small)
                     }
                 }
                 // 窄栏口径（第3条）：U/V两个输入框并排，默认96点宽在300点的右栏里必然溢出
