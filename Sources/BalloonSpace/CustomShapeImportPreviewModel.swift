@@ -108,7 +108,7 @@ struct CustomShapeDraftFile: Codable, Sendable {
     let originalFilename: String
     let sourceSVG: Data
     let options: CustomShapeImportOptions
-    struct OpenedFile: Sendable {
+    struct FileSnapshot: Sendable {
         let url: URL
         private let digest: String
 
@@ -129,7 +129,7 @@ struct CustomShapeDraftFile: Codable, Sendable {
             }
         }
     }
-    private(set) var openedFile: OpenedFile?
+    private(set) var openedFile: FileSnapshot?
 
     private enum CodingKeys: String, CodingKey {
         case schema, displayName, originalFilename, sourceSVG, options
@@ -161,26 +161,21 @@ struct CustomShapeDraftFile: Codable, Sendable {
         guard !draft.displayName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw CustomShapeError.invalidInput("形状草稿文件缺少名称。")
         }
-        draft.openedFile = openedFrom.map { OpenedFile(url: $0, bytes: bytes) }
+        draft.openedFile = openedFrom.map { FileSnapshot(url: $0, bytes: bytes) }
         return draft
     }
 
     @discardableResult
-    func write(to url: URL, replacing original: OpenedFile? = nil) throws -> OpenedFile? {
+    func write(to url: URL, knownFiles: [String: FileSnapshot] = [:]) throws -> FileSnapshot {
         let encoder = JSONEncoder()
         encoder.outputFormatting = .withoutEscapingSlashes
         let bytes = try encoder.encode(self)
         let requested = url.deletingLastPathComponent().resolvingSymlinksInPath()
             .appendingPathComponent(url.lastPathComponent)
-        guard let original, requested.path == original.url.path ||
-                url.resolvingSymlinksInPath().path == original.url.path else {
-            try bytes.write(to: url, options: .atomic)
-            return nil
-        }
-
-        try original.requireCurrentContents(at: url)
+        let previous = knownFiles[requested.path] ?? knownFiles[url.resolvingSymlinksInPath().path]
+        try previous?.requireCurrentContents(at: url)
         try bytes.write(to: url, options: .atomic)
-        return OpenedFile(url: url.resolvingSymlinksInPath(), bytes: bytes)
+        return FileSnapshot(url: url.resolvingSymlinksInPath(), bytes: bytes)
     }
 }
 

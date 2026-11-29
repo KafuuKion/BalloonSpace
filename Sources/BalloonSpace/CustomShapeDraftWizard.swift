@@ -39,8 +39,8 @@ final class CustomShapeDraftWizardModel: ObservableObject {
     private(set) var expectedRevision: UUID?
     private(set) var restoringExistingDraft = false
     @Published private(set) var document: CustomShapeImportPreviewDocument?
-    @Published private var openedDraftFile: CustomShapeDraftFile.OpenedFile?
-    var openedDraftURL: URL? { openedDraftFile?.url }
+    @Published private(set) var openedDraftURL: URL?
+    private var knownDraftFiles: [String: CustomShapeDraftFile.FileSnapshot] = [:]
     @Published private(set) var editorIdentity = UUID()
     /// Restored parameters used only when establishing the editor's identity, never on every redraw.
     private(set) var editorInitialOptions: CustomShapeImportOptions?
@@ -245,7 +245,7 @@ final class CustomShapeDraftWizardModel: ObservableObject {
     }
 
     private typealias ImportedDraft = (transfer: CustomShapeDraftDocumentTransfer, name: String,
-                                       options: CustomShapeImportOptions, isPortable: Bool, openedFile: CustomShapeDraftFile.OpenedFile?)
+                                       options: CustomShapeImportOptions, isPortable: Bool, openedFile: CustomShapeDraftFile.FileSnapshot?)
 
     private nonisolated static func portableDraft(_ draft: CustomShapeDraftFile) throws -> ImportedDraft {
         let (transfer, options) = try CustomShapeDraftDocumentTransfer.restore(
@@ -271,7 +271,7 @@ final class CustomShapeDraftWizardModel: ObservableObject {
                 authoringService = nil
             }
             document = result.transfer.document(); displayName = result.name; options = result.options
-            openedDraftFile = result.openedFile
+            resetKnownDraftFiles(opened: result.openedFile)
             editorInitialOptions = options; editorIdentity = UUID()
             baselineName = nil; baselineOptions = nil; notice = nil; hasPreviousResult = false
         } catch let cancellation as CocoaError where cancellation.code == .userCancelled {
@@ -298,7 +298,7 @@ final class CustomShapeDraftWizardModel: ObservableObject {
             self.id = files.record.id; self.expectedRevision = files.record.revision
             savedRecord = files.record
             document = result.0.document(); displayName = files.record.displayName; options = result.1
-            openedDraftFile = nil
+            resetKnownDraftFiles(opened: nil)
             editorInitialOptions = result.1; editorIdentity = UUID()
             baselineName = displayName; baselineOptions = options; notice = nil
             hasPreviousResult = files.record.assetSHA256 != nil || files.record.certification != nil || files.record.generation != nil
@@ -361,14 +361,18 @@ final class CustomShapeDraftWizardModel: ObservableObject {
             self?.exportDraft(to: url)
         }
     }
+    private func resetKnownDraftFiles(opened: CustomShapeDraftFile.FileSnapshot?) {
+        openedDraftURL = opened?.url
+        knownDraftFiles = opened.map { [$0.url.path: $0] } ?? [:]
+    }
+
     func exportDraft(to url: URL) {
         guard canExport, let document, let options else { return }
         notice = nil
         do {
             let export = CustomShapeDraftFile(displayName: draftName, document: document, options: options)
-            if let replaced = try export.write(to: url, replacing: openedDraftFile) {
-                openedDraftFile = replaced
-            }
+            let written = try export.write(to: url, knownFiles: knownDraftFiles)
+            knownDraftFiles[written.url.path] = written
             lastError = nil; errorMessage = nil
             notice = .exported(url.lastPathComponent)
         } catch { lastError = error; errorMessage = Self.message(for: error) }
