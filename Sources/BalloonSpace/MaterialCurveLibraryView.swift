@@ -11,6 +11,7 @@ struct MaterialCurveLibraryView: View {
     @StateObject private var session: MaterialCurveLibrarySession
     @State private var importing = false
     @State private var exporting = false
+    @State private var exportFilename = "material-curves.bscurve"
     @State private var importCompletion: ((Result<URL, Error>) -> Void)?
     @State private var exportCompletion: ((Result<URL, Error>) -> Void)?
 
@@ -56,10 +57,7 @@ struct MaterialCurveLibraryView: View {
                         importCompletion = session.prepareImport()
                         importing = importCompletion != nil
                     }
-                    Button(L("导出已保存的库…")) {
-                        exportCompletion = session.prepareExport()
-                        exporting = exportCompletion != nil
-                    }
+                    Button(L("导出已保存的库…")) { beginExport() }
                     Button(L("清除曲线选择")) { session.select(nil) }
                         .disabled(model.settings.materialCurves.selectedID == nil)
                     Spacer()
@@ -93,11 +91,18 @@ struct MaterialCurveLibraryView: View {
                         session.pendingImport?.count ?? 0))
         }
         .fileExporter(isPresented: $exporting, document: MaterialCurveLibraryDocument(data: session.exportData),
-                      contentTypes: [MaterialCurveLibraryDocument.contentType], defaultFilename: "material-curves.bscurve") { result in
+                      contentTypes: [MaterialCurveLibraryDocument.contentType], defaultFilename: exportFilename) { result in
             completeExport?(result)
         } onCancellation: {
             completeExport?(.failure(CocoaError(.userCancelled)))
         }
+    }
+
+    private func beginExport(curveID: String? = nil) {
+        guard let completion = session.prepareExport(curveID: curveID) else { return }
+        exportCompletion = completion
+        exportFilename = curveID == nil ? "material-curves.bscurve" : "material-curve.bscurve"
+        exporting = true
     }
 
     private var library: some View {
@@ -134,6 +139,8 @@ struct MaterialCurveLibraryView: View {
                         Spacer()
                         Button(L("编辑曲线")) { session.edit(curve) }
                             .accessibilityLabel(L("编辑曲线") + " " + accessibleName)
+                        Button(L("导出此曲线…")) { beginExport(curveID: curve.id) }
+                            .accessibilityLabel(L("导出此曲线…") + " " + accessibleName)
                     }
                     .padding(10)
                     .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 6))
@@ -410,10 +417,19 @@ final class MaterialCurveLibrarySession: ObservableObject {
         if opensGroup { manager.endUndoGrouping() }
     }
 
-    func prepareExport() -> ((Result<URL, Error>) -> Void)? {
+    func prepareExport(curveID: String? = nil) -> ((Result<URL, Error>) -> Void)? {
         guard isActive, editor == nil, pendingImport == nil else { return nil }
-        do { exportData = try model.settings.materialCurves.savedData() }
-        catch { status = materialCurveMessage(error); return nil }
+        let current = model.settings.materialCurves
+        do {
+            if let curveID {
+                guard let curve = current.configurations.first(where: { $0.id == curveID }) else {
+                    throw MaterialCurveFailure.staleEditor
+                }
+                exportData = try MaterialCurveLibrary(configurations: [curve], selectedID: curveID).savedData()
+            } else {
+                exportData = try current.savedData()
+            }
+        } catch { status = materialCurveMessage(error); return nil }
         let id = UUID(), generation = epoch
         exportID = id
         return { [weak self] result in
@@ -422,7 +438,8 @@ final class MaterialCurveLibrarySession: ObservableObject {
             self.exportID = nil
             defer { self.presentExternalImportIfReady() }
             switch result {
-            case .success: self.status = L("已导出保存的曲线库。")
+            case .success:
+                self.status = curveID == nil ? L("已导出保存的曲线库。") : L("已导出此曲线。")
             case .failure(let error):
                 if (error as NSError).domain != NSCocoaErrorDomain || (error as NSError).code != CocoaError.Code.userCancelled.rawValue {
                     self.status = materialCurveMessage(error)
