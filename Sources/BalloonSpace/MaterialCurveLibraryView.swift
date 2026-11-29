@@ -49,6 +49,8 @@ struct MaterialCurveLibraryView: View {
                         exportCompletion = session.prepareExport()
                         exporting = exportCompletion != nil
                     }
+                    Button(L("清除曲线选择")) { session.select(nil) }
+                        .disabled(model.settings.materialCurves.selectedID == nil)
                     Spacer()
                     Button(L("关闭")) { dismiss() }.keyboardShortcut(.cancelAction)
                 }
@@ -177,10 +179,10 @@ final class MaterialCurveLibrarySession: ObservableObject {
         do { edit(try MaterialCurveEditorForm.example(name: L("未标定示例"))) }
         catch { status = materialCurveMessage(error) }
     }
-    func select(_ curve: MaterialCurveConfiguration) {
+    func select(_ curve: MaterialCurveConfiguration?) {
         guard isActive, editor == nil, pendingImport == nil else { return }
         do {
-            try model.selectMaterialCurve(curve.id)
+            try model.selectMaterialCurve(curve?.id)
             status = ""
         } catch { status = materialCurveMessage(error) }
     }

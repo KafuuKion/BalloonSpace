@@ -124,7 +124,7 @@ final class SettingsModel: ObservableObject {
         MaterialCurveSettingsEditor(store: store, curve: curve)
     }
 
-    func selectMaterialCurve(_ id: String) throws {
+    func selectMaterialCurve(_ id: String?) throws {
         try MaterialCurveSettingsEditor.select(id, in: store)
     }
 

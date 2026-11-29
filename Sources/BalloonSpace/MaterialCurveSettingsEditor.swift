@@ -26,7 +26,7 @@ final class MaterialCurveSettingsEditor {
         try store.commitMaterialCurves(library)
         closed = true
     }
-    static func select(_ id: String, in store: SettingsStore) throws {
+    static func select(_ id: String?, in store: SettingsStore) throws {
         let current = store.settings.materialCurves
         guard current.selectedID != id else { return }
         let library = try MaterialCurveLibrary(configurations: current.configurations, selectedID: id)
