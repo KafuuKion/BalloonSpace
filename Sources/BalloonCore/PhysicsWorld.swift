@@ -12834,6 +12834,7 @@ public final class PhysicsWorld {
                     }
                 }
             }
+            contactRampFrame = (delta, n)
             beginFrame(frameDt: delta)
             r141AddCost("framePreparation",since:r141WorldStarted)
             for _ in 0..<n {
@@ -18277,8 +18278,20 @@ public final class PhysicsWorld {
     /// 把接触修正渐进加满，与新窗口、新出生的球同一条斜坡；返回判据和门限不变。
     private func normalEntryContactRamp(_ b: BalloonInstance) -> Double {
         guard b.normalLayerEntryRemaining > 0 else { return 1 }
-        return Swift.max(0, 1 - b.normalLayerEntryRemaining / PhysicsWorld.retreatSpeedLimitSeconds)
+        // 每帧推出「剩余切入量 ÷ 剩余帧数」：切进窗口的那截在这 0.35 秒里匀速推平，不在前几帧推完。
+        // 倍率逐子步施加，换算成每子步的份额后，一帧合起来正好是这一帧该推的份额。
+        // 只按线性斜坡（1 - 剩余/0.35）逐子步施加时，4 个子步复合，前几帧就推掉大半：
+        // 回执 `p1/r1/` 的单窗、叠窗返回为 8.8、9.3 点每帧，峰在返回后第 2 到 4 帧。
+        let frame = contactRampFrame
+        // 零时长的一步（只执行命令）不推进剩余时间，沿用按剩余时间的线性斜坡。
+        guard frame.dt > 0 else {
+            return Swift.max(0, 1 - b.normalLayerEntryRemaining / PhysicsWorld.retreatSpeedLimitSeconds)
+        }
+        let share = frame.dt / (b.normalLayerEntryRemaining + frame.dt)
+        return 1 - Foundation.pow(1 - share, 1 / Double(Swift.max(frame.substeps, 1)))
     }
+    /// 本帧的帧长与子步数，`normalEntryContactRamp`据此把每帧份额换成每子步份额。
+    private var contactRampFrame: (dt: Double, substeps: Int) = (0, 1)
 
     /// External coverage starts from an accepted material shape. Select its
     /// dominant static cover's free exit without deforming that shape. Other
