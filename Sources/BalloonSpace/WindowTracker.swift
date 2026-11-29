@@ -921,8 +921,8 @@ final class WindowTracker {
             // 只在首次出现或尺寸变化时测一次）；拿不到屏幕录制权限时退回可调的统一内缩值。
             // 抓图量真实可见边界这条路**不能走**：ScreenCaptureKit的任何捕获都会点亮录屏指示器，
             // 而「无录屏指示器」是本项目从Spike A起的验收项（决策140）。这里只用可调的统一内缩。
-            let pointsRect = dockRect ?? WindowTracker.pointsFrame(cgBounds: cgBounds, mainScreenTop: mainScreenTop,
-                                                                    insetPoints: boundsInsetPoints)
+            let pointsRect = dockRect.map { DockGeometry.physicsObstacleRect($0, screens: screenFrames, edge: dockEdge) }
+                ?? WindowTracker.pointsFrame(cgBounds: cgBounds, mainScreenTop: mainScreenTop, insetPoints: boundsInsetPoints)
             let frame = convert(pointsRect)
             let previous = previousFrames[windowID]
             let velocity = WindowTracker.velocity(from: previous, to: frame, elapsed: elapsed)
