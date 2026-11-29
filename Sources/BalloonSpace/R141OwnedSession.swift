@@ -237,7 +237,9 @@ enum BalloonSpaceOpenDocument: Sendable {
         let access = url.startAccessingSecurityScopedResource()
         defer { if access { url.stopAccessingSecurityScopedResource() } }
         let file = try BalloonSpaceDocumentLocation.resolvingFinderAlias(url)
-        switch file.pathExtension.lowercased() {
+        let fileExtension = file.pathExtension
+        let suffix = fileExtension.isEmpty ? file.resolvingSymlinksInPath().pathExtension : fileExtension
+        switch suffix.lowercased() {
         case R141WorldFile.fileExtension:
             return .world(try worldData(file))
         case MaterialCurveLibraryFile.filenameExtension:
