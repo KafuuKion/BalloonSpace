@@ -380,6 +380,8 @@ final class R141OwnedAppRuntime {
         }
     }
     private var minimumTrackerSnapshotTime = 0.0
+    /// Close and minimize events from tracker tables too old to install.
+    private var droppedLifecycleEvents: [WindowLifecycleEvent] = []
     private var displayMappingInProgress = false
     private var failure: String?
     private var failureRecoveries = 0
@@ -800,11 +802,20 @@ final class R141OwnedAppRuntime {
 
     func updateObstacles(_ value: ObstacleSnapshot) {
         queue.async { [weak self] in
-            guard let self, !value.displays.isEmpty, self.obstacleReplayIdentity == nil,
-                  value.timestamp >= self.minimumTrackerSnapshotTime else { return }
+            guard let self, self.obstacleReplayIdentity == nil else { return }
+            guard !value.displays.isEmpty, value.timestamp >= self.minimumTrackerSnapshotTime else {
+                // The table's geometry predates a thaw or display remapping, but the
+                // tracker reports each close or minimize only once. Keep those for the next table.
+                self.droppedLifecycleEvents += ObstacleSnapshot.resolvedWindowLifecycleEvents(presentWindowIDs: [],
+                    events: value.windowLifecycleEvents, removedWindowIDs: value.removedWindowIDs)
+                    .filter { $0.reason.disconnectsConnection }
+                return
+            }
             var next = value
             // A newer tracker sample can arrive before the World consumes a confirmed removal.
             let pending = self.obstacles.windowLifecycleEvents.filter { $0.reason.disconnectsConnection }
+                + self.droppedLifecycleEvents
+            self.droppedLifecycleEvents.removeAll()
             let removed = self.obstacles.removedWindowIDs
             if !pending.isEmpty || !removed.isEmpty {
                 next.windowLifecycleEvents = ObstacleSnapshot.resolvedWindowLifecycleEvents(
