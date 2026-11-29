@@ -17634,7 +17634,8 @@ public final class PhysicsWorld {
                 let threshold = allowed ? settings.squeezeThreshold : Double.infinity
                 let balloonThreshold = allowed ? settings.balloonSqueezeThreshold : Double.infinity
                 if b.retreat.observe(contacts: b.frameContacts, balloon: b.body, dt: frameDt,
-                                     squeezeThreshold: threshold, balloonSqueezeThreshold: balloonThreshold) {
+                                     squeezeThreshold: threshold, balloonSqueezeThreshold: balloonThreshold,
+                                     contactVertices: b.contactNormals) {
                     b.retreat.forceRetreat(blockers: b.retreat.blockerIDs, crowded: false,
                                            speedLimitSeconds: PhysicsWorld.retreatSpeedLimitSeconds)
                     // The timed squeeze can admit a retreat even with an open side.

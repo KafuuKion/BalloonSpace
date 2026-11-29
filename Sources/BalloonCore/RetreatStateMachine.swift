@@ -164,8 +164,11 @@ public struct RetreatStateMachine: Equatable, Codable, Sendable {
     public init() {}
 
     /// 普通层每帧观测。返回true表示应当退避（调用方抽签决定前后层）。
+    /// `contactVertices`：本帧逐顶点的接触记录（`BalloonInstance.contactNormals`），只用来确定在哪里量宽度，
+    /// 见`localWidths`。
     public mutating func observe(contacts: [WindowContactObservation], balloon: SoftBalloon, dt: Double,
-                                 squeezeThreshold: Double, balloonSqueezeThreshold: Double? = nil) -> Bool {
+                                 squeezeThreshold: Double, balloonSqueezeThreshold: Double? = nil,
+                                 contactVertices: [Int: ContactNormalSnapshot] = [:]) -> Bool {
         if isRetreated { return false }
         let balloonThreshold = balloonSqueezeThreshold ?? squeezeThreshold
         if (squeezeThreshold.isInfinite && balloonThreshold.isInfinite) || contacts.isEmpty {
@@ -176,32 +179,27 @@ public struct RetreatStateMachine: Equatable, Codable, Sendable {
         // 用窗口那一档的阈值会让它过早退避（需求方2026-09-16）。
         // 主接触可以是窗口，也可以是另一只气球（决策133）：原来只认窗口，
         // 纯粹被别的气球夹住时这条根本不触发，「气球之间的最大挤压量」也就无从生效。
-        var opposedNormal: Vector2? = nil
-        var opposedIsBalloon = false
-        outer: for (i, a) in contacts.enumerated() where a.windowID != nil || a.isBalloon {
-            for (j, b) in contacts.enumerated() where j != i {
-                if a.normal.dot(b.normal) < -0.55 {
-                    opposedNormal = a.normal
-                    // 两处接触里只要有一处来自气球，就按「气球之间」那档阈值走
-                    opposedIsBalloon = a.isBalloon || b.isBalloon
-                    break outer
-                }
+        // 每一对方向相反的接触面各量一次局部挤压量，取最大的那一对（至少一面来自窗口或气球）。
+        let faces = Self.contactFaces(contacts: contacts, balloon: balloon, contactVertices: contactVertices)
+        var q = -Double.infinity
+        var exceeded = false
+        for (i, a) in faces.enumerated() {
+            for b in faces[(i + 1)...] where a.normal.dot(b.normal) < -0.55 && (a.counts || b.counts) {
+                // 两处接触里只要有一处来自气球，就按「气球之间」那档阈值走
+                let threshold = (a.isBalloon || b.isBalloon) ? balloonThreshold : squeezeThreshold
+                guard threshold.isFinite else { continue }
+                let (width, free) = Self.localWidths(balloon: balloon, along: a.normal, faces: a.vertices, b.vertices)
+                let pair = free > 0 ? 1.0 - width / free : 0.0
+                q = max(q, pair)
+                if pair >= threshold { exceeded = true }
             }
         }
-        guard let n = opposedNormal else {
+        guard q > -Double.infinity else {
             decay(dt)
             return false
         }
-        let threshold = opposedIsBalloon ? balloonThreshold : squeezeThreshold
-        if threshold.isInfinite {
-            decay(dt)
-            return false
-        }
-        let width = balloon.projectedWidth(along: n)
-        let free = balloon.goalWidth(along: n)
-        let q = free > 0 ? 1.0 - width / free : 0.0
         lastSqueeze = q
-        if q >= threshold {
+        if exceeded {
             compressionDuration += dt
             for c in contacts { if let id = c.windowID { compressionBlockerIDs.insert(id) } }
         } else {
@@ -220,6 +218,87 @@ public struct RetreatStateMachine: Equatable, Codable, Sendable {
     private mutating func decay(_ dt: Double) {
         compressionDuration = max(0, compressionDuration - dt * 2)
         if compressionDuration == 0 { compressionBlockerIDs.removeAll() }
+    }
+
+    /// 挤压量的分子与分母（需求方2026-11-29 21:20）：两处对向接触之间、球在那个位置的局部宽度，
+    /// 对比静止形状同一截面的宽度。侧向夹住时（一段被两扇窗夹窄、其余部分从窗下鼓出去），
+    /// 整体投影宽度与面积都看不出被夹的那段；按截面量就能看出来。
+    ///
+    /// 只看球自己的形状，接触只用来确定在哪里量。截面取两面接触顶点横向范围相对的那一段的中点：
+    /// 当前宽度是当前轮廓在该截面上的弦长；静止宽度是同一批顶点在静止形状上定出的截面的弦长，
+    /// 静止形状的朝向与面积缩放与`goalWidth`相同。
+    static func localWidths(balloon: SoftBalloon, along n: Vector2, faces a: [Int], _ b: [Int]) -> (width: Double, free: Double) {
+        let current = balloon.positions
+        var d = n
+        if SoftBalloon.rotationInvariantWidthEnabled {
+            let r = balloon.restFrameRotation()
+            d = Vector2(x: r.cos * n.x + r.sin * n.y, y: -r.sin * n.x + r.cos * n.y)
+        }
+        let rest = balloon.restPositions
+        var lo = Double.infinity, hi = -Double.infinity
+        for p in rest { lo = min(lo, p.dot(d)); hi = max(hi, p.dot(d)) }
+        let scale = hi > lo ? balloon.goalWidth(along: n) / (hi - lo) : 1
+        return (chord(current, next: balloon.nextVertex, along: n, faces: a, b),
+                chord(rest, next: balloon.nextVertex, along: d, faces: a, b) * scale)
+    }
+
+    /// 本帧的接触面。窗口与墙按逐顶点接触记录分面：同一个窗口（或墙）压在球上的顶点，按接触法线的主方向
+    /// （窗口是矩形，墙是水平或竖直的）分成至多四面，面的法线取那个主方向；一个窗口可以同时从侧面和下沿压着球。
+    /// 球与球的接触、以及没有逐顶点记录的接触（刚体路径等），取球在那一侧最外的顶点。
+    /// `counts`：窗口或气球的接触面（只有墙对墙的一对不算挤压，与原来相同）。
+    struct ContactFace {
+        var normal: Vector2
+        var vertices: [Int]
+        var isBalloon: Bool
+        var counts: Bool
+    }
+    static func contactFaces(contacts: [WindowContactObservation], balloon: SoftBalloon,
+                             contactVertices: [Int: ContactNormalSnapshot]) -> [ContactFace] {
+        func side(_ x: Double, _ y: Double) -> Vector2 {
+            abs(x) >= abs(y) ? Vector2(x: x < 0 ? -1 : 1, y: 0) : Vector2(x: 0, y: y < 0 ? -1 : 1)
+        }
+        var faces: [ContactFace] = []
+        var index: [String: Int] = [:]
+        for v in contactVertices.values.sorted(by: { $0.vertex < $1.vertex }) {
+            let n = side(Double(v.normal.x), Double(v.normal.y))
+            let key = "\(v.windowID.map(String.init) ?? "wall") \(n.x) \(n.y)"
+            if let k = index[key] { faces[k].vertices.append(v.vertex); continue }
+            index[key] = faces.count
+            faces.append(ContactFace(normal: n, vertices: [v.vertex], isBalloon: false, counts: v.windowID != nil))
+        }
+        let current = balloon.positions
+        for c in contacts {
+            let recorded = !c.isBalloon && contactVertices.values.contains { v in
+                if let id = c.windowID { return v.windowID == id }
+                return v.windowID == nil
+            }
+            guard !recorded else { continue }
+            var outermost = 0, reach = -Double.infinity
+            for i in current.indices where -current[i].dot(c.normal) > reach {
+                reach = -current[i].dot(c.normal)
+                outermost = i
+            }
+            faces.append(ContactFace(normal: c.normal, vertices: [outermost], isBalloon: c.isBalloon,
+                                     counts: c.windowID != nil || c.isBalloon))
+        }
+        return faces
+    }
+
+    /// 轮廓（含洞环）被一条沿`n`的直线截出的宽度。直线的横向位置：两面接触顶点横向范围相对的那一段的中点
+    /// （两段不相交时取两段之间空隙的中点）。
+    private static func chord(_ points: [Vector2], next: [Int], along n: Vector2, faces a: [Int], _ b: [Int]) -> Double {
+        let across = Vector2(x: -n.y, y: n.x)
+        let ta = a.map { points[$0].dot(across) }, tb = b.map { points[$0].dot(across) }
+        let at = (max(ta.min()!, tb.min()!) + min(ta.max()!, tb.max()!)) / 2
+        var lo = Double.infinity, hi = -Double.infinity
+        for i in points.indices {
+            let p = points[i], q = points[next[i]]
+            let up = p.dot(across) - at, uq = q.dot(across) - at
+            guard (up <= 0) != (uq <= 0) else { continue }
+            let t = (p + (q - p) * (up / (up - uq))).dot(n)
+            lo = min(lo, t); hi = max(hi, t)
+        }
+        return hi > lo ? hi - lo : 0
     }
 
     /// 退避中每帧观测（「挤压」这一条）。返回true表示应当返回普通层。
