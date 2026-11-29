@@ -198,7 +198,7 @@ final class CustomShapeDraftLibraryController: NSWindowController, NSWindowDeleg
         attach(editor); editor.model.chooseFile(choice)
     }
     private func openDraft(_ item: CustomShapeDraftInspection, authoring: Bool = false) {
-        guard !model.isClosing, item.isReadable, let record = item.record else { return }
+        guard !model.isClosing, item.isReadable, item.record != nil else { return }
         if let existing = editors.values.first(where: { $0.model.id == item.id && !$0.model.isNewImport }) {
             existing.show()
             if authoring { Task { await existing.model.setAuthoringEnabled(true) } }
@@ -209,7 +209,8 @@ final class CustomShapeDraftLibraryController: NSWindowController, NSWindowDeleg
         editor.model.prepareRestore(id: item.id)
         attach(editor)
         Task {
-            await editor.model.restore(id: item.id, expectedRevision: record.revision)
+            // The list can still show the previous revision immediately after a save.
+            await editor.model.restore(id: item.id, expectedRevision: nil)
             if authoring { await editor.model.setAuthoringEnabled(true) }
         }
     }
