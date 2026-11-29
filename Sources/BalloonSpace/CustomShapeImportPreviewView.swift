@@ -28,7 +28,10 @@ struct CustomShapeImportPreviewView: View {
             Text(instructions).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             GeometryReader { geometry in
                 if let layout = try? CustomShapeImportPreviewLayout(frame: session.document.frame, viewport: CGRect(origin: .zero, size: geometry.size)) {
-                    Canvas { context, _ in var drawingContext = context; drawPreview(context: &drawingContext, layout: layout) }
+                    Canvas { context, size in
+                        var drawingContext = context
+                        drawPreview(context: &drawingContext, layout: layout, size: size)
+                    }
                         .background(Color.primary.opacity(0.04))
                         .contentShape(Rectangle())
                         .gesture(DragGesture(minimumDistance: 0).onChanged { value in
@@ -113,7 +116,7 @@ struct CustomShapeImportPreviewView: View {
             perform { try session.appendRegionPoint(end) }
         }
     }
-    private func drawPreview(context: inout GraphicsContext, layout: CustomShapeImportPreviewLayout) {
+    private func drawPreview(context: inout GraphicsContext, layout: CustomShapeImportPreviewLayout, size: CGSize) {
         var body = Path()
         for ring in [session.document.outer] + session.document.holes {
             guard let first = ring.first else { continue }
@@ -137,7 +140,18 @@ struct CustomShapeImportPreviewView: View {
             let start = layout.screenPoint(base)
             let screenDX = dx * layout.drawingRect.width, screenDY = dy * layout.drawingRect.height
             let norm = hypot(screenDX, screenDY)
-            if norm > 0 { arrow(context: &context, start: start, end: CGPoint(x: start.x + screenDX / norm * 48, y: start.y + screenDY / norm * 48), color: session.mode == .automatic ? .secondary : .orange) }
+            if norm > 0 {
+                let ux = screenDX / norm, uy = screenDY / norm
+                // Leave room for the arrowhead and stroke when the nozzle faces a canvas edge.
+                let bounds = CGRect(origin: .zero, size: size).insetBy(dx: 6, dy: 6)
+                let edgeX = ux < 0 ? bounds.minX : bounds.maxX
+                let edgeY = uy < 0 ? bounds.minY : bounds.maxY
+                let availableX = ux == 0 ? CGFloat.infinity : (edgeX - start.x) / ux
+                let availableY = uy == 0 ? CGFloat.infinity : (edgeY - start.y) / uy
+                let length = min(48, availableX, availableY)
+                let end = CGPoint(x: start.x + ux * length, y: start.y + uy * length)
+                arrow(context: &context, start: start, end: end, color: session.mode == .automatic ? .secondary : .orange)
+            }
         }
         if let dragStart, let dragEnd { arrow(context: &context, start: dragStart, end: dragEnd, color: .orange) }
     }
