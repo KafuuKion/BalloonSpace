@@ -27,12 +27,52 @@ public enum BalloonHitTest {
         return nil
     }
 
-    /// 矩形选框：外接盒与矩形相交且至少一个顶点落在矩形内的气球（框选只做UI，命中口径从宽）。
+    /// 相交的球皮参与框选。轮廓边可穿过选框，选框也可完全落在球皮内。
     public static func selection(in balloons: [BalloonSnapshot], rect: BoardRect) -> [BalloonID] {
-        balloons.filter { b in
-            for v in b.vertices where rect.contains(Vector2(x: Double(v.x), y: Double(v.y))) { return true }
-            return false
-        }.map { $0.id }
+        balloons.filter { overlaps($0, rect: rect) }.map(\.id)
+    }
+
+    private static func overlaps(_ balloon: BalloonSnapshot, rect: BoardRect) -> Bool {
+        var minX = Double.infinity, minY = Double.infinity
+        var maxX = -Double.infinity, maxY = -Double.infinity
+        for vertex in balloon.vertices {
+            let x = Double(vertex.x), y = Double(vertex.y)
+            if rect.contains(Vector2(x: x, y: y)) { return true }
+            minX = min(minX, x)
+            maxX = max(maxX, x)
+            minY = min(minY, y)
+            maxY = max(maxY, y)
+        }
+        guard rect.width > 0, rect.height > 0,
+              minX <= rect.maxX, maxX >= rect.minX,
+              minY <= rect.maxY, maxY >= rect.minY else { return false }
+
+        let center = rect.center
+        if contains(balloon, point: SIMD2(Float(center.x), Float(center.y))) { return true }
+        for loop in balloon.loops where loop.count >= 3 {
+            var previous = balloon.vertices[loop.upperBound - 1]
+            for index in loop {
+                let next = balloon.vertices[index]
+                if segmentIntersects(previous, next, rect: rect) { return true }
+                previous = next
+            }
+        }
+        return false
+    }
+
+    private static func segmentIntersects(_ a: SIMD2<Float>, _ b: SIMD2<Float>, rect: BoardRect) -> Bool {
+        // The accepted parameter interval must overlap the rectangle on both axes.
+        var start = 0.0, end = 1.0
+        func clip(_ a: Double, _ b: Double, lower: Double, upper: Double) -> Bool {
+            if max(a, b) < lower || min(a, b) > upper { return false }
+            if a == b { return true }
+            let first = (lower - a) / (b - a), last = (upper - a) / (b - a)
+            start = max(start, min(first, last))
+            end = min(end, max(first, last))
+            return start <= end
+        }
+        return clip(Double(a.x), Double(b.x), lower: rect.minX, upper: rect.maxX)
+            && clip(Double(a.y), Double(b.y), lower: rect.minY, upper: rect.maxY)
     }
 
     /// 射线法。`range`为顶点数组里的一段（一个环）。
