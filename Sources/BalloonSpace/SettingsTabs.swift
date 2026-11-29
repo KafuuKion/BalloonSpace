@@ -1272,7 +1272,7 @@ struct PatternSettingsTab: View {
         case .randomOne: return .randomOne
         case .randomSubset:
             if case .randomSubset = previous { return previous }
-            return .randomSubset(lower: Swift.min(1, slotCount), upper: Swift.max(1, slotCount))
+            return .randomSubset(lower: Swift.min(1, slotCount), upper: slotCount)
         case .fixed:
             if case .fixed = previous { return previous }
             return .fixed([])
@@ -1299,12 +1299,12 @@ struct PatternSettingsTab: View {
                 Stepper(value: Binding(
                     get: { lower },
                     set: { config.wrappedValue.selection = .randomSubset(lower: $0, upper: Swift.max($0, upper)) }),
-                    in: 0...Swift.max(config.wrappedValue.slots.count, 1)) { Text("\(lower)") }
+                    in: 0...config.wrappedValue.slots.count) { Text("\(lower)") }
                 Text("–")
                 Stepper(value: Binding(
                     get: { upper },
                     set: { config.wrappedValue.selection = .randomSubset(lower: Swift.min(lower, $0), upper: $0) }),
-                    in: 0...Swift.max(config.wrappedValue.slots.count, 1)) { Text("\(upper)") }
+                    in: 0...config.wrappedValue.slots.count) { Text("\(upper)") }
             }
         }
     }

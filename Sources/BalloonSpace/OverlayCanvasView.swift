@@ -288,9 +288,14 @@ enum OverlaySlotEditor {
 
     static func removeSlot(_ config: inout ShapeOverlayConfig, id: UUID) {
         config.slots.removeAll { $0.id == id }
-        if case var .fixed(ids) = config.selection {
-            ids.removeAll { $0 == id }
-            config.selection = .fixed(ids)
+        switch config.selection {
+        case let .fixed(ids):
+            config.selection = .fixed(ids.filter { $0 != id })
+        case let .randomSubset(lower, upper):
+            let remaining = config.slots.count
+            config.selection = .randomSubset(lower: min(lower, remaining), upper: min(upper, remaining))
+        case .all, .randomOne:
+            break
         }
     }
 
