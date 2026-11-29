@@ -18,7 +18,11 @@ public struct SoftAnchor: Equatable, Codable, Sendable {
         let sigma = max(sigmaFraction * radius, 1e-3)
         var w = [Double](repeating: 0, count: n)
         var sum = 0.0
-        for i in 0..<n {
+        // A holed body is held by its outer loop only. Straight-line distance
+        // crosses the ring, so near the inner edge most of the weight fell on
+        // hole vertices and the hand pulled the hole loop itself.
+        let held = balloon.loopRanges.count > 1 ? balloon.loopRanges[0] : (start: 0, count: n)
+        for i in held.start..<(held.start + held.count) {
             let d2 = balloon.solverPositions[i].distance(to: worldPoint)
             let v = exp(-0.5 * d2 * d2 / (sigma * sigma))
             w[i] = v
