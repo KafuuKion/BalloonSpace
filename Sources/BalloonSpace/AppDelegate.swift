@@ -3820,7 +3820,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             controller.model.send = { [weak self] commands in self?.enqueue(commands) }
             #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
             controller.model.tryTogglePause = { [weak self] in
-                guard let runtime = self?.r141OwnedRuntime else { return false }
+                guard let self else { return false }
+                // 「释放所有资源」期间没有运行时：吞掉这次点击，不落到 R141 不消费的旧命令队列。
+                if self.worldReleased { return true }
+                guard let runtime = self.r141OwnedRuntime else { return false }
                 runtime.togglePaused()
                 return true
             }
