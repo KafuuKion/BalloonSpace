@@ -108,7 +108,28 @@ struct CustomShapeDraftFile: Codable, Sendable {
     let originalFilename: String
     let sourceSVG: Data
     let options: CustomShapeImportOptions
-    private(set) var openedFrom: URL?
+    struct OpenedFile: Sendable {
+        let url: URL
+        private let digest: String
+
+        init(url: URL, bytes: Data) {
+            self.url = url
+            digest = CustomShapeDigest.sha256(bytes)
+        }
+
+        func requireCurrentContents(at destination: URL) throws {
+            let current: Data
+            do {
+                current = try Data(contentsOf: destination, options: .mappedIfSafe)
+            } catch let error as CocoaError where error.code == .fileReadNoSuchFile || error.code == .fileNoSuchFile {
+                return
+            }
+            guard CustomShapeDigest.sha256(current) == digest else {
+                throw CustomShapeError.invalidInput("此路径的草稿已被替换。请另存为新文件，或重新打开该草稿后再保存。")
+            }
+        }
+    }
+    private(set) var openedFile: OpenedFile?
 
     private enum CodingKeys: String, CodingKey {
         case schema, displayName, originalFilename, sourceSVG, options
@@ -140,14 +161,26 @@ struct CustomShapeDraftFile: Codable, Sendable {
         guard !draft.displayName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw CustomShapeError.invalidInput("形状草稿文件缺少名称。")
         }
-        draft.openedFrom = openedFrom
+        draft.openedFile = openedFrom.map { OpenedFile(url: $0, bytes: bytes) }
         return draft
     }
 
-    func write(to url: URL) throws {
+    @discardableResult
+    func write(to url: URL, replacing original: OpenedFile? = nil) throws -> OpenedFile? {
         let encoder = JSONEncoder()
         encoder.outputFormatting = .withoutEscapingSlashes
-        try encoder.encode(self).write(to: url, options: .atomic)
+        let bytes = try encoder.encode(self)
+        let requested = url.deletingLastPathComponent().resolvingSymlinksInPath()
+            .appendingPathComponent(url.lastPathComponent)
+        guard let original, requested.path == original.url.path ||
+                url.resolvingSymlinksInPath().path == original.url.path else {
+            try bytes.write(to: url, options: .atomic)
+            return nil
+        }
+
+        try original.requireCurrentContents(at: url)
+        try bytes.write(to: url, options: .atomic)
+        return OpenedFile(url: url.resolvingSymlinksInPath(), bytes: bytes)
     }
 }
 
