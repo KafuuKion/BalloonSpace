@@ -551,3 +551,37 @@ extension InputRouterTests {
     }
 
 }
+
+// MARK: - P1 输入修复（2026-11-29 前台测试）
+
+extension InputRouterTests {
+    /// I2：暂停或系统挂起时左键点到选区外的球，仍按点空白处理、解除选择（决策148），抓持照旧不允许。
+    /// 世界侧在暂停期间不步进，命令要等恢复才生效，那一段由 `R141OwnedAppRuntime` 负责，不在路由器里。
+    func testPausedLeftClickOutsideSelectionClearsSelectionWithoutHold() {
+        var commands: [WorldCommand] = []
+        let router = makeRouter(sent: { commands.append(contentsOf: $0) }, menuOpened: { _ in },
+                                marquee: { _ in }, selected: [7])
+        router.allowsNewPointerHold = { false }
+        router.mouseDown(at: NSPoint(x: 2500, y: 500), modifiers: [], rightButton: false)
+        router.mouseUp(at: NSPoint(x: 2500, y: 500), modifiers: [], rightButton: false)
+        XCTAssertEqual(commands, [.selectionChanged(ids: [])])
+        XCTAssertFalse(router.isActive)
+    }
+
+    /// I3：框选被左键按下打断后，下一次框住同一只球时拖动中仍发实时选中。
+    func testInterruptedMarqueeDoesNotHideTheNextLiveSelection() {
+        var commands: [WorldCommand] = []
+        let router = makeRouter(sent: { commands.append(contentsOf: $0) }, menuOpened: { _ in }, marquee: { _ in })
+        let start = NSPoint(x: -200, y: -200), around7 = NSPoint(x: 1200, y: 1200)
+        router.mouseDown(at: start, modifiers: [], rightButton: true)
+        router.mouseDragged(to: around7, modifiers: [], rightButton: true)
+        XCTAssertTrue(commands.contains(.selectionChanged(ids: [7])))
+        router.mouseDown(at: NSPoint(x: 2500, y: 500), modifiers: [], rightButton: false)   // 打断框选
+        router.mouseUp(at: NSPoint(x: 2500, y: 500), modifiers: [], rightButton: false)
+        router.mouseUp(at: around7, modifiers: [], rightButton: true)                       // 旧右键松开被忽略
+        commands.removeAll()
+        router.mouseDown(at: start, modifiers: [], rightButton: true)
+        router.mouseDragged(to: around7, modifiers: [], rightButton: true)
+        XCTAssertEqual(commands, [.selectionChanged(ids: [7])], "第二次框选在拖动中就要发实时选中")
+    }
+}
