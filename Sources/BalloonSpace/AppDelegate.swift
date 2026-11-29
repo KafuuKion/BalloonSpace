@@ -3947,11 +3947,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         customShapeDraftLibrary().show()
     }
 
+    @MainActor private lazy var portableOpenSelection = CustomShapePortableOpenSelection()
+
     @MainActor
     private func customShapeDraftLibrary() -> CustomShapeDraftLibraryController {
         if let existing = customShapeDraftsWindow { return existing }
         let store = CustomShapeStore(root: customShapeStorageRoot)
-        let controller = CustomShapeDraftLibraryController(store: store)
+        let controller = CustomShapeDraftLibraryController(store: store, portableOpenSelection: portableOpenSelection)
         controller.onUseCandidate = { [weak self] snapshot in
             guard let self else { throw CustomShapeError.unavailable([]) }
             try self.useCustomShapeCandidate(snapshot)
@@ -5113,6 +5115,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private static let worldFileType = UTType(exportedAs: "dev.kion.balloonspace.world-save", conformingTo: .json)
     private struct DocumentOpen {
         let url: URL
+        let sequence: Int
+        var isPortableDraft: Bool { url.pathExtension.lowercased() == CustomShapeDraftFile.filenameExtension }
         var confirmedWorld: Data? = nil
     }
 
@@ -5120,13 +5124,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var readyForDocumentOpen = false
     private var handlingDocumentOpen = false
 
+    @MainActor
     func application(_ application: NSApplication, open urls: [URL]) {
         enqueueDocumentOpen(urls)
     }
 
+    @MainActor
     private func enqueueDocumentOpen(_ urls: [URL]) {
         guard !LiquidReleaseBootstrap.isHeadless else { return }
-        documentOpens.append(contentsOf: urls.map { DocumentOpen(url: $0) })
+        for url in urls {
+            let isPortableDraft = url.pathExtension.lowercased() == CustomShapeDraftFile.filenameExtension
+            let sequence = portableOpenSelection.receive(isPortableDraft: isPortableDraft)
+            documentOpens.append(DocumentOpen(url: url, sequence: sequence))
+        }
         drainDocumentOpens()
     }
 
@@ -5138,6 +5148,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             defer { self.handlingDocumentOpen = false }
             while let request = self.documentOpens.first {
                 let url = request.url
+                if request.isPortableDraft && !self.portableOpenSelection.isCurrent(request.sequence) {
+                    self.documentOpens.removeFirst()
+                    continue
+                }
                 do {
                     let document: BalloonSpaceOpenDocument
                     if let data = request.confirmedWorld {
@@ -5167,9 +5181,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                         model.showsMaterialCurveLibrary = true
                         try await model.materialCurveLibrarySession.waitForExternalImportDecision(data)
                     case .shapeDraft(let draft):
-                        try await self.customShapeDraftLibrary().openPortableDraft(draft)
+                        if self.portableOpenSelection.isCurrent(request.sequence) {
+                            try await self.customShapeDraftLibrary().openPortableDraft(draft, request: request.sequence)
+                        }
                     }
-                } catch { self.showWorldFileError(error, title: url.lastPathComponent) }
+                } catch {
+                    if !request.isPortableDraft || self.portableOpenSelection.isCurrent(request.sequence) {
+                        self.showWorldFileError(error, title: url.lastPathComponent)
+                    }
+                }
                 self.documentOpens.removeFirst()
             }
         }

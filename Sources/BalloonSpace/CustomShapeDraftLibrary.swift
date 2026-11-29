@@ -106,6 +106,34 @@ private struct CustomShapeDraftLibraryView: View {
     }
 }
 
+/// Orders portable draft selections from receipt through the editor attachment.
+@MainActor
+final class CustomShapePortableOpenSelection {
+    private var lastReceived = 0
+    private var lastSelected = 0
+    private var lastClosed = 0
+
+    func receive(isPortableDraft: Bool) -> Int {
+        lastReceived += 1
+        if isPortableDraft { lastSelected = lastReceived }
+        return lastReceived
+    }
+
+    func select(_ request: Int) -> Bool {
+        guard isCurrent(request) else { return false }
+        lastSelected = request
+        return true
+    }
+
+    func isCurrent(_ request: Int) -> Bool {
+        request > lastClosed && request >= lastSelected
+    }
+
+    func close() {
+        lastClosed = lastReceived
+    }
+}
+
 /// An independent draft library. No menus, asset registration, settings or world persistence.
 @MainActor
 final class CustomShapeDraftLibraryController: NSWindowController, NSWindowDelegate {
@@ -114,10 +142,11 @@ final class CustomShapeDraftLibraryController: NSWindowController, NSWindowDeleg
     var onUseCandidate: ((CustomShapeCandidateStore.Snapshot) throws -> Void)?
     private var editors: [UUID: CustomShapeDraftWizardController] = [:]
     private var closeApproved = false
-    private var portableOpenGeneration = UUID()
+    private let portableOpenSelection: CustomShapePortableOpenSelection
     private let authoringFactory: CustomShapeAuthoringFactory
     var hasVisibleWindows: Bool { window?.isVisible == true || editors.values.contains { $0.window?.isVisible == true } }
-    init(store: CustomShapeStore) {
+    init(store: CustomShapeStore, portableOpenSelection: CustomShapePortableOpenSelection) {
+        self.portableOpenSelection = portableOpenSelection
         model = CustomShapeDraftLibraryModel(store: store)
         let capability = CustomShapeAuthoringCapability(root: store.root)
         authoringFactory = { try await capability.service() }
@@ -150,18 +179,16 @@ final class CustomShapeDraftLibraryController: NSWindowController, NSWindowDeleg
         editor.onClosed = { [weak self] in self?.editors.removeValue(forKey: key); self?.onClosed() }
         editor.show()
     }
-    func openPortableDraft(_ draft: CustomShapeDraftFile) async throws {
-        guard !model.isClosing else { throw CocoaError(.userCancelled) }
-        let generation = portableOpenGeneration
+    func openPortableDraft(_ draft: CustomShapeDraftFile, request: Int) async throws {
+        guard !model.isClosing, portableOpenSelection.select(request) else { return }
         let draftModel = CustomShapeDraftWizardModel(
             store: CustomShapeStore(root: model.storageRoot), authoringFactory: authoringFactory)
         do { try await draftModel.readPortableDraft(draft) }
         catch {
-            guard generation == portableOpenGeneration else { return }
+            guard portableOpenSelection.isCurrent(request), !model.isClosing else { return }
             throw error
         }
-        guard generation == portableOpenGeneration else { return }
-        guard !model.isClosing else { throw CocoaError(.userCancelled) }
+        guard portableOpenSelection.isCurrent(request), !model.isClosing else { return }
         attach(CustomShapeDraftWizardController(model: draftModel))
     }
 
@@ -214,7 +241,7 @@ final class CustomShapeDraftLibraryController: NSWindowController, NSWindowDeleg
         }
     }
     func windowWillClose(_ notification: Notification) {
-        portableOpenGeneration = UUID()
+        portableOpenSelection.close()
         model.cancelRefresh()
         onClosed()
     }

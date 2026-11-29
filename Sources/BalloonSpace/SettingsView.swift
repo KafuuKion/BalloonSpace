@@ -80,7 +80,7 @@ final class SettingsModel: ObservableObject {
     @Published var selectedTab: SettingsTabID = .general
     @Published var showsMaterialCurveLibrary = false
     lazy var materialCurveLibrarySession = MaterialCurveLibrarySession(model: self)
-    var openDroppedBalloonSpaceFiles: (([URL]) -> Void)?
+    var openDroppedBalloonSpaceFiles: (@MainActor ([URL]) -> Void)?
     /// 跳转目标形状：非nil时`PatternSettingsTab`据此选中对应的形状行，用完立刻清空，
     /// 不然下次单纯点开「图案配置」页签也会被强制跳一次选中。
     @Published var patternJumpShape: BalloonShape?
