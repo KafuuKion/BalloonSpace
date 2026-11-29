@@ -307,6 +307,7 @@ final class CustomShapeDraftWizardModel: ObservableObject {
     }
     @discardableResult func save() async -> CustomShapeRecord? {
         guard canSave, let document, let options else { return nil }
+        notice = nil
         isSaving = true; errorMessage = nil; lastError = nil
         let root = storageRoot, id = self.id, revision = expectedRevision
         let name = draftName
