@@ -96,18 +96,28 @@ if [[ -n "$SVG_AUTHORING_RUNTIME" ]]; then
     echo "Missing SVG authoring manifest, generator or pinned Python runtime." >&2
     exit 1
   fi
-  python3 - "$AUTHORING_MANIFEST" "$SVG_AUTHORING_RUNTIME" <<'PY_CHECK'
+  python3 - "$AUTHORING_MANIFEST" "$AUTHORING_CLOSURE" "$SVG_AUTHORING_RUNTIME" <<'PY_CHECK'
 import hashlib
 import json
 import sys
 from pathlib import Path
 
 provider = json.loads(Path(sys.argv[1]).read_text())
-runtime = Path(sys.argv[2])
+closure = Path(sys.argv[2])
+runtime = Path(sys.argv[3])
 spec = provider["bundledRuntime"]
 catalog = runtime / spec["manifestPath"]
 if hashlib.sha256(catalog.read_bytes()).hexdigest() != spec["manifestSHA256"]:
     raise SystemExit("SVG authoring runtime catalog does not match the bundled provider")
+
+pins = provider["closurePins"].copy()
+del pins["python"]  # The Python runtime is described by the separate catalog.
+driver = Path(provider["bundledDriverPath"]).relative_to(provider["bundledRepositoryPath"])
+pins[str(driver)] = pins.pop("driver")
+for relative, digest in pins.items():
+    source = closure / relative
+    if not source.is_file() or hashlib.sha256(source.read_bytes()).hexdigest() != digest:
+        raise SystemExit(f"Missing or changed pinned SVG authoring file: {relative}")
 PY_CHECK
 fi
 
