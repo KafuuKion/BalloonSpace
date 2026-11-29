@@ -33434,8 +33434,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                 }
             }
             // The endpoint check is a diagnostic, not a hold: when no reduced
-            // step passes, commit the actual proposal. Own-fold contact pushes
-            // the fold apart in the next substeps.
+            // step passes the check, commit the actual proposal unchanged.
             if backedOff == nil, q.count == vertexCount, q.allSatisfy({ $0.x.isFinite && $0.y.isFinite }) {
                 backedOff = q
                 unvalidated = true
