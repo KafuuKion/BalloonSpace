@@ -25529,21 +25529,27 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         return 0
     }
 
-    /// 跨度序列：由粗到细的2的幂，上限为最短环顶点数的四分之一（决策79）。
+    /// 跨度序列：由粗到细的2的幂，上限为最长环顶点数的四分之一（决策79）。每个环只用不超过自己
+    /// 顶点数四分之一的跨度（`bendingStrides(forLoopCount:)`），带孔物体的短环不再截掉长环的粗跨度。
     /// 单一跨度时长波长模态收敛极慢（凹陷宽度越大越软），多尺度等价于一次多重网格的粗网格修正。
     var bendingStrides: [Int] {
         if !SoftBalloon.bendingStrideOverride.isEmpty { return SoftBalloon.bendingStrideOverride }
         if !bendingStrideCache.isEmpty { return bendingStrideCache }
-        let minLoop = loopRanges.map(\.count).min() ?? vertexCount
+        let maxLoop = loopRanges.map(\.count).max() ?? vertexCount
         var out: [Int] = []
         var s = 1
-        while s * 4 <= minLoop {
+        while s * 4 <= maxLoop {
             out.append(s)
             s *= 2
         }
         if out.isEmpty { out = [1] }
         bendingStrideCache = out.reversed()
         return bendingStrideCache
+    }
+    /// The strides one loop of `count` vertices spans (at least the finest one).
+    func bendingStrides(forLoopCount count: Int) -> [Int] {
+        let own = bendingStrides.filter { 4 * $0 <= count }
+        return own.isEmpty ? [bendingStrides.last ?? 1] : own
     }
 
     /// 跨度s在顶点i处的可靠权重（交界淡出）。
@@ -35233,7 +35239,8 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         let dt2 = dt * dt
         let cap = options.maxBendingCorrection
         let strides = bendingStrides
-        let perScale = 1.0 / Double(strides.count)
+        // Each loop weighs only the strides it spans (a short hole loop skips the coarse ones).
+        let loopPerScale = loopRanges.map { 1.0 / Double(bendingStrides(forLoopCount: $0.count).count) }
         let iterations = max(options.membraneIterations, 0)
         guard iterations > 0 else { return }
         let inverseMasses = workingMasses.map { 1.0 / $0 }
@@ -35259,7 +35266,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                 let goalTangent = goalChord * (1.0 / goalLength)
                 let goalNormal = Vector2(x: goalTangent.y, y: -goalTangent.x)
                 let goalMidpoint = (bendingGoal[p] + bendingGoal[q]) * 0.5
-                let stretch = bendingLineStretch[i] * perScale
+                let stretch = bendingLineStretch[i] * loopPerScale[li]
                 let restArc = arcLength(restArcPrefix, loopRestLength, from: p, to: q, in: li)
                 let stretchDenominator = stretch > 0 && restArc > 1e-9
                     ? inverseMasses[p] + inverseMasses[q] + (restArc / stretch) / dt2 : 0
@@ -35288,7 +35295,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                     // 矢高：顶点相对两端弦的法向偏移。
                     let mid = (workingPositions[p] + workingPositions[q]) * 0.5
                     let c = deadBand((workingPositions[i] - mid).dot(nrm) - row.targetSagitta, row.band)
-                    let f = bendingLineForce[i] * perScale
+                    let f = bendingLineForce[i] * loopPerScale[loopOfVertex[i]]
                     if c != 0 && f > 0 {
                         let alpha = 1.0 / (f * (1.0 / l1 + 1.0 / l2))
                         let denom = wi + 0.25 * (wp + wq) + alpha / dt2
@@ -36011,7 +36018,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             // 跨度s的约束牵连链上k-s到k+s，标量自由度的最大间距是4s+1，带宽随之定。
             let allStrides = bendingStrides
             let limit = options.implicitMaxStride > 0 ? options.implicitMaxStride : Int.max
-            let strides = allStrides.filter { $0 <= limit }
+            let strides = allStrides.filter { $0 <= limit && 4 * $0 <= m }
             // One local curvature scale for the shared numerical material.
             // Finite-edge tension and authored shape response retain large-scale
             // restoration; keep legacy nonlinear material unchanged.
