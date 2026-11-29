@@ -81,6 +81,8 @@ struct MaterialCurveEditorForm: Equatable {
 
 /// Bounded before decoding, including a file that grows between stat and read.
 enum MaterialCurveLibraryFile {
+    static let filenameExtension = "bscurve"
+
     /// Copies get new identities so a reference can coexist with an edited
     /// curve from the same source. The local selection does not change.
     static func appendCopies(from imported: MaterialCurveLibrary, to original: MaterialCurveLibrary) throws -> MaterialCurveLibrary {
@@ -94,8 +96,14 @@ enum MaterialCurveLibraryFile {
         return try MaterialCurveLibrary(configurations: original.configurations + copies, selectedID: original.selectedID)
     }
 
+    static func aliasTarget(at url: URL) throws -> URL? {
+        guard try url.resourceValues(forKeys: [.isAliasFileKey]).isAliasFile == true else { return nil }
+        return try URL(resolvingAliasFileAt: url, options: [.withoutUI, .withoutMounting])
+    }
+
     static func read(_ url: URL) throws -> Data {
-        let fileURL = url.resolvingSymlinksInPath()
+        let sourceURL = url.resolvingSymlinksInPath()
+        let fileURL = try aliasTarget(at: sourceURL)?.resolvingSymlinksInPath() ?? sourceURL
         guard try fileURL.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else {
             throw MaterialCurveFailure.corruptArchive
         }

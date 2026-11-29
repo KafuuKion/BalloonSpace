@@ -146,7 +146,7 @@ enum BalloonSpaceOpenDocument: Sendable {
         switch url.pathExtension.lowercased() {
         case R141WorldFile.fileExtension:
             return .world(try worldData(url))
-        case "bscurve":
+        case MaterialCurveLibraryFile.filenameExtension:
             return .materialCurves(try MaterialCurveLibraryFile.read(url))
         case CustomShapeDraftFile.filenameExtension:
             return .shapeDraft(try CustomShapeDraftFile.read(from: url))
@@ -163,6 +163,10 @@ enum BalloonSpaceOpenDocument: Sendable {
             if header.isWorld { return .world(data) }
             throw OpenError.unsupported
         default:
+            if let target = try? MaterialCurveLibraryFile.aliasTarget(at: url.resolvingSymlinksInPath()),
+               target.pathExtension.lowercased() == MaterialCurveLibraryFile.filenameExtension {
+                return .materialCurves(try MaterialCurveLibraryFile.read(target))
+            }
             throw OpenError.unsupported
         }
     }
