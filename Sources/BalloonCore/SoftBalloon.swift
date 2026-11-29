@@ -35276,6 +35276,47 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             }
             return rows
         }
+        // The hole and outer loops of a holed body are the two equators of one tube
+        // membrane. A tension-only chord joins each outer vertex to the nearest point
+        // of a hole loop in the authored goal, as the span chords join points of one
+        // loop; without it the hole followed the outer loop only through the rigid
+        // shape fit. The outer end is a vertex, the hole end a point on an edge.
+        struct CrossRingChord { let outer: Int, a: Int, b: Int, t: Double, length: Double, denominator: Double }
+        var crossRows: [CrossRingChord] = []
+        if loopRanges.count > 1, let outer = loopRanges.first {
+            let holeEdges = loopRanges.dropFirst().flatMap { range in
+                (range.start..<(range.start + range.count)).map { ($0, nextVertex[$0]) } }
+            for o in outer.start..<(outer.start + outer.count) {
+                var best: (a: Int, b: Int, t: Double, d: Double)?
+                for (a, b) in holeEdges {
+                    let ga = bendingGoal[a], ab = bendingGoal[b] - ga, l2 = ab.lengthSquared
+                    let t = l2 > 0 ? min(max((bendingGoal[o] - ga).dot(ab) / l2, 0), 1) : 0
+                    let d = bendingGoal[o].distance(to: ga + ab * t)
+                    if best == nil || d < best!.d { best = (a, b, t, d) }
+                }
+                guard let hit = best, hit.d > 1e-9, bendingLineStretch[o] > 0 else { continue }
+                let weightSum = inverseMasses[o] + (1 - hit.t) * (1 - hit.t) * inverseMasses[hit.a] + hit.t * hit.t * inverseMasses[hit.b]
+                crossRows.append(CrossRingChord(outer: o, a: hit.a, b: hit.b, t: hit.t, length: hit.d,
+                    denominator: weightSum + (hit.d / bendingLineStretch[o]) / dt2))
+            }
+        }
+        // 同一跨度内Jacobi累加后一次施加，并按每个顶点参与的约束数欠松弛：逐个施加（Gauss-Seidel）时，
+        // 修正顶点i要把两个邻点往外推，下一个约束再把邻点拉回来并把i往外推，扫掠顺序本身就在激励
+        // 波长为2个顶点的锯齿模态（静置气球在2 s内抖到12 m/s、边λ到17，本机复现）。
+        func applyBendingDelta() {
+            removeRigidComponent(&bendingDelta)
+            let relax = options.membraneRelax
+            let transport = options.membraneTransport
+            for i in 0..<vertexCount where bendingDelta[i] != .zero {
+                let d = bendingDelta[i] * relax
+                workingPositions[i] += d
+                // 一部分修正当作搬运（同步移动子步起点，不进入速度回算）：膜变硬之后凹坑模态约60 Hz、
+                // 阻尼极弱，一次扫掠的近似求解会把能量打进这个模态，按压2 N时顶点持续抖到2.8 m/s（本机实测）。
+                // 乳胶本身是有损材料，这里等价于给膜加模态阻尼。
+                if transport > 0 { workingPreviousPositions[i] += d * transport }
+                bendingDelta[i] = .zero
+            }
+        }
         // 由粗到细：宽跨度先把大波长的偏离拉回来，再逐级细化。单尺度时局部算子是高通的，宽凹坑属于它的慢模态
         // （每次扫掠只收敛不到两成，实测按压2 cm仍只需0.09 N），多尺度等价于一次V循环的粗网格修正。
         for _ in 0..<iterations {
@@ -35329,21 +35370,29 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                     }
                 }
                 if !moved { continue }
-                removeRigidComponent(&bendingDelta)
-                // 同一跨度内Jacobi累加后一次施加，并按每个顶点参与的约束数欠松弛：逐个施加（Gauss-Seidel）时，
-                // 修正顶点i要把两个邻点往外推，下一个约束再把邻点拉回来并把i往外推，扫掠顺序本身就在激励
-                // 波长为2个顶点的锯齿模态（静置气球在2 s内抖到12 m/s、边λ到17，本机复现）。
-                let relax = options.membraneRelax
-                let transport = options.membraneTransport
-                for i in 0..<vertexCount where bendingDelta[i] != .zero {
-                    let d = bendingDelta[i] * relax
-                    workingPositions[i] += d
-                    // 一部分修正当作搬运（同步移动子步起点，不进入速度回算）：膜变硬之后凹坑模态约60 Hz、
-                    // 阻尼极弱，一次扫掠的近似求解会把能量打进这个模态，按压2 N时顶点持续抖到2.8 m/s（本机实测）。
-                    // 乳胶本身是有损材料，这里等价于给膜加模态阻尼。
-                    if transport > 0 { workingPreviousPositions[i] += d * transport }
-                    bendingDelta[i] = .zero
+                applyBendingDelta()
+            }
+            if !crossRows.isEmpty {
+                var moved = false
+                for row in crossRows {
+                    let o = row.outer, a = row.a, b = row.b, t = row.t
+                    let point = workingPositions[a] * (1 - t) + workingPositions[b] * t
+                    let chord = point - workingPositions[o], lc = chord.length
+                    guard lc > 1e-9 else { continue }
+                    let cc = max(lc - row.length, 0.0)
+                    guard cc > 0 else { continue }
+                    var dl = cc / row.denominator
+                    if cap.isFinite {
+                        let maxDisp = max(inverseMasses[o], inverseMasses[a], inverseMasses[b]) * dl
+                        if maxDisp > cap { dl *= cap / maxDisp }
+                    }
+                    let n = chord * (1.0 / lc)
+                    bendingDelta[o] += n * (inverseMasses[o] * dl)
+                    bendingDelta[a] -= n * ((1 - t) * inverseMasses[a] * dl)
+                    bendingDelta[b] -= n * (t * inverseMasses[b] * dl)
+                    moved = true
                 }
+                if moved { applyBendingDelta() }
             }
         }
     }
