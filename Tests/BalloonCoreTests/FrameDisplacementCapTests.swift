@@ -1,7 +1,11 @@
 import XCTest
 @testable import BalloonCore
 
-/// 单帧位移上限（决策181）的守门判据。
+/// 帧末窗口接触搬运上限的守门判据。决策181 的单帧位移上限（FrameDisplacementCap）2026-11-29 已从产品
+/// PhysicsWorld 删去（产品数值端点路线一律跳过它），它的 6 条用例一并删除；这里留下的是接触搬运那道闸，
+/// 以及「接触搬运不伸进退避限速窗口与刚进普通层窗口」那条。
+///
+/// 以下是原来的说明，横带场景仍被留下的用例使用：
 ///
 /// **为什么要单独一条**：`CoveredScreenTests.testCrushedBalloonComesBackWithoutTeleporting`
 /// 已经有一道0.12 m 的单帧位移闸，但它量的是**窗口撤走之后**的位移；
@@ -92,138 +96,6 @@ final class FrameDisplacementCapTests: XCTestCase {
             out.maxRawClamped = Swift.max(out.maxRawClamped, r.rawDisplacement)
         }
         return out
-    }
-
-    // MARK: - 退避成立那一帧
-
-    /// 关掉这道闸时，退避那一帧确实会跳出去——先证明这个场景真的复现了缺陷，
-    /// 否则下面那条「夹住了」的判据可能只是因为场景根本没触发。
-    func testRetreatOnsetTeleportsWhenCapIsOff() throws {
-        let run = try runBandRetreat(cap: .infinity)
-        XCTAssertGreaterThanOrEqual(run.firstOnsetFrame, 0, "场景没复现出退避")
-        XCTAssertEqual(run.clampCount, 0, "上限为无穷时不该夹任何一帧")
-        // PROJECT_STATUS 第八节记的是96到123 mm；这里只要求它明显越过40 mm 那道线
-        XCTAssertGreaterThan(run.peakAfterOnset, 0.040,
-                             "退避成立那一帧的质心位移只有\(run.peakAfterOnset * 1000) mm，场景没复现出「带着压强退避」")
-        // 复现条件：退避那一刻球还被压着（决策181 记的亏空区间是0.53到0.71）
-        XCTAssertTrue(run.onsetDeficits.contains { $0 > 0.5 },
-                      "退避时的面积亏空\(run.onsetDeficits)没有一只超过0.5，压得不够，场景不对")
-    }
-
-    /// 本条就是决策181 要求补的守门判据：量的是**退避成立那一帧**，不是「返回普通层之后」。
-    func testRetreatOnsetFrameDisplacementIsCapped() throws {
-        let cap = PhysicsSettings().maxFrameDisplacement
-        let run = try runBandRetreat(cap: cap)
-        XCTAssertGreaterThanOrEqual(run.firstOnsetFrame, 0, "场景没复现出退避")
-        // 夹到上限之后还会有浮点尾数与「同一帧里上限之外的搬运」，留1%余量
-        XCTAssertLessThanOrEqual(run.peakAfterOnset, cap * 1.01,
-                                 "退避成立那一帧的质心位移\(run.peakAfterOnset * 1000) mm 超过上限\(cap * 1000) mm")
-        XCTAssertGreaterThan(run.clampCount, 0, "这道闸一次都没响，说明它没接上")
-        XCTAssertTrue(run.causes.contains(.retreatLayerChange) || run.causes.contains(.positionCorrection),
-                      "记下来的来路不对：\(run.causes)")
-        XCTAssertGreaterThan(run.maxRawClamped, cap, "记录里的原始位移该大于上限")
-    }
-
-    // MARK: - 决策169 那个瞬移（球埋在窗口里被送回普通层）
-
-    /// 决策169 实测382 mm：退避中的球回到普通层时可能正埋在窗口里，而普通层与窗口碰撞，
-    /// 接触求解会在**一帧**里把整份穿透推平。产品路径上走的是`returnToNormal`，
-    /// 它会点起0.35秒的限速窗口，因此这道位移闸在那里是生效的。
-    func testBuriedBalloonReturningToNormalDoesNotTeleport() throws {
-        let cap = PhysicsSettings().maxFrameDisplacement
-        var settings = PhysicsSettings()
-        settings.maxBalloonCount = 10
-        settings.maxFrameDisplacement = cap
-        let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 20260917))
-        let display = DisplayRegion(id: 1, frame: board)
-        let empty = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
-        let covered = ObstacleSnapshot(timestamp: 1, displays: [display], windows: bandWindows(band: 0.95))
-        // 窗口缩到30%：重叠比降到返回门限以下，`observeCrushRelease`成立，球被送回普通层——
-        // 而它这时仍然埋在（缩小后的）窗口里，正是决策169 那个几何
-        let shrunk = ObstacleSnapshot(timestamp: 2, displays: [display], windows: bandWindows(band: 0.30))
-
-        _ = try world.step(realElapsed: 0, obstacles: empty, commands: [.addBalloon(shape: .round, color: .ice, count: 6)])
-        while world.balloonCount < 6 { _ = try world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: []) }
-        for _ in 0..<120 { _ = try world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: []) }
-        var snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: covered, commands: [])
-        for _ in 0..<280 { snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: covered, commands: []) }
-        let retreated = snap.balloons.filter { $0.layer != .normal }.count
-        XCTAssertGreaterThan(retreated, 0, "先要有球退避，否则测不到返回那一下")
-
-        // 只跟踪缩窗口之前确实退避着的球：一直留在普通层的那些从第0帧起就满足`layer == .normal`，
-        // 把它们算进来量到的是窗口让开后的正常运动，不是「返回那一下」
-        let watched = Set(snap.balloons.filter { $0.layer != .normal }.map { $0.id })
-        var previous: [BalloonID: Vector2] = [:]
-        for id in world.allIDs { previous[id] = world.debugBody(of: id)?.centroid }
-        var back: [BalloonID: Int] = [:]
-        var peak = 0.0
-        for f in 0..<180 {
-            snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: shrunk, commands: [])
-            for b in snap.balloons where watched.contains(b.id) {
-                guard let c = world.debugBody(of: b.id)?.centroid else { continue }
-                let d = previous[b.id].map { $0.distance(to: c) } ?? 0
-                previous[b.id] = c
-                if b.layer == .normal, back[b.id] == nil { back[b.id] = f }
-                // 15帧＝0.25 s，理由同上：闸只管0.35 s
-                if let r = back[b.id], f >= r, f <= r + 15 { peak = Swift.max(peak, d) }
-            }
-        }
-        XCTAssertFalse(back.isEmpty, "窗口缩小后没有一只球回到普通层，返回路径没走到")
-        XCTAssertLessThanOrEqual(peak, cap * 1.01,
-                                 "返回普通层那一帧的质心位移\(peak * 1000) mm 超过上限\(cap * 1000) mm")
-    }
-
-    // MARK: - 可调与记录
-
-    /// 上限要能从设置里改（决策181 第二条硬要求）：调大之后同一场景就不再被夹到那么紧。
-    func testCapIsAdjustableThroughSettings() throws {
-        let loose = try runBandRetreat(cap: 0.200, frames: 240)
-        let tight = try runBandRetreat(cap: 0.020, frames: 240)
-        XCTAssertLessThanOrEqual(tight.peakAfterOnset, 0.020 * 1.01,
-                                 "调紧到20 mm 之后仍然量到\(tight.peakAfterOnset * 1000) mm")
-        XCTAssertGreaterThan(loose.peakAfterOnset, 0.020,
-                             "放宽到200 mm 之后反而没有更大的位移，说明设置没接上")
-        XCTAssertGreaterThan(tight.clampCount, loose.clampCount, "调紧之后夹住的次数该更多")
-    }
-
-    /// 触发要记一笔（决策181 第三条硬要求）：记录不能无界增长，且快照要带得出计数。
-    func testClampLogIsBoundedAndSurfacedInSnapshot() throws {
-        // 这个场景一共只夹得出几十次，撑不满出厂的256条，所以把上限临时调小来验证截断
-        let savedLimit = PhysicsWorld.maxFrameDisplacementClampLog
-        PhysicsWorld.maxFrameDisplacementClampLog = 8
-        defer { PhysicsWorld.maxFrameDisplacementClampLog = savedLimit }
-        var settings = PhysicsSettings()
-        settings.maxBalloonCount = 10
-        settings.maxFrameDisplacement = 0.0005   // 夹到几乎每帧都响，把记录撑满
-        let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 20260917))
-        let display = DisplayRegion(id: 1, frame: board)
-        let empty = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
-        let covered = ObstacleSnapshot(timestamp: 1, displays: [display], windows: bandWindows(band: 0.95))
-        _ = try world.step(realElapsed: 0, obstacles: empty, commands: [.addBalloon(shape: .round, color: .ice, count: 6)])
-        while world.balloonCount < 6 { _ = try world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: []) }
-        for _ in 0..<120 { _ = try world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: []) }
-        var snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: covered, commands: [])
-        for _ in 0..<260 { snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: covered, commands: []) }
-        XCTAssertGreaterThan(world.frameDisplacementClampCount, PhysicsWorld.maxFrameDisplacementClampLog,
-                             "场景没能把记录撑过上限，这条测不到截断")
-        XCTAssertEqual(world.frameDisplacementClampLog.count, PhysicsWorld.maxFrameDisplacementClampLog,
-                       "记录数组没有按上限截断")
-        XCTAssertEqual(snap.frameDisplacementClampCount, world.frameDisplacementClampCount,
-                       "快照里的累计计数与世界里的对不上")
-        let last = try? XCTUnwrap(world.frameDisplacementClampLog.last)
-        XCTAssertNotNil(last)
-        if let r = last {
-            XCTAssertGreaterThan(r.tick, 0)
-            XCTAssertGreaterThan(r.clamped, 0)
-            XCTAssertEqual(r.rawDisplacement - r.clamped, 0.0005, accuracy: 1e-9,
-                           "夹掉的量该正好是原始位移减去上限")
-        }
-    }
-
-    /// 关掉这道闸（上限取无穷）时世界要逐位回到改动之前：这是它不该影响正常运动的保证。
-    func testInfiniteCapNeverClamps() throws {
-        let run = try runBandRetreat(cap: .infinity, frames: 120)
-        XCTAssertEqual(run.clampCount, 0)
     }
 
     // MARK: - 窗口接触搬运上限（需求方2026-09-18 第10条）
@@ -393,10 +265,6 @@ final class FrameDisplacementCapTests: XCTestCase {
         // 那几帧上新闸是可以生效的（实测两者差2.9 mm），这不算伸进它的地盘。
         XCTAssertGreaterThan(on.peakAfterOnset, 0.040,
                              "退避那一下被新增的闸夹到了\(on.peakAfterOnset * 1000) mm")
-        // 决策181 那三条来路一条都不该出现：它的上限是无穷，压根没机会响
-        XCTAssertFalse(on.causes.contains(.retreatLayerChange), "记录里出现了决策181 的来路：\(on.causes)")
-        XCTAssertFalse(on.causes.contains(.returnToNormal), "记录里出现了决策181 的来路：\(on.causes)")
-        XCTAssertFalse(on.causes.contains(.positionCorrection), "记录里出现了决策181 的来路：\(on.causes)")
     }
 
     /// 屏幕边墙不算：落地弹跳那种`windowID == nil`的接触是合法刚体运动，

@@ -14165,9 +14165,9 @@ public final class PhysicsWorld {
     /// 代价（notes 96 顶点、环距>3 且排除气嘴区）：一帧约 4.3 千对线段求交、10 帧约 4.3 万对，
     /// 只在「出生时装不下」这一支发生；常规出生（找得到空位）连一次都不做。
     ///
-    /// 放在退避那一整段**之后**、`clampFrameDisplacement`之前：
+    /// 放在退避那一整段**之后**、`recordFrameEndLayer`之前：
     /// 之后，是为了不让本帧的返回判据（`observeSpawnBehindRelease`）在同一帧把它又放回普通层；
-    /// 之前，是为了让这次换层和退避换层一样被单帧位移上限看见（决策181）。
+    /// 之前，是为了让这次换层和退避换层一样在帧末登记层级。
     private func applySpawnSelfIntersectionWatch() throws {
         for b in balloons where b.spawnFitWatchFramesRemaining > 0 {
             // Legacy birth recovery can rebuild shape and change layer. Current
@@ -14316,16 +14316,10 @@ public final class PhysicsWorld {
     // MARK: - 单帧位移上限（决策181）
 
     /// 一次「夹住」的来路。这道闸是兜底、不是物理规则，所以每次响都意味着有一条位置修正路径值得看一眼。
+    /// 决策181 的单帧位移上限（原来的另外三条来路）已删，见`recordFrameEndLayer`。
     public enum FrameDisplacementCause: String, Sendable {
-        /// 这一帧刚退避换层（普通层 → 后方/前方）。
-        case retreatLayerChange
-        /// 这一帧刚回到普通层（`returnToNormal`，决策169 那条路径）。
-        case returnToNormal
-        /// 层级没动，但仍在退避的限速窗口内——多半是接触求解或别的位置修正。
-        case positionCorrection
-        /// 窗口接触把球一口气推了太远（需求方2026-09-18 第10条）。
-        /// 与上面三条**不是同一道闸**：这条来自`settings.maxContactTransportPerFrame`，
-        /// 作用域是「这一帧与窗口接触过」，与决策181 的两个窄窗口互不重叠。
+        /// 窗口接触把球一口气推了太远（需求方2026-09-18 第10条）：来自`settings.maxContactTransportPerFrame`，
+        /// 作用域是「这一帧与窗口接触过」，不含退避限速窗口与刚进普通层窗口。
         case contactTransport
     }
 
@@ -14349,75 +14343,25 @@ public final class PhysicsWorld {
     /// 开机以来一共夹了多少次（快照带出去，应用层日后能读）。
     public private(set) var frameDisplacementClampCount: Int = 0
 
-    /// 帧末把「这一帧质心走过的距离」夹回`settings.maxFrameDisplacement`以内（决策181）。
+    /// 帧末层级记账：每只球记下本帧末的层级；这一帧刚进普通层的，开始「刚进普通层」的0.35秒
+    /// （`normalLayerEntryRemaining`，回普通层的接触斜坡与接触搬运作用域都用它）。
     ///
-    /// **作用域是两个窄窗口，不是全局兜底**：一是「正在退避中」的那0.35秒限速窗口，
-    /// 二是「刚进普通层」的0.35秒（后者见循环里的注释）。决策181 原文取的是全局，依据是「正常抛掷25.3 mm/帧、
-    /// 40 mm 还留58%余量」——但那只是决策120 一次抛掷的读数，合法运动的峰值此前没人扫过。
-    /// 本次实测（`scripts/dev/band_main.swift --dispcap`，真实屏幕口径）：自由落体13.3 mm/帧、
-    /// 落地弹跳12.4 mm/帧、参考试验A到E 最大2.13 mm/帧，这些都远在40 mm 以内；
-    /// 但抛掷与拖动**会越过**：光标3 m/s 时松手后43.6 mm/帧（握住期49.1），光标6 m/s 时82.9（握住期100.4），
-    /// 拖动跟随最高166.3 mm/帧。全局夹40 mm/帧等于给刚体平移加了一道2.4 m/s 的闸，
-    /// 而那正是决策147 判过不能加的东西（内核自己的刚体上限`maxVertexSpeed`是6.0 m/s，合100 mm/帧）。
-    /// 退避限速窗口内本来就有一道限速（`limitRetreatSpeed`），在那里再加一道位置闸不改变既有契约；
-    /// 本次要拦的三处都落在这两个窗口里：退避成立那一帧实测97.5 mm、返回普通层那一帧57.8 mm、
-    /// 显式`setLayer`把埋在窗口下的球摆回普通层141.7 mm，改后一律夹到40.0 mm。
-    ///
-    /// **夹住当作搬运**（决策181 第一条硬要求，也是决策147、169 两次栽的地方）：
-    /// `positions`与`previousPositions`一起平移，夹这一下本身不产生假速度。
-    /// 本引擎在帧末这个位置上`velocities`已经是`endSubstep`回算好的独立数组，只动`positions`就已经不改速度，
-    /// 同步动`previousPositions`是为了守住口径（`beginSubstep`开头会把它覆盖掉，那之前不留下不一致的一对）。
-    /// 夹的是**刚体**位移：按顶点整体平移，不改形状、不改相对速度场。
-    ///
-    /// 放在`recoverCollapsedBalloon`之前：那条是显式复位（`resetShapeToGoal`加重新分布气体），
-    /// 它的位移是有意的搬运，不该被这道闸当成异常。
-    private func clampFrameDisplacement() throws {
-        let cap = settings.maxFrameDisplacement
+    /// 原来这里还有决策181 的单帧位移上限（FrameDisplacementCap）：退避限速窗口与刚进普通层窗口内，
+    /// 把质心位移夹回`settings.maxFrameDisplacement`。产品的数值端点路线（reference 的当前数值端点、
+    /// owned 的材料接触响应）一律跳过它，夹住已在共享接触里解好的位姿会把球推回窗口；2026-11-29 删去
+    /// （`interaction-audit-20261129/algo-audit/ALGO-AUDIT.md` 第 0.5 节）。`settings.maxFrameDisplacement`
+    /// 仍是窗口覆盖恢复预算（`numericalWindowRecoveryBudget`）的上限。
+    private func recordFrameEndLayer() {
         for b in balloons where !b.isRemoving {
-            // 层级的帐要先记，且**对每只球都记**（下面的豁免分支不能把它漏掉）。
             // 比的是「上一帧末的层级」而不是帧首层级：`setLayer`在`step`最开头的命令处理里就生效了，
-            // 那时`beginFrame`还没跑，拿帧首层级去比永远看不到显式摆放这条（这一版写错过一次，实测就是拦不住）。
+            // 那时`beginFrame`还没跑，拿帧首层级去比永远看不到显式摆放这条。
             let previousLayer = b.lastFrameEndLayer
             b.lastFrameEndLayer = b.layer
-            // 第二道入口：这一帧刚进普通层。进普通层是窗口碰撞由关到开的那一刻，
-            // 埋在窗口里的穿透从这一帧起才变成真的，正是决策169 那382 mm 的机理。
-            // `returnToNormal`那条已经被限速窗口盖住了，这一份是给**显式`setLayer`**用的——
-            // 右键菜单把一只埋在窗口下的球摆回普通层，接触求解同样要在一帧里推平整份穿透（改前实测141.7 mm），
-            // 而它`retreat.reset()`过、点不起限速窗口。
-            // 只认「进普通层」而不是「任何换层」，是为了不碰抓取那条：`grabBegin`把退避中的球提到`.front`、
-            // `restoreGrabPromotedLayer`还回`.behind`/`.front`，两者都不会把层级设成`.normal`，
-            // 于是抛掷的刚体运动一如决策147 所要求的，不被这道闸碰到。
+            // 只认「进普通层」而不是「任何换层」：抓取把退避中的球提到`.front`、还回`.behind`/`.front`，
+            // 都不会把层级设成`.normal`。
             if b.layer == .normal && previousLayer != .normal {
                 b.normalLayerEntryRemaining = PhysicsWorld.retreatSpeedLimitSeconds
             }
-            // Current numerical endpoints already include shared real contacts.
-            // A post-solve rigid rollback can put them back inside a window.
-            if (ContactSolver.materialRunResponseEnabled && b.body.runtimeBackend == .ownedProduction) || b.body.useCurrentNumericalEndpoint {continue}
-            guard cap.isFinite, cap > 0 else { continue }
-            // 贴住的球跟着窗口走、被抓住或拖动的球跟着光标走，这两种位移都是用户要的，不夹。
-            // 尤其是抓取：退避中的球被点中会提到前层，随后的抛掷正是决策147 说的「不该被夹的刚体运动」。
-            guard pins[b.id] == nil, grab?.balloonID != b.id, drag?.id != b.id else { continue }
-            // 作用域：**正在退避中**的限速窗口，或者刚进普通层的那0.35秒。
-            // 「退避中」这个限定不能省：`retreat.speedLimitRemaining`在退避解除之后还会亮着，
-            // 而实测有一种同帧内「退避又马上返回」的情形（气量近零的球在空屏幕上就会这样：
-            // 亏空恒在门限之上，攒够驻留期就退，退避层里返回判据当场又成立），
-            // 它会让限速窗口在一只**完全正常飞行**的球上亮起0.35秒。
-            // 不加这个限定时，`press_main.swift --throwtest round --puffs 2` 的抛掷被夹了5帧、
-            // 共19.3 mm（速度与方向逐位不变，位置整体偏移19 mm）——那正是决策147 说的不该碰的刚体运动。
-            guard isInFrameDisplacementClampScope(b) else { continue }
-            let d = b.body.solverCentroid - b.frameStartCentroid
-            let len = d.length
-            guard len.isFinite, len > cap else { continue }
-            let back = d * ((cap - len) / len)
-            let cause: FrameDisplacementCause
-            if b.layer == previousLayer {
-                cause = .positionCorrection
-            } else if b.layer == .normal {
-                cause = .returnToNormal
-            } else {
-                cause = .retreatLayerChange
-            }
-            try committedClampTranslation(b, by: back, cause: cause, rawDisplacement: len, cap: cap)
         }
     }
 
@@ -14431,14 +14375,13 @@ public final class PhysicsWorld {
     /// `settings.maxContactTransportPerFrame`。
     ///
     /// **为什么要单开一道，而不是把决策181 那道的作用域放宽**：决策181 的作用域是需求方已经验收过的
-    /// 契约（只管换层那一下，抛掷与拖动一律不碰，见`clampFrameDisplacement`顶注列的实测数字：
+    /// 契约（只管换层那一下，抛掷与拖动一律不碰；那道闸已删，见`recordFrameEndLayer`。当时的实测数字：
     /// 光标6 m/s 抛掷82.9 mm/帧、拖动跟随166.3 mm/帧，放宽成全局等于给刚体平移加一道2.4 m/s 的闸，
     /// 正是决策147 判过不能加的东西）。把它改宽会连带改掉那些路径的行为、并使A到E与throwtest 变位。
     /// 这里的「与窗口接触过」是一个**不相交**的窄口径：球在普通层被窗口推着走这一条，
     /// 决策181 那道压根够不着（`retreat.isRetreated`为假、`normalLayerEntryRemaining`为0）。
     ///
-    /// 放在`clampFrameDisplacement()`之后：被那道夹过的球位移已经≤40 mm，这里量到的自然在闸内，
-    /// 不会被夹第二次、也不会重复记账。
+    /// 放在`recordFrameEndLayer()`之后：本帧刚进普通层的球先登记，这里按同一作用域避开它们。
     ///
     /// **实际用的上限是「设定值」与「这一帧接触到的窗口自己走过的距离」取大者**，不是死的40 mm。
     /// 理由：贴着窗口走的球本来就可以跟窗口一样快，这是合法的搬运，不是缺陷；
@@ -17727,8 +17670,8 @@ public final class PhysicsWorld {
         }
         // 出生时装不下的球：查真自交，压穿了才换后方层（编排者2026-09-18 定案）
         try applySpawnSelfIntersectionWatch()
-        // 单帧位移上限（决策181）：放在退避那一整段之后，`driftOutOfCover`的平移也才算得进去
-        try clampFrameDisplacement()
+        // 帧末层级记账：这一帧刚进普通层的球开始「刚进普通层」的0.35秒（返回斜坡与接触搬运作用域用）
+        recordFrameEndLayer()
         // 窗口接触搬运上限（需求方2026-09-18 第10条）：紧跟在上一道之后，口径互不重叠，见函数顶注
         try clampContactTransport(frameDt: frameDt)
         for b in balloons where !b.isRemoving {
@@ -18275,7 +18218,7 @@ public final class PhysicsWorld {
     /// 返回门限允许窗口仍盖住安全区一部分（压扁、出生在后层、仅移动一次为0.25，挤压为0.30），
     /// 切进轮廓的那一截原来在下一帧整份推平。P1 离屏回放（`interaction-audit-20261129/p1/w2-return-ramp`）：
     /// 单扇窗在重叠比0.249时放回，Heart 单帧推出42 mm、相邻 Donut 被撞开362 pt；渐进后为17 mm、190 pt。
-    /// 这里沿用「刚进普通层的0.35秒」（`normalLayerEntryRemaining`，`clampFrameDisplacement`登记）
+    /// 这里沿用「刚进普通层的0.35秒」（`normalLayerEntryRemaining`，`recordFrameEndLayer`登记）
     /// 把接触修正渐进加满，与新窗口、新出生的球同一条斜坡；返回判据和门限不变。
     private func normalEntryContactRamp(_ b: BalloonInstance) -> Double {
         guard b.normalLayerEntryRemaining > 0 else { return 1 }
