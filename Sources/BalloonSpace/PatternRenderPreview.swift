@@ -40,6 +40,16 @@ final class PatternRenderPreview {
     /// 每个形状标准态的静置快照缓存：图案配置、颜色、全局参数都不影响气球本身的顶点几何，
     /// 只有形状变了才需要重新起一个物理世界静置（一次约240物理步，不必每次渲染都重跑）。
     private var settledByShape: [String: BalloonSnapshot] = [:]
+    private struct Settling {
+        let shape: String
+        let world: PhysicsWorld
+        var snapshot: WorldSnapshot
+        var completedSteps: Int
+    }
+
+    // Keep only the last two interrupted previews. The render queue owns
+    // these private worlds, which never draw until all settling steps finish.
+    private var interruptedSettling: [Settling] = []
     private let queue = DispatchQueue(label: "com.balloonspace.pattern-render-preview", qos: .userInitiated)
     private var pendingWorkItem: DispatchWorkItem?
     private let demandLock = NSLock()
@@ -135,24 +145,35 @@ final class PatternRenderPreview {
     private func settled(shape: BalloonShape, asset: BalloonMeshAsset,
                          continueSettling: () -> Bool) throws -> BalloonSnapshot? {
         if let cached = settledByShape[shape.rawValue] { return cached }
-        var settings = PhysicsSettings()
-        settings.skinLeakEnabled = false
-        settings.nozzleLeakEnabled = false
-        settings.overInflationRecoverySlider = 0
-        settings.gravity = 0
-        let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 7))
         let obstacles = ObstacleSnapshot(timestamp: 0,
                                          displays: [DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 4, height: 4))],
                                          windows: [])
         let dt = 1.0 / 60.0
-        var snapshot = try world.step(realElapsed: dt, obstacles: obstacles,
-                                  commands: [.registerMesh(asset),
-                                             .addBalloon(shape: shape, color: ColorPreset.defaults[0].balloonColor, count: 1)])
-        for _ in 0..<240 {
-            guard continueSettling() else { return nil }
-            snapshot = try world.step(realElapsed: dt, obstacles: obstacles, commands: [])
+        var progress: Settling
+        if let index = interruptedSettling.firstIndex(where: { $0.shape == shape.rawValue }) {
+            progress = interruptedSettling.remove(at: index)
+        } else {
+            var settings = PhysicsSettings()
+            settings.skinLeakEnabled = false
+            settings.nozzleLeakEnabled = false
+            settings.overInflationRecoverySlider = 0
+            settings.gravity = 0
+            let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 7))
+            let snapshot = try world.step(realElapsed: dt, obstacles: obstacles,
+                                          commands: [.registerMesh(asset),
+                                                     .addBalloon(shape: shape, color: ColorPreset.defaults[0].balloonColor, count: 1)])
+            progress = Settling(shape: shape.rawValue, world: world, snapshot: snapshot, completedSteps: 0)
         }
-        guard var snap = snapshot.balloons.first else { return nil }
+        while progress.completedSteps < 240 {
+            guard continueSettling() else {
+                interruptedSettling.append(progress)
+                if interruptedSettling.count > 2 { interruptedSettling.removeFirst() }
+                return nil
+            }
+            progress.snapshot = try progress.world.step(realElapsed: dt, obstacles: obstacles, commands: [])
+            progress.completedSteps += 1
+        }
+        guard var snap = progress.snapshot.balloons.first else { return nil }
 
         if let box = asset.standardBoundingBox, !snap.vertices.isEmpty {
             var minX = Float.infinity, minY = Float.infinity, maxX = -Float.infinity, maxY = -Float.infinity
@@ -180,6 +201,7 @@ final class PatternRenderPreview {
             renderer.register(asset: request.asset)
             registeredAssets[shape] = request.asset
             settledByShape.removeValue(forKey: shape)
+            interruptedSettling.removeAll { $0.shape == shape }
         }
         guard var snap = try settled(shape: request.shape, asset: request.asset, continueSettling: continueSettling),
               shouldDraw() else { return nil }
