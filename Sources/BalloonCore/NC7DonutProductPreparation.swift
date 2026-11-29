@@ -65,10 +65,10 @@ public struct NC7DonutProductBirthRecipe {
     }
     /// Staged installation only. World birth must still install its real lifetime
     /// authority and chart consumer before publication. No diagnostic permit here.
-    func makeInstalledUnpublishedPair(initialSpecies: GasSpecies, conductanceScale: Double = 1, runtimeBackend:RuntimeBackend = .reference, gasGeometryPolicy:OwnedGasGeometryPolicy = .legacyEmbeddedPartitions, dryCyclePolicy:OwnedDryCyclePolicy = .positiveStockOnly, birthInventory:OwnedDryBirthInventory = .standard) throws -> (SoftBalloon, GasNetwork) {
+    func makeInstalledUnpublishedPair(initialSpecies: GasSpecies, conductanceScale: Double = 1) throws -> (SoftBalloon, GasNetwork) {
         guard ["air", "helium", "hydrogen", "carbonDioxide"].contains(initialSpecies.rawValue),
               !initialSpecies.isLiquid else { throw Failure.unsupportedGas }
-        let pair = try preparation.makeInstalledUnpublishedBirth(initialSpecies: initialSpecies, conductanceScale: conductanceScale, law:parameters.law, runtimeBackend:runtimeBackend,gasGeometryPolicy:gasGeometryPolicy, dryCyclePolicy:dryCyclePolicy, birthInventory:birthInventory)
+        let pair = try preparation.makeInstalledUnpublishedBirth(initialSpecies: initialSpecies, conductanceScale: conductanceScale, law:parameters.law)
         try pair.0.configureDonutBuildingNeckSoftness(parameters.neckOverride ?? parameters.neckDefault)
         try pair.0.installSelectedEmptyExperimentPolicy(.completionInstantaneous)
         try pair.0.installSelectedPresetInflationExperimentPolicy(.quinticCompensatedFromEmpty)

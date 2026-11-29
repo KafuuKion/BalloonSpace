@@ -12538,7 +12538,6 @@ public final class PhysicsWorld {
             "tickBeforeCommit":tick,"substep":r141ContactPhaseSubstep,"pass":pass,"bodies":bodyRows])
     }
     // Rejected optional reseeds are scoped to the actual consumed obstacle frame.
-    private var legacyCleanGoalAdmissions: [BalloonID: LegacyOwnedCleanGoalWindowAdmission] = [:]
     private var r141StageCosts: [String:Double] = [:]
     private func r141AddCost(_ name:String,since start:Double) {
         guard r141StageCostEnabled else {return}
@@ -12694,9 +12693,6 @@ public final class PhysicsWorld {
             lastStepDuration = Double(DispatchTime.now().uptimeNanoseconds - t0) / 1e9
         }
         do {
-        if runtimeBackend == .ownedProduction {
-            for b in balloons where b.body.runtimeBackend == .ownedProduction {try b.body.beginOwnedFrame(provenanceAttemptedFrame)}
-        }
 #if BALLOON_DONUT_ZERO_EXIT_CONTINUATION
         let donutExitHasSettingsCommand=commands.contains {command in
             if case .applySettings = command {return true};return false
@@ -12875,18 +12871,8 @@ public final class PhysicsWorld {
         lastStepDuration = Double(DispatchTime.now().uptimeNanoseconds - t0) / 1e9
 #endif
         NC7PerformanceObservation.counter("world.completed-substeps", Double(provenanceCompletedSubsteps))
-#if BALLOON_PHYSICAL_DRAWABLE_EPOCHS_R1
-        for b in balloons { try b.body.realizeRuntimeDrawableFrame(worldFrame: provenanceAttemptedFrame) }
-#endif
-        if runtimeBackend == .ownedProduction {
-            // Covers paused/zero-delta frames as well as normal substep completion.
-            if gasGeometryPolicy == .dryZeroStockTerminalScalarV2 {
-                guard !currentOptions().localNeckRigidMode else {
-                    throw OwnedRuntimeFailure.unsupportedTransition("terminal_scalar_publication_mode")
-                }
-            }
-            for b in balloons where b.body.runtimeBackend == .ownedProduction {try b.body.acceptOwnedFrameState()}
-        }
+        // No per-frame Donut chart build: the product world never published it, and a
+        // reference Donut is drawn from its asset mesh like every other reference body.
         r141AddCost("publicationPreparationAndAcceptance",since:r141PublicationStarted)
         let r141SnapshotStarted=ProcessInfo.processInfo.systemUptime
         var snapshot = makeSnapshot()
@@ -12897,22 +12883,13 @@ public final class PhysicsWorld {
 #if BALLOON_SHARED_WET_REFERENCE_FUTURE
                 if let wet=try b.body.sharedWetDonutDrawable(frame:provenanceAttemptedFrame) {return wet}
 #endif
-                guard b.body.runtimeBackend == .ownedProduction else {return nil}
-                provenancePhase="owned_drawable_realize";provenanceBodyID=b.id;provenanceBody=b.body
-                let value=try b.body.ownedDrawable(frame:provenanceAttemptedFrame)
-                if r141StageCostEnabled {
-                    for (name,ms) in b.body.currentOwnedDrawableStageMS {
-                        r141StageCosts["drawable."+name,default:0] += ms
-                    }
-                }
-                return value
+                return nil
             }
             r141AddCost("ownedDrawable",since:r141DrawableStarted)
             guard snapshot.balloons.map(\.id)==balloons.map(\.id),drawables.count==balloons.count else {
                 throw OwnedRuntimeFailure.unsupportedTransition("frame_binding")
             }
             try checkProvenanceBodyFailures(phase:"direct_publication")
-            for b in balloons where b.body.runtimeBackend == .ownedProduction {try b.body.finishOwnedFrame(provenanceAttemptedFrame)}
             snapshot.stepDuration=Double(DispatchTime.now().uptimeNanoseconds-t0)/1e9
             ownedFrameOutput=OwnedWorldFrame(metadata:snapshot,mixedPayloads:drawables,physicalBoundaries:balloons.map{$0.body.positions})
             if diagnosticConsumedInputObserver != nil {diagnosticRecordGrabInput(.stepAccepted)}
@@ -14536,22 +14513,10 @@ public final class PhysicsWorld {
             guard let recipe = donutProductRecipe, selectDry,
                   law.admittedMaterialParameters else { throw NC7DonutWorldExecutionPermit.Failure.binding }
             let prepared = try recipe.withSupportedParameters(.init(sizeScale: sizeScale, sizeMultiplier: sizeMultiplier, neckDefault: localNeckSoftness, law: law, latexMass:latexMass,referenceLambdaStd:referenceLambdaStd))
-            let pair: (SoftBalloon,GasNetwork)
-            let useWetReferenceDonut:Bool
-            #if BALLOON_SHARED_WET_REFERENCE_FUTURE
-            useWetReferenceDonut=sharedWetDonutRestoreReference
-            #else
-            useWetReferenceDonut=false
-            #endif
-            if runtimeBackend == .ownedProduction && !useWetReferenceDonut {
-                pair=try prepared.makeInstalledUnpublishedPair(initialSpecies:initialSpecies,
-                    conductanceScale:settings.gasFlowConductanceScale,runtimeBackend:.ownedProduction,
-                    gasGeometryPolicy:gasGeometryPolicy,
-                    dryCyclePolicy:ownedDryCyclePolicy,birthInventory:ownedDryBirthInventory)
-            } else {
-                pair=try prepared.makeChartInstalledUnpublishedPair(initialSpecies:initialSpecies,
-                    conductanceScale:settings.gasFlowConductanceScale)
-            }
+            // Dry and wet Donuts are reference bodies on the current numerical
+            // endpoint route, the same construction the first-water migration used.
+            let pair=try prepared.makeChartInstalledUnpublishedPair(initialSpecies:initialSpecies,
+                conductanceScale:settings.gasFlowConductanceScale)
             try pair.0.prepareSelectedGasReferenceBirth(env: currentEnvironment, options: currentOptions())
             return pair
         }
@@ -14678,15 +14643,8 @@ public final class PhysicsWorld {
         }
         #endif
         guard sizeScale.isFinite, sizeScale > 0 else { return }
-        let originalBody = b.body
-        let oldBody: SoftBalloon
-        let oldGas: GasNetwork
-        if originalBody.runtimeBackend == .ownedProduction {
-            // Reuse the existing exact same-material transition; no water is
-            // introduced. The temporary pair remains unpublished until resize
-            // and all replacement checks succeed.
-            (oldBody,oldGas)=try prepareDonutForFirstWater(b,installSharedCavity:false)
-        } else {oldBody=b.body;oldGas=b.gas}
+        let oldBody = b.body
+        let oldGas = b.gas
 #if BALLOON_SHARED_WET_REFERENCE_FUTURE
         // A mixed/reference body must not silently rebuild as the legacy owned
         // dry constructor merely because its containing World is ownedProduction.
@@ -14793,7 +14751,6 @@ public final class PhysicsWorld {
         if let context=exitReplacement {try body.stageDonutExitReplacementOwner(context)}
 #endif
         body.useCurrentNumericalEndpoint = oldBody.useCurrentNumericalEndpoint
-        if originalBody.runtimeBackend == .ownedProduction {try originalBody.finishOwnedFrame(provenanceAttemptedFrame)}
         b.body = body
         b.gas = gas
         b.sizeScale = sizeScale
@@ -15044,6 +15001,15 @@ public final class PhysicsWorld {
             }
             let delta = placed.position-origin
             try soft.placeUnpublishedReferenceBirth(by: delta)
+            #if BALLOON_DONUT_PRODUCT_PREPARATION
+            // The placement re-seals the unpublished body under a new incarnation,
+            // which voids a Donut's world permit: issue it again for the placed body.
+            if soft.selectedHoleMaterialIdentity != nil {
+                donutProductPermits[ObjectIdentifier(soft)] = nil
+                soft.discardDonutWorldExecutionPermit()
+                try installDonutWorldOwnerIfNeeded(soft, constructionPrewarm: true)
+            }
+            #endif
             let observation:[String:Any] = ["event":"r141-birth-actual-bounds-placement",
                 "bodyID":nextID,"shape":shape.rawValue,"totalMoles":gas.totalMoles,
                 "actualSizeM":[actual.width,actual.height],
@@ -15925,12 +15891,6 @@ public final class PhysicsWorld {
 
     /// Policy-selected interaction hit; the retained scalar does not define a gas interior.
     private func chamber(of body: SoftBalloon, containing p: Vector2) throws -> Int? {
-        if body.runtimeBackend == .ownedProduction && gasGeometryPolicy.usesRetainedBodyScalars {
-            guard body.gasGeometryPolicy == gasGeometryPolicy else {
-                throw OwnedRuntimeFailure.unsupportedTransition("gas_geometry_policy_mismatch")
-            }
-            return try body.retainedScalarPhysicalChamber(containing:p)
-        }
         for (ci, region) in body.worldRegionInputs.enumerated() where !region.isThroat {
             if let domain = region.boundaryDomain {
                 if (try? domain.containsInterior(p, in: body.solverPositions)) == true { return ci }
@@ -16322,7 +16282,6 @@ public final class PhysicsWorld {
     }
 
     private func beginFrame(frameDt: Double) {
-        legacyCleanGoalAdmissions.removeAll(keepingCapacity: true)
         // 单帧位移上限的基准（决策181）：必须在`applyCrowdingRetreat`换层与子步开跑之前登记，
         // 否则帧首那条退避路径造成的位移就落在基准之外、量不到。
         for b in balloons {
@@ -17131,11 +17090,6 @@ public final class PhysicsWorld {
                     staticWindowSides:staticWindowSides,
                     desiredPositions:desiredPositions)
                 r141CaptureContactPhase("shared-contact-out",pass:1)
-                for instance in balloons where desiredPositions != nil || !actual.isEmpty || crossLoopPending || windowPending {
-                    provenancePhase="shared_contact_local_geometry";provenanceBodyID=instance.id;provenanceBody=instance.body
-                    let pending=try instance.body.projectOwnedSharedContactGeometry()
-                    localGeometryPending = localGeometryPending || pending
-                }
                 materialIterations=1;localGeometryPasses=1
                 try checkProvenanceBodyFailures(phase:"late_shared_normal_contact")
                 // An empty external set and no cross-loop rows means the first
@@ -17186,11 +17140,6 @@ public final class PhysicsWorld {
                         materialIterations += 1
                     }
                     localGeometryPending=false
-                for instance in balloons {
-                    provenancePhase="shared_contact_local_geometry";provenanceBodyID=instance.id;provenanceBody=instance.body
-                    let pending=try instance.body.projectOwnedSharedContactGeometry()
-                    localGeometryPending = localGeometryPending || pending
-                }
                     localGeometryPasses += 1
                     try checkProvenanceBodyFailures(phase:"late_shared_material_contact")
                 }
@@ -17271,7 +17220,6 @@ public final class PhysicsWorld {
         }
         // Final numerical contact uses the geometry after every actual normal
         // projection, before any body's accepted pose is committed.
-        for b in balloons {b.body.normalizeFinalSharedNumericalContact()}
         r141CaptureContactPhase("final-tail-out")
         for b in balloons {b.body.noteReferenceBendingStage("6.5.after-late-normal-contact")}
         r141AddCost("internalAndAttachments",since:r141InternalStarted)
@@ -17292,7 +17240,6 @@ public final class PhysicsWorld {
             }
             provenancePhase = "end_substep"; provenanceBodyID = b.id; provenanceBody = b.body
             try checkProvenanceFailureInjection()
-            var ownedEmptyCheck: (([Vector2],[Vector2])->Bool)?
             #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
             if b.body.selectedEmptyExperimentPolicy.instantaneousEmpty,
                b.gas.totalMoles == 0, b.gas.pendingMoles == 0,
@@ -17300,12 +17247,7 @@ public final class PhysicsWorld {
                 let copiedWalls = substepWalls[b.id]
                 let walls = copiedWalls ?? []
                 let externalWork = emptyExperimentExternalWork[b.id] ?? true
-                let completedCommand=b.gas.completedSelectedEmptyCommandIdentity
                 let revalidate: ([Vector2],[Vector2])->Bool = { [self] epoch, q in
-                    if b.body.runtimeBackend == .ownedProduction {
-                        guard completedCommand != nil,
-                              b.gas.completedSelectedEmptyCommandIdentity == completedCommand else {return false}
-                    }
                     guard copiedWalls != nil, !externalWork, balloons.count == 1, balloons.first === b,
                           frameWindows.isEmpty, pins.isEmpty, rubberBands.isEmpty,
                           chains.isEmpty, sharedNodes.isEmpty, drag == nil, grab == nil, surfaceForce == nil,
@@ -17324,13 +17266,8 @@ public final class PhysicsWorld {
                         }
                     }
                 }
-                if b.body.runtimeBackend == .ownedProduction {
-                    guard ownedDryCyclePolicy.allowsEmpty else {throw OwnedRuntimeFailure.unsupportedTransition("empty_completion_requires_opt_in")}
-                    ownedEmptyCheck=revalidate
-                } else {
-                    let receipt=SelectedEmptyFreeContext(body:b.body,frame:provenanceAttemptedFrame,revalidate:revalidate)
-                    try b.body.authorizeSelectedEmptyFreeContext(receipt)
-                }
+                let receipt=SelectedEmptyFreeContext(body:b.body,frame:provenanceAttemptedFrame,revalidate:revalidate)
+                try b.body.authorizeSelectedEmptyFreeContext(receipt)
             }
             #endif
             b.body.useCurrentNumericalEndpoint = runtimeBackend == .ownedProduction && b.body.runtimeBackend == .reference
@@ -17343,8 +17280,8 @@ public final class PhysicsWorld {
                       grab?.balloonID == b.id, pins[b.id] == nil else { return nil }
                 return state.heldBodyWeights
             }()
-            try b.body.endSubstepWithOwnedEmptyFreeCheck(dt: dt, options: o,
-                              constrainedBodyWeights: bodyConstraintWeights, emptyFreeCheck:ownedEmptyCheck,
+            try b.body.endSubstep(dt: dt, options: o,
+                              constrainedBodyWeights: bodyConstraintWeights,
                               contactCorrectionLimit: contactSolver.maxCorrectionEffective,
                               hardContactValidator: { [self] q, moved in
 #if BALLOON_DONUT_FROZEN_PAIR_TRANSPORT && BALLOON_DONUT_PRODUCT_PREPARATION
@@ -17355,8 +17292,6 @@ public final class PhysicsWorld {
             }, hardContactFeatureQuery: { [self] q, moved in
                 let result = queryHardContactFeatures(q, moved: moved, for: b, walls: substepWalls[b.id] ?? [])
                 return (result.features, provenanceCallbackFailureReason() ?? result.rejection)
-            }, legacyCleanGoalAdmission: { [self] retained, propose in
-                admitLegacyOwnedCleanGoal(for: b, retaining: retained, propose: propose)
             })
             // Once the accepted contour has separated, the support no longer
             // carries load and the body continues under the real screen walls.
@@ -17722,26 +17657,6 @@ public final class PhysicsWorld {
             }
         }
         return (features, nil)
-    }
-
-    /// The legacy numerical gate can be finite-only during ordinary contact.
-    /// It cannot authorize an optional, instantaneous rest-shape overwrite into a window.
-    private func admitLegacyOwnedCleanGoal(for b: BalloonInstance, retaining: [Vector2],
-                                           propose: () -> [Vector2]?) -> [Vector2]? {
-        guard b.layer == .normal else { return propose() }
-        var admission = legacyCleanGoalAdmissions[b.id] ?? .init()
-        let restored = admission.admit(retaining: retaining, propose: propose) { pose in
-            for (w, sdf, _) in frameWindows
-                where w.layer == b.layer && windowContactRamp(w, for: b) >= 1 {
-                if !sdf.legacyCleanGoalPreservesWindowContact(pose, retaining: retaining,
-                                                              residualSlop: terminalContactResidualSlop) {
-                    return false
-                }
-            }
-            return true
-        }
-        if admission.rejectedAnchor != nil { legacyCleanGoalAdmissions[b.id] = admission }
-        return restored
     }
 
     /// Read-only final veto for moved vertices, using this substep's actual world geometry.
@@ -18639,9 +18554,8 @@ public final class PhysicsWorld {
                 sizeMultiplier: b.sizeMultiplier)
             #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
             snapshot.nonpersistablePhysicalReferenceIdentity = body.selectedGasReferenceIdentity
-            #if BALLOON_DONUT_PRODUCT_PREPARATION
-            snapshot.requiresDonutProductChart = body.selectedHoleMaterialIdentity != nil
-            #endif
+            // A Donut is an ordinary reference snapshot drawn from its asset mesh;
+            // no separate chart consumer is required for it.
             #endif
             snapshot.opticalMembraneStretchPerVertex = body.opticalMembraneStretchPerVertex().map(Float.init)
             snapshot.opticalMembraneStretchPolicyIdentity = OpticalMembraneStretchPolicy.identity
@@ -26170,15 +26084,6 @@ extension PhysicsWorld {
         }
     }
     private func installDonutWorldOwnerIfNeeded(_ owner: SoftBalloon, constructionPrewarm: Bool = false) throws {
-        if owner.runtimeBackend == .ownedProduction {
-            try requireDonutPhysicalGuards()
-            try owner.installOwnedRuntime(env:currentEnvironment,options:currentOptions(),frame:provenanceAttemptedFrame,
-                executorIsCurrent:{[weak self] in
-                    guard let self else {return false}
-                    return self.provenanceStepInProgress && self.ownedExecutorThread === Thread.current
-                })
-            return
-        }
         guard owner.selectedHoleMaterialIdentity != nil else { return }
         let active = Set(balloons.map { ObjectIdentifier($0.body) })
         donutProductPermits = donutProductPermits.filter { active.contains($0.key) }
@@ -26604,10 +26509,6 @@ extension PhysicsWorld {
         }
         provenanceStepInProgress=true;ownedExecutorThread=Thread.current
         defer {provenanceStepInProgress=false;ownedExecutorThread=nil}
-        let owned=balloons.filter {$0.body.runtimeBackend == .ownedProduction}
-        var opened:[SoftBalloon]=[]
-        defer {for body in opened {try? body.finishOwnedFrame(provenanceAttemptedFrame)}}
-        for b in owned {try b.body.beginOwnedFrame(provenanceAttemptedFrame);opened.append(b.body)}
         let values=try balloons.map { b in
             OwnedSavedInstance(id:b.id,shape:b.shape,color:b.color,decor:b.decor,layer:b.layer,
                 explicitLayer:b.layerIsExplicit,selected:b.isSelected,autoUntieArmed:b.autoUntieArmed,
@@ -26742,22 +26643,17 @@ extension PhysicsWorld {
                 sharedWetDonutRestoreReference = sharedWetReferenceBirths && value.shape == .donut && c.backend == "reference"
                 defer {sharedWetDonutRestoreReference=false}
                 #endif
+                // A Donut saved by the retired owned runtime restores as the same
+                // material on the reference route; every other body keeps its backend.
                 guard try spawn(shape:value.shape,color:value.color,decor:value.decor,restore:request,
                                 selectedReferenceConstruction:selectedConstruction,
                                 preserveOrdinaryPresetCalibration:c.preservesOrdinaryPresetCalibration ?? false)==value.id,
-                      let body=balloons.last,
-                      (body.body.runtimeBackend == .ownedProduction ? "ownedProduction":"reference")==c.backend else {
+                      let body=balloons.last,body.body.runtimeBackend == .reference,
+                      c.backend == "reference" || (c.backend == "ownedProduction" && value.shape == .donut) else {
                     throw OwnedRuntimeFailure.unsupportedTransition("checkpoint_body_backend")
-                }
-                if body.body.runtimeBackend == .ownedProduction {
-                    try body.body.finishOwnedFrame(provenanceAttemptedFrame)
                 }
             }
         }
-        let owned=balloons.filter {$0.body.runtimeBackend == .ownedProduction}
-        var opened:[SoftBalloon]=[]
-        defer {for body in opened {try? body.finishOwnedFrame(provenanceAttemptedFrame)}}
-        for b in owned {try b.body.beginOwnedFrame(provenanceAttemptedFrame);opened.append(b.body)}
         for (value,b) in zip(saved.bodies,balloons) {
             b.body.useCurrentNumericalEndpoint=b.body.runtimeBackend == .reference
             try b.gas.restoreOwnedCheckpointGas(value.gas)
@@ -26802,7 +26698,7 @@ extension PhysicsWorld {
 #if BALLOON_SHARED_WET_REFERENCE_FUTURE
             if let wet=try b.body.sharedWetDonutDrawable(frame:provenanceAttemptedFrame) {return wet}
 #endif
-            return b.body.runtimeBackend == .ownedProduction ? try b.body.ownedDrawable(frame:provenanceAttemptedFrame):nil
+            return nil
         }
         let frame=OwnedWorldFrame(metadata:snapshot,mixedPayloads:drawables,
             physicalBoundaries:balloons.map {$0.body.positions})
@@ -26991,31 +26887,6 @@ extension PhysicsWorld {
         world.sharedWetReferenceBirths=true
         return world
     }
-    /// Same authenticated Donut material; only the future wet response backend changes.
-    private func prepareDonutForFirstWater(_ b:BalloonInstance,installSharedCavity:Bool = true)throws->(SoftBalloon,GasNetwork) {
-        guard sharedWetReferenceBirths,b.shape == .donut,b.body.runtimeBackend == .ownedProduction,
-              let recipe=donutProductRecipe else {throw OwnedRuntimeFailure.unsupportedTransition("wet_donut_migration_scope")}
-        let prepared=try recipe.withSupportedParameters(.init(sizeScale:b.sizeScale,sizeMultiplier:b.sizeMultiplier,neckDefault:b.neckSoftnessOverride ?? b.neckSoftnessDefault,law:b.body.law))
-        let (body,gas)=try prepared.makeChartInstalledUnpublishedPair(initialSpecies:.air,conductanceScale:settings.gasFlowConductanceScale)
-        try body.prepareSelectedGasReferenceBirth(env:currentEnvironment,options:currentOptions())
-        try gas.restoreOwnedCheckpointGas(b.gas.captureOwnedCheckpointGas())
-        body.useCurrentNumericalEndpoint=true
-        try body.sealColdProvenance(reason:"wet_donut_candidate_birth")
-        try body.restoreOwnedCheckpointBody(b.body.captureOwnedCheckpointBody(frame:provenanceAttemptedFrame),env:currentEnvironment,frame:provenanceAttemptedFrame,migratingFrom:b.body)
-        let c=prepared.geometry.content,n=c.nozzle
-        if installSharedCavity {
-            try gas.installSharedWetReference(water:0,outer:Array(0..<c.family.descriptor.outerCount),holes:[Array(c.family.descriptor.outerCount..<c.family.descriptor.boundaryCount)],knots:n.knot,lips:n.lips,nozzleVertices:Set(n.vertices),env:currentEnvironment)
-        }
-        try body.beginExplicitRebuild(reason:"wet_donut_target_refresh")
-        try body.prepareSelectedGasReferenceBirth(env:currentEnvironment,options:currentOptions())
-        try body.validateSelectedReferenceGoals()
-        try body.sealColdProvenance(reason:"wet_donut_target_refresh")
-        guard body.solverPositions==b.body.solverPositions,body.solverVelocities==b.body.solverVelocities,
-              gas.mixtures.map(\.moles)==b.gas.mixtures.map(\.moles),gas.totalLiquidVolume==0 else {
-            throw OwnedRuntimeFailure.unsupportedTransition("wet_donut_exact_transfer")
-        }
-        return (body,gas)
-    }
     /// Prepare off-world and commit only after exact inventory and cavity checks.
     /// Reuses the existing same-size replacement mechanics without scaling stock.
     private func prepareExistingBodyForFirstWater(_ b:BalloonInstance,asset:BalloonMeshAsset)throws->(SoftBalloon,GasNetwork) {
@@ -27075,18 +26946,18 @@ extension PhysicsWorld {
     /// the command remains the only input owner and contributes no extra gas.
     private func prepareFirstSharedWaterInput(_ b:BalloonInstance) throws {
         guard sharedWetReferenceBirths,nextGas == .liquidWater else {return}
-        if b.shape == .donut,b.body.runtimeBackend == .ownedProduction {
-            let (body,gas)=try prepareDonutForFirstWater(b)
-            try installDonutWorldOwnerIfNeeded(body)
-            try b.body.finishOwnedFrame(provenanceAttemptedFrame)
-            b.body=body;b.gas=gas
-            return
-        }
         guard b.body.runtimeBackend == .reference else {
             throw OwnedRuntimeFailure.unsupportedTransition("water_input_body_scope")
         }
         let regions=try b.body.legacyRegionReferences()
         if regions.contains(where:{$0.selectedWetCavity != nil}) {return}
+        // A Donut's cavity loops and mouth come from its recipe geometry (no registered mesh).
+        if b.shape == .donut,meshes[b.shape] == nil,b.gas.hasSelectedDryGasReference,let recipe=donutProductRecipe {
+            let c=recipe.geometry.content,n=c.nozzle,outer=c.family.descriptor.outerCount
+            try b.gas.installSharedWetReference(water:0,outer:Array(0..<outer),holes:[Array(outer..<c.family.descriptor.boundaryCount)],
+                knots:n.knot,lips:n.lips,nozzleVertices:Set(n.vertices),env:currentEnvironment)
+            return
+        }
         guard let asset=meshes[b.shape] else {
             throw OwnedRuntimeFailure.unsupportedTransition("water_input_body_scope")
         }
@@ -27105,15 +26976,6 @@ extension PhysicsWorld {
     /// before submission without poisoning an otherwise valid World.
     public func validateSharedWaterInput(balloonID:BalloonID) throws {
         provenanceExecutionLock.lock();defer {provenanceExecutionLock.unlock()}
-        if sharedWetReferenceBirths,!provenanceStepInProgress,ownedFailure==nil,
-           let b=instance(balloonID),b.shape == .donut,b.body.runtimeBackend == .ownedProduction {
-            provenanceStepInProgress=true;ownedExecutorThread=Thread.current
-            defer {provenanceStepInProgress=false;ownedExecutorThread=nil}
-            try b.body.beginOwnedFrame(provenanceAttemptedFrame)
-            defer {try? b.body.finishOwnedFrame(provenanceAttemptedFrame)}
-            _ = try prepareDonutForFirstWater(b)
-            return
-        }
         guard sharedWetReferenceBirths,!provenanceStepInProgress,ownedFailure==nil,
               let b=instance(balloonID),b.body.runtimeBackend == .reference else {
             throw OwnedRuntimeFailure.unsupportedTransition("water_input_body_scope")
@@ -27121,6 +26983,12 @@ extension PhysicsWorld {
         let regions=try b.body.legacyRegionReferences()
         if let wet=regions.lazy.compactMap(\.selectedWetCavity).first {
             try b.gas.validateSharedWaterInput(wet,env:currentEnvironment)
+            return
+        }
+        if b.shape == .donut,meshes[b.shape] == nil,b.gas.hasSelectedDryGasReference,let recipe=donutProductRecipe {
+            let c=recipe.geometry.content,n=c.nozzle,outer=c.family.descriptor.outerCount
+            try b.gas.validateSharedWaterInput(outer:Array(0..<outer),holes:[Array(outer..<c.family.descriptor.boundaryCount)],
+                knots:n.knot,lips:n.lips,nozzleVertices:Set(n.vertices),env:currentEnvironment)
             return
         }
         guard let asset=meshes[b.shape] else {
