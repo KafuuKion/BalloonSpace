@@ -97,6 +97,16 @@ enum MaterialCurveLibraryFile {
     }
 
     static func read(_ url: URL) throws -> Data {
+        let data = try readBytes(url)
+        _ = try MaterialCurveLibrary.read(data)
+        return data
+    }
+
+    static func readLibrary(_ url: URL) throws -> MaterialCurveLibrary {
+        try MaterialCurveLibrary.read(readBytes(url))
+    }
+
+    private static func readBytes(_ url: URL) throws -> Data {
         let fileURL = try BalloonSpaceDocumentLocation.resolvingFinderAlias(url).resolvingSymlinksInPath()
         guard try fileURL.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else {
             throw MaterialCurveFailure.corruptArchive
@@ -108,7 +118,6 @@ enum MaterialCurveLibraryFile {
             guard let chunk = try handle.read(upToCount: 1_048_577 - data.count), !chunk.isEmpty else { break }
             data.append(chunk)
         }
-        _ = try MaterialCurveLibrary.read(data)
         return data
     }
 }

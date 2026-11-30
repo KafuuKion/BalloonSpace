@@ -201,7 +201,7 @@ enum R141OwnedCheckpointStartup {
 #if BALLOONSPACE_SELF_CONTAINED_SVG_RELEASE
 enum BalloonSpaceOpenDocument: Sendable {
     case world(Data)
-    case materialCurves(Data)
+    case materialCurves(MaterialCurveLibrary)
     case shapeDraft(CustomShapeDraftFile)
 
     enum OpenError: LocalizedError {
@@ -243,15 +243,14 @@ enum BalloonSpaceOpenDocument: Sendable {
         case R141WorldFile.fileExtension:
             return .world(try worldData(file))
         case MaterialCurveLibraryFile.filenameExtension:
-            return .materialCurves(try MaterialCurveLibraryFile.read(file))
+            return .materialCurves(try MaterialCurveLibraryFile.readLibrary(file))
         case CustomShapeDraftFile.filenameExtension:
             return .shapeDraft(try CustomShapeDraftFile.read(from: file))
         case "json":
             let data = try R141WorldFile.read(file)
             let header = try JSONDecoder().decode(Header.self, from: data)
             if header.format == MaterialCurveLibrary.format {
-                _ = try MaterialCurveLibrary.read(data)
-                return .materialCurves(data)
+                return .materialCurves(try MaterialCurveLibrary.read(data))
             }
             if header.schema == CustomShapeDraftFile.currentSchema {
                 return .shapeDraft(try CustomShapeDraftFile.read(data, openedFrom: file.resolvingSymlinksInPath()))

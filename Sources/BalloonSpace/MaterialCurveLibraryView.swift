@@ -196,7 +196,6 @@ private func materialCurveImportPreviewDetail(_ curve: MaterialCurveConfiguratio
 final class MaterialCurveLibrarySession: ObservableObject {
     struct PendingImport {
         let id: UUID
-        let data: Data
         let original: MaterialCurveLibrary
         let imported: MaterialCurveLibrary
 
@@ -231,7 +230,7 @@ final class MaterialCurveLibrarySession: ObservableObject {
     private var exportID: UUID?
     private struct ExternalImport {
         let id: UUID
-        let data: Data
+        let library: MaterialCurveLibrary
         let decision: CheckedContinuation<Void, Error>
     }
     private var externalImport: ExternalImport?
@@ -304,8 +303,8 @@ final class MaterialCurveLibrarySession: ObservableObject {
                 let url = try result.get()
                 let access = url.startAccessingSecurityScopedResource()
                 defer { if access { url.stopAccessingSecurityScopedResource() } }
-                let data = try MaterialCurveLibraryFile.read(url)
-                try self.stageImport(data, id: id, original: original)
+                let library = try MaterialCurveLibraryFile.readLibrary(url)
+                self.stageImport(library, id: id, original: original)
             } catch {
                 if (error as NSError).domain != NSCocoaErrorDomain || (error as NSError).code != CocoaError.Code.userCancelled.rawValue {
                     self.status = materialCurveMessage(error)
@@ -314,10 +313,10 @@ final class MaterialCurveLibrarySession: ObservableObject {
         }
     }
     @MainActor
-    func waitForExternalImportDecision(_ data: Data) async throws {
+    func waitForExternalImportDecision(_ library: MaterialCurveLibrary) async throws {
         // The App's document queue owns one external import through dismissal.
         try await withCheckedThrowingContinuation { decision in
-            externalImport = ExternalImport(id: UUID(), data: data, decision: decision)
+            externalImport = ExternalImport(id: UUID(), library: library, decision: decision)
             presentExternalImportIfReady()
         }
     }
@@ -325,8 +324,7 @@ final class MaterialCurveLibrarySession: ObservableObject {
     private func presentExternalImportIfReady() {
         guard let request = externalImport, isActive, editor == nil,
               pendingImport == nil, importID == nil, exportID == nil else { return }
-        do { try stageImport(request.data, id: request.id, original: model.settings.materialCurves) }
-        catch { finishExternalImport(request.id, error: error) }
+        stageImport(request.library, id: request.id, original: model.settings.materialCurves)
     }
 
     private func finishExternalImport(_ id: UUID, error: Error? = nil) {
@@ -335,9 +333,8 @@ final class MaterialCurveLibrarySession: ObservableObject {
         if let error { request.decision.resume(throwing: error) }
         else { request.decision.resume() }
     }
-    private func stageImport(_ data: Data, id: UUID, original: MaterialCurveLibrary) throws {
-        let library = try MaterialCurveLibrary.read(data)
-        pendingImport = PendingImport(id: id, data: data, original: original, imported: library)
+    private func stageImport(_ library: MaterialCurveLibrary, id: UUID, original: MaterialCurveLibrary) {
+        pendingImport = PendingImport(id: id, original: original, imported: library)
     }
     func cancelImport(requestID: UUID?) {
         guard let requestID else { return }
@@ -358,11 +355,11 @@ final class MaterialCurveLibrarySession: ObservableObject {
             if appendCopies {
                 guard pending.canAppendCopies else { return }
                 let updated = try MaterialCurveLibraryFile.appendCopies(from: pending.imported, to: pending.original)
-                try model.restoreMaterialCurveLibrary(updated.savedData(), replacing: pending.original)
+                try model.restoreMaterialCurveLibrary(updated, replacing: pending.original)
                 registerUndo(restoring: pending.original, replacing: updated, change: .append)
                 status = L("曲线副本已添加；原曲线库保持不变。")
             } else {
-                try model.restoreMaterialCurveLibrary(pending.data, replacing: pending.original)
+                try model.restoreMaterialCurveLibrary(pending.imported, replacing: pending.original)
                 if pending.original != pending.imported {
                     registerUndo(restoring: pending.original, replacing: pending.imported, change: .replace)
                 }

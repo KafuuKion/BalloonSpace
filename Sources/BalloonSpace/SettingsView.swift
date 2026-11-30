@@ -191,6 +191,11 @@ final class SettingsModel: ObservableObject {
         try MaterialCurveSettingsEditor.restore(data, into: store)
     }
 
+    func restoreMaterialCurveLibrary(_ library: MaterialCurveLibrary, replacing expected: MaterialCurveLibrary) throws {
+        guard store.settings.materialCurves == expected else { throw MaterialCurveFailure.staleEditor }
+        try store.commitMaterialCurves(library)
+    }
+
     deinit { if let observer { NotificationCenter.default.removeObserver(observer) } }
 }
 

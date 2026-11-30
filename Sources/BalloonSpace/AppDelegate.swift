@@ -5234,11 +5234,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                         }
                         guard let runtime = self.documentOpenWorld else { return }
                         try self.applyWorldFile(data, to: runtime)
-                    case .materialCurves(let data):
+                    case .materialCurves(let library):
                         self.openSettings()
                         guard let model = self.settingsWindow?.model else { throw CocoaError(.fileReadUnknown) }
                         model.showsMaterialCurveLibrary = true
-                        try await model.materialCurveLibrarySession.waitForExternalImportDecision(data)
+                        try await model.materialCurveLibrarySession.waitForExternalImportDecision(library)
                     case .shapeDraft(let draft):
                         if self.portableOpenSelection.isCurrent(request.sequence) {
                             try await self.customShapeDraftLibrary().openPortableDraft(draft, request: request.sequence)
