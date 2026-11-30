@@ -4,7 +4,7 @@ import BalloonCore
 /// Durable library adapter for the SettingsTabs editor; does not activate physics.
 final class MaterialCurveSettingsEditor {
     private let store: SettingsStore
-    private let original: MaterialCurveLibrary
+    let original: MaterialCurveLibrary
     var draft: MaterialCurveEditorDraft
     private var closed = false
     init(store: SettingsStore, curve: MaterialCurveConfiguration) {
@@ -26,6 +26,13 @@ final class MaterialCurveSettingsEditor {
         try store.commitMaterialCurves(library)
         closed = true
     }
+    static func select(_ id: String?, in store: SettingsStore) throws {
+        let current = store.settings.materialCurves
+        guard current.selectedID != id else { return }
+        let library = try MaterialCurveLibrary(configurations: current.configurations, selectedID: id)
+        try store.commitMaterialCurves(library)
+    }
+
     static func restore(_ data: Data, into store: SettingsStore) throws {
         let library = try MaterialCurveLibrary.read(data)
         // Import preserves stored configurations; selection does not activate physics.

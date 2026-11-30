@@ -9,7 +9,8 @@ struct PressureCalibrationSettings {
     private(set) var hasInstalledRange = false
     enum Failure: Error { case calibrationRequired }
 
-    init(profile: PressureProfile) throws {
+    init(profile: PressureProfile, preferredMode: PressureMode = .depthPress) throws {
+        configuration.mode = preferredMode
         draft = try PressureCalibrationDraft(profile: profile)
     }
     mutating func mark(_ kind: PressureCalibrationDraft.Mark, sample: PressureEventValue,

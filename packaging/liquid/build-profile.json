@@ -357,6 +357,7 @@
       "CustomShapeBoundaryDisposition.swift",
       "CustomShapeGenerationCoordinator.swift",
       "CustomShapeGenerationPreparation.swift",
+      "CustomShapePreservedNeckBoundary.swift",
       "CustomShapeNativeGenerationTool.swift",
       "CustomShapeRuntimeSession.swift",
       "CustomShapeRuntimeSnapshotAdapter.swift",

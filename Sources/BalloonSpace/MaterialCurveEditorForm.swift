@@ -81,11 +81,27 @@ struct MaterialCurveEditorForm: Equatable {
 
 /// Bounded before decoding, including a file that grows between stat and read.
 enum MaterialCurveLibraryFile {
+    static let filenameExtension = "bscurve"
+
+    /// Copies get new identities so a reference can coexist with an edited
+    /// curve from the same source. The local selection does not change.
+    static func appendCopies(from imported: MaterialCurveLibrary, to original: MaterialCurveLibrary) throws -> MaterialCurveLibrary {
+        var usedIDs = Set(original.configurations.map(\.id)).union(imported.configurations.map(\.id))
+        let copies = try imported.configurations.map { curve in
+            var id = UUID().uuidString
+            while !usedIDs.insert(id).inserted { id = UUID().uuidString }
+            return try MaterialCurveConfiguration(id: id, name: curve.name, maxStretch: curve.maxStretch,
+                points: curve.points, pressurePreview: curve.pressurePreview)
+        }
+        return try MaterialCurveLibrary(configurations: original.configurations + copies, selectedID: original.selectedID)
+    }
+
     static func read(_ url: URL) throws -> Data {
-        guard try url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else {
+        let fileURL = try BalloonSpaceDocumentLocation.resolvingFinderAlias(url).resolvingSymlinksInPath()
+        guard try fileURL.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else {
             throw MaterialCurveFailure.corruptArchive
         }
-        let handle = try FileHandle(forReadingFrom: url)
+        let handle = try FileHandle(forReadingFrom: fileURL)
         defer { try? handle.close() }
         var data = Data()
         while data.count <= 1_048_576 {

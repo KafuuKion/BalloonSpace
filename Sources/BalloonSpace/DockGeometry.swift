@@ -74,6 +74,41 @@ enum DockGeometry {
             && rect.size.width > 0 && rect.size.height > 0
     }
 
+    /// 物理障碍用的Dock栏体：把识别出的栏体沿Dock所在屏幕边缘向屏外延伸一整块屏幕的深度。
+    /// 栏体与屏幕边缘之间的留白、以及滑入时栏体下方，都没有气球能待的位置；
+    /// 不延伸时，最近边是贴着屏幕边缘的那条，栏体里的顶点被推向屏幕边缘、卡在栏体里（前台测试步5）。
+    /// 延伸后，屏内任何一点离屏外那条边都比离屏内那条边远，顶点只会被推回屏内一侧。
+    /// 只用于物理障碍；Dock点击保护区仍用识别出的栏体本身。
+    /// 延伸只进入屏外：相邻的另一块屏幕在那一侧时，延伸到它的边缘为止（贴边相邻时不延伸）。
+    static func physicsObstacleRect(_ background: NSRect, screens: [NSRect], edge: Edge) -> NSRect {
+        let valid = screens.filter { isFinitePositive($0) }
+        guard let screen = valid.first(where: { $0.intersects(background) }) else { return background }
+        let others = valid.filter { $0 != screen }
+        switch edge {
+        case .bottom:
+            var depth = screen.height
+            for o in others where o.maxX > background.minX && o.minX < background.maxX && o.maxY <= screen.minY {
+                depth = min(depth, screen.minY - o.maxY)
+            }
+            let minY = min(background.minY, screen.minY - depth)
+            return NSRect(x: background.minX, y: minY, width: background.width, height: background.maxY - minY)
+        case .left:
+            var depth = screen.width
+            for o in others where o.maxY > background.minY && o.minY < background.maxY && o.maxX <= screen.minX {
+                depth = min(depth, screen.minX - o.maxX)
+            }
+            let minX = min(background.minX, screen.minX - depth)
+            return NSRect(x: minX, y: background.minY, width: background.maxX - minX, height: background.height)
+        case .right:
+            var depth = screen.width
+            for o in others where o.maxY > background.minY && o.minY < background.maxY && o.minX >= screen.maxX {
+                depth = min(depth, o.minX - screen.maxX)
+            }
+            let maxX = max(background.maxX, screen.maxX + depth)
+            return NSRect(x: background.minX, y: background.minY, width: maxX - background.minX, height: background.height)
+        }
+    }
+
     /// 自动隐藏Dock在最外缘接受唤起。每块屏幕同一朝向都保留12点，避免覆盖表面先吃掉点击。
     static func triggerRects(screens: [NSRect], edge: Edge, width: CGFloat = 12) -> [NSRect] {
         guard width.isFinite, width > 0 else { return [] }

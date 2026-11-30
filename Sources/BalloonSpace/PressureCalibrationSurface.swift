@@ -1,6 +1,6 @@
 import AppKit
 
-/// FUTURE SETTINGS EMBED ONLY — not instantiated by the current application.
+/// Calibration pad embedded in Settings.
 /// This dedicated calibration pad never forwards mouse events to balloon input.
 /// B = mark ordinary click; R = mark comfortable press, while still holding.
 /// The owner supplies the actual calibration profile and model callbacks.
@@ -14,8 +14,21 @@ final class PressureCalibrationSurface: NSView {
     private var down = false
     private var sequenceStartedAt = 0.0
     private var valid = true
-    private var message = "在此按住触摸板：普通力度时按 B；舒适重按时按 R。无需最大力度。"
-    private var eventPressure = 0.0
+    private enum Message {
+        case instruction(String)
+        case reading(Double)
+
+        var localized: String {
+            switch self {
+            case let .instruction(key): return L(key)
+            case let .reading(pressure):
+                return String(format: L("相对压力 %@。按 B / R 标记；不是牛顿或安全力。"),
+                              String(format: "%.3f", pressure))
+            }
+        }
+    }
+
+    private var message = Message.instruction("在此按住触摸板：普通力度时按 B；舒适重按时按 R。无需最大力度。")
 
     init(frame: NSRect, profile: PressureProfile, maximumEventAge: Double,
          mark: @escaping (PressureCalibrationDraft.Mark, PressureEventValue, Double) throws -> Void) {
@@ -39,11 +52,11 @@ final class PressureCalibrationSurface: NSView {
     override func mouseDown(with event: NSEvent) {
         clearSample()
         guard valid else { return }
-        guard sequence < UInt64.max else { message = "请关闭并重新打开校准。"; needsDisplay = true; return }
+        guard sequence < UInt64.max else { message = .instruction("请关闭并重新打开校准。"); needsDisplay = true; return }
         sequence += 1; down = true; sequenceStartedAt=event.timestamp
         // User explicitly clicked this settings pad, not a passive overlay.
         window?.makeFirstResponder(self)
-        message = "保持按住，按 B 标记普通点击，或按 R 标记舒适重按。"
+        message = .instruction("保持按住，按 B 标记普通点击，或按 R 标记舒适重按。")
         needsDisplay = true
     }
     override func mouseUp(with event: NSEvent) { clearSample() }
@@ -52,8 +65,8 @@ final class PressureCalibrationSurface: NSView {
         if event.stage == 0 { clearSample(); return }
         guard event.stage == profile.selectedStage,
               Self.kind(event.pressureBehavior) == profile.behavior else {
-            latest = nil; eventPressure = 0
-            message = "压力阶段或模式改变，请重新校准；不会混合不同阶段。"
+            latest = nil
+            message = .instruction("压力阶段或模式改变，请重新校准；不会混合不同阶段。")
             needsDisplay = true; return
         }
         let now=ProcessInfo.processInfo.systemUptime
@@ -63,24 +76,33 @@ final class PressureCalibrationSurface: NSView {
         latest = PressureEventValue(sequence: sequence, scope: profile.scope,
             timestamp: event.timestamp, pressure: Double(event.pressure), stage: event.stage,
             stageTransition: Double(event.stageTransition), behavior: profile.behavior)
-        eventPressure = Double(event.pressure)
-        message = "相对压力 \(String(format: "%.3f", eventPressure))。按 B / R 标记；不是牛顿或安全力。"
+        message = .reading(Double(event.pressure))
         needsDisplay = true
     }
-    override func keyDown(with event: NSEvent) {
+    private static func calibrationKey(for event: NSEvent) -> String? {
         guard event.modifierFlags.intersection([.command, .control, .option]).isEmpty,
-              let key = event.charactersIgnoringModifiers?.lowercased(), key == "b" || key == "r" else {
+              let key = event.charactersIgnoringModifiers?.lowercased(),
+              key == "b" || key == "r" else { return nil }
+        return key
+    }
+
+    func handlesCalibrationKey(_ event: NSEvent) -> Bool {
+        valid && down && Self.calibrationKey(for: event) != nil
+    }
+
+    override func keyDown(with event: NSEvent) {
+        guard let key = Self.calibrationKey(for: event) else {
             super.keyDown(with: event); return
         }
         guard down, let latest else {
-            message = "尚无当前按压数据；请保持按住校准区域。"; needsDisplay = true; return
+            message = .instruction("尚无当前按压数据；请保持按住校准区域。"); needsDisplay = true; return
         }
         do {
             try mark(key == "b" ? .ordinaryClick : .comfortablePress,
                      latest, ProcessInfo.processInfo.systemUptime)
-            message = key == "b" ? "普通点击已标记；松开后再测舒适重按。" : "舒适重按已标记。请审阅范围；功能仍未开启。"
+            message = .instruction(key == "b" ? "普通点击已标记；松开后再测舒适重按。" : "舒适重按已标记。请审阅范围；功能仍未开启。")
         } catch {
-            message = "未记录：样本已过期或校准上下文变化，请重新按压。"
+            message = .instruction("未记录：样本已过期或校准上下文变化，请重新按压。")
         }
         needsDisplay = true
     }
@@ -91,12 +113,12 @@ final class PressureCalibrationSurface: NSView {
     func endCapture() { clearSample() }
     func invalidate() { valid = false; clearSample() }
     private func clearSample() {
-        down = false; latest = nil; eventPressure = 0; needsDisplay = true
+        down = false; latest = nil; needsDisplay = true
     }
     override func draw(_ dirtyRect: NSRect) {
         NSColor.controlBackgroundColor.setFill(); bounds.fill()
         let inset = bounds.insetBy(dx: 12, dy: 12)
-        (message as NSString).draw(in: inset, withAttributes: [.font: NSFont.systemFont(ofSize: 13), .foregroundColor: NSColor.labelColor])
+        (message.localized as NSString).draw(in: inset, withAttributes: [.font: NSFont.systemFont(ofSize: 13), .foregroundColor: NSColor.labelColor])
     }
     private static func kind(_ value: NSEvent.PressureBehavior) -> PressureBehaviorKind {
         switch value {

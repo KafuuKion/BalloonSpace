@@ -528,10 +528,12 @@ final class WindowTracker {
 
     /// 全屏窗口判定：矩形与某个屏幕完全重合。纯函数，供离屏测试按任意布局验。
     static func isFullScreen(_ cgBounds: CGRect, screens: [ScreenProbe]) -> Bool {
-        for s in screens {
-            if abs(cgBounds.width - s.frame.width) < 2 && abs(cgBounds.height - s.frame.height) < 2 { return true }
+        let window = pointsFrame(cgBounds: cgBounds, mainScreenTop: mainScreenTopPoints(screens: screens),
+                                 insetPoints: 0)
+        return screens.contains { screen in
+            abs(window.minX - screen.frame.minX) < 2 && abs(window.minY - screen.frame.minY) < 2
+                && abs(window.width - screen.frame.width) < 2 && abs(window.height - screen.frame.height) < 2
         }
-        return false
     }
 
     /// 主屏在AppKit全局坐标里的上沿（点）。`kCGWindowBounds`的原点是**主屏左上、y向下**，
@@ -919,8 +921,8 @@ final class WindowTracker {
             // 只在首次出现或尺寸变化时测一次）；拿不到屏幕录制权限时退回可调的统一内缩值。
             // 抓图量真实可见边界这条路**不能走**：ScreenCaptureKit的任何捕获都会点亮录屏指示器，
             // 而「无录屏指示器」是本项目从Spike A起的验收项（决策140）。这里只用可调的统一内缩。
-            let pointsRect = dockRect ?? WindowTracker.pointsFrame(cgBounds: cgBounds, mainScreenTop: mainScreenTop,
-                                                                    insetPoints: boundsInsetPoints)
+            let pointsRect = dockRect.map { DockGeometry.physicsObstacleRect($0, screens: screenFrames, edge: dockEdge) }
+                ?? WindowTracker.pointsFrame(cgBounds: cgBounds, mainScreenTop: mainScreenTop, insetPoints: boundsInsetPoints)
             let frame = convert(pointsRect)
             let previous = previousFrames[windowID]
             let velocity = WindowTracker.velocity(from: previous, to: frame, elapsed: elapsed)

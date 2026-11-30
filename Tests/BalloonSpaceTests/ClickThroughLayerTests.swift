@@ -197,8 +197,9 @@ final class ClickThroughLayerTests: XCTestCase {
         XCTAssertEqual(f[.normal], true, "无需同时开启另一张表面")
     }
 
-    /// 手势进行中／右键菜单开着／「连接」拾取模式一律照收：一个已经开始的拖动不能在球跑到
+    /// 手势进行中／「连接」拾取模式一律照收：一个已经开始的拖动不能在球跑到
     /// 窗口后面的那一刻丢掉后续事件（`capturesRegardlessOfHit`那条理由不受分层判据否决）。
+    /// 右键菜单开着时不再算进`capturesRegardlessOfHit`（见`InputRouterTests.testOpenMenuCapturesOnlyByHitAndCloseNotifies`）。
     func testGestureInProgressStillCapturesEvenBehindAWindow() {
         let f = flags(hit: .behind, world: insideWindow, windows: [window(covering)], forced: true)
         XCTAssertEqual(f[.normal], false, "手势进行中必须继续收事件，否则球永远粘在光标上")

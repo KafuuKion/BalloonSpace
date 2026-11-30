@@ -1680,6 +1680,7 @@ final class BalloonRenderer {
     static var overlayInkCoverage: Float = 0.75
     /// 墨随拉伸淡出的系数，与花纹同口径（需求方对Q50的定案）。同上由设置同步。
     static var overlayStretchFade: Float = 0.35
+    var patternOverlaySettings: PatternOverlayRenderSettings?
 
     /// `uvCentre`是该形状在材料坐标系里的重心，弧面映射沿「离开它」的方向拉开采样点。
     /// 由`register(asset:)`算好存起来，团块形状约在(0.5, 0.5)附近。
@@ -1826,7 +1827,8 @@ final class BalloonRenderer {
         // 交给`storeAction = .multisampleResolve`在提交时解析回调用方给的这张单采样`texture`——
         // `CAMetalLayer`的drawable本身不支持多重采样，onscreen与offscreen两条路径因此必须共用
         // 这一套「画到MS纹理、resolve回真正的渲染目标」，不能只在其中一条路径上做。
-        let sampleCount = BalloonRenderer.antialiasSampleCount > 1 ? 4 : 1
+        let patternSettings = patternOverlaySettings ?? .current
+        let sampleCount = patternSettings.antialiasSampleCount > 1 ? 4 : 1
         // 无有效选中轮廓的帧继续走原先的单编码器路径。只有真实会绘制选中带时，才保留MS
         // 主目标供每球覆盖图合成。
         let needsSelectionMask = balloons.contains { balloon in
@@ -2032,8 +2034,8 @@ final class BalloonRenderer {
                     } else {
                         let bbox = bboxAspects[d.shape] ?? 1
                         uniforms.overlayInfo = SIMD4(Float(Swift.min(overlays.count, 4)),
-                                                     BalloonRenderer.overlayInkCoverage, bbox,
-                                                     BalloonRenderer.overlayStretchFade)
+                                                     patternSettings.inkCoverage, bbox,
+                                                     patternSettings.stretchFade)
                         var place = (SIMD4<Float>.zero, SIMD4<Float>.zero, SIMD4<Float>.zero, SIMD4<Float>.zero)
                         var shape4 = (SIMD4<Float>.zero, SIMD4<Float>.zero, SIMD4<Float>.zero, SIMD4<Float>.zero)
                         var tint4 = (SIMD4<Float>.zero, SIMD4<Float>.zero, SIMD4<Float>.zero, SIMD4<Float>.zero)
@@ -2044,7 +2046,7 @@ final class BalloonRenderer {
                         // （方案§3.4：花纹与图案共用同一个强度开关，不能有第二个各管各的）。
                         let curvature = d.decor == BalloonDecor.none
                             ? Double(BalloonRenderer.overlayCurvatureForTesting)
-                            : Double(BalloonRenderer.patternCurvature)
+                            : Double(patternSettings.curvature)
                         withUnsafeMutableBytes(of: &place) { rp in
                             withUnsafeMutableBytes(of: &shape4) { rs in
                                 withUnsafeMutableBytes(of: &tint4) { rt in
@@ -3575,20 +3577,13 @@ final class BalloonRenderer {
             var currentTriangles = asset.interior.triangles
             let addedInteriorSamples = snapshot.liquidSurfaces?.isEmpty == false &&
                 ReferenceInteriorSampling.refine(vertices: &vertices, triangles: &currentTriangles, asset: asset)
-            let currentAtlasUV = asset.interior.uv + vertices.dropFirst(asset.interior.uv.count).map {
-                Vector2(x:Double($0.uv.x),y:Double($0.uv.y))
-            }
-            // Compute once on the original optical sampling atlas, then carry
-            // this field through the existing material sampler to any new mesh.
+            // In-plane normals of the drawn (deformed asset atlas) mesh.
             r141ApplyCoherentReferenceNormals(to: &vertices, triangles: currentTriangles,
                                                boundary: physicalBoundary, loopSizes: snapshot.loopSizes)
             do {
-                if let current = try CurrentContourRenderData.rebuildingIfNeeded(boundary: physicalBoundary,
-                    loopSizes: snapshot.loopSizes, atlasVertices: vertices, atlasTriangles: currentTriangles,
-                    atlasUV: currentAtlasUV) {
-                    vertices = current.renderVertices
-                    currentTriangles = current.triangles
-                }
+                // The asset atlas is triangulated once with the asset; every frame only moves its
+                // vertices (BalloonMeshBuffers.build). A flipped atlas triangle is drawn as it is:
+                // no horizontal-band contour rebuild on this reference path (D11-R, 2026-11-29).
                 if addedInteriorSamples || currentTriangles != asset.interior.triangles {
                     let indices = currentTriangles.flatMap { $0.map(UInt32.init) }
                     let storage = indices.isEmpty ? [UInt32(0)] : indices
@@ -3619,6 +3614,15 @@ final class BalloonRenderer {
                             skipping: nozzle)
         let activeStrength = DeflatedRenderSmoothing.apply(to: &vertices, from: 0, asset: asset, mesh: mesh,
                                                            physicalBoundary: physicalBoundary, fixed: fixed)
+        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
+        if snapshot.shape.isCustom && snapshot.loopSizes.count > 2 {
+            // At the ridges between holes, cancel opposing gradients instead of
+            // normalizing their small residual into a full-strength highlight.
+            let positions = vertices.map { Vector2(x: Double($0.position.x), y: Double($0.position.y)) }
+            r141ApplyCoherentNormals(to: &vertices, positions: positions, triangles: asset.interior.triangles,
+                distance: vertices.map { Double($0.boundaryDistance) })
+        }
+        #endif
         mesh.appendInserted(to: &vertices)
         let outline = activeStrength > 0
             ? DeflatedRenderSmoothing.orderedOutline(vertices: vertices, from: 0, mesh: mesh,
@@ -4113,6 +4117,7 @@ final class BalloonRenderer {
     static var overlayInkCoverage: Float = 0.75
     /// 墨随拉伸淡出的系数，与花纹同口径（需求方对Q50的定案）。同上由设置同步。
     static var overlayStretchFade: Float = 0.35
+    var patternOverlaySettings: PatternOverlayRenderSettings?
 
     /// `uvCentre`是该形状在材料坐标系里的重心，弧面映射沿「离开它」的方向拉开采样点。
     /// 由`register(asset:)`算好存起来，团块形状约在(0.5, 0.5)附近。
@@ -4233,7 +4238,8 @@ final class BalloonRenderer {
         // 交给`storeAction = .multisampleResolve`在提交时解析回调用方给的这张单采样`texture`——
         // `CAMetalLayer`的drawable本身不支持多重采样，onscreen与offscreen两条路径因此必须共用
         // 这一套「画到MS纹理、resolve回真正的渲染目标」，不能只在其中一条路径上做。
-        let sampleCount = BalloonRenderer.antialiasSampleCount > 1 ? 4 : 1
+        let patternSettings = patternOverlaySettings ?? .current
+        let sampleCount = patternSettings.antialiasSampleCount > 1 ? 4 : 1
         // 无有效选中轮廓的帧继续走原先的单编码器路径。只有真实会绘制选中带时，才保留MS
         // 主目标供每球覆盖图合成。
         let needsSelectionMask = balloons.contains { balloon in
@@ -4423,8 +4429,8 @@ final class BalloonRenderer {
                     } else {
                         let bbox = bboxAspects[d.shape] ?? 1
                         uniforms.overlayInfo = SIMD4(Float(Swift.min(overlays.count, 4)),
-                                                     BalloonRenderer.overlayInkCoverage, bbox,
-                                                     BalloonRenderer.overlayStretchFade)
+                                                     patternSettings.inkCoverage, bbox,
+                                                     patternSettings.stretchFade)
                         var place = (SIMD4<Float>.zero, SIMD4<Float>.zero, SIMD4<Float>.zero, SIMD4<Float>.zero)
                         var shape4 = (SIMD4<Float>.zero, SIMD4<Float>.zero, SIMD4<Float>.zero, SIMD4<Float>.zero)
                         var tint4 = (SIMD4<Float>.zero, SIMD4<Float>.zero, SIMD4<Float>.zero, SIMD4<Float>.zero)
@@ -4435,7 +4441,7 @@ final class BalloonRenderer {
                         // （方案§3.4：花纹与图案共用同一个强度开关，不能有第二个各管各的）。
                         let curvature = d.decor == BalloonDecor.none
                             ? Double(BalloonRenderer.overlayCurvatureForTesting)
-                            : Double(BalloonRenderer.patternCurvature)
+                            : Double(patternSettings.curvature)
                         withUnsafeMutableBytes(of: &place) { rp in
                             withUnsafeMutableBytes(of: &shape4) { rs in
                                 withUnsafeMutableBytes(of: &tint4) { rt in
@@ -4662,17 +4668,23 @@ final class BalloonRenderer {
             }
             commands.present(present)
         }
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        // An empty scene still submits a transparent clear, including offscreen startup.
+        let clearsEmptyFrame = balloons.isEmpty && connections.isEmpty && glows.isEmpty
+        #else
+        let clearsEmptyFrame = false
+        #endif
         if present == nil && pipelineObservationEnabled { pipelineOffscreenCompletion = nil }
         commands.commit()
         if present == nil {
             commands.waitUntilCompleted()
             if pipelineObservationEnabled {
-                pipelineOffscreenCompletion = (CACurrentMediaTime(), drew && commands.status == .completed)
+                pipelineOffscreenCompletion = (CACurrentMediaTime(), (drew || clearsEmptyFrame) && commands.status == .completed)
             }
             let gpu = commands.gpuEndTime - commands.gpuStartTime
             if gpu > 0 { lastGPUSeconds = gpu }
         }
-        return drew
+        return drew || (clearsEmptyFrame && (present != nil || commands.status == .completed))
     }
 
     /// 轮转使用的顶点缓冲（三重缓冲，避免与GPU读取冲突）。
@@ -4842,6 +4854,11 @@ private func r141ApplyCoherentReferenceNormals(to vertices: inout [BalloonMeshBu
     // The lighting direction must follow this frame's actual surface, rather
     // than an authored distance field carried through a folded reference grid.
     let distance = r141CurrentReferenceDistances(positions: positions, boundary: boundary, loopSizes: loopSizes)
+    r141ApplyCoherentNormals(to: &vertices, positions: positions, triangles: triangles, distance: distance)
+}
+
+private func r141ApplyCoherentNormals(to vertices: inout [BalloonMeshBuffers.Vertex], positions: [Vector2],
+                                      triangles: [[Int]], distance: [Double]) {
     var sum = [Vector2](repeating: .zero, count: positions.count)
     var magnitude = [Double](repeating: 0, count: positions.count)
     for t in triangles {

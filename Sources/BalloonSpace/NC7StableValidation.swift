@@ -25,6 +25,8 @@ struct NC7PatternPayload: Codable { let id: UUID; let png: Data; let sha256: Str
 struct NC7DraftPayload: Codable { let record: CustomShapeRecord; let sourceSVG: Data }
 
 enum NC7StableValidation {
+    static let gravityRange = -100.0...100.0
+
     static let gasIDs = Set(["air", "helium", "hydrogen", "carbonDioxide"])
     static func demand(_ condition: Bool, _ reason: String) throws {
         guard condition else { throw NC7StorageFailure(operation: "semantic-validation", reason: reason) }
@@ -37,11 +39,14 @@ enum NC7StableValidation {
         let value = try JSONDecoder().decode(type, from: CandidateJSONCodec.encode(raw))
         // Reject unknown fields, omitted required/defaulted values and lossy decoding.
         var expected = raw
-        if T.self == AppSettings.self, case .object(var fields) = raw,
-           fields[CandidateText("materialCurves")] == nil {
-            // Existing schema-9 settings predate the library. Admit that one default
-            // only; unknown fields, corrupt libraries and all other loss remain errors.
-            fields[CandidateText("materialCurves")] = try json(MaterialCurveLibrary.empty)
+        if let settings = value as? AppSettings, case .object(var fields) = raw {
+            // Existing schema-9 records may predate these settings.
+            if fields[CandidateText("materialCurves")] == nil {
+                fields[CandidateText("materialCurves")] = try json(MaterialCurveLibrary.empty)
+            }
+            if fields[CandidateText("pressureModePreference")] == nil {
+                fields[CandidateText("pressureModePreference")] = try json(settings.pressureModePreference)
+            }
             expected = .object(fields)
         }
         try demand(json(value) == expected, "Noncanonical, unknown or missing payload fields")
@@ -95,7 +100,7 @@ enum NC7StableValidation {
         // Reference dimensions calibrate material; authored outlines are unchanged.
         try demand(s == s.clamped(), "Out-of-range or implicitly migrated settings")
         try demand(s.globalSizeScale.isFinite && (0.25...4).contains(s.globalSizeScale), "Global scale")
-        try demand(s.gravity.isFinite && (0...100).contains(s.gravity), "Gravity")
+        try demand(s.gravity.isFinite && gravityRange.contains(s.gravity), "Gravity")
         try demand(s.ambientPressure.isFinite && (1...1e8).contains(s.ambientPressure), "Ambient pressure")
         try demand(s.colors.count <= 100 && !s.colors.isEmpty && Set(s.colors.map(\.id)).count == s.colors.count, "Color registry")
         try demand(s.enabledShapes.count == Set(s.enabledShapes.map(\.rawValue)).count, "Duplicate enabled shapes")

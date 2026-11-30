@@ -23,12 +23,17 @@ final class CustomShapeSelectedAssetsStore {
     /// The caller first checks any currently living body's existing content reference.
     /// Selection changes future startup choices, not an already instantiated body.
     func select(_ snapshot: CustomShapeCandidateStore.Snapshot) throws {
-        let selection = try candidates.selection(for: snapshot)
+        try select([snapshot])
+    }
+    func select(_ snapshots: [CustomShapeCandidateStore.Snapshot]) throws {
+        let selections = try snapshots.map { try candidates.selection(for: $0) }
         Self.lock.lock(); defer { Self.lock.unlock() }
         var record = try readRecord()
-        if let index = record.selections.firstIndex(where: { $0.id == selection.id }) {
-            record.selections[index] = selection
-        } else { record.selections.append(selection) }
+        for selection in selections {
+            if let index = record.selections.firstIndex(where: { $0.id == selection.id }) {
+                record.selections[index] = selection
+            } else { record.selections.append(selection) }
+        }
         let parent = url.deletingLastPathComponent()
         try rejectSymbolicLink(parent)
         try files.createDirectory(at: parent, withIntermediateDirectories: true)

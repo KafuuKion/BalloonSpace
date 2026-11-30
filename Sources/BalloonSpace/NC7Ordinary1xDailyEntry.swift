@@ -47,6 +47,9 @@ enum NC7Ordinary1xDailyEntry {
         if arguments.contains(LiquidReleaseBootstrap.headlessArgument) {
             allowed.insert(LiquidReleaseBootstrap.observationArgument)
         }
+        #if DEBUG || BALLOONSPACE_WINDOW_CAPTURE_QA
+        allowed.insert(LiquidReleaseBootstrap.consumedInputCaptureArgument)
+        #endif
         #else
         let allowed: Set<String> = ["--legacy-world1-backend", "--debug-menu"]
         #endif

@@ -987,3 +987,17 @@ extension ContextMenuTests {
         XCTAssertTrue(patternLeaves.allSatisfy { $0.submenu == nil }, "图案子菜单同样不该有更深一级")
     }
 }
+
+// MARK: - 释放所有资源期间的暂停项（P2 交付说明第 75 到 79 行）
+
+extension MenuStructureTests {
+    /// 已释放时没有运行时，暂停项不可用；没释放时照常可用。
+    func testPauseItemIsUnavailableWhileResourcesAreReleased() {
+        let running = MenuStructure.topLevelRuntimeItems(paused: false, released: false,
+                                                         togglePause: {}, release: {}, startRendering: {})
+        XCTAssertTrue(running[0].isEnabled)
+        let released = MenuStructure.topLevelRuntimeItems(paused: false, released: true,
+                                                          togglePause: {}, release: {}, startRendering: {})
+        XCTAssertFalse(released[0].isEnabled, "释放期间点暂停不会生效")
+    }
+}

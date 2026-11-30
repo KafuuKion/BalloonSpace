@@ -2,6 +2,19 @@ import AppKit
 import Metal
 import BalloonCore
 
+/// Values used for a single offscreen pattern image.
+struct PatternOverlayRenderSettings: Equatable {
+    var curvature: Float
+    var inkCoverage: Float
+    var stretchFade: Float
+    var antialiasSampleCount = BalloonRenderer.antialiasSampleCount
+
+    static var current: Self {
+        Self(curvature: BalloonRenderer.patternCurvature, inkCoverage: BalloonRenderer.overlayInkCoverage,
+             stretchFade: BalloonRenderer.overlayStretchFade)
+    }
+}
+
 /// 「图案配置」页签的真管线预览（需求方2026-09-18第16条第4、7项）。
 ///
 /// 方案`docs/pattern-overlay-design.md`§6.3原文要求画布背景走真正的Metal管线（材质/花纹/图案的
@@ -15,12 +28,7 @@ import BalloonCore
 /// `CGImage`两段是`RenderPreview.swift`里同名逻辑的最小复刻（那两个函数是`private`，
 /// 跨文件调不到；只复刻「标准态静置」与「预乘BGRA转直通alpha」这两小段，不复制其余诊断路径）。
 ///
-/// **弧面映射、着色三档、遮盖力、随拉伸淡出为什么自动与运行时一致**：这几个参数
-/// （`BalloonRenderer.patternCurvature`／`.overlayInkCoverage`／`.overlayStretchFade`）是
-/// **static**，全进程共用一份；用户在本页签拖滑杆时，`SettingsModel.settings.didSet`→
-/// `SettingsStore.update`→`SettingsStore.didChange`通知→`AppDelegate.applyOverlaySettings`
-/// 已经把新值写回这几个static——本类的渲染调用不需要（也不应该）另外设一遍，读到的必然是
-/// 当前生效的那一份，与桌面上真实气球用的同一份参数。
+/// 预览请求保存当时的颜色和印花设置，后台静置完成后仍用这份输入画图。
 ///
 /// **节流与线程**：`requestRender`把连续调用合并到最后一次（60 ms），真正的渲染在专用后台队列跑，
 /// 完成后切回主线程回调——设置窗口拖滑杆时不会每帧都占用主线程等GPU。
@@ -28,12 +36,29 @@ final class PatternRenderPreview {
     static let shared = PatternRenderPreview()
 
     private let renderer: BalloonRenderer?
-    private var registeredShapes: Set<String> = []
+    private var registeredAssets: [String: BalloonMeshAsset] = [:]
     /// 每个形状标准态的静置快照缓存：图案配置、颜色、全局参数都不影响气球本身的顶点几何，
     /// 只有形状变了才需要重新起一个物理世界静置（一次约240物理步，不必每次渲染都重跑）。
     private var settledByShape: [String: BalloonSnapshot] = [:]
+    private struct Settling {
+        let shape: String
+        let world: PhysicsWorld
+        var snapshot: WorldSnapshot
+        var completedSteps: Int
+    }
+
+    // Keep only the last two interrupted previews. The render queue owns
+    // these private worlds, which never draw until all settling steps finish.
+    private var interruptedSettling: [Settling] = []
     private let queue = DispatchQueue(label: "com.balloonspace.pattern-render-preview", qos: .userInitiated)
     private var pendingWorkItem: DispatchWorkItem?
+    private let demandLock = NSLock()
+    private var demand: (id: UUID, geometry: Geometry)?
+
+    private struct Geometry: Equatable {
+        let shape: BalloonShape
+        let asset: BalloonMeshAsset
+    }
 
     /// 节流间隔。用户连续拖滑杆/拖分栏时，中间几次请求会被取消，只有停下来的最后一次真的渲染。
     static let throttleInterval: TimeInterval = 0.06
@@ -43,7 +68,7 @@ final class PatternRenderPreview {
     }
 
     /// 一次渲染请求需要的全部输入。值类型，可以安全地从主线程构造后传给后台队列。
-    struct Request {
+    struct Request: Equatable {
         var shape: BalloonShape
         var asset: BalloonMeshAsset
         /// 「预览颜色」（需求方2026-09-18第16条第7项：原来没法选颜色看效果）。
@@ -54,29 +79,45 @@ final class PatternRenderPreview {
         /// 画布当前尺寸：渲染纹理按同一比例开，配合`OverlayCanvasGeometry`同一份`origin`/`span`，
         /// 保证渲染图与手柄/点选命中用的相机参数逐像素对齐，切换预览时画面不跳。
         var viewSize: CGSize
+        var overlaySettings = PatternOverlayRenderSettings.current
     }
 
-    /// 节流请求一次渲染；`completion`在主线程回调。画布尺寸或资产不可用时直接回调nil，
-    /// 调用方（`OverlayCanvasNSView`）据此退回线稿+2D近似，不留渲染中的空白画布。
-    func requestRender(_ request: Request, completion: @escaping (CGImage?) -> Void) {
+    /// The editor can satisfy a selection from its cache without submitting another render.
+    func cancelRender() {
         pendingWorkItem?.cancel()
+        pendingWorkItem = nil
+        demandLock.withLock { demand = nil }
+    }
+
+    /// 节流请求一次渲染；完成后返回主线程。画布尺寸或资产不可用时退回轮廓。
+    func requestRender(_ request: Request, completion: @escaping (CGImage?) -> Void) {
         guard renderer != nil, request.viewSize.width > 1, request.viewSize.height > 1 else {
+            cancelRender()
             completion(nil)
             return
         }
+        pendingWorkItem?.cancel()
+        let id = UUID()
+        let geometry = Geometry(shape: request.shape, asset: request.asset)
+        demandLock.withLock { demand = (id, geometry) }
         let work = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            // Color and print edits reuse this geometry. Only a different shape
+            // or asset makes settling obsolete.
+            let continueSettling = { self.demandLock.withLock { self.demand?.geometry == geometry } }
+            let isLatest = { self.demandLock.withLock { self.demand?.id == id } }
             do {
-                let image = try self?.renderSync(request)
-                DispatchQueue.main.async { completion(image) }
+                let image = try self.renderSync(request, continueSettling: continueSettling, shouldDraw: isLatest)
+                if image != nil || isLatest() {
+                    DispatchQueue.main.async { completion(image) }
+                }
             } catch {
+                guard isLatest() else { return }
                 let message = String(describing: error)
                 NSLog("Pattern preview physics failed: %@", message)
                 DispatchQueue.main.async {
+                    guard isLatest() else { return }
                     completion(nil)
-                    let alert = NSAlert()
-                    alert.messageText = "Preview simulation stopped"
-                    alert.informativeText = message
-                    alert.runModal()
                 }
             }
         }
@@ -101,23 +142,38 @@ final class PatternRenderPreview {
     /// `render()`本身返回`true`（渲染流程没有报错，只是相机根本没对着球）。
     /// 静置就是让局部几何收敛到标准态，所以只需要一次刚性平移（顶点包围盒中心对齐到
     /// 参考包围盒中心），不需要旋转或缩放；气嘴基点与质心跟着同一个位移走。
-    private func settled(shape: BalloonShape, asset: BalloonMeshAsset) throws -> BalloonSnapshot? {
+    private func settled(shape: BalloonShape, asset: BalloonMeshAsset,
+                         continueSettling: () -> Bool) throws -> BalloonSnapshot? {
         if let cached = settledByShape[shape.rawValue] { return cached }
-        var settings = PhysicsSettings()
-        settings.skinLeakEnabled = false
-        settings.nozzleLeakEnabled = false
-        settings.overInflationRecoverySlider = 0
-        settings.gravity = 0
-        let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 7))
         let obstacles = ObstacleSnapshot(timestamp: 0,
                                          displays: [DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 4, height: 4))],
                                          windows: [])
         let dt = 1.0 / 60.0
-        var snapshot = try world.step(realElapsed: dt, obstacles: obstacles,
-                                  commands: [.registerMesh(asset),
-                                             .addBalloon(shape: shape, color: ColorPreset.defaults[0].balloonColor, count: 1)])
-        for _ in 0..<240 { snapshot = try world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
-        guard var snap = snapshot.balloons.first else { return nil }
+        var progress: Settling
+        if let index = interruptedSettling.firstIndex(where: { $0.shape == shape.rawValue }) {
+            progress = interruptedSettling.remove(at: index)
+        } else {
+            var settings = PhysicsSettings()
+            settings.skinLeakEnabled = false
+            settings.nozzleLeakEnabled = false
+            settings.overInflationRecoverySlider = 0
+            settings.gravity = 0
+            let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 7))
+            let snapshot = try world.step(realElapsed: dt, obstacles: obstacles,
+                                          commands: [.registerMesh(asset),
+                                                     .addBalloon(shape: shape, color: ColorPreset.defaults[0].balloonColor, count: 1)])
+            progress = Settling(shape: shape.rawValue, world: world, snapshot: snapshot, completedSteps: 0)
+        }
+        while progress.completedSteps < 240 {
+            guard continueSettling() else {
+                interruptedSettling.append(progress)
+                if interruptedSettling.count > 2 { interruptedSettling.removeFirst() }
+                return nil
+            }
+            progress.snapshot = try progress.world.step(realElapsed: dt, obstacles: obstacles, commands: [])
+            progress.completedSteps += 1
+        }
+        guard var snap = progress.snapshot.balloons.first else { return nil }
 
         if let box = asset.standardBoundingBox, !snap.vertices.isEmpty {
             var minX = Float.infinity, minY = Float.infinity, maxX = -Float.infinity, maxY = -Float.infinity
@@ -137,28 +193,35 @@ final class PatternRenderPreview {
         return snap
     }
 
-    private func renderSync(_ request: Request) throws -> CGImage? {
-        guard let renderer else { return nil }
-        if registeredShapes.insert(request.shape.rawValue).inserted {
+    private func renderSync(_ request: Request, continueSettling: () -> Bool = { true },
+                            shouldDraw: () -> Bool = { true }) throws -> CGImage? {
+        guard let renderer, continueSettling() else { return nil }
+        let shape = request.shape.rawValue
+        if registeredAssets[shape] != request.asset {
             renderer.register(asset: request.asset)
+            registeredAssets[shape] = request.asset
+            settledByShape.removeValue(forKey: shape)
+            interruptedSettling.removeAll { $0.shape == shape }
         }
-        guard var snap = try settled(shape: request.shape, asset: request.asset) else { return nil }
+        guard var snap = try settled(shape: request.shape, asset: request.asset, continueSettling: continueSettling),
+              shouldDraw() else { return nil }
         guard let geo = OverlayCanvasGeometry(asset: request.asset, viewSize: request.viewSize) else { return nil }
 
+        renderer.patternOverlaySettings = request.overlaySettings
         renderer.setPatternImages(request.images)
         renderer.setShapeOverlays([request.shape.rawValue: request.config],
                                   images: request.images, colorPresets: request.colorPresets)
 
         snap.color = request.color
-        // 预览要看到「当前配置的全部叠加位」，不受`selection`（生成时随机策略）限制——
-        // 那是出生时的随机口径，编辑器里应当所见即所得地显示整份配置，与`OverlayPatternPreview`
-        // 2D近似「按数组顺序全部画出来」同一口径。tint索引固定取0（随机颜色列表的第一个候选），
-        // 与2D近似「取第一个候选」的既有约定一致。
-        let count = request.config.slots.count
-        snap.decor = count > 0
-            ? BalloonDecor(slots: (0..<count).map { UInt8(clamping: $0) },
-                           tints: [UInt8](repeating: 0, count: count), seed: 0)
-            : .none
+        // 预览按配置顺序绘制已启用且载体可用的叠加位。出生时的选择策略不影响编辑预览。
+        // 与 2D 回退一致，随机颜色列表预览第一个候选。
+        let availableImages = Set(request.images.map(\.id))
+        let slots = request.config.slots.enumerated().compactMap { index, slot in
+            slot.enabled && availableImages.contains(slot.imageID) ? UInt8(clamping: index) : nil
+        }
+        snap.decor = slots.isEmpty
+            ? .none
+            : BalloonDecor(slots: slots, tints: [UInt8](repeating: 0, count: slots.count), seed: 0)
 
         let longSide = 640.0
         let scale = longSide / Swift.max(request.viewSize.width, request.viewSize.height, 1)

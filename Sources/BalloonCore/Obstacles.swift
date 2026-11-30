@@ -56,6 +56,24 @@ public struct DisplayRegion: Equatable, Sendable {
         self.id = id
         self.frame = frame
     }
+
+    /// Return a horizontal offset toward the nearest display on the balloon's row.
+    /// Inset the target by the balloon's half width so the pull does not taper
+    /// to zero against the screen edge while the balloon is still outside.
+    static func lateralAttractionOffset(for body: BoardRect, displays: [DisplayRegion]) -> Double? {
+        let center = body.center
+        var closest: (offset: Double, screenWidth: Double)?
+        for display in displays where center.y >= display.frame.minY && center.y <= display.frame.maxY {
+            let offset = min(max(center.x, display.frame.minX), display.frame.maxX) - center.x
+            if offset == 0 { return nil }
+            if closest.map({ abs(offset) < abs($0.offset) }) ?? true {
+                closest = (offset, display.frame.width)
+            }
+        }
+        guard let closest else { return nil }
+        let inset = min(body.width, closest.screenWidth) / 2
+        return closest.offset + (closest.offset > 0 ? inset : -inset)
+    }
 }
 
 /// 一个曾经追踪过的窗口为什么不在当前屏幕障碍物里。

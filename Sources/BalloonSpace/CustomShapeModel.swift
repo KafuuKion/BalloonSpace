@@ -49,19 +49,34 @@ enum CustomShapeNeckSelection: Codable, Equatable, Sendable {
 }
 
 struct CustomShapeImportOptions: Codable, Equatable, Sendable {
+    struct StandardNeckConnection: Codable, Equatable, Sendable {
+        static let defaults = Self(cutDepthSVGUnits: 10, transitionHeightMeters: 0.08)
+        let cutDepthSVGUnits: Double
+        let transitionHeightMeters: Double
+    }
     let neckSelection: CustomShapeNeckSelection
     let previewFrame: CustomShapePreviewFrame?
+    /// Optional refinement of an explicit nozzle pick. Older drafts omit it.
+    let standardNeckConnection: StandardNeckConnection?
     /// Relative to the finalized round neck. Applied before each balloon's size scale.
     let neckLengthMultiplier: Double
-    init(neckSelection: CustomShapeNeckSelection = .automaticStandard, neckLengthMultiplier: Double = 1.0, previewFrame: CustomShapePreviewFrame? = nil) throws {
+    init(neckSelection: CustomShapeNeckSelection = .automaticStandard, neckLengthMultiplier: Double = 1.0,
+         previewFrame: CustomShapePreviewFrame? = nil, standardNeckConnection: StandardNeckConnection? = nil) throws {
         self.neckSelection = neckSelection
         self.neckLengthMultiplier = neckLengthMultiplier
         self.previewFrame = previewFrame
+        self.standardNeckConnection = standardNeckConnection
         try validate()
     }
     func validate() throws {
         guard neckLengthMultiplier.isFinite, (0.6...1.5).contains(neckLengthMultiplier) else { throw CustomShapeError.invalidInput("颈长倍率必须在0.6至1.5之间") }
         try previewFrame?.validate()
+        if let connection = standardNeckConnection {
+            guard case .nozzle = neckSelection, connection.cutDepthSVGUnits.isFinite, connection.cutDepthSVGUnits > 0,
+                  connection.transitionHeightMeters.isFinite, connection.transitionHeightMeters > 0 else {
+                throw CustomShapeError.invalidInput("手选气嘴的切深和过渡高度必须大于零。")
+            }
+        }
         if case .automaticStandard = neckSelection {} else {
             guard previewFrame != nil else { throw CustomShapeError.invalidInput("用户选择必须保存SVG预览坐标范围") }
         }

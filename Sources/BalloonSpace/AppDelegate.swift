@@ -2,6 +2,7 @@ import AppKit
 import BalloonCore
 import BalloonMeshKit
 import QuartzCore
+import UniformTypeIdentifiers
 // 「使用电池时自动启用」节能模式（§5三个触发条件之一）要查"现在是不是在用电池供电"，
 // 标准做法是IOKit的电源信息API（只读查询、不需要任何权限）——见`isOnBatteryPower()`。
 import IOKit.ps
@@ -218,6 +219,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         presentationEnabled = true
         thermalMonitor = ThermalPressureMonitor(temperatureSource: HIDTemperatureSource.shared)
         super.init()
+        NotificationCenter.default.addObserver(self, selector: #selector(patternImageRestored),
+            name: PatternImageLibrary.didRestore, object: nil)
     }
 
     #if BALLOONSPACE_SELECTED_DRY_LIFECYCLE_FIXTURE && BALLOONSPACE_NC7_ORDINARY1X_DAILY && BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
@@ -413,7 +416,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(futurePressureWillSleep(_:)),
             name: NSWorkspace.willSleepNotification, object: nil)
         #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
-        do { try startR141OwnedRuntime() }
+        do {
+            try startR141OwnedRuntime()
+            #if BALLOONSPACE_SELF_CONTAINED_SVG_RELEASE
+            readyForDocumentOpen = true
+            drainDocumentOpens()
+            #endif
+        }
         catch {
             FileHandle.standardError.write(Data(("BalloonSpace startup failed: \(error)\n").utf8))
             #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
@@ -740,13 +749,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             settings: settingsStore.settings, shapes: availableShapes(), colors: settingsStore.balloonColors,
             resolveDecor: { self.resolveOverlayDecor(shape: $0) })
         #endif
-        runtime.onHoldDropped = { [weak self] id in self?.router.abandonHold(id) }   // Workflow 5 refusal recovery
+        runtime.onPauseChanged = { [weak self, weak runtime] in
+            guard let self, let runtime, self.r141OwnedRuntime === runtime,
+                  let model = self.settingsWindow?.model else { return }
+            let paused = runtime.productMenuState().paused
+            if model.isPaused != paused { model.isPaused = paused }
+        }
+        runtime.onPauseChanged?()
+        runtime.onPointerHoldRetired = { [weak self, weak runtime] identity in
+            guard let self, let runtime, self.r141OwnedRuntime === runtime else { return }
+            self.router.retirePointerHold(identity)
+        }
         runtime.onSnapshot = { [weak self] (snapshot: WorldSnapshot) in
             guard let self else { return }
             self.lock.lock(); self.latestSnapshot = snapshot; self.lock.unlock()
             if let scale = self.r141OwnedRuntime?.previewPointsToMeters() {
                 self.router.pointsToMeters = scale
             }
+            #if BALLOONSPACE_SELF_CONTAINED_SVG_RELEASE
+            self.drainDocumentOpens()
+            #endif
         }
         runtime.onProductIPC = { [weak self] command, args in
             guard let self else { throw IPCError("App unavailable") }
@@ -935,7 +957,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         r141InputVisible = true
         applyAppearanceSettings()
         layers.router = router
-        router.snapshot = { [weak self] in self?.currentSnapshot() }
+        router.snapshot = { [weak self] in
+            guard let self else { return nil }
+            return self.r141OwnedRuntime?.productInputSnapshot(self.currentSnapshot())
+        }
+        router.selectedIDsForInput = { [weak self] in self?.r141OwnedRuntime?.productSelectedIDs() }
+        router.allowsNewPointerHold = { [weak self] in self?.r141OwnedRuntime?.allowsNewPointerHold() ?? false }
         #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         router.toWorld = { [displays] point in displays.toWorld(point) }
         router.pointsToMeters = 1 / displays.pointsPerMeter
@@ -982,6 +1009,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             guard let self, self.r141InputVisible else { done(); return }
             self.contextMenu.show(for: id, selection: selection, at: point, onClose: done)
         }
+        router.onMenuClosed = { [weak self] in self?.layers.r141UpdatePointerCapture() }
         contextMenu.send = { [weak self] commands in
             guard let self, self.r141InputVisible else { return }
             self.enqueue(commands)
@@ -1021,6 +1049,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         contextMenu.windows = { [weak self] in self?.r141OwnedRuntime?.productMenuState().windows ?? [] }
         contextMenu.maxBalloonCount = { [weak self] in self?.r141OwnedRuntime?.productMenuState().maxBalloonCount ?? 0 }
         contextMenu.shapes = { [weak self] in self?.registeredShapes ?? [] }
+        contextMenu.shapeName = { [weak self] shape in self?.placementShapeName(shape) ?? shape.displayName }
         contextMenu.colors = { [weak self] in self?.settingsStore.balloonColors ?? BalloonColor.presets }
         contextMenu.pickCustomColor = { [weak self] id in self?.pickColor(for: id) }
         contextMenu.resolveDecor = { [weak self] shape in self?.resolveOverlayDecor(shape: shape) ?? .none }
@@ -1035,7 +1064,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 guard let self, self.r141InputVisible else { return }
                 let pressureDelivery = MainActor.assumeIsolated { self.futurePressureHost?.captureAuxiliary(event) }
                 self.layers.r141RecordModifierChange(event.modifierFlags)
-                self.router.flagsChanged(event.modifierFlags)
+                self.router.flagsChanged(event.modifierFlags, timestamp: event.timestamp)
                 MainActor.assumeIsolated { pressureDelivery?() }
             }
         }
@@ -1044,15 +1073,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 guard let self, self.r141InputVisible else { return event }
                 let pressureDelivery = MainActor.assumeIsolated { self.futurePressureHost?.captureAuxiliary(event) }
                 self.layers.r141RecordModifierChange(event.modifierFlags)
-                self.router.flagsChanged(event.modifierFlags)
+                self.router.flagsChanged(event.modifierFlags, timestamp: event.timestamp)
                 MainActor.assumeIsolated { pressureDelivery?() }
                 return event
             }
         }
         if backgroundClickMonitor == nil {
-            backgroundClickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown]) { [weak self] _ in
+            backgroundClickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown]) { [weak self] event in
                 guard let self, self.r141InputVisible else { return }
-                self.router.backgroundClick(at: NSEvent.mouseLocation)
+                self.router.backgroundClick(for: event)
             }
         }
         if let scale = r141OwnedRuntime?.previewPointsToMeters() {
@@ -1063,9 +1092,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             self.runHotkey(action)
         }
         hotkeys.apply(settings: settingsStore.settings)
+        refreshR141Menus()
+    }
+
+    private func refreshR141Menus() {
         #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
-        configureNativeProductMenus()
+        if !LiquidReleaseBootstrap.isHeadless { configureNativeProductMenus() }
         #else
+        guard r141InputVisible else { return }
         if statusItem == nil {
             statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
             statusItem.button?.image = AppDelegate.statusBarIcon()
@@ -1112,17 +1146,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             DispatchQueue.main.async { [weak self] in self?.r141SystemLifecycleChanged(note) }
             return
         }
+        var interruptsInput = false
         switch note.name {
-        case NSWorkspace.screensDidSleepNotification: powerState.displayAsleep = true
-        case NSWorkspace.screensDidWakeNotification: powerState.displayAsleep = false
-        case NSWorkspace.sessionDidResignActiveNotification: powerState.systemAsleep = true
-        case NSWorkspace.sessionDidBecomeActiveNotification: powerState.systemAsleep = false
-        case Notification.Name("com.apple.screenIsLocked"): powerState.screenLocked = true
-        case Notification.Name("com.apple.screenIsUnlocked"): powerState.screenLocked = false
+        case NSWorkspace.screensDidSleepNotification:
+            powerState.displayAsleep = true
+            interruptsInput = true
+        case NSWorkspace.screensDidWakeNotification:
+            powerState.displayAsleep = false
+        case NSWorkspace.sessionDidResignActiveNotification:
+            powerState.systemAsleep = true
+            interruptsInput = true
+        case NSWorkspace.sessionDidBecomeActiveNotification:
+            powerState.systemAsleep = false
+        case Notification.Name("com.apple.screenIsLocked"):
+            powerState.screenLocked = true
+            interruptsInput = true
+        case Notification.Name("com.apple.screenIsUnlocked"):
+            powerState.screenLocked = false
         default: return
         }
-        layers.invalidateFuturePressure()
-        router.cancelCurrentInteraction()
+        // A resume notification can arrive after input is already available.
+        // Only entering an interruption retires the active input here.
+        if interruptsInput {
+            layers.invalidateFuturePressure()
+            router.cancelCurrentInteraction()
+        }
         r141RefreshSystemSuspension()
     }
     private func r141RefreshSystemSuspension() {
@@ -1135,16 +1183,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         #endif
     }
     @objc private func r141ScreensChanged() {
+        r141OwnedRuntime?.beginDisplayMappingChange()
         layers.invalidateFuturePressure()
         router.cancelCurrentInteraction()
         applyDisplaySelection(); applyDisplayScale(); displays.refresh(); refreshScreenProbeCache()
         tracker.resetVelocityHistory()
         do {
             try r141OwnedRuntime?.refreshDisplayMapping()
-            #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
-            if layers.nativeDesktopRequested { layers.nativeShowDesktop(displays: displays) }
-            #endif
-            try r141OwnedRuntime?.refreshPresentation()
+            try r141OwnedRuntime?.refreshPresentation(rebuildDesktop: true)
         }
         catch { NSLog("R141 screen update failed: %@", String(describing: error)) }
     }
@@ -1156,7 +1202,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
     private var ordinaryTerminationState = OrdinaryReleaseCoordinator.TerminationState.unprepared
 
+    @MainActor
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        #if BALLOONSPACE_SELF_CONTAINED_SVG_RELEASE
+        if let drafts = customShapeDraftsWindow, !LiquidReleaseBootstrap.isHeadless {
+            guard !drafts.isSavingDraft else { return .terminateCancel }
+            if drafts.hasUnsavedDrafts {
+                let alert = NSAlert()
+                alert.messageText = L("舍弃未保存的修改？")
+                alert.informativeText = L("已保存的草稿会保留，当前未保存的修改会被舍弃。")
+                alert.addButton(withTitle: L("继续编辑"))
+                alert.addButton(withTitle: L("舍弃修改"))
+                guard alert.runModal() == .alertSecondButtonReturn else { return .terminateCancel }
+            }
+        }
+        #endif
         #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
         r141OwnedRuntime?.beginTermination()
         do {
@@ -1235,6 +1295,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func applicationWillHide(_ notification: Notification) {
         layers.invalidateFuturePressure()
+        router.cancelCurrentInteraction()
     }
     @objc private func futurePressureWillSleep(_ notification: Notification) {
         let retired = layers.futurePressureCancellation.revoke()
@@ -1341,6 +1402,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var colorTargetID: BalloonID?
     /// 已注册资产的形状（出生时按形状选择）。
     private var registeredShapes: [BalloonShape] = []
+    private var registeredCustomShapeNames: [String: String] = [:]
     /// 交互（P4）。
     private let router = InputRouter()
     // Future seam: nil by default; install only with verified responder/router hooks.
@@ -1949,6 +2011,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let custom = try CustomShapeStartupAssetCollection.load(baseAssets: loaded,
             snapshots: startupSnapshots, registerAsset: { [layers] asset in layers.register(asset: asset) })
         customShapeWorldAssetReferences = custom.references
+        registeredCustomShapeNames = customShapeSettingsNames()
         loaded = custom.assets
         if loaded.isEmpty { NSLog("BalloonSpace: 没找到资产，退回程序化圆形与占位绘制") }
         return loaded
@@ -2044,6 +2107,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             return self.latestObstacles.windows
         }
         contextMenu.shapes = { [weak self] in self?.registeredShapes ?? [] }
+        contextMenu.shapeName = { [weak self] shape in self?.placementShapeName(shape) ?? shape.displayName }
         // 颜色列表接到设置里的颜色配置（需求方2026-09-18菜单变更第1项「补齐到与菜单栏一致」）。
         // 在此之前这条线**从来没接过**，右键菜单一直用`ContextMenuController`里那个默认闭包
         // （`BalloonColor.presets`，硬编码三色），菜单栏用的却是`settingsStore.balloonColors`——
@@ -2074,9 +2138,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         // 点到气球之外解除选择（决策148）。必须走全局监视器：光标不在气球上时覆盖窗口是穿透的，
         // 本地事件根本到不了。监视器只旁观、不吞事件，所以系统原生动作不受影响（需求4.1.1的底线）。
-        // 全局监视器给的`locationInWindow`没有本应用的窗口可依，直接取屏幕坐标
-        backgroundClickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown]) { [weak self] _ in
-            self?.router.backgroundClick(at: NSEvent.mouseLocation)
+        backgroundClickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown]) { [weak self] event in
+            self?.router.backgroundClick(for: event)
         }
         router.onBackgroundClick = { [weak self] in
             self?.wakeFromQuiet()
@@ -2084,12 +2147,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // 修饰键中途变化（需求方2026-09-15）：全局监视器需要辅助功能授权，没授权时退化为「按下时定方向」
         flagsMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.flagsChanged]) { [weak self] event in
             let pressureDelivery = MainActor.assumeIsolated { self?.futurePressureHost?.captureAuxiliary(event) }
-            self?.router.flagsChanged(event.modifierFlags)
+            self?.router.flagsChanged(event.modifierFlags, timestamp: event.timestamp)
             MainActor.assumeIsolated { pressureDelivery?() }
         }
         localFlagsMonitor = NSEvent.addLocalMonitorForEvents(matching: [.flagsChanged]) { [weak self] event in
             let pressureDelivery = MainActor.assumeIsolated { self?.futurePressureHost?.captureAuxiliary(event) }
-            self?.router.flagsChanged(event.modifierFlags)
+            self?.router.flagsChanged(event.modifierFlags, timestamp: event.timestamp)
             MainActor.assumeIsolated { pressureDelivery?() }
             return event
         }
@@ -3755,12 +3818,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if settingsWindow == nil {
             let controller = SettingsWindowController()
             controller.model.send = { [weak self] commands in self?.enqueue(commands) }
+            #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
+            controller.model.tryTogglePause = { [weak self] in
+                guard let self else { return false }
+                // 「释放所有资源」期间没有运行时：吞掉这次点击，不落到 R141 不消费的旧命令队列。
+                if self.worldReleased { return true }
+                guard let runtime = self.r141OwnedRuntime else { return false }
+                runtime.togglePaused()
+                return true
+            }
+            #endif
             controller.model.resolveDecor = { [weak self] shape in self?.resolveOverlayDecor(shape: shape) ?? .none }
             controller.model.availableShapes = registeredShapes
-            controller.model.customShapeNames = customShapeSettingsNames()
+            controller.model.customShapeNames = registeredCustomShapeNames
             controller.model.meshAssets = meshAssetsByShape
             controller.model.restartRendering = { [weak self] in self?.restartRendering() }
             controller.model.openCustomShapeDrafts = { [weak self] in self?.openCustomShapeDrafts() }
+            #if BALLOONSPACE_SELF_CONTAINED_SVG_RELEASE
+            controller.model.openDroppedBalloonSpaceFiles = { [weak self] urls in self?.enqueueDocumentOpen(urls) }
+            #endif
             controller.model.preparePressureCalibration = { [weak self] in self?.prepareFuturePressureCalibration() }
             controller.model.releaseApplicationEnergySource = { [weak self] in
                 self?.applicationEnergySource.releaseRetainedSourceManually()
@@ -3785,17 +3861,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         #endif
         settingsWindow?.model.conflicts = hotkeys.conflicts
         settingsWindow?.model.availableShapes = registeredShapes
-        settingsWindow?.model.customShapeNames = customShapeSettingsNames()
+        settingsWindow?.model.customShapeNames = registeredCustomShapeNames
         settingsWindow?.model.meshAssets = meshAssetsByShape
         settingsWindow?.show()
     }
 
+    private func placementShapeName(_ shape: BalloonShape) -> String {
+        SettingsModel.configurableShapeName(shape, among: registeredShapes, names: registeredCustomShapeNames)
+    }
+
     private func customShapeSettingsNames() -> [String: String] {
         #if BALLOONSPACE_SVG_FUTURE
-        guard let drafts = try? CustomShapeStore(root: customShapeStorageRoot).inspectDrafts() else { return [:] }
+        guard !customShapeWorldAssetReferences.isEmpty else { return [:] }
+        let store = CustomShapeStore(root: customShapeStorageRoot)
         var names: [String: String] = [:]
-        for draft in drafts where draft.isReadable {
-            if let record = draft.record { names[record.id.rawValue] = record.displayName }
+        for rawValue in customShapeWorldAssetReferences.keys {
+            if let id = CustomShapeID(rawValue: rawValue), let draft = try? store.loadDraft(id: id) {
+                names[rawValue] = draft.record.displayName
+            }
         }
         return names
         #else
@@ -3842,8 +3925,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         loadedAssets = merged.assets
         customShapeWorldAssetReferences.merge(merged.references) { _, new in new }
         registeredShapes = loadedAssets.compactMap { BalloonShape(rawValue: $0.shape) }
+        registeredCustomShapeNames = customShapeSettingsNames()
         settingsWindow?.model.availableShapes = registeredShapes
-        settingsWindow?.model.customShapeNames = customShapeSettingsNames()
+        settingsWindow?.model.customShapeNames = registeredCustomShapeNames
         settingsWindow?.model.meshAssets = meshAssetsByShape
         #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
         if r141OwnedRuntime != nil {
@@ -3863,38 +3947,60 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func prepareFuturePressureCalibration() {
         guard let model = settingsWindow?.model else { return }
         #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
-        guard let runtime = r141OwnedRuntime else { model.pressureCalibrationMessage = "当前运行路径未提供压力消费。"; return }
+        guard let runtime = r141OwnedRuntime else { model.pressureCalibrationMessageKey = "当前运行路径未提供压力消费。"; return }
+        if model.pressureCalibrationController?.isSessionActive == true,
+           let host = layers.futurePressureHost,
+           layers.futurePressureCancellation.isCurrent(host.cancellationEpoch) {
+            return
+        }
         model.pressureCalibrationController?.invalidate()
         model.pressureCalibrationController = nil
         do {
             let host = try layers.prepareFuturePressureHostForSettings()
             let calibration = try host.installCalibration(behavior: .generic, stage: 1)
-            model.pressureCalibrationController = try runtime.makeFuturePressureSettings(host: host, calibration: calibration)
-            model.pressureCalibrationMessage = "已绑定当前画布。本次会话校准默认关闭；仅加力已接入，纵深尚未实现。"
+            model.pressureCalibrationController = try runtime.makeFuturePressureSettings(
+                host: host, calibration: calibration, preferredMode: settingsStore.settings.pressureModePreference,
+                saveModePreference: { [weak self] mode in
+                    guard let self else { throw IPCError("Pressure settings owner unavailable") }
+                    try self.settingsStore.updateAdmitted { $0.pressureModePreference = mode }
+                })
+            model.pressureCalibrationMessageKey = "已绑定当前气球画布。压力默认关闭；校准后可选择局部按压或加力。"
         } catch {
             layers.invalidateFuturePressure()
-            model.pressureCalibrationMessage = "未建立校准：\(error)"
+            model.pressureCalibrationMessageKey = "未建立校准。请确认气球画布可用后重试。"
+            NSLog("Pressure calibration setup failed: %@", String(describing: error))
         }
         #else
-        model.pressureCalibrationMessage = "当前运行路径尚未接入压力消费。"
+        model.pressureCalibrationMessageKey = "当前运行路径尚未接入压力消费。"
         #endif
     }
 
     @MainActor
     private func openCustomShapeDrafts() {
-        if customShapeDraftsWindow == nil {
-            let store = CustomShapeStore(root: customShapeStorageRoot)
-            let controller = CustomShapeDraftLibraryController(store: store)
-            controller.onUseCandidate = { [weak self] snapshot in
-                guard let self else { throw CustomShapeError.unavailable([]) }
-                try self.useCustomShapeCandidate(snapshot)
-            }
-            controller.onClosed = { [weak self] in
-                self?.applyDockActivationPolicy()
-            }
-            customShapeDraftsWindow = controller
+        customShapeDraftLibrary().show()
+    }
+
+    @MainActor private lazy var portableOpenSelection = CustomShapePortableOpenSelection()
+
+    @MainActor
+    private func customShapeDraftLibrary() -> CustomShapeDraftLibraryController {
+        if let existing = customShapeDraftsWindow { return existing }
+        let store = CustomShapeStore(root: customShapeStorageRoot)
+        let controller = CustomShapeDraftLibraryController(store: store, portableOpenSelection: portableOpenSelection)
+        controller.onUseCandidate = { [weak self] snapshot in
+            guard let self else { throw CustomShapeError.unavailable([]) }
+            try self.useCustomShapeCandidate(snapshot)
         }
-        customShapeDraftsWindow?.show()
+        controller.onSaved = { [weak self] record in
+            guard let self, self.customShapeWorldAssetReferences[record.id.rawValue] != nil else { return }
+            self.registeredCustomShapeNames[record.id.rawValue] = record.displayName
+            self.settingsWindow?.model.customShapeNames = self.registeredCustomShapeNames
+        }
+        controller.onClosed = { [weak self] in
+            self?.applyDockActivationPolicy()
+        }
+        customShapeDraftsWindow = controller
+        return controller
     }
 
     /// 已注册资产按形状建的索引（图案批次5）：`OverlayCanvasView`画标准态轮廓要用，
@@ -4338,6 +4444,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     /// 当前快照里的气球ID；`selected`为选中的，无选中时退回「最后选择的气球」（需求原文）。
     private func hotkeyTargets(selectedOnly: Bool) -> [BalloonID] {
+        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
+        if selectedOnly, let runtime = r141OwnedRuntime {
+            return runtime.productSelectedIDs(fallingBackTo: lastSelectedID)
+        }
+        #endif
         let snap = currentCommandTargetSnapshot()
         guard let snap else { return [] }
         let selected = snap.balloons.filter { $0.isSelected }.map { $0.id }
@@ -4578,6 +4689,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
+    @objc private func patternImageRestored() {
+        applyOverlaySettings(previous: nil)
+    }
+
     /// 光照设置到渲染层（需求4.2.3.3，P7）。
     private func applyLightingSettings() {
         let s = settingsStore.settings
@@ -4707,26 +4822,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             NSLog("BalloonSpace: 登录项设置失败：%@", message)
         }
         if previous?.language != s.language {
-            // Keep the candidate controls and its hidden input lifecycle.
-            r141ConfigureVisibleUI(r141InputVisible)
+            // Updating menu titles must not reassign the router and revoke calibrations.
+            refreshR141Menus()
             DispatchQueue.main.async { [weak self] in self?.customShapeDraftsWindow?.refreshLocalizedInterface() }
-            if settingsWindow != nil {
-                settingsWindow?.close(); settingsWindow = nil; openSettings()
-            }
+            settingsWindow?.refreshLocalizedInterface()
         }
+        var displayMappingChanged = false
         if previous?.multiDisplayMode != s.multiDisplayMode
             || previous?.selectedDisplayIDs != s.selectedDisplayIDs
             || previous?.mainDisplayOnly != s.mainDisplayOnly
             || previous?.defaultBalloonSizePercent != s.defaultBalloonSizePercent {
             router.cancelCurrentInteraction()
-            applyDisplaySelection(); backfillDefaultBalloonSize(); applyDisplayScale(); displays.refresh()
+            applyDisplaySelection(); backfillDefaultBalloonSize()
+            runtime.beginDisplayMappingChange()
+            applyDisplayScale(); displays.refresh()
             refreshScreenProbeCache()
             tracker.resetVelocityHistory()
             do {
                 try runtime.refreshDisplayMapping()
-                #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
-                if layers.nativeDesktopRequested { layers.nativeShowDesktop(displays: displays) }
-                #endif
+                displayMappingChanged = true
             }
             catch { NSLog("R141 display update failed: %@", String(describing: error)) }
         }
@@ -4745,7 +4859,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             tracker.boundsInsetPoints = CGFloat(s.windowBoundsInset)
             tracker.filter = s.windowObstacleFilter
         }
-        do { try runtime.refreshPresentation() }
+        do { try runtime.refreshPresentation(rebuildDesktop: displayMappingChanged) }
         catch { NSLog("R141 settings redraw failed: %@", String(describing: error)) }
         #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         applyApplicationEnergySourceSettings()
@@ -4800,7 +4914,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 NSLog("BalloonSpace: 登录项设置失败：%@", message)
             }
         }
-        // 语言改了要重建界面：`L()`不是可观察的，SwiftUI不会自己刷新
+        // Refresh localized settings content on the existing window and controller.
         if previous?.language != s.language {
             configureMainMenu()
             configureStatusItem()
@@ -4808,11 +4922,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             DispatchQueue.main.async { [weak self] in
                 self?.customShapeDraftsWindow?.refreshLocalizedInterface()
             }
-            if settingsWindow != nil {
-                settingsWindow?.close()
-                settingsWindow = nil
-                openSettings()
-            }
+            settingsWindow?.refreshLocalizedInterface()
         }
         // 显示相关：多显示器模式、选定显示器、默认气球大小、EDR高光开关
         // （最后一条切的是像素格式`.rgba16Float`/`.bgra8Unorm`——`CAMetalLayer`的像素格式在建表面时钉死，
@@ -5039,6 +5149,210 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         #endif
     }
 
+    #if BALLOONSPACE_SELF_CONTAINED_SVG_RELEASE
+    private static let worldFileType = UTType(exportedAs: "dev.kion.balloonspace.world-save", conformingTo: .json)
+    private struct DocumentOpen {
+        let url: URL
+        let sequence: Int
+        var isPortableDraft: Bool { url.pathExtension.lowercased() == CustomShapeDraftFile.filenameExtension }
+        var confirmedWorld: Data? = nil
+    }
+
+    private var documentOpens: [DocumentOpen] = []
+    private var readyForDocumentOpen = false
+    private var handlingDocumentOpen = false
+
+    @MainActor
+    func application(_ application: NSApplication, open urls: [URL]) {
+        enqueueDocumentOpen(urls)
+    }
+
+    @MainActor
+    private func enqueueDocumentOpen(_ urls: [URL]) {
+        guard !LiquidReleaseBootstrap.isHeadless else { return }
+        if !urls.isEmpty {
+            // A single Finder open action can contain several selected files.
+            let containsPortableDraft = urls.contains {
+                $0.pathExtension.lowercased() == CustomShapeDraftFile.filenameExtension
+            }
+            let sequence = portableOpenSelection.receive(isPortableDraft: containsPortableDraft)
+            documentOpens.append(contentsOf: urls.map { DocumentOpen(url: $0, sequence: sequence) })
+        }
+        drainDocumentOpens()
+    }
+
+    private func drainDocumentOpens() {
+        guard readyForDocumentOpen, !handlingDocumentOpen, !documentOpens.isEmpty else { return }
+        handlingDocumentOpen = true
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            defer { self.handlingDocumentOpen = false }
+            while let request = self.documentOpens.first {
+                let url = request.url
+                if request.isPortableDraft && !self.portableOpenSelection.isCurrent(request.sequence) {
+                    self.documentOpens.removeFirst()
+                    continue
+                }
+                do {
+                    let document: BalloonSpaceOpenDocument
+                    if let data = request.confirmedWorld {
+                        document = .world(data)
+                    } else {
+                        document = try await Task.detached(priority: .userInitiated) {
+                            try BalloonSpaceOpenDocument.read(url)
+                        }.value
+                    }
+                    switch document {
+                    case .world(let data):
+                        // Full resource release can remove the runtime before or
+                        // during confirmation. Keep the request in FIFO order.
+                        guard self.documentOpenWorld != nil else { return }
+                        if request.confirmedWorld == nil {
+                            guard self.confirmWorldReplacement() else {
+                                self.documentOpens.removeFirst()
+                                continue
+                            }
+                            self.documentOpens[0].confirmedWorld = data
+                        }
+                        guard let runtime = self.documentOpenWorld else { return }
+                        try self.applyWorldFile(data, to: runtime)
+                    case .materialCurves(let data):
+                        self.openSettings()
+                        guard let model = self.settingsWindow?.model else { throw CocoaError(.fileReadUnknown) }
+                        model.showsMaterialCurveLibrary = true
+                        try await model.materialCurveLibrarySession.waitForExternalImportDecision(data)
+                    case .shapeDraft(let draft):
+                        if self.portableOpenSelection.isCurrent(request.sequence) {
+                            try await self.customShapeDraftLibrary().openPortableDraft(draft, request: request.sequence)
+                        }
+                    }
+                } catch {
+                    if !request.isPortableDraft || self.portableOpenSelection.isCurrent(request.sequence) {
+                        self.showWorldFileError(error, title: url.lastPathComponent)
+                    }
+                }
+                self.documentOpens.removeFirst()
+            }
+        }
+    }
+
+    private var documentOpenWorld: R141OwnedAppRuntime? {
+        guard !worldReleased, let runtime = r141OwnedRuntime,
+              runtime.currentCommandMetadata() != nil else { return nil }
+        return runtime
+    }
+
+    @objc private func saveWorldCopy() {
+        guard let runtime = r141OwnedRuntime else { return }
+        let panel = NSSavePanel()
+        panel.title = L("另存世界副本…")
+        panel.allowedContentTypes = [Self.worldFileType]
+        panel.nameFieldStringValue = "BalloonSpace." + R141WorldFile.fileExtension
+        guard panel.runModal() == .OK, let url = panel.url, r141OwnedRuntime === runtime else { return }
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        do {
+            let data = try runtime.captureWorldFile()
+            try R141WorldFile.write(data, to: url, protecting: LiquidReleaseBootstrap.dataRoot)
+        } catch { showWorldFileError(error, title: L("无法保存世界副本")) }
+    }
+
+    @objc private func openWorldFile() {
+        guard let runtime = r141OwnedRuntime else { return }
+        let panel = NSOpenPanel()
+        panel.title = L("打开世界存档…")
+        panel.allowedContentTypes = [Self.worldFileType, .json]
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = false
+        guard panel.runModal() == .OK, let url = panel.url, r141OwnedRuntime === runtime else { return }
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        do { try confirmWorldFile(BalloonSpaceOpenDocument.worldData(url)) }
+        catch { showWorldFileError(error, title: L("无法打开世界存档")) }
+    }
+
+    private func confirmWorldFile(_ data: Data) throws {
+        guard let runtime = r141OwnedRuntime else { throw IPCError("No active accepted World to replace") }
+        guard confirmWorldReplacement(), r141OwnedRuntime === runtime else { return }
+        try applyWorldFile(data, to: runtime)
+    }
+
+    private func confirmWorldReplacement() -> Bool {
+        let confirmation = NSAlert()
+        confirmation.messageText = L("打开此世界存档？")
+        confirmation.informativeText = L("运行中的世界将切换为所选存档。之后会按正常设置自动保存。")
+        confirmation.addButton(withTitle: L("取消"))
+        confirmation.addButton(withTitle: L("打开世界"))
+        return confirmation.runModal() == .alertSecondButtonReturn
+    }
+
+    private func applyWorldFile(_ data: Data, to runtime: R141OwnedAppRuntime) throws {
+        do {
+            try runtime.openWorldFile(data)
+        } catch CustomShapeWorldRestoreError.needsOriginalDrafts(let references) {
+            let panel = NSOpenPanel()
+            panel.title = L("查找原始形状…")
+            panel.message = L("选择原形状草稿、生成结果文件夹或备份的 candidates 文件夹。确认精确网格后会重试打开世界。")
+            panel.prompt = L("找回并打开世界")
+            panel.allowedContentTypes = [CustomShapeDraftWizardModel.shapeDraftType, .json, .folder]
+            panel.allowsMultipleSelection = references.count > 1
+            panel.canChooseDirectories = true
+            guard panel.runModal() == .OK, r141OwnedRuntime === runtime else { return }
+            let access = panel.urls.filter { $0.startAccessingSecurityScopedResource() }
+            defer { for url in access { url.stopAccessingSecurityScopedResource() } }
+            var drafts: [CustomShapeDraftFile] = []
+            var backupFolders: [URL] = []
+            for url in panel.urls {
+                let target = try BalloonSpaceDocumentLocation.resolvingFinderAlias(url).resolvingSymlinksInPath()
+                if try target.resourceValues(forKeys: [.isDirectoryKey]).isDirectory == true {
+                    backupFolders.append(target)
+                } else {
+                    drafts.append(try CustomShapeDraftFile.read(from: target))
+                }
+            }
+            let root = customShapeStorageRoot
+            let candidates = CustomShapeCandidateStore(root: root.deletingLastPathComponent()
+                .appendingPathComponent("custom-shape-authoring/candidates", isDirectory: true))
+            let snapshots = try R141OwnedSession.originalShapeSnapshots(drafts: drafts, backupFolders: backupFolders,
+                references: references, candidates: candidates)
+            let catalog = try CustomShapeStartupAssetCollection.load(baseAssets: [],
+                snapshots: snapshots, registerAsset: { _ in })
+            try runtime.openWorldFile(data, recovering: catalog) {
+                if !backupFolders.isEmpty {
+                    for snapshot in snapshots { try candidates.retainWorldBackup(snapshot) }
+                }
+                try CustomShapeSelectedAssetsStore(root: root).select(snapshots)
+            }
+            for asset in catalog.assets { layers.register(asset: asset) }
+            loadedAssets += catalog.assets
+            customShapeWorldAssetReferences.merge(catalog.references) { _, recovered in recovered }
+            registeredShapes = loadedAssets.compactMap { BalloonShape(rawValue: $0.shape) }
+            registeredCustomShapeNames = customShapeSettingsNames()
+            settingsWindow?.model.availableShapes = registeredShapes
+            settingsWindow?.model.customShapeNames = registeredCustomShapeNames
+            settingsWindow?.model.meshAssets = meshAssetsByShape
+        }
+        router.cancelCurrentInteraction(notifyWorld: false)
+        rebuildStatusMenu()
+    }
+
+    private func showWorldFileError(_ error: Error, title: String) {
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = title
+        alert.informativeText = (error as? IPCError)?.message ?? CustomShapeDraftWizardModel.message(for: error)
+        alert.runModal()
+    }
+
+    private func worldFileMenuItems() -> [NSMenuItem] {
+        guard r141OwnedRuntime != nil else { return [] }
+        return [
+            menuItem(L("另存世界副本…"), #selector(saveWorldCopy), ""),
+            menuItem(L("打开世界存档…"), #selector(openWorldFile), ""),
+        ]
+    }
+    #endif
+
     // MARK: 菜单与指标
 
     private func configureMainMenu() {
@@ -5054,12 +5368,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         appMenu.addItem(menuItem(L("全部充气一次"), #selector(inflateAll), "i"))
         appMenu.addItem(menuItem(L("全部换成氦气"), #selector(heliumAll), "h"))
         appMenu.addItem(menuItem(L("重置气球"), #selector(resetBalloons), "r"))
+        #if BALLOONSPACE_SELF_CONTAINED_SVG_RELEASE
+        for item in worldFileMenuItems() { appMenu.addItem(item) }
+        #endif
         appMenu.addItem(menuItem(L("设置…"), #selector(openSettings), ","))
         appMenu.addItem(menuItem(L("请求辅助功能权限（事件模式追踪）"), #selector(requestAccessibility), ""))
         appMenu.addItem(.separator())
         appMenu.addItem(menuItem(L("退出 BalloonSpace"), #selector(quit), "q"))
         appMenuItem.submenu = appMenu
         mainMenu.addItem(appMenuItem)
+
+        let editTitle = L("编辑")
+        let editMenu = NSMenu(title: editTitle)
+        // Leave targets unset so AppKit routes editing commands to the active field editor.
+        editMenu.addItem(withTitle: L("剪切"), action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        editMenu.addItem(withTitle: L("复制"), action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        editMenu.addItem(withTitle: L("粘贴"), action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        editMenu.addItem(.separator())
+        editMenu.addItem(withTitle: L("全选"), action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        let editMenuItem = NSMenuItem(title: editTitle, action: nil, keyEquivalent: "")
+        editMenuItem.submenu = editMenu
+        mainMenu.addItem(editMenuItem)
+
         NSApplication.shared.mainMenu = mainMenu
     }
 
@@ -5078,6 +5408,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         statusItem.button?.imagePosition = .imageOnly
         statusItem.button?.toolTip = "BalloonSpace"
         let menu = NSMenu()
+        // 启用状态只认菜单项自己的`isEnabled`（`MenuStructure`给的条件），与右键菜单同一口径。
+        // 自动启用会按「目标响应动作」把它覆盖掉：释放期间的暂停项、「释放所有资源」都会变回可点。
+        menu.autoenablesItems = false
         menu.delegate = self
         statusItem.menu = menu
         rebuildStatusMenu()
@@ -5196,6 +5529,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func submenu(_ title: String, items: [NSMenuItem]) -> NSMenuItem {
         let parent = NSMenuItem(title: title, action: nil, keyEquivalent: "")
         let sub = NSMenu(title: title)
+        sub.autoenablesItems = false
         for item in items { sub.addItem(item) }
         parent.submenu = sub
         return parent
@@ -5288,7 +5622,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func systemActionItems() -> [NSMenuItem] {
         let s = settingsStore.settings
         // 「暂停」已按需求方2026-09-18菜单变更第4项提到顶层（`topLevelRuntimeItems()`），这里不再重复。
-        return [
+        var items = [
             checkItem(L("全局快捷键"), isOn: s.globalHotkeys, #selector(toggleGlobalHotkeys)),
             // 全局「禁用退避」（需求方2026-09-18菜单变更第3项）。按决策158 的口径**直接镜像设置本身**，
             // 不做只在菜单里生效的override——设置里的「退避总开关」就是下面这两个「允许…退避」，
@@ -5306,6 +5640,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             checkItem(L("使用电池时启用节能模式"), isOn: s.energySavingModeOnBatteryEnabled, #selector(toggleEnergySavingOnBattery)),
             menuItem(L("重启渲染"), #selector(restartRendering), ""),
         ]
+        #if BALLOONSPACE_SELF_CONTAINED_SVG_RELEASE
+        items += worldFileMenuItems()
+        #endif
+        return items
     }
 
     @objc private func toggleEnergySavingManual() { mutateSettings { $0.energySavingModeManualEnabled.toggle() } }
@@ -5348,7 +5686,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 item.submenu?.autoenablesItems = false
                 return item
             })
-            return MenuStructure.submenuParent(shape.displayName, submenu: menu(of: colorItems), enabled: true)
+            return MenuStructure.submenuParent(placementShapeName(shape), submenu: menu(of: colorItems), enabled: true)
         })
         return items
     }
@@ -5619,7 +5957,8 @@ extension AppDelegate {
         if command == "authoring.edit" {
             guard let old = model.options, let name = args["displayName"]?.stringValue,
                   let length = args["neckLengthMultiplier"]?.doubleValue else { throw IPCError("Name and real neck multiplier required") }
-            let options = try CustomShapeImportOptions(neckSelection: old.neckSelection, neckLengthMultiplier: length, previewFrame: old.previewFrame)
+            let options = try CustomShapeImportOptions(neckSelection: old.neckSelection, neckLengthMultiplier: length,
+                previewFrame: old.previewFrame, standardNeckConnection: old.standardNeckConnection)
             model.displayName = name; model.options = options
             guard model.canSave else { throw IPCError("No valid draft edit") }
             revisionAuthoringBusy = true; revisionAuthoringStage = "savingDraft"; revisionAuthoringError = nil

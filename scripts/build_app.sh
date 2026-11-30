@@ -9,6 +9,7 @@ CONFIGURATION="${1:-debug}"
 VARIANT="${2:-}"
 BUILD_JOBS="${BALLOON_BUILD_JOBS:-2}"
 ENABLE_MODULE_TESTABILITY="${BALLOON_ENABLE_MODULE_TESTABILITY:-0}"
+WINDOW_CAPTURE_QA="${BALLOON_BUILD_WINDOW_CAPTURE_QA:-0}"
 BUILD_CACHE_VARIANT="${BALLOON_SWIFTPM_CACHE_VARIANT:-${BUILD_CACHE_VARIANT:-}}"
 if [[ -z "$BUILD_CACHE_VARIANT" ]]; then
   if [[ "$VARIANT" == "dev" ]]; then BUILD_CACHE_VARIANT="dev"; else BUILD_CACHE_VARIANT="main"; fi
@@ -16,6 +17,13 @@ fi
 case "$BUILD_CACHE_VARIANT" in
   main|dev|tasks/*) ;;
   *) echo "BALLOON_SWIFTPM_CACHE_VARIANT must be main, dev, or tasks/<slug>" >&2; exit 1 ;;
+esac
+case "$WINDOW_CAPTURE_QA" in
+  0) ;;
+  1) [[ "$CONFIGURATION" == "release" && "$BUILD_CACHE_VARIANT" == tasks/* && "$VARIANT" != "dev" ]] || {
+    echo "Window capture QA requires an isolated Release task cache and a new versioned app." >&2; exit 1;
+  } ;;
+  *) echo "BALLOON_BUILD_WINDOW_CAPTURE_QA must be 0 or 1" >&2; exit 1 ;;
 esac
 SWIFT_EXTRA_ARGS=()
 case "$ENABLE_MODULE_TESTABILITY" in
@@ -41,6 +49,7 @@ APP_INFO_TEMPLATE="$ROOT/packaging/Info.plist"
 APP_EXECUTABLE_NAME="BalloonSpace"
 INCLUDE_NC7_RESOURCES=0
 INCLUDE_R141_OWNED_RESOURCES=0
+SVG_AUTHORING_RUNTIME=""
 case "$APP_BUNDLE_PROFILE" in
   generic)
     [[ "$SOURCE_PROFILE_KIND" == "generic" ]] || { echo "Generic bundle identity does not match source profile $SOURCE_PROFILE_KIND" >&2; exit 1; }
@@ -51,6 +60,12 @@ case "$APP_BUNDLE_PROFILE" in
     APP_EXECUTABLE_NAME="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP_INFO_TEMPLATE")"
     INCLUDE_NC7_RESOURCES=1
     INCLUDE_R141_OWNED_RESOURCES=1
+    SVG_AUTHORING_RUNTIME="${BALLOON_SVG_AUTHORING_RUNTIME:-}"
+    if [[ -z "$SVG_AUTHORING_RUNTIME" || ! -s "$SVG_AUTHORING_RUNTIME/RUNTIME-FILES.json" ]]; then
+      echo "Stage the pinned SVG authoring runtime with scripts/package_svg_python_runtime.py and set BALLOON_SVG_AUTHORING_RUNTIME." >&2
+      exit 1
+    fi
+    SVG_AUTHORING_RUNTIME="$(cd "$SVG_AUTHORING_RUNTIME" && pwd -P)"
     ;;
   nc7-ordinary1x-daily|nc7-ordinary1x-daily-liquid|nc7-ordinary1x-gas-product|nc7-ordinary1x-gas-product-tests)
     echo "This source profile does not have a reviewed matching bundle identity." >&2
@@ -91,6 +106,10 @@ else
     APP="$ROOT/build/BalloonSpace-SVGNextCandidate-$VERSION.app"
   fi
 fi
+if [[ "$WINDOW_CAPTURE_QA" == 1 && -e "$APP" ]]; then
+  echo "Window capture QA requires a new bundle path: $APP" >&2
+  exit 1
+fi
 CONTENTS="$APP/Contents"
 MACOS="$CONTENTS/MacOS"
 RESOURCES="$CONTENTS/Resources"
@@ -115,12 +134,20 @@ if [[ ! -x "$EXECUTABLE" ]]; then
   echo "Build failed: executable not found at $EXECUTABLE" >&2
   exit 1
 fi
+if [[ "$APP_BUNDLE_PROFILE" == nc7-ordinary1x-daily-svg && ! -x "$BIN_DIR/balloonctl" ]]; then
+  echo "Build failed: the SVG candidate requires its balloonctl companion." >&2
+  exit 1
+fi
 
 # 旧实例还活着时不能覆盖它正在执行的二进制：覆盖并重签之后进程会卡在退出流程里（本机实测，2026-09-16）。
 # 先请它自己退出，等不到就报错让人工处理，不强杀。
 # 只看本次要覆盖的那一个包：版本化命名之后，需求方开着别的版本对比是正常的，不该被打断。
 APP_PROCESS="$(basename "$APP")/Contents/MacOS/$APP_EXECUTABLE_NAME"
 if [[ "$VARIANT" != "dev" ]] && pgrep -f "$APP_PROCESS" >/dev/null 2>&1; then
+  if [[ "$APP_BUNDLE_PROFILE" == nc7-ordinary1x-daily-svg ]]; then
+    echo "此候选使用独立控制口。请先正常退出这个候选，再重新打包。" >&2
+    exit 1
+  fi
   echo "检测到正在运行的BalloonSpace，先请它退出…"
   CTL="$BIN_DIR/balloonctl"
   [[ -x "$CTL" ]] && "$CTL" quit >/dev/null 2>&1 || true
@@ -149,12 +176,13 @@ fi
 chmod +x "$MACOS/$APP_EXECUTABLE_NAME"
 
 # Required runtime resources are preflighted and copied by one fail-closed helper.
-bash "$ROOT/scripts/package_resources.sh" "$ROOT" "$RESOURCES" "$ICON_FILENAME" "$INCLUDE_NC7_RESOURCES" "$INCLUDE_R141_OWNED_RESOURCES"
+bash "$ROOT/scripts/package_resources.sh" "$ROOT" "$RESOURCES" "$ICON_FILENAME" "$INCLUDE_NC7_RESOURCES" "$INCLUDE_R141_OWNED_RESOURCES" "$SVG_AUTHORING_RUNTIME"
 
 GIT_REVISION="$(git rev-parse --short HEAD 2>/dev/null || printf 'uncommitted')"
 if RELEASE_INPUT_STATUS="$(git -C "$ROOT" status --porcelain --untracked-files=all -- \
   Package.swift Package.resolved packaging/Info.plist packaging/SVGNext-Info.plist packaging/liquid/build-profile.json scripts/build_app.sh \
   scripts/package_resources.sh Sources Resources/meshes Resources/NC7 Resources/R141Owned Resources/MenuBar \
+  packaging/svg-next packaging/liquid/Resources scripts/package_svg_python_runtime.py \
   "Resources/$ICON_RESOURCE_NAME" 2>/dev/null)"; then
   if [[ -z "$RELEASE_INPUT_STATUS" ]]; then
     SOURCE_TREE_STATE="clean"
@@ -172,6 +200,10 @@ RELEASE_INPUTS_SHA256="$(
     source_dirs=("$ROOT/Sources" "$ROOT/Resources/meshes" "$ROOT/Resources/MenuBar")
     if [[ "$INCLUDE_NC7_RESOURCES" == "1" ]]; then source_dirs+=("$ROOT/Resources/NC7"); fi
     if [[ "$INCLUDE_R141_OWNED_RESOURCES" == "1" ]]; then source_dirs+=("$ROOT/Resources/R141Owned"); fi
+    if [[ -n "$SVG_AUTHORING_RUNTIME" ]]; then
+      printf '%s\n' "$ROOT/scripts/package_svg_python_runtime.py"
+      source_dirs+=("$ROOT/packaging/svg-next" "$ROOT/packaging/liquid/Resources")
+    fi
     for source_dir in "${source_dirs[@]}"; do
       if [[ -d "$source_dir" ]]; then
         find "$source_dir" -type f
@@ -194,10 +226,17 @@ printf 'revision=%s\nbuilt_at=%s\nconfiguration=%s\nbuild_jobs=%s\nmodule_testab
 printf 'bundle_identifier=%s\nversion=%s\nbuild=%s\nsource_tree_state=%s\nrelease_inputs_sha256=%s\n' \
   "$BUNDLE_IDENTIFIER" "$VERSION" "$BUILD_NUMBER" "$SOURCE_TREE_STATE" "$RELEASE_INPUTS_SHA256" \
   >> "$RESOURCES/BuildInfo.txt"
+if [[ "$WINDOW_CAPTURE_QA" == 1 ]]; then
+  printf 'window_capture_qa=1\n' >> "$RESOURCES/BuildInfo.txt"
+fi
 
 # 复制进bundle并改过Info.plist后必须重新做ad hoc签名，否则taskgated会以「Code Signature Invalid」杀掉进程
 # 指定按bundle identifier匹配的designated requirement：ad hoc签名默认按cdhash匹配，每次重建都会让「辅助功能」授权失效
-codesign --force --deep --sign - --identifier "$BUNDLE_IDENTIFIER" \
+SIGN_NESTED=(--deep)
+# The pinned authoring runtime contains already signed binaries. Re-signing them
+# would change the bytes authenticated by the provider catalog.
+if [[ -n "$SVG_AUTHORING_RUNTIME" ]]; then SIGN_NESTED=(); fi
+codesign --force ${SIGN_NESTED[@]+"${SIGN_NESTED[@]}"} --sign - --identifier "$BUNDLE_IDENTIFIER" \
   --requirements "=designated => identifier \"$BUNDLE_IDENTIFIER\"" "$APP" >/dev/null 2>&1 || { echo "codesign failed" >&2; exit 1; }
 
 if [[ ! -x "$MACOS/$APP_EXECUTABLE_NAME" ]]; then

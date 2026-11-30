@@ -39,6 +39,8 @@ final class SettingsModel: ObservableObject {
     var resolveDecor: (BalloonShape) -> BalloonDecor = { _ in .none }
     /// 暂停状态与可用形状由App回填。
     @Published var isPaused = false
+    /// Returns whether the active runtime handled the toggle.
+    var tryTogglePause: () -> Bool = { false }
     @Published var availableShapes: [BalloonShape] = BalloonShape.allCases
     @Published var customShapeNames: [String: String] = [:]
     var configurableShapes: [BalloonShape] {
@@ -51,9 +53,19 @@ final class SettingsModel: ObservableObject {
         #endif
     }
     func configurableShapeName(_ shape: BalloonShape) -> String {
+        Self.configurableShapeName(shape, among: availableShapes, names: customShapeNames)
+    }
+
+    static func configurableShapeName(_ shape: BalloonShape, among availableShapes: [BalloonShape],
+                                      names customShapeNames: [String: String]) -> String {
         #if BALLOONSPACE_SVG_FUTURE
         if case .custom = shape {
-            return customShapeNames[shape.rawValue] ?? (shape.displayName + " (" + String(shape.rawValue.suffix(8)) + ")")
+            let name = customShapeNames[shape.rawValue]
+            let hasSameName = availableShapes.contains { other in
+                other != shape && other.isCustom && customShapeNames[other.rawValue] == name
+            }
+            if let name, !hasSameName { return name }
+            return (name ?? shape.displayName) + " (" + String(shape.rawValue.suffix(8)) + ")"
         }
         #endif
         return shape.displayName
@@ -61,8 +73,10 @@ final class SettingsModel: ObservableObject {
     /// Current product world is the 1.x PhysicsWorld. The 2.x adapter enables these controls when it can forward Q62
     /// changes to World.setHandRotation; exposing them before then would present switches with no physical effect.
     @Published var handRotationControlsAvailable = false
-    /// 默认2.x权威后端消费休眠设置；显式1.x诊断后端不展示无效控制。
-    @Published var balloonSleepControlsAvailable = !CommandLine.arguments.contains(World2BackendCandidate.legacyWorld1LaunchArgument)
+    /// 「气球休眠」一节暂时隐藏，应用稳定后加回休眠功能（用户2026-11-30决定）。设置字段、存储键、选项与本地化文字都保留。
+    /// 加回时把右侧换回原条件`!CommandLine.arguments.contains(World2BackendCandidate.legacyWorld1LaunchArgument)`
+    /// （默认2.x权威后端消费休眠设置；显式1.x诊断后端不展示无效控制）。
+    @Published var balloonSleepControlsAvailable = false
     @Published var overloadIterationControlAvailable = false
     /// 世界里还装着的内容物名字（IF-5）：气体页签据此禁用「删除」。
     /// 做成闭包而不是`@Published`快照拷贝：设置窗口开着时用户随时会换气体，
@@ -72,10 +86,13 @@ final class SettingsModel: ObservableObject {
     var openCustomShapeDrafts: @MainActor () -> Void = {}
     var preparePressureCalibration: @MainActor () -> Void = {}
     @Published var pressureCalibrationController: PressureCalibrationViewController? = nil
-    @Published var pressureCalibrationMessage = "默认关闭；校准不会自动开启。仅当前已存在的气球画布可绑定。"
+    @Published var pressureCalibrationMessageKey = "默认关闭；校准不会自动开启。仅当前已存在的气球画布可绑定。"
     var releaseApplicationEnergySource: @MainActor () -> Void = {}
     /// 当前选中的页签（图案批次5：「气球配置」页签的「图案…」按钮要跳转到「图案配置」页签）。
     @Published var selectedTab: SettingsTabID = .general
+    @Published var showsMaterialCurveLibrary = false
+    lazy var materialCurveLibrarySession = MaterialCurveLibrarySession(model: self)
+    var openDroppedBalloonSpaceFiles: (@MainActor ([URL]) -> Void)?
     /// 跳转目标形状：非nil时`PatternSettingsTab`据此选中对应的形状行，用完立刻清空，
     /// 不然下次单纯点开「图案配置」页签也会被强制跳一次选中。
     @Published var patternJumpShape: BalloonShape?
@@ -119,6 +136,10 @@ final class SettingsModel: ObservableObject {
         MaterialCurveSettingsEditor(store: store, curve: curve)
     }
 
+    func selectMaterialCurve(_ id: String?) throws {
+        try MaterialCurveSettingsEditor.select(id, in: store)
+    }
+
     func restoreMaterialCurveLibrary(_ data: Data, replacing expected: MaterialCurveLibrary) throws {
         guard store.settings.materialCurves == expected else { throw MaterialCurveFailure.staleEditor }
         try MaterialCurveSettingsEditor.restore(data, into: store)
@@ -156,6 +177,30 @@ struct SettingsView: View {
             HotkeySettingsTab(model: model).tabItem { Label(L("快捷键"), systemImage: "keyboard") }
                 .tag(SettingsTabID.hotkeys)
         }
+        .sheet(isPresented: $model.showsMaterialCurveLibrary, onDismiss: {
+            if model.materialCurveLibrarySession.hasWaitingExternalImport {
+                model.showsMaterialCurveLibrary = true
+            }
+        }) { MaterialCurveLibraryView(model: model) }
+        .onDrop(of: [UTType.fileURL], isTargeted: nil) { providers in
+            guard let deliver = model.openDroppedBalloonSpaceFiles else { return false }
+            let files = providers.filter { $0.canLoadObject(ofClass: NSURL.self) }
+            guard !files.isEmpty else { return false }
+            let reads = DispatchGroup()
+            var ordered = [URL?](repeating: nil, count: files.count)
+            for (index, file) in files.enumerated() {
+                reads.enter()
+                _ = file.loadObject(ofClass: NSURL.self) { object, _ in
+                    let url = object as? URL
+                    DispatchQueue.main.async {
+                        if let url, url.isFileURL { ordered[index] = url }
+                        reads.leave()
+                    }
+                }
+            }
+            reads.notify(queue: .main) { deliver(ordered.compactMap { $0 }) }
+            return true
+        }
         .safeAreaInset(edge: .top, spacing: 0) {
             if let message = model.settingsSaveError {
                 VStack(alignment: .leading, spacing: 3) {
@@ -176,6 +221,18 @@ struct SettingsView: View {
 
 // MARK: - 数字输入
 
+struct SettingsNumericDraft {
+    var text = ""
+    private var displayedText = ""
+
+    var editedText: String? { text == displayedText ? nil : text }
+
+    mutating func display(_ formatted: String) {
+        text = formatted
+        displayedText = formatted
+    }
+}
+
 /// 需求4.1.4的数字输入行为：全角转半角；小数或异常字符串在回车或离开输入框时丢弃并还原为已设定值。
 struct ValidatedIntField: View {
     let title: String
@@ -185,7 +242,7 @@ struct ValidatedIntField: View {
     /// 输入框宽度。默认96；窄栏（「图案配置」的左右两栏）里传小一点，
     /// 不然一行排不下、后面的控件整个溢出到可视区之外（需求方2026-09-18实测第3条）。
     var fieldWidth: CGFloat = 96
-    @State private var text: String = ""
+    @State private var draft = SettingsNumericDraft()
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -193,7 +250,7 @@ struct ValidatedIntField: View {
         HStack(spacing: 8) {
             Text(title).lineLimit(2).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 8)
-            TextField("", text: $text)
+            TextField("", text: $draft.text)
                 .multilineTextAlignment(.trailing)
                 .frame(width: fieldWidth)
                 .focused($focused)
@@ -205,13 +262,13 @@ struct ValidatedIntField: View {
                     .lineLimit(1)
             }
         }
-        .onAppear { text = String(value) }
-        .onChange(of: value) { _, v in if !focused { text = String(v) } }
+        .onAppear { draft.display(String(value)) }
+        .onChange(of: value) { _, v in if !focused { draft.display(String(v)) } }
     }
 
     private func commit() {
-        if let v = SettingsInput.integer(text, in: range) { value = v }
-        text = String(value)   // 非法输入直接还原
+        if let text = draft.editedText, let parsed = SettingsInput.integer(text, in: range) { value = parsed }
+        draft.display(String(value))
     }
 }
 
@@ -225,7 +282,7 @@ struct ValidatedDoubleField: View {
     var format: String = "%.2f"
     /// 输入框宽度，理由同`ValidatedIntField.fieldWidth`。
     var fieldWidth: CGFloat = 96
-    @State private var text: String = ""
+    @State private var draft = SettingsNumericDraft()
     @FocusState private var focused: Bool
 
     /// 组合控件（滑块加输入框）里只要输入框本身，不要再排一次标题。
@@ -237,7 +294,7 @@ struct ValidatedDoubleField: View {
                 Text(title).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 8)
             }
-            TextField("", text: $text)
+            TextField("", text: $draft.text)
                 .multilineTextAlignment(.trailing)
                 .frame(width: fieldWidth)
                 .focused($focused)
@@ -249,13 +306,13 @@ struct ValidatedDoubleField: View {
                     .lineLimit(1)
             }
         }
-        .onAppear { text = String(format: format, value) }
-        .onChange(of: value) { _, v in if !focused { text = String(format: format, v) } }
+        .onAppear { draft.display(SettingsInput.formatNumber(value, format: format)) }
+        .onChange(of: value) { _, v in if !focused { draft.display(SettingsInput.formatNumber(v, format: format)) } }
     }
 
     private func commit() {
-        if let v = SettingsInput.number(text, in: range) { value = v }
-        text = String(format: format, value)
+        if let text = draft.editedText, let parsed = SettingsInput.number(text, in: range) { value = parsed }
+        draft.display(SettingsInput.formatNumber(value, format: format))
     }
 }
 
@@ -311,11 +368,50 @@ struct SliderWithField: View {
 struct GeneralSettingsTab: View {
     @ObservedObject var model: SettingsModel
 
+    static func mouseSurfaceInstructions(_ settings: AppSettings) -> [String] {
+        let bindings = settings.interactionBindings
+        let followsPointer = settings.surfaceGestureStyle == .cursorPull
+
+        func instruction(_ mode: SurfaceForceMode, keys: ModifierCombo, boosted: Bool) -> String? {
+            guard !keys.isEmpty else { return nil }
+            let boost = boosted ? bindings.boost : ModifierCombo()
+            let flags = InteractionModifiers(command: keys.command || boost.command,
+                                             shift: keys.shift || boost.shift,
+                                             option: keys.option || boost.option,
+                                             control: keys.control || boost.control)
+            guard bindings.surfaceForceMode(modifiers: flags) == mode,
+                  bindings.isBoosted(modifiers: flags) == boosted else { return nil }
+            let symbols = (flags.control ? "⌃" : "") + (flags.option ? "⌥" : "")
+                + (flags.shift ? "⇧" : "") + (flags.command ? "⌘" : "")
+            let title = followsPointer ? L("拉扯光标处的球皮") : (mode == .press ? L("按压") : L("拉扯"))
+            let format = boosted ? "%1$@并加力：按住%2$@，在气球上按住左键。" : "%1$@：按住%2$@，在气球上按住左键。"
+            return String(format: L(format), title, symbols)
+        }
+
+        return [false, true].flatMap { boosted -> [String] in
+            let press = instruction(.press, keys: bindings.press, boosted: boosted)
+            let pull = instruction(.pull, keys: bindings.pull, boosted: boosted)
+            return followsPointer ? [press ?? pull].compactMap { $0 } : [press, pull].compactMap { $0 }
+        }
+    }
+
     var body: some View {
         Form {
             Section(L("触摸板压力")) {
                 Button(L("校准当前气球画布")) { model.preparePressureCalibration() }
-                Text(model.pressureCalibrationMessage).font(.caption)
+                Text(L(model.pressureCalibrationMessageKey)).font(.caption)
+                #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
+                let instructions = Self.mouseSurfaceInstructions(model.settings)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(L(instructions.isEmpty
+                        ? "未设置可用的球皮施力组合。"
+                        : "压力关闭或不可用时，可用鼠标和修饰键对球皮施力。"))
+                    ForEach(instructions, id: \.self) { Text($0) }
+                    Button(L("在气球配置中设置鼠标修饰键")) { model.selectedTab = .balloons }
+                }
+                .font(.callout)
+                .fixedSize(horizontal: false, vertical: true)
+                #endif
                 if let controller = model.pressureCalibrationController {
                     PressureCalibrationPane(controller: controller).frame(minHeight: 440)
                 }
@@ -434,7 +530,9 @@ struct GeneralSettingsTab: View {
             Section {
                 HStack {
                     Button(model.isPaused ? L("解除暂停") : L("暂停")) {
-                        model.send([model.isPaused ? .resume : .pause])
+                        if !model.tryTogglePause() {
+                            model.send([model.isPaused ? .resume : .pause])
+                        }
                     }
                     Button(L("重启渲染")) { model.restartRendering() }
                     Button(L("退出")) { NSApplication.shared.terminate(nil) }

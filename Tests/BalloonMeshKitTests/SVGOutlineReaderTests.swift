@@ -69,6 +69,17 @@ final class SVGOutlineReaderTests: XCTestCase {
         XCTAssertEqual(result.preview.outer, [Vector2(x: 12, y: 26), Vector2(x: 16, y: 26), Vector2(x: 12, y: 32)])
         XCTAssertEqual(result.outline.bodyAreaPx, 12)
     }
+    func testAffineMatrixProducesSameOuterAndHoleAsFlattenedCoordinates() throws {
+        let transformed = try SVGOutlineReader.read(data: svg("""
+            <g transform="translate(10 20) matrix(1 0.5 -0.25 1 3 4)">
+                <path fill-rule="evenodd" d="M0 0 L20 0 L20 20 L0 20 Z M4 4 L12 4 L12 12 L4 12 Z"/>
+            </g>
+            """))
+        let flattened = try SVGOutlineReader.read(data: svg("""
+            <path fill-rule="evenodd" d="M13 24 L33 34 L28 54 L8 44 Z M16 30 L24 34 L22 42 L14 38 Z"/>
+            """))
+        XCTAssertEqual(transformed, flattened)
+    }
     func testRotateAroundExplicitCentre() throws {
         let result = try SVGOutlineReader.read(data: svg("<g transform=\"rotate(90 10 20)\"><path d=\"M11 20 L12 20 L11 21 Z\"/></g>"))
         XCTAssertEqual(result.preview.outer[0].x, 10, accuracy: 1e-12)
@@ -103,7 +114,7 @@ final class SVGOutlineReaderTests: XCTestCase {
         XCTAssertThrowsError(try SVGOutlineReader.read(data: svg("<path d=\"M0 0 L10 0 L0 10 Z\"/><path d=\"M0 0 C1 2\"/>")))
     }
     func testMalformedAndUnsupportedTransformsAreRejected() {
-        for transform in ["matrix(1 0 0 1 0 0)", "skewX(30)", "scale()", "translate(1 2 3)", "rotate(1 2)", "translate(1", "scale(2) ?"] {
+        for transform in ["matrix(1 0 0 1 0)", "skewX(30)", "scale()", "translate(1 2 3)", "rotate(1 2)", "translate(1", "scale(2) ?"] {
             XCTAssertThrowsError(try SVGOutlineReader.read(data: svg("<g transform=\"\(transform)\">\(triangle)</g>")), transform)
         }
     }

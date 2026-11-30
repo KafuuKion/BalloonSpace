@@ -160,15 +160,32 @@ final class WindowFrameInterpolationTests: XCTestCase {
     }
 
     /// 刚出现的窗口直接全额呈现，它的渐进由决策173 的`windowContactRamp`负责，两条机制不叠加。
-    func testNewlyAppearedWindowIsPresentedInFull() {
+    func testNewlyAppearedWindowIsPresentedInFull() throws {
         var interpolator = WindowFrameInterpolator()
         _ = interpolator.step(raw: sample(index: 0, captureHz: 30, speed: 0.5), dt: physicsDt)
         var second = sample(index: 1, captureHz: 30, speed: 0.5)
         let newcomer = WindowObstacle(id: 77, frame: BoardRect(x: 1.5, y: 0.2, width: 0.4, height: 0.4),
                                       previousFrame: nil, velocity: .zero, layer: .normal)
         second.windows.append(newcomer)
-        let fed = interpolator.step(raw: second, dt: physicsDt)
-        XCTAssertEqual(fed.windows.first { $0.id == 77 }?.frame, newcomer.frame)
+        for _ in 0..<2 {
+            let fed = interpolator.step(raw: second, dt: physicsDt)
+            let presented = try XCTUnwrap(fed.windows.first { $0.id == newcomer.id })
+            XCTAssertEqual(presented.frame, newcomer.frame)
+            XCTAssertNil(presented.previousFrame)
+        }
+    }
+
+    func testReappearingWindowDoesNotInterpolateFromBeforeAnUnconsumedAbsence() {
+        var interpolator = WindowFrameInterpolator()
+        _ = interpolator.step(raw: sample(index: 0, captureHz: 30, speed: 0.5), dt: physicsDt)
+        var reappeared = sample(index: 2, captureHz: 30, speed: 0.5)
+        reappeared.windows[0].previousFrame = nil
+        reappeared.windows[0].velocity = .zero
+
+        for _ in 0..<3 {
+            let fed = interpolator.step(raw: reappeared, dt: physicsDt)
+            XCTAssertEqual(fed.windows, reappeared.windows)
+        }
     }
 
     /// 一段插值最长不超过`maxSegmentSeconds`：一次长时间断采（冻结后恢复）不该被摊成几秒钟的慢动作。
@@ -178,6 +195,7 @@ final class WindowFrameInterpolationTests: XCTestCase {
         _ = interpolator.step(raw: first, dt: physicsDt)
         // 隔了5秒才来第二份
         first.timestamp += 5
+        first.windows[0].previousFrame = first.windows[0].frame
         first.windows[0].frame = BoardRect(x: 1.0, y: 0.4, width: 0.6, height: 0.6)
         var frames = 0
         var reached = false

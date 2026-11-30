@@ -1,11 +1,13 @@
 import AppKit
 import SwiftUI
+import UniformTypeIdentifiers
 
 @MainActor
 final class CustomShapeDraftLibraryModel: ObservableObject {
     let storageRoot: URL
     @Published private(set) var items: [CustomShapeDraftInspection] = []
     @Published private(set) var isRefreshing = false
+    @Published private(set) var isRecoveringSource = false
     @Published var isClosing = false
     @Published var errorMessage: String?
     @Published var localizationRevision = 0
@@ -27,6 +29,39 @@ final class CustomShapeDraftLibraryModel: ObservableObject {
         if let lastError { errorMessage = CustomShapeDraftWizardModel.message(for: lastError) }
     }
     func cancelRefresh() { refreshToken = UUID(); isRefreshing = false }
+    static func recoverableSource(_ item: CustomShapeDraftInspection) -> CustomShapeRecord? {
+        #if BALLOONSPACE_SVG_FUTURE
+        guard !item.isReadable, item.issues.contains(where: { $0.code == .missingSource }),
+              !item.issues.contains(where: {
+                  [.unsupportedSchema, .identityMismatch, .invalidOptions].contains($0.code)
+              }) else { return nil }
+        return item.record
+        #else
+        return nil
+        #endif
+    }
+    #if BALLOONSPACE_SVG_FUTURE
+    func recoverSource(_ record: CustomShapeRecord, from url: URL) async {
+        guard !isClosing, !isRecoveringSource else { return }
+        isRecoveringSource = true
+        defer { isRecoveringSource = false }
+        let root = storageRoot
+        do {
+            try await Task.detached(priority: .userInitiated) {
+                let access = url.startAccessingSecurityScopedResource()
+                defer { if access { url.stopAccessingSecurityScopedResource() } }
+                let file = try BalloonSpaceDocumentLocation.resolvingFinderAlias(url)
+                let source = try CustomShapeImportPreviewDocument.read(fileURL: file).sourceSVG
+                try CustomShapeStore(root: root).recoverMissingDraftSource(
+                    id: record.id, revision: record.revision, sourceSVG: source)
+            }.value
+            await refresh()
+        } catch {
+            lastError = error
+            errorMessage = CustomShapeDraftWizardModel.message(for: error)
+        }
+    }
+    #endif
     static func status(_ item: CustomShapeDraftInspection) -> String {
         guard item.isReadable else { return L("无法读取的草稿") }
         guard let record = item.record else { return L("无法读取的草稿") }
@@ -62,16 +97,18 @@ final class CustomShapeDraftLibraryModel: ObservableObject {
 @MainActor
 private struct CustomShapeDraftLibraryView: View {
     @ObservedObject var model: CustomShapeDraftLibraryModel
-    let onImport: () -> Void
+    let onImport: (CustomShapeDraftWizardModel.FileChoice) -> Void
     let onEdit: (CustomShapeDraftInspection) -> Void
     let onAuthor: (CustomShapeDraftInspection) -> Void
+    let onRecoverSource: (CustomShapeRecord) -> Void
     var body: some View {
         let _ = model.localizationRevision
         VStack(alignment: .leading, spacing: 12) {
             Text(L("自定义形状草稿")).font(.title2)
             Text(L("这里保存SVG轮廓和选择；在生成结果中可显式添加可用候选。")).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             HStack {
-                Button(L("导入SVG…"), action: onImport)
+                Button(L("导入SVG…")) { onImport(.svg) }
+                Button(L("打开形状草稿文件…")) { onImport(.shapeDraft) }
                 Button(L("刷新")) { Task { await model.refresh() } }.disabled(model.isRefreshing)
                 if model.isRefreshing { ProgressView().controlSize(.small) }
             }
@@ -85,6 +122,10 @@ private struct CustomShapeDraftLibraryView: View {
                                 Text(item.record?.displayName ?? L("无法读取的草稿")).font(.headline)
                                 Spacer()
                                 Button(L("编辑草稿")) { onEdit(item) }.disabled(!item.isReadable)
+                                if let record = CustomShapeDraftLibraryModel.recoverableSource(item) {
+                                    Button(L("找回原SVG…")) { onRecoverSource(record) }
+                                        .disabled(model.isRecoveringSource)
+                                }
                                 if CustomShapeAuthoringProvider.availableInProfile {
                                     Button(L("生成/查看结果")) { onAuthor(item) }.disabled(!item.isReadable)
                                 }
@@ -105,17 +146,50 @@ private struct CustomShapeDraftLibraryView: View {
     }
 }
 
+/// Orders portable draft selections from receipt through the editor attachment.
+@MainActor
+final class CustomShapePortableOpenSelection {
+    private var lastReceived = 0
+    private var lastSelected = 0
+    private var lastClosed = 0
+
+    func receive(isPortableDraft: Bool) -> Int {
+        lastReceived += 1
+        if isPortableDraft { lastSelected = lastReceived }
+        return lastReceived
+    }
+
+    func select(_ request: Int) -> Bool {
+        guard isCurrent(request) else { return false }
+        lastSelected = request
+        return true
+    }
+
+    func isCurrent(_ request: Int) -> Bool {
+        request > lastClosed && request >= lastSelected
+    }
+
+    func close() {
+        lastClosed = lastReceived
+    }
+}
+
 /// An independent draft library. No menus, asset registration, settings or world persistence.
 @MainActor
 final class CustomShapeDraftLibraryController: NSWindowController, NSWindowDelegate {
     let model: CustomShapeDraftLibraryModel
     var onClosed: () -> Void = {}
     var onUseCandidate: ((CustomShapeCandidateStore.Snapshot) throws -> Void)?
+    var onSaved: (CustomShapeRecord) -> Void = { _ in }
     private var editors: [UUID: CustomShapeDraftWizardController] = [:]
     private var closeApproved = false
+    private let portableOpenSelection: CustomShapePortableOpenSelection
     private let authoringFactory: CustomShapeAuthoringFactory
     var hasVisibleWindows: Bool { window?.isVisible == true || editors.values.contains { $0.window?.isVisible == true } }
-    init(store: CustomShapeStore) {
+    var hasUnsavedDrafts: Bool { editors.values.contains { $0.model.isDirty } }
+    var isSavingDraft: Bool { editors.values.contains { $0.model.isSaving } }
+    init(store: CustomShapeStore, portableOpenSelection: CustomShapePortableOpenSelection) {
+        self.portableOpenSelection = portableOpenSelection
         model = CustomShapeDraftLibraryModel(store: store)
         let capability = CustomShapeAuthoringCapability(root: store.root)
         authoringFactory = { try await capability.service() }
@@ -123,7 +197,11 @@ final class CustomShapeDraftLibraryController: NSWindowController, NSWindowDeleg
         window.title = L("自定义形状草稿"); window.isReleasedWhenClosed = false
         window.collectionBehavior.insert(.moveToActiveSpace)
         super.init(window: window); window.delegate = self
-        window.contentViewController = NSHostingController(rootView: CustomShapeDraftLibraryView(model: model, onImport: { [weak self] in self?.openNewDraft() }, onEdit: { [weak self] item in self?.openDraft(item) }, onAuthor: { [weak self] item in self?.openDraft(item, authoring: true) }))
+        window.contentViewController = NSHostingController(rootView: CustomShapeDraftLibraryView(
+            model: model, onImport: { [weak self] choice in self?.openNewDraft(choice) },
+            onEdit: { [weak self] item in self?.openDraft(item) },
+            onAuthor: { [weak self] item in self?.openDraft(item, authoring: true) },
+            onRecoverSource: { [weak self] record in self?.chooseOriginalSource(for: record) }))
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
     func show() {
@@ -144,17 +222,49 @@ final class CustomShapeDraftLibraryController: NSWindowController, NSWindowDeleg
             guard let callback = self?.onUseCandidate else { throw CustomShapeError.unavailable([]) }
             try callback(snapshot)
         }
-        editor.model.onSaved = { [weak self] _ in guard let self else { return }; Task { await self.model.refresh() } }
+        editor.model.onSaved = { [weak self] record in
+            guard let self else { return }
+            self.onSaved(record)
+            Task { await self.model.refresh() }
+        }
         editor.onClosed = { [weak self] in self?.editors.removeValue(forKey: key); self?.onClosed() }
         editor.show()
     }
-    private func openNewDraft() {
+    func openPortableDraft(_ draft: CustomShapeDraftFile, request: Int) async throws {
+        guard !model.isClosing, portableOpenSelection.select(request) else { return }
+        let draftModel = CustomShapeDraftWizardModel(
+            store: CustomShapeStore(root: model.storageRoot), authoringFactory: authoringFactory)
+        do { try await draftModel.readPortableDraft(draft) }
+        catch {
+            guard portableOpenSelection.isCurrent(request), !model.isClosing else { return }
+            throw error
+        }
+        guard portableOpenSelection.isCurrent(request), !model.isClosing else { return }
+        attach(CustomShapeDraftWizardController(model: draftModel))
+    }
+
+    private func chooseOriginalSource(for record: CustomShapeRecord) {
+        #if BALLOONSPACE_SVG_FUTURE
+        guard !model.isClosing, !model.isRecoveringSource, let window, window.attachedSheet == nil else { return }
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.svg]
+        panel.canChooseDirectories = false
+        panel.prompt = L("选择SVG文件")
+        panel.message = record.originalFilename
+        panel.beginSheetModal(for: window) { [weak self] response in
+            guard response == .OK, let self, let url = panel.url else { return }
+            Task { await self.model.recoverSource(record, from: url) }
+        }
+        #endif
+    }
+
+    private func openNewDraft(_ choice: CustomShapeDraftWizardModel.FileChoice) {
         guard !model.isClosing else { return }
         let editor = CustomShapeDraftWizardController(model: CustomShapeDraftWizardModel(store: CustomShapeStore(root: model.storageRoot), authoringFactory: authoringFactory))
-        attach(editor); editor.model.chooseFile()
+        attach(editor); editor.model.chooseFile(choice)
     }
     private func openDraft(_ item: CustomShapeDraftInspection, authoring: Bool = false) {
-        guard !model.isClosing, item.isReadable, let record = item.record else { return }
+        guard !model.isClosing, item.isReadable, item.record != nil else { return }
         if let existing = editors.values.first(where: { $0.model.id == item.id && !$0.model.isNewImport }) {
             existing.show()
             if authoring { Task { await existing.model.setAuthoringEnabled(true) } }
@@ -165,7 +275,8 @@ final class CustomShapeDraftLibraryController: NSWindowController, NSWindowDeleg
         editor.model.prepareRestore(id: item.id)
         attach(editor)
         Task {
-            await editor.model.restore(id: item.id, expectedRevision: record.revision)
+            // The list can still show the previous revision immediately after a save.
+            await editor.model.restore(id: item.id, expectedRevision: nil)
             if authoring { await editor.model.setAuthoringEnabled(true) }
         }
     }
@@ -196,5 +307,9 @@ final class CustomShapeDraftLibraryController: NSWindowController, NSWindowDeleg
             }
         }
     }
-    func windowWillClose(_ notification: Notification) { model.cancelRefresh(); onClosed() }
+    func windowWillClose(_ notification: Notification) {
+        portableOpenSelection.close()
+        model.cancelRefresh()
+        onClosed()
+    }
 }

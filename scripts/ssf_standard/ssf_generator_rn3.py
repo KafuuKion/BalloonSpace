@@ -700,6 +700,35 @@ def arc_band_curve(thB, m, XJ, XB, L, r0, SB, n=6001):
                 r=lambda s: SB + (r0 - SB) * (1.0 - S(np.asarray(s) / L)) ** q, theta=lambda zq: thB * S(np.asarray(zq) ** m))
 
 
+def fit_authored_arc(thB, XJ, XB, L, r_top, SB, n=6001):
+    """Fit the flare to the authored width/slope at the midpoint of the existing stretch interval."""
+    if L <= 0 or not 0 < thB <= math.pi / 2:
+        return None
+    target = (XB - XJ) / (L * (SB + r_top) / 2)
+    if not math.sin(thB) / (2 * (n - 1)) < target < math.sin(thB):
+        return None
+    z = np.linspace(0., 1., n)
+
+    def mean_sine(exponent):
+        y = np.sin(thB * S(z ** exponent))
+        return float((y[1:-1].sum() + (y[0] + y[-1]) / 2) / (n - 1))
+
+    lo, hi = 0., 1.
+    for _ in range(32):
+        if mean_sine(hi) <= target:
+            break
+        hi *= 2
+    else:
+        return None
+    for _ in range(52):
+        mid = (lo + hi) / 2
+        if mean_sine(mid) > target:
+            lo = mid
+        else:
+            hi = mid
+    return arc_band_curve(thB, (lo + hi) / 2, XJ, XB, L, r_top, SB, n)
+
+
 class CylNeckMap:
     """frame 'cylneck': deflated (which='D') and max (which='M') lower-triangular maps F = O + h(u) a + s(u) w p of the
     normal key frame; see the file header"""
@@ -737,21 +766,29 @@ class CylNeckMap:
                     return float(u[j] + f * (u[k] - u[j]))
                 j = k
             raise GenerationFailure('level_not_found', dict(target_mm=target * 1e3))
+        self.authored_shoulders = nm.raw.get('authoredNeckShoulders')
         stops, waists = [], []
-        for start, step in ((r0, -1), (r1, +1)):
+        for side, (start, step) in enumerate(((r0, -1), (r1, +1))):
             j, wmin, jmin, found = start, abs(w[start]), start, False
             for _ in range(n // 3):
                 j = (j + step) % n
+                if self.authored_shoulders is not None and j == self.authored_shoulders[side]:
+                    break
                 if abs(w[j]) < wmin:
                     wmin, jmin = abs(w[j]), j
-                if abs(w[j]) >= p['beta_c'] * wmin and angle(j, (j + step) % n) < p['theta_c']:
+                if abs(w[j]) >= p['beta_c'] * wmin and (self.authored_shoulders is not None
+                        or angle(j, (j + step) % n) < p['theta_c']):
                     found = True
                     break
             if not found:
                 raise GenerationFailure('cylinder_not_found', dict(start=int(start), step=step))
             stops.append((j, step))
             waists.append(jmin)
-        self.a_c = float(np.mean([abs(w[j]) for j, _ in stops]))
+        if self.authored_shoulders is None:
+            self.a_c = float(np.mean([abs(w[j]) for j, _ in stops]))
+        else:
+            # The crossing is interpolated on each authored side, rather than snapped to the next vertex.
+            self.a_c = float(np.mean([p['beta_c'] * abs(w[j]) for j in waists]))
         self.a1_band = p['beta_Jc'] * self.a_c
         self.u_c = float(np.mean([level(jm, st, p['beta_u'] * self.a_c) for jm, (_, st) in zip(waists, stops)]))
         if self.v3['knot_block'] == 'root':
@@ -876,7 +913,10 @@ class CylNeckMap:
             sg = float(np.sign((PB - self.O) @ nm.pp))
             thB = math.atan2(sg * float(d @ nm.pp), -float(d @ nm.ax))
             wJ, wB = abs(float((PJ - self.O) @ nm.pp)), abs(float((PB - self.O) @ nm.pp))
-            cv = arc_band_curve(thB, p['m_f'], lref * self.slat * wJ, SB * wB, L, r_top, SB)
+            XJ, XB = lref * self.slat * wJ, SB * wB
+            cv = arc_band_curve(thB, p['m_f'], XJ, XB, L, r_top, SB)
+            if cv is None and self.authored_shoulders is not None:
+                cv = fit_authored_arc(thB, XJ, XB, L, r_top, SB)
             if cv is None:
                 raise GenerationFailure('band_infeasible', dict(L_mm=L * 1e3, wJ_mm=wJ * 1e3, wB_mm=wB * 1e3, thB_deg=math.degrees(thB)))
             z = cv['z_of_s'](sarc[1:-1])

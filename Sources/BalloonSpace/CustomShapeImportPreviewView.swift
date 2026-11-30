@@ -1,16 +1,29 @@
 import SwiftUI
 
+private struct NozzleDragPreview {
+    let anchor: CGPoint?
+    var translation: CGSize
+
+    init(start: CGPoint, translation: CGSize, layout: CustomShapeImportPreviewLayout, outer: [CGPoint]) {
+        anchor = layout.nozzleBase(near: start, outer: outer).map(layout.screenPoint)
+        self.translation = translation
+    }
+}
+
 /// Hosts an independent editor. Nil options mean an unfinished selection and disable saving.
 /// The caller explicitly saves a draft; this view never generates or registers an asset.
 struct CustomShapeImportPreviewView: View {
     @State private var session: CustomShapeImportPreviewSession
-    @State private var dragStart: CGPoint?
-    @State private var dragEnd: CGPoint?
+    @GestureState private var dragPreview: NozzleDragPreview?
     @State private var message: String?
+    private let fallbackTransitionHeightMeters: Double
     private let onOptionsChange: (CustomShapeImportOptions?) -> Void
 
-    init(document: CustomShapeImportPreviewDocument, restoredOptions: CustomShapeImportOptions? = nil, onOptionsChange: @escaping (CustomShapeImportOptions?) -> Void = { _ in }) throws {
+    init(document: CustomShapeImportPreviewDocument, restoredOptions: CustomShapeImportOptions? = nil,
+         fallbackTransitionHeightMeters: Double = CustomShapeImportOptions.StandardNeckConnection.defaults.transitionHeightMeters,
+         onOptionsChange: @escaping (CustomShapeImportOptions?) -> Void = { _ in }) throws {
         _session = State(initialValue: try CustomShapeImportPreviewSession(document: document, restoredOptions: restoredOptions))
+        self.fallbackTransitionHeightMeters = fallbackTransitionHeightMeters
         self.onOptionsChange = onOptionsChange
     }
     var body: some View {
@@ -24,18 +37,46 @@ struct CustomShapeImportPreviewView: View {
             Text(instructions).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             GeometryReader { geometry in
                 if let layout = try? CustomShapeImportPreviewLayout(frame: session.document.frame, viewport: CGRect(origin: .zero, size: geometry.size)) {
-                    Canvas { context, _ in var drawingContext = context; drawPreview(context: &drawingContext, layout: layout) }
+                    Canvas { context, size in
+                        var drawingContext = context
+                        drawPreview(context: &drawingContext, layout: layout, size: size)
+                    }
                         .background(Color.primary.opacity(0.04))
                         .contentShape(Rectangle())
-                        .gesture(DragGesture(minimumDistance: 0).onChanged { value in
-                            guard session.mode == .nozzle else { return }
-                            dragStart = value.startLocation; dragEnd = value.location
-                        }.onEnded { value in finishGesture(value, layout: layout) })
+                        .gesture(DragGesture(minimumDistance: 0)
+                            .updating($dragPreview) { value, preview, _ in
+                                guard session.mode == .nozzle else { return }
+                                if preview == nil {
+                                    preview = NozzleDragPreview(start: value.startLocation, translation: value.translation,
+                                                                layout: layout, outer: session.document.outer)
+                                } else {
+                                    preview?.translation = value.translation
+                                }
+                            }
+                            .onEnded { value in finishGesture(value, layout: layout) })
                 }
             }.frame(minHeight: 280, idealHeight: 360)
             Text(coordinateDescription).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
             if session.mode == .automatic {
                 Button(L("采用建议位置并手动调整")) { perform { try session.useSuggestedNozzle() } }.disabled(session.document.suggestedNozzle == nil)
+            } else if session.mode == .nozzle, session.canUndoSuggestedNozzle {
+                Button(L("撤销采用建议位置")) { session.undoSuggestedNozzle(); publish() }
+            }
+            if session.mode == .nozzle, session.nozzle != nil {
+                HStack {
+                    Text(L("切深（SVG单位）"))
+                    TextField("", value: Binding(get: { connection.cutDepthSVGUnits }, set: { value in
+                        perform { try session.setStandardNeckConnection(.init(cutDepthSVGUnits: value,
+                            transitionHeightMeters: connection.transitionHeightMeters)) }
+                    }), format: .number.precision(.fractionLength(0...10)))
+                    .frame(width: 122).accessibilityLabel(L("切深（SVG单位）"))
+                    Text(L("连接过渡高度（毫米）"))
+                    TextField("", value: Binding(get: { connection.transitionHeightMeters * 1000 }, set: { value in
+                        perform { try session.setStandardNeckConnection(.init(cutDepthSVGUnits: connection.cutDepthSVGUnits,
+                            transitionHeightMeters: value / 1000)) }
+                    }), format: .number)
+                    .frame(width: 80).accessibilityLabel(L("连接过渡高度（毫米）"))
+                }
             }
             if session.mode == .region {
                 HStack {
@@ -53,6 +94,9 @@ struct CustomShapeImportPreviewView: View {
             Text(L("默认使用标准气嘴，颈长1.0倍，可连续调整到0.6至1.5倍。保留原颈部时需检查选区是否可用；未完成检查前仅保存草稿。")).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             if let message { Text(message).font(.callout).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true) }
         }.padding().onAppear { publish() }
+    }
+    private var connection: CustomShapeImportOptions.StandardNeckConnection {
+        session.connectionForEditing(transitionHeightMeters: fallbackTransitionHeightMeters)
     }
     private var instructions: String {
         switch session.mode {
@@ -78,21 +122,18 @@ struct CustomShapeImportPreviewView: View {
         return L("选择未完成，请检查气嘴方向或颈部区域。")
     }
     private func finishGesture(_ value: DragGesture.Value, layout: CustomShapeImportPreviewLayout) {
-        dragStart = nil; dragEnd = nil
-        guard session.mode != .automatic else { return }
-        guard let start = layout.normalizedPoint(value.startLocation) else { message = L("请在SVG坐标范围内选择，留白区域不能保存为选点。"); return }
         switch session.mode {
         case .automatic: break
         case .nozzle:
-            guard let end = layout.normalizedPosition(value.location) else { message = L("气嘴位置或方向无效"); return }
-            perform { try session.setNozzle(base: start, end: end) }
+            perform { try session.setNozzle(start: value.startLocation, end: value.location, layout: layout) }
         case .region:
+            guard layout.normalizedPoint(value.startLocation) != nil else { message = L("请在SVG坐标范围内选择，留白区域不能保存为选点。"); return }
             guard let end = layout.normalizedPoint(value.location) else { message = L("请在SVG坐标范围内选择，留白区域不能保存为选点。"); return }
             guard hypot(value.translation.width, value.translation.height) < 5 else { message = L("请逐点点击选择颈部区域。"); return }
             perform { try session.appendRegionPoint(end) }
         }
     }
-    private func drawPreview(context: inout GraphicsContext, layout: CustomShapeImportPreviewLayout) {
+    private func drawPreview(context: inout GraphicsContext, layout: CustomShapeImportPreviewLayout, size: CGSize) {
         var body = Path()
         for ring in [session.document.outer] + session.document.holes {
             guard let first = ring.first else { continue }
@@ -116,9 +157,23 @@ struct CustomShapeImportPreviewView: View {
             let start = layout.screenPoint(base)
             let screenDX = dx * layout.drawingRect.width, screenDY = dy * layout.drawingRect.height
             let norm = hypot(screenDX, screenDY)
-            if norm > 0 { arrow(context: &context, start: start, end: CGPoint(x: start.x + screenDX / norm * 48, y: start.y + screenDY / norm * 48), color: session.mode == .automatic ? .secondary : .orange) }
+            if norm > 0 {
+                let ux = screenDX / norm, uy = screenDY / norm
+                // Leave room for the arrowhead and stroke when the nozzle faces a canvas edge.
+                let bounds = CGRect(origin: .zero, size: size).insetBy(dx: 6, dy: 6)
+                let edgeX = ux < 0 ? bounds.minX : bounds.maxX
+                let edgeY = uy < 0 ? bounds.minY : bounds.maxY
+                let availableX = ux == 0 ? CGFloat.infinity : (edgeX - start.x) / ux
+                let availableY = uy == 0 ? CGFloat.infinity : (edgeY - start.y) / uy
+                let length = min(48, availableX, availableY)
+                let end = CGPoint(x: start.x + ux * length, y: start.y + uy * length)
+                arrow(context: &context, start: start, end: end, color: session.mode == .automatic ? .secondary : .orange)
+            }
         }
-        if let dragStart, let dragEnd { arrow(context: &context, start: dragStart, end: dragEnd, color: .orange) }
+        if session.mode == .nozzle, let preview = dragPreview, let start = preview.anchor {
+            let end = CGPoint(x: start.x + preview.translation.width, y: start.y + preview.translation.height)
+            arrow(context: &context, start: start, end: end, color: .orange)
+        }
     }
     private func marker(context: inout GraphicsContext, at point: CGPoint, color: Color) { context.fill(Path(ellipseIn: CGRect(x: point.x - 4, y: point.y - 4, width: 8, height: 8)), with: .color(color)) }
     private func arrow(context: inout GraphicsContext, start: CGPoint, end: CGPoint, color: Color) {

@@ -8,6 +8,14 @@ struct PressureRouterHold<Target: Equatable>: Equatable {
     let identity: PressureRouterGestureID
     let target: Target
     let generation: UInt64 // diagnostic view of the existing router generation
+    let usesSurfaceForce: Bool
+
+    init(identity: PressureRouterGestureID, target: Target, generation: UInt64, usesSurfaceForce: Bool = false) {
+        self.identity = identity
+        self.target = target
+        self.generation = generation
+        self.usesSurfaceForce = usesSurfaceForce
+    }
 }
 struct PressureRouterDispatchID: Equatable {
     private let value: UUID

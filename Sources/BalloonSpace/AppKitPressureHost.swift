@@ -16,6 +16,7 @@ final class AppKitPressureHost<Target: Equatable> {
         let output: PressureOutput
         let sourceSampleTimestamp: Double?
         let cancellationEpoch: UUID
+        var isRetirement = false
     }
     // Optional richer publication, not a consumer/enable switch. Its receiver must
     // bind this exact lease at ordinary pending-command consumption, not by target.
@@ -125,7 +126,7 @@ final class AppKitPressureHost<Target: Equatable> {
                 pressure:pressure,stage:stage,transition:transition,behavior:behavior,now:now,
                 shift:shift,command:command) else {return}
             guard admitted(),currentHold()==hold else {_ = coordinator.end(lease);return}
-            let demand=Demand(lease:lease,routerIdentity:hold.identity,output:coordinator.output,
+            let demand=Demand(lease:lease,routerIdentity:hold.identity,output:output(for: hold.identity),
                 sourceSampleTimestamp:coordinator.pressureSampleTimestamp,cancellationEpoch:cancellationEpoch)
             guard sink(demand),admitted(),currentHold()==hold,coordinator.activeLease==lease else {
                 _ = coordinator.end(lease);return
@@ -166,17 +167,27 @@ final class AppKitPressureHost<Target: Equatable> {
         guard cancellationClock.isCurrent(cancellationEpoch) else { invalidate(); return false }
         return true
     }
+    private func output(for identity: PressureRouterGestureID?) -> PressureOutput {
+        var output = coordinator.output
+        let hold = currentHold()
+        // The router fixes the action at mouse-down and keeps it until release.
+        // Raw Command flags can change while that same surface hold is active.
+        let usesSurfaceForce = hold?.identity == identity && hold?.usesSurfaceForce == true
+        output.commandPullMultiplier = usesSurfaceForce ? output.grabMultiplier : 1
+        return output
+    }
     private func publish() {
         if valid && !cancellationClock.isCurrent(cancellationEpoch) { invalidate(); return }
 
         let revision = UUID(); publication = revision
         let lease = coordinator.activeLease
         let target = lease?.target
-        let output = coordinator.output
+        let identity = lease.flatMap { gate.identity(for: $0) }
+        let output = output(for: identity)
         let old = publishedTarget
         let oldIdentity = publishedRouterIdentity
         let oldLease = publishedLease
-        publishedRouterIdentity = lease.flatMap { gate.identity(for: $0) }
+        publishedRouterIdentity = identity
         publishedLease = lease
         publishedTarget = target // mutate ownership BEFORE any external callback
         if let old, old != target {
@@ -184,7 +195,7 @@ final class AppKitPressureHost<Target: Equatable> {
             guard publication == revision, coordinator.activeLease == lease else { return }
             if let oldLease, let oldIdentity {
                 demandSink?(Demand(lease: oldLease, routerIdentity: oldIdentity, output: PressureOutput(),
-                    sourceSampleTimestamp: nil, cancellationEpoch: cancellationEpoch))
+                    sourceSampleTimestamp: nil, cancellationEpoch: cancellationEpoch, isRetirement: true))
             }
             guard publication == revision, coordinator.activeLease == lease, admitted() else { return }
         }

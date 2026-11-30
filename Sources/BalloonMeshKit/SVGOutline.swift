@@ -25,7 +25,7 @@ public enum SVGOutlineError: Error, Equatable, LocalizedError {
         case .malformedPath(let reason): return "Invalid SVG path: \(reason)"
         case .unsupportedPathCommand(let command): return "Unsupported SVG path command: \(command). Supported commands are M, L, H, V, C, Q and Z (absolute or relative)."
         case .malformedTransform(let value): return "Invalid SVG transform: \(value)"
-        case .unsupportedTransform(let name): return "Unsupported SVG transform: \(name). Supported transforms are translate, scale and rotate."
+        case .unsupportedTransform(let name): return "Unsupported SVG transform: \(name). Supported transforms are matrix, translate, scale and rotate."
         case .invalidViewBox: return "SVG viewBox must contain four finite values and positive width and height."
         case .nonFiniteGeometry: return "SVG coordinates or derived geometry exceed the finite numeric range."
         case .invalidGeometry(let reason): return "Invalid SVG outline: \(reason)"
@@ -84,7 +84,7 @@ public enum SVGOutlineReader {
     }
 }
 
-/// M/L/H/V/C/Q/Z paths (absolute/relative), translate/scale/rotate transforms.
+/// M/L/H/V/C/Q/Z paths (absolute/relative), matrix/translate/scale/rotate transforms.
 /// The legacy body choice uses filled-path bounding-box area; clipPath paths are still read.
 /// Gradients/ellipse/strokes are not interpreted as outline geometry. This is not a full SVG renderer.
 final class SVGOutlineParser: NSObject, XMLParserDelegate {
@@ -104,14 +104,18 @@ final class SVGOutlineParser: NSObject, XMLParserDelegate {
             while !scanner.isAtEnd {
                 guard let name = scanner.scanCharacters(from: .letters), scanner.scanString("(") != nil else { throw SVGOutlineError.malformedTransform(s) }
                 var nums: [Double] = []
+                let maxParameters = name == "matrix" ? 6 : 3
                 while let v = scanner.scanDouble() {
                     guard v.isFinite else { throw SVGOutlineError.nonFiniteGeometry }
                     nums.append(v)
-                    guard nums.count <= 3 else { throw SVGOutlineError.malformedTransform(s) }
+                    guard nums.count <= maxParameters else { throw SVGOutlineError.malformedTransform(s) }
                 }
                 guard scanner.scanString(")") != nil else { throw SVGOutlineError.malformedTransform(s) }
                 var t = Transform()
                 switch name {
+                case "matrix":
+                    guard nums.count == 6 else { throw SVGOutlineError.malformedTransform(s) }
+                    t = Transform(a: nums[0], b: nums[1], c: nums[2], d: nums[3], e: nums[4], f: nums[5])
                 case "translate":
                     guard (1...2).contains(nums.count) else { throw SVGOutlineError.malformedTransform(s) }
                     t.e = nums[0]; t.f = nums.count > 1 ? nums[1] : 0

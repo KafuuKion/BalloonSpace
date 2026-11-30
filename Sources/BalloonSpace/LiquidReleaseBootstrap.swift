@@ -16,6 +16,12 @@ enum LiquidReleaseBootstrap {
     #endif
     static let observationArgument = "--liquid-release-observe-loop"
     static let isHeadless = CommandLine.arguments.contains(headlessArgument)
+    #if DEBUG || BALLOONSPACE_WINDOW_CAPTURE_QA
+    static let consumedInputCaptureArgument = "--dev-capture-consumed-input"
+    static let capturesConsumedInput = CommandLine.arguments.contains(consumedInputCaptureArgument)
+    #else
+    static let capturesConsumedInput = false
+    #endif
     // Explicit hidden natural-scheduler observation; ordinary headless restore
     // checks remain zero-step. This never enables windows or input monitors.
     static let observesProductLoop = isHeadless && CommandLine.arguments.contains(observationArgument)
@@ -34,19 +40,61 @@ enum LiquidReleaseBootstrap {
         storageClosed = true
     }
 
+    private static func developmentCaptureRoot(_ path: String?) throws -> URL {
+        func existingPath(_ path: String) -> String? {
+            guard let resolved = realpath(path, nil) else { return nil }
+            defer { free(resolved) }
+            return String(cString: resolved)
+        }
+        let count = confstr(_CS_DARWIN_USER_TEMP_DIR, nil, 0)
+        guard count > 0 else { throw CocoaError(.fileWriteInvalidFileName) }
+        var buffer = [CChar](repeating: 0, count: count)
+        guard confstr(_CS_DARWIN_USER_TEMP_DIR, &buffer, count) == count,
+              let temporaryParent = existingPath(String(cString: buffer)),
+              let path, (path as NSString).isAbsolutePath,
+              let selected = existingPath(path), selected.hasPrefix(temporaryParent + "/") else {
+            throw CocoaError(.fileWriteInvalidFileName)
+        }
+        // Darwin may return TMPDIR. Only its regular per-user T directory is admissible.
+        let parentComponents = URL(fileURLWithPath: temporaryParent).pathComponents
+        var info = stat()
+        guard parentComponents.count == 7, temporaryParent.hasPrefix("/private/var/folders/"),
+              parentComponents.last == "T", lstat(temporaryParent, &info) == 0,
+              info.st_mode & mode_t(S_IFMT) == mode_t(S_IFDIR),
+              info.st_uid == getuid(), info.st_mode & 0o777 == 0o700 else {
+            throw CocoaError(.fileWriteInvalidFileName)
+        }
+        let root = URL(fileURLWithPath: selected, isDirectory: true)
+        let seed = root.appendingPathComponent("owned-session.json")
+        guard existingPath(seed.path) == seed.path,
+              try seed.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else {
+            throw CocoaError(.fileWriteInvalidFileName)
+        }
+        try NC7OrdinaryAppCandidate.validateDirectoryAncestors(root.appendingPathComponent("runs", isDirectory: true))
+        return root
+    }
+
     static func prepare() throws {
         let environment = ProcessInfo.processInfo.environment
         // Diagnostic overrides are admitted only with an explicit native test
         // argument. A normal Finder launch cannot inherit a hidden/fixture route.
-        let testRoot = isHeadless ? environment[dataRootEnvironmentKey] : nil
+        let testRoot = isHeadless || capturesConsumedInput ? environment[dataRootEnvironmentKey] : nil
         let obstacleInput = isHeadless ? environment["BALLOON_R141_RECORDED_OBSTACLES"] : nil
         for key in environment.keys where key.hasPrefix("BALLOON_") { unsetenv(key) }
         let base: URL
-        if let testRoot {
+        if capturesConsumedInput {
+            base = try developmentCaptureRoot(testRoot)
+            storageLocation = "explicit-development-capture"
+        } else if let testRoot {
             guard !testRoot.isEmpty, (testRoot as NSString).isAbsolutePath else {
                 throw CocoaError(.fileWriteInvalidFileName)
             }
-            base = URL(fileURLWithPath: testRoot, isDirectory: true)
+            let selected = URL(fileURLWithPath: testRoot, isDirectory: true)
+            guard !selected.pathComponents.contains(where: { $0 == "." || $0 == ".." }) else {
+                throw CocoaError(.fileWriteInvalidFileName)
+            }
+            try NC7OrdinaryAppCandidate.validateDirectoryAncestors(selected.appendingPathComponent("runs", isDirectory: true))
+            base = selected
             storageLocation = "explicit-headless-test"
         } else {
             // Product state must not depend on where the .app is installed.
@@ -55,10 +103,12 @@ enum LiquidReleaseBootstrap {
             // replace an existing per-user session with development state.
             let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
                 ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support", isDirectory: true)
-            base = support.appendingPathComponent(applicationSupportComponent, isDirectory: true)
+            base = support.appendingPathComponent(applicationSupportComponent, isDirectory: true).standardizedFileURL
             storageLocation = "application-support"
         }
-        dataRoot = base.standardizedFileURL
+        // Keep validated explicit paths as supplied. Foundation may shorten
+        // /private/var to the /var symlink, which the no-follow lease must reject.
+        dataRoot = base
         stateRoot = dataRoot.appendingPathComponent("state", isDirectory: true)
         checkpoint = dataRoot.appendingPathComponent("owned-session.json")
         try FileManager.default.createDirectory(at: dataRoot, withIntermediateDirectories: true,

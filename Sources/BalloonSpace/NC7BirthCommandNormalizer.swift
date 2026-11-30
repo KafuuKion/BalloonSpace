@@ -96,4 +96,57 @@ enum NC7BirthCommandNormalizer {
         return result
     }
 }
+
+
+#if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+/// Retain default launch requests until their legal placement succeeds.
+/// Keep at most the existing per-frame birth limit in each transaction.
+struct NC7DefaultStartupBirths {
+    private struct Layout: Equatable {
+        struct Window: Equatable {
+            let frame: BoardRect
+            let layer: BalloonLayer
+            let blocksAllLayers: Bool
+        }
+        let displays: [DisplayRegion]
+        let windows: [Window]
+        let bodyCount: Int
+
+        init(_ obstacles: ObstacleSnapshot, bodyCount: Int) {
+            displays = obstacles.displays
+            windows = obstacles.windows.map {
+                Window(frame: $0.frame, layer: $0.layer, blocksAllLayers: $0.blocksAllBalloonLayers)
+            }
+            self.bodyCount = bodyCount
+        }
+    }
+
+    private var requests: [WorldCommand]
+    private var blockedLayout: Layout?
+    var hasPendingRequests: Bool { !requests.isEmpty }
+
+    init(_ requests: [WorldCommand]) { self.requests = requests }
+
+    mutating func attempt(world: PhysicsWorld, assets: [BalloonMeshAsset], obstacles: ObstacleSnapshot,
+                          accepted: OwnedWorldFrame) throws -> OwnedWorldFrame {
+        guard hasPendingRequests, !world.hasPendingBirths else { return accepted }
+        let layout = Layout(obstacles, bodyCount: accepted.metadata.balloons.count)
+        guard layout != blockedLayout else { return accepted }
+        let batch = requests.prefix(PhysicsWorld.maxSpawnsPerTick)
+        let births = try NC7BirthCommandNormalizer.normalize(Array(batch),
+            assets: assets, settings: world.settings, obstacles: obstacles,
+            existing: accepted.metadata.balloons, resolveDecor: { _ in .none }, preservingRawBirths: [.donut])
+        do {
+            let frame = try world.stepOwned(realElapsed: 0, obstacles: obstacles, commands: births)
+            requests.removeFirst(batch.count)
+            blockedLayout = nil
+            return frame
+        } catch let refusal as ContactLifecycleFailure where refusal.reason == "no_free_space_for_actual_prewarmed_birth" {
+            guard world.rollbackRefusedFrame() else { throw refusal }
+            blockedLayout = layout
+            return accepted
+        }
+    }
+}
+#endif
 #endif

@@ -59,9 +59,15 @@ struct ApplicationEnergySourceMonitor: Equatable {
 
     mutating func seed(alreadyRunning processes: [ApplicationEnergyProcess]) {
         let wasRunning = hasRunningTarget
+        let previousBundles = runningBundleByPID
+        let previousLaunchDates = runningLaunchDateByPID
         runningBundleByPID.removeAll(keepingCapacity: true)
         runningLaunchDateByPID.removeAll(keepingCapacity: true)
         for process in processes { insert(process) }
+        // Repeated workspace notifications can report the same target processes.
+        // Preserve a manual release until a target really launches or exits.
+        if hasRunningTarget, previousBundles == runningBundleByPID,
+           previousLaunchDates == runningLaunchDateByPID { return }
         applyLastTargetExitIfNeeded(wasRunning: wasRunning)
     }
 
@@ -89,7 +95,12 @@ struct ApplicationEnergySourceMonitor: Equatable {
     }
 
     mutating func setTargets(_ identifiers: [String], alreadyRunning processes: [ApplicationEnergyProcess]) {
-        targetBundleIdentifiers = Set(ApplicationEnergyTargets.normalized(identifiers, ownBundleIdentifier: ownBundleIdentifier))
+        let targets = Set(ApplicationEnergyTargets.normalized(identifiers, ownBundleIdentifier: ownBundleIdentifier))
+        // Removing a target from Settings is not an application exit. Compare
+        // the next snapshot only against processes still selected by this edit.
+        runningBundleByPID = runningBundleByPID.filter { targets.contains($0.value) }
+        runningLaunchDateByPID = runningLaunchDateByPID.filter { runningBundleByPID[$0.key] != nil }
+        targetBundleIdentifiers = targets
         seed(alreadyRunning: processes)
     }
 

@@ -5,6 +5,8 @@ import BalloonCore
 /// schema-2 storage, runtime registration or topology/physical validation is implemented.
 enum CustomShapeCandidateBundle {
     static let contractVersion = "custom-shape-candidate-bundle-v1"
+    // Existing four attachment roles share their former total budget.
+    static let generatedPayloadByteLimit = 4 * 8_000_000
     static let generatedContractVersion = "custom-shape-generated-candidate-bundle-v2"
     static let generatedDependencyNames: Set<String> = ["generator", "standard-neck-reference"]
     static let digestVersion = "sorted-json-role-dependency-v1"
@@ -94,6 +96,15 @@ enum CustomShapeCandidateBundle {
         case expectedBundleMismatch
     }
 
+    static func fitsGeneratedPayload(_ byteCounts: [Int]) -> Bool {
+        var remaining = generatedPayloadByteLimit
+        for count in byteCounts {
+            guard count > 0, count <= remaining else { return false }
+            remaining -= count
+        }
+        return true
+    }
+
     private struct DependencyPayload: Encodable {
         let digestVersion: String
         let dependencies: [Dependency]
@@ -126,7 +137,8 @@ enum CustomShapeCandidateBundle {
         try validateSHA(input.sourceSHA256)
         let actual = try CustomShapeGeometryInput.prepare(id: input.id, sourceSVG: input.sourceSVG,
                                                          expectedSourceSHA256: input.sourceSHA256,
-                                                         options: input.requestedOptions)
+                                                         options: input.requestedOptions,
+                                                         automaticAnchorPolicy: input.conversionRecipe.automaticAnchorPolicy)
         guard actual == input else { throw IntegrityError.geometryInputMismatch }
         try generation.validate(options: actual.requestedOptions)
         let dependencies = try sortedDependencies(dependencies, stage: stage)
@@ -175,7 +187,8 @@ enum CustomShapeCandidateBundle {
         guard manifest.bundleSHA256 == expectedBundleSHA256 else { throw IntegrityError.expectedBundleMismatch }
         let input = try CustomShapeGeometryInput.prepare(id: expectedID, sourceSVG: sourceSVG,
                                                         expectedSourceSHA256: expectedSourceSHA256,
-                                                        options: expectedOptions)
+                                                        options: expectedOptions,
+                                                        automaticAnchorPolicy: manifest.recipe.conversionRecipe.automaticAnchorPolicy)
         let actual = try prepare(input: input, generation: expectedGeneration,
                                  dependencies: expectedDependencies, files: files, stage: expectedStage)
         guard actual.manifest == manifest, actual.manifestBytes == manifestBytes else {

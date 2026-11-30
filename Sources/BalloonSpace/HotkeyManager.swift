@@ -63,13 +63,37 @@ final class HotkeyManager {
 
     // MARK: - 本地
 
+    static func shortcutModifiers(_ flags: NSEvent.ModifierFlags) -> UInt {
+        flags.intersection(.deviceIndependentFlagsMask).subtracting(.capsLock).rawValue
+    }
+
     private func handleLocal(_ event: NSEvent) -> Bool {
-        let mods = event.modifierFlags.intersection(.deviceIndependentFlagsMask).rawValue
-        for (action, binding) in bindings where binding.keyCode == event.keyCode && binding.modifiers == mods {
-            perform?(action)
-            return true
+        let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        let mods = Self.shortcutModifiers(flags)
+        // Preserve distinct bindings saved by earlier versions when there is an exact match.
+        let exact = bindings.first { $0.value.keyCode == event.keyCode && $0.value.modifiers == flags.rawValue }
+        let match = exact ?? bindings.first {
+            $0.value.keyCode == event.keyCode
+                && Self.shortcutModifiers(.init(rawValue: $0.value.modifiers)) == mods
         }
-        return false
+        guard let match else { return false }
+        let responder = (event.window ?? NSApp?.keyWindow)?.firstResponder
+        if (responder as? HotkeyRecorderNSView)?.isRecording == true { return false }
+        if let calibration = responder as? PressureCalibrationSurface,
+           MainActor.assumeIsolated({ calibration.handlesCalibrationKey(event) }) { return false }
+        // These are the native Edit menu equivalents. Leave them to AppKit
+        // only for the actual text responder; other custom chords still fire.
+        if let editor = responder as? NSTextView,
+           let key = event.charactersIgnoringModifiers?.lowercased() {
+            if mods == NSEvent.ModifierFlags.command.rawValue {
+                if editor.isSelectable && (key == "a" || key == "c") { return false }
+                if editor.isEditable && (key == "x" || key == "v" || key == "z") { return false }
+            }
+            let redoModifiers = NSEvent.ModifierFlags([.command, .shift]).rawValue
+            if editor.isEditable && key == "z" && mods == redoModifiers { return false }
+        }
+        perform?(match.key)
+        return true
     }
 
     // MARK: - 全局

@@ -61,15 +61,22 @@ final class NC7StableLease {
             // Interrupted temporaries/history copies are retained and never restored.
             // Current records are admitted before App singletons exist.
             for name in try namesUnlocked() where name != "instance.lock" {
+                // Finder metadata is not a checkpoint. Leave it untouched.
+                if name == ".DS_Store" {
+                    var metadata = stat()
+                    if fstatat(rootFD, name, &metadata, AT_SYMLINK_NOFOLLOW) == 0,
+                       metadata.st_mode & mode_t(S_IFMT) == mode_t(S_IFREG),
+                       metadata.st_uid == getuid() { continue }
+                }
                 #if BALLOONSPACE_SVG_FUTURE
                 if try admitCustomStoreDirectory(name) { continue }
                 #endif
                 let entry = try classify(name)
                 guard let bytes = try readBytes(name) else { throw problem("inventory-entry-disappeared") }
                 if entry.retained {
-                    // A history name proves that this current record existed. Losing it
-                    // must not turn a prior world/settings into a fresh empty namespace.
-                    if name.hasPrefix("history-") {
+                    // A missing current world/settings record is a hard failure.
+                    // A pattern can remain unresolved until its exact PNG is reimported.
+                    if name.hasPrefix("history-") && entry.kind != "pattern" {
                         guard try readBytes(entry.currentName) != nil else {
                             throw NC7StorageFailure(operation: "inventory", reason: "Current record missing; history retained")
                         }
@@ -227,7 +234,9 @@ final class NC7StableLease {
         if bytes == nil {
             let historyPrefix = "history-" + String(name.dropLast(5)) + "-"
             let historyExists = try namesUnlocked().contains { $0.hasPrefix(historyPrefix) }
-            guard !admittedCurrentNames.contains(name) && !historyExists else {
+            // Only a pattern missing before this lease opened can remain unresolved.
+            let hasBlockingHistory = try classify(name).kind != "pattern" && historyExists
+            guard !admittedCurrentNames.contains(name) && !hasBlockingHistory else {
                 throw NC7StorageFailure(operation: "current-disappeared", reason: "Previously admitted current is missing; no default/empty fallback: " + name)
             }
         }
@@ -334,7 +343,8 @@ final class NC7StableLease {
         guard fsync(fd) == 0 else { throw problem("flush-file") }
         _ = try inspectFile(fd, name: name, limit: maximumBytes)
     }
-    func save(_ name: String, kind: String, payload: CandidateJSON) throws -> NC7CommitResult {
+    func save(_ name: String, kind: String, payload: CandidateJSON,
+              requireAbsent: Bool = false) throws -> NC7CommitResult {
         try queue.sync {
             do {
                 try verifyChain(); try filename(name)
@@ -350,6 +360,7 @@ final class NC7StableLease {
                 try fault?("post-encode-pre-decode")
                 guard try admit(bytes, expectedKind: kind) == payload else { throw problem("encode-decode-validation") }
                 let previous = try readCurrentBytes(name)
+                guard !requireAbsent || previous == nil else { throw problem("recovery-target-exists") }
                 if let previous { _ = try admit(previous, expectedKind: kind); admittedCurrentNames.insert(name) }
                 let token = UUID().uuidString.lowercased()
                 let temporary = "pending-" + String(name.dropLast(5)) + "-" + token + ".json"
@@ -375,7 +386,10 @@ final class NC7StableLease {
                 guard try readBytes(temporary) == bytes, try readCurrentBytes(name) == previous else {
                     throw problem("pre-rename-binding-or-bytes-changed")
                 }
-                guard renameat(rootFD, temporary, rootFD, name) == 0 else { throw problem("atomic-rename") }
+                let renamed = requireAbsent
+                    ? renameatx_np(rootFD, temporary, rootFD, name, UInt32(RENAME_EXCL))
+                    : renameat(rootFD, temporary, rootFD, name)
+                guard renamed == 0 else { throw problem("atomic-rename") }
                 admittedCurrentNames.insert(name)
                 do {
                     try fault?("after-rename-before-verification")

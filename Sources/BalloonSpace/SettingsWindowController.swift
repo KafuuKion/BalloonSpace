@@ -32,6 +32,12 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     /// 关闭后要不要回到`.accessory`（由App按「显示Dock栏图标」设置注入）。
     var restoreActivationPolicy: () -> Void = {}
 
+    func refreshLocalizedInterface() {
+        window?.title = L("BalloonSpace 设置")
+        MainActor.assumeIsolated { model.pressureCalibrationController?.refreshLocalizedInterface() }
+        model.objectWillChange.send()
+    }
+
     func show() {
         if NSApp.activationPolicy() != .regular { NSApp.setActivationPolicy(.regular) }
         NSApp.activate(ignoringOtherApps: true)

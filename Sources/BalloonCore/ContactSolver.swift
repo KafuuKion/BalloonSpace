@@ -4739,8 +4739,8 @@ public struct ContactSolver {
     public mutating func project(_ candidates: [ContactCandidate], balloons: [SoftBalloon], friction: Double, dt: Double) {
         project(candidates,balloons:balloons,friction:friction,dt:dt,normalPositionOnly:false)
     }
-    /// One late shared normal pass. Same feature/mass calculation and single-step
-    /// limit; position transport changes no reconstructed velocity or friction.
+    /// The late reference pass removes penetration without another skin,
+    /// friction impulse or reconstructed velocity change.
     mutating func project(_ candidates:[ContactCandidate],balloons:[SoftBalloon],friction:Double,
                           dt:Double,normalPositionOnly:Bool) {
 #if BALLOON_SELECTED_HOLE_WORLD_CYCLE_FIXTURE && BALLOON_SELECTED_CONTACT_MATERIAL_STEP_EXPERIMENT
@@ -4806,7 +4806,6 @@ public struct ContactSolver {
         var numericalDomains:[Int:MaterialDomainIndex]=[:]
         var touched = false
         for (candidateIndex, c) in candidates.enumerated() {
-            if normalPositionOnly && c.materialInterior {continue}
             let a = balloons[c.vertexBalloon]
             let b = balloons[c.edgeBalloon]
             let isSelf = c.vertexBalloon == c.edgeBalloon
@@ -5103,7 +5102,7 @@ public struct ContactSolver {
                     }
                 }
             }
-            var pen = dist - rSpacing
+            var pen = normalPositionOnly ? dist : dist - rSpacing
             if isSelf, pen < 0, let hook = ContactSolver.diagnosticSelfBarrierHook {
                 SoftBalloon.withProvenanceObservation {
                     hook(a.ringDistance(c.vertex, e0), rSpacing, dist, goalGap, c.vertex, e0, e1)
@@ -5335,7 +5334,6 @@ public struct ContactSolver {
                 masses:numericalMasses,totals:numericalTotals,supports:numericalSupports)
         }
         guard balloons.allSatisfy({$0.provenanceFailureReason == nil}) else{return}
-        if normalPositionOnly {projectMaterialInteriors(candidates,balloons:balloons)}
         // 滚动球间穿透记录（决策172）：没接触到的顶点自然归零，接触解除后不留陈值
         if !normalPositionOnly && lastPairPenetration.count >= total {
             for i in 0..<total { lastPairPenetration[i] = pairPenetrationNow[i] }

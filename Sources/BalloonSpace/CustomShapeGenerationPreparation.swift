@@ -10,10 +10,11 @@ enum CustomShapeGenerationPreparation {
         let cutDepthSVGUnits: Double
         let transitionHeightMeters: Double
         let transitionSegments: Int
-        /// Explicit research recipe, not an automatically chosen product default.
-        static func singleRegion(transitionHeightMeters: Double) -> Self {
-            Self(revision: "existing-single-region-hole-preserving-static-chain-v2", cutDepthSVGUnits: 10,
-                 transitionHeightMeters: transitionHeightMeters, transitionSegments: 12)
+        /// An explicit connection comes from saved nozzle options; older drafts retain the standard cut.
+        static func singleRegion(transitionHeightMeters: Double, connection: CustomShapeImportOptions.StandardNeckConnection? = nil) -> Self {
+            Self(revision: "existing-single-region-hole-preserving-static-chain-v2",
+                 cutDepthSVGUnits: connection?.cutDepthSVGUnits ?? CustomShapeImportOptions.StandardNeckConnection.defaults.cutDepthSVGUnits,
+                 transitionHeightMeters: connection?.transitionHeightMeters ?? transitionHeightMeters, transitionSegments: 12)
         }
     }
     struct Prepared {
@@ -33,20 +34,23 @@ enum CustomShapeGenerationPreparation {
         }
         let input = try CustomShapeGeometryInput.prepare(id: draft.record.id, sourceSVG: draft.sourceSVG,
             expectedSourceSHA256: draft.record.sourceSHA256, options: draft.record.options)
-        // Preserve-neck recognition has no real implementation; do not silently reinterpret it.
-        if case .preserveSVGNeck = input.requestedOptions.neckSelection {
-            throw CustomShapeGenerationFailure(code: "preserved_neck_unavailable",
-                reason: "当前生成链尚不能识别并保留选定SVG颈部。原草稿已保留；请明确选择标准气嘴后重试。")
-        }
         try Task.checkCancellation()
-        let cut = try CustomShapeNeckCutGeometry.prepare(input: input,
-            cutDepthMeters: recipe.cutDepthSVGUnits * input.conversionRecipe.metersPerSVGUnit,
-            boundaryToleranceMeters: 1e-9)
-        let boundary = try CustomShapeStandardNeckBoundary.prepare(cut: cut,
-            recipe: .init(referenceRecipeID: FrozenRoundStandardNeckProfile.recipeID,
-                          referenceSHA256: FrozenRoundStandardNeckProfile.sourceSHA256,
-                          transitionHeightMeters: recipe.transitionHeightMeters,
-                          transitionSegments: recipe.transitionSegments))
+        let boundary: CustomShapeStandardMeshBuilder.Boundary
+        let appliedNeck: CustomShapeAppliedNeck
+        if case .preserveSVGNeck = input.selection {
+            boundary = try .init(preserving: input)
+            appliedNeck = .preservedSVGNeck
+        } else {
+            let cut = try CustomShapeNeckCutGeometry.prepare(input: input,
+                cutDepthMeters: recipe.cutDepthSVGUnits * input.conversionRecipe.metersPerSVGUnit,
+                boundaryToleranceMeters: 1e-9)
+            boundary = .init(try CustomShapeStandardNeckBoundary.prepare(cut: cut,
+                recipe: .init(referenceRecipeID: FrozenRoundStandardNeckProfile.recipeID,
+                              referenceSHA256: FrozenRoundStandardNeckProfile.sourceSHA256,
+                              transitionHeightMeters: recipe.transitionHeightMeters,
+                              transitionSegments: recipe.transitionSegments)))
+            appliedNeck = .standard
+        }
         // Reuse the reviewed one-region seed construction. The body walk retains
         // every hole with a forward/reverse bridge; bridge contributions cancel.
         // Material regions never create separate runtime contents inventories.
@@ -66,7 +70,8 @@ enum CustomShapeGenerationPreparation {
         let context = CustomShapeStandardMeshSeedExporter.InitializationContext(
             ringSectorMaxLambdaFraction: 0.9, knotWidthRatio: 0.9, knotTipRatio: 0)
         let exportLimits = CustomShapeStandardMeshSeedExporter.Limits(sourceBytes: 100000,
-            bindingBytes: 4000000, seedBytes: 8000000, textBytes: 16384,
+            bindingBytes: CustomShapeCandidateBundle.generatedPayloadByteLimit,
+            seedBytes: CustomShapeCandidateBundle.generatedPayloadByteLimit, textBytes: 16384,
             planEntries: 1000000, regionPairWork: 100000)
         let preparedHash = try CustomShapeStandardMeshSeedExporter.bindingSHA256(
             prepared: mesh, initializationContext: context, limits: exportLimits)
@@ -77,13 +82,13 @@ enum CustomShapeGenerationPreparation {
             law: .calibrated, initializationContext: context, accuracy: accuracy,
             meshLimits: limits, limits: exportLimits)
         let generation = CustomShapeGeneration(pipelineRevision: CustomShapeNativeGenerationTool.revision,
-                                               appliedNeck: .standard, fallbackReason: nil)
+                                               appliedNeck: appliedNeck, fallbackReason: nil)
         try generation.validate(options: input.requestedOptions)
         return Prepared(input: input, seed: seed, generation: generation, recipe: recipe)
     }
 
     // Conserved reviewed helper: root-reviewed-v4/main.swift, oneRegionSpecification.
-    private static func singleRegionSpecification(_ boundary: CustomShapeStandardNeckBoundary) -> CustomShapeStandardMeshBuilder.RegionSpecification {
+    private static func singleRegionSpecification(_ boundary: CustomShapeStandardMeshBuilder.Boundary) -> CustomShapeStandardMeshBuilder.RegionSpecification {
         let n = boundary.outer.count
         let nozzle = boundary.semantics.nozzleVertices
         var ids = [nozzle.last!]

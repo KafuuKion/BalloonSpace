@@ -229,4 +229,21 @@ final class DockGeometryTests: XCTestCase {
             dockBackground: nil, screens: screens, includeFullScreenWindows: false))
     }
 
+    /// 前台测试步5：物理障碍用的栏体延伸到屏外，栏体与屏幕边缘之间不留能卡住气球的空隙；
+    /// 相邻的另一块屏幕在那一侧时只延伸到它的边缘。
+    func testPhysicsObstacleExtendsOffScreenOnlyOnTheDockedSide() {
+        let floating = NSRect(x: 100, y: 6, width: 800, height: 64)
+        XCTAssertEqual(DockGeometry.physicsObstacleRect(floating, screens: [main, upper], edge: .bottom),
+                       NSRect(x: 100, y: -982, width: 800, height: 1052))
+        let onUpper = NSRect(x: 100, y: 983, width: 800, height: 72)
+        XCTAssertEqual(DockGeometry.physicsObstacleRect(onUpper, screens: [main, upper], edge: .bottom),
+                       NSRect(x: 100, y: 982, width: 800, height: 73), "主屏紧贴在下方：只补上 1 点空隙")
+        let left = NSRect(x: main.minX + 2, y: 200, width: 80, height: 520)
+        XCTAssertEqual(DockGeometry.physicsObstacleRect(left, screens: [main, upper], edge: .left),
+                       NSRect(x: -1512, y: 200, width: 1594, height: 520))
+        let right = NSRect(x: upper.maxX - 82, y: 1200, width: 80, height: 520)
+        XCTAssertEqual(DockGeometry.physicsObstacleRect(right, screens: [main, upper], edge: .right),
+                       NSRect(x: right.minX, y: 1200, width: 82 + 2560, height: 520))
+    }
+
 }

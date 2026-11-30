@@ -334,25 +334,26 @@ extension InputRouterTests {
         XCTAssertEqual(selections(commands), [[7]])
     }
 
-    /// 右键拖成框选（决策126）不受影响：先有「立刻选中那一只」，拖过阈值后由框选路径接管，
-    /// 菜单不弹、也没有`grabBegin`/`grabEnd`。
-    func testRightDragStillBecomesMarqueeAfterTheImmediateSelection() {
+    /// 拖框出现的第一条事件就更新选择（决策135），不等第二次移动或松手。
+    func testRightDragSelectsOnTheFirstMarqueeFrame() {
         var commands: [WorldCommand] = []
         var opened: [BalloonID?] = []
         var marquees: [BoardRect?] = []
         let router = makeRouter(sent: { commands.append(contentsOf: $0) },
                                 menuOpened: { opened.append($0) }, marquee: { marquees.append($0) })
         let start = NSPoint(x: 100, y: 100)
+        let end = NSPoint(x: 3100, y: 1100)
         router.mouseDown(at: start, modifiers: [], rightButton: true)
-        XCTAssertEqual(selections(commands).first ?? [], [7], "按下先把它选上")
-        router.mouseDragged(to: NSPoint(x: 100 + InputRouter.menuDragThresholdPoints + 20, y: 400),
-                            modifiers: [])
+        XCTAssertEqual(selections(commands), [[7]], "按下先把它选上")
+        router.mouseDragged(to: end, modifiers: [], rightButton: true)
         XCTAssertFalse(marquees.isEmpty, "拖过阈值转框选")
+        XCTAssertEqual(selections(commands), [[7], [7, 8]], "框出现时已选中两只，无需再动鼠标")
+        XCTAssertTrue(opened.isEmpty, "右键仍按着，不弹菜单")
         XCTAssertFalse(commands.contains { if case .grabBegin = $0 { return true } else { return false } })
         XCTAssertFalse(commands.contains { if case .grabEnd = $0 { return true } else { return false } })
-        // 松开时框选路径按框住的集合再发一次，覆盖掉按下那一刻的单只选中——这正是要的语义
-        router.mouseUp(at: NSPoint(x: 100 + InputRouter.menuDragThresholdPoints + 20, y: 400), modifiers: [])
-        XCTAssertGreaterThan(selections(commands).count, 1, "框选结束要自己发一次选中集合")
+        router.mouseUp(at: end, modifiers: [], rightButton: true)
+        XCTAssertEqual(selections(commands).last, [7, 8])
+        XCTAssertEqual(opened.first ?? nil, 7, "松手菜单作用于刚框中的集合")
         XCTAssertNil(marquees.last ?? nil, "矩形要收起")
     }
 
@@ -549,4 +550,60 @@ extension InputRouterTests {
         XCTAssertNil(router.pressureGestureIdentity)
     }
 
+}
+
+// MARK: - P1 输入修复（2026-11-29 前台测试）
+
+extension InputRouterTests {
+    /// I2：暂停或系统挂起时左键点到选区外的球，仍按点空白处理、解除选择（决策148），抓持照旧不允许。
+    /// 世界侧在暂停期间不步进，命令要等恢复才生效，那一段由 `R141OwnedAppRuntime` 负责，不在路由器里。
+    func testPausedLeftClickOutsideSelectionClearsSelectionWithoutHold() {
+        var commands: [WorldCommand] = []
+        let router = makeRouter(sent: { commands.append(contentsOf: $0) }, menuOpened: { _ in },
+                                marquee: { _ in }, selected: [7])
+        router.allowsNewPointerHold = { false }
+        router.mouseDown(at: NSPoint(x: 2500, y: 500), modifiers: [], rightButton: false)
+        router.mouseUp(at: NSPoint(x: 2500, y: 500), modifiers: [], rightButton: false)
+        XCTAssertEqual(commands, [.selectionChanged(ids: [])])
+        XCTAssertFalse(router.isActive)
+    }
+
+    /// I3：框选被左键按下打断后，下一次框住同一只球时拖动中仍发实时选中。
+    func testInterruptedMarqueeDoesNotHideTheNextLiveSelection() {
+        var commands: [WorldCommand] = []
+        let router = makeRouter(sent: { commands.append(contentsOf: $0) }, menuOpened: { _ in }, marquee: { _ in })
+        let start = NSPoint(x: -200, y: -200), around7 = NSPoint(x: 1200, y: 1200)
+        router.mouseDown(at: start, modifiers: [], rightButton: true)
+        router.mouseDragged(to: around7, modifiers: [], rightButton: true)
+        XCTAssertTrue(commands.contains(.selectionChanged(ids: [7])))
+        router.mouseDown(at: NSPoint(x: 2500, y: 500), modifiers: [], rightButton: false)   // 打断框选
+        router.mouseUp(at: NSPoint(x: 2500, y: 500), modifiers: [], rightButton: false)
+        router.mouseUp(at: around7, modifiers: [], rightButton: true)                       // 旧右键松开被忽略
+        commands.removeAll()
+        router.mouseDown(at: start, modifiers: [], rightButton: true)
+        router.mouseDragged(to: around7, modifiers: [], rightButton: true)
+        XCTAssertEqual(commands, [.selectionChanged(ids: [7])], "第二次框选在拖动中就要发实时选中")
+    }
+
+    /// I1 与菜单期间的穿透：菜单开着时只按命中收事件，菜单外点到别的 App 不被本 App 的整屏表面接住；
+    /// 菜单关闭的收尾调用 `onMenuClosed`，由可见 UI 立即重算穿透。
+    func testOpenMenuCapturesOnlyByHitAndCloseNotifies() {
+        let router = makeRouter(sent: { _ in }, menuOpened: { _ in }, marquee: { _ in })
+        var close: (() -> Void)?
+        var closed = 0
+        router.openContextMenu = { _, _, _, done in close = done }
+        router.onMenuClosed = { closed += 1 }
+        let ball = NSPoint(x: 500, y: 500), elsewhere = NSPoint(x: 1500, y: 500)
+        router.mouseDown(at: ball, modifiers: [], rightButton: true)
+        XCTAssertTrue(router.capturesRegardlessOfHit, "右键按住期间要收到它的松开")
+        router.mouseUp(at: ball, modifiers: [], rightButton: true)
+        XCTAssertNotNil(close, "原地松开应弹菜单")
+        XCTAssertTrue(router.isActive)
+        XCTAssertFalse(router.capturesRegardlessOfHit, "菜单开着时不再无条件收事件")
+        XCTAssertFalse(router.shouldCapture(at: elsewhere), "菜单外的空白处应穿透给别的 App")
+        XCTAssertTrue(router.shouldCapture(at: ball), "气球上照常收事件")
+        close?()
+        XCTAssertEqual(closed, 1)
+        XCTAssertFalse(router.isActive)
+    }
 }

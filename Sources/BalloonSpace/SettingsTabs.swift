@@ -28,14 +28,9 @@ struct ColorSettingsTab: View {
             ScrollView {
                 VStack(spacing: 0) {
                 ForEach($model.settings.colors) { $item in
+                    let id = item.id
                     HStack(spacing: 8) {
-                        TextField("", text: Binding(get: { item.name },
-                                                    set: {
-                                                        let trimmed = String($0.prefix(100))
-                                                        // 用户动过名字就不再自动重算（决策153）
-                                                        if trimmed != item.name { item.nameIsCustom = true }
-                                                        item.name = trimmed
-                                                    }))
+                        SettingsNameField(name: item.name) { renameColorPreset(id, to: $0) }
                             .frame(width: 150)
                         Button {
                             pickColor(for: item.id)
@@ -47,7 +42,7 @@ struct ColorSettingsTab: View {
                         }
                         .buttonStyle(.plain)
                         .frame(width: 56, alignment: .leading)
-                        ColorValueField(preset: $item).frame(width: 120)
+                        ColorValueField(preset: Binding(get: { item }, set: updateColorPreset)).frame(width: 120)
                         Picker("", selection: $item.material) {
                             Text(L("水晶")).tag(BalloonMaterialKind.crystal)
                             Text(L("珠光")).tag(BalloonMaterialKind.pearl)
@@ -68,7 +63,7 @@ struct ColorSettingsTab: View {
                         // 「增加1个此颜色的气球」（决策167，需求方2026-09-17）：
                         // 左键直接用随机形状，右键弹形状菜单。做成一个自绘的`NSView`是因为
                         // SwiftUI的`Button`收不到右键，而这一行要区分左右键。
-                        AddOneBalloonButton(preset: item)
+                        AddOneBalloonButton(preset: item, shapeName: model.configurableShapeName)
                             .frame(width: 24, height: 20)
                         Spacer(minLength: 0)
                     }
@@ -120,39 +115,92 @@ struct ColorSettingsTab: View {
         ColorPickerBridge.shared.pick(current: current) { color in
             guard let index = model.settings.colors.firstIndex(where: { $0.id == id }),
                   let rgb = color.usingColorSpace(.sRGB) else { return }
-            model.settings.colors[index].red = Double(rgb.redComponent)
-            model.settings.colors[index].green = Double(rgb.greenComponent)
-            model.settings.colors[index].blue = Double(rgb.blueComponent)
-            model.settings.colors[index].alpha = Double(rgb.alphaComponent)
-            model.settings.colors[index].refreshNameIfAutomatic()
+            var edited = model.settings.colors[index]
+            edited.red = Double(rgb.redComponent)
+            edited.green = Double(rgb.greenComponent)
+            edited.blue = Double(rgb.blueComponent)
+            edited.alpha = Double(rgb.alphaComponent)
+            edited.refreshNameIfAutomatic()
+            updateColorPreset(edited)
         }
+    }
+
+    private func renameColorPreset(_ id: UUID, to name: String) -> String {
+        guard var edited = model.settings.colors.first(where: { $0.id == id }) else { return "" }
+        if edited.name != name {
+            // 用户动过名字就不再自动重算（决策153）。
+            edited.nameIsCustom = true
+            edited.name = name
+            updateColorPreset(edited)
+        }
+        return model.settings.colors.first(where: { $0.id == id })?.name ?? ""
+    }
+
+    private func updateColorPreset(_ edited: ColorPreset) {
+        var next = model.settings
+        do {
+            try next.updateColorPresetKeepingTintLinks(edited)
+            if next != model.settings { model.settings = next }
+        } catch {
+            model.settingsSaveError = L("此名称会改变现有图案的取色来源，请使用不同的颜色名称。")
+        }
+    }
+}
+
+/// Commit the complete name while editing a draft locally.
+private struct SettingsNameField: View {
+    let name: String
+    let apply: (String) -> String
+    @State private var draft = ""
+    @State private var displayed = ""
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        TextField("", text: $draft)
+            .focused($focused)
+            .onSubmit(commit)
+            .onChange(of: focused) { _, f in if !f { commit() } }
+            .onAppear { display(name) }
+            .onChange(of: name) { _, value in if !focused { display(value) } }
+    }
+
+    private func display(_ accepted: String) {
+        displayed = accepted
+        draft = accepted
+    }
+
+    private func commit() {
+        guard draft != displayed else { display(name); return }
+        display(apply(String(draft.prefix(100))))
     }
 }
 
 /// 色值输入（需求4.1.4.2）：6位HEX按RGB、8位HEX按ARGB，都自动补`#`；`rgb()`、`rgba()`、`argb()`原样解析。
 struct ColorValueField: View {
     @Binding var preset: ColorPreset
-    @State private var text = ""
+    @State private var draft = SettingsNumericDraft()
     @FocusState private var focused: Bool
 
     var body: some View {
-        TextField("", text: $text)
+        TextField("", text: $draft.text)
             .focused($focused)
             .onSubmit(commit)
             .onChange(of: focused) { _, f in if !f { commit() } }
-            .onAppear { text = ColorValueParser.format(preset) }
-            .onChange(of: preset) { _, p in if !focused { text = ColorValueParser.format(p) } }
+            .onAppear { draft.display(ColorValueParser.format(preset)) }
+            .onChange(of: preset) { _, p in if !focused { draft.display(ColorValueParser.format(p)) } }
     }
 
     private func commit() {
-        if let parsed = ColorValueParser.parse(text) {
-            preset.red = parsed.red
-            preset.green = parsed.green
-            preset.blue = parsed.blue
-            preset.alpha = parsed.alpha
-            preset.refreshNameIfAutomatic()
+        if let text = draft.editedText, let parsed = ColorValueParser.parse(text) {
+            var edited = preset
+            edited.red = parsed.red
+            edited.green = parsed.green
+            edited.blue = parsed.blue
+            edited.alpha = parsed.alpha
+            edited.refreshNameIfAutomatic()
+            if edited != preset { preset = edited }
         }
-        text = ColorValueParser.format(preset)
+        draft.display(ColorValueParser.format(preset))
     }
 }
 
@@ -161,8 +209,29 @@ struct ColorValueField: View {
 struct BalloonSettingsTab: View {
     @ObservedObject var model: SettingsModel
 
-    private var legacySurfaceControlsAvailable: Bool {
+    private var surfaceControlsAvailable: Bool {
+        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
+        true
+        #else
         ProcessInfo.processInfo.arguments.contains(World2BackendCandidate.legacyWorld1LaunchArgument)
+        #endif
+    }
+
+    private var surfaceGestureDescription: String {
+        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
+        if model.settings.surfaceGestureStyle == .cursorPull {
+            return L("按住⌘点击固定整只气球，局部施力随指针移动。")
+        }
+        return L("按住⌘点击固定整只气球，在最初点击处沿法向按压；按住Shift向外拉。")
+        #else
+        if !surfaceControlsAvailable {
+            return L("当前按光标拉动球皮，法向按压与力度调整暂不可用。")
+        }
+        if model.settings.surfaceGestureStyle == .cursorPull {
+            return L("抓住按下时压住的那片球皮，之后鼠标移动就是把它拉向光标；往球里推是按压、往外拉是拉扯，不用再按shift。")
+        }
+        return L("力沿受力面法向，按住shift在向内按压与向外拉扯之间切换；受力面随光标移动重新选取。")
+        #endif
     }
 
     var body: some View {
@@ -327,30 +396,26 @@ struct BalloonSettingsTab: View {
                 }
             }
             Section(L("按压与拉扯")) {
-                Picker(L("球皮手势"), selection: legacySurfaceControlsAvailable ? $model.settings.surfaceGestureStyle : .constant(.cursorPull)) {
+                Picker(L("球皮手势"), selection: surfaceControlsAvailable ? $model.settings.surfaceGestureStyle : .constant(.cursorPull)) {
                     Text(L("拉扯光标处的球皮")).tag(SurfaceGestureStyle.cursorPull)
                     Text(L("沿法向按压或拉扯")).tag(SurfaceGestureStyle.normalPress)
                 }
-                .disabled(!legacySurfaceControlsAvailable)
-                Text(!legacySurfaceControlsAvailable
-                     ? L("当前按光标拉动球皮，法向按压与力度调整暂不可用。")
-                     : model.settings.surfaceGestureStyle == .cursorPull
-                     ? L("抓住按下时压住的那片球皮，之后鼠标移动就是把它拉向光标；往球里推是按压、往外拉是拉扯，不用再按shift。")
-                     : L("力沿受力面法向，按住shift在向内按压与向外拉扯之间切换；受力面随光标移动重新选取。"))
+                .disabled(!surfaceControlsAvailable)
+                Text(surfaceGestureDescription)
                     .font(.callout).foregroundStyle(.secondary)
                 if model.handRotationControlsAvailable {
                     Toggle(L("拖移过程中允许气球旋转"), isOn: $model.settings.allowRotationWhileMoving)
                     Toggle(L("抓取时允许气球自转"), isOn: $model.settings.allowSpinWhileGrabbed)
                 }
-                SliderWithField(title: L("按压力度"), value: $model.settings.surfaceForceNewtons, range: 0...20, suffix: "N", enabled: legacySurfaceControlsAvailable)
-                SliderWithField(title: L("加力键倍率"), value: $model.settings.surfaceForceBoostMultiplier, range: 1...5, suffix: L("倍"), enabled: legacySurfaceControlsAvailable)
-                SliderWithField(title: L("受力面宽度"), value: $model.settings.surfaceForcePatchWidthMM, range: 1...500, suffix: "mm", enabled: legacySurfaceControlsAvailable)
-                SliderWithField(title: L("力度斜坡时长"), value: $model.settings.surfaceForceRampSeconds, range: 0...5, suffix: L("秒"), enabled: legacySurfaceControlsAvailable)
-                SliderWithField(title: L("最大内陷比例"), value: $model.settings.surfaceForceMaxDepthFraction, range: 0.05...0.9, enabled: legacySurfaceControlsAvailable)
+                SliderWithField(title: L("按压力度"), value: $model.settings.surfaceForceNewtons, range: 0...20, suffix: "N", enabled: surfaceControlsAvailable)
+                SliderWithField(title: L("加力键倍率"), value: $model.settings.surfaceForceBoostMultiplier, range: 1...5, suffix: L("倍"), enabled: surfaceControlsAvailable)
+                SliderWithField(title: L("受力面宽度"), value: $model.settings.surfaceForcePatchWidthMM, range: 1...500, suffix: "mm", enabled: surfaceControlsAvailable)
+                SliderWithField(title: L("力度斜坡时长"), value: $model.settings.surfaceForceRampSeconds, range: 0...5, suffix: L("秒"), enabled: surfaceControlsAvailable)
+                SliderWithField(title: L("最大内陷比例"), value: $model.settings.surfaceForceMaxDepthFraction, range: 0.05...0.9, enabled: surfaceControlsAvailable)
                 SectionResetButton(model: model) { d, s in
                     s.allowRotationWhileMoving = d.allowRotationWhileMoving
                     s.allowSpinWhileGrabbed = d.allowSpinWhileGrabbed
-                    if legacySurfaceControlsAvailable {
+                    if surfaceControlsAvailable {
                         s.surfaceGestureStyle = d.surfaceGestureStyle
                         s.surfaceForceNewtons = d.surfaceForceNewtons
                         s.surfaceForceBoostMultiplier = d.surfaceForceBoostMultiplier
@@ -448,7 +513,6 @@ struct BalloonSettingsTab: View {
 
 struct PhysicsSettingsTab: View {
     @ObservedObject var model: SettingsModel
-    @State private var showsMaterialCurveLibrary = false
 
     /// 自定义气体的颜色标记取色（IF-5）。只给界面认人用，不参与任何物理。
     private func pickGasColor(at index: Int) {
@@ -463,6 +527,14 @@ struct PhysicsSettingsTab: View {
         }
     }
 
+    private var gravityRange: ClosedRange<Double> {
+        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
+        return NC7StableValidation.gravityRange
+        #else
+        return -1000...1000
+        #endif
+    }
+
     /// 米制字段在界面上用毫米（决策159）：平铺尺寸是几十毫米，用米填会是0.07这种数。
     private func mmBinding(_ path: WritableKeyPath<LatexProperties, Double>) -> Binding<Double> {
         Binding(get: { model.settings.latex[keyPath: path] * 1000 },
@@ -473,7 +545,7 @@ struct PhysicsSettingsTab: View {
         Form {
             Section {
                 HStack {
-                    ValidatedDoubleField(title: L("环境重力"), value: $model.settings.gravity, range: -1000...1000, suffix: "m/s²")
+                    ValidatedDoubleField(title: L("环境重力"), value: $model.settings.gravity, range: gravityRange, suffix: "m/s²")
                     Button(L("回到地球")) { model.settings.gravity = PhysicsConstants.standardGravity }
                 }
                 HStack {
@@ -607,7 +679,7 @@ struct PhysicsSettingsTab: View {
                 }
             }
             Section(L("球皮拉伸性质")) {
-                Button(L("材料曲线库…")) { showsMaterialCurveLibrary = true }
+                Button(L("材料曲线库…")) { model.showsMaterialCurveLibrary = true }
                 Text(L("编辑单调张力曲线并预览球形压力。仅保存配置，尚不应用于气球。"))
                     .font(.callout).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -641,7 +713,6 @@ struct PhysicsSettingsTab: View {
             }
         }
         .formStyle(.grouped)
-        .sheet(isPresented: $showsMaterialCurveLibrary) { MaterialCurveLibraryView(model: model) }
     }
 }
 
@@ -702,6 +773,58 @@ struct HotkeySettingsTab: View {
 
 // MARK: - 图案配置（图案批次5，方案`docs/pattern-overlay-design.md`§6）
 
+struct PatternImageHistory {
+    struct Target: Hashable {
+        let shape: BalloonShape
+        let slotID: UUID
+    }
+
+    private struct Change {
+        let previous: UUID
+        let replacement: UUID
+    }
+
+    private struct Actions {
+        var undo: [Change] = []
+        var redo: [Change] = []
+    }
+
+    private var actions: [Target: Actions] = [:]
+
+    mutating func record(_ target: Target, from previous: UUID, to replacement: UUID) {
+        actions[target, default: Actions()].undo.append(Change(previous: previous, replacement: replacement))
+        actions[target]?.redo.removeAll()
+    }
+
+    func canReplay(_ target: Target, undoing: Bool, in settings: AppSettings) -> Bool {
+        guard let history = actions[target],
+              let change = undoing ? history.undo.last : history.redo.last else { return false }
+        let expected = undoing ? change.replacement : change.previous
+        let destination = undoing ? change.previous : change.replacement
+        return settings.shapeOverlays[target.shape.rawValue]?.slots.first { $0.id == target.slotID }?.imageID == expected
+            && settings.patternImages.contains { $0.id == destination }
+    }
+
+    mutating func replay(_ target: Target, undoing: Bool, model: SettingsModel) {
+        let current = model.settings
+        guard canReplay(target, undoing: undoing, in: current), var history = actions[target],
+              let change = undoing ? history.undo.last : history.redo.last,
+              var config = current.shapeOverlays[target.shape.rawValue],
+              let index = config.slots.firstIndex(where: { $0.id == target.slotID }) else { return }
+        config.slots[index].imageID = undoing ? change.previous : change.replacement
+        model.settings.shapeOverlays[target.shape.rawValue] = config
+        guard model.settings.shapeOverlays[target.shape.rawValue] == config else { return }
+        if undoing {
+            history.undo.removeLast()
+            history.redo.append(change)
+        } else {
+            history.redo.removeLast()
+            history.undo.append(change)
+        }
+        actions[target] = history
+    }
+}
+
 /// 「图案配置」页签的宽度口径（需求方2026-09-18实测第2、3条：左右两栏都被内容撑开）。
 ///
 /// **写成常量而不是散在各处的字面量**，是因为这一条要能被离屏布局测试直接量：
@@ -755,16 +878,17 @@ enum PatternSettingsLayout {
 struct PatternImageLibraryRow: View {
     let image: PatternImage
     let referenceCount: Int
-    let rename: (String) -> Void
+    var imageMissing = false
+    let rename: (String) -> String
 
     var body: some View {
         HStack(spacing: 6) {
             thumbnail.frame(width: 24, height: 24)
             VStack(alignment: .leading, spacing: 1) {
-                TextField("", text: Binding(get: { image.name }, set: rename))
+                SettingsNameField(name: image.name, apply: rename)
                     .lineLimit(1)
                     .frame(maxWidth: 200)
-                Text(summary)
+                Text(imageMissing ? L("图像未加载，可重新导入原图") : summary)
                     .font(.caption).foregroundStyle(.secondary)
                     .lineLimit(1).truncationMode(.tail)
                     .frame(maxWidth: 220, alignment: .leading)
@@ -811,13 +935,29 @@ struct PatternSettingsTab: View {
     @State private var selectedSlotID: UUID?
     @State private var importError: String?
     @State private var pendingRemoval: PatternImage?
+    @State private var confirmingImageLibraryReset = false
+    @State private var imageHistory = PatternImageHistory()
     /// 「预览颜色」（第16条第7项：原来画布上没法选气球颜色看实际渲染效果）。
     /// 默认取「颜色配置」第一个预设；找不到时`requestPreviewRender()`退回`BalloonColor.ice`。
     @State private var previewColorName: String?
     /// 仅作用于当前预览，不写回「颜色配置」里的用户预设。
     @State private var previewCustomColor: BalloonColor?
-    /// 真管线离屏渲染结果（第16条第4、7项，`PatternRenderPreview`）。nil时画布退回线稿+2D近似。
-    @State private var previewImage: CGImage?
+    /// 保留最近两个形状的 Metal 图，切回相同输入时可以立即显示。
+    @State private var missingImages: Set<UUID> = []
+    @State private var previews: [RenderedPreview] = []
+    @State private var previewActivity: PreviewActivity?
+
+    private struct PreviewActivity {
+        enum Phase: Equatable { case waiting, rendering, failed }
+        let id = UUID()
+        let request: PatternRenderPreview.Request
+        var phase: Phase
+    }
+
+    private struct RenderedPreview {
+        let request: PatternRenderPreview.Request
+        let image: CGImage
+    }
     /// 画布当前的实际尺寸（由`rightColumn`里的`GeometryReader`回填）：渲染纹理要按同一尺寸开，
     /// 与`OverlayCanvasGeometry`用的是同一份`viewSize`，画面与点选命中的相机参数才对得上。
     @State private var canvasSize: CGSize = CGSize(width: PatternSettingsLayout.canvasMinSide,
@@ -826,6 +966,9 @@ struct PatternSettingsTab: View {
     private enum TintKind: Hashable { case fixed, randomList, followBalloon }
 
     var body: some View {
+        let request = previewRequest
+        let image = previews.first { $0.request == request }?.image
+        let phase = image == nil && previewActivity?.request == request ? previewActivity?.phase : nil
         VStack(alignment: .leading, spacing: 8) {
             Text(L("图案与「颜色配置」里的材质、花纹互不冲突，可自由组合：材质决定球皮的光泽，花纹决定球皮里的体色分布，图案是印在球皮外面的图像。位置按每类气球配置，与颜色无关。"))
                 .font(.callout).foregroundStyle(.secondary)
@@ -836,7 +979,8 @@ struct PatternSettingsTab: View {
                 leftColumn
                     .frame(minWidth: PatternSettingsLayout.leftColumnMinWidth,
                            maxWidth: PatternSettingsLayout.leftColumnMaxWidth)
-                rightColumn.frame(minWidth: PatternSettingsLayout.rightColumnMinWidth)
+                rightColumn(previewImage: image, previewPhase: phase)
+                    .frame(minWidth: PatternSettingsLayout.rightColumnMinWidth)
             }
             // 第16条第1项：`HSplitView`必须真正撑满页签的可用高度，两栏各自的`ScrollView`才会在
             // 内部滚动，而不是把自己的「理想高度」报成内容的全部高度、把整个页签越撑越高——
@@ -856,26 +1000,27 @@ struct PatternSettingsTab: View {
             model.patternJumpShape = nil
         }
         .onChange(of: selectedShape) { _, _ in syncSelection() }
-        .onChange(of: model.settings.shapeOverlays[selectedShape.rawValue]) { _, _ in
-            syncSelection()
-            requestPreviewRender()
+        .onChange(of: model.settings.shapeOverlays) { _, _ in syncSelection() }
+        .onChange(of: model.settings.patternImages) { _, _ in updateMissingImages() }
+        .onChange(of: request, initial: true) { _, request in
+            requestPreviewRender(request)
         }
-        .onChange(of: previewColorName) { _, _ in requestPreviewRender() }
-        .onChange(of: previewCustomColor) { _, _ in requestPreviewRender() }
-        .onChange(of: model.settings.colors) { _, _ in requestPreviewRender() }
-        .onChange(of: model.settings.patternImages) { _, _ in requestPreviewRender() }
-        .onChange(of: model.settings.patternCurvature) { _, _ in requestPreviewRender() }
-        .onChange(of: model.settings.overlayInkCoverage) { _, _ in requestPreviewRender() }
-        .onChange(of: model.settings.overlayStretchFade) { _, _ in requestPreviewRender() }
-        .onChange(of: canvasSize) { _, _ in requestPreviewRender() }
+        .task(id: previewActivity?.id) {
+            guard let activity = previewActivity, activity.phase == .waiting else { return }
+            do { try await Task.sleep(for: .milliseconds(250)) }
+            catch { return }
+            guard !Task.isCancelled, previewActivity?.id == activity.id,
+                  previewActivity?.phase == .waiting else { return }
+            previewActivity?.phase = .rendering
+        }
         .onAppear {
             if let shape = model.patternJumpShape {
                 selectedShape = shape
                 model.patternJumpShape = nil
             }
             if previewColorName == nil { previewColorName = model.settings.colors.first?.name }
+            updateMissingImages()
             syncSelection()
-            requestPreviewRender()
         }
     }
 
@@ -888,26 +1033,44 @@ struct PatternSettingsTab: View {
         selectedSlotID = slots.first?.id
     }
 
-    /// 请求一次真管线预览（第16条第4、7项）。节流与后台渲染都在`PatternRenderPreview`内部做，
-    /// 这里只负责把「当前该渲染什么」拼成一份`Request`；资产还没回填时（`model.meshAssets`
-    /// 由`AppDelegate`在打开设置窗口时填，理论上应当已经有）直接清空预览、退回线稿+2D近似。
-    private func requestPreviewRender() {
-        guard let asset = model.meshAssets[selectedShape.rawValue] else {
-            previewImage = nil
+    private var previewRequest: PatternRenderPreview.Request? {
+        guard let asset = model.meshAssets[selectedShape.rawValue] else { return nil }
+        let settings = model.settings
+        let presets = settings.colors
+        let color = Self.previewColor(custom: previewCustomColor, name: previewColorName, presets: presets)
+        return PatternRenderPreview.Request(
+            shape: selectedShape, asset: asset, color: color,
+            config: settings.shapeOverlays[selectedShape.rawValue] ?? ShapeOverlayConfig(),
+            images: settings.patternImages.filter { !missingImages.contains($0.id) },
+            colorPresets: presets, viewSize: canvasSize,
+            overlaySettings: PatternOverlayRenderSettings(curvature: Float(settings.patternCurvature),
+                                                         inkCoverage: Float(settings.overlayInkCoverage),
+                                                         stretchFade: Float(settings.overlayStretchFade)))
+    }
+
+    private func requestPreviewRender(_ request: PatternRenderPreview.Request?) {
+        guard let request, !previews.contains(where: { $0.request == request }) else {
+            previewActivity = nil
+            PatternRenderPreview.shared.cancelRender()
             return
         }
-        let config = model.settings.shapeOverlays[selectedShape.rawValue] ?? ShapeOverlayConfig()
-        let presets = model.settings.colors
-        let color = Self.previewColor(custom: previewCustomColor, name: previewColorName, presets: presets)
-        let request = PatternRenderPreview.Request(shape: selectedShape, asset: asset, color: color, config: config,
-                                                   images: model.settings.patternImages, colorPresets: presets,
-                                                   viewSize: canvasSize)
-        let requestedShape = selectedShape
+        let stillRendering = previewActivity?.phase == .rendering
+            && previewActivity?.request.shape == request.shape
+            && previewActivity?.request.asset == request.asset
+        let activity = PreviewActivity(request: request, phase: stillRendering ? .rendering : .waiting)
+        previewActivity = activity
         PatternRenderPreview.shared.requestRender(request) { image in
-            // 请求发出之后用户可能已经换了形状：那份结果对当前画面已经不适用，丢弃即可，
-            // 下一次`requestPreviewRender()`（`selectedShape`的`onChange`触发）会补上正确的一份。
-            guard self.selectedShape == requestedShape else { return }
-            self.previewImage = image
+            let activeRequest = previewRequest
+            if previewActivity?.id == activity.id, activeRequest == request {
+                if image == nil { previewActivity?.phase = .failed }
+                else { previewActivity = nil }
+            }
+            guard let image, activeRequest?.shape != request.shape || activeRequest == request else { return }
+            previews.removeAll { $0.request.shape == request.shape }
+            previews.insert(RenderedPreview(request: request, image: image), at: 0)
+            if previews.count > 2, let discard = previews.lastIndex(where: { $0.request != activeRequest }) {
+                previews.remove(at: discard)
+            }
         }
     }
 
@@ -990,7 +1153,15 @@ struct PatternSettingsTab: View {
             if let importError {
                 Text(importError).font(.caption).foregroundStyle(.red)
             }
-            SectionResetButton(model: model) { d, s in s.patternImages = d.patternImages }
+            Button(L("恢复默认值")) { resetImageLibrary() }
+                .controlSize(.small)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .alert(L("恢复默认值"), isPresented: $confirmingImageLibraryReset) {
+                    Button(L("恢复默认值"), role: .destructive) { resetImageLibrary(confirmed: true) }
+                    Button(L("取消"), role: .cancel) {}
+                } message: {
+                    Text(L("恢复图像库默认值也会移除引用这些图像的叠加位。"))
+                }
         }
         .alert(item: $pendingRemoval) { image in
             let shapes = PatternLibraryEditor.shapesReferencing(image.id, in: model.settings.shapeOverlays)
@@ -1003,14 +1174,22 @@ struct PatternSettingsTab: View {
         }
     }
 
+    private func updateMissingImages() {
+        missingImages = PatternImageLibrary.missingImageIDs(in: model.settings.patternImages)
+    }
+
     private func imageRow(_ image: PatternImage) -> some View {
         PatternImageLibraryRow(
             image: image,
             referenceCount: PatternLibraryEditor.shapesReferencing(image.id, in: model.settings.shapeOverlays).count,
+            imageMissing: missingImages.contains(image.id),
             rename: { newValue in
-                var images = model.settings.patternImages
-                PatternLibraryEditor.rename(&images, id: image.id, to: newValue)
-                model.settings.patternImages = images
+                if !newValue.isEmpty {
+                    var images = model.settings.patternImages
+                    PatternLibraryEditor.rename(&images, id: image.id, to: newValue)
+                    model.settings.patternImages = images
+                }
+                return model.settings.patternImages.first(where: { $0.id == image.id })?.name ?? image.name
             })
     }
 
@@ -1032,17 +1211,33 @@ struct PatternSettingsTab: View {
             case let .imported(entry):
                 images.append(entry)
                 selectedImageID = entry.id
-            case let .alreadyPresent(entry):
+            case let .alreadyPresent(entry), let .restored(entry):
                 selectedImageID = entry.id
             case let .failed(message):
                 errors.append("\(url.lastPathComponent)：\(message)")
             }
         }
-        model.settings.patternImages = images
+        if model.settings.patternImages != images { model.settings.patternImages = images }
+        updateMissingImages()
         // 画布的贴图预览按`PatternImage.id`缓存解码结果；导入会往库目录写新文件，清一次缓存
         // 才能保证「同一个id换了一张图」也跟着变（第4条「参数一变即重绘」的同款要求）。
         OverlayPatternPreview.invalidateCache()
         importError = errors.isEmpty ? nil : errors.joined(separator: "\n")
+    }
+
+    private func resetImageLibrary(confirmed: Bool = false) {
+        var next = model.settings
+        PatternLibraryEditor.resetLibrary(to: AppSettings().patternImages, in: &next)
+        if !confirmed, next.shapeOverlays != model.settings.shapeOverlays {
+            confirmingImageLibraryReset = true
+            return
+        }
+        model.settings = next
+        guard model.settings.patternImages == next.patternImages else { return }
+        if let id = selectedImageID, !next.patternImages.contains(where: { $0.id == id }) {
+            selectedImageID = nil
+        }
+        OverlayPatternPreview.invalidateCache()
     }
 
     private func requestRemoveSelectedImage() {
@@ -1055,13 +1250,13 @@ struct PatternSettingsTab: View {
     }
 
     private func removeImage(_ image: PatternImage) {
-        var images = model.settings.patternImages
-        var overlays = model.settings.shapeOverlays
-        // 与「删叠加位」同一条删除路径（第6条）：`remove`内部逐位调`OverlaySlotEditor.removeSlot`，
-        // `.fixed(ids)`里的死引用也一并清掉；返回被摘掉的叠加位id用来清当前选中项。
-        let removedSlotIDs = PatternLibraryEditor.remove(imageID: image.id, images: &images, overlays: &overlays)
-        model.settings.patternImages = images
-        model.settings.shapeOverlays = overlays
+        var next = model.settings
+        // Commit the image and its slot references together. The settings
+        // store rejects a library with even a transient dangling reference.
+        let removedSlotIDs = PatternLibraryEditor.remove(imageID: image.id,
+            images: &next.patternImages, overlays: &next.shapeOverlays)
+        model.settings = next
+        guard !model.settings.patternImages.contains(where: { $0.id == image.id }) else { return }
         // 顺手把落盘的PNG也删掉，不然图像库目录只增不减（方案§2.1「图像原文件拷进App Support」）
         #if !BALLOONSPACE_NC7_ORDINARY1X_DAILY
         try? FileManager.default.removeItem(at: PatternImageLibrary.fileURL(for: image.id))
@@ -1154,7 +1349,7 @@ struct PatternSettingsTab: View {
         case .randomOne: return .randomOne
         case .randomSubset:
             if case .randomSubset = previous { return previous }
-            return .randomSubset(lower: Swift.min(1, slotCount), upper: Swift.max(1, slotCount))
+            return .randomSubset(lower: Swift.min(1, slotCount), upper: slotCount)
         case .fixed:
             if case .fixed = previous { return previous }
             return .fixed([])
@@ -1181,12 +1376,12 @@ struct PatternSettingsTab: View {
                 Stepper(value: Binding(
                     get: { lower },
                     set: { config.wrappedValue.selection = .randomSubset(lower: $0, upper: Swift.max($0, upper)) }),
-                    in: 0...Swift.max(config.wrappedValue.slots.count, 1)) { Text("\(lower)") }
+                    in: 0...config.wrappedValue.slots.count) { Text("\(lower)") }
                 Text("–")
                 Stepper(value: Binding(
                     get: { upper },
                     set: { config.wrappedValue.selection = .randomSubset(lower: Swift.min(lower, $0), upper: $0) }),
-                    in: 0...Swift.max(config.wrappedValue.slots.count, 1)) { Text("\(upper)") }
+                    in: 0...config.wrappedValue.slots.count) { Text("\(upper)") }
             }
         }
     }
@@ -1257,7 +1452,7 @@ struct PatternSettingsTab: View {
     /// 标题块压没了」，不是`Picker`展开触发的瞬时重算（那是最初的怀疑，按现在这版实测结果
     /// 应当撤回，但仍然按`rightTitleMinHeight`给标题留一个最小高度兜底，双保险）。
     /// 与`leftColumn`同一个解法：整栏包`ScrollView`，装不下就滚，不再让`VStack`去猜「该压缩谁」。
-    private var rightColumn: some View {
+    private func rightColumn(previewImage: CGImage?, previewPhase: PreviewActivity.Phase?) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 8) {
                 VStack(alignment: .leading, spacing: 2) {
@@ -1353,6 +1548,21 @@ struct PatternSettingsTab: View {
                            minHeight: PatternSettingsLayout.canvasMinSide,
                            maxHeight: PatternSettingsLayout.canvasMaxSide)
                     .border(Color.secondary.opacity(0.3))
+                    .overlay(alignment: .topLeading) {
+                        if let previewPhase, previewPhase != .waiting {
+                            HStack(spacing: 6) {
+                                if previewPhase == .rendering {
+                                    ProgressView().controlSize(.small).accessibilityHidden(true)
+                                }
+                                Text(L(previewPhase == .rendering ? "正在生成图案预览…" : "图案预览暂不可用"))
+                            }
+                            .font(.caption)
+                            .padding(6)
+                            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 6))
+                            .padding(8)
+                            .allowsHitTesting(false)
+                        }
+                    }
                     .padding(.horizontal)
 
                 // 第16条第5项：属性面板持续显示，不再随选中状态隐藏／出现——`syncSelection()`
@@ -1383,8 +1593,12 @@ struct PatternSettingsTab: View {
             set: { newValue in
                 guard var config = model.settings.shapeOverlays[shape.rawValue],
                       let idx = config.slots.firstIndex(where: { $0.id == id }) else { return }
+                let previousImageID = config.slots[idx].imageID
                 config.slots[idx] = newValue
                 model.settings.shapeOverlays[shape.rawValue] = config
+                if previousImageID != newValue.imageID, model.settings.shapeOverlays[shape.rawValue] == config {
+                    imageHistory.record(.init(shape: shape, slotID: id), from: previousImageID, to: newValue.imageID)
+                }
             })
     }
 
@@ -1397,6 +1611,20 @@ struct PatternSettingsTab: View {
                 Picker(L("图像"), selection: slot.imageID) {
                     ForEach(model.settings.patternImages) { image in
                         Text(image.name).tag(image.id)
+                    }
+                }
+                if let selectedSlotID {
+                    let target = PatternImageHistory.Target(shape: selectedShape, slotID: selectedSlotID)
+                    let canUndo = imageHistory.canReplay(target, undoing: true, in: model.settings)
+                    let canRedo = imageHistory.canReplay(target, undoing: false, in: model.settings)
+                    if canUndo || canRedo {
+                        HStack {
+                            Button(L("撤销换图")) { imageHistory.replay(target, undoing: true, model: model) }
+                                .disabled(!canUndo)
+                            Button(L("重做换图")) { imageHistory.replay(target, undoing: false, model: model) }
+                                .disabled(!canRedo)
+                        }
+                        .controlSize(.small)
                     }
                 }
                 // 窄栏口径（第3条）：U/V两个输入框并排，默认96点宽在300点的右栏里必然溢出
@@ -1444,22 +1672,58 @@ struct PatternSettingsTab: View {
             if case .fixed = previous { return previous }
             return .fixed(.white)
         case .randomList:
-            if case .randomList = previous { return previous }
-            return .randomList([])
+            return Self.startingRandomTint(previous)
         case .followBalloon:
             if case .followBalloon = previous { return previous }
             return .followBalloon(lighten: 0.3)
         }
     }
 
+    static func startingRandomTint(_ current: OverlayTintSource, selectedPreset: String? = nil) -> OverlayTintSource {
+        switch current {
+        case let .fixed(color):
+            return .randomList([.literal(color)])
+        case .followBalloon:
+            guard let selectedPreset else { return current }
+            return .randomList([.preset(selectedPreset)])
+        case .randomList:
+            return current
+        }
+    }
+
     @ViewBuilder
     private func tintSourceEditor(_ tint: Binding<OverlayTintSource>) -> some View {
-        Picker(L("颜色来源"), selection: Binding(
-            get: { tintKind(tint.wrappedValue) },
-            set: { kind in tint.wrappedValue = makeTint(kind, previous: tint.wrappedValue) })) {
-            Text(L("固定颜色")).tag(TintKind.fixed)
-            Text(L("随机颜色列表")).tag(TintKind.randomList)
-            Text(L("取气球色")).tag(TintKind.followBalloon)
+        if case .followBalloon = tint.wrappedValue {
+            // This mode varies by balloon, so it has no single color to copy.
+            // Leave it alone until the user chooses an explicit first preset.
+            LabeledContent(L("颜色来源")) {
+                Menu(L("取气球色")) {
+                    Button(L("固定颜色")) { tint.wrappedValue = makeTint(.fixed, previous: tint.wrappedValue) }
+                    if !model.settings.colors.isEmpty {
+                        Menu(L("随机颜色列表")) {
+                            ForEach(model.settings.colors) { preset in
+                                Button(preset.name) {
+                                    guard case .followBalloon = tint.wrappedValue,
+                                          let selected = model.settings.colors.first(where: { $0.id == preset.id }) else { return }
+                                    tint.wrappedValue = Self.startingRandomTint(tint.wrappedValue, selectedPreset: selected.name)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if model.settings.colors.isEmpty {
+                Text(L("先添加颜色预设，再建立随机颜色列表。"))
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        } else {
+            Picker(L("颜色来源"), selection: Binding(
+                get: { tintKind(tint.wrappedValue) },
+                set: { kind in tint.wrappedValue = makeTint(kind, previous: tint.wrappedValue) })) {
+                Text(L("固定颜色")).tag(TintKind.fixed)
+                Text(L("随机颜色列表")).tag(TintKind.randomList)
+                Text(L("取气球色")).tag(TintKind.followBalloon)
+            }
         }
         if case .fixed = tint.wrappedValue {
             fixedColorSwatch(tint)
@@ -1482,7 +1746,8 @@ struct PatternSettingsTab: View {
             Button {
                 let current = NSColor(srgbRed: rgba.red, green: rgba.green, blue: rgba.blue, alpha: 1)
                 ColorPickerBridge.shared.pick(current: current) { color in
-                    guard let rgb = color.usingColorSpace(.sRGB) else { return }
+                    guard case .fixed = tint.wrappedValue,
+                          let rgb = color.usingColorSpace(.sRGB) else { return }
                     tint.wrappedValue = .fixed(OverlayRGBA(red: Double(rgb.redComponent), green: Double(rgb.greenComponent),
                                                            blue: Double(rgb.blueComponent)))
                 }
@@ -1499,14 +1764,15 @@ struct PatternSettingsTab: View {
     private func randomListEditor(_ tint: Binding<OverlayTintSource>) -> some View {
         if case let .randomList(candidates) = tint.wrappedValue {
             ForEach(Array(candidates.enumerated()), id: \.offset) { idx, candidate in
-                candidateRow(candidate, idx: idx, tint: tint)
+                candidateRow(candidate, idx: idx, canRemove: candidates.count > 1, tint: tint)
             }
         }
         addCandidateMenu(tint)
     }
 
     @ViewBuilder
-    private func candidateRow(_ candidate: OverlayTintCandidate, idx: Int, tint: Binding<OverlayTintSource>) -> some View {
+    private func candidateRow(_ candidate: OverlayTintCandidate, idx: Int, canRemove: Bool,
+                              tint: Binding<OverlayTintSource>) -> some View {
         HStack {
             switch candidate {
             case let .preset(name):
@@ -1517,12 +1783,14 @@ struct PatternSettingsTab: View {
                     .frame(width: 24, height: 14)
             }
             Spacer()
-            Button {
-                if case var .randomList(list) = tint.wrappedValue, idx < list.count {
-                    list.remove(at: idx)
-                    tint.wrappedValue = .randomList(list)
-                }
-            } label: { Image(systemName: "xmark.circle") }.buttonStyle(.plain)
+            if canRemove {
+                Button {
+                    if case var .randomList(list) = tint.wrappedValue, list.count > 1, list.indices.contains(idx) {
+                        list.remove(at: idx)
+                        tint.wrappedValue = .randomList(list)
+                    }
+                } label: { Image(systemName: "xmark.circle") }.buttonStyle(.plain)
+            }
         }
     }
 
@@ -1577,6 +1845,7 @@ struct ModifierComboRow: View {
 /// 用`NSViewRepresentable`而不是SwiftUI的`Button`：`Button`只认左键，收不到`rightMouseDown`。
 struct AddOneBalloonButton: NSViewRepresentable {
     let preset: ColorPreset
+    let shapeName: (BalloonShape) -> String
 
     /// 由`AppDelegate`在启动时接上：把命令发给世界，并提供当前已注册的形状。
     static var send: ([WorldCommand]) -> Void = { _ in }
@@ -1584,17 +1853,21 @@ struct AddOneBalloonButton: NSViewRepresentable {
     /// 出生解析（图案批次5）：与`ContextMenuController.resolveDecor`同一份`OverlayResolver`调用。
     static var resolveDecor: (BalloonShape) -> BalloonDecor = { _ in .none }
 
-    func makeNSView(context: Context) -> NSView { ClickView(preset: preset) }
+    func makeNSView(context: Context) -> NSView { ClickView(preset: preset, shapeName: shapeName) }
 
     func updateNSView(_ view: NSView, context: Context) {
-        (view as? ClickView)?.preset = preset
+        guard let clickView = view as? ClickView else { return }
+        clickView.preset = preset
+        clickView.shapeName = shapeName
     }
 
     final class ClickView: NSView {
         var preset: ColorPreset
+        var shapeName: (BalloonShape) -> String
 
-        init(preset: ColorPreset) {
+        init(preset: ColorPreset, shapeName: @escaping (BalloonShape) -> String) {
             self.preset = preset
+            self.shapeName = shapeName
             super.init(frame: .zero)
             toolTip = L("增加1个此颜色的气球")
         }
@@ -1622,7 +1895,7 @@ struct AddOneBalloonButton: NSViewRepresentable {
             let menu = NSMenu()
             menu.autoenablesItems = false
             for shape in AddOneBalloonButton.shapes() {
-                let item = NSMenuItem(title: L(shape.displayName), action: #selector(pick(_:)), keyEquivalent: "")
+                let item = NSMenuItem(title: shapeName(shape), action: #selector(pick(_:)), keyEquivalent: "")
                 item.target = self
                 item.representedObject = shape.rawValue
                 menu.addItem(item)

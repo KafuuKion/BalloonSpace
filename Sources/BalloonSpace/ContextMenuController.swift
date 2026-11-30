@@ -17,6 +17,7 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
     /// 当前设置（颜色预设、最大气球数、可用形状）。
     var colors: () -> [BalloonColor] = { BalloonColor.presets }
     var shapes: () -> [BalloonShape] = { [] }
+    var shapeName: (BalloonShape) -> String = { $0.displayName }
     var maxBalloonCount: () -> Int = { 20 }
     /// 打开取色器为气球换色。
     var pickCustomColor: (BalloonID) -> Void = { _ in }
@@ -48,6 +49,7 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
     private var onClose: (() -> Void)?
     /// 「新增气球」二级菜单里暂存的数量与颜色勾选（点形状那一行才真正新增，需求4.1.3）。
     private var addCount = 1
+    private var addCountLimit: Int { max(1, maxBalloonCount()) }
 
     func show(for id: BalloonID?, selection: [BalloonID], at screenPoint: NSPoint, onClose: @escaping () -> Void) {
         self.onClose = onClose
@@ -100,12 +102,8 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
                 let state = controller.connectionState?() ?? .init(snapshot: controller.snapshot(), scope: controller.connectionScope())
                 guard let snapshot = state.snapshot,
                       let balloon = snapshot.balloons.first(where: { $0.id == connection.balloonA }) else { return nil }
-                let nozzle = Vector2(x: Double(balloon.nozzle.base.x), y: Double(balloon.nozzle.base.y))
-                return controller.windows().lazy.compactMap { window -> (Int, WindowEdgeAnchor)? in
-                    guard !window.blocksAllBalloonLayers, snapshot.connectionWindowIDs?.contains(window.id) != false,
-                          let anchor = WindowEdgeAnchor.nearest(to: nozzle, in: window.frame) else { return nil }
-                    return (window.id, anchor)
-                }.first
+                return Self.frontmostWindowEdge(for: balloon, windows: controller.windows(),
+                                                committedWindowIDs: snapshot.connectionWindowIDs)
             }
             add(menu, L("重新连接到最上层窗口"), enabled: stillExists(self) && reconnectConnection != nil && target(self) != nil) { [weak self] in
                 guard let self, stillExists(self), let scope, let reconnect = self.reconnectConnection,
@@ -115,6 +113,18 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
             if target(self) == nil { menu.items.last?.toolTip = L("没有可连接的窗口") }
         }
         return menu
+    }
+
+    private static func frontmostWindowEdge(for balloon: BalloonSnapshot, windows: [WindowObstacle],
+                                            committedWindowIDs: [Int]?) -> (Int, WindowEdgeAnchor)? {
+        let nozzle = Vector2(x: Double(balloon.nozzle.base.x), y: Double(balloon.nozzle.base.y))
+        let committed = committedWindowIDs.map { Set($0) }
+        for window in windows where !window.blocksAllBalloonLayers && committed?.contains(window.id) != false {
+            if let anchor = WindowEdgeAnchor.nearest(to: nozzle, in: window.frame) {
+                return (window.id, anchor)
+            }
+        }
+        return nil
     }
 
     func build(for id: BalloonID?, selection: [BalloonID]? = nil) -> NSMenu {
@@ -131,7 +141,6 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
         var seen: Set<BalloonID> = []
         let selectedIDs = requested.filter { validIDs.contains($0) && seen.insert($0).inserted }
         let trackedWindows = windows()
-        let committedWindowIDs = snap?.connectionWindowIDs.map { Set($0) }
 
         add(menu, L("贴住"), enabled: hasBalloon, requires: b.map { WorldCommand.pin(id: $0.id, worldPoint: Vector2(x: Double($0.centroid.x), y: Double($0.centroid.y))) }) { [weak self] in
             guard let id = b?.id, let self else { return }
@@ -141,19 +150,16 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
         switch selectedIDs.count {
         case 1:
             let source = snap?.balloons.first { $0.id == selectedIDs[0] }
-            let nozzle = source.map { Vector2(x: Double($0.nozzle.base.x), y: Double($0.nozzle.base.y)) }
-            let connection = trackedWindows.lazy.compactMap { window -> (Int, WindowEdgeAnchor)? in
-                guard !window.blocksAllBalloonLayers, let nozzle,
-                      committedWindowIDs?.contains(window.id) != false,
-                      let anchor = WindowEdgeAnchor.nearest(to: nozzle, in: window.frame) else { return nil }
-                return (window.id, anchor)
-            }.first
+            let connection = source.flatMap {
+                Self.frontmostWindowEdge(for: $0, windows: trackedWindows,
+                                         committedWindowIDs: snap?.connectionWindowIDs)
+            }
             add(menu, L("连接到最上层窗口"), enabled: connection != nil, requires: connection.map { WorldCommand.connectToWindowEdge(id: selectedIDs[0], windowID: $0.0, anchor: $0.1) }) { [weak self] in
-                guard let self, let connection, let current = self.snapshot(),
-                      current.balloons.contains(where: { $0.id == selectedIDs[0] }),
-                      current.connectionWindowIDs?.contains(connection.0) != false,
-                      self.windows().contains(where: { $0.id == connection.0 && !$0.blocksAllBalloonLayers }) else { return }
-                self.send([.connectToWindowEdge(id: selectedIDs[0], windowID: connection.0, anchor: connection.1)])
+                guard let self, let current = self.snapshot(),
+                      let source = current.balloons.first(where: { $0.id == selectedIDs[0] }),
+                      let (windowID, anchor) = Self.frontmostWindowEdge(for: source, windows: self.windows(),
+                                                                     committedWindowIDs: current.connectionWindowIDs) else { return }
+                self.send([.connectToWindowEdge(id: source.id, windowID: windowID, anchor: anchor)])
             }
             if connection == nil { menu.items.last?.toolTip = L("没有可连接的窗口") }
         case 2:
@@ -196,7 +202,7 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
         // 手动摆放层级（IF-6，需求方2026-09-17；2026-09-18改成两级，同日第12条改回原生父项）。
         // 父项回到原生带二级菜单的普通项；二级第一项「仅移动一次」（挪一次，之后退避与返回逻辑照常）；
         // 二级第二项「保持在前／后方」＝显式锁定，也就是 IF-6 原来那个勾选项——
-        // 已经在那一层时勾上，再点一次回普通层。
+        // 全部显式锁定在那一层时才勾上，再点一次回普通层。
         //
         // 选中的球身上都没有窗口时**二级「仅移动一次」置灰**（需求方2026-09-18定案）：那一下会被
         // 同一帧归还，点了看起来像没反应。判据与世界侧的返回判据同源，见`MenuStructure.canMoveOnce`。
@@ -207,11 +213,11 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
         let canMoveOnce = MenuStructure.canMoveOnce(balloons: moveTargets, windows: trackedWindows)
         for layer in [BalloonLayer.behind, .front] {
             let ids = selectedIDs
-            let allThere = !ids.isEmpty && ids.allSatisfy { id in
-                snap?.balloons.first { $0.id == id }?.layer == layer
+            let allKept = !moveTargets.isEmpty && moveTargets.allSatisfy {
+                $0.layer == layer && $0.layerIsExplicit
             }
             menu.addItem(MenuStructure.layerMoveItem(
-                layer: layer, all: false, enabled: hasBalloon, isCurrentLayer: allThere,
+                layer: layer, all: false, enabled: hasBalloon, isCurrentLayer: allKept,
                 canMoveOnce: canMoveOnce,
                 once: { [weak self] in self?.send([.setLayer(ids: ids, layer: layer, sticky: false)]) },
                 keep: { [weak self] target in self?.send([.setLayer(ids: ids, layer: target, sticky: true)]) }))
@@ -265,9 +271,10 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
         menu.addItem(.separator())
 
         menu.addItem(addBalloonMenu())
-        add(menu, L("移除气球"), enabled: hasBalloon) { [weak self] in
-            guard let id = b?.id else { return }
-            self?.send([.removeBalloon(id: id)])
+        let removeTargets = selectedIDs.isEmpty ? (b.map { [$0.id] } ?? []) : selectedIDs
+        let removeTitle = L(removeTargets.count > 1 ? "移除所选气球" : "移除气球")
+        add(menu, removeTitle, enabled: !removeTargets.isEmpty) { [weak self] in
+            self?.send(removeTargets.map { .removeBalloon(id: $0) })
         }
         menu.addItem(.separator())
         let paused = pauseState?() ?? snap?.isPaused ?? false
@@ -400,7 +407,7 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
         slider.action = #selector(sizeSliderChanged(_:))
         let field = NSTextField(frame: NSRect(x: 215, y: 5, width: 43, height: 22))
         field.alignment = .right
-        field.stringValue = String(format: "%.2f", slider.doubleValue)
+        field.stringValue = SettingsInput.formatNumber(slider.doubleValue)
         field.isEnabled = b != nil
         field.tag = b?.id ?? 0
         field.target = self
@@ -421,21 +428,23 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
         guard sender.tag > 0 else { return }
         let value = (sender.doubleValue * 100).rounded() / 100
         if let field = sender.superview?.subviews.compactMap({ $0 as? NSTextField }).first(where: { $0.isEditable }) {
-            field.stringValue = String(format: "%.2f", value)
+            field.stringValue = SettingsInput.formatNumber(value)
         }
         send([.setSizeMultiplier(id: sender.tag, value: value)])
     }
 
     @objc private func sizeFieldChanged(_ sender: NSTextField) {
-        guard sender.tag > 0 else { return }
+        guard sender.tag > 0,
+              let slider = sender.superview?.subviews.compactMap({ $0 as? NSSlider }).first else { return }
+        let displayedSize = SettingsInput.formatNumber(slider.doubleValue)
+        // Display rounding must not resize the balloon on an untouched or repeated commit.
+        guard sender.stringValue != displayedSize else { return }
         guard let value = SettingsInput.number(sender.stringValue, in: 0.25...4) else {
-            if let slider = sender.superview?.subviews.compactMap({ $0 as? NSSlider }).first {
-                sender.stringValue = String(format: "%.2f", slider.doubleValue)
-            }
+            sender.stringValue = displayedSize
             return
         }
-        sender.stringValue = String(format: "%.2f", value)
-        if let slider = sender.superview?.subviews.compactMap({ $0 as? NSSlider }).first { slider.doubleValue = value }
+        sender.stringValue = SettingsInput.formatNumber(value)
+        slider.doubleValue = value
         send([.setSizeMultiplier(id: sender.tag, value: value)])
     }
 
@@ -464,7 +473,9 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
                     // 按`config.slots`本来的顺序过滤出「打勾的那些」，与`OverlayResolver.resolve`
                     // 的`.fixed(ids)`分支同一口径（chosen顺序跟`ids`走，这里`ids`就是配置顺序）
                     let ids = config.slots.map { $0.id }.filter { next.contains($0) }
-                    self.send([.setDecor(id: b.id, decor: self.resolveDecorForSelection(b.shape, .fixed(ids)))])
+                    let decor = ids.isEmpty ? BalloonDecor(seed: b.decor.seed)
+                        : self.resolveDecorForSelection(b.shape, .fixed(ids))
+                    self.send([.setDecor(id: b.id, decor: decor)])
                 }
             }
             sub.addItem(.separator())
@@ -475,7 +486,8 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
         }
         add(sub, L("无图案"), enabled: b != nil) { [weak self] in
             guard let b, let self else { return }
-            self.send([.setDecor(id: b.id, decor: .none)])
+            // Clear the printed image, keeping the seed of the separate latex pattern.
+            self.send([.setDecor(id: b.id, decor: BalloonDecor(seed: b.decor.seed))])
         }
         item.submenu = sub
         item.isEnabled = b != nil
@@ -486,6 +498,8 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
     /// 父项回到原生带二级菜单的普通项（需求方2026-09-18第12条，弃用自绘父项），
     /// 「随机气球」＝随机类型随机颜色（图案按该类型配置解析），固定放二级菜单第一位。
     private func addBalloonMenu() -> NSMenuItem {
+        let limit = addCountLimit
+        addCount = min(addCount, limit)
         let sub = NSMenu()
         sub.autoenablesItems = false
 
@@ -501,7 +515,7 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
         field.target = self
         field.action = #selector(countFieldChanged(_:))
         slider.minValue = 1
-        slider.maxValue = Double(max(maxBalloonCount(), 1))
+        slider.maxValue = Double(limit)
         slider.integerValue = addCount
         slider.numberOfTickMarks = 0
         slider.allowsTickMarkValuesOnly = false
@@ -523,20 +537,27 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
         // 而且「从选中的几个颜色里随机」这个语义在菜单栏那边根本不存在。
         add(sub, L("随机气球"), enabled: true) { [weak self] in self?.performAdd(shape: nil, color: nil, pattern: nil) }
         for shape in shapes() {
-            sub.addItem(colorAndPatternMenu(title: L(shape.displayName), shape: shape))
+            sub.addItem(colorAndPatternMenu(title: shapeName(shape), shape: shape))
         }
         return MenuStructure.submenuParent(L("新增气球"), submenu: sub, enabled: true)
     }
 
     @objc private func countFieldChanged(_ sender: NSTextField) {
         // 输入校验与设置界面同一口径：全角转半角，非法输入还原为已设定值（需求4.1.4）
-        if let v = SettingsInput.integer(sender.stringValue, in: 1...max(maxBalloonCount(), 1)) { addCount = v }
+        let limit = addCountLimit
+        addCount = SettingsInput.integer(sender.stringValue, in: 1...limit) ?? min(addCount, limit)
         sender.integerValue = addCount
-        if let slider = sender.superview?.subviews.first(where: { $0.tag == 1 }) as? NSSlider { slider.integerValue = addCount }
+        if let slider = sender.superview?.subviews.first(where: { $0.tag == 1 }) as? NSSlider {
+            slider.maxValue = Double(limit)
+            slider.integerValue = addCount
+        }
     }
 
     @objc private func countSliderChanged(_ sender: NSSlider) {
-        addCount = max(1, sender.integerValue)
+        let limit = addCountLimit
+        addCount = min(max(1, sender.integerValue), limit)
+        sender.maxValue = Double(limit)
+        sender.integerValue = addCount
         if let field = sender.superview?.subviews.first(where: { $0.tag == 2 }) as? NSTextField { field.integerValue = addCount }
     }
 
@@ -578,6 +599,7 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
     ]
 
     private func performAdd(shape: BalloonShape?, color: BalloonColor?, pattern: String?) {
+        addCount = min(addCount, addCountLimit)
         let available = shapes()
         let pool = colors()
         var commands: [WorldCommand] = []

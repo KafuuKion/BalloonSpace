@@ -25,8 +25,8 @@ final class PointerWindowOcclusionTests: XCTestCase {
         .sampled(at: 10, interval: 1.0 / 60, regions: regions)
     }
     private func flags(_ sample: PointerWindowSnapshot, layer: BalloonLayer = .behind,
-                       held: Bool = false, windows: [WindowObstacle] = []) -> [Bool] {
-        LayerManager.clickThroughFlags(surfaces: probes(), screenPoint: point,
+                       held: Bool = false, windows: [WindowObstacle] = [], cursor: NSPoint? = nil) -> [Bool] {
+        LayerManager.clickThroughFlags(surfaces: probes(), screenPoint: cursor ?? point,
             worldPoint: .zero, hitLayer: layer, windows: windows, capturesRegardlessOfHit: held,
             pointerWindows: sample, now: 10.1)
     }
@@ -79,12 +79,11 @@ final class PointerWindowOcclusionTests: XCTestCase {
         }
     }
 
-    func testRawPointExtractionIncludesSmallFullScreenFloatingButExcludesDockSelfAndInvisible() {
+    func testRawPointExtractionIncludesSmallFullScreenFloatingButExcludesDockAndInvisible() {
         let rows = [raw(1, frame: CGRect(x: 600, y: 300, width: 200, height: 200)),
                     raw(2, frame: CGRect(x: 1, y: 2, width: 20, height: 10)),
                     raw(3, frame: CGRect(x: 0, y: 0, width: 1000, height: 900)),
                     raw(4, layer: 8, frame: CGRect(x: 5, y: 5, width: 30, height: 30)),
-                    raw(5, pid: 99, frame: CGRect(x: 0, y: 0, width: 1000, height: 900)),
                     raw(6, alpha: 0, frame: CGRect(x: 1, y: 1, width: 100, height: 100)),
                     raw(7, layer: -1, frame: CGRect(x: 1, y: 1, width: 100, height: 100)),
                     raw(8, pid: 33, layer: 20, owner: "Dock", frame: CGRect(x: 0, y: 0, width: 1000, height: 900)),
@@ -94,6 +93,18 @@ final class PointerWindowOcclusionTests: XCTestCase {
         XCTAssertEqual(result[0], rect)
         XCTAssertEqual(result[1], NSRect(x: 1, y: 888, width: 20, height: 10))
         XCTAssertEqual(result[2], NSRect(x: 0, y: 0, width: 1000, height: 900))
+    }
+
+    func testOwnSettingsWindowProtectsOnlyTheCoveredPartOfABehindBalloon() {
+        let overlay = raw(1, pid: 99, layer: LayerManager.windowLevel(for: .normal).rawValue,
+                          frame: CGRect(x: 0, y: 0, width: 1000, height: 900))
+        let settings = raw(2, pid: 99, layer: NSWindow.Level.normal.rawValue,
+                           frame: CGRect(x: 600, y: 300, width: 200, height: 200))
+        let regions = WindowTracker.pointerWindowRegions([overlay, settings], ownPID: 99,
+                                                         mainScreenTop: 900, dockPIDs: [])
+        XCTAssertEqual(regions, [rect])
+        XCTAssertEqual(flags(sample(regions)), [true, true, true])
+        XCTAssertEqual(flags(sample(regions), cursor: NSPoint(x: 599, y: 500)), [true, false, true])
     }
 
     func testRealTrackerPublishesRawBeforeFilteredPhysicsCallback() {

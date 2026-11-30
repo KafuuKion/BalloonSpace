@@ -26,6 +26,7 @@ final class InputRouter {
         /// 球皮外力手势当前的方向与加力（中途改修饰键时更新）。
         var mode: SurfaceForceMode?
         var boosted: Bool = false
+        var surfaceModifierTimestamp: TimeInterval?
         /// 按住持续充放气中（需求方2026-09-16：option系列改成按住持续，不再步进）。nil表示不在充放气。
         var puffDeflate: Bool?
         /// 在气球上按下右键但还没决定是弹菜单还是框选（决策126）。
@@ -47,6 +48,8 @@ final class InputRouter {
     var send: ([WorldCommand]) -> Void = { _ in }
     /// 取最新快照（命中测试用）。
     var snapshot: () -> WorldSnapshot? = { nil }
+    /// The input owner may have accepted a newer selection than the rendered frame.
+    var selectedIDsForInput: (() -> [BalloonID]?)?
     /// 屏幕点与世界坐标互换。
     var toWorld: (NSPoint) -> Vector2 = { _ in .zero }
     /// 打开右键菜单（返回菜单关闭的回调时机由调用方负责）。
@@ -61,8 +64,9 @@ final class InputRouter {
     var endConnectionDrag: ((AnyObject, Bool) -> Void)?
     /// LayerManager supplies surface clipping, window occlusion and Dock protection for actual visible ropes.
     var visibleConnectionAt: (NSPoint) -> ConnectionSnapshot? = { _ in nil }
-    var isLayerVisibleAt: (NSPoint, BalloonLayer) -> Bool = { _, _ in true }
+    var isBalloonVisibleAt: (NSPoint, BalloonSnapshot) -> Bool = { _, _ in true }
     var allowsNewPress: (NSPoint) -> Bool = { _ in true }
+    var allowsNewPointerHold: () -> Bool = { true }
     /// 框选矩形变化（UI绘制用；nil表示结束）。
     var onMarquee: (BoardRect?) -> Void = { _ in }
     /// 当前修饰键绑定（P5设置项）。
@@ -71,6 +75,10 @@ final class InputRouter {
     var interceptClick: (NSPoint) -> Bool = { _ in false }
     /// 空白处点击回调（用于唤醒静止节能）。
     var onBackgroundClick: (() -> Void)?
+    /// 菜单关闭、`menuOpen`复位之后调用。菜单在`mouseUp`里同步弹出，那次松手的穿透重算
+    /// 仍看到`menuOpen == true`；关闭回调是异步的，覆盖窗口要在这里按新状态重算，
+    /// 否则直到下一次窗口采样前，本屏整屏表面都会吃掉点击。
+    var onMenuClosed: (() -> Void)?
     /// 拾取模式：这段时间里所有点击都要吃掉（要能点到窗口上）。
     var captureEverything = false
 
@@ -83,8 +91,9 @@ final class InputRouter {
         guard let identity=pressureGestureIdentity,let g=gesture,
               (g.kind == .grab || g.kind == .surfaceForce),
               !g.fromRightButton,!g.pendingMenu,let target=g.balloonID else {return nil}
-        return PressureRouterHold(identity:identity,target:target,
-            generation:UInt64(truncatingIfNeeded:gestureGeneration))
+        return PressureRouterHold(identity: identity, target: target,
+            generation: UInt64(truncatingIfNeeded: gestureGeneration),
+            usesSurfaceForce: g.kind == .surfaceForce)
     }
     private var gesture: Gesture?
     private var menuOpen = false
@@ -104,13 +113,14 @@ final class InputRouter {
         if activeMarquee != nil { setMarquee(nil) }
         gestureGeneration &+= 1
         menuOpen = false
+        // 被新按下打断的框选不会走到它自己的`mouseUp`，上一次的实时选中集合不能留给下一次框选比较。
+        lastMarqueeSelection = []
         gesture = g
         let identity = PressureRouterGestureID()
         pressureGestureIdentity = identity
         let pressureTarget: BalloonID?
         switch g.kind {
         case .grab, .surfaceForce:
-            // Right-menu grab defaults fromRightButton=false in this exact donor.
             pressureTarget = !g.fromRightButton && !g.pendingMenu ? g.balloonID : nil
         default: pressureTarget = nil
         }
@@ -130,10 +140,19 @@ final class InputRouter {
         if let endedPressureIdentity { pressureGestureChanged?(.ended(endedPressureIdentity)) }
     }
 
+    /// 三种菜单（球、连接、框选组）关闭时的同一个收尾。只清「开菜单时的那一个」手势：
+    /// 菜单还开着时又按下鼠标会开出新手势，无条件清会把新手势连同它的框选矩形一起丢掉（决策161）。
+    private func finishMenu(generation: Int) {
+        guard gestureGeneration == generation else { return }
+        menuOpen = false
+        endGesture()
+        onMenuClosed?()
+    }
+
     /// A hidden or replaced surface cannot deliver the matching mouse-up.
     /// End only world lifetimes this router actually began, then invalidate old menu callbacks.
-    func cancelCurrentInteraction() {
-        if let g = gesture {
+    func cancelCurrentInteraction(notifyWorld: Bool = true) {
+        if let g = gesture, notifyWorld {
             switch g.kind {
             case .connectionDrag:
                 if let scope = g.connectionScope { endConnectionDrag?(scope, true) }
@@ -150,23 +169,11 @@ final class InputRouter {
         endGesture()
     }
 
-    // BEGIN refusal recovery (Workflow 5)
-    /// Core ended this ball's hold during a recovered refused frame. Drop the matching gesture so later mouse-moves do not
-    /// re-issue the grab (A1 D.3). The commands only close hold lifetimes that Core already cleared, so they are idempotent.
-    func abandonHold(_ id: BalloonID) {
-        guard let g = gesture, g.balloonID == id else { return }
-        switch g.kind {
-        case .grab where !g.pendingMenu:
-            send(g.puffDeflate != nil ? [.inflateHoldEnd, .grabEnd] : [.grabEnd])
-        case .surfaceForce:
-            send([.surfaceForceEnd, .grabEnd])
-        default: return
-        }
-        gestureGeneration &+= 1
-        menuOpen = false
+    /// The owned queue has already ended this hold. Ignore a late notification for a replaced gesture.
+    func retirePointerHold(_ identity: PressureRouterGestureID) {
+        guard currentPressureHold?.identity == identity else { return }
         endGesture()
     }
-    // END refusal recovery
 
     private func setMarquee(_ rect: BoardRect?) {
         activeMarquee = rect
@@ -188,27 +195,32 @@ final class InputRouter {
         if want == nil && activeMarquee != nil { setMarquee(nil) }
     }
 
-    /// 光标是否落在某只气球上（覆盖窗口据此开关穿透）。
-    func balloon(at screenPoint: NSPoint) -> BalloonID? {
+    private func hitBalloon(at screenPoint: NSPoint) -> BalloonSnapshot? {
         guard let snap = snapshot() else { return nil }
         let w = toWorld(screenPoint)
-        let visible = snap.balloons.filter { isLayerVisibleAt(screenPoint, $0.layer) }
-        return BalloonHitTest.topmost(in: visible, point: SIMD2(Float(w.x), Float(w.y)))
+        let visible = snap.balloons.filter { isBalloonVisibleAt(screenPoint, $0) }
+        guard let id = BalloonHitTest.topmost(in: visible, point: SIMD2(Float(w.x), Float(w.y))) else { return nil }
+        return visible.first { $0.id == id }
     }
 
-    /// 光标下最上面那只球的层级（点击穿透的分层判据用，需求方2026-09-18 第6条）。
-    /// 与`balloon(at:)`走同一个`BalloonHitTest.topmost`，不另起一套命中口径。
+    /// 光标下的可见气球（覆盖窗口据此开关穿透）。
+    func balloon(at screenPoint: NSPoint) -> BalloonID? {
+        hitBalloon(at: screenPoint)?.id
+    }
+
+    /// 点击穿透与按下事件共用同一次快照的命中和层级。
     func balloonLayer(at screenPoint: NSPoint) -> BalloonLayer? {
-        guard let snap = snapshot() else { return nil }
-        guard let id = balloon(at: screenPoint) else { return nil }
-        return snap.balloons.first { $0.id == id }?.layer
+        hitBalloon(at: screenPoint)?.layer
     }
 
-    /// 与光标下有没有球无关、必须收事件的那几种状态：拾取模式、手势进行中、右键菜单开着。
+    /// 与光标下有没有球无关、必须收事件的那几种状态：拾取模式、手势进行中。
     /// 单独拆出来是因为分层判据只能否决「因为光标下有球」这一条理由——
     /// 手势一旦开始就必须收到它的`mouseDragged`/`mouseUp`，否则球会永远粘在光标上。
+    /// 右键菜单开着时不算：菜单在`mouseUp`里弹出，手势只剩等菜单回调，没有事件要收。
+    /// 这时仍按命中收事件，菜单外点到别的 App 才会直接落到那个 App（系统菜单的行为），
+    /// 而不是落到本 App 的整屏表面、等菜单渐隐完才放行。
     var capturesRegardlessOfHit: Bool {
-        captureEverything || gesture != nil || menuOpen
+        captureEverything || (gesture != nil && !menuOpen)
     }
 
     /// 是否应该吃掉这次点击（光标在气球上，或正在进行一个手势）。
@@ -221,12 +233,16 @@ final class InputRouter {
             && (balloon(at: screenPoint) != nil || visibleConnectionAt(screenPoint) != nil))
     }
 
+    private func inputSelectionIDs() -> [BalloonID] {
+        if let selected = selectedIDsForInput?() { return selected }
+        return snapshot()?.balloons.filter { $0.isSelected }.map { $0.id } ?? []
+    }
+
     /// 点到选中范围之外就解除选择（需求方2026-09-16「左键点到被选气球之外即解除选择」，决策148）。
     /// 返回要**先于**本次手势发出的命令。点在已选中的球上时什么都不做，否则多选拖动会在按下瞬间掉选。
     /// 右键不走这里：菜单要对当前选中集合生效（「你们永远在一起吧」「解除全部连接」），清了就废了。
     private func clearSelectionIfOutside(_ id: BalloonID?) -> [WorldCommand] {
-        guard let snap = snapshot() else { return [] }
-        let selected = snap.balloons.filter { $0.isSelected }.map { $0.id }
+        let selected = inputSelectionIDs()
         if selected.isEmpty { return [] }
         if let id, selected.contains(id) { return [] }
         return [.selectionChanged(ids: [])]
@@ -243,9 +259,14 @@ final class InputRouter {
     /// 不用`clearSelectionIfOutside`那条：它只会把选择清空，清空之后菜单就没有作用对象了
     /// （`ContextMenuController.selectedIDs`在选中不足两只时退回右键点中的那一只，但描边不会出现）。
     private func contextMenuSelection(for id: BalloonID) -> (ids: [BalloonID], commands: [WorldCommand]) {
-        let selected = snapshot()?.balloons.filter { $0.isSelected }.map { $0.id } ?? []
+        let selected = inputSelectionIDs()
         if selected.contains(id) { return (selected, []) }
         return ([id], [.selectionChanged(ids: [id])])
+    }
+
+    func backgroundClick(for event: NSEvent) {
+        let point = event.locationInWindow
+        backgroundClick(at: event.window?.convertPoint(toScreen: point) ?? point)
     }
 
     /// 点在气球之外的桌面上（由`AppDelegate`的全局监视器转来）。
@@ -264,7 +285,7 @@ final class InputRouter {
     // MARK: - 事件
 
     func mouseDown(at screenPoint: NSPoint, modifiers: NSEvent.ModifierFlags, rightButton: Bool,
-                   pressureDispatch: PressureRouterDispatchID? = nil) {
+                   timestamp: TimeInterval? = nil, pressureDispatch: PressureRouterDispatchID? = nil) {
         // New presses must pass Dock protection even while an earlier gesture continues.
         guard allowsNewPress(screenPoint) else { return }
         if interceptClick(screenPoint) { return }
@@ -314,13 +335,20 @@ final class InputRouter {
             }
             return
         }
+        guard rightButton || allowsNewPointerHold() else {
+            // 暂停与系统挂起只挡抓持（世界侧同样只滤掉抓持命令）。点到选区外照常解除选择（决策148），
+            // 与同一时刻点空白的结果一致。
+            let commands = clearSelectionIfOutside(id)
+            if !commands.isEmpty { send(commands) }
+            return
+        }
         let m = InteractionModifiers(nsFlags: modifiers)
         let mode = bindings.surfaceForceMode(modifiers: m)
         if !rightButton, let mode {
             let boosted = bindings.isBoosted(modifiers: InteractionModifiers(nsFlags: modifiers))
             begin(Gesture(kind: .surfaceForce, balloonID: id, startWorld: world,
                           startTime: Date.timeIntervalSinceReferenceDate, moved: false,
-                          mode: mode, boosted: boosted), pressureDispatch: pressureDispatch)
+                          mode: mode, boosted: boosted, surfaceModifierTimestamp: timestamp), pressureDispatch: pressureDispatch)
             // 按住期间同时视为抓住：移动鼠标就拖动气球（需求方2026-09-15澄清）
             send(clearSelectionIfOutside(id)
                  + [.grabBegin(id: id, worldPoint: world),
@@ -342,7 +370,8 @@ final class InputRouter {
             // 屏幕位移是否过阈值，不依赖世界侧有没有抓取。
             begin(Gesture(kind: .grab, balloonID: id, startWorld: world,
                           startTime: Date.timeIntervalSinceReferenceDate, moved: false,
-                          pendingMenu: true, contextMenuSelectionIDs: contextSelection.ids, startScreen: screenPoint), pressureDispatch: pressureDispatch)
+                          pendingMenu: true, contextMenuSelectionIDs: contextSelection.ids,
+                          startScreen: screenPoint, fromRightButton: true), pressureDispatch: pressureDispatch)
             // 按下这一刻就把菜单要作用的球标成选中（需求方2026-09-18定案）。
             // 在此之前右键只记`pendingMenu`、选中集合原封不动（决策182起连`grabBegin`也不发），
             // 于是右键一只没选中的球时描边不出现，看不出菜单待会儿作用在谁身上。
@@ -369,8 +398,9 @@ final class InputRouter {
         send(commands)
     }
 
-    func mouseDragged(to screenPoint: NSPoint, modifiers: NSEvent.ModifierFlags) {
-        guard var g = gesture else { return }
+    func mouseDragged(to screenPoint: NSPoint, modifiers: NSEvent.ModifierFlags, rightButton: Bool? = nil,
+                      timestamp: TimeInterval? = nil) {
+        guard var g = gesture, (rightButton ?? g.fromRightButton) == g.fromRightButton else { return }
         let world = toWorld(screenPoint)
         if world.distance(to: g.startWorld) > 0 { g.moved = true }
         if g.kind == .connectionMenu {
@@ -383,19 +413,14 @@ final class InputRouter {
         // 右键按在气球上、又拖开了：转成框选（决策126）；决策182起这条路径本就没抓取可放
         if g.pendingMenu {
             let dx = screenPoint.x - g.startScreen.x, dy = screenPoint.y - g.startScreen.y
-            if (dx * dx + dy * dy).squareRoot() > InputRouter.menuDragThresholdPoints {
-                // 转框选：不发`.grabEnd`（决策182起这条手势从没发过`.grabBegin`，发了反而是孤儿）。
-                g.pendingMenu = false
-                g.kind = .marquee
-                g.balloonID = nil
-                g.fromRightButton = true
-                gesture = g
-                setMarquee(BoardRect(x: min(g.startWorld.x, world.x), y: min(g.startWorld.y, world.y),
-                                     width: abs(world.x - g.startWorld.x), height: abs(world.y - g.startWorld.y)))
-                return
-            }
-            // Decision 182: a pending right menu never began a world grab, including tiny mouse movement.
-            return
+            // Tiny motion stays a pending menu; no world grab was begun.
+            guard (dx * dx + dy * dy).squareRoot() > InputRouter.menuDragThresholdPoints else { return }
+            g.pendingMenu = false
+            g.kind = .marquee
+            g.balloonID = nil
+            g.fromRightButton = true
+            // Set the marquee and update its selection in the same first drag.
+            lastMarqueeSelection = selectedIDsForInput?() ?? g.contextMenuSelectionIDs
         }
         gesture = g
         switch g.kind {
@@ -411,12 +436,26 @@ final class InputRouter {
             break
         case .grab:
             if !menuOpen {
+                // The drag may carry newer flags than the last flagsChanged event.
+                if g.puffDeflate != nil,
+                   let puff = bindings.puffAction(modifiers: InteractionModifiers(nsFlags: modifiers)) {
+                    g.puffDeflate = puff == .deflateOnce
+                    gesture = g
+                }
                 send(g.puffDeflate != nil
                      ? [.grabMove(worldPoint: world), .inflateHoldBegin(id: g.balloonID ?? -1, deflate: g.puffDeflate!, cursor: world)]
                      : [.grabMove(worldPoint: world)])
             }
         case .surfaceForce:
-            send([.grabMove(worldPoint: world), .surfaceForceMove(worldPoint: world)])
+            // A drag carries the current modifiers even if no flagsChanged event arrived.
+            var commands: [WorldCommand] = []
+            if let change = surfaceForceChange(&g, modifiers: modifiers, timestamp: timestamp) {
+                commands.append(change)
+            }
+            gesture = g
+            commands.append(.grabMove(worldPoint: world))
+            commands.append(.surfaceForceMove(worldPoint: world))
+            send(commands)
         case .marquee:
             let rect = BoardRect(x: min(g.startWorld.x, world.x), y: min(g.startWorld.y, world.y),
                                  width: abs(world.x - g.startWorld.x), height: abs(world.y - g.startWorld.y))
@@ -433,8 +472,8 @@ final class InputRouter {
         }
     }
 
-    func mouseUp(at screenPoint: NSPoint, modifiers: NSEvent.ModifierFlags) {
-        guard let g = gesture else { return }
+    func mouseUp(at screenPoint: NSPoint, modifiers: NSEvent.ModifierFlags, rightButton: Bool? = nil) {
+        guard let g = gesture, (rightButton ?? g.fromRightButton) == g.fromRightButton else { return }
         let world = toWorld(screenPoint)
         switch g.kind {
         case .connectionDrag:
@@ -448,10 +487,7 @@ final class InputRouter {
             menuOpen = true
             let generation = gestureGeneration
             openConnectionMenu(connection, g.connectionScope, screenPoint) { [weak self] in
-                guard let self else { return }
-                guard self.gestureGeneration == generation else { return }
-                self.menuOpen = false
-                self.endGesture()
+                self?.finishMenu(generation: generation)
             }
             return
         case .grab:
@@ -460,14 +496,9 @@ final class InputRouter {
                 // 没怎么移动，按右键的本意弹菜单；决策182起没有抓取要保持，球在菜单开着期间照常受物理影响
                 menuOpen = true
                 let generation = gestureGeneration
+                // 不发`.grabEnd`：这条手势（决策182起）从没发过`.grabBegin`，没有可放的抓取。
                 openContextMenu(id, g.contextMenuSelectionIDs, screenPoint) { [weak self] in
-                    guard let self else { return }
-                    // 只清「开菜单时的那一个」手势：菜单还开着时又按下鼠标会开出新手势，
-                    // 无条件清会把新手势连同它的框选矩形一起丢掉（决策161）
-                    guard self.gestureGeneration == generation else { return }
-                    self.menuOpen = false
-                    // 不发`.grabEnd`：这条手势（决策182起）从没发过`.grabBegin`，没有可放的抓取。
-                    self.endGesture()
+                    self?.finishMenu(generation: generation)
                 }
                 return
             }
@@ -490,10 +521,7 @@ final class InputRouter {
                 menuOpen = true
                 let generation = gestureGeneration
                 openContextMenu(selected[0], selected, screenPoint) { [weak self] in
-                    guard let self else { return }
-                    guard self.gestureGeneration == generation else { return }
-                    self.menuOpen = false
-                    self.endGesture()
+                    self?.finishMenu(generation: generation)
                 }
                 return
             }
@@ -503,7 +531,7 @@ final class InputRouter {
 
     /// 修饰键在手势进行中变化（需求方2026-09-15）：option改力度、shift改按压与拉扯，都即时生效且不重开手势
     /// （不重置斜坡与受力面）。只作用于已经在进行的球皮外力手势；普通抓取不会因为中途按下command变成按压。
-    func flagsChanged(_ modifiers: NSEvent.ModifierFlags) {
+    func flagsChanged(_ modifiers: NSEvent.ModifierFlags, timestamp: TimeInterval? = nil) {
         // 按住持续充放气时，shift的按下与松开即时切换方向（需求方2026-09-16）
         if var g = gesture, g.puffDeflate != nil {
             let m = InteractionModifiers(nsFlags: modifiers)
@@ -516,15 +544,26 @@ final class InputRouter {
             return
         }
         guard var g = gesture, g.kind == .surfaceForce else { return }
+        let change = surfaceForceChange(&g, modifiers: modifiers, timestamp: timestamp)
+        gesture = g
+        if let change { send([change]) }
+    }
+
+    private func surfaceForceChange(_ g: inout Gesture, modifiers: NSEvent.ModifierFlags,
+                                    timestamp: TimeInterval?) -> WorldCommand? {
+        // The global flags monitor can deliver a snapshot after a newer local drag.
+        if let timestamp {
+            guard timestamp.isFinite, timestamp >= (g.surfaceModifierTimestamp ?? timestamp) else { return nil }
+            g.surfaceModifierTimestamp = timestamp
+        }
         let m = InteractionModifiers(nsFlags: modifiers)
         // 修饰键全松开时也保持当前动作，直到松开左键（需求方：松开左键才算结束）
         let mode = bindings.surfaceForceMode(modifiers: m) ?? g.mode
         let boosted = bindings.isBoosted(modifiers: m)
-        guard mode != g.mode || boosted != g.boosted, let mode else { return }
+        guard mode != g.mode || boosted != g.boosted, let mode else { return nil }
         g.mode = mode
         g.boosted = boosted
-        gesture = g
-        send([.surfaceForceSet(mode: mode, boosted: boosted)])
+        return .surfaceForceSet(mode: mode, boosted: boosted)
     }
 
     /// 屏幕点到米的换算（点击判定用）。由App注入。

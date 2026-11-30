@@ -127,13 +127,15 @@ enum MenuStructure {
     /// 结构与启用条件放在这里而不是`AppDelegate`里，是为了能在单元测试里按同一套条件核对，
     /// 不必去造一个会起线程、开表面的`AppDelegate`。
     /// - `released`＝世界已经被`teardownWorldForRelease()`丢弃。此时「释放所有资源」禁用并勾上
-    ///   （让「现在是释放状态」在菜单上看得见），「启动渲染」才可用——需求原文「仅已释放时可用」。
+    ///   （让「现在是释放状态」在菜单上看得见），「启动渲染」才可用——需求原文「仅已释放时可用」；
+    ///   暂停项不可用（没有运行时可暂停）。
     static func topLevelRuntimeItems(paused: Bool, released: Bool,
                                      togglePause: @escaping () -> Void,
                                      release: @escaping () -> Void,
                                      startRendering: @escaping () -> Void) -> [NSMenuItem] {
         [
-            actionItem(paused ? L("解除暂停") : L("暂停"), enabled: true, action: togglePause),
+            // 已释放时没有运行时，暂停没有作用对象：点了也不会生效，恢复后世界按存档里的暂停状态运行。
+            actionItem(paused ? L("解除暂停") : L("暂停"), enabled: !released, action: togglePause),
             actionItem(releaseAllResourcesTitle, enabled: !released, checked: released, action: release),
             actionItem(startRenderingTitle, enabled: released, action: startRendering),
         ]

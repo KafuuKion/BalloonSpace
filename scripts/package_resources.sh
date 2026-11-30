@@ -1,8 +1,8 @@
 #!/bin/bash
 set -euo pipefail
 
-if [[ "$#" -lt 3 || "$#" -gt 5 ]]; then
-  echo "Usage: package_resources.sh SOURCE_ROOT DESTINATION_RESOURCES ICON_FILENAME [INCLUDE_NC7=0|1] [INCLUDE_R141_OWNED=0|1]" >&2
+if [[ "$#" -lt 3 || "$#" -gt 6 ]]; then
+  echo "Usage: package_resources.sh SOURCE_ROOT DESTINATION_RESOURCES ICON_FILENAME [INCLUDE_NC7=0|1] [INCLUDE_R141_OWNED=0|1] [SVG_AUTHORING_RUNTIME]" >&2
   exit 2
 fi
 
@@ -11,6 +11,7 @@ DESTINATION="$2"
 ICON_FILENAME="$3"
 INCLUDE_NC7="${4:-0}"
 INCLUDE_R141_OWNED="${5:-0}"
+SVG_AUTHORING_RUNTIME="${6:-}"
 case "$INCLUDE_NC7" in
   0|1) ;;
   *) echo "INCLUDE_NC7 must be 0 or 1" >&2; exit 2 ;;
@@ -88,6 +89,38 @@ if [[ "$INCLUDE_R141_OWNED" == "1" ]]; then
   done
 fi
 
+if [[ -n "$SVG_AUTHORING_RUNTIME" ]]; then
+  AUTHORING_MANIFEST="$SOURCE_ROOT/packaging/svg-next/CustomShapeAuthoringProvider.json"
+  AUTHORING_CLOSURE="$SOURCE_ROOT/packaging/liquid/Resources/CustomShapeAuthoringRuntime"
+  if [[ ! -s "$AUTHORING_MANIFEST" || ! -d "$AUTHORING_CLOSURE" || ! -d "$SVG_AUTHORING_RUNTIME" ]]; then
+    echo "Missing SVG authoring manifest, generator or pinned Python runtime." >&2
+    exit 1
+  fi
+  python3 - "$AUTHORING_MANIFEST" "$AUTHORING_CLOSURE" "$SVG_AUTHORING_RUNTIME" <<'PY_CHECK'
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+provider = json.loads(Path(sys.argv[1]).read_text())
+closure = Path(sys.argv[2])
+runtime = Path(sys.argv[3])
+spec = provider["bundledRuntime"]
+catalog = runtime / spec["manifestPath"]
+if hashlib.sha256(catalog.read_bytes()).hexdigest() != spec["manifestSHA256"]:
+    raise SystemExit("SVG authoring runtime catalog does not match the bundled provider")
+
+pins = provider["closurePins"].copy()
+del pins["python"]  # The Python runtime is described by the separate catalog.
+driver = Path(provider["bundledDriverPath"]).relative_to(provider["bundledRepositoryPath"])
+pins[str(driver)] = pins.pop("driver")
+for relative, digest in pins.items():
+    source = closure / relative
+    if not source.is_file() or hashlib.sha256(source.read_bytes()).hexdigest() != digest:
+        raise SystemExit(f"Missing or changed pinned SVG authoring file: {relative}")
+PY_CHECK
+fi
+
 # Preflight every required input before writing any resource into the bundle.
 mkdir -p "$DESTINATION/meshes"
 for mesh in "${MESH_FILES[@]}"; do
@@ -115,6 +148,21 @@ if [[ "$INCLUDE_R141_OWNED" == "1" ]]; then
   else
     cp -R "$SOURCE_ROOT/Resources/R141Owned" "$DESTINATION/R141Owned"
   fi
+fi
+
+if [[ -n "$SVG_AUTHORING_RUNTIME" ]]; then
+  cp "$AUTHORING_MANIFEST" "$DESTINATION/CustomShapeAuthoringProvider.json"
+  for source in "$AUTHORING_CLOSURE" "$SVG_AUTHORING_RUNTIME"; do
+    target="$DESTINATION/$(basename "$source")"
+    if [[ "$source" == "$SVG_AUTHORING_RUNTIME" ]]; then
+      target="$DESTINATION/CustomShapePythonRuntime"
+    fi
+    if [[ -e "$target" ]]; then
+      diff -qr "$source" "$target" >/dev/null
+    else
+      cp -R "$source" "$target"
+    fi
+  done
 fi
 
 # Refuse to sign a reused bundle directory that contains stale mesh files.

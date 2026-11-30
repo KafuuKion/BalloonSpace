@@ -65,7 +65,7 @@ final class CustomShapeStandardMeshSeedExporterTests: XCTestCase {
     }
     private func exported(_ p: Builder.Prepared, sourceSHA: String? = nil, preparedSHA: String? = nil, law: LatexLaw = .calibrated,
                           context c: Exporter.InitializationContext? = nil, limits l: Exporter.Limits? = nil) throws -> Exporter.Exported {
-        try Exporter.export(prepared: p, expectedSourceSHA256: sourceSHA ?? p.boundary.cut.input.sourceSHA256,
+        try Exporter.export(prepared: p, expectedSourceSHA256: sourceSHA ?? p.boundary.input.sourceSHA256,
                             expectedPreparedSHA256: preparedSHA ?? digest(p, context: c, limits: l), sourceID: "standard-seed-calibration-test",
                             law: law, initializationContext: c ?? context, accuracy: accuracy, meshLimits: limits, limits: l ?? exportLimits)
     }
@@ -195,7 +195,7 @@ final class CustomShapeStandardMeshSeedExporterTests: XCTestCase {
         let output = try exported(p)
         XCTAssertEqual(before, try digest(p))
         XCTAssertEqual(output.seed.standard, p.plan.positions)
-        XCTAssertEqual(output.seed.source.sourceSHA256, p.boundary.cut.input.sourceSHA256)
+        XCTAssertEqual(output.seed.source.sourceSHA256, p.boundary.input.sourceSHA256)
         XCTAssertEqual(output.seed.source.referenceSHA256, FrozenRoundStandardNeckProfile.sourceSHA256)
         sameBits(MeshInstantiation.knotWidthRatio, context.knotWidthRatio)
     }

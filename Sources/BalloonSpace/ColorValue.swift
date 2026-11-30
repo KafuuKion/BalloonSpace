@@ -12,21 +12,53 @@ enum ColorValueParser {
         var alpha: Double
     }
 
-    static func parse(_ raw: String) -> Parsed? {
-        let text = SettingsInput.normalize(raw, keepingSeparators: true).lowercased()
+    static func parse(_ raw: String, locale: Locale = .current) -> Parsed? {
+        let text = SettingsInput.normalize(raw).lowercased()
         guard !text.isEmpty else { return nil }
         if let open = text.firstIndex(of: "("), text.hasSuffix(")") {
             let name = String(text[text.startIndex..<open])
             let body = String(text[text.index(after: open)..<text.index(before: text.endIndex)])
-            let parts = body.split(whereSeparator: { $0 == "," || $0 == " " || $0 == "/" })
-                .compactMap { Double($0.trimmingCharacters(in: .whitespaces)) }
+            let count: Int
             switch name {
-            case "rgb" where parts.count >= 3:
+            case "rgb": count = 3
+            case "rgba", "argb": count = 4
+            default: return nil
+            }
+
+            func values(_ fields: [Substring], decimalComma: Bool = false) -> [Double]? {
+                guard fields.count == count else { return nil }
+                let parts = fields.compactMap { field -> Double? in
+                    let value = field.trimmingCharacters(in: .whitespacesAndNewlines)
+                    guard decimalComma, value.contains(",") else { return Double(value) }
+                    let sides = value.split(separator: ",", omittingEmptySubsequences: false)
+                    guard sides.count == 2, sides[0].last?.isNumber == true,
+                          sides[1].first?.isNumber == true else { return nil }
+                    return Double(value.replacingOccurrences(of: ",", with: "."))
+                }
+                guard parts.count == count, parts.allSatisfy(\.isFinite) else { return nil }
+                return parts
+            }
+
+            let parts: [Double]
+            if body.contains(","),
+               let standard = values(body.split(separator: ",", omittingEmptySubsequences: false)) {
+                // The App's own comma-separated, decimal-dot RGBA is valid in every locale.
+                parts = standard
+            } else {
+                // Spaces and slash delimit channels when a locale uses comma for decimals.
+                let groups = body.split(separator: "/", omittingEmptySubsequences: false)
+                guard groups.count <= 2, groups.allSatisfy({ $0.contains { !$0.isWhitespace } }),
+                      let spaced = values(groups.flatMap { $0.split(whereSeparator: \.isWhitespace) },
+                                          decimalComma: locale.decimalSeparator == ",") else { return nil }
+                parts = spaced
+            }
+            switch name {
+            case "rgb":
                 return Parsed(red: channel(parts[0]), green: channel(parts[1]), blue: channel(parts[2]), alpha: 1)
-            case "rgba" where parts.count >= 4:
+            case "rgba":
                 return Parsed(red: channel(parts[0]), green: channel(parts[1]), blue: channel(parts[2]),
                               alpha: alphaChannel(parts[3]))
-            case "argb" where parts.count >= 4:
+            case "argb":
                 return Parsed(red: channel(parts[1]), green: channel(parts[2]), blue: channel(parts[3]),
                               alpha: alphaChannel(parts[0]))
             default:
@@ -58,13 +90,17 @@ enum ColorValueParser {
         return min(max(x, 0), 1)
     }
 
-    /// 回填用文本：不透明时写6位HEX，带透明度时写8位ARGB。
+    /// 所有通道都能以字节精确表示时回填HEX，其余以已有的RGBA格式保留精度。
     static func format(_ preset: ColorPreset) -> String {
-        func hex(_ v: Double) -> String { String(format: "%02X", Int((min(max(v, 0), 1) * 255).rounded())) }
-        if preset.alpha >= 0.999 {
-            return "#" + hex(preset.red) + hex(preset.green) + hex(preset.blue)
+        let channels = [preset.red, preset.green, preset.blue, preset.alpha].map { min(max($0, 0), 1) }
+        let bytes = channels.map { Int(($0 * 255).rounded()) }
+        guard zip(channels, bytes).allSatisfy({ $0.0 == Double($0.1) / 255 }) else {
+            return "rgba(" + channels.map { String($0) }.joined(separator: ",") + ")"
         }
-        return "#" + hex(preset.alpha) + hex(preset.red) + hex(preset.green) + hex(preset.blue)
+
+        let rgb = String(format: "%02X%02X%02X", bytes[0], bytes[1], bytes[2])
+        if bytes[3] == 255 { return "#" + rgb }
+        return String(format: "#%02X", bytes[3]) + rgb
     }
 }
 
@@ -227,48 +263,62 @@ struct HotkeyRecorderView: NSViewRepresentable {
 final class HotkeyRecorderNSView: NSView {
     var onChange: ((HotkeyBinding?) -> Void)?
     var binding: HotkeyBinding?
-    private var recording = false
+    private(set) var isRecording = false
 
     override var intrinsicContentSize: NSSize { NSSize(width: 110, height: 22) }
     override var acceptsFirstResponder: Bool { true }
 
     override func mouseDown(with event: NSEvent) {
-        recording = true
+        isRecording = true
         window?.makeFirstResponder(self)
         needsDisplay = true
     }
 
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        // AppKit checks menu shortcuts before falling back to keyDown.
+        guard isRecording, window?.firstResponder === self,
+              event.type == .keyDown, event.modifierFlags.contains(.command) else {
+            return super.performKeyEquivalent(with: event)
+        }
+        recordKeyDown(event)
+        return true
+    }
+
     override func keyDown(with event: NSEvent) {
-        guard recording else { super.keyDown(with: event); return }
-        let mods = event.modifierFlags.intersection(.deviceIndependentFlagsMask).rawValue
+        guard isRecording else { super.keyDown(with: event); return }
+        recordKeyDown(event)
+    }
+
+    private func recordKeyDown(_ event: NSEvent) {
+        let mods = HotkeyManager.shortcutModifiers(event.modifierFlags)
         // 单独的Escape取消录入
         if event.keyCode == 53 && mods == 0 {
-            recording = false
+            isRecording = false
             needsDisplay = true
             return
         }
         binding = HotkeyBinding(keyCode: event.keyCode, modifiers: mods)
         onChange?(binding)
-        recording = false
+        isRecording = false
         needsDisplay = true
     }
 
     override func resignFirstResponder() -> Bool {
-        recording = false
+        isRecording = false
         needsDisplay = true
         return true
     }
 
     override func draw(_ dirtyRect: NSRect) {
         let path = NSBezierPath(roundedRect: bounds.insetBy(dx: 1, dy: 1), xRadius: 5, yRadius: 5)
-        (recording ? NSColor.controlAccentColor.withAlphaComponent(0.18) : NSColor.controlBackgroundColor).setFill()
+        (isRecording ? NSColor.controlAccentColor.withAlphaComponent(0.18) : NSColor.controlBackgroundColor).setFill()
         path.fill()
         NSColor.separatorColor.setStroke()
         path.stroke()
-        let text = recording ? L("按下快捷键…") : (binding.map { HotkeyManager.displayString($0) } ?? L("未设置"))
+        let text = isRecording ? L("按下快捷键…") : (binding.map { HotkeyManager.displayString($0) } ?? L("未设置"))
         let attributes: [NSAttributedString.Key: Any] = [
             .font: NSFont.systemFont(ofSize: 11),
-            .foregroundColor: binding == nil && !recording ? NSColor.secondaryLabelColor : NSColor.labelColor
+            .foregroundColor: binding == nil && !isRecording ? NSColor.secondaryLabelColor : NSColor.labelColor
         ]
         let size = (text as NSString).size(withAttributes: attributes)
         (text as NSString).draw(at: NSPoint(x: (bounds.width - size.width) / 2,

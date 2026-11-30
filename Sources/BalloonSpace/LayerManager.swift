@@ -201,7 +201,7 @@ final class LayerManager {
             host.pressureChange(event)
         }
         override func viewWillMove(toWindow newWindow: NSWindow?) {
-            if newWindow !== window, manager?.futurePressureSurface === self {
+            if newWindow !== window, manager?.pressureHost(for: self) != nil {
                 manager?.invalidateFuturePressure()
             }
             super.viewWillMove(toWindow: newWindow)
@@ -210,7 +210,14 @@ final class LayerManager {
         #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
         override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
         #endif
+        /// Use the delivered event's position even when the cursor has already advanced.
+        private func screenPoint(for event: NSEvent) -> NSPoint {
+            let point = event.locationInWindow
+            return event.window?.convertPoint(toScreen: point) ?? point
+        }
+
         override func mouseDown(with event: NSEvent) {
+            let point = screenPoint(for: event)
             #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
             manager?.r141RecordPointer("mouseDown")
             if manager?.r141PreviewWindow === window { window?.makeKey() }
@@ -218,11 +225,12 @@ final class LayerManager {
             manager?.retirePressureOutside(self)
             if let host = manager?.pressureHost(for: self), let router = manager?.router {
                 host.mouseDown(event, currentGesture: { router.pressureGestureIdentity }) { token in
-                    router.mouseDown(at: NSEvent.mouseLocation, modifiers: event.modifierFlags,
-                                     rightButton: false, pressureDispatch: token)
+                    router.mouseDown(at: point, modifiers: event.modifierFlags,
+                                     rightButton: false, timestamp: event.timestamp, pressureDispatch: token)
                 }
             } else {
-            manager?.router?.mouseDown(at: NSEvent.mouseLocation, modifiers: event.modifierFlags, rightButton: false)
+                manager?.router?.mouseDown(at: point, modifiers: event.modifierFlags,
+                                           rightButton: false, timestamp: event.timestamp)
             }
         }
         override func mouseDragged(with event: NSEvent) {
@@ -230,26 +238,28 @@ final class LayerManager {
             #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
             manager?.r141RecordPointer("mouseDragged")
             #endif
-            manager?.router?.mouseDragged(to: NSEvent.mouseLocation, modifiers: event.modifierFlags)
+            manager?.router?.mouseDragged(to: screenPoint(for: event), modifiers: event.modifierFlags,
+                                          rightButton: false, timestamp: event.timestamp)
             pressureDelivery?()
         }
         override func mouseUp(with event: NSEvent) {
-            let screenPoint = NSEvent.mouseLocation
+            let point = screenPoint(for: event)
             defer {
                 #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
                 manager?.r141UpdatePointerCapture()
                 #else
-                manager?.updateClickThrough(at: screenPoint)
+                manager?.updateClickThrough(at: NSEvent.mouseLocation)
                 #endif
             }
             let pressureDelivery = manager?.pressureHost(for: self)?.captureAuxiliary(event)
             #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
             manager?.r141RecordPointer("mouseUp")
             #endif
-            manager?.router?.mouseUp(at: screenPoint, modifiers: event.modifierFlags)
+            manager?.router?.mouseUp(at: point, modifiers: event.modifierFlags, rightButton: false)
             pressureDelivery?()
         }
         override func rightMouseDown(with event: NSEvent) {
+            let point = screenPoint(for: event)
             #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
             manager?.r141RecordPointer("rightMouseDown")
             if manager?.r141PreviewWindow === window { window?.makeKey() }
@@ -257,32 +267,32 @@ final class LayerManager {
             manager?.retirePressureOutside(self)
             if let host = manager?.pressureHost(for: self), let router = manager?.router {
                 host.mouseDown(event, currentGesture: { router.pressureGestureIdentity }) { token in
-                    router.mouseDown(at: NSEvent.mouseLocation, modifiers: event.modifierFlags,
+                    router.mouseDown(at: point, modifiers: event.modifierFlags,
                                      rightButton: true, pressureDispatch: token)
                 }
             } else {
-            manager?.router?.mouseDown(at: NSEvent.mouseLocation, modifiers: event.modifierFlags, rightButton: true)
+                manager?.router?.mouseDown(at: point, modifiers: event.modifierFlags, rightButton: true)
             }
         }
         override func rightMouseDragged(with event: NSEvent) {
             #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
             manager?.r141RecordPointer("rightMouseDragged")
             #endif
-            manager?.router?.mouseDragged(to: NSEvent.mouseLocation, modifiers: event.modifierFlags)
+            manager?.router?.mouseDragged(to: screenPoint(for: event), modifiers: event.modifierFlags, rightButton: true)
         }
         override func rightMouseUp(with event: NSEvent) {
-            let screenPoint = NSEvent.mouseLocation
+            let point = screenPoint(for: event)
             defer {
                 #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
                 manager?.r141UpdatePointerCapture()
                 #else
-                manager?.updateClickThrough(at: screenPoint)
+                manager?.updateClickThrough(at: NSEvent.mouseLocation)
                 #endif
             }
             #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
             manager?.r141RecordPointer("rightMouseUp")
             #endif
-            manager?.router?.mouseUp(at: screenPoint, modifiers: event.modifierFlags)
+            manager?.router?.mouseUp(at: point, modifiers: event.modifierFlags, rightButton: true)
         }
     }
 
@@ -483,50 +493,52 @@ final class LayerManager {
     /// 追踪器识别到的可见Dock背景栏，点坐标；只在主线程赋值。
     var dockClickRegions: [NSRect] = []
     /// 交互分发（P4）。
-    // Future-only: sole active surface owner, nil until explicit integration.
     let futurePressureCancellation = PressureHostCancellationClock()
-    private var futurePressurePreviousConfiguration: NSPressureConfiguration?
-    private var futurePressureConfigurationWasChanged = false
+    private var pressureViews: [(view: InteractiveView, previous: NSPressureConfiguration?)] = []
+
     @MainActor
     func prepareFuturePressureHostForSettings() throws -> AppKitPressureHost<BalloonID> {
         #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
-        guard let window = r141PreviewWindow, window.isVisible,
-              let view = window.contentView as? InteractiveView else {
+        var views: [InteractiveView] = []
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        if nativeDesktopRequested {
+            views = surfaces.compactMap { surface in
+                guard surface.probeLayer != .behind, surface.window.isVisible else { return nil }
+                return surface.window.contentView as? InteractiveView
+            }
+        }
+        #endif
+        if views.isEmpty, let window = r141PreviewWindow, window.isVisible,
+           let view = window.contentView as? InteractiveView {
+            views = [view]
+        }
+        guard !views.isEmpty, let router else {
             throw IPCError("当前没有可绑定的气球画布；此操作不会自行显示窗口。")
         }
-        try installFuturePressureHost(on: view, sink: { _, _, _ in })
-        guard let host = futurePressureHost else { throw IPCError("气球画布已失效") }
-        futurePressurePreviousConfiguration = view.pressureConfiguration
-        futurePressureConfigurationWasChanged = true
-        // View-local policy, set before pressure gestures; never system settings.
-        view.pressureConfiguration = NSPressureConfiguration(pressureBehavior: .primaryGeneric)
+        invalidateFuturePressure()
+        let host = try AppKitPressureHost<BalloonID>(owner: UUID(), surface: UUID(),
+            cancellationClock: futurePressureCancellation, sink: { _, _, _ in })
+        host.currentHold = { [weak router] in router?.currentPressureHold }
+        // All interactive overlays use the same input router and gesture owner.
+        pressureViews = views.map { ($0, $0.pressureConfiguration) }
+        let policy = NSPressureConfiguration(pressureBehavior: .primaryGeneric)
+        for view in views { view.pressureConfiguration = policy }
+        futurePressureHost = host
+        router.pressureGestureChanged = { [weak host] observation in
+            MainActor.assumeIsolated { host?.observe(observation) }
+        }
         return host
         #else
         throw IPCError("当前运行路径尚未接入压力消费。")
         #endif
     }
+
     @MainActor
     private func restoreFuturePressureViewPolicy() {
-        if futurePressureConfigurationWasChanged {
-            futurePressureSurface?.pressureConfiguration = futurePressurePreviousConfiguration
-        }
-        futurePressurePreviousConfiguration = nil; futurePressureConfigurationWasChanged = false
+        for entry in pressureViews { entry.view.pressureConfiguration = entry.previous }
+        pressureViews.removeAll()
     }
-    // Installation itself never enables pressure or invents calibration.
-    @MainActor
-    func installFuturePressureHost(on view: InteractiveView,
-                                  sink: @escaping (BalloonID, PressureOutput, UUID) -> Void) throws {
-        invalidateFuturePressure()
-        guard view.manager === self, view.window != nil, let router else { return }
-        let host = try AppKitPressureHost<BalloonID>(owner: UUID(), surface: UUID(),
-            cancellationClock: futurePressureCancellation, sink: sink)
-        host.currentHold = { [weak router] in router?.currentPressureHold }
-        futurePressureSurface = view
-        futurePressureHost = host
-        router.pressureGestureChanged = { [weak host] observation in
-            MainActor.assumeIsolated { host?.observe(observation) }
-        }
-    }
+
     func invalidateFuturePressure() {
         precondition(Thread.isMainThread)
         MainActor.assumeIsolated {
@@ -534,7 +546,6 @@ final class LayerManager {
         restoreFuturePressureViewPolicy()
         let old = futurePressureHost
         futurePressureHost = nil
-        futurePressureSurface = nil
         old?.invalidate() // remove owner before a sink can reenter
     
         }
@@ -545,7 +556,6 @@ final class LayerManager {
         guard let host = futurePressureHost, host.cancellationEpoch == cancelledEpoch else { return }
         restoreFuturePressureViewPolicy()
         futurePressureHost = nil
-        futurePressureSurface = nil
         host.invalidate()
     
         }
@@ -556,12 +566,11 @@ final class LayerManager {
         }
     }
     private(set) var futurePressureHost: AppKitPressureHost<BalloonID>?
-    weak var futurePressureSurface: NSView?
     private func pressureHost(for view: NSView) -> AppKitPressureHost<BalloonID>? {
-        futurePressureSurface === view ? futurePressureHost : nil
+        pressureViews.contains { $0.view === view } ? futurePressureHost : nil
     }
     private func retirePressureOutside(_ view: NSView) {
-        guard futurePressureSurface !== view else { return }
+        guard futurePressureHost != nil, pressureHost(for: view) == nil else { return }
         invalidateFuturePressure()
     }
 
@@ -570,10 +579,17 @@ final class LayerManager {
             invalidateFuturePressure()
             router?.visibleConnectionAt = { [weak self] in self?.connection(at: $0) }
             router?.visibleScopedConnectionAt = { [weak self] in self?.scopedConnection(at: $0) }
-            router?.isLayerVisibleAt = { [weak self] point, layer in
-                guard let self, let router = self.router else { return false }
-                return Self.layerIsVisible(layer, at: router.toWorld(point), windows: self.windows,
-                                           screenPoint: point, pointerWindows: self.pointerWindowSnapshot)
+            router?.isBalloonVisibleAt = { [weak self] point, balloon in
+                guard let self, let router = self.router,
+                      Self.layerIsVisible(balloon.layer, at: router.toWorld(point), windows: self.windows,
+                                          screenPoint: point, pointerWindows: self.pointerWindowSnapshot) else { return false }
+                #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
+                if let preview = self.r141PreviewWindow, preview.isVisible {
+                    return preview.frame.contains(point)
+                }
+                #endif
+                return Self.balloonSurfaceContains(balloon, screenPoint: point, pointsToMeters: router.pointsToMeters,
+                                                   surfaces: self.surfaces)
             }
             router?.allowsNewPress = { [weak self] point in
                 guard let self else { return false }
@@ -608,6 +624,17 @@ final class LayerManager {
         return !protected.contains { $0.contains(screenPoint) }
     }
 
+    /// A balloon's desktop geometry is clipped to the same screen selected for drawing.
+    static func balloonSurfaceContains(_ balloon: BalloonSnapshot, screenPoint: NSPoint,
+                                       pointsToMeters: Double, surfaces: [SurfaceProbeLike]) -> Bool {
+        guard pointsToMeters.isFinite, pointsToMeters > 0 else { return false }
+        let center = NSPoint(x: Double(balloon.centroid.x) / pointsToMeters,
+                             y: Double(balloon.centroid.y) / pointsToMeters)
+        guard let index = DisplayDiagnostics.surfaceIndex(centerPoints: center, layer: balloon.layer,
+                                                          surfaces: surfaces).index else { return false }
+        return surfaces[index].probeScreenFrame.contains(screenPoint)
+    }
+
     /// Ropes render once, on A's layer and A's chosen display. Hit only that clipped surface, in draw order.
     static func visibleConnectionHit(snapshot: WorldSnapshot, surfaces: [SurfaceProbeLike], screenPoint: NSPoint,
                                      worldPoint: Vector2, pointsToMeters: Double, windows: [WindowObstacle],
@@ -618,8 +645,11 @@ final class LayerManager {
               newPressAllowed(surfaces: surfaces, screenPoint: screenPoint,
                               dockRegions: dockRegions, dockEdge: dockEdge,
                               pointerWindows: pointerWindows, now: now) else { return nil }
-        let visibleBalloons = snapshot.balloons.filter { layerIsVisible($0.layer, at: worldPoint, windows: windows,
-            screenPoint: screenPoint, pointerWindows: pointerWindows, now: now) }
+        let visibleBalloons = snapshot.balloons.filter {
+            balloonSurfaceContains($0, screenPoint: screenPoint, pointsToMeters: pointsToMeters, surfaces: surfaces)
+                && layerIsVisible($0.layer, at: worldPoint, windows: windows, screenPoint: screenPoint,
+                                  pointerWindows: pointerWindows, now: now)
+        }
         if BalloonHitTest.topmost(in: visibleBalloons, point: SIMD2(Float(worldPoint.x), Float(worldPoint.y))) != nil { return nil }
         for layer in BalloonHitTest.layerOrder {
             for connection in snapshot.connections.reversed() where connection.isActive && connection.id != nil {
@@ -879,8 +909,9 @@ final class LayerManager {
     /// 不成立——三张表面全部保持穿透，点击原样落到窗口上。判据只否决这一条理由：
     /// - 普通窗口上方的前层／普通层气球仍可交互；Dock栏体及触发边缘独立优先于所有层的新点击；
     /// - 同一点若前层也有球，`topmost`先返回前层那只，以球为准（需求方口径「同一点前层有球以球为准」）；
-    /// - 手势进行中／右键菜单开着／「连接」拾取模式一律照收（`capturesRegardlessOfHit`），
+    /// - 手势进行中／「连接」拾取模式一律照收（`capturesRegardlessOfHit`），
     ///   否则一个已经开始的拖动会在球跑到窗口后面的那一刻丢掉后续事件。
+    ///   右键菜单开着时不在此列：那时手势只剩等菜单回调，按命中收事件，菜单外点到别的 App 直接落到那个 App。
     /// - Dock背景栏与自动隐藏的边缘触发带独立保护，即使Dock障碍物开关关闭也不抢点击。
     /// - 上述Dock保护约束用于新按下的点击；已开始手势保留事件到结束，避免中途断拖。
     /// - 其他窗口表为空且不落入Dock保护区域时仍按既有命中行为收事件。
@@ -1184,6 +1215,9 @@ final class LayerManager {
         let surfaceKeys = surfaces.map { "\($0.displayID)/\($0.layer.rawValue)" }
         let assignmentNow = byKey.mapValues { $0.map { $0.id } }
         let order = LayerManager.surfaceCommitOrder(keys: surfaceKeys, previous: lastFrameAssignment, current: assignmentNow)
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        var waitingForSurface = Set<BalloonID>()
+        #endif
         for index in order {
             let s = surfaces[index]
             let key = surfaceKeys[index]
@@ -1192,6 +1226,13 @@ final class LayerManager {
             let glows = glowsByKey[key] ?? []
             // 本帧与上帧都空时不提交（整屏透明层的提交也要花电）
             if list.isEmpty && lines.isEmpty && glows.isEmpty && !s.hadContent { continue }
+            #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+            if !waitingForSurface.isEmpty,
+               (lastFrameAssignment[key] ?? []).contains(where: { waitingForSurface.contains($0) && !(assignmentNow[key] ?? []).contains($0) }) {
+                waitingForSurface.formUnion(assignmentNow[key] ?? [])
+                continue
+            }
+            #endif
             let world = displays.toWorld(s.screenFrame)
             let drew = renderer.render(layer: s.metalLayer, balloons: list, windows: windows,
                                        origin: Vector2(x: world.minX, y: world.minY),
@@ -1214,9 +1255,18 @@ final class LayerManager {
             } else if drew {
                 consecutiveEmptyDraws = 0
             }
+            #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+            guard drew else {
+                waitingForSurface.formUnion(assignmentNow[key] ?? [])
+                continue
+            }
+            lastFrameAssignment[key] = assignmentNow[key]
+            #endif
             surfaces[index].hadContent = !list.isEmpty || !lines.isEmpty || !glows.isEmpty
         }
+        #if !BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         lastFrameAssignment = assignmentNow
+        #endif
         lastCommitOrder = order.map { surfaceKeys[$0] }
         #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         // Do not let the normal identical-frame cache hide a failed submission.

@@ -13,14 +13,17 @@ final class SettingsTests: XCTestCase {
 
     // MARK: 输入校验（需求4.1.4「全角转半角；小数或异常字符串丢弃并还原」）
 
+    private let englishNumbers = Locale(identifier: "en_US")
+
     func testIntegerInputAcceptsFullWidthDigits() {
         XCTAssertEqual(SettingsInput.integer("６０", in: 1...1000), 60)
         XCTAssertEqual(SettingsInput.integer(" 120 ", in: 1...1000), 120)
-        XCTAssertEqual(SettingsInput.integer("1,200", in: 1...2000), 1200, "千分位逗号应被忽略")
+        XCTAssertEqual(SettingsInput.integer("1,200", in: 1...2000, locale: englishNumbers), 1200, "千分位逗号应被忽略")
     }
 
     func testIntegerInputRejectsInvalid() {
-        XCTAssertNil(SettingsInput.integer("60.5", in: 1...1000), "小数应被丢弃")
+        XCTAssertNil(SettingsInput.integer("60.5", in: 1...1000, locale: englishNumbers), "小数应被丢弃")
+        XCTAssertNil(SettingsInput.integer("1,2", in: 1...1000, locale: englishNumbers), "异常千分位应被丢弃")
         XCTAssertNil(SettingsInput.integer("abc", in: 1...1000))
         XCTAssertNil(SettingsInput.integer("", in: 1...1000))
         XCTAssertNil(SettingsInput.integer("0", in: 1...1000), "范围外应被丢弃")
@@ -28,8 +31,9 @@ final class SettingsTests: XCTestCase {
     }
 
     func testNumberInputHandlesFullWidthPunctuation() {
-        XCTAssertEqual(SettingsInput.number("１２．５", in: 0...100) ?? 0, 12.5, accuracy: 1e-9)
+        XCTAssertEqual(SettingsInput.number("１２．５", in: 0...100, locale: englishNumbers) ?? 0, 12.5, accuracy: 1e-9)
         XCTAssertEqual(SettingsInput.number("－3", in: -10...10) ?? 0, -3, accuracy: 1e-9)
+        XCTAssertEqual(SettingsInput.number("１２，５", in: 0...100, locale: Locale(identifier: "de_DE")), 12.5)
         XCTAssertNil(SettingsInput.number("12x", in: 0...100))
         XCTAssertNil(SettingsInput.number("1e9", in: 0...100), "超范围应被丢弃")
     }
@@ -63,10 +67,28 @@ final class SettingsTests: XCTestCase {
         var preset = ColorPreset(name: "测试", red: 0.1, green: 0.5, blue: 0.9, alpha: 0.4)
         let text = ColorValueParser.format(preset)
         let parsed = try XCTUnwrap(ColorValueParser.parse(text))
-        XCTAssertEqual(parsed.red, preset.red, accuracy: 0.005)
-        XCTAssertEqual(parsed.alpha, preset.alpha, accuracy: 0.005)
+        XCTAssertEqual(parsed.red, preset.red)
+        XCTAssertEqual(parsed.green, preset.green)
+        XCTAssertEqual(parsed.blue, preset.blue)
+        XCTAssertEqual(parsed.alpha, preset.alpha)
+        preset.red = 32.0 / 255.0
+        preset.green = 96.0 / 255.0
+        preset.blue = 159.0 / 255.0
         preset.alpha = 1
-        XCTAssertEqual(ColorValueParser.format(preset).count, 7, "不透明时写6位HEX")
+        XCTAssertEqual(ColorValueParser.format(preset), "#20609F", "能精确表示的不透明颜色写6位HEX")
+    }
+
+    func testColorValueRoundTripWithDecimalComma() throws {
+        let locale = Locale(identifier: "de_DE")
+        let parsed = try XCTUnwrap(ColorValueParser.parse("rgba(0,125 0,375 0,625 / 0,9992)", locale: locale))
+        XCTAssertEqual([parsed.red, parsed.green, parsed.blue, parsed.alpha], [0.125, 0.375, 0.625, 0.9992])
+
+        let preset = ColorPreset(name: "测试", red: parsed.red, green: parsed.green,
+                                 blue: parsed.blue, alpha: parsed.alpha)
+        let echoed = ColorValueParser.format(preset)
+        let readBack = try XCTUnwrap(ColorValueParser.parse(echoed, locale: locale))
+        XCTAssertEqual([readBack.red, readBack.green, readBack.blue, readBack.alpha],
+                       [parsed.red, parsed.green, parsed.blue, parsed.alpha])
     }
 
     func testColorNaming() {

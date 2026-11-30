@@ -86,6 +86,16 @@ final class HitTestTests: XCTestCase {
         let ids = BalloonHitTest.selection(in: snap.balloons, rect: left)
         XCTAssertTrue(ids.contains(a), "左侧气球应被选中")
         XCTAssertFalse(ids.contains(b), "右侧气球不应被选中")
+
+        let balloon = try XCTUnwrap(snap.balloons.first { $0.id == a })
+        let center = balloon.centroid
+        let nearest = try XCTUnwrap(balloon.vertices.map { max(abs($0.x - center.x), abs($0.y - center.y)) }.min())
+        XCTAssertGreaterThan(nearest, 0)
+        let half = Double(nearest) / 4
+        let interior = BoardRect(x: Double(center.x) - half, y: Double(center.y) - half,
+                                 width: 2 * half, height: 2 * half)
+        XCTAssertEqual(BalloonHitTest.selection(in: snap.balloons, rect: interior), [a],
+                       "完全位于球皮内的选框仍应选中")
     }
 
     /// 修饰键绑定（决策76默认值）：command按压、shift+command拉扯、加option是加力。

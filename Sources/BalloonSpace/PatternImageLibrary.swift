@@ -58,6 +58,7 @@ struct PatternImage: Identifiable, Codable, Equatable {
 enum PatternImportOutcome: Equatable {
     case imported(PatternImage)
     case alreadyPresent(PatternImage)
+    case restored(PatternImage)
     case failed(String)
 }
 
@@ -66,6 +67,8 @@ enum PatternImportOutcome: Equatable {
 /// **图像原文件拷进App Support，不存用户的原路径**（方案§2.1）：
 /// 用户把源文件挪走或删掉之后，气球不该突然变成白球。
 enum PatternImageLibrary {
+    static let didRestore = Notification.Name("BalloonSpacePatternImageDidRestore")
+
     /// 纹理数组每一片的边长**动态决定**（需求方2026-09-17对Q52的定案：
     /// 「提高允许的分辨率，因为用户可能会选择一只非常大的气球，在高分辨率显示器上显示。
     /// 除非它会造成非常显著的性能问题，否则尽可能允许足够高的分辨率。
@@ -117,6 +120,16 @@ enum PatternImageLibrary {
         #endif
     }
 
+    static func missingImageIDs(in images: [PatternImage]) -> Set<UUID> {
+        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
+        do { return try NC7StableCheckpoint.missingPatternIDs(in: images) }
+        catch { NC7StableCheckpoint.failClosed(error) }
+        #else
+        return Set(images.lazy.filter { !FileManager.default.fileExists(atPath: fileURL(for: $0.id).path) }
+            .map(\.id))
+        #endif
+    }
+
     // MARK: - 导入
 
     /// 读入一个图像文件，算出统计量，拷进库目录。`existing`用来认出重复导入。
@@ -125,37 +138,75 @@ enum PatternImageLibrary {
         guard let data = try? Data(contentsOf: source) else {
             return .failed("读不到文件")
         }
-        let digest = sha256Hex(data)
-        if let hit = existing.first(where: { $0.sha256 == digest }) {
-            return .alreadyPresent(hit)
+        let sourceDigest = sha256Hex(data)
+        if let outcome = reuse(matching: sourceDigest, in: existing, bytes: data) {
+            return outcome
         }
+        #if !BALLOONSPACE_NC7_ORDINARY1X_DAILY
         guard existing.count < maxImages else {
             return .failed("图像库已满（上限\(maxImages)张）")
         }
+        #endif
         guard let src = CGImageSourceCreateWithData(data as CFData, nil),
               let image = CGImageSourceCreateImageAtIndex(src, 0, nil) else {
             return .failed("不是能识别的图像格式")
         }
-        guard let stats = analyse(image) else { return .failed("图像内容读不出来") }
-
-        var entry = PatternImage(name: name ?? source.deletingPathExtension().lastPathComponent,
-                                 pixelWidth: image.width, pixelHeight: image.height,
-                                 sha256: digest,
-                                 isMonochrome: stats.isMonochrome, hasAlpha: stats.hasAlpha)
-        // 一律重新编码成PNG再落盘：源文件可能是HEIC或带奇怪元数据的TIFF，
-        // 统一成PNG之后加载路径只有一条，也顺手去掉了EXIF之类与我们无关的东西。
+        // Reuse an archived image by the same PNG digest that the settings store records.
         #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
         let encoded = NSMutableData()
         guard let destination = CGImageDestinationCreateWithData(encoded as CFMutableData,
             UTType.png.identifier as CFString, 1, nil) else { return .failed("PNG编码失败") }
         CGImageDestinationAddImage(destination, image, nil)
         guard CGImageDestinationFinalize(destination) else { return .failed("PNG编码失败") }
-        do { entry.sha256 = try NC7StableCheckpoint.savePattern(id: entry.id, png: encoded as Data) }
+        let png = encoded as Data
+        let digest = sha256Hex(png)
+        if let outcome = reuse(matching: digest, in: existing, bytes: png) {
+            return outcome
+        }
+        guard existing.count < maxImages else {
+            return .failed("图像库已满（上限\(maxImages)张）")
+        }
+        #else
+        let digest = sourceDigest
+        #endif
+        guard let stats = analyse(image) else { return .failed("图像内容读不出来") }
+        let entry = PatternImage(name: name ?? source.deletingPathExtension().lastPathComponent,
+                                 pixelWidth: image.width, pixelHeight: image.height,
+                                 sha256: digest,
+                                 isMonochrome: stats.isMonochrome, hasAlpha: stats.hasAlpha)
+        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
+        do { _ = try NC7StableCheckpoint.savePattern(id: entry.id, png: png) }
         catch { return .failed("稳定图案保存失败：\(error)") }
         #else
         guard writePNG(image, to: fileURL(for: entry.id)) else { return .failed("写入库目录失败") }
         #endif
         return .imported(entry)
+    }
+
+    private static func reuse(matching digest: String, in existing: [PatternImage],
+                              bytes: Data) -> PatternImportOutcome? {
+        let matches = existing.filter { $0.sha256 == digest }
+        guard let first = matches.first else { return nil }
+        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
+        var firstRestored: PatternImage?
+        defer {
+            if firstRestored != nil {
+                NotificationCenter.default.post(name: didRestore, object: nil)
+            }
+        }
+        do {
+            // Older libraries can have distinct, referenced IDs for the same PNG.
+            for image in matches {
+                if try NC7StableCheckpoint.restoreMissingPattern(id: image.id, png: bytes) {
+                    firstRestored = firstRestored ?? image
+                }
+            }
+        } catch {
+            return .failed("稳定图案恢复失败：\(error)")
+        }
+        if let firstRestored { return .restored(firstRestored) }
+        #endif
+        return .alreadyPresent(first)
     }
 
     /// 单色判定与alpha判定（方案§4.1）：单色图可以整张换色，多色图不行。

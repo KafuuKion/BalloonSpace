@@ -196,6 +196,17 @@ def generate_standard_seed(seed_bytes, *, expected_input_sha256, source_id, reci
         raise InputRejected('input_contract', str(exc)) from exc
     _check_seed_geometry(raw, limits)
     _material_and_source(seed, source_id)
+    source = seed['source']
+    shoulders = source.get('authoredNeckShoulders')
+    if source.get('boundaryRevision') == 'selected-svg-neck-cap-v1':
+        _require(isinstance(shoulders, list) and len(shoulders) == 2
+                 and all(type(i) is int and 0 <= i < raw['loops'][0]['count'] for i in shoulders)
+                 and len(set(shoulders)) == 2 and set(shoulders).isdisjoint(raw['nozzle']['vertices'])
+                 and source['referenceSHA256'] == source['sourceSHA256'],
+                 'input_contract', 'authored SVG nozzle shoulders')
+        raw['authoredNeckShoulders'] = shoulders
+    else:
+        _require(shoulders is None, 'input_contract', 'unexpected authored neckline')
     # Historical generate only reads regionName from this sequence. Values are
     # produced by build_area_tables inside the numerical kernel, never faked here.
     raw['areaTables'] = [{'regionName': name} for name in seed['regionOrder']]

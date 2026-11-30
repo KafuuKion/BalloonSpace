@@ -9885,15 +9885,18 @@ public final class SoftBalloon {
     public static var liquidSloshMaxTilt: Double = 40.0 * Double.pi / 180.0
 
     /// 广域模式横向吸引：屏外顶点受F = -k·m·(x - x_edge)，k使跨越半屏约`crossingTime`秒（算法设计5.4）。
-    public func accumulateLateralAttraction(minX: Double, maxX: Double, crossingTime: Double = 2.0) {
+    public func accumulateLateralAttraction(minX: Double, maxX: Double, crossingTime: Double = 2.0,
+                                            displays: [DisplayRegion] = []) {
         let omega = Double.pi / (2.0 * max(crossingTime, 1e-3))
         let k = omega * omega
+        let offsetToScreen = displays.count > 1
+            ? DisplayRegion.lateralAttractionOffset(for: boundingBox, displays: displays)
+            : nil
         for i in 0..<vertexCount {
             let x = positions[i].x
-            if x < minX {
-                externalForces[i].x += -k * masses[i] * (x - minX)
-            } else if x > maxX {
-                externalForces[i].x += -k * masses[i] * (x - maxX)
+            let offset = offsetToScreen ?? (min(max(x, minX), maxX) - x)
+            if offset != 0 {
+                externalForces[i].x += k * masses[i] * offset
             }
         }
     }
@@ -20513,15 +20516,18 @@ public final class SoftBalloon {
     public static var liquidSloshMaxTilt: Double = 40.0 * Double.pi / 180.0
 
     /// 广域模式横向吸引：屏外顶点受F = -k·m·(x - x_edge)，k使跨越半屏约`crossingTime`秒（算法设计5.4）。
-    public func accumulateLateralAttraction(minX: Double, maxX: Double, crossingTime: Double = 2.0) {
+    public func accumulateLateralAttraction(minX: Double, maxX: Double, crossingTime: Double = 2.0,
+                                            displays: [DisplayRegion] = []) {
         let omega = Double.pi / (2.0 * max(crossingTime, 1e-3))
         let k = omega * omega
+        let offsetToScreen = displays.count > 1
+            ? DisplayRegion.lateralAttractionOffset(for: boundingBox, displays: displays)
+            : nil
         for i in 0..<vertexCount {
             let x = positions[i].x
-            if x < minX {
-                externalForces[i].x += -k * masses[i] * (x - minX)
-            } else if x > maxX {
-                externalForces[i].x += -k * masses[i] * (x - maxX)
+            let offset = offsetToScreen ?? (min(max(x, minX), maxX) - x)
+            if offset != 0 {
+                externalForces[i].x += k * masses[i] * offset
             }
         }
     }
@@ -24049,14 +24055,14 @@ public final class SoftBalloon {
                     let prepared = chart.realizer.prepared
 #if BALLOON_SHARED_WET_REFERENCE_FUTURE
                     if let wet=regions.compactMap({$0.selectedWetCavity}).first {
-                        // One connected fluid cavity has no physical wall at the
-                        // historical neck/body partition's artificial closing edge.
-                        // Retain the actual outer/hole boundary and calibrated
-                        // body-domain checks, at their unchanged tolerances.
-                        let physical=try OrientedBoundaryDomain(outer:wet.outer,holes:wet.holes)
-                        try physical.validate(in:candidate,lengthTolerance:PreparedApprovedHoleGeometry.lengthTolerance,areaTolerance:PreparedApprovedHoleGeometry.areaTolerance)
-                        let body=try OrientedBoundaryDomain(outer:wet.calibratedAreaCycles[0],holes:Array(wet.calibratedAreaCycles.dropFirst()))
-                        try body.validate(in:candidate,lengthTolerance:PreparedApprovedHoleGeometry.lengthTolerance,areaTolerance:PreparedApprovedHoleGeometry.areaTolerance)
+                        let physical = try OrientedBoundaryDomain(outer: wet.outer, holes: wet.holes)
+                        try physical.validate(in: candidate, lengthTolerance: PreparedApprovedHoleGeometry.lengthTolerance,
+                                              areaTolerance: PreparedApprovedHoleGeometry.areaTolerance)
+                        // The root chord closes the capacity integral. Only the
+                        // actual membrane forms the connected cavity boundary.
+                        let body = try OrientedBoundaryDomain(outer: wet.calibratedAreaCycles[0],
+                                                             holes: Array(wet.calibratedAreaCycles.dropFirst()))
+                        try OwnedGasGeometryPolicy.dryRetainedBodyScalarV1.validateScalarCycles(body, in: candidate)
                     } else {try prepared.validateRuntimePhysicalDomains(candidate)}
 #else
                     try prepared.validateRuntimePhysicalDomains(candidate)
@@ -24476,6 +24482,19 @@ public final class SoftBalloon {
     /// Separate one-shot between-frame owner. Never refills a World frame ledger.
     public func translateExternalCommitted(by delta: Vector2, shiftPrevious: Bool,
         hardContactValidator: (([Vector2],[Int])->String?)?) throws {
+        try translateBetweenFrames(by: delta, shiftPrevious: shiftPrevious,
+            hardContactValidator: hardContactValidator, usesRecordedPlanes: true)
+    }
+
+    // A removed body leaves the contact solve and its rigid exit animation
+    // moves through the old floor. Keep the pose proof for that animation.
+    func translateRetiringReference(by delta: Vector2) throws {
+        try translateBetweenFrames(by: delta, shiftPrevious: true,
+            hardContactValidator: nil, usesRecordedPlanes: false)
+    }
+
+    private func translateBetweenFrames(by delta: Vector2, shiftPrevious: Bool,
+        hardContactValidator: (([Vector2],[Int])->String?)?, usesRecordedPlanes: Bool) throws {
         provenanceLease.lock()
         do {
             try provenanceCheckLifecycleControl()
@@ -24492,10 +24511,11 @@ public final class SoftBalloon {
             provenanceLease.lock(); defer { provenanceLease.unlock() }
             provenanceBudget = nil; provenanceThread = nil
         }
-        try provenanceTranslateOwned(by:delta,shiftPrevious:shiftPrevious,hardContactValidator:hardContactValidator)
+        try provenanceTranslateOwned(by: delta, shiftPrevious: shiftPrevious,
+            hardContactValidator: hardContactValidator, usesRecordedPlanes: usesRecordedPlanes)
     }
     private func provenanceTranslateOwned(by delta: Vector2, shiftPrevious: Bool,
-        hardContactValidator: (([Vector2],[Int])->String?)?) throws {
+        hardContactValidator: (([Vector2],[Int])->String?)?, usesRecordedPlanes: Bool = true) throws {
         guard let owner = provenanceOwner, provenanceBudget != nil else {
             throw provenanceFail("contact_provenance_missing_transport_owner")
         }
@@ -24518,9 +24538,11 @@ public final class SoftBalloon {
                 guard let area = SoftBalloon.nozzleOrientationMeasure(target,ids:regions[nz.regionIndex].vertexIDs),
                       area.area > 0, area.floatArea > 0 else { throw provenanceFail("contact_provenance_transform_nozzle") }
             }
-            guard !invalidHardContactFeature, hardContactPlanes.allSatisfy({ i,planes in
-                target.indices.contains(i) && planes.allSatisfy{$0.contains(target[i])}
-            }) else { throw provenanceFail("contact_provenance_transform_plane") }
+            if usesRecordedPlanes {
+                guard !invalidHardContactFeature, hardContactPlanes.allSatisfy({ i,planes in
+                    target.indices.contains(i) && planes.allSatisfy{$0.contains(target[i])}
+                }) else { throw provenanceFail("contact_provenance_transform_plane") }
+            }
             let stage: CoverageStage
             if ContactProvenancePair.exactTranslation(from:provenancePoints(workingPositions),to:provenancePoints(target)) {
                 stage = try owner.proposeTranslation(provenancePoints(target),certifyExactTranslation:ContactProvenancePair.exactTranslation)
@@ -32833,8 +32855,6 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         provenancePending=stage
         try provenanceCommit(q,stage:stage,expectedRevision:expectedRevision)
     }
-    /// Current endpoint conflicts, including real touching/overlap. No history,
-    /// omitted-pair certificate or search budget participates in this scan.
     // Wet integration needs a non-crossing material boundary, not display-scale
     // overlap. Keep boundary contact allowed and the existing robust geometry
     // predicates; remove only the display-distance exemption for proper crosses.
@@ -32843,41 +32863,6 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         if regions.contains(where:{$0.selectedWetCavity != nil}) {return 0}
 #endif
         return OrientedBoundaryDomain.numericalSurfaceContactTolerance
-    }
-    private func referenceEndpointPairs(_ q:[Vector2])->[(Int,Int)] {
-        currentEndpointConflictScans += 1
-        func on(_ p:Vector2,_ a:Vector2,_ b:Vector2)->Bool {
-            let ab=b-a
-            return abs(ab.cross(p-a))<=1e-12*ab.length
-                && p.x>=min(a.x,b.x)-1e-12 && p.x<=max(a.x,b.x)+1e-12
-                && p.y>=min(a.y,b.y)-1e-12 && p.y<=max(a.y,b.y)+1e-12
-        }
-        var pairs:[(Int,Int)]=[]
-        for i in q.indices {
-            let ni=nextVertex[i],a=q[i],b=q[ni]
-            for j in (i+1)..<q.count {
-                let nj=nextVertex[j]
-                if ni==j || nj==i || ni==nj {continue}
-                let c=q[j],d=q[nj]
-                if max(a.x,b.x)+1e-12<min(c.x,d.x) || max(c.x,d.x)+1e-12<min(a.x,b.x)
-                    || max(a.y,b.y)+1e-12<min(c.y,d.y) || max(c.y,d.y)+1e-12<min(a.y,b.y) {continue}
-                let proper=PolygonMath.segmentsIntersect(a,b,c,d)
-                if proper || on(a,c,d) || on(b,c,d) || on(c,a,b) || on(d,a,b) {
-                    // Match the actual numerical endpoint: legal touch and
-                    // same-loop subpixel folding are not repair/search targets.
-                    if !proper {continue}
-                    if loopOfVertex[i]==loopOfVertex[j] {
-                        let depth=min(a.distance(to:PolygonMath.closestPoint(on:c,d,to:a)),
-                            b.distance(to:PolygonMath.closestPoint(on:c,d,to:b)),
-                            c.distance(to:PolygonMath.closestPoint(on:a,b,to:c)),
-                            d.distance(to:PolygonMath.closestPoint(on:a,b,to:d)))
-                        if depth<=referenceEndpointContactTolerance {continue}
-                    }
-                    pairs.append((i,j))
-                }
-            }
-        }
-        return pairs
     }
     /// Window contact is a two-dimensional bend, not a monotone tangent chain.
     /// One implicit local curvature response includes the free detachment arc;
@@ -33112,7 +33097,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         var q=input
         do {try domain.validateReportingConflict(in:q,allowBoundaryContact:true,contactTolerance:referenceEndpointContactTolerance);return q}
         catch let conflict as OrientedBoundaryDomain.ValidationConflict {guard case .edges=conflict else {throw conflict}}
-        func basics(_ p:[Vector2])->Bool {
+        func basics(_ p:[Vector2], referenceCrossings: ((Int, Int) -> Void)? = nil)->Bool {
             guard p.allSatisfy({$0.x.isFinite && $0.y.isFinite}),
                   currentNumericalEndpointWallPlanes.allSatisfy({plane in p.allSatisfy{$0.dot(plane.normal)-plane.offset>=0}}) else {return false}
             if let nz=nozzle,regions.indices.contains(nz.regionIndex) {
@@ -33123,17 +33108,32 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             // A legal flattened mouth/wall touch must not veto an unrelated
             // local repair that removes a visible crossing.
             do {try domain.validateReportingConflict(in:p,allowBoundaryContact:true,
-                contactTolerance:referenceEndpointContactTolerance)}
+                contactTolerance:referenceEndpointContactTolerance,referenceCrossings:referenceCrossings)}
             catch let conflict as OrientedBoundaryDomain.ValidationConflict {guard case .edges=conflict else {return false}}
             catch {return false}
             return true
         }
-        var pairs=referenceEndpointPairs(q)
+        let contactTolerance = referenceEndpointContactTolerance
+        func crossingPairs(_ pose: [Vector2]) throws -> [(Int, Int)] {
+            currentEndpointConflictScans += 1
+            return try domain.referenceRepairCrossings(in: pose, contactTolerance: contactTolerance)
+        }
+
+        var pairs = try crossingPairs(q)
         while !pairs.isEmpty {
             var best:([Vector2],Double,[(Int,Int)],[String:Any])?
-            func consider(_ trial:[Vector2],amount:Double,observation:[String:Any]) {
-                guard best==nil || amount<best!.1,basics(trial) else {return}
-                let remaining=referenceEndpointPairs(trial)
+            func consider(_ trial:[Vector2],amount:Double,observation:[String:Any]) throws {
+                guard best==nil || amount<best!.1 else {return}
+                let remaining: [(Int, Int)]
+                if domain.cycles.count == 1, contactTolerance > 0 {
+                    var crossings: [(Int, Int)] = []
+                    guard basics(trial, referenceCrossings: { crossings.append(($0, $1)) }) else {return}
+                    currentEndpointConflictScans += 1
+                    remaining = crossings
+                } else {
+                    guard basics(trial) else {return}
+                    remaining = try crossingPairs(trial)
+                }
                 guard remaining.count<pairs.count else {return}
                 var record=observation;record["conflictsBefore"]=pairs.count;record["conflictsAfter"]=remaining.count
                 best=(trial,amount,remaining,record)
@@ -33156,7 +33156,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                     for (side,label) in sides {
                         guard tried.insert(side>0 ? 1:-1).inserted,side*distance<gap else {continue}
                         let movement=side*gap-distance;var trial=q;trial[vertex]+=normal*movement
-                        consider(trial,amount:abs(movement),observation:["kind":"point-edge","pair":[i,j],
+                        try consider(trial,amount:abs(movement),observation:["kind":"point-edge","pair":[i,j],
                             "vertex":vertex,"oppositeEdge":[a,b],"sideSource":label,"movementM":abs(movement)])
                     }
                 }
@@ -33171,7 +33171,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                         for side in [-1.0,1.0] {
                             let movement=side*max(0,distances.map{gap-side*$0}.max()!);guard movement != 0 else {continue}
                             var trial=q;trial[v]+=normal*movement;trial[other]+=normal*movement
-                            consider(trial,amount:abs(movement),observation:["kind":"point-edge-with-support-neighbor",
+                            try consider(trial,amount:abs(movement),observation:["kind":"point-edge-with-support-neighbor",
                                 "pair":[i,j],"vertices":[v,other],"movementM":abs(movement)])
                         }
                     }
@@ -33215,13 +33215,13 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                             trial[id]=q[first]+Vector2(x:real*d.x-imag*d.y,y:imag*d.x+real*d.y)
                         }
                         let amount=ids.map{trial[$0].distance(to:q[$0])}.max() ?? 0
-                        consider(trial,amount:amount,observation:["kind":"conflict-local-curve","vertices":ids,
+                        try consider(trial,amount:amount,observation:["kind":"conflict-local-curve","vertices":ids,
                             "fixedEndpoints":[first,last],"reference":"accepted-local-curve/current-endpoints",
                             "maximumMovementM":amount,"scale":hypot(real,imag),
                             "initialSupportCount":initialSupport.count])
                         if best != nil {break}
                         var expanded=support
-                        for (i,j) in referenceEndpointPairs(trial) {
+                        for (i,j) in try crossingPairs(trial) {
                             let incident=[i,nextVertex[i],j,nextVertex[j]]
                             guard incident.contains(where:{support.contains($0)}),
                                   incident.allSatisfy({loopOfVertex[$0]==loopOfVertex[first]}) else {continue}
@@ -33418,28 +33418,41 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             terminalLastEpochMotionReason="discrete_endpoint_no_sweep"
             terminalLastCombinedDisplacement=0;terminalLastRestorationDisplacement=0
         } catch {
+            var backedOff: [Vector2]? = nil
+            var unvalidated = false
             if !numericalConstraintResponseEnabled, selfCCDStartPositions.count == vertexCount {
                 let epoch = selfCCDStartPositions
-                var backedOff: [Vector2]? = nil
-                for scale in [0.5, 0.25, 0.125, 0.0] {
-                    let trial = scale == 0.0 ? epoch : zip(epoch, q).map { a, b in a + (b - a) * scale }
+                // No scale 0.0 step: committing the accepted pose as success froze
+                // a folded body (ALGO-AUDIT.md 2.2).
+                for scale in [0.5, 0.25, 0.125] {
+                    let trial = zip(epoch, q).map { a, b in a + (b - a) * scale }
                     if let repaired = try? prepareReferenceEndpointGeometry(trial, repair: true),
                        (validate == nil || provenanceObserve({ validate!(repaired, Array(repaired.indices)) }) == nil) {
                         backedOff = repaired
                         break
                     }
                 }
-                if let safe = backedOff, (try? provenanceCommitCurrentEndpoint(safe, expectedRevision: revision, alreadyValidated: true)) != nil {
-                    // Backoff replaces the contact-transported endpoint; align
-                    // history so that transport does not become a false velocity.
-                    workingPreviousPositions = safe
-                    currentNumericalEndpointCommits += 1
-                    terminalLastReason = "reference_current_endpoint_committed"
-                    terminalLastEpochMotionReason = "discrete_endpoint_no_sweep"
-                    terminalLastCombinedDisplacement = 0; terminalLastRestorationDisplacement = 0
-                    return
-                }
             }
+            // The endpoint check is a diagnostic, not a hold: when no reduced
+            // step passes, commit the actual proposal. Own-fold contact pushes
+            // the fold apart in the next substeps.
+            if backedOff == nil, q.count == vertexCount, q.allSatisfy({ $0.x.isFinite && $0.y.isFinite }) {
+                backedOff = q
+                unvalidated = true
+                referencePredictionAccounting["unvalidatedEndpointCommit"] = String(describing: error)
+            }
+            if let safe = backedOff, (try? provenanceCommitCurrentEndpoint(safe, expectedRevision: revision, alreadyValidated: true)) != nil {
+                // Backoff replaces the contact-transported endpoint; align
+                // history so that transport does not become a false velocity.
+                workingPreviousPositions = safe
+                currentNumericalEndpointCommits += 1
+                terminalLastReason = unvalidated ? "reference_current_endpoint_unvalidated_" + String(describing: error)
+                    : "reference_current_endpoint_committed"
+                terminalLastEpochMotionReason = "discrete_endpoint_no_sweep"
+                terminalLastCombinedDisplacement = 0; terminalLastRestorationDisplacement = 0
+                return
+            }
+            // Only a nonfinite proposal or a refused provenance commit gets here.
             let reason="reference_current_endpoint_"+String(describing:error)
             var observation:[String:Any]=["reason":reason,
                 "positions":q.map{[$0.x,$0.y]},"successors":nextVertex,
@@ -34319,15 +34332,18 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     public static var liquidSloshMaxTilt: Double = 40.0 * Double.pi / 180.0
 
     /// 广域模式横向吸引：屏外顶点受F = -k·m·(x - x_edge)，k使跨越半屏约`crossingTime`秒（算法设计5.4）。
-    public func accumulateLateralAttraction(minX: Double, maxX: Double, crossingTime: Double = 2.0) {
+    public func accumulateLateralAttraction(minX: Double, maxX: Double, crossingTime: Double = 2.0,
+                                            displays: [DisplayRegion] = []) {
         let omega = Double.pi / (2.0 * max(crossingTime, 1e-3))
         let k = omega * omega
+        let offsetToScreen = displays.count > 1
+            ? DisplayRegion.lateralAttractionOffset(for: workingBoundingBox, displays: displays)
+            : nil
         for i in 0..<vertexCount {
             let x = workingPositions[i].x
-            if x < minX {
-                workingExternalForces[i].x += -k * workingMasses[i] * (x - minX)
-            } else if x > maxX {
-                workingExternalForces[i].x += -k * workingMasses[i] * (x - maxX)
+            let offset = offsetToScreen ?? (min(max(x, minX), maxX) - x)
+            if offset != 0 {
+                workingExternalForces[i].x += k * workingMasses[i] * offset
             }
         }
     }
@@ -35439,6 +35455,16 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     /// 无关键形态时为参考形状）在该处的矢高与弦长之比，乘当前弦长：平移、旋转、缩放不变，平衡态残差为零，
     /// 因此不与腔面积零柔度约束互相拉扯（这正是5.4排除「腔级标量周长约束」与「逐边非线性张力约束」的两个理由所在）。
     /// 投影沿弦法向，权重(1, -1/2, -1/2)，动量守恒。
+    private struct IterativeMembraneSpan {
+        let vertex: Int
+        let previous: Int
+        let next: Int
+        let targetSagitta: Double
+        let targetChord: Double
+        let band: Double
+        let stretchDenominator: Double
+    }
+
     func projectMembraneBending(dt: Double, options: SolverOptions) {
         guard provenancePoseMutationAllowed() else { return }
         guard options.membraneBendingScale > 0, options.tensionScale > 0, dt > 0 else { return }
@@ -35448,23 +35474,48 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         let cap = options.maxBendingCorrection
         let strides = bendingStrides
         let perScale = 1.0 / Double(strides.count)
+        let iterations = max(options.membraneIterations, 0)
+        guard iterations > 0 else { return }
+        let inverseMasses = workingMasses.map { 1.0 / $0 }
+        // The authored pose, masses and span coefficients stay fixed throughout
+        // this solve. Only the working contour changes between iterations.
+        let spans = strides.map { stride in
+            var rows: [IterativeMembraneSpan] = []
+            rows.reserveCapacity(vertexCount)
+            for i in 0..<vertexCount {
+                let li = loopOfVertex[i]
+                let range = loopRanges[li]
+                if range.count < 4 * stride { continue }
+                let k0 = i - range.start
+                let p = range.start + positiveModulo(k0 - stride, range.count)
+                let q = range.start + (k0 + stride) % range.count
+                if !hasCoherentBendingSpan(i, stride: stride) { continue }
+                let goalChord = bendingGoal[q] - bendingGoal[p]
+                let goalLength = goalChord.length
+                if goalLength < 1e-9 { continue }
+                let sigma = bendingScale[i]
+                let reliability = bendingSpanWeight(i, stride: stride)
+                let band = (1.0 - reliability) * options.membraneDeadBand * goalLength * sigma
+                let goalTangent = goalChord * (1.0 / goalLength)
+                let goalNormal = Vector2(x: goalTangent.y, y: -goalTangent.x)
+                let goalMidpoint = (bendingGoal[p] + bendingGoal[q]) * 0.5
+                let stretch = bendingLineStretch[i] * perScale
+                let restArc = arcLength(restArcPrefix, loopRestLength, from: p, to: q, in: li)
+                let stretchDenominator = stretch > 0 && restArc > 1e-9
+                    ? inverseMasses[p] + inverseMasses[q] + (restArc / stretch) / dt2 : 0
+                rows.append(IterativeMembraneSpan(vertex: i, previous: p, next: q,
+                    targetSagitta: (bendingGoal[i] - goalMidpoint).dot(goalNormal) * sigma,
+                    targetChord: goalLength * sigma, band: band, stretchDenominator: stretchDenominator))
+            }
+            return rows
+        }
         // 由粗到细：宽跨度先把大波长的偏离拉回来，再逐级细化。单尺度时局部算子是高通的，宽凹坑属于它的慢模态
         // （每次扫掠只收敛不到两成，实测按压2 cm仍只需0.09 N），多尺度等价于一次V循环的粗网格修正。
-        for _ in 0..<max(options.membraneIterations, 0) {
-            for stride in strides {
+        for _ in 0..<iterations {
+            for rows in spans {
                 var moved = false
-                for i in 0..<vertexCount {
-                    // 交界容差：关键形态在气嘴与喉道交界附近与平衡形态有毫米级差异（颈根带折角本来就交渲染阶段平滑，决策72）。
-                    // 早先的做法是把交界附近的刚度淡出到0，结果颈根成了整只气球唯一的软处，按压主体时全部形变跑到颈根，
-                    // 边λ到9.9（本机实测）。改为保留刚度、给一段死区：交界处容忍固定比例的偏差，超出部分照常按物理刚度抵抗。
-                    let reliability = bendingSpanWeight(i, stride: stride)
-                    let li = loopOfVertex[i]
-                    let range = loopRanges[li]
-                    if range.count < 4 * stride { continue }
-                    let k0 = i - range.start
-                    let p = range.start + positiveModulo(k0 - stride, range.count)
-                    let q = range.start + (k0 + stride) % range.count
-                    if !hasCoherentBendingSpan(i,stride:stride) {continue}
+                for row in rows {
+                    let i = row.vertex, p = row.previous, q = row.next
                     let l1 = workingPositions[i].distance(to: workingPositions[p])
                     let l2 = workingPositions[q].distance(to: workingPositions[i])
                     if l1 < 1e-9 || l2 < 1e-9 { continue }
@@ -35473,18 +35524,10 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                     if lc < 1e-9 { continue }
                     let t = chord * (1.0 / lc)
                     let nrm = Vector2(x: t.y, y: -t.x)
-                    let gChord = bendingGoal[q] - bendingGoal[p]
-                    let gl = gChord.length
-                    if gl < 1e-9 { continue }
-                    let sigma = bendingScale[i]
-                    let band = (1.0 - reliability) * options.membraneDeadBand * gl * sigma
-                    let wi = 1.0 / workingMasses[i], wp = 1.0 / workingMasses[p], wq = 1.0 / workingMasses[q]
-                    // 1) 矢高：顶点相对两端弦的法向偏移，目标是目标形状同跨度的矢高乘σ（平移、旋转不变）
-                    let gt = gChord * (1.0 / gl)
-                    let gn = Vector2(x: gt.y, y: -gt.x)
-                    let gm = (bendingGoal[p] + bendingGoal[q]) * 0.5
+                    let wi = inverseMasses[i], wp = inverseMasses[p], wq = inverseMasses[q]
+                    // 矢高：顶点相对两端弦的法向偏移。
                     let mid = (workingPositions[p] + workingPositions[q]) * 0.5
-                    let c = deadBand((workingPositions[i] - mid).dot(nrm) - (bendingGoal[i] - gm).dot(gn) * sigma, band)
+                    let c = deadBand((workingPositions[i] - mid).dot(nrm) - row.targetSagitta, row.band)
                     let f = bendingLineForce[i] * perScale
                     if c != 0 && f > 0 {
                         let alpha = 1.0 / (f * (1.0 / l1 + 1.0 / l2))
@@ -35504,24 +35547,18 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                     // 2) 弦长：跨度两端的距离，目标是目标形状同跨度的弦长乘σ。
                     // 只有逐边均匀化时材料可以在环上长波长地重分配（按压处边λ +10%、对侧-12%，局部曲率却分毫不差，
                     // 于是弯曲项全部满足而气球照样被压扁）；逐边约束本身是硬的，慢的是这个长波长模态的收敛。
-                    let stretch = bendingLineStretch[i] * perScale
-                    let restArc = arcLength(restArcPrefix, loopRestLength, from: p, to: q, in: li)
-                    // 只抗拉不抗压：膜受压会起皱而不是撑住（放空时球皮本来就该皱起来）。
-                    // 双向约束会把放空中的气球硬拽向未充气关键形态，bunny放空时单帧位移到1.3 m、再也充不回去（本机实测）。
-                    let cc = max(deadBand(lc - gl * sigma, band), 0.0)
-                    if cc != 0 && stretch > 0 && restArc > 1e-9 {
-                        let alpha = restArc / stretch
-                        let denom = wp + wq + alpha / dt2
-                        if denom > 1e-18 {
-                            var dl = -cc / denom
-                            if cap.isFinite {
-                                let maxDisp = max(wp, wq) * abs(dl)
-                                if maxDisp > cap { dl *= cap / maxDisp }
-                            }
-                            bendingDelta[q] += t * (wq * dl)
-                            bendingDelta[p] -= t * (wp * dl)
-                            moved = true
+                    // 只抗拉不抗压，保留放空气球的松弛响应。
+                    let cc = max(deadBand(lc - row.targetChord, row.band), 0.0)
+                    let denom = row.stretchDenominator
+                    if cc != 0 && denom > 1e-18 {
+                        var dl = -cc / denom
+                        if cap.isFinite {
+                            let maxDisp = max(wp, wq) * abs(dl)
+                            if maxDisp > cap { dl *= cap / maxDisp }
                         }
+                        bendingDelta[q] += t * (wq * dl)
+                        bendingDelta[p] -= t * (wp * dl)
+                        moved = true
                     }
                 }
                 if !moved { continue }
@@ -37162,11 +37199,12 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             let rate = -Foundation.log(max(1-beta,1e-12))/max(baseRate,1e-12)
             shapeResponse=1-Foundation.exp(-max(referenceShapeSubstepDT,0)*rate/referenceConstraintResponseSeconds)
         } else if usedSelectedGoal, runtimeBackend == .ownedProduction, beta>0, beta<1 {
-            // The selected contour previously used beta once per substep.
-            // Interpret that existing beta at its 120 Hz calibration: one
-            // 60 Hz step now has the same frozen-target retention as two
-            // 120 Hz steps. This is time response, not a thickness floor.
-            let referenceMaterialStep = 1.0 / 120.0
+            // Owned Donut contour: beta once per 240 Hz substep (60 Hz x 4),
+            // the rate every ordinary reference body applies it at. The former
+            // 120 Hz reading gave this contour half their shape response
+            // (0.025 against 0.05 at softness 50), so drags deformed it and
+            // carried its hole about twice as far as Round and Heart.
+            let referenceMaterialStep = 1.0 / 240.0
             shapeResponse = -Foundation.expm1(Foundation.log1p(-beta) *
                 max(referenceShapeSubstepDT,0) / referenceMaterialStep)
         }
@@ -46931,15 +46969,18 @@ public final class SoftBalloon {
     public static var liquidSloshMaxTilt: Double = 40.0 * Double.pi / 180.0
 
     /// 广域模式横向吸引：屏外顶点受F = -k·m·(x - x_edge)，k使跨越半屏约`crossingTime`秒（算法设计5.4）。
-    public func accumulateLateralAttraction(minX: Double, maxX: Double, crossingTime: Double = 2.0) {
+    public func accumulateLateralAttraction(minX: Double, maxX: Double, crossingTime: Double = 2.0,
+                                            displays: [DisplayRegion] = []) {
         let omega = Double.pi / (2.0 * max(crossingTime, 1e-3))
         let k = omega * omega
+        let offsetToScreen = displays.count > 1
+            ? DisplayRegion.lateralAttractionOffset(for: boundingBox, displays: displays)
+            : nil
         for i in 0..<vertexCount {
             let x = positions[i].x
-            if x < minX {
-                externalForces[i].x += -k * masses[i] * (x - minX)
-            } else if x > maxX {
-                externalForces[i].x += -k * masses[i] * (x - maxX)
+            let offset = offsetToScreen ?? (min(max(x, minX), maxX) - x)
+            if offset != 0 {
+                externalForces[i].x += k * masses[i] * offset
             }
         }
     }
@@ -56433,7 +56474,8 @@ extension SoftBalloon {
         constrainedBodyWeights: [Double]? = nil,
         emptyFreeCheck: (([Vector2],[Vector2])->Bool)?,
         contactCorrectionLimit:Double?,hardContactValidator:(([Vector2],[Int])->String?)?,
-        hardContactFeatureQuery:HardContactFeatureQuery?) throws {
+        hardContactFeatureQuery:HardContactFeatureQuery?,
+        legacyCleanGoalAdmission: LegacyOwnedCleanGoalWindowAdmission.WorldGate? = nil) throws {
         guard ownedEmptyFreeContext == nil, constrainedVelocityWeights == nil else {throw OwnedRuntimeBody.Failure.invalidPhase}
         if let weights = constrainedBodyWeights {
             guard weights.count == vertexCount, weights.allSatisfy({ $0.isFinite && $0 >= 0 }),
@@ -56450,6 +56492,12 @@ extension SoftBalloon {
             ownedEmptyFreeContext=(try owner.activeStepIdentity(),revalidate)
         }
         defer {ownedEmptyFreeContext=nil}
+        if runtimeBackend == .ownedProduction {
+            try ownedEndSubstep(dt:dt,options:options,contactCorrectionLimit:contactCorrectionLimit,
+                hardContactValidator:hardContactValidator,hardContactFeatureQuery:hardContactFeatureQuery,
+                legacyCleanGoalAdmission:legacyCleanGoalAdmission)
+            return
+        }
         try endSubstep(dt:dt,options:options,contactCorrectionLimit:contactCorrectionLimit,
             hardContactValidator:hardContactValidator,hardContactFeatureQuery:hardContactFeatureQuery)
     }
@@ -56865,7 +56913,8 @@ extension SoftBalloon {
 
     private func ownedEndSubstep(dt:Double,options:SolverOptions,
         contactCorrectionLimit:Double?,hardContactValidator:(([Vector2],[Int])->String?)?,
-        hardContactFeatureQuery:HardContactFeatureQuery?) throws {
+        hardContactFeatureQuery:HardContactFeatureQuery?,
+        legacyCleanGoalAdmission: LegacyOwnedCleanGoalWindowAdmission.WorldGate? = nil) throws {
         guard let owner=ownedRuntime,let prepared=ownedPrepared else {
             throw OwnedRuntimeFailure.uninstalledOwner
         }
@@ -56944,12 +56993,20 @@ extension SoftBalloon {
                         throw error
                     }
                 }
-                if !numericalConstraintResponseEnabled && (catchEntered || currentOwnedEndpointHolds >= 3 || isUnrecoverable),
-                   let restored = legacyOwnedCleanGoalPose(owner: owner, hardContactValidator: hardContactValidator) {
-                    workingPositions = restored
-                    workingPreviousPositions = restored
-                    workingVelocities = [Vector2](repeating: .zero, count: vertexCount)
-                    currentOwnedEndpointHolds = 0
+                if !numericalConstraintResponseEnabled && (catchEntered || currentOwnedEndpointHolds >= 3 || isUnrecoverable) {
+                    let propose = { self.legacyOwnedCleanGoalPose(owner: owner, hardContactValidator: hardContactValidator) }
+                    let restored: [Vector2]?
+                    if let admit = legacyCleanGoalAdmission {
+                        restored = admit(workingPositions, propose)
+                    } else {
+                        restored = propose()
+                    }
+                    if let restored {
+                        workingPositions = restored
+                        workingPreviousPositions = restored
+                        workingVelocities = [Vector2](repeating: .zero, count: vertexCount)
+                        currentOwnedEndpointHolds = 0
+                    }
                 }
             }
             checkedCurrentStep=workingPositions

@@ -61,6 +61,7 @@ final class CustomShapeCandidateStore {
         let bundleSHA256: String
     }
     private struct Metadata {
+        let directory: URL
         let current: Current
         let envelope: Envelope
         let manifestBytes: Data
@@ -125,7 +126,11 @@ final class CustomShapeCandidateStore {
         let generated = request.stage == .generatedUncertified
         try writeAndRead(sourceSVG, at: destination.appendingPathComponent("source.svg"), maximum: generated ? 100_000 : nil)
         try writeAndRead(validated.manifestBytes, at: destination.appendingPathComponent("bundle.manifest.json"), maximum: generated ? 1024 * 1024 : nil)
-        for file in validated.files { try writeAndRead(file.bytes, at: destination.appendingPathComponent(file.relativePath), maximum: generated ? 8_000_000 : nil) }
+        guard !generated || Bundle.fitsGeneratedPayload(validated.files.map { $0.bytes.count }) else { throw StoreError.invalidRecord }
+        for file in validated.files {
+            try writeAndRead(file.bytes, at: destination.appendingPathComponent(file.relativePath),
+                             maximum: generated ? file.bytes.count : nil)
+        }
         try writeAndRead(envelopeBytes, at: destination.appendingPathComponent("revision.json"), maximum: generated ? 4 * 1024 : nil)
         // Reopen every final file as a complete revision and run Bundle.verify again.
         let newMetadata = try metadataUnlocked(id: request.id, current: current, boundedGeneratedRead: request.stage == .generatedUncertified)
@@ -147,7 +152,7 @@ final class CustomShapeCandidateStore {
     /// Reopen a verified prior generated result for this shape and provider. The UI
     /// separately labels an older draft binding, and uses its revision for replacement.
     /// Uses the same metadata/readback path and never creates a second source pointer.
-    func loadGenerated(draft: CustomShapeRecord, dependencies: [Bundle.Dependency]) throws -> Snapshot? {
+    func loadGenerated(draft: CustomShapeRecord, dependencies: [Bundle.Dependency], previousDependencies: [[Bundle.Dependency]] = []) throws -> Snapshot? {
         #if BALLOONSPACE_NC7_ORDINARY1X_DAILY && !BALLOONSPACE_SVG_FUTURE
         throw CustomShapeError.invalidInput("稳定专用NC7检查点不支持未来生成候选。")
         #else
@@ -156,9 +161,10 @@ final class CustomShapeCandidateStore {
         let metadata = try metadataUnlocked(id: draft.id, boundedGeneratedRead: true)
         let manifest = metadata.manifest
         guard manifest.stage == .generatedUncertified else { throw StoreError.requestMismatch }
+        let recorded = manifest.recipe.dependencies
+        guard recorded == dependencies || previousDependencies.contains(recorded) else { throw StoreError.requestMismatch }
         return try snapshotUnlocked(metadata: metadata, request: Request(id: draft.id, sourceDraftRevision: metadata.envelope.sourceDraftRevision,
-            sourceSHA256: manifest.sourceSHA256, options: manifest.recipe.options, generation: .init(pipelineRevision: CustomShapeNativeGenerationTool.revision,
-                appliedNeck: .standard, fallbackReason: nil), dependencies: dependencies, bundleSHA256: manifest.bundleSHA256, stage: .generatedUncertified), boundedGeneratedRead: true)
+            sourceSHA256: manifest.sourceSHA256, options: manifest.recipe.options, generation: manifest.recipe.generation, dependencies: recorded, bundleSHA256: manifest.bundleSHA256, stage: .generatedUncertified), boundedGeneratedRead: true)
         #endif
     }
 
@@ -189,11 +195,64 @@ final class CustomShapeCandidateStore {
         Self.writerLock.lock(); defer { Self.writerLock.unlock() }
         return try loadSelectionUnlocked(selection)
     }
-    private func loadSelectionUnlocked(_ selection: Selection) throws -> Snapshot {
+    /// A World carries the immutable revision locator and the exact source/mesh content.
+    func loadForWorld(_ reference: CustomShapeWorldAssetReference, fromRevision folderOverride: URL? = nil) throws -> Snapshot {
+        Self.writerLock.lock(); defer { Self.writerLock.unlock() }
+        guard let id = CustomShapeID(rawValue: reference.shapeID) else { throw StoreError.requestMismatch }
+        if folderOverride == nil { try checkOwnedDirectories(id) }
+        let folder = folderOverride ?? revisionDirectory(id, reference.candidateRevision)
+        try rejectSymbolicLink(folder)
+        let bytes = try read(folder.appendingPathComponent("revision.json"), maximum: 4 * 1024)
+        let envelope = try JSONDecoder().decode(Envelope.self, from: bytes)
+        let snapshot = try loadSelectionUnlocked(.init(
+            id: id, revision: reference.candidateRevision, revisionSHA256: CustomShapeDigest.sha256(bytes),
+            manifestSHA256: envelope.manifestSHA256, bundleSHA256: envelope.bundleSHA256), in: folderOverride)
+        let manifest = snapshot.bundle.manifest
+        guard manifest.sourceSHA256 == reference.sourceSHA256, manifest.assetSHA256 == reference.assetSHA256 else {
+            throw StoreError.requestMismatch
+        }
+        return snapshot
+    }
+
+    /// Keep a verified backup revision without replacing any current authoring result.
+    func retainWorldBackup(_ snapshot: Snapshot) throws {
+        Self.writerLock.lock(); defer { Self.writerLock.unlock() }
+        let manifest = snapshot.bundle.manifest
+        let id = manifest.id
+        try checkOwnedDirectories(id)
+        let destination = revisionDirectory(id, snapshot.revision)
+        try rejectSymbolicLink(destination)
+        let manifestHash = CustomShapeDigest.sha256(snapshot.bundle.manifestBytes)
+        let envelope = Envelope(format: Self.revisionFormat, id: id, revision: snapshot.revision,
+            sourceDraftRevision: snapshot.sourceDraftRevision, sourceSHA256: manifest.sourceSHA256,
+            manifestSHA256: manifestHash, bundleSHA256: manifest.bundleSHA256)
+        let bytes = try CustomShapeDigest.encode(envelope)
+        let selection = Selection(id: id, revision: snapshot.revision, revisionSHA256: CustomShapeDigest.sha256(bytes),
+            manifestSHA256: manifestHash, bundleSHA256: manifest.bundleSHA256)
+        if files.fileExists(atPath: destination.path) {
+            guard try loadSelectionUnlocked(selection) == snapshot else { throw StoreError.conflict }
+            return
+        }
+
+        let staging = revisions(id).appendingPathComponent(".restore-" + UUID().uuidString, isDirectory: true)
+        try files.createDirectory(at: staging, withIntermediateDirectories: true)
+        defer { if files.fileExists(atPath: staging.path) { try? files.removeItem(at: staging) } }
+        try checkOwnedDirectories(id)
+        try writeAndRead(bytes, at: staging.appendingPathComponent("revision.json"), maximum: 4 * 1024)
+        try writeAndRead(snapshot.bundle.manifestBytes, at: staging.appendingPathComponent("bundle.manifest.json"), maximum: 1024 * 1024)
+        try writeAndRead(snapshot.sourceSVG, at: staging.appendingPathComponent("source.svg"), maximum: 100_000)
+        for file in snapshot.bundle.files {
+            try writeAndRead(file.bytes, at: staging.appendingPathComponent(file.role.relativePath), maximum: file.bytes.count)
+        }
+        guard try loadSelectionUnlocked(selection, in: staging) == snapshot else { throw StoreError.readbackMismatch }
+        try files.moveItem(at: staging, to: destination)
+    }
+
+    private func loadSelectionUnlocked(_ selection: Selection, in folder: URL? = nil) throws -> Snapshot {
         let current = Current(format: Self.pointerFormat, id: selection.id, revision: selection.revision,
             revisionSHA256: selection.revisionSHA256, manifestSHA256: selection.manifestSHA256,
             bundleSHA256: selection.bundleSHA256)
-        let metadata = try metadataUnlocked(id: selection.id, current: current, boundedGeneratedRead: true)
+        let metadata = try metadataUnlocked(id: selection.id, current: current, boundedGeneratedRead: true, in: folder)
         let manifest = metadata.manifest
         return try snapshotUnlocked(metadata: metadata, request: Request(id: selection.id,
             sourceDraftRevision: metadata.envelope.sourceDraftRevision,
@@ -202,8 +261,9 @@ final class CustomShapeCandidateStore {
             bundleSHA256: manifest.bundleSHA256, stage: manifest.stage), boundedGeneratedRead: true)
     }
 
-    private func metadataUnlocked(id: CustomShapeID, current supplied: Current? = nil, boundedGeneratedRead: Bool = false) throws -> Metadata {
-        try checkOwnedDirectories(id)
+    private func metadataUnlocked(id: CustomShapeID, current supplied: Current? = nil,
+                                  boundedGeneratedRead: Bool = false, in folder: URL? = nil) throws -> Metadata {
+        if folder == nil { try checkOwnedDirectories(id) }
         let current: Current
         if let supplied { current = supplied } else {
             guard files.fileExists(atPath: pointer(id).path) else { throw StoreError.missingCurrent }
@@ -213,7 +273,7 @@ final class CustomShapeCandidateStore {
         }
         guard current.format == Self.pointerFormat, current.id == id,
               validSHA(current.revisionSHA256), validSHA(current.manifestSHA256), validSHA(current.bundleSHA256) else { throw StoreError.invalidRecord }
-        let destination = revisionDirectory(id, current.revision)
+        let destination = folder ?? revisionDirectory(id, current.revision)
         try rejectSymbolicLink(destination)
         let envelopeBytes = try read(destination.appendingPathComponent("revision.json"), maximum: boundedGeneratedRead ? 4 * 1024 : nil)
         guard CustomShapeDigest.sha256(envelopeBytes) == current.revisionSHA256 else { throw StoreError.invalidRecord }
@@ -228,7 +288,7 @@ final class CustomShapeCandidateStore {
         guard manifest.id == id, manifest.sourceSHA256 == envelope.sourceSHA256,
               manifest.bundleSHA256 == current.bundleSHA256,
               manifest.files.allSatisfy({ $0.relativePath == $0.role.relativePath }) else { throw StoreError.invalidRecord }
-        return Metadata(current: current, envelope: envelope, manifestBytes: manifestBytes, manifest: manifest)
+        return Metadata(directory: destination, current: current, envelope: envelope, manifestBytes: manifestBytes, manifest: manifest)
     }
     private func snapshotUnlocked(metadata: Metadata, request: Request, boundedGeneratedRead: Bool = false) throws -> Snapshot {
         let envelope = metadata.envelope
@@ -240,13 +300,18 @@ final class CustomShapeCandidateStore {
         if boundedGeneratedRead || request.stage == .generatedUncertified || metadata.manifest.stage == .generatedUncertified {
             try Bundle.validateRoles(metadata.manifest.files.map(\.role))
         }
-        let destination = revisionDirectory(request.id, envelope.revision)
+        guard !boundedGeneratedRead || Bundle.fitsGeneratedPayload(metadata.manifest.files.map(\.byteCount)) else {
+            throw StoreError.invalidRecord
+        }
+        let destination = metadata.directory
         let source = try read(destination.appendingPathComponent("source.svg"), maximum: boundedGeneratedRead ? 100_000 : nil)
         // Use enum-defined filenames, never descriptor.relativePath from disk. Bundle.verify
         // subsequently rejects any descriptor role/path/version/hash or byte-length drift.
         let bundleFiles = try metadata.manifest.files.map { descriptor in
-            Bundle.File(role: descriptor.role, version: descriptor.version,
-                        bytes: try read(destination.appendingPathComponent(descriptor.role.relativePath), maximum: boundedGeneratedRead ? 8_000_000 : nil))
+            let bytes = try read(destination.appendingPathComponent(descriptor.role.relativePath),
+                                 maximum: boundedGeneratedRead ? descriptor.byteCount : nil)
+            guard !boundedGeneratedRead || bytes.count == descriptor.byteCount else { throw StoreError.invalidRecord }
+            return Bundle.File(role: descriptor.role, version: descriptor.version, bytes: bytes)
         }
         let verified = try verify(metadata.manifestBytes, source: source, request: request, bundleFiles: bundleFiles)
         return Snapshot(revision: envelope.revision, sourceDraftRevision: envelope.sourceDraftRevision, sourceSVG: source, bundle: verified)
@@ -283,7 +348,7 @@ final class CustomShapeCandidateStore {
         var before = stat()
         guard fstat(fd, &before) == 0, before.st_mode & mode_t(S_IFMT) == mode_t(S_IFREG),
               before.st_size >= 0, before.st_size <= Int64(maximum) else { throw StoreError.invalidRecord }
-        let bytes = try handle.read(upToCount: maximum + 1) ?? Data()
+        let bytes = try handle.read(upToCount: Int(before.st_size) + 1) ?? Data()
         try afterBoundedRead?(url)
         var after = stat()
         guard fstat(fd, &after) == 0, after.st_mode & mode_t(S_IFMT) == mode_t(S_IFREG),

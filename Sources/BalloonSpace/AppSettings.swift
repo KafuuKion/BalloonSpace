@@ -217,6 +217,48 @@ extension AppSettings {
     }
 }
 
+enum ColorPresetTintLinkError: Error {
+    case ambiguousName
+}
+
+extension AppSettings {
+    /// The saved tint format links by name and resolves the first matching
+    /// preset. Preserve those links in the same settings edit as a rename.
+    mutating func updateColorPresetKeepingTintLinks(_ edited: ColorPreset) throws {
+        guard let index = colors.firstIndex(where: { $0.id == edited.id }), colors[index] != edited else { return }
+        let oldName = colors[index].name
+        let newName = edited.name
+        guard oldName != newName else { colors[index] = edited; return }
+
+        let followsOld = colors.first { $0.name == oldName }?.id == edited.id
+        let priorNewID = colors.first { $0.name == newName }?.id
+        var next = self
+        next.colors[index] = edited
+        let newID = next.colors.first { $0.name == newName }?.id
+        for (shape, saved) in shapeOverlays {
+            var overlay = saved
+            for i in overlay.slots.indices {
+                guard case let .randomList(candidates) = overlay.slots[i].tint else { continue }
+                let updated = try candidates.map { candidate -> OverlayTintCandidate in
+                    guard case let .preset(name) = candidate else { return candidate }
+                    if name == oldName, followsOld {
+                        guard newID == edited.id else { throw ColorPresetTintLinkError.ambiguousName }
+                        return .preset(newName)
+                    }
+                    // A duplicate name must not quietly change another tint's source.
+                    if name == newName, let priorNewID, newID != priorNewID {
+                        throw ColorPresetTintLinkError.ambiguousName
+                    }
+                    return candidate
+                }
+                if updated != candidates { overlay.slots[i].tint = .randomList(updated) }
+            }
+            if overlay != saved { next.shapeOverlays[shape] = overlay }
+        }
+        self = next
+    }
+}
+
 /// 一条颜色配置（需求4.1.4.2）。
 struct ColorPreset: Codable, Equatable, Identifiable {
     var id = UUID()
@@ -620,6 +662,7 @@ struct AppSettings: Codable, Equatable {
     /// `cursorPull`是新默认：抓住光标按下时压住的那片球皮，之后鼠标移动就是把它拉向光标，
     /// 方向隐含在光标怎么走里，因此这一档下shift不再切换按压与拉扯。
     var surfaceGestureStyle: SurfaceGestureStyle = .cursorPull
+    var pressureModePreference: PressureMode = .depthPress
     /// Q62：2.x移动输入是否允许气球随迎风阻力转向；缺键与出厂默认均为允许。
     var allowRotationWhileMoving = true
     /// Q62：2.x抓取输入是否允许气球绕抓取点自转；缺键与出厂默认均为允许。
@@ -785,6 +828,7 @@ struct AppSettings: Codable, Equatable {
         d.customGases = get(.customGases, d.customGases)
         d.globalSizeScale = get(.globalSizeScale, d.globalSizeScale)
         d.surfaceGestureStyle = get(.surfaceGestureStyle, d.surfaceGestureStyle)
+        d.pressureModePreference = get(.pressureModePreference, d.pressureModePreference)
         d.allowRotationWhileMoving = get(.allowRotationWhileMoving, d.allowRotationWhileMoving)
         d.allowSpinWhileGrabbed = get(.allowSpinWhileGrabbed, d.allowSpinWhileGrabbed)
         d.interactionBindings = get(.interactionBindings, d.interactionBindings)
@@ -908,9 +952,8 @@ struct AppSettings: Codable, Equatable {
 /// 用户回车或离开输入框时，丢弃输入，将输入框还原为最新已设定的数值」）。
 /// 返回nil表示这次输入无效，调用方把输入框回填成当前已设定的值。
 enum SettingsInput {
-    /// 全角数字、全角小数点与正负号转半角，去掉首尾空白与千分位逗号。
-    /// `keepingSeparators`为true时保留逗号：色值的`rgba(1,2,3,0.5)`要靠它分段。
-    static func normalize(_ text: String, keepingSeparators: Bool = false) -> String {
+    /// 全角数字、标点和正负号转半角，保留分隔符供各调用方解析。
+    static func normalize(_ text: String) -> String {
         var out = ""
         for ch in text.trimmingCharacters(in: .whitespacesAndNewlines) {
             switch ch {
@@ -920,26 +963,69 @@ enum SettingsInput {
             case "\u{FF0E}", "\u{3002}": out.append(".")   // ．。
             case "\u{FF0D}", "\u{2212}": out.append("-")   // －−
             case "\u{FF0B}": out.append("+")               // ＋
-            case ",", "\u{FF0C}":                          // 千分位与全角逗号默认忽略
-                if keepingSeparators { out.append(",") }
-                continue
+            case "\u{FF0C}": out.append(",")
             default: out.append(ch)
             }
         }
         return out
     }
 
-    /// 整数输入：范围外或含小数点、非法字符时返回nil。
-    static func integer(_ text: String, in range: ClosedRange<Int>) -> Int? {
-        let s = normalize(text)
-        guard !s.isEmpty, s.allSatisfy({ $0.isNumber || $0 == "-" || $0 == "+" }), let v = Int(s) else { return nil }
-        return range.contains(v) ? v : nil
+    static func integer(_ text: String, in range: ClosedRange<Int>, locale: Locale = .current) -> Int? {
+        guard let normalized = decimalText(text, locale: locale, allowsFraction: false),
+              let value = Int(normalized), range.contains(value) else { return nil }
+        return value
     }
 
-    /// 浮点输入：非法字符或范围外时返回nil。
-    static func number(_ text: String, in range: ClosedRange<Double>) -> Double? {
-        let s = normalize(text)
-        guard !s.isEmpty, let v = Double(s), v.isFinite else { return nil }
-        return range.contains(v) ? v : nil
+    static func number(_ text: String, in range: ClosedRange<Double>, locale: Locale = .current) -> Double? {
+        guard let normalized = decimalText(text, locale: locale, allowsFraction: true),
+              let value = Double(normalized), value.isFinite, range.contains(value) else { return nil }
+        return value
+    }
+
+    static func formatNumber(_ value: Double, format: String = "%.2f", locale: Locale = .current) -> String {
+        String(format: format, value).replacingOccurrences(of: ".", with: locale.decimalSeparator ?? ".")
+    }
+
+    private static func decimalText(_ text: String, locale: Locale, allowsFraction: Bool) -> String? {
+        let formatter = NumberFormatter()
+        formatter.locale = locale
+        formatter.numberStyle = .decimal
+        var mantissa = normalize(text)
+        if let minus = formatter.minusSign, !minus.isEmpty, minus != "-" {
+            mantissa = mantissa.replacingOccurrences(of: minus, with: "-")
+        }
+        if let plus = formatter.plusSign, !plus.isEmpty, plus != "+" {
+            mantissa = mantissa.replacingOccurrences(of: plus, with: "+")
+        }
+        mantissa = mantissa.unicodeScalars.map { scalar in
+            if CharacterSet.decimalDigits.contains(scalar), let digit = Character(String(scalar)).wholeNumberValue {
+                return String(digit)
+            }
+            return String(scalar)
+        }.joined()
+
+        var exponent = ""
+        if allowsFraction, let index = mantissa.firstIndex(where: { $0 == "e" || $0 == "E" }) {
+            exponent = String(mantissa[index...])
+            mantissa.removeSubrange(index...)
+        }
+        let sign = mantissa.first == "-" || mantissa.first == "+" ? String(mantissa.removeFirst()) : ""
+        let decimal = formatter.decimalSeparator ?? "."
+        let parts = mantissa.components(separatedBy: decimal)
+        guard parts.count == 1 || (allowsFraction && parts.count == 2) else { return nil }
+        let grouping = formatter.groupingSeparator ?? ""
+        let groups = grouping.isEmpty ? [parts[0]] : parts[0].components(separatedBy: grouping)
+        if groups.count > 1 {
+            let primary = formatter.groupingSize
+            let secondary = formatter.secondaryGroupingSize > 0 ? formatter.secondaryGroupingSize : primary
+            guard primary > 0, groups.last?.count == primary,
+                  (1...secondary).contains(groups[0].count),
+                  groups.dropFirst().dropLast().allSatisfy({ $0.count == secondary }) else { return nil }
+        }
+        let whole = groups.joined()
+        let fraction = parts.count == 2 ? parts[1] : ""
+        guard !whole.isEmpty || !fraction.isEmpty,
+              (whole + fraction).utf8.allSatisfy({ (48...57).contains($0) }) else { return nil }
+        return sign + whole + (parts.count == 2 ? "." + fraction : "") + exponent
     }
 }

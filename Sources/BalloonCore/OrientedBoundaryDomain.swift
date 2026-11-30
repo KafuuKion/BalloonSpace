@@ -200,7 +200,8 @@ public struct OrientedBoundaryDomain: Equatable, Sendable {
                                    collectionBudget: PhysicalConflictCollectionBudget? = nil,
                                    allowBoundaryContact: Bool = false,
                                    contactTolerance: Double = 0,
-                                   allowSameCycleFolding: Bool = false) throws {
+                                   allowSameCycleFolding: Bool = false,
+                                   referenceCrossings: ((Int, Int) -> Void)? = nil) throws {
         let collection = collectionBudget.map {
             ConflictCollection(budget: $0, pointCount: positions.count,
                                memberCount: vertexIDs.count, edgeCount: edges.count,
@@ -253,6 +254,7 @@ public struct OrientedBoundaryDomain: Equatable, Sendable {
                 }
             }
         }
+        var firstReferenceCrossing: ValidationConflict?
         try forEachEndpointPair(in:positions,tolerance:lengthTolerance,collection:collection) {a,b in
             // The current owned 2D scalar solver permits a folded material ring.
             // Its local self-crossing is a response/appearance issue, not a reason
@@ -274,9 +276,16 @@ public struct OrientedBoundaryDomain: Equatable, Sendable {
             }
             if (allowBoundaryContact ? meaningfulCrossing:Self.intersects(pa,pb,pc,pd,tolerance:lengthTolerance)) {
                 let event = ValidationConflict.edges(a,b)
-                if let collection { try collection.record(event) } else { throw event }
+                if let collection { try collection.record(event) }
+                else if let referenceCrossings {
+                    // A single-cycle reference repair consumes these same
+                    // crossings. Finish the sweep before reporting the first.
+                    referenceCrossings(a.a, b.a)
+                    if firstReferenceCrossing == nil { firstReferenceCrossing = event }
+                } else { throw event }
             }
         }
+        if let firstReferenceCrossing { throw firstReferenceCrossing }
         if let collection, let first = collection.first {
             // Completeness means all physical conflict predicates were visited.
             // The original failure remains; later admission gates are not claimed.
@@ -463,6 +472,31 @@ public struct OrientedBoundaryDomain: Equatable, Sendable {
                 narrowChecks += 1;try body(a,b)
             }}
         }
+    }
+
+    /// Crossing candidates for reference repair, in the boundary's original edge order.
+    func referenceRepairCrossings(in positions: [Vector2], contactTolerance: Double) throws -> [(Int, Int)] {
+        var pairs: [(Int, Int)] = []
+        let boxPadding = 1e-12
+        try forEachEndpointPair(in: positions, tolerance: boxPadding) { first, second in
+            let a = positions[first.a], b = positions[first.b]
+            let c = positions[second.a], d = positions[second.b]
+            // Retain the repair bounds even when broad-phase discovery falls back.
+            guard max(a.x, b.x) + boxPadding >= min(c.x, d.x),
+                  max(c.x, d.x) + boxPadding >= min(a.x, b.x),
+                  max(a.y, b.y) + boxPadding >= min(c.y, d.y),
+                  max(c.y, d.y) + boxPadding >= min(a.y, b.y),
+                  PolygonMath.segmentsIntersect(a, b, c, d) else { return }
+            if first.cycle == second.cycle {
+                let depth = min(a.distance(to: PolygonMath.closestPoint(on: c, d, to: a)),
+                                b.distance(to: PolygonMath.closestPoint(on: c, d, to: b)),
+                                c.distance(to: PolygonMath.closestPoint(on: a, b, to: c)),
+                                d.distance(to: PolygonMath.closestPoint(on: a, b, to: d)))
+                if depth <= contactTolerance { return }
+            }
+            pairs.append((first.a, second.a))
+        }
+        return pairs
     }
 
     public func signedMeasure(in positions: [Vector2]) throws -> Measure {

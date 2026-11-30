@@ -33,7 +33,10 @@ final class R141ConsumedInputJournal {
     init(directory requested:URL,allowedRoot:URL)throws {
         guard requested.path.hasPrefix("/") else {throw Failure("Journal directory must be absolute")}
         let root=allowedRoot.standardizedFileURL.resolvingSymlinksInPath()
-        let selected=requested.standardizedFileURL.resolvingSymlinksInPath()
+        let location = requested.standardizedFileURL
+        // Normalize the existing parent before adding the new directory name.
+        let selected = location.deletingLastPathComponent().resolvingSymlinksInPath()
+            .appendingPathComponent(location.lastPathComponent, isDirectory: true).resolvingSymlinksInPath()
         guard selected.path.hasPrefix(root.path+"/") else {throw Failure("Journal directory must remain below the project investigation root")}
         try FileManager.default.createDirectory(at:selected,withIntermediateDirectories:true)
         directory=selected.appendingPathComponent("run-"+UUID().uuidString,isDirectory:true)
@@ -81,7 +84,9 @@ final class R141ConsumedInputJournal {
         if record.event == .stepBegin {
             if let expectedSettings,record.settings != expectedSettings {statusChanged = reasons.insert("settings-change-outside-validated-replay-scope").inserted || statusChanged}
             if let expectedSpring,record.spring != expectedSpring {statusChanged = reasons.insert("spring-or-pixel-mode-change-outside-validated-replay-scope").inserted || statusChanged}
-            if record.requestedSubsteps != 1 {statusChanged = reasons.insert("substep-policy-outside-validated-one-substep-scope").inserted || statusChanged}
+            if record.requestedSubsteps != 1 && record.requestedSubsteps != 4 {
+                statusChanged = reasons.insert("substep-policy-outside-validated-one-or-four-substep-scope").inserted || statusChanged
+            }
         }
         if record.obstacles?.lifecycle.isEmpty == false {statusChanged = reasons.insert("uncovered-obstacle-lifecycle").inserted || statusChanged}
         if record.commandCovered==false {statusChanged = reasons.insert("uncovered-command-payload").inserted || statusChanged}
@@ -115,7 +120,7 @@ final class R141ConsumedInputJournal {
          "unreplayableReasons":reasons.sorted(),"ioError":firstIOError as Any? ?? NSNull(),
          "refusalRecoveries":refusalRecoveries,
          "worldStepFailed":worldFailed,"replayValidation":"NOT_RUN_FOR_THIS_STREAM",
-         "coverage":"fresh-v3-restore + grabBegin/grabMove/grabEnd only; incomplete or unknown records require rejection",
+         "coverage":"fresh-v3-restore + resume + grabBegin/grabMove/grabEnd; one or four requested substeps; incomplete or unknown records require rejection",
          "AppUIValidation":"NOT_ESTABLISHED_BY_THIS_JOURNAL"]
     }
     private func writeStatus(reason:String) {

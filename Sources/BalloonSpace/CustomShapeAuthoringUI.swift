@@ -5,6 +5,22 @@ import SwiftUI
 enum CustomShapeAuthoringStatus: Equatable {
     case idle, loading, ready, running, cancelling, cancelled, completed
     case refused(String)
+
+    static func refusalCode(for error: Error) -> String {
+        switch error {
+        case let failure as CustomShapeGenerationFailure: return failure.code
+        case CustomShapeError.conflict: return "stale_draft"
+        case CustomShapeNeckCutGeometry.PreparationError.ambiguousCut: return "ambiguous_cut"
+        case CustomShapeNeckCutGeometry.PreparationError.baseOffOuterBoundary,
+             CustomShapeNeckCutGeometry.PreparationError.ambiguousProjection,
+             CustomShapeNeckCutGeometry.PreparationError.axisNotOutward: return "nozzle_selection"
+        case CustomShapeStandardNeckBoundary.PreparationError.cutTooNarrow: return "cut_too_narrow"
+        case CustomShapeStandardNeckBoundary.PreparationError.transitionNotMonotone: return "transition_not_monotone"
+        case CustomShapeStandardMeshSeedExporter.ExportError.resourceLimit: return "resource_limit"
+        default: return "failed"
+        }
+    }
+
     var text: String {
         switch self {
         case .idle: return L("生成仅在明确启用后运行。")
@@ -13,14 +29,20 @@ enum CustomShapeAuthoringStatus: Equatable {
         case .running: return L("正在生成并检查候选…")
         case .cancelling: return L("正在取消生成，等待任务结束…")
         case .cancelled: return L("生成已取消。原草稿和已有结果保留。")
-        case .completed: return L("已生成，未认证，不能添加为气球。")
+        case .completed: return L("已生成未认证候选。")
         case .refused(let code):
             switch code {
             case "provider_unconfigured", "provider_binding", "tool_configuration", "tool_drift", "runtime_binding": return L("受信任生成器未配置或已改变。请联系构建提供者，原草稿保留。")
             case "profile_unavailable": return L("此构建不提供草稿生成。")
             case "neck_order": return L("气嘴连接处的几何顺序不符合生成条件。请调整形状或连接高度。")
             case "band_infeasible": return L("形状空间不足以满足生成带区约束。请调整形状或连接高度。")
-            case "preserved_neck_unavailable": return L("当前无法保留SVG颈部，请明确选择标准气嘴。")
+            case "preserved_neck_unavailable": return L("选区未明确包含可用气嘴，请调整原颈部选区或选择标准气嘴。")
+            case "preserved_neck_length": return L("保留原颈部时请将颈长保持为1.00倍，或选择标准气嘴。")
+            case "ambiguous_cut": return L("无法确定单一切口。请手选嘴部外缘中间的位置，向外拖拽后保存草稿。")
+            case "nozzle_selection": return L("请从外轮廓边缘向外拖拽。")
+            case "cut_too_narrow": return L("此处切口太窄，无法接入标准气嘴。原草稿已保留。")
+            case "transition_not_monotone": return L("颈部无法平顺接入。请减小连接过渡高度后重试。")
+            case "resource_limit": return L("生成输入超出当前资源限制，原草稿已保留。")
             case "recipe_scope": return L("当前生成配方不支持孔洞。原草稿保留。")
             case "timeout": return L("生成超时。原草稿和已有结果保留。")
             case "stale_draft": return L("已保存的草稿已改变，请关闭并重新打开最新版本。")
@@ -40,7 +62,8 @@ struct CustomShapeGeneratedPreview: Sendable {
     let usesRuntimeBody: Bool
     init(snapshot: CustomShapeCandidateStore.Snapshot, runtimeSession: CustomShapeRuntimeSession? = nil) throws {
         guard snapshot.stage == .generatedUncertified,
-              let file = snapshot.bundle.files.first(where: { $0.role == .mesh }), file.bytes.count <= 8_000_000 else { throw CustomShapeError.unavailable([]) }
+              let file = snapshot.bundle.files.first(where: { $0.role == .mesh }),
+              file.bytes.count <= CustomShapeCandidateBundle.generatedPayloadByteLimit else { throw CustomShapeError.unavailable([]) }
         // Read the same source-bound result used by generation routing. Historical
         // candidates without this diagnostic remain viewable and unclassified.
         struct MappingEvidence: Decodable { let packagedMeshSHA256: String; let rawMeshSHA256: String; let toolReceiptBytes: Data }
