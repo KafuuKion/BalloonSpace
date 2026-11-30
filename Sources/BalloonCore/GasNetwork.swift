@@ -166,6 +166,9 @@ struct GasRamp: Equatable, Codable {
     var isStandardReturn: Bool? = nil
     // Tagged command time only. Never an inventory threshold or pressure waiver.
     var selectedDryElapsedCompensation = 0.0
+    // Old mixed checkpoints omit this marker. A prepared ramp keeps its
+    // accumulator even if a later user cadence differs from its first step.
+    var sharedWetInputClockPrepared: Bool? = nil
 
     /// 推进dt，返回本步应施加的份额比例。
     mutating func advance(_ dt: Double, compensatedLinearTime: Bool = false) -> Double {
@@ -192,6 +195,37 @@ struct GasRamp: Equatable, Codable {
         elapsed = min(elapsed + dt, duration)
         return (elapsed - before) / duration
     }
+
+    #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+    /// Reconstruct the legacy command-time residual from an exact old clock
+    /// prefix. FIFO ownership stays with the already-reserved water.
+    mutating func recoverLegacySharedWetInputClock(stock: LiquidInventory) throws {
+        guard sharedWetInputClockPrepared == nil, selectedDryElapsedCompensation == 0,
+              deltaLiquid > 0, elapsed > 0, elapsed < duration,
+              try stock.hasSingleWaterReservation(within: deltaLiquid) else { return }
+        // The ordinary 60 Hz app uses four substeps, with one or two allowed
+        // for diagnostics. A prefix with unproved cadence keeps its saved value.
+        var recovery: Double?
+        for dt in [1.0 / 240, 1.0 / 120, 1.0 / 60] {
+            let steps = (elapsed / dt).rounded()
+            guard (1...240).contains(steps) else { continue }
+            var legacy = self
+            legacy.elapsed = 0
+            var compensated = legacy
+            for _ in 0..<Int(steps) {
+                _ = legacy.advance(dt)
+                _ = compensated.advance(dt, compensatedLinearTime: true)
+            }
+            guard legacy.elapsed == elapsed, !compensated.isFinished else { continue }
+            let restored = (elapsed - compensated.elapsed) + compensated.selectedDryElapsedCompensation
+            if let recovery, recovery != restored { return }
+            recovery = restored
+        }
+        guard let recovery else { return }
+        selectedDryElapsedCompensation = recovery
+        sharedWetInputClockPrepared = true
+    }
+    #endif
 
     static func quinticRemaining(_ u: Double) -> Double {
         guard u.isFinite, u >= 0, u <= 1 else { return .nan }
@@ -1555,6 +1589,9 @@ public final class GasNetwork {
                 let wetCommandClock = regions[ci].selectedWetCavity != nil &&
                     (ramp.deltaLiquid > 0 || ramp.drainsLiquidToEmpty ||
                      ramp.selectedDryEmptyGoal != nil || ramp.origin == .explicitWetCapacityPreset)
+                if wetCommandClock && ramp.deltaLiquid > 0 {
+                    ramps[ci][k].sharedWetInputClockPrepared = true
+                }
                 let f = ramps[ci][k].advance(dt, compensatedLinearTime: wetCommandClock)
                 #else
                 let f = ramps[ci][k].advance(dt)
@@ -2680,6 +2717,14 @@ extension GasNetwork {
         if let value=saved.dischargeCoefficient {
             guard value.isFinite,value>=0 else {throw OwnedGasFailure.invalidInventory}
         }
+        var restoredRamps = saved.ramps
+        #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+        if let wet = restoredWet, let ci = chamberIndices.first {
+            if restoredRamps[ci].count == 1 {
+                try restoredRamps[ci][0].recoverLegacySharedWetInputClock(stock: wet.stock)
+            }
+        }
+        #endif
         // Commit optional parameters only after their complete input validation.
         if let savedLinks=saved.links {links=savedLinks}
         if let value=saved.throatDependence {storedThroatWidthDependence=value}
@@ -2690,7 +2735,7 @@ extension GasNetwork {
             regions[ci].selectedWetCavity=wet
         }
         #endif
-        mixtures=saved.mixtures;ramps=saved.ramps;chamberPressures=saved.pressures
+        mixtures=saved.mixtures;ramps=restoredRamps;chamberPressures=saved.pressures
         autoInflateSpecies=saved.autoSpecies;storedAutoInflateEnabled=saved.autoEnabled;jet=saved.jet
         currentSelectedDryEmptyGoal=saved.emptyGoal;selectedDryEmptyScheduledRemoval=saved.scheduledRemoval
         selectedDryLastEmptyCompletions=saved.completions;selectedDryEmptySettlingAuthorized=saved.emptySettling

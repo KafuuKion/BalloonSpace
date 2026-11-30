@@ -166,6 +166,13 @@ public struct LiquidInventory: Equatable, Sendable {
                         queue: queue + [scheduled], reserved: reserved.adding(scheduled), draining: false)
     }
 
+    /// Check that an in-flight command still owns one positive reservation,
+    /// within its recorded amount using the ledger's exact representation.
+    func hasSingleWaterReservation(within scheduled: Double) throws -> Bool {
+        guard queue.count == 1, !drainingToEmpty, !reserved.isZero else { return false }
+        return try !reserved.exceeds(ExactVolume(scheduled))
+    }
+
     /// Supersede pending input without instantly discarding existing stock.
     /// Timed emptying still records each actual output through the same ledger.
     public func cancellingQueuedWater() throws -> Self {
