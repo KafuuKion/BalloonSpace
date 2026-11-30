@@ -26956,6 +26956,15 @@ extension PhysicsWorld {
             let c=recipe.geometry.content,n=c.nozzle,outer=c.family.descriptor.outerCount
             try b.gas.installSharedWetReference(water:0,outer:Array(0..<outer),holes:[Array(outer..<c.family.descriptor.boundaryCount)],
                 knots:n.knot,lips:n.lips,nozzleVertices:Set(n.vertices),env:currentEnvironment)
+            #if BALLOON_DONUT_PRODUCT_PREPARATION
+            // Installing the wet cavity re-seals the body under a new incarnation, which voids
+            // a Donut's world permit (as the actual-bounds birth placement does): issue it again.
+            if b.body.selectedHoleMaterialIdentity != nil {
+                donutProductPermits[ObjectIdentifier(b.body)] = nil
+                b.body.discardDonutWorldExecutionPermit()
+                try installDonutWorldOwnerIfNeeded(b.body, constructionPrewarm: true)
+            }
+            #endif
             return
         }
         guard let asset=meshes[b.shape] else {
