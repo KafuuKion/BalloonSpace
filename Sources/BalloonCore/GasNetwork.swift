@@ -197,15 +197,16 @@ struct GasRamp: Equatable, Codable {
     }
 
     #if BALLOON_SHARED_WET_REFERENCE_FUTURE
-    /// Reconstruct the legacy command-time residual from an exact old clock
-    /// prefix. FIFO ownership stays with the already-reserved water.
-    mutating func recoverLegacySharedWetInputClock(stock: LiquidInventory) throws {
+    var wasPlainLegacyUserWaterRamp: Bool {
+        origin == .explicitUserCommand && !vented && !drainsLiquidToEmpty &&
+            selectedDryEmptyGoal == nil && !selectedDryQuinticArrival
+    }
+
+    /// Reproduce the previous binary64 clock at a supported cadence.
+    func verifiedLegacySharedWetInputClock(atTerminal: Bool) -> Double? {
         guard sharedWetInputClockPrepared == nil, selectedDryElapsedCompensation == 0,
-              deltaLiquid > 0, elapsed > 0, elapsed < duration,
-              try stock.hasSingleWaterReservation(within: deltaLiquid) else { return }
-        // The ordinary 60 Hz app uses four substeps, with one or two allowed
-        // for diagnostics. A prefix with unproved cadence keeps its saved value.
-        var recovery: Double?
+              deltaLiquid > 0, elapsed > 0, elapsed < duration else { return nil }
+        var proof: Double?
         for dt in [1.0 / 240, 1.0 / 120, 1.0 / 60] {
             let steps = (elapsed / dt).rounded()
             guard (1...240).contains(steps) else { continue }
@@ -216,13 +217,21 @@ struct GasRamp: Equatable, Codable {
                 _ = legacy.advance(dt)
                 _ = compensated.advance(dt, compensatedLinearTime: true)
             }
-            guard legacy.elapsed == elapsed, !compensated.isFinished else { continue }
-            let restored = (elapsed - compensated.elapsed) + compensated.selectedDryElapsedCompensation
-            if let recovery, recovery != restored { return }
-            recovery = restored
+            guard legacy.elapsed == elapsed else { continue }
+            if atTerminal && !compensated.isFinished { return nil }
+            guard compensated.isFinished == atTerminal else { continue }
+            let residual = (elapsed - compensated.elapsed) + compensated.selectedDryElapsedCompensation
+            if let proof, proof != residual { return nil }
+            proof = residual
         }
-        guard let recovery else { return }
-        selectedDryElapsedCompensation = recovery
+        return proof
+    }
+
+    /// Change the timer only for the still-funded water command.
+    mutating func recoverLegacySharedWetInputClock(stock: LiquidInventory) throws {
+        guard let proof = verifiedLegacySharedWetInputClock(atTerminal: false),
+              try stock.hasSingleWaterReservation(within: deltaLiquid) else { return }
+        selectedDryElapsedCompensation = proof
         sharedWetInputClockPrepared = true
     }
     #endif
@@ -2722,6 +2731,16 @@ extension GasNetwork {
         if let wet = restoredWet, let ci = chamberIndices.first {
             if restoredRamps[ci].count == 1 {
                 try restoredRamps[ci][0].recoverLegacySharedWetInputClock(stock: wet.stock)
+            } else if let index = restoredRamps[ci].indices.last,
+                      restoredRamps[ci][index].wasPlainLegacyUserWaterRamp,
+                      restoredRamps[ci].dropLast().allSatisfy({
+                          $0.wasPlainLegacyUserWaterRamp &&
+                              $0.verifiedLegacySharedWetInputClock(atTerminal: true) != nil
+                      }) {
+                // The previous command's plain clock can retain its terminal
+                // residue after the FIFO has advanced. Leave these records on
+                // their own finish path and recover only the last timer.
+                try restoredRamps[ci][index].recoverLegacySharedWetInputClock(stock: wet.stock)
             }
         }
         #endif
