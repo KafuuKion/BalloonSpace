@@ -47,6 +47,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     }
 
     func windowWillClose(_ notification: Notification) {
+        model.cancelRenderingSlider()
         restoreActivationPolicy()
     }
 }

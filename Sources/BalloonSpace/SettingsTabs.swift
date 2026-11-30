@@ -641,9 +641,9 @@ struct PhysicsSettingsTab: View {
             }
             Section(L("光照")) {
                 Toggle(L("气球之间的反射与透射光"), isOn: $model.settings.lightingEnabled)
-                SliderWithField(title: L("散射光强度"), value: $model.settings.lightingGain, range: 0...1,
-                                enabled: model.settings.lightingEnabled)
-                SliderWithField(title: L("高光强度"), value: $model.settings.specularGain, range: 0...1)
+                RenderingSettingsSlider(title: L("散射光强度"), model: model, key: \.lightingGain,
+                                        enabled: model.settings.lightingEnabled)
+                RenderingSettingsSlider(title: L("高光强度"), model: model, key: \.specularGain)
                 HStack {
                     Text(L("每只气球最大光照演算数量")).frame(width: 220, alignment: .leading)
                     ValidatedIntField(title: L("每只气球最大光照演算数量"),
@@ -1035,7 +1035,7 @@ struct PatternSettingsTab: View {
 
     private var previewRequest: PatternRenderPreview.Request? {
         guard let asset = model.meshAssets[selectedShape.rawValue] else { return nil }
-        let settings = model.settings
+        let settings = model.renderingSettings
         let presets = settings.colors
         let color = Self.previewColor(custom: previewCustomColor, name: previewColorName, presets: presets)
         return PatternRenderPreview.Request(
@@ -1107,15 +1107,15 @@ struct PatternSettingsTab: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(L("全局参数")).font(.headline)
             // 窄栏口径（第2、3条）：默认的150点标题列加96点输入框在左栏里排不下
-            SliderWithField(title: L("弧面映射强度"), value: $model.settings.patternCurvature, range: 0...1,
-                            titleWidth: PatternSettingsLayout.formTitleWidth,
-                            fieldWidth: PatternSettingsLayout.formFieldWidth)
-            SliderWithField(title: L("墨的遮盖力"), value: $model.settings.overlayInkCoverage, range: 0...1,
-                            titleWidth: PatternSettingsLayout.formTitleWidth,
-                            fieldWidth: PatternSettingsLayout.formFieldWidth)
-            SliderWithField(title: L("随拉伸淡出"), value: $model.settings.overlayStretchFade, range: 0...1,
-                            titleWidth: PatternSettingsLayout.formTitleWidth,
-                            fieldWidth: PatternSettingsLayout.formFieldWidth)
+            RenderingSettingsSlider(title: L("弧面映射强度"), model: model, key: \.patternCurvature,
+                                    titleWidth: PatternSettingsLayout.formTitleWidth,
+                                    fieldWidth: PatternSettingsLayout.formFieldWidth)
+            RenderingSettingsSlider(title: L("墨的遮盖力"), model: model, key: \.overlayInkCoverage,
+                                    titleWidth: PatternSettingsLayout.formTitleWidth,
+                                    fieldWidth: PatternSettingsLayout.formFieldWidth)
+            RenderingSettingsSlider(title: L("随拉伸淡出"), model: model, key: \.overlayStretchFade,
+                                    titleWidth: PatternSettingsLayout.formTitleWidth,
+                                    fieldWidth: PatternSettingsLayout.formFieldWidth)
             ValidatedIntField(title: L("最多叠几层"), value: $model.settings.maxOverlayLayers, range: 1...4,
                               suffix: L("层"), fieldWidth: PatternSettingsLayout.formFieldWidth)
             SectionResetButton(model: model) { d, s in

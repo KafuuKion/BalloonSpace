@@ -225,7 +225,7 @@ public struct RetreatStateMachine: Equatable, Codable, Sendable {
     /// 对比静止形状同一截面的宽度。侧向夹住时（一段被两扇窗夹窄、其余部分从窗下鼓出去），
     /// 整体投影宽度与面积都看不出被夹的那段；按截面量就能看出来。
     ///
-    /// 只看球自己的形状，接触只用来确定在哪里量。截面取两面接触顶点横向范围相对的那一段的中点：
+    /// 只看球自己的形状，接触只用来确定在哪里量。截面取两个接触面横向范围中心的中点：
     /// 当前宽度是当前轮廓在该截面上的弦长；静止宽度是同一批顶点在静止形状上定出的截面的弦长，
     /// 静止形状的朝向与面积缩放与`goalWidth`相同。截面线截不到任一轮廓时返回nil。
     static func localWidths(balloon: SoftBalloon, along n: Vector2, faces a: [Int], _ b: [Int]) -> (width: Double, free: Double)? {
@@ -286,12 +286,14 @@ public struct RetreatStateMachine: Equatable, Codable, Sendable {
         return faces
     }
 
-    /// 轮廓（含洞环）被一条沿`n`的直线截出的宽度。直线的横向位置：两面接触顶点横向范围相对的那一段的中点
-    /// （两段不相交时取两段之间空隙的中点）。直线截不到轮廓时返回nil。
+    /// 轮廓（含洞环）被一条沿`n`的直线截出的宽度。直线放在两个接触面横向范围中心的中点。
+    /// 直线截不到轮廓时返回 nil。
     private static func chord(_ points: [Vector2], next: [Int], along n: Vector2, faces a: [Int], _ b: [Int]) -> Double? {
         let across = Vector2(x: -n.y, y: n.x)
         let ta = a.map { points[$0].dot(across) }, tb = b.map { points[$0].dot(across) }
-        let at = (max(ta.min()!, tb.min()!) + min(ta.max()!, tb.max()!)) / 2
+        let centerA = (ta.min()! + ta.max()!) / 2
+        let centerB = (tb.min()! + tb.max()!) / 2
+        let at = (centerA + centerB) / 2
         var lo = Double.infinity, hi = -Double.infinity
         for i in points.indices {
             let p = points[i], q = points[next[i]]

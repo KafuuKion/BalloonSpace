@@ -3818,6 +3818,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if settingsWindow == nil {
             let controller = SettingsWindowController()
             controller.model.send = { [weak self] commands in self?.enqueue(commands) }
+            controller.model.applyRenderingSliderPreview = { [weak self] settings in
+                self?.applyRenderingSliderPreview(settings)
+            }
             #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
             controller.model.tryTogglePause = { [weak self] in
                 guard let self else { return false }
@@ -4672,9 +4675,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// 弧面强度/墨遮盖力/拉伸淡出/层数上限只是几个标量赋值，每次都同步，省不了几行代码。
     private func applyOverlaySettings(previous: AppSettings?) {
         let s = settingsStore.settings
-        BalloonRenderer.patternCurvature = Float(s.patternCurvature)
-        BalloonRenderer.overlayInkCoverage = Float(s.overlayInkCoverage)
-        BalloonRenderer.overlayStretchFade = Float(s.overlayStretchFade)
+        applyOverlaySliders(s)
         OverlayResolver.defaultMaxLayers = s.maxOverlayLayers
         guard let renderer = layers.renderer else { return }
         let decision = OverlaySettingsSync.decide(previous: previous, current: s)
@@ -4689,13 +4690,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
+    private func applyOverlaySliders(_ settings: AppSettings) {
+        BalloonRenderer.patternCurvature = Float(settings.patternCurvature)
+        BalloonRenderer.overlayInkCoverage = Float(settings.overlayInkCoverage)
+        BalloonRenderer.overlayStretchFade = Float(settings.overlayStretchFade)
+    }
+
+    private func applyRenderingSliderPreview(_ settings: AppSettings) {
+        applyOverlaySliders(settings)
+        applyLightingSettings(settings)
+        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
+        if let runtime = r141OwnedRuntime {
+            do { try runtime.refreshPresentation() }
+            catch { NSLog("R141 settings preview redraw failed: %@", String(describing: error)) }
+        }
+        #endif
+    }
+
     @objc private func patternImageRestored() {
         applyOverlaySettings(previous: nil)
     }
 
     /// 光照设置到渲染层（需求4.2.3.3，P7）。
-    private func applyLightingSettings() {
-        let s = settingsStore.settings
+    private func applyLightingSettings(_ preview: AppSettings? = nil) {
+        let s = preview ?? settingsStore.settings
         layers.renderer?.liquidSurfaceVisible = s.liquidSurfaceVisible
         lock.lock()
         liquidSurfaceVisibleForPhysics = s.liquidSurfaceVisible

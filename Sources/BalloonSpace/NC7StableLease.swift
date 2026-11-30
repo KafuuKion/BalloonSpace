@@ -8,9 +8,9 @@ struct NC7StorageFailure: Error, CustomStringConvertible {
     var description: String { "\(operation): \(reason)" }
 }
 
-enum NC7ReadResult {
+enum NC7ReadResult<Value> {
     case missing
-    case valid(CandidateJSON)
+    case valid(Value)
     case readFailed(NC7StorageFailure)
     case validationFailed(NC7StorageFailure)
 }
@@ -285,7 +285,7 @@ final class NC7StableLease {
         #endif
     }
 
-    private func admit(_ bytes: Data, expectedKind: String?) throws -> CandidateJSON {
+    private func admittedEnvelope(_ bytes: Data, expectedKind: String?) throws -> (kind: String, payload: CandidateJSON) {
         let raw = try CandidateJSONCodec.decode(bytes)
         guard case let .object(fields) = raw,
               Set(fields.keys.map(\.string)) == Set(["schema", "kind", "compatibility", "compatibilitySHA256", "payload", "payloadSHA256"]),
@@ -297,19 +297,27 @@ final class NC7StableLease {
               try Self.admitsStoredIdentity(storedIdentity, current: identity, kind: kind.string) else {
             throw NC7StorageFailure(operation: "envelope", reason: "Schema, full identity, kind or payload digest mismatch")
         }
-        try validate(kind.string, payload)
-        return payload
+        return (kind.string, payload)
     }
-    func read(_ name: String, kind: String) -> NC7ReadResult {
+    private func admit(_ bytes: Data, expectedKind: String?) throws -> CandidateJSON {
+        let record = try admittedEnvelope(bytes, expectedKind: expectedKind)
+        try validate(record.kind, record.payload)
+        return record.payload
+    }
+    func read(_ name: String, kind: String) -> NC7ReadResult<CandidateJSON> {
+        readRecord(name, kind: kind) { try admit($0, expectedKind: kind) }
+    }
+    private func readRecord<Value>(_ name: String, kind: String,
+                                   admitRecord: (Data) throws -> Value) -> NC7ReadResult<Value> {
         queue.sync {
             do { try verifyChain()
                 let entry = try classify(name)
                 guard !entry.retained && entry.kind == kind else { throw problem("read-name-kind") }
                 guard let bytes = try readCurrentBytes(name) else { return .missing }
                 do {
-                    let payload = try admit(bytes, expectedKind: kind)
+                    let value = try admitRecord(bytes)
                     admittedCurrentNames.insert(name)
-                    return .valid(payload)
+                    return .valid(value)
                 }
                 catch { failure = String(describing: error); status = "VALIDATION_FAILED: " + failure!
                     return .validationFailed(NC7StorageFailure(operation: "load", reason: failure!)) }
@@ -318,7 +326,17 @@ final class NC7StableLease {
         }
     }
     func payload(_ name: String, kind: String) throws -> CandidateJSON? {
-        switch read(name, kind: kind) {
+        try payloadResult(read(name, kind: kind))
+    }
+    // This closure is the record-specific validator and returns the value it admitted.
+    func payload<Value>(_ name: String, kind: String,
+                        validating decode: (CandidateJSON) throws -> Value) throws -> Value? {
+        try payloadResult(readRecord(name, kind: kind) {
+            try decode(admittedEnvelope($0, expectedKind: kind).payload)
+        })
+    }
+    private func payloadResult<Value>(_ result: NC7ReadResult<Value>) throws -> Value? {
+        switch result {
         case .missing: return nil
         case let .valid(value): return value
         case let .readFailed(error), let .validationFailed(error): throw error

@@ -249,6 +249,11 @@ enum NC7StableValidation {
         }
         _ = try json(w)
     }
+    static func validatedPattern(_ raw: CandidateJSON) throws -> NC7PatternPayload {
+        let value = try decode(raw, as: NC7PatternPayload.self)
+        try pattern(value)
+        return value
+    }
     static func pattern(_ p: NC7PatternPayload) throws {
         try demand(p.png.count <= 8 * 1024 * 1024 && p.png.starts(with: [137,80,78,71,13,10,26,10]), "PNG bytes/size")
         try demand(CandidateDigest.sha256(p.png) == p.sha256, "PNG digest")
@@ -293,7 +298,7 @@ enum NC7StableValidation {
                     : stamp.configurationSHA256.map { $0.count == 64 && $0.allSatisfy { "0123456789abcdef".contains($0) } } == true,
                     "Missing/invalid decoration configuration version")
             }
-        case "pattern": try pattern(decode(raw, as: NC7PatternPayload.self))
+        case "pattern": _ = try validatedPattern(raw)
         case "draft": try draft(decode(raw, as: NC7DraftPayload.self))
         default: throw NC7StorageFailure(operation: "payload", reason: "Unknown record kind")
         }

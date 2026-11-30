@@ -431,8 +431,8 @@ enum NC7StableCheckpoint {
 
     static func readPattern(_ id: UUID) throws -> NC7PatternPayload? {
         try registry()
-        guard let raw = try required().lease.payload(patternName(id), kind: "pattern") else { return nil }
-        let p = try NC7StableValidation.decode(raw, as: NC7PatternPayload.self)
+        guard let p = try required().lease.payload(patternName(id), kind: "pattern",
+                                                   validating: NC7StableValidation.validatedPattern) else { return nil }
         try NC7StableValidation.demand(p.id == id, "Pattern filename identity")
         return p
     }

@@ -30,6 +30,51 @@ final class SettingsModel: ObservableObject {
         }
     }
     @Published var settingsSaveError: String?
+    @Published private var renderingSliderValue: Double?
+    private var renderingSliderKey: WritableKeyPath<AppSettings, Double>?
+    var applyRenderingSliderPreview: (AppSettings) -> Void = { _ in }
+
+    var isPreviewingRenderingSlider: Bool { renderingSliderKey != nil }
+
+    var renderingSettings: AppSettings {
+        var result = settings
+        if let key = renderingSliderKey, let value = renderingSliderValue {
+            result[keyPath: key] = value
+        }
+        return result
+    }
+
+    func beginRenderingSlider(_ key: WritableKeyPath<AppSettings, Double>) {
+        guard renderingSliderKey != key else { return }
+        cancelRenderingSlider()
+        renderingSliderKey = key
+    }
+
+    func setRenderingSlider(_ key: WritableKeyPath<AppSettings, Double>, to value: Double) {
+        guard renderingSliderKey == key else {
+            settings[keyPath: key] = value
+            return
+        }
+        renderingSliderValue = value
+        applyRenderingSliderPreview(renderingSettings)
+    }
+
+    func finishRenderingSlider(_ key: WritableKeyPath<AppSettings, Double>) {
+        guard renderingSliderKey == key else { return }
+        let proposed = renderingSliderValue
+        renderingSliderKey = nil
+        renderingSliderValue = nil
+        guard let proposed else { return }
+        settings[keyPath: key] = proposed
+        if settings[keyPath: key] != proposed { applyRenderingSliderPreview(settings) }
+    }
+
+    func cancelRenderingSlider(_ key: WritableKeyPath<AppSettings, Double>? = nil) {
+        guard let active = renderingSliderKey, key == nil || key == active else { return }
+        renderingSliderKey = nil
+        renderingSliderValue = nil
+        applyRenderingSliderPreview(settings)
+    }
     /// 快捷键冲突（勾选「全局快捷键」时一次性检查的结果）。
     @Published var conflicts: Set<HotkeyAction> = []
     /// 界面按钮要发的世界命令。
@@ -128,6 +173,7 @@ final class SettingsModel: ObservableObject {
             self.isSyncing = true
             self.settings = self.store.settings
             self.isSyncing = false
+            self.cancelRenderingSlider()
         }
     }
 
@@ -177,6 +223,7 @@ struct SettingsView: View {
             HotkeySettingsTab(model: model).tabItem { Label(L("快捷键"), systemImage: "keyboard") }
                 .tag(SettingsTabID.hotkeys)
         }
+        .onExitCommand(perform: model.isPreviewingRenderingSlider ? { model.cancelRenderingSlider() } : nil)
         .sheet(isPresented: $model.showsMaterialCurveLibrary, onDismiss: {
             if model.materialCurveLibrarySession.hasWaitingExternalImport {
                 model.showsMaterialCurveLibrary = true
@@ -349,17 +396,44 @@ struct SliderWithField: View {
     var titleWidth: CGFloat = 150
     /// 数字输入框宽度，透传给`ValidatedDoubleField`。
     var fieldWidth: CGFloat = 96
+    var sliderValue: Binding<Double>? = nil
+    var onSliderEditingChanged: (Bool) -> Void = { _ in }
 
     var body: some View {
         HStack(spacing: 8) {
             Text(title).frame(width: titleWidth, alignment: .leading)
                 .lineLimit(2).fixedSize(horizontal: false, vertical: true)
-            Slider(value: $value, in: range).disabled(!enabled)
+            Slider(value: sliderValue ?? $value, in: range, onEditingChanged: onSliderEditingChanged)
+                .disabled(!enabled)
             ValidatedDoubleField(title: title, value: $value, range: range, suffix: suffix,
                                  fieldWidth: fieldWidth, showsTitle: false)
                 .disabled(!enabled)
         }
         .opacity(enabled ? 1 : 0.5)
+    }
+}
+
+/// Drag previews render-only settings. The numeric field keeps its direct commit.
+struct RenderingSettingsSlider: View {
+    let title: String
+    @ObservedObject var model: SettingsModel
+    let key: WritableKeyPath<AppSettings, Double>
+    var enabled = true
+    var titleWidth: CGFloat = 150
+    var fieldWidth: CGFloat = 96
+
+    var body: some View {
+        let field = Binding(get: { model.renderingSettings[keyPath: key] },
+                            set: { model.settings[keyPath: key] = $0 })
+        let slider = Binding(get: { model.renderingSettings[keyPath: key] },
+                             set: { model.setRenderingSlider(key, to: $0) })
+        SliderWithField(title: title, value: field, range: 0...1, enabled: enabled,
+                        titleWidth: titleWidth, fieldWidth: fieldWidth, sliderValue: slider,
+                        onSliderEditingChanged: { editing in
+                            if editing { model.beginRenderingSlider(key) }
+                            else { model.finishRenderingSlider(key) }
+                        })
+            .onDisappear { model.cancelRenderingSlider(key) }
     }
 }
 
