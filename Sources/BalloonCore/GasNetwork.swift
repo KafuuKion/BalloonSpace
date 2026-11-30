@@ -326,7 +326,6 @@ public final class GasNetwork {
         guard !isOwned else { throw OwnedGasFailure.unsupported(operation) }
     }
     private func regionStandardVolume(at index: Int) -> Double {
-        if isOwned { return constructionRegionInputs[index].standardVolume }
         do { return try balloon.legacyRegionReferences()[index].standardVolume }
         catch { latchOwnedGasFailure(error); return .nan }
     }
