@@ -24025,33 +24025,37 @@ public final class SoftBalloon {
 #if BALLOON_DONUT_PRODUCT_PREPARATION
             if let chart = donutProductChartAdmission {
 #if BALLOON_PHYSICAL_DRAWABLE_EPOCHS_R1
-                if provenanceFrameID != nil {
-                    // R1 retains the old constitutive domains, but does not map a chart.
-                    // Full swept contact coverage and hard-contact gates precede commit.
+                // R1 does not map a chart. A substep's pose has already been through the
+                // runtime endpoint check before commit; an explicit rebuild (birth seal,
+                // resize, first water) has no substep, so the same check admits it here:
+                // boundary contact (a mouth flattened on the floor) passes, a real crossing
+                // does not.
+                // A wet cavity's substep commit is admitted by the same check.
 #if BALLOON_SHARED_WET_REFERENCE_FUTURE
-                    if let wet=regions.compactMap({$0.selectedWetCavity}).first {
-                        let physical = try OrientedBoundaryDomain(outer: wet.outer, holes: wet.holes)
-                        try physical.validate(in: candidate, lengthTolerance: PreparedApprovedHoleGeometry.lengthTolerance,
-                                              areaTolerance: PreparedApprovedHoleGeometry.areaTolerance)
-                        // The root chord closes the capacity integral. Only the
-                        // actual membrane forms the connected cavity boundary.
-                        let body = try OrientedBoundaryDomain(outer: wet.calibratedAreaCycles[0],
-                                                             holes: Array(wet.calibratedAreaCycles.dropFirst()))
-                        try OwnedGasGeometryPolicy.dryRetainedBodyScalarV1.validateScalarCycles(body, in: candidate)
-                    }
-#endif
-                    // A dry reference Donut commits its current endpoint like every other
-                    // reference body; the fold is left to contact, never held or stopped.
-                    NC7PerformanceObservation.counter("runtime.physical-pose-commits", 1)
-                    return .physicalPose(.init(owner: ObjectIdentifier(self), incarnation: provenanceBuildingID,
-                        revision: destination, material: material.recipeIdentity, boundary: candidate))
+                let wet=regions.compactMap({$0.selectedWetCavity}).first
+                if provenanceFrameID == nil || wet != nil {_ = try prepareReferenceEndpointGeometry(candidate,repair:false)}
+                if let wet {
+                    // The root chord closes the capacity integral. Only the
+                    // actual membrane forms the connected cavity boundary.
+                    let body = try OrientedBoundaryDomain(outer: wet.calibratedAreaCycles[0],
+                                                         holes: Array(wet.calibratedAreaCycles.dropFirst()))
+                    try OwnedGasGeometryPolicy.dryRetainedBodyScalarV1.validateScalarCycles(body, in: candidate)
                 }
+#else
+                if provenanceFrameID == nil {_ = try prepareReferenceEndpointGeometry(candidate,repair:false)}
 #endif
+                // A dry reference Donut commits its current endpoint like every other
+                // reference body; the fold is left to contact, never held or stopped.
+                NC7PerformanceObservation.counter("runtime.physical-pose-commits", 1)
+                return .physicalPose(.init(owner: ObjectIdentifier(self), incarnation: provenanceBuildingID,
+                    revision: destination, material: material.recipeIdentity, boundary: candidate))
+#else
                 let receipt = try chart.verify(candidate, owner: self, incarnation: provenanceBuildingID,
                     from: provenanceRevision, to: destination)
                 try chart.authorize(receipt, pose: candidate, owner: self, incarnation: provenanceBuildingID,
                     revision: provenanceRevision, committed: false)
                 return .productChart(receipt)
+#endif
             }
 #endif
 #if BALLOON_SELECTED_HOLE_MAPPED_MESH_V3_DIAGNOSTIC
