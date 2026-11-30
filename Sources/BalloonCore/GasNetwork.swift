@@ -1548,12 +1548,14 @@ public final class GasNetwork {
             for k in 0..<ramps[ci].count {
                 let progressBefore = ramps[ci][k].progress
                 #if BALLOON_SHARED_WET_REFERENCE_FUTURE
-                // Reuse the existing compensated command clock only for the
-                // explicitly timed shared-water empty exchange. No inventory
-                // epsilon or altered dry schedule; the profile remains linear.
-                let wetEmptyClock=regions[ci].selectedWetCavity != nil &&
-                    (ramps[ci][k].drainsLiquidToEmpty || ramps[ci][k].selectedDryEmptyGoal != nil || ramps[ci][k].origin == .explicitWetCapacityPreset)
-                let f = ramps[ci][k].advance(dt,compensatedLinearTime:wetEmptyClock)
+                // Use the compensated command clock for scheduled shared-water
+                // input and emptying so their exact ledger completion runs at the
+                // command boundary. The linear profile and dry clock stay intact.
+                let ramp = ramps[ci][k]
+                let wetCommandClock = regions[ci].selectedWetCavity != nil &&
+                    (ramp.deltaLiquid > 0 || ramp.drainsLiquidToEmpty ||
+                     ramp.selectedDryEmptyGoal != nil || ramp.origin == .explicitWetCapacityPreset)
+                let f = ramps[ci][k].advance(dt, compensatedLinearTime: wetCommandClock)
                 #else
                 let f = ramps[ci][k].advance(dt)
                 #endif
