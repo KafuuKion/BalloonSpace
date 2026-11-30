@@ -43,9 +43,29 @@ enum SelectedPassiveVibrationFilter {
         static func * (a:I,b:I)->I {
             guard a.valid,b.valid else { return I(-.infinity,.infinity) }
             if a.zero || b.zero { return I(0) }
-            let p=[a.lo*b.lo,a.lo*b.hi,a.hi*b.lo,a.hi*b.hi]
-            if p.contains(where: {!$0.isFinite}) { return I(-.infinity,.infinity) }
-            return I(p.min()!.nextDown,p.max()!.nextUp)
+            // Same products and the same first-wins min/max as [p0,p1,p2,p3].min/max.
+            // An endpoint pair with one bit pattern duplicates two of those products.
+            if a.lo.bitPattern == a.hi.bitPattern {
+                let p0=a.lo*b.lo, p1=a.lo*b.hi
+                if !p0.isFinite || !p1.isFinite { return I(-.infinity,.infinity) }
+                return I((p1<p0 ? p1:p0).nextDown,(p1>p0 ? p1:p0).nextUp)
+            }
+            if b.lo.bitPattern == b.hi.bitPattern {
+                let p0=a.lo*b.lo, p1=a.hi*b.lo
+                if !p0.isFinite || !p1.isFinite { return I(-.infinity,.infinity) }
+                return I((p1<p0 ? p1:p0).nextDown,(p1>p0 ? p1:p0).nextUp)
+            }
+            let p0=a.lo*b.lo, p1=a.lo*b.hi, p2=a.hi*b.lo, p3=a.hi*b.hi
+            if !p0.isFinite || !p1.isFinite || !p2.isFinite || !p3.isFinite { return I(-.infinity,.infinity) }
+            var lo=p0
+            if p1<lo {lo=p1}
+            if p2<lo {lo=p2}
+            if p3<lo {lo=p3}
+            var hi=p0
+            if p1>hi {hi=p1}
+            if p2>hi {hi=p2}
+            if p3>hi {hi=p3}
+            return I(lo.nextDown,hi.nextUp)
         }
         static func / (a:I,b:I)->I {
             guard a.valid,b.valid, b.lo>0 || b.hi<0 else { return I(-.infinity,.infinity) }
