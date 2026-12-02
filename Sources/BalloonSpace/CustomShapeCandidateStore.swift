@@ -1,4 +1,5 @@
 import Foundation
+import BalloonMeshKit
 #if canImport(Darwin)
 import Darwin
 #else
@@ -119,7 +120,7 @@ final class CustomShapeCandidateStore {
         try checkOwnedDirectories(request.id)
         try rejectSymbolicLink(destination)
         let generated = request.stage == .generatedUncertified
-        try writeAndRead(sourceSVG, at: destination.appendingPathComponent("source.svg"), maximum: generated ? 100_000 : nil)
+        try writeAndRead(sourceSVG, at: destination.appendingPathComponent("source.svg"), maximum: generated ? SVGOutlineReader.maxSourceBytes : nil)
         try writeAndRead(validated.manifestBytes, at: destination.appendingPathComponent("bundle.manifest.json"), maximum: generated ? 1024 * 1024 : nil)
         guard !generated || Bundle.fitsGeneratedPayload(validated.files.map { $0.bytes.count }) else { throw StoreError.invalidRecord }
         for file in validated.files {
@@ -231,7 +232,7 @@ final class CustomShapeCandidateStore {
         try checkOwnedDirectories(id)
         try writeAndRead(bytes, at: staging.appendingPathComponent("revision.json"), maximum: 4 * 1024)
         try writeAndRead(snapshot.bundle.manifestBytes, at: staging.appendingPathComponent("bundle.manifest.json"), maximum: 1024 * 1024)
-        try writeAndRead(snapshot.sourceSVG, at: staging.appendingPathComponent("source.svg"), maximum: 100_000)
+        try writeAndRead(snapshot.sourceSVG, at: staging.appendingPathComponent("source.svg"), maximum: SVGOutlineReader.maxSourceBytes)
         for file in snapshot.bundle.files {
             try writeAndRead(file.bytes, at: staging.appendingPathComponent(file.role.relativePath), maximum: file.bytes.count)
         }
@@ -295,7 +296,7 @@ final class CustomShapeCandidateStore {
             throw StoreError.invalidRecord
         }
         let destination = metadata.directory
-        let source = try read(destination.appendingPathComponent("source.svg"), maximum: boundedGeneratedRead ? 100_000 : nil)
+        let source = try read(destination.appendingPathComponent("source.svg"), maximum: boundedGeneratedRead ? SVGOutlineReader.maxSourceBytes : nil)
         // Use enum-defined filenames, never descriptor.relativePath from disk. Bundle.verify
         // subsequently rejects any descriptor role/path/version/hash or byte-length drift.
         let bundleFiles = try metadata.manifest.files.map { descriptor in

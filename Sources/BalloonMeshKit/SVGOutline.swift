@@ -163,6 +163,7 @@ final class SVGOutlineParser: NSObject, XMLParserDelegate {
     static func parse(data: Data) throws -> SVGOutlineParser {
         let p = SVGOutlineParser()
         let xml = XMLParser(data: data)
+        xml.shouldResolveExternalEntities = false   // the one SVG parse point: no external files or network
         xml.delegate = p
         let succeeded = xml.parse()
         if let failure = p.failure { throw failure }

@@ -336,12 +336,12 @@ struct CustomShapeImportPreviewSession {
     mutating func applyClosedRegionDrag(_ updated: [CustomShapePoint]) throws {
         guard updated != region else { return }
         _ = try CustomShapeImportOptions(neckSelection: .preserveSVGNeck(region: updated),
-                                         neckLengthMultiplier: neckLengthMultiplier, previewFrame: document.frame)
+                                         neckLengthMultiplier: 1, previewFrame: document.frame)
         beforeClosedRegionMoves.append(region)
         region = updated
     }
     mutating func completeRegion() throws {
-        _ = try CustomShapeImportOptions(neckSelection: .preserveSVGNeck(region: region), neckLengthMultiplier: neckLengthMultiplier, previewFrame: document.frame)
+        _ = try CustomShapeImportOptions(neckSelection: .preserveSVGNeck(region: region), neckLengthMultiplier: 1, previewFrame: document.frame)
         regionIsComplete = true
     }
     func options() throws -> CustomShapeImportOptions {
@@ -355,7 +355,8 @@ struct CustomShapeImportPreviewSession {
             guard regionIsComplete else { throw CustomShapeError.invalidInput("请完成颈部区域选择") }
             selection = .preserveSVGNeck(region: region)
         }
-        return try CustomShapeImportOptions(neckSelection: selection, neckLengthMultiplier: neckLengthMultiplier,
+        // A preserved SVG neck keeps its own length (generation requires 1.00×).
+        return try CustomShapeImportOptions(neckSelection: selection, neckLengthMultiplier: mode == .region ? 1 : neckLengthMultiplier,
                                             previewFrame: document.frame, standardNeckConnection: mode == .nozzle ? standardNeckConnection : nil)
     }
     func saveDraft(store: CustomShapeStore, id: CustomShapeID, expectedRevision: UUID?, displayName: String, now: Date = Date()) throws -> CustomShapeRecord {

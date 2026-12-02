@@ -8,7 +8,10 @@ enum CustomShapeAuthoringStatus: Equatable {
 
     static func refusalCode(for error: Error) -> String {
         switch error {
-        case let failure as CustomShapeGenerationFailure: return failure.code
+        case let failure as CustomShapeGenerationFailure:
+            // Codes with their own wording below stay codes; any other refusal
+            // carries its concrete reason instead of a generic "not completed".
+            return describedCodes.contains(failure.code) ? failure.code : reasonPrefix + failure.reason
         case CustomShapeError.conflict: return "stale_draft"
         case CustomShapeNeckCutGeometry.PreparationError.ambiguousCut: return "ambiguous_cut"
         case CustomShapeNeckCutGeometry.PreparationError.baseOffOuterBoundary,
@@ -20,6 +23,12 @@ enum CustomShapeAuthoringStatus: Equatable {
         default: return "failed"
         }
     }
+
+    private static let reasonPrefix = "reason:"
+    private static let describedCodes: Set<String> = ["provider_unconfigured", "provider_binding", "tool_configuration",
+        "tool_drift", "runtime_binding", "profile_unavailable", "neck_order", "band_infeasible",
+        "preserved_neck_unavailable", "preserved_neck_length", "ambiguous_cut", "nozzle_selection", "cut_too_narrow",
+        "transition_not_monotone", "resource_limit", "recipe_scope", "timeout", "stale_draft", "duplicate_request"]
 
     var text: String {
         switch self {
@@ -47,7 +56,9 @@ enum CustomShapeAuthoringStatus: Equatable {
             case "timeout": return L("生成超时。原草稿和已有结果保留。")
             case "stale_draft": return L("已保存的草稿已改变，请关闭并重新打开最新版本。")
             case "duplicate_request": return L("此草稿已有生成任务，请等待其结束。")
-            default: return L("生成未完成。原草稿和已有结果保留。")
+            default:
+                if code.hasPrefix(Self.reasonPrefix) { return L(String(code.dropFirst(Self.reasonPrefix.count))) }
+                return L("生成未完成。原草稿和已有结果保留。")
             }
         }
     }

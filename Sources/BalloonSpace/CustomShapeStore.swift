@@ -1,5 +1,6 @@
 import Foundation
 import BalloonCore
+import BalloonMeshKit
 
 /// Explicit root only: this foundation has no AppSupport side effects and no App startup hook.
 /// Immutable revision directories plus one atomic current pointer preserve the previous
@@ -185,7 +186,7 @@ final class CustomShapeStore {
         let destination = revisionDirectory(id, current.revision)
         try generationRequire(destination, type: .typeDirectory)
         try generationRequire(destination.appendingPathComponent("manifest.json"), type: .typeRegular, maximum: 1024 * 1024)
-        try generationRequire(destination.appendingPathComponent("source.svg"), type: .typeRegular, maximum: 100_000)
+        try generationRequire(destination.appendingPathComponent("source.svg"), type: .typeRegular, maximum: SVGOutlineReader.maxSourceBytes)
         return current
     }
 
@@ -278,7 +279,7 @@ final class CustomShapeStore {
         var sourceSVG: Data?
         var sourceIssues: [CustomShapeIssue] = []
         do {
-            let bytes = try boundedGenerationRead ? generationReadBounded(sourceURL, maximum: 100_000) : Data(contentsOf: sourceURL)
+            let bytes = try boundedGenerationRead ? generationReadBounded(sourceURL, maximum: SVGOutlineReader.maxSourceBytes) : Data(contentsOf: sourceURL)
             sourceSVG = bytes
             if bytes.isEmpty || CustomShapeDigest.sha256(bytes) != record.sourceSHA256 {
                 sourceIssues.append(issue(.changedSource, "原SVG内容已改变或损坏"))

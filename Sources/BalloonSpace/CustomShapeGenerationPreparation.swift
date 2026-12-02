@@ -77,7 +77,7 @@ enum CustomShapeGenerationPreparation {
             material: material, triangulation: triangulation, accuracy: accuracy, limits: limits)
         let context = CustomShapeStandardMeshSeedExporter.InitializationContext(
             ringSectorMaxLambdaFraction: 0.9, knotWidthRatio: 0.9, knotTipRatio: 0)
-        let exportLimits = CustomShapeStandardMeshSeedExporter.Limits(sourceBytes: 100000,
+        let exportLimits = CustomShapeStandardMeshSeedExporter.Limits(sourceBytes: SVGOutlineReader.maxSourceBytes,
             bindingBytes: CustomShapeCandidateBundle.generatedPayloadByteLimit,
             seedBytes: CustomShapeCandidateBundle.generatedPayloadByteLimit, textBytes: 16384,
             planEntries: 1000000, regionPairWork: 100000)
@@ -198,36 +198,13 @@ struct CustomShapeGenerationFailure: Error, Equatable, CustomStringConvertible {
     var description: String { reason + " (" + code + ")" }
 }
 
-/// XML data only: no WebView, SVG script execution, network, entities or external files.
-private final class CustomShapeGenerationInputGuard: NSObject, XMLParserDelegate {
-    var rejected = false
-    var depth = 0
-    var elements = 0
+/// The SVG is only ever parsed by SVGOutlineReader (no external entities,
+/// scripts, styles or network); the Python generator receives geometry, not
+/// the SVG. Generation therefore accepts exactly what the editor accepted.
+private enum CustomShapeGenerationInputGuard {
     static func validate(_ bytes: Data) throws {
-        guard !bytes.isEmpty, bytes.count <= 100000, let text = String(data: bytes, encoding: .utf8),
-              text.range(of: #"<!\s*(DOCTYPE|ENTITY)|<\?xml-stylesheet"#,
-                         options: [.regularExpression, .caseInsensitive]) == nil else {
-            throw CustomShapeGenerationFailure(code: "unsafe_svg", reason: "SVG超出大小限制或包含外部实体声明。原文件和草稿已保留。")
+        guard !bytes.isEmpty, bytes.count <= SVGOutlineReader.maxSourceBytes else {
+            throw CustomShapeGenerationFailure(code: "unsafe_svg", reason: "SVG为空或超过8 MiB。原文件和草稿已保留。")
         }
-        let guarder = CustomShapeGenerationInputGuard(), parser = XMLParser(data: bytes)
-        parser.shouldResolveExternalEntities = false; parser.delegate = guarder
-        guard parser.parse(), !guarder.rejected else {
-            throw CustomShapeGenerationFailure(code: "unsafe_svg", reason: "SVG必须是静态轮廓，不能包含脚本、外部资源或过深结构。原文件和草稿已保留。")
-        }
-    }
-    func parser(_ parser: XMLParser, didStartElement elementName: String, namespaceURI: String?,
-                qualifiedName qName: String?, attributes attributeDict: [String: String]) {
-        depth += 1; elements += 1
-        let name = elementName.split(separator: ":").last!.lowercased()
-        let forbidden = Set(["script", "foreignobject", "image", "use", "iframe", "object", "style"])
-        if depth > 64 || elements > 4096 || forbidden.contains(name) || attributeDict.contains(where: { key, value in
-            let k = key.split(separator: ":").last!.lowercased()
-            return k.hasPrefix("on") || k == "href" || k == "src" || value.utf8.count > 65536
-                || value.range(of: #"url\s*\("#, options: [.regularExpression, .caseInsensitive]) != nil
-        }) { rejected = true; parser.abortParsing() }
-    }
-    func parser(_ parser: XMLParser, didEndElement elementName: String, namespaceURI: String?, qualifiedName qName: String?) { depth -= 1 }
-    func parser(_ parser: XMLParser, resolveExternalEntityName name: String, systemID: String?) -> Data? {
-        rejected = true; parser.abortParsing(); return nil
     }
 }

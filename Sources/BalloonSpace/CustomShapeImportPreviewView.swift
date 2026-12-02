@@ -99,8 +99,11 @@ struct CustomShapeImportPreviewView: View {
             }
             HStack {
                 Text(L("颈部长度"))
-                Slider(value: Binding(get: { session.neckLengthMultiplier }, set: { value in perform { try session.setNeckLength(value) } }), in: 0.6...1.5)
-                Text(String(format: "%.2f×", session.neckLengthMultiplier)).monospacedDigit().frame(width: 55)
+                // A preserved SVG neck keeps its own length; generation only accepts 1.00×.
+                Slider(value: Binding(get: { session.mode == .region ? 1 : session.neckLengthMultiplier },
+                                      set: { value in perform { try session.setNeckLength(value) } }), in: 0.6...1.5)
+                    .disabled(session.mode == .region)
+                Text(String(format: "%.2f×", session.mode == .region ? 1 : session.neckLengthMultiplier)).monospacedDigit().frame(width: 55)
             }
             Text(L("默认使用标准气嘴，颈长1.0倍，可连续调整到0.6至1.5倍。保留原颈部时需检查选区是否可用；未完成检查前仅保存草稿。")).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             if let message { Text(message).font(.callout).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true) }
