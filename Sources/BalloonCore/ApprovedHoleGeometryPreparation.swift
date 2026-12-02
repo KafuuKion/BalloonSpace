@@ -381,10 +381,6 @@ public struct PreparedApprovedHoleGeometry: Sendable {
     /// Source-only scalar policy goal check; no occupied-domain receipt is returned.
     func validateRetainedScalarPhysicalGoal(_ p: [Vector2]) throws {
         let parameters: Parameters? = nil
-        // BEGIN inner physical observation: physical.geometry-admission
-        let innerPhysicalObservation = NC7PerformanceObservation.begin("physical.geometry-admission")
-        defer { NC7PerformanceObservation.end(innerPhysicalObservation) }
-        // END inner physical observation
 
         func fail(_ reason: Reason, _ message: String, _ triangles: [TriangleFailure] = []) -> Refusal {
             Refusal(reason: reason, referenceIdentity: referenceIdentity, parameters: parameters, triangles: triangles, detail: message)
@@ -422,11 +418,6 @@ public struct PreparedApprovedHoleGeometry: Sendable {
         // No legacy GeometryReceipt: this method certifies only the stated physical/mesh/numerical checks.
     }
     private func checkedBoundary(_ p: [Vector2], parameters: Parameters?) throws -> GeometryReceipt {
-        // BEGIN inner physical observation: physical.geometry-admission
-        let innerPhysicalObservation = NC7PerformanceObservation.begin("physical.geometry-admission")
-        defer { NC7PerformanceObservation.end(innerPhysicalObservation) }
-        // END inner physical observation
-
         func fail(_ reason: Reason, _ message: String, _ triangles: [TriangleFailure] = []) -> Refusal {
             Refusal(reason: reason, referenceIdentity: referenceIdentity, parameters: parameters, triangles: triangles, detail: message)
         }

@@ -1614,10 +1614,6 @@ public final class GasNetwork {
                                         preparedWetField: ((PreparedWetPhysicalField)->Void)?) throws {
         try requireReferenceOperation("reference gas update")
         let regions=try balloon.legacyRegionReferences()
-        // BEGIN inner physical observation: physical.gas-update
-        let innerPhysicalObservation = NC7PerformanceObservation.begin("physical.gas-update")
-        defer { NC7PerformanceObservation.end(innerPhysicalObservation) }
-        // END inner physical observation
 
         try checkSelectedDryAdmission()
         if hasSelectedDryGasReference {
@@ -1959,10 +1955,6 @@ public final class GasNetwork {
             try validateOwnedInventory(mixtures)
             try balloon.accumulateOwnedNozzleThrust(magnitude,axis:axis)
         }
-        // BEGIN inner physical observation: physical.gas-update
-        let innerPhysicalObservation = NC7PerformanceObservation.begin("physical.gas-update")
-        defer { NC7PerformanceObservation.end(innerPhysicalObservation) }
-        // END inner physical observation
 
         try checkSelectedDryAdmission()
         if hasSelectedDryGasReference {

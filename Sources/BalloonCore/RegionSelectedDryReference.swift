@@ -290,12 +290,8 @@ extension Region {
         let demandKey=[n.bitPattern,liquidVolume.bitPattern,displaced.bitPattern,env.pressure.bitPattern,
             env.rt.bitPattern,tensionScale.bitPattern,thicknessScale.bitPattern]
         if let cached=wet.resolvedMaterialDemand,cached.key == demandKey {
-            let observation=NC7PerformanceObservation.begin("wet.material-demand-cache-hit")
-            NC7PerformanceObservation.end(observation)
             return cached.target
         }
-        let observation=NC7PerformanceObservation.begin("wet.material-demand-cache-miss")
-        defer { NC7PerformanceObservation.end(observation) }
         let ref=wet.reference
         let demand=try ref.prepareAuthoredNormalBulkDemand()
         let environment=try BodyGasReference.Environment(pressure:env.pressure,rt:env.rt)

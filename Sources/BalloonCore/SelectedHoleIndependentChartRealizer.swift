@@ -443,11 +443,6 @@ struct SelectedHoleIndependentChartRealizer {
   var debugDescription:String {description}
  }
  func realizeChart(_ boundary:[Vector2])throws->Geometry {
-        // BEGIN inner physical observation: physical.chart-realize
-        let innerPhysicalObservation = NC7PerformanceObservation.begin("physical.chart-realize")
-        defer { NC7PerformanceObservation.end(innerPhysicalObservation) }
-        // END inner physical observation
-
   guard boundary.count==c.frames.standard.count,!boundary.isEmpty,boundary.count<=4096,c.mapping.uv.count<=4096,c.mapping.triangles.count<=8192,boundary.allSatisfy(HoleGeometryKernel.finite) else {throw Failure.input}
   var initialShared=0
   let capacity=try ChartComputationalCapacity.issue(N:c.mapping.uv.count,P:boundary.count,A:c.mapping.triangles.count,constructionVersion:Self.constructionVersion,identity:identity,sharedUsed:&initialShared)

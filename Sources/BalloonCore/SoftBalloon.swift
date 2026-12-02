@@ -874,7 +874,6 @@ public final class SoftBalloon {
                 }
                 // A dry reference Donut commits its current endpoint like every other
                 // reference body; the fold is left to contact, never held or stopped.
-                NC7PerformanceObservation.counter("runtime.physical-pose-commits", 1)
                 return .physicalPose(.init(owner: ObjectIdentifier(self), incarnation: provenanceBuildingID,
                     revision: destination, material: material.recipeIdentity, boundary: candidate))
             }
@@ -1083,11 +1082,6 @@ public final class SoftBalloon {
         provenanceBudget = budget
     }
     private func provenanceCertify(from a: [Vector2], to b: [Vector2], proved: [RestorationPair]) -> RestorationMotionResult {
-        // BEGIN inner physical observation: physical.coverage-propose
-        let innerPhysicalObservation = NC7PerformanceObservation.begin("physical.coverage-propose")
-        defer { NC7PerformanceObservation.end(innerPhysicalObservation) }
-        // END inner physical observation
-
         provenanceCurrentNodes = 0; provenanceCurrentPair = nil
         do {
             try provenanceValidateRoot(a)
@@ -3726,10 +3720,6 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     func beginSubstep(dt: Double, env: GasEnvironment, options: SolverOptions,
                       preparedWetField: PreparedWetPhysicalField?) throws {
         authoredMouthMaterialModeApplied=false
-        // BEGIN inner physical observation: physical.begin-substep
-        let innerPhysicalObservation = NC7PerformanceObservation.begin("physical.begin-substep")
-        defer { NC7PerformanceObservation.end(innerPhysicalObservation) }
-        // END inner physical observation
 
         var prepareDonutFrozenContour = false
         if selectedHoleMaterialIdentity != nil {
@@ -3840,11 +3830,6 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     // Per-call mode derived from the existing GasRamp before this substep.
     // No body layout/state, extra persistence, or independent stock owner.
     func projectInternalConstraints(dt:Double, env:GasEnvironment, options:SolverOptions, presetEmpty:Bool) {
-        // BEGIN inner physical observation: physical.internal-constraints
-        let innerPhysicalObservation = NC7PerformanceObservation.begin("physical.internal-constraints")
-        defer { NC7PerformanceObservation.end(innerPhysicalObservation) }
-        // END inner physical observation
-
         guard provenancePoseMutationAllowed() else { return }
         provenanceStageHook("2接触后")
         guard provenanceFailureReason == nil else { return }
@@ -6076,7 +6061,6 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         func record(_ phase: String, _ values: @autoclosure () -> [String:Any]) {
             guard Self.phases.contains(phase), !overflow else { return }
             guard records.count < Self.recordLimit else { overflow = true; limitReason = "record_limit"; return }
-            NC7PerformanceObservation.counter("runtime.retained-value-payload-evaluations", 1)
             var record = values(); record["phase"] = phase; record["terminalCall"] = terminalCallOrdinal
             guard let n = cost(record), estimatedBytes <= Self.byteLimit-n else {
                 overflow = true; limitReason = "value_or_conservative_byte_limit"; return
@@ -6201,8 +6185,6 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         // Value-only owned capture is separate from the unchanged, forbidden product callback path below.
         if Self.runtimeRetainedValueCaptureEnabled, let capture = ownedTerminalValueCapture {
             capture.record(phase, values())
-        } else if !Self.runtimeRetainedValueCaptureEnabled {
-            NC7PerformanceObservation.counter("runtime.retained-value-payload-skipped", 1)
         }
         // Construction authority never exports an unpublished owner to diagnostic callbacks.
         if donutColdSettlingPermit != nil || donutWorldExecutionPermit != nil { return }
@@ -9399,11 +9381,6 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
 
     private func finishTerminalConstraints(correctionLimit: Double, featureQuery: HardContactFeatureQuery?,
         validate: (([Vector2], [Int]) -> String?)?) {
-        // BEGIN inner physical observation: physical.terminal-constraints
-        let innerPhysicalObservation = NC7PerformanceObservation.begin("physical.terminal-constraints")
-        defer { NC7PerformanceObservation.end(innerPhysicalObservation) }
-        // END inner physical observation
-
         if useCurrentNumericalEndpoint, runtimeBackend == .reference {
             finishReferenceCurrentEndpoint(correctionLimit:correctionLimit,validate:validate)
             return
@@ -9763,11 +9740,6 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     public func endSubstep(dt: Double, options: SolverOptions, contactCorrectionLimit: Double? = nil,
                            hardContactValidator: (([Vector2], [Int]) -> String?)? = nil,
                            hardContactFeatureQuery: HardContactFeatureQuery? = nil) throws {
-        // BEGIN inner physical observation: physical.end-substep
-        let innerPhysicalObservation = NC7PerformanceObservation.begin("physical.end-substep")
-        defer { NC7PerformanceObservation.end(innerPhysicalObservation) }
-        // END inner physical observation
-
         do {
             // Installed-reference goal validation begins with the same material
             // check. No state change occurs between these adjacent calls.
@@ -13645,11 +13617,6 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         }
     }
     private func selectedComposedGoal() throws -> [Vector2]? {
-        // BEGIN inner physical observation: physical.composed-goal
-        let innerPhysicalObservation = NC7PerformanceObservation.begin("physical.composed-goal")
-        defer { NC7PerformanceObservation.end(innerPhysicalObservation) }
-        // END inner physical observation
-
         if let payload=try donutExitStoredPayload() {return payload.points}
         guard let installed = dryReferenceInstallation else { return nil }
         guard let nz = nozzle, let body = try selectedGoal(installed.bodyIndex),
@@ -13736,11 +13703,6 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             existingRegionAreaCap: cap).cappedArea
     }
     private func prepareSelectedBodyTarget(env: GasEnvironment, options: SolverOptions) throws {
-        // BEGIN inner physical observation: physical.selected-body-target
-        let innerPhysicalObservation = NC7PerformanceObservation.begin("physical.selected-body-target")
-        defer { NC7PerformanceObservation.end(innerPhysicalObservation) }
-        // END inner physical observation
-
         guard let installed = dryReferenceInstallation else { return }
         try checkLocalMaterialState()
         selectedDryEnvironment = env
@@ -14375,8 +14337,6 @@ extension SoftBalloon {
             revision: provenanceRevision, material: material.recipeIdentity, boundary: workingPositions)
     }
     func copyDonutChartReadback() throws -> NC7DonutChartReadback {
-        let observation = NC7PerformanceObservation.begin("publication.owner-readback")
-        defer { NC7PerformanceObservation.end(observation) }
         provenanceLease.lock(); defer { provenanceLease.unlock() }
         Self.provenancePolicyLock.lock(); defer { Self.provenancePolicyLock.unlock() }
         let policyToken = try Self.captureDonutPublicationPolicy()
@@ -14401,8 +14361,6 @@ extension SoftBalloon {
             displayShapes: shapes, lambdaMax: Float(law.lambdaMax))
     }
     func donutProductPublication(balloonID: BalloonID) throws -> NC7DonutAuthenticatedChartPublication {
-        let observation = NC7PerformanceObservation.begin("publication.build")
-        defer { NC7PerformanceObservation.end(observation) }
         guard let chart = donutProductChartAdmission, let committed = selectedHoleCommittedGeometry,
               case .productChart(let receipt) = committed.receipt, selectedGasReferenceIdentity != nil else {
             throw NC7DonutProductChartAdmission.Failure.incomplete
@@ -14412,8 +14370,6 @@ extension SoftBalloon {
     }
     func attachDonutProductPublication(to snapshot: BalloonSnapshot,
         worldPublication: NC7DonutPublicationGate.WorldPublication? = nil) throws -> BalloonSnapshot {
-        let observation = NC7PerformanceObservation.begin("snapshot.attach-publication")
-        defer { NC7PerformanceObservation.end(observation) }
         guard selectedHoleMaterialIdentity != nil else { return snapshot }
         guard snapshot.shape.rawValue == "donut", snapshot.nonpersistablePhysicalReferenceIdentity == selectedGasReferenceIdentity else {
             throw NC7DonutProductChartAdmission.Failure.identity
@@ -16467,13 +16423,8 @@ extension SoftBalloon {
             if sameIdentity && sameRoles && sameTopology {terminal=previous}
         }
         if ownedDrawableBuilder == nil || ownedTerminalScalarBinding != terminal {
-            let cacheObservation=NC7PerformanceObservation.begin("drawable.builder-cache-miss")
-            defer { NC7PerformanceObservation.end(cacheObservation) }
             ownedDrawableBuilder=try DirectDrawableBuilder(prepared,materialIdentity:material.recipeIdentity,physicalReference:prepared.referenceIdentity,gasGeometryPolicy:policy,terminalScalarBinding:terminal)
             ownedTerminalScalarBinding=terminal
-        } else {
-            let cacheObservation=NC7PerformanceObservation.begin("drawable.builder-cache-hit")
-            NC7PerformanceObservation.end(cacheObservation)
         }
         let binding=DirectDrawableOwner(incarnation:provenanceBuildingID,stateRevision:provenanceRevision,materialRevision:provenanceRevision,frame:frame,gasGeometryPolicy:policy,terminalScalarBinding:terminal)
         let input=DirectDrawableInput(owner:binding,boundary:workingPositions,boundaryLambda:workingLambdaPerVertex().map(Float.init),boundaryOpticalMembraneStretch:workingOpticalMembraneStretchPerVertex().map(Float.init),displayShapes:try regions.indices.map { i in

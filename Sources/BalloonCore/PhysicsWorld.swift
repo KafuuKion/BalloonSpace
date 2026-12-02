@@ -706,7 +706,6 @@ public final class PhysicsWorld {
     // Existing contact capsules are 3mm. A quarter of that spacing is a small
     // endpoint residual for the visual 2D approximation, not a topology tolerance.
     private var terminalContactResidualSlop:Double {contactSolver.capsuleRadius*0.25}
-    private var terminalMinorContactResidualMax=0.0
     /// Supplied by the existing App display mapping (world metres per physical pixel).
     public var numericalContactMetersPerPixel:Double=0 {
         didSet {
@@ -743,50 +742,9 @@ public final class PhysicsWorld {
     private var ballResidualGrowthFrames=0
     private var ballResidualSoftLimit:Double {numericalContactMetersPerPixel>0 ? 2*numericalContactMetersPerPixel:terminalContactResidualSlop}
     private var ballResidualLargeLimit:Double {max(8*numericalContactMetersPerPixel,2*contactSolver.capsuleRadius)}
-    private let r141StageCostEnabled = ["world-stage-cost","atlas-source-cache"].contains(ProcessInfo.processInfo.environment["BALLOON_R141_RUN_PHASE"] ?? "") || ProcessInfo.processInfo.environment["BALLOON_R141_STAGE_COST"] == "1"
-    // Same opt-in as Contact's frozen proposal capture. Never used by physics.
-    private let r141ContactPhaseCaptureEnabled = ProcessInfo.processInfo.environment["BALLOON_R141_CAPTURE_CONTACT_SYSTEM"] == "1"
     // Nil is the disabled flag. Call sites guard before constructing/copying any trace values.
     package var diagnosticConsumedInputObserver: ((OwnedGrabInputTraceRecord) -> Void)?
     private var diagnosticInputSequence=0, diagnosticInputCommandOrdinal=0
-    private var r141ContactPhaseSubstep=0
-    private var r141ContactPhasePoses:[[String:Any]]=[]
-    private func r141CaptureContactPhase(_ phase:String,pass:Int=0) {
-        guard r141ContactPhaseCaptureEnabled else {return}
-        // Early prediction/environment/impact and late shared/tail/failure phases.
-        // Keep only recent current-frame records even if a caller uses >1 substep.
-        if r141ContactPhasePoses.count==8 {r141ContactPhasePoses.removeFirst()}
-        let bodyRows:[[String:Any]]=balloons.enumerated().map { (index,b) -> [String:Any] in
-            // solverPositions is SoftBalloon's read-only workingPositions view.
-            // All copies/area work are below the existing opt-in guard above.
-            let positions=b.body.solverPositions
-            let loops=b.body.loopRanges
-            let areas=loops.map { loop -> Double in
-                guard loop.count>0 else {return 0}
-                let origin=positions[loop.start]
-                var area=0.0
-                for i in loop.start..<(loop.start+loop.count) {
-                    area += (positions[i]-origin).cross(positions[b.body.nextVertex[i]]-origin)*0.5
-                }
-                return area
-            }
-            return ["bodyIndex":index,"bodyID":b.id,"shape":String(describing:b.shape),
-             "layer":String(describing:b.layer),"runtimeBackend":String(describing:b.body.runtimeBackend),
-             "currentNumericalEndpoint":b.body.useCurrentNumericalEndpoint,
-             "layerSkipped":l3ActiveLayers.contains(b.layer),
-             "positions":positions.map{[$0.x,$0.y]},
-             "loopRanges":loops.map{[$0.start,$0.count]},"successors":b.body.nextVertex,
-             "signedLoopAreasM2":areas,"signedContourAreaM2":areas.reduce(0,+)]
-        }
-        r141ContactPhasePoses.append(["phase":phase,"frame":provenanceAttemptedFrame,
-            "tickBeforeCommit":tick,"substep":r141ContactPhaseSubstep,"pass":pass,"bodies":bodyRows])
-    }
-    // Rejected optional reseeds are scoped to the actual consumed obstacle frame.
-    private var r141StageCosts: [String:Double] = [:]
-    private func r141AddCost(_ name:String,since start:Double) {
-        guard r141StageCostEnabled else {return}
-        r141StageCosts[name,default:0] += (ProcessInfo.processInfo.systemUptime-start)*1000
-    }
     private func advance(realElapsed: Double, obstacles: ObstacleSnapshot, commands: [WorldCommand],
                      maxSubsteps: Int? = nil,
                      fluidStartup: OrdinaryFluidStartupControl? = nil,
@@ -795,7 +753,7 @@ public final class PhysicsWorld {
               (ownedDryCyclePolicy == .positiveStockOnly && ownedDryBirthInventory == .standard) else {
             throw OwnedRuntimeFailure.unsupportedTransition("owned_dry_configuration_on_reference")
         }
-        terminalMinorContactResidualMax=0;ballResidualFramePeak=0
+        ballResidualFramePeak=0
         defer {
             if realElapsed>0 {
                 let rising=ballResidualFramePeak>ballResidualSoftLimit && previousBallResidualFramePeak>ballResidualSoftLimit
@@ -803,55 +761,7 @@ public final class PhysicsWorld {
                 ballResidualGrowthFrames=rising ? ballResidualGrowthFrames+1:0
                 previousBallResidualFramePeak=ballResidualFramePeak
             }
-            if terminalMinorContactResidualMax>0 {
-                let row:[String:Any]=["event":"r141-small-contact-residual","frame":provenanceAttemptedFrame,
-                    "maximumM":terminalMinorContactResidualMax,"slopM":terminalContactResidualSlop,
-                    "ballMaximumM":ballResidualFramePeak,"metresPerPixel":numericalContactMetersPerPixel,
-                    "ballMaximumPixels":numericalContactMetersPerPixel>0 ? ballResidualFramePeak/numericalContactMetersPerPixel:0,
-                    "ballSoftLimitM":ballResidualSoftLimit,"ballGrowthFrames":ballResidualGrowthFrames,
-                    "scope":"soft local residual pending next current-contact correction; windows keep prior slop"]
-                if let data=try? JSONSerialization.data(withJSONObject:row,options:[.sortedKeys]) {
-                    FileHandle.standardError.write(data);FileHandle.standardError.write(Data([10]))
-                }
-            }
         }
-        let r141WorldStarted=ProcessInfo.processInfo.systemUptime
-        if r141StageCostEnabled {
-            r141StageCosts=[:]
-            contactSolver.resetCandidateBuildWork()
-            OwnedDrawableRepairObservation.enabled=true
-            _ = OwnedDrawableRepairObservation.drain()
-        }
-        defer {
-            if r141StageCostEnabled {
-                let total=(ProcessInfo.processInfo.systemUptime-r141WorldStarted)*1000
-                let rows=OwnedDrawableRepairObservation.drain()
-                let builder=rows.records.map { v -> [String:Any] in
-                    ["frame":v.frame,"completed":v.completed,"frontierEntered":v.frontierEntered,
-                     "totalMS":Double(v.totalNanoseconds)/1e6,
-                     "selectionMS":Double(v.selectionNanoseconds)/1e6,
-                     "topologyMS":Double(v.topologyNanoseconds)/1e6,
-                     "triangulationMS":Double(v.triangulationNanoseconds)/1e6,
-                     "materialMS":Double(v.materialNanoseconds)/1e6,
-                     "finalValidationMS":Double(v.finalValidationNanoseconds)/1e6,
-                     "growthPasses":v.growthPasses,"patches":v.patches,"selectedFaces":v.selectedFaces,
-                     "finalVertices":v.finalVertices,"finalTriangles":v.finalTriangles,
-                     "dpCandidates":v.work.dpCandidates,
-                     "diagonalRepresentationChecks":v.work.diagonalRepresentationChecks]
-                }
-                let row:[String:Any]=["event":"r141-world-stage-cost","frame":provenanceAttemptedFrame,
-                    "tick":tick,"totalBeforeThisRecordMS":total,"stagesMS":r141StageCosts,
-                    "builder":builder,"builderObservationOverflow":rows.didOverflow,
-                    "candidateBuildWork":["externalOnlyCalls":contactSolver.externalOnlyCandidateBuilds,
-                        "selfHashVisitsSkipped":contactSolver.selfHashVisitsSkipped,
-                        "externalOnlyRows":contactSolver.externalOnlyCandidateRows]]
-                if let data=try? JSONSerialization.data(withJSONObject:row,options:[.sortedKeys]) {
-                    FileHandle.standardError.write(data);FileHandle.standardError.write(Data([10]))
-                }
-            }
-        }
-        let observation = NC7PerformanceObservation.begin("world.step.total")
-        defer { NC7PerformanceObservation.end(observation) }
         if runtimeBackend == .reference {try NC7DonutPublicationGate.requireWorldOrMainEntryAllowed()}
         provenanceExecutionLock.lock()
         defer { provenanceExecutionLock.unlock() }
@@ -878,7 +788,6 @@ public final class PhysicsWorld {
             guard ownedDryBirthInventory == .standard || ownedDryCyclePolicy.allowsEmpty else {
                 throw OwnedRuntimeFailure.unsupportedTransition("empty_birth_requires_opt_in")
             }
-            try requireDonutPhysicalGuards()
             // Solver dispatch is per body: ordinary numerical reference uses
             // its existing implicit membrane; owned Donut keeps iterative.
             guard fluidStartup==nil,!captureSelectedDryCold,selectedDryReferenceBirths,!isRigid,
@@ -914,10 +823,6 @@ public final class PhysicsWorld {
         if diagnosticConsumedInputObserver != nil {
             diagnosticInputCommandOrdinal=0
             diagnosticRecordGrabInput(.stepBegin,realElapsed:realElapsed,maxSubsteps:maxSubsteps,obstacles:obstacles,commandCount:commands.count)
-        }
-        if r141ContactPhaseCaptureEnabled {
-            r141ContactPhasePoses.removeAll(keepingCapacity:true)
-            r141ContactPhaseSubstep=0
         }
         frozenPairFrameArithmetic=nil;frozenPairLastDirections=[];frozenPairFrameScan=nil;frozenPairTerminalCertificate=nil
         provenanceCompletedSubsteps = 0
@@ -1034,8 +939,6 @@ public final class PhysicsWorld {
             }
         }
         if !isPaused && delta > 0 {
-            let physicalObservation = NC7PerformanceObservation.begin("world.physical-frame")
-            defer { NC7PerformanceObservation.end(physicalObservation) }
             var n = Int((delta / PhysicsWorld.substepDuration).rounded(.up))
             n = max(1, min(n, maxSubsteps ?? PhysicsWorld.maxSubsteps))
             if runtimeBackend == .ownedProduction { n = maxSubsteps ?? 4 }
@@ -1091,18 +994,14 @@ public final class PhysicsWorld {
             }
             contactRampFrame = (delta, n)
             beginFrame(frameDt: delta)
-            r141AddCost("framePreparation",since:r141WorldStarted)
             for _ in 0..<n {
                 try substep(dt: dt)
                 provenanceCompletedSubsteps += 1
             }
-            let r141EndFrameStarted=ProcessInfo.processInfo.systemUptime
             try endFrame(frameDt: delta)
-            r141AddCost("endFrame",since:r141EndFrameStarted)
             try checkProvenanceBodyFailures(phase: "frame_completion")
             simTime += delta
         }
-        let r141PublicationStarted=ProcessInfo.processInfo.systemUptime
         try checkProvenanceBodyFailures(phase: "snapshot_publication")
         for b in balloons where b.gas.hasSelectedDryGasReference {
             try b.body.validateSelectedReferenceGoals()
@@ -1115,20 +1014,14 @@ public final class PhysicsWorld {
         }
         try finishFluidStartupTick(control: fluidStartup, obstacles: obstacles)
         tick += 1
-        NC7PerformanceObservation.counter("world.completed-substeps", Double(provenanceCompletedSubsteps))
         // No per-frame Donut chart build: the product world never published it, and a
         // reference Donut is drawn from its asset mesh like every other reference body.
-        r141AddCost("publicationPreparationAndAcceptance",since:r141PublicationStarted)
-        let r141SnapshotStarted=ProcessInfo.processInfo.systemUptime
         var snapshot = makeSnapshot()
-        r141AddCost("makeSnapshot",since:r141SnapshotStarted)
         if runtimeBackend == .ownedProduction {
-            let r141DrawableStarted=ProcessInfo.processInfo.systemUptime
             let drawables: [DirectValidatedDrawable?] = try balloons.map { b in
                 if let wet=try b.body.sharedWetDonutDrawable(frame:provenanceAttemptedFrame) {return wet}
                 return nil
             }
-            r141AddCost("ownedDrawable",since:r141DrawableStarted)
             guard snapshot.balloons.map(\.id)==balloons.map(\.id),drawables.count==balloons.count else {
                 throw OwnedRuntimeFailure.unsupportedTransition("frame_binding")
             }
@@ -1184,10 +1077,6 @@ public final class PhysicsWorld {
                     diagnostic["terminalReason"]=b.body.terminalLastReason
                     diagnostic["actualEndpointChecks"]="not_completed"
                     if let endpoint=b.body.currentNumericalEndpointFailure {diagnostic["currentEndpoint"]=endpoint}
-                    if r141ContactPhaseCaptureEnabled {
-                        r141CaptureContactPhase("failure-entry")
-                        diagnostic["worldContactPhases"]=r141ContactPhasePoses
-                    }
                     if !txnKeepRefusal(diagnostic),let data=try? JSONSerialization.data(withJSONObject:diagnostic,options:[.sortedKeys]) {   // Workflow 5
                         FileHandle.standardError.write(data);FileHandle.standardError.write(Data([10]))
                     }
@@ -4751,11 +4640,7 @@ public final class PhysicsWorld {
     }
 
     private func substep(dt: Double) throws {
-        // Diagnostic routing is consistent within a substep, but is reread next
-        // substep so runtime research setting changes are not frozen globally.
-        let diagnosticRunPhase = ProcessInfo.processInfo.environment["BALLOON_R141_RUN_PHASE"] ?? ""
         let presetEmptyIDs=Set(balloons.filter { $0.gas.hasSharedWetTimedCapacityPreset }.map { $0.id })
-        if r141ContactPhaseCaptureEnabled {r141ContactPhaseSubstep += 1}
         // Retain the accepted pose before gas/prediction/drag write this step.
         // Internal mechanics prepare a desired endpoint, not an already-committed
         // penetrating origin from which late contact must recover in full.
@@ -4781,9 +4666,6 @@ public final class PhysicsWorld {
             numericalWindowRecoveryRegions.removeAll(keepingCapacity: true)
             numericalWindowRecoveryNoExit.removeAll(keepingCapacity: true)
         }
-        let r141PredictStarted=ProcessInfo.processInfo.systemUptime
-        let observation = NC7PerformanceObservation.begin("world.substep.total")
-        defer { NC7PerformanceObservation.end(observation) }
         var donutArmed: [NC7DonutWorldExecutionPermit] = []
         defer { for permit in donutArmed { permit.close() } }
         for item in balloons { if let permit = try armDonutWorldOwnerIfNeeded(item.body, dt: dt) { donutArmed.append(permit) } }
@@ -4855,7 +4737,6 @@ public final class PhysicsWorld {
                 .filter{$0.velocity.lengthSquared==0}.map{($0.normal,$0.offset)}
         }
         // 2. 预测与积分
-        r141CaptureContactPhase("begin-substep-in")
         for b in balloons {
             provenancePhase = "begin_substep"; provenanceBodyID = b.id; provenanceBody = b.body
             try checkProvenanceFailureInjection()
@@ -4863,10 +4744,7 @@ public final class PhysicsWorld {
             if let failure = provenanceReentryFailure { throw failure }
         }
         try checkProvenanceBodyFailures(phase: "prediction")
-        r141CaptureContactPhase("prediction-out")
         noteAngular("预测+膜")
-        r141AddCost("gasAndPredictionMembrane",since:r141PredictStarted)
-        let r141ContactsStarted=ProcessInfo.processInfo.systemUptime
 
         // 3. 拖动：整体平移使锚点跟随光标（框架速度 = 光标速度），单子步不超过10 m/s·dt
         if let d = drag, let b = instance(d.id) {
@@ -4875,7 +4753,8 @@ public final class PhysicsWorld {
             let maxStep = 10.0 * dt
             if e.length > maxStep {
                 e = e * (maxStep / e.length)
-                for i in 0..<b.body.vertexCount { b.body.shiftPrevious(vertex: i, by: e); try checkProvenanceBodyFailures(phase: "history_transport") }
+                for i in 0..<b.body.vertexCount { b.body.shiftPrevious(vertex: i, by: e) }
+                try checkProvenanceBodyFailures(phase: "history_transport")
             }
             b.body.translate(by: e)
         }
@@ -4946,7 +4825,6 @@ public final class PhysicsWorld {
                 try checkProvenanceBodyFailures(phase: "window_projection")
             }
         }
-        r141CaptureContactPhase("environment-contact-out")
         func refreshNumericalContactSupport() {
             contactSolver.numericalTranslationEnabled=balloons.map { b in
                 pins[b.id] == nil && drag?.id != b.id
@@ -4974,7 +4852,6 @@ public final class PhysicsWorld {
                 }
             }
         }
-        r141CaptureContactPhase("early-shared-contact-out")
         let frozenPairInvocation=runtimeBackend == .reference ? try captureFrozenPairInvocation(didProject:!frameCandidates.isEmpty) : nil
         // 缠绕兜底（耳朵吸入，需求方 2026-09-18 缺陷 7 的候选丙；默认关）：
         // 下面那条深重叠判据用的是「质心距 < 0.85 ×（两球等面积圆半径之和）」，而**耳朵伸出质心的距离
@@ -5009,7 +4886,8 @@ public final class PhysicsWorld {
                 let len = s.length
                 if len <= 0 { continue }
                 if len > PhysicsWorld.deepOverlapTotalStep { s = s * (PhysicsWorld.deepOverlapTotalStep / len) }
-                for vi in 0..<body.vertexCount { body.shiftPrevious(vertex: vi, by: s); try checkProvenanceBodyFailures(phase: "history_transport") }
+                for vi in 0..<body.vertexCount { body.shiftPrevious(vertex: vi, by: s) }
+                try checkProvenanceBodyFailures(phase: "history_transport")
                 body.translate(by: s)
                 try checkProvenanceBodyFailures(phase: "shared_transport")
             }
@@ -5047,7 +4925,8 @@ public final class PhysicsWorld {
                 let len = s.length
                 if len <= 0 { continue }
                 if len > PhysicsWorld.deepOverlapTotalStep { s = s * (PhysicsWorld.deepOverlapTotalStep / len) }
-                for vi in 0..<body.vertexCount { body.shiftPrevious(vertex: vi, by: s); try checkProvenanceBodyFailures(phase: "history_transport") }
+                for vi in 0..<body.vertexCount { body.shiftPrevious(vertex: vi, by: s) }
+                try checkProvenanceBodyFailures(phase: "history_transport")
                 body.translate(by: s)
                 try checkProvenanceBodyFailures(phase: "shared_transport")
             }
@@ -5055,9 +4934,6 @@ public final class PhysicsWorld {
 
         // 5. 腔面积 → 逐边 → 形状匹配
         noteAngular("接触")
-        r141AddCost("wallsWindowsBallContacts",since:r141ContactsStarted)
-        let r141InternalStarted=ProcessInfo.processInfo.systemUptime
-        r141CaptureContactPhase("internal-constraints-in")
         for b in balloons {
             b.body.projectInternalConstraints(dt: dt, env: env, options: b.body.donutExitOptions(or:opts), presetEmpty:presetEmptyIDs.contains(b.id))
             try checkProvenanceBodyFailures(phase: "internal_constraints")
@@ -5368,7 +5244,6 @@ public final class PhysicsWorld {
                     closureExcludedVertices:sharedNodes.isEmpty ? nil:excludedVertexSets,
                     staticWindowSides:staticWindowSides,
                     desiredPositions:desiredPositions)
-                r141CaptureContactPhase("shared-contact-out",pass:1)
                 materialIterations=1;localGeometryPasses=1
                 try checkProvenanceBodyFailures(phase:"late_shared_normal_contact")
                 // An empty external set and no cross-loop rows means the first
@@ -5415,20 +5290,11 @@ public final class PhysicsWorld {
                     closureExcludedVertices:sharedNodes.isEmpty ? nil:excludedVertexSets,
                     staticWindowSides:staticWindowSides,
                     desiredPositions:desiredPositions)
-                        r141CaptureContactPhase("shared-contact-out",pass:materialIterations+1)
                         materialIterations += 1
                     }
                     localGeometryPending=false
                     localGeometryPasses += 1
                     try checkProvenanceBodyFailures(phase:"late_shared_material_contact")
-                }
-                if localGeometryPasses>materialIterations {
-                    let row:[String:Any]=["event":"r141-shared-contact-geometry-continuation",
-                        "frame":provenanceAttemptedFrame,"normalSolves":materialIterations,
-                        "localGeometryPasses":localGeometryPasses,"stillPending":localGeometryPending]
-                    if let data=try? JSONSerialization.data(withJSONObject:row,options:[.sortedKeys]) {
-                        FileHandle.standardError.write(data);FileHandle.standardError.write(Data([10]))
-                    }
                 }
                 for (bi,b) in balloons.enumerated() where bi<contactSolver.balloonContactNormals.count {
                     for normal in contactSolver.balloonContactNormals[bi]
@@ -5438,12 +5304,6 @@ public final class PhysicsWorld {
                 }
             }
             frameCandidates=actual
-            if ["material-contact-three","material-contact-classify","material-contact-domain-only","material-contact-local-geometry","material-contact-admission","material-contact-near","material-contact-render","current-contour-remesh","current-contour-ears","current-contour-bands","material-contact-arc","material-contact-arc-side"].contains(diagnosticRunPhase) {
-                let row:[String:Any]=["event":"r141-late-current-contact-set","frame":provenanceAttemptedFrame,
-                    "candidates":actual.count,"builtFrom":"current geometry refreshed during up to3 actual normal contact iterations",
-                    "materialContactIterations":materialIterations,"deepPairs":deepPairs.map{[$0.0,$0.1]}]
-                if let data=try? JSONSerialization.data(withJSONObject:row,options:[.sortedKeys]) {FileHandle.standardError.write(data);FileHandle.standardError.write(Data([10]))}
-            }
             // Only the achieved coherent part beyond the unshifted material target
             // is automatic window recovery. Transport its history by that same amount
             // so it does not become another rigid-velocity kick next frame. Never
@@ -5546,10 +5406,7 @@ public final class PhysicsWorld {
         }
         // Final numerical contact uses the geometry after every actual normal
         // projection, before any body's accepted pose is committed.
-        r141CaptureContactPhase("final-tail-out")
         for b in balloons {b.body.noteReferenceBendingStage("6.5.after-late-normal-contact")}
-        r141AddCost("internalAndAttachments",since:r141InternalStarted)
-        let r141TerminalStarted=ProcessInfo.processInfo.systemUptime
         for b in balloons {
             // 速度上限逐只给：气量低的气球收紧，避免松弛的球皮被墙顶得边缘乱跳（需求方2026-09-16）
             var o = b.body.donutExitOptions(or:opts)
@@ -5594,7 +5451,6 @@ public final class PhysicsWorld {
             b.body.currentNumericalEndpointWallPlanes = (substepWalls[b.id] ?? []).filter{$0.velocity.lengthSquared==0}.map{($0.normal,$0.offset)}
             b.body.currentEndpointConflictScans=0
             b.body.currentOwnedEndpointDiagnostic=[:]
-            let endpointStarted=ProcessInfo.processInfo.systemUptime
             let bodyConstraintWeights: [Double]? = {
                 guard let state = surfaceForce, state.balloonID == b.id,
                       grab?.balloonID == b.id, pins[b.id] == nil else { return nil }
@@ -5617,34 +5473,7 @@ public final class PhysicsWorld {
                b.body.solverBoundingBox.minY > floor + 4 * floor.ulp {
                 b.retreat.topWindowRelease?.floor = nil
             }
-            let endpointMilliseconds=(ProcessInfo.processInfo.systemUptime-endpointStarted)*1000
-            let r141RecordingStarted=ProcessInfo.processInfo.systemUptime
-            if diagnosticRunPhase=="owned-direct-projection" || r141StageCostEnabled {
-                var observation=b.body.currentOwnedEndpointDiagnostic
-                observation["event"]="r141-body-terminal-cost"
-                observation["bodyID"]=b.id;observation["shape"]=String(describing:b.shape)
-                observation["runtimeBackend"]=String(describing:b.body.runtimeBackend)
-                observation["frame"]=provenanceAttemptedFrame
-                observation["terminalMilliseconds"]=endpointMilliseconds
-                observation["conflictScans"]=b.body.currentEndpointConflictScans
-                if let data=try? JSONSerialization.data(withJSONObject:observation,options:[.sortedKeys]) {
-                    FileHandle.standardError.write(data);FileHandle.standardError.write(Data([10]))
-                }
-            }
             try checkProvenanceBodyFailures(phase: "end_substep")
-            if ["prediction-transport","net-contact-simple","compliant-area-edges","soft-contact-finalize","soft-contact-finalize-r2","reference-implicit-membrane","reference-implicit-progressive","reference-implicit-contact","reference-shape-area","material-domain-contact","material-domain-contact-r2","material-contact-three"].contains(diagnosticRunPhase),b.body.runtimeBackend == .reference {
-                var row=b.body.referencePredictionAccounting
-                row["event"]="r141-reference-prediction-accounting";row["bodyID"]=b.id;row["frame"]=provenanceAttemptedFrame
-                if let data=try? JSONSerialization.data(withJSONObject:row,options:[.sortedKeys]) {FileHandle.standardError.write(data);FileHandle.standardError.write(Data([10]))}
-            }
-            if !b.body.currentNumericalEndpointRepairs.isEmpty {
-                let diagnostic:[String:Any]=["event":"r141-reference-local-projection",
-                    "bodyID":b.id,"frame":provenanceAttemptedFrame,
-                    "repairs":b.body.currentNumericalEndpointRepairs,"actualEndpointChecks":"passed"]
-                if let data=try? JSONSerialization.data(withJSONObject:diagnostic,options:[.sortedKeys]) {
-                    FileHandle.standardError.write(data);FileHandle.standardError.write(Data([10]))
-                }
-            }
             if b.body.currentNumericalEndpointCommits == 1 {
                 let diagnostic:[String:Any]=["event":"r141-reference-current-endpoint",
                     "bodyID":b.id,"shape":String(describing:b.shape),
@@ -5654,19 +5483,10 @@ public final class PhysicsWorld {
                     FileHandle.standardError.write(data);FileHandle.standardError.write(Data([10]))
                 }
             }
-            if var diagnostic=b.body.takeTerminalDisplacementBudgetDiagnostic() {
-                diagnostic["event"]="r141-terminal-displacement-diagnostic"
-                diagnostic["bodyID"]=b.id;diagnostic["shape"]=String(describing:b.shape)
-                diagnostic["frame"]=provenanceAttemptedFrame
-                diagnostic["actualEndpointChecks"]="passed"
-                if let data=try? JSONSerialization.data(withJSONObject:diagnostic,options:[.sortedKeys]) {
-                    FileHandle.standardError.write(data);FileHandle.standardError.write(Data([10]))
-                }
-            }
-            r141AddCost("diagnosticRecordsNestedInTerminal",since:r141RecordingStarted)
+            // Clear this substep's value so a later refusal reports only its own.
+            _ = b.body.takeTerminalDisplacementBudgetDiagnostic()
         }
         if runtimeBackend == .reference {try validateFrozenPairActualEndpoints()}
-        r141AddCost("terminalWallsCommitAndRecords",since:r141TerminalStarted)
         clampSurfaceForceSpeed()
 
         // 8. 自动解结（Q24）：只在气量从≥1%降到<1%标准量的瞬间解结一次
@@ -5993,7 +5813,6 @@ public final class PhysicsWorld {
     /// It does not invent supports for unrecorded contacts or harden bypassed/soft contacts.
     private func validateHardContactCandidate(_ q: [Vector2], moved: [Int], for b: BalloonInstance,
                                               walls: [HalfPlaneWall]) -> String? {
-        var minorResidual=0.0
         if SoftBalloon.contactLambdaFalloff { return "unsupported_contact_falloff" }
         if l3ActiveLayers.contains(b.layer) { return "unsupported_rigid_contact_path" }
         if runtimeBackend == .ownedProduction &&
@@ -6060,7 +5879,6 @@ public final class PhysicsWorld {
                         }
                     }
                     if distance < minimumDistance - recoveryRoundoff {return "world_hard_window_penetration"}
-                    if distance<0 {minorResidual=max(minorResidual,-distance)}
                 }
             }
         }
@@ -6104,7 +5922,6 @@ public final class PhysicsWorld {
                     // 1–2px is ordinary soft contact. Larger transient local
                     // residuals continue through the existing next-step solver;
                     // clear large penetration or sustained growth is not success.
-                    minorResidual=max(minorResidual,nearestDistance)
                     continue
                 }
                 let next=host.body.nextVertex[edge]
@@ -6119,7 +5936,6 @@ public final class PhysicsWorld {
                 return "world_balloon_endpoint_penetration"
             }
         }
-        terminalMinorContactResidualMax=max(terminalMinorContactResidualMax,minorResidual)
         return nil
     }
 
@@ -6914,8 +6730,6 @@ public final class PhysicsWorld {
     }
 
     private func makeSnapshot() -> WorldSnapshot {
-        let observation = NC7PerformanceObservation.begin("world.snapshot.geometry-fields")
-        defer { NC7PerformanceObservation.end(observation) }
         let env = environment.environment
         let opts = currentOptions()
         var out: [BalloonSnapshot] = []
@@ -7255,7 +7069,7 @@ public final class PhysicsWorld {
         let tx_lastSeenWindowFrames=lastSeenWindowFrames;let tx_inflateHold=inflateHold;let tx_spawnQueue=spawnQueue;let tx_fluidStartupContext=fluidStartupContext;let tx_ordinaryAppliedCommandRevision=ordinaryAppliedCommandRevision;let tx_ordinaryPublication=ordinaryPublication
         let tx_ordinaryStagingBatch=ordinaryStagingBatch;let tx_ordinaryStagingRequests=ordinaryStagingRequests;let tx_ordinaryStagingInvalid=ordinaryStagingInvalid;let tx_ordinaryDiscardedBatchRevision=ordinaryDiscardedBatchRevision;let tx_ordinaryActiveProgress=ordinaryActiveProgress;let tx_ordinaryPublishedProgress=ordinaryPublishedProgress
         let tx_ordinaryStagingConnections=ordinaryStagingConnections;let tx_ordinaryConnectionReceipt=ordinaryConnectionReceipt;let tx_meshes=meshes;let tx_ownedFrameOutput=ownedFrameOutput;let tx_ownedFailure=ownedFailure;let tx_ownedTerminalFailureObservations=ownedTerminalFailureObservations
-        let tx_terminalMinorContactResidualMax=terminalMinorContactResidualMax;let tx_ballResidualFramePeak=ballResidualFramePeak;let tx_ballResidualGrowthFrames=ballResidualGrowthFrames;let tx_firstProvenanceFrameFailure=firstProvenanceFrameFailure;let tx_provenanceReentryFailure=provenanceReentryFailure;let tx_numericalMergedWindowRegions=numericalMergedWindowRegions
+        let tx_ballResidualFramePeak=ballResidualFramePeak;let tx_ballResidualGrowthFrames=ballResidualGrowthFrames;let tx_firstProvenanceFrameFailure=firstProvenanceFrameFailure;let tx_provenanceReentryFailure=provenanceReentryFailure;let tx_numericalMergedWindowRegions=numericalMergedWindowRegions
         let tx_layerBeforeGrabPromotion=layerBeforeGrabPromotion;let tx_frameDisplacementClampLog=frameDisplacementClampLog;let tx_frameDisplacementClampCount=frameDisplacementClampCount;let tx_frameCandidates=frameCandidates;let tx_l3ActiveLayers=l3ActiveLayers;let tx_frameWindows=frameWindows
         let tx_newWindowRetreatTicks=newWindowRetreatTicks;let tx_windowFirstSeen=windowFirstSeen;let tx_previousBallResidualFramePeak=previousBallResidualFramePeak;let tx_txnReleases=txnReleases
         let tx_sharedWetReferenceBirths=sharedWetReferenceBirths;let tx_sharedWetDonutRestoreReference=sharedWetDonutRestoreReference
@@ -7278,7 +7092,7 @@ public final class PhysicsWorld {
             lastSeenWindowFrames=tx_lastSeenWindowFrames;inflateHold=tx_inflateHold;spawnQueue=tx_spawnQueue;fluidStartupContext=tx_fluidStartupContext;ordinaryAppliedCommandRevision=tx_ordinaryAppliedCommandRevision;ordinaryPublication=tx_ordinaryPublication
             ordinaryStagingBatch=tx_ordinaryStagingBatch;ordinaryStagingRequests=tx_ordinaryStagingRequests;ordinaryStagingInvalid=tx_ordinaryStagingInvalid;ordinaryDiscardedBatchRevision=tx_ordinaryDiscardedBatchRevision;ordinaryActiveProgress=tx_ordinaryActiveProgress;ordinaryPublishedProgress=tx_ordinaryPublishedProgress
             ordinaryStagingConnections=tx_ordinaryStagingConnections;ordinaryConnectionReceipt=tx_ordinaryConnectionReceipt;meshes=tx_meshes;ownedFrameOutput=tx_ownedFrameOutput;ownedFailure=tx_ownedFailure;ownedTerminalFailureObservations=tx_ownedTerminalFailureObservations
-            terminalMinorContactResidualMax=tx_terminalMinorContactResidualMax;ballResidualFramePeak=tx_ballResidualFramePeak;ballResidualGrowthFrames=tx_ballResidualGrowthFrames;firstProvenanceFrameFailure=tx_firstProvenanceFrameFailure;provenanceReentryFailure=tx_provenanceReentryFailure;numericalMergedWindowRegions=tx_numericalMergedWindowRegions
+            ballResidualFramePeak=tx_ballResidualFramePeak;ballResidualGrowthFrames=tx_ballResidualGrowthFrames;firstProvenanceFrameFailure=tx_firstProvenanceFrameFailure;provenanceReentryFailure=tx_provenanceReentryFailure;numericalMergedWindowRegions=tx_numericalMergedWindowRegions
             layerBeforeGrabPromotion=tx_layerBeforeGrabPromotion;frameDisplacementClampLog=tx_frameDisplacementClampLog;frameDisplacementClampCount=tx_frameDisplacementClampCount;frameCandidates=tx_frameCandidates;l3ActiveLayers=tx_l3ActiveLayers;frameWindows=tx_frameWindows
             newWindowRetreatTicks=tx_newWindowRetreatTicks;windowFirstSeen=tx_windowFirstSeen;previousBallResidualFramePeak=tx_previousBallResidualFramePeak;txnReleases=tx_txnReleases
             sharedWetReferenceBirths=tx_sharedWetReferenceBirths;sharedWetDonutRestoreReference=tx_sharedWetDonutRestoreReference
@@ -8526,10 +8340,10 @@ extension PhysicsWorld {
     }
     private func armDonutWorldOwnerIfNeeded(_ owner: SoftBalloon, dt: Double,
         constructionPrewarm: Bool = false) throws -> NC7DonutWorldExecutionPermit? {
-        if owner.runtimeBackend == .ownedProduction {try requireDonutPhysicalGuards();return nil}
+        if owner.runtimeBackend == .ownedProduction {return nil}
         guard owner.selectedHoleMaterialIdentity != nil else { return nil }
         guard let permit = donutProductPermits[ObjectIdentifier(owner)] else { throw NC7DonutWorldExecutionPermit.Failure.binding }
-        try requireDonutPhysicalGuards(); try permit.arm(world: self, owner: owner, dt: dt, constructionPrewarm: constructionPrewarm)
+        try permit.arm(world: self, owner: owner, dt: dt, constructionPrewarm: constructionPrewarm)
         return permit
     }
 }

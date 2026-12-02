@@ -325,8 +325,6 @@ public final class SparseContactCoverage {
         if let domain = runtimeSweptDomain {
             try domain.validateAdjacentSweep(from: pose, to: target)
             visitPairs = try domain.candidates(from: pose, to: target, retained: old)
-            NC7PerformanceObservation.counter("runtime.coverage-canonical-domain", Double(pairs.count))
-            NC7PerformanceObservation.counter("runtime.coverage-candidates", Double(visitPairs.count))
         } else { visitPairs = pairs }
         for pair in visitPairs { // R2 omissions have a complete closed-sweep AABB miss.
             let state: CoveragePairState?
