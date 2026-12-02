@@ -27,7 +27,7 @@ struct SharedWetFrameConsumer {
               wet.bodies.allSatisfy({liveIDs.contains($0.balloonID)}) else {
             throw Failure.mismatchedFrame
         }
-        let bodies = try wet.bodies.map { body -> Body in
+        func consumeBody(_ body: SharedWetAcceptedObservation) throws -> Body {
             guard body.gasMoles.isFinite, body.gasMoles >= 0 else { throw Failure.invalidInventory }
             guard let index=frame.metadata.balloons.firstIndex(where:{$0.id == body.balloonID}) else { throw Failure.mismatchedFrame }
             let points=frame.physicalBoundary(index), seal=body.sealVertexIndices
@@ -49,6 +49,8 @@ struct SharedWetFrameConsumer {
             return Body(balloonID:body.balloonID,surfaces:surfaces,
                 waterVolumeM3:body.waterVolumeM3,gasMoles:body.gasMoles,cavityVolumeM3:body.cavityVolumeM3,sealVertexIndices:seal)
         }
+        // A body with unusable water data is skipped; the others still draw.
+        let bodies = wet.bodies.compactMap { body -> Body? in try? consumeBody(body) }
         return Frame(tick:wet.tick,bodies:bodies)
     }
 }

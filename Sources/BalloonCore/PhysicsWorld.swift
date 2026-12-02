@@ -9153,13 +9153,13 @@ public struct SharedWetAcceptedFrameRequest: Sendable {
     /// Empty requests have no water geometry or captured failure to evaluate.
     public var requiresEvaluation: Bool { !entries.isEmpty }
 
-    /// Pure full evaluation; safe off the World queue. No partial frame escapes
-    /// if any ordered body fails, and no mutable physics state is accessed.
+    /// Pure evaluation; safe off the World queue; no mutable physics state is
+    /// accessed. A body whose capture or evaluation failed is left out, so its
+    /// water is not drawn this frame while every other wet balloon still is.
     public func evaluate() throws -> SharedWetAcceptedFrame {
         var rows:[SharedWetAcceptedObservation]=[]
         for entry in entries {
-            let body=try entry.get()
-            let evaluation=try body.field.evaluate()
+            guard case .success(let body) = entry, let evaluation = try? body.field.evaluate() else { continue }
             rows.append(.init(balloonID:body.balloonID,waterVolumeM3:body.waterVolumeM3,gasMoles:body.gasMoles,
                 cavityVolumeM3:evaluation.reference.cavityVolume,absoluteLevelM:evaluation.reference.level,
                 up:body.up,materialRegionIndices:body.materialRegionIndices,sealVertexIndices:evaluation.sealVertexIndices))
@@ -9348,8 +9348,8 @@ extension PhysicsWorld {
                 entries.append(.success(.init(balloonID:b.id,waterVolumeM3:b.gas.totalLiquidVolume,gasMoles:b.gas.totalMoles,
                     up:up,materialRegionIndices:Array(regions.indices),field:field)))
             } catch {
+                // Only this body's water is unavailable this frame; keep the others.
                 entries.append(.failure(error))
-                break
             }
         }
         return .init(tick:tick,bodyIDs:balloons.map(\.id),entries:entries)
