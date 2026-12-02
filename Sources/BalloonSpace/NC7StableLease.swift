@@ -55,7 +55,11 @@ final class NC7StableLease {
             lockFD = openat(rootFD, "instance.lock", O_RDWR | O_CREAT | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK, 0o600)
             guard lockFD >= 0 else { throw problem("open-lock") }
             _ = try inspectFile(lockFD, name: "instance.lock", limit: 0)
-            guard flock(lockFD, LOCK_EX | LOCK_NB) == 0 else { throw problem("flock") }
+            guard flock(lockFD, LOCK_EX | LOCK_NB) == 0 else {
+                guard errno == EWOULDBLOCK else { throw problem("flock") }
+                throw NC7StorageFailure(operation: "instance-lock",
+                    reason: "Another BalloonSpace instance is already using " + root.path)
+            }
             try verifyChain()
             // Interrupted temporaries/history copies are retained and never restored.
             // Current records are admitted before App singletons exist.

@@ -8,14 +8,19 @@ setenv("VECLIB_MAXIMUM_THREADS", "1", 1)
 do {
     try LiquidReleaseBootstrap.prepare()
     // Acquire the existing stable lease before allocating a run directory.
-    NC7OrdinaryAppCandidate.prepareOrExit()
+    try NC7OrdinaryAppCandidate.prepare()
     try LiquidReleaseBootstrap.prepareRun()
 }
 catch {
-    fputs("BalloonSpace could not prepare its private data directory: \(error)\n", stderr)
+    let reason = (error as? LocalizedError)?.errorDescription ?? String(describing: error)
+    fputs("BalloonSpace could not start: \(reason)\n", stderr)
     if !LiquidReleaseBootstrap.isHeadless {
         NSApplication.shared.setActivationPolicy(.regular)
-        NSAlert(error: error).runModal()
+        let alert = NSAlert()
+        alert.alertStyle = .critical
+        alert.messageText = L("BalloonSpace 无法启动")
+        alert.informativeText = reason
+        alert.runModal()
     }
     exit(EXIT_FAILURE)
 }

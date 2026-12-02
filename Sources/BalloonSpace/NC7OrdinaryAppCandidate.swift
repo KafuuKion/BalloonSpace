@@ -89,45 +89,39 @@ enum NC7OrdinaryAppCandidate {
         return true
     }
 
-    static func prepareOrExit() {
-        do {
-            try NC7OrdinaryGasProductFactory.validateCompilation()
-            let daily = try NC7Ordinary1xDailyEntry.validate(arguments: CommandLine.arguments,
-                bundleID: Bundle.main.bundleIdentifier, executable: Bundle.main.executableURL?.lastPathComponent)
-            if !daily {
-                guard try validate(arguments: CommandLine.arguments, bundleID: Bundle.main.bundleIdentifier,
-                                   executable: Bundle.main.executableURL?.lastPathComponent) else { return }
-            }
-            guard let root = Bundle.main.resourceURL?.appendingPathComponent("NC7") else {
-                throw Failure("NC7 bundle resource directory is missing.")
-            }
-            if daily { try NC7Ordinary1xDailyEntry.validateResourceSet(at: Bundle.main.resourceURL!) }
-            // Only the dedicated bundle. No CWD/environment search or legacy fallback.
-            let assets: [BalloonMeshAsset]
-            if daily || CommandLine.arguments.contains(familiesLaunchArgument) {
-                if daily {
-                    let prepared = try NC7OrdinaryWorldConstruction.prepareDaily(resources: root.deletingLastPathComponent())
-                    preparedWorldSelection = prepared
-                    assets = prepared.familyAssets
-                } else {
-                    assets = try loadFamilyAssets(at: root)
-                }
-            } else {
-                assets = [try loadRound(at: root)]
-            }
-            guard daily else { throw Failure("Daily compiled profile requires its daily identity.") }
-            try NC7StableCheckpoint.prepare(resources: Bundle.main.resourceURL!, assets: assets)
-            try validateDirectoryAncestors(ipcDirectory.deletingLastPathComponent())
-            try createFreshDirectory(ipcDirectory)
-            selectedAssets = assets
-            roundAsset = assets.first { $0.shape == "round" }
-            fputs("NC7 stable ordinary route: \(NC7StableCheckpoint.rootURL.path)\n", stderr)
-        } catch {
-            let message = "NC7 ordinary candidate refused to start: \(error)"
-            fputs(message + "\n", stderr)
-            // Admission failures are terminal and never open a modal UI.
-            exit(EXIT_FAILURE)
+    /// Errors reach main.swift, which tells the user instead of vanishing from the Dock.
+    static func prepare() throws {
+        try NC7OrdinaryGasProductFactory.validateCompilation()
+        let daily = try NC7Ordinary1xDailyEntry.validate(arguments: CommandLine.arguments,
+            bundleID: Bundle.main.bundleIdentifier, executable: Bundle.main.executableURL?.lastPathComponent)
+        if !daily {
+            guard try validate(arguments: CommandLine.arguments, bundleID: Bundle.main.bundleIdentifier,
+                               executable: Bundle.main.executableURL?.lastPathComponent) else { return }
         }
+        guard let root = Bundle.main.resourceURL?.appendingPathComponent("NC7") else {
+            throw Failure("NC7 bundle resource directory is missing.")
+        }
+        if daily { try NC7Ordinary1xDailyEntry.validateResourceSet(at: Bundle.main.resourceURL!) }
+        // Only the dedicated bundle. No CWD/environment search or legacy fallback.
+        let assets: [BalloonMeshAsset]
+        if daily || CommandLine.arguments.contains(familiesLaunchArgument) {
+            if daily {
+                let prepared = try NC7OrdinaryWorldConstruction.prepareDaily(resources: root.deletingLastPathComponent())
+                preparedWorldSelection = prepared
+                assets = prepared.familyAssets
+            } else {
+                assets = try loadFamilyAssets(at: root)
+            }
+        } else {
+            assets = [try loadRound(at: root)]
+        }
+        guard daily else { throw Failure("Daily compiled profile requires its daily identity.") }
+        try NC7StableCheckpoint.prepare(resources: Bundle.main.resourceURL!, assets: assets)
+        try validateDirectoryAncestors(ipcDirectory.deletingLastPathComponent())
+        try createFreshDirectory(ipcDirectory)
+        selectedAssets = assets
+        roundAsset = assets.first { $0.shape == "round" }
+        fputs("NC7 stable ordinary route: \(NC7StableCheckpoint.rootURL.path)\n", stderr)
     }
 
     static func validateDirectoryAncestors(_ url: URL) throws {

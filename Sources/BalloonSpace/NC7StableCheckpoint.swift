@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import BalloonCore
 import Darwin
 
@@ -25,6 +25,13 @@ enum NC7StableCheckpoint {
     }
     static func failClosed(_ error: Any) -> Never {
         fputs("NC7 stable storage blocked: \(error)\n", stderr)
+        if Thread.isMainThread && !LiquidReleaseBootstrap.isHeadless {
+            let alert = NSAlert()
+            alert.alertStyle = .critical
+            alert.messageText = L("BalloonSpace 无法继续访问它的数据文件夹")
+            alert.informativeText = String(describing: error)
+            alert.runModal()
+        }
         exit(EXIT_FAILURE)
     }
     static func registry() throws {
