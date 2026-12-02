@@ -16,13 +16,16 @@ final class IPCServer {
     var handle: ((String, [String: IPCValue]) throws -> [String: IPCValue])?
 
     private var listenFD: Int32 = -1
+    /// Inode of the socket file this process bound; stop() removes only that file.
+    private var boundInode: ino_t?
     private var source: DispatchSourceRead?
     private let queue = DispatchQueue(label: "dev.kion.balloonspace.ipc")
     private(set) var socketURL: URL
 
     init(directory: URL? = nil) {
         let base = directory ?? Self.defaultSocketDirectory
-        try? FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
+        try? FileManager.default.createDirectory(at: base, withIntermediateDirectories: true,
+            attributes: base.path.hasPrefix("/private/tmp/") ? [.posixPermissions: 0o700] : nil)
         socketURL = base.appendingPathComponent("control.sock")
     }
 
@@ -38,27 +41,38 @@ final class IPCServer {
     /// 默认套接字路径，`balloonctl`也用这个。
     static var defaultSocketPath: String { defaultSocketDirectory.appendingPathComponent("control.sock").path }
 
-    func start() {
-        // 旧套接字文件（上次非正常退出留下的）先删掉，否则bind会返回EADDRINUSE
-        try? FileManager.default.removeItem(at: socketURL)
-        let fd = socket(AF_UNIX, SOCK_STREAM, 0)
-        guard fd >= 0 else { NSLog("BalloonSpace: IPC套接字创建失败"); return }
+    private func address() -> sockaddr_un? {
         var addr = sockaddr_un()
         addr.sun_family = sa_family_t(AF_UNIX)
         let path = socketURL.path
         let pathCapacity = MemoryLayout.size(ofValue: addr.sun_path)
-        guard path.utf8.count < pathCapacity else {
-            NSLog("BalloonSpace: IPC套接字路径过长：%@", path)
-            close(fd)
-            return
-        }
+        guard path.utf8.count < pathCapacity else { return nil }
         withUnsafeMutablePointer(to: &addr.sun_path) { raw in
             raw.withMemoryRebound(to: CChar.self, capacity: pathCapacity) { dst in
                 for (i, byte) in path.utf8.enumerated() { dst[i] = CChar(bitPattern: byte) }
                 dst[path.utf8.count] = 0
             }
         }
+        return addr
+    }
+
+    func start() {
+        let path = socketURL.path
+        guard var addr = address() else { NSLog("BalloonSpace: IPC套接字路径过长：%@", path); return }
         let size = socklen_t(MemoryLayout<sockaddr_un>.size)
+        // Another running BalloonSpace (e.g. a comparison build) may own this socket:
+        // never take it over. Only a stale file from an unclean exit is removed.
+        let probe = socket(AF_UNIX, SOCK_STREAM, 0)
+        if probe >= 0 {
+            let live = withUnsafePointer(to: &addr) {
+                $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { connect(probe, $0, size) }
+            } == 0
+            close(probe)
+            if live { NSLog("BalloonSpace: 控制套接字已被另一个运行中的BalloonSpace使用：%@", path); return }
+        }
+        try? FileManager.default.removeItem(at: socketURL)
+        let fd = socket(AF_UNIX, SOCK_STREAM, 0)
+        guard fd >= 0 else { NSLog("BalloonSpace: IPC套接字创建失败"); return }
         let bound = withUnsafePointer(to: &addr) {
             $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { bind(fd, $0, size) }
         }
@@ -68,6 +82,8 @@ final class IPCServer {
             return
         }
         chmod(path, 0o600)
+        var info = stat()
+        boundInode = stat(path, &info) == 0 ? info.st_ino : nil
         listenFD = fd
         let src = DispatchSource.makeReadSource(fileDescriptor: fd, queue: queue)
         src.setEventHandler { [weak self] in self?.accept() }
@@ -80,7 +96,11 @@ final class IPCServer {
         source = nil
         if listenFD >= 0 { close(listenFD) }
         listenFD = -1
-        try? FileManager.default.removeItem(at: socketURL)
+        var info = stat()
+        if let boundInode, stat(socketURL.path, &info) == 0, info.st_ino == boundInode {
+            try? FileManager.default.removeItem(at: socketURL)
+        }
+        boundInode = nil
     }
 
     private func accept() {
