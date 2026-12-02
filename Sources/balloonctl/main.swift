@@ -12,21 +12,14 @@ import Foundation
 /// 退出码：0成功，1应用返回错误，2连不上应用，3参数有误。
 
 func controlSocketPath() -> String {
-    #if BALLOONSPACE_CANDIDATE_CONTROL_SOCKET
-    let args = CommandLine.arguments
-    guard args.filter({ $0 == "--socket" }).count == 1,
-          let i = args.firstIndex(of: "--socket"), i + 1 < args.count, args[i + 1].hasPrefix("/") else {
-        fail("此候选需用 --socket <绝对路径> 指定本次运行的控制口，见 current-control.json。", code: 3)
-    }
-    return args[i + 1]
-    #else
     if let i = CommandLine.arguments.firstIndex(of: "--socket"), i + 1 < CommandLine.arguments.count {
         return CommandLine.arguments[i + 1]
     }
+    // Same rule as the app's IPCServer.defaultSocketDirectory.
     let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
         .appendingPathComponent("BalloonSpace", isDirectory: true)
-    return base.appendingPathComponent("control.sock").path
-    #endif
+    let path = base.appendingPathComponent("control.sock").path
+    return path.utf8.count < 100 ? path : "/private/tmp/balloonspace-\(getuid())/control.sock"
 }
 
 func fail(_ message: String, code: Int32) -> Never {
@@ -35,24 +28,6 @@ func fail(_ message: String, code: Int32) -> Never {
 }
 
 func usage() -> String {
-    #if BALLOONSPACE_CANDIDATE_CONTROL_SOCKET
-    return """
-    balloonctl：BalloonSpace QA 候选的本机命令行工具
-
-    用法：balloonctl list --socket <绝对路径> --raw
-          balloonctl settings.get --key defaultBalloonCount --socket <绝对路径>
-          balloonctl --json '{"command":"list"}' --socket <绝对路径>
-
-    从所选运行的 product-use/current-control.json 读取 socket。
-    此候选不会默认连接旧版应用。支持的公开命令：
-      ping | list | metrics | add | remove | inflate | deflate | color
-      gas (目标) --species <当前项目中的气体ID>
-      decor (目标) (--slots 0,1 [--tints 0,0] [--seed N] | --none true)
-      autoinflate (目标) [--on true|false]
-      pause | resume | save | quit
-      settings.get | settings.set | settings.reset | settings.open
-    """
-    #else
     return """
     balloonctl：BalloonSpace的命令行控制工具
 
@@ -96,7 +71,6 @@ func usage() -> String {
       --socket <路径>   指定套接字（默认~/Library/Application Support/BalloonSpace/control.sock）
       --raw             原样输出应答JSON
     """
-    #endif
 }
 
 /// 把`--键 值`解析成JSON参数。数字、true/false与逗号分隔的整数列表会转成对应的JSON类型。
@@ -208,9 +182,6 @@ func present(_ command: String, _ result: [String: Any]) -> String {
 // MARK: - 入口
 
 let argv = Array(CommandLine.arguments.dropFirst())
-#if BALLOONSPACE_CANDIDATE_CONTROL_SOCKET
-if argv == ["help"] { print(usage()); exit(0) }
-#endif
 if argv.isEmpty || argv.contains("-h") || argv.contains("--help") {
     print(usage())
     exit(argv.isEmpty ? 3 : 0)

@@ -21,19 +21,22 @@ final class IPCServer {
     private(set) var socketURL: URL
 
     init(directory: URL? = nil) {
-        let base = directory ?? FileManager.default
-            .urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-            .appendingPathComponent("BalloonSpace", isDirectory: true)
+        let base = directory ?? Self.defaultSocketDirectory
         try? FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
         socketURL = base.appendingPathComponent("control.sock")
     }
 
-    /// 默认套接字路径，`balloonctl`也用这个。
-    static var defaultSocketPath: String {
+    /// Fixed control-socket folder shared with `balloonctl` (CLI, requirement 4.3.1).
+    /// Falls back to a short per-user path when the home folder would push the
+    /// socket past sockaddr_un's 104-byte limit.
+    static var defaultSocketDirectory: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
             .appendingPathComponent("BalloonSpace", isDirectory: true)
-        return base.appendingPathComponent("control.sock").path
+        if base.appendingPathComponent("control.sock").path.utf8.count < 100 { return base }
+        return URL(fileURLWithPath: "/private/tmp/balloonspace-\(getuid())", isDirectory: true)
     }
+    /// 默认套接字路径，`balloonctl`也用这个。
+    static var defaultSocketPath: String { defaultSocketDirectory.appendingPathComponent("control.sock").path }
 
     func start() {
         // 旧套接字文件（上次非正常退出留下的）先删掉，否则bind会返回EADDRINUSE

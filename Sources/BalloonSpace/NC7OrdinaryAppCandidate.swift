@@ -37,11 +37,6 @@ enum NC7OrdinaryAppCandidate {
     }
     static let runID = UUID().uuidString
     static let supportDirectoryName = "BalloonSpace-NC7/" + runID
-    // A short private socket path avoids sockaddr_un's 104-byte limit even when
-    // the user's home is long. State stays in Application Support, never /tmp.
-    // macOS /tmp is a system symlink. Use its canonical spelling so the
-    // candidate's ancestor check does not reject the normal system temp root.
-    static let ipcDirectory = URL(fileURLWithPath: "/private/tmp/bs-r141-optical-isolated-" + runID, isDirectory: true)
     private(set) static var roundAsset: BalloonMeshAsset?
     private(set) static var selectedAssets: [BalloonMeshAsset] = []
     private(set) static var preparedWorldSelection = NC7OrdinaryWorldConstruction.Selection()
@@ -64,8 +59,6 @@ enum NC7OrdinaryAppCandidate {
         preparedWorldSelection = prepared
         let assets = prepared.familyAssets
         try NC7StableCheckpoint.prepare(resources: resources, assets: assets)
-        try validateDirectoryAncestors(ipcDirectory.deletingLastPathComponent())
-        try createFreshDirectory(ipcDirectory)
         selectedAssets = assets
         roundAsset = assets.first { $0.shape == "round" }
         fputs("NC7 stable ordinary route: \(NC7StableCheckpoint.rootURL.path)\n", stderr)

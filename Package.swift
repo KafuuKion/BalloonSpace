@@ -12,10 +12,6 @@ func flags(_ module: String) -> [SwiftSetting] { profile.modules[module]!.map { 
 // Keep Core on the frozen Release profile even in the explicit capture QA app.
 let windowCaptureQA: [SwiftSetting] = ProcessInfo.processInfo.environment["BALLOON_BUILD_WINDOW_CAPTURE_QA"] == "1"
     ? [.define("BALLOONSPACE_WINDOW_CAPTURE_QA", .when(configuration: .release))] : []
-// The SVG QA candidate uses a run-scoped socket, never the legacy product socket.
-let appFlags = Set(profile.modules["BalloonSpace"]!)
-let candidateControlSocket: [SwiftSetting] = appFlags.isSuperset(of: ["BALLOONSPACE_NC7_ORDINARY1X_DAILY", "BALLOONSPACE_SELF_CONTAINED_SVG_RELEASE"])
-    ? [.define("BALLOONSPACE_CANDIDATE_CONTROL_SOCKET")] : []
 let package = Package(
     name: "BalloonSpaceLiquid",
     platforms: [.macOS("26.0")],
@@ -28,7 +24,7 @@ let package = Package(
     ],
     targets: [
         .target(name: "OrientationEnvironment", path: "Sources/OrientationEnvironment", publicHeadersPath: "include"),
-        .executableTarget(name: "balloonctl", sources: ["main.swift"], swiftSettings: candidateControlSocket),
+        .executableTarget(name: "balloonctl", sources: ["main.swift"]),
         // Headless Round+Heart side-press probe (Batch B); release builds only.
         .executableTarget(name: "sidepress-probe", dependencies: ["BalloonCore"], path: "scripts/dev/sidepress-probe"),
         .target(name: "BalloonCore", dependencies: ["OrientationEnvironment"], sources: profile.sources["BalloonCore"], swiftSettings: flags("BalloonCore") + [.unsafeFlags(["-enforce-exclusivity=unchecked"], .when(configuration: .release))]),

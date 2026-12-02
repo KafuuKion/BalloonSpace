@@ -151,10 +151,6 @@ fi
 # 只看本次要覆盖的那一个包：版本化命名之后，需求方开着别的版本对比是正常的，不该被打断。
 APP_PROCESS="$(basename "$APP")/Contents/MacOS/$APP_EXECUTABLE_NAME"
 if [[ "$VARIANT" != "dev" ]] && pgrep -f "$APP_PROCESS" >/dev/null 2>&1; then
-  if [[ "$APP_BUNDLE_PROFILE" == nc7-ordinary1x-daily-svg ]]; then
-    echo "此候选使用独立控制口。请先正常退出这个候选，再重新打包。" >&2
-    exit 1
-  fi
   echo "检测到正在运行的BalloonSpace，先请它退出…"
   CTL="$BIN_DIR/balloonctl"
   [[ -x "$CTL" ]] && "$CTL" quit >/dev/null 2>&1 || true

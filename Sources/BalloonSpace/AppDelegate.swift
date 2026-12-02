@@ -191,15 +191,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private(set) var customShapeWorldAssetReferences: [String: CustomShapeWorldAssetReference] = [:]
     let performance = PerformanceMonitor()
     lazy var ipc: IPCServer = {
-        // Preserve the existing permission identity while keeping Unix sockets
-        // independent of the (potentially long) persistent state path.
-        return IPCServer(directory: NC7OrdinaryAppCandidate.ipcDirectory)
-        if NC7OrdinaryAppCandidate.svgFutureSelected { return IPCServer(directory: NC7OrdinaryAppCandidate.supportDirectory) }
-        if NC7OrdinaryAppCandidate.selected { return IPCServer(directory: NC7OrdinaryAppCandidate.ipcDirectory) }
-        guard world2IsolatedPreview else { return IPCServer() }
-        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-            .appendingPathComponent(NC7OrdinaryAppCandidate.applicationSupportName + "/World2Preview", isDirectory: true)
-        return IPCServer(directory: base)
+        // The CLI (balloonctl, requirement 4.3.1) finds the app at this fixed socket.
+        IPCServer()
     }()
     /// 「中止」后渲染表面被销毁，重启渲染前不再绘制。
     private var renderingSuspended = false
