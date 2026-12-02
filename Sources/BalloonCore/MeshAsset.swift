@@ -665,3 +665,58 @@ public enum CurvedSurfaceMapping {
         return centre + (flat - centre) * k
     }
 }
+
+extension BalloonMeshAsset {
+    /// One shared cavity for an asset authored as several adjacent chambers of
+    /// the same material (the Donut's ring sectors). The chamber union becomes a
+    /// single blob chamber whose vertex list walks the outer loop and each hole,
+    /// joined at their nearest vertices by bridges that cancel exactly, so the
+    /// general single-cavity birth route applies. Area tables of the merged
+    /// chambers are summed. Nil when there is nothing to merge or the chambers
+    /// differ in material.
+    public func singleCavity() -> BalloonMeshAsset? {
+        guard chambers.count > 1, let first = chambers.first,
+              chambers.allSatisfy({ $0.lambdaStd == first.lambdaStd && $0.thicknessScale == first.thicknessScale
+                  && $0.maxLambdaFraction == first.maxLambdaFraction && $0.lambdaStdExplicit == first.lambdaStdExplicit }),
+              loops.first?.kind == .outer, loops.dropFirst().allSatisfy({ $0.kind == .hole }) else { return nil }
+        let members = Set(chambers.flatMap(\.vertexIDs))
+        var cycles = loops.map { loop in (loop.start..<(loop.start + loop.count)).filter { members.contains($0) } }
+        guard cycles.allSatisfy({ $0.count >= 3 }), Set(cycles.flatMap { $0 }) == members else { return nil }
+        let p = keyframes.standard
+        func rotated(_ c: [Int], toward q: Vector2) -> [Int] {
+            let k = c.indices.min { (p[c[$0]] - q).lengthSquared < (p[c[$1]] - q).lengthSquared }!
+            return Array(c[k...] + c[..<k])
+        }
+        if cycles.count > 1 {
+            cycles[0] = rotated(cycles[0], toward: p[cycles[1][0]])
+            for i in 1..<cycles.count { cycles[i] = rotated(cycles[i], toward: p[cycles[0][0]]) }
+        }
+        // outer, o0, hole1, h1, o0, hole2, h2, o0, ... ; the cyclic wrap closes the last bridge.
+        let o0 = cycles[0][0]
+        var walk = cycles[0] + (cycles.count > 1 ? [o0] : [])
+        for i in 1..<max(cycles.count, 1) where i < cycles.count {
+            walk += cycles[i] + [cycles[i][0]]
+            if i < cycles.count - 1 { walk.append(o0) }
+        }
+        let names = Set(chambers.map(\.name))
+        var merged = first
+        merged.kind = .blob
+        merged.vertexIDs = walk
+        merged.adjacentChambers = []
+        merged.adjacentThroats = Array(Set(chambers.flatMap(\.adjacentThroats))).sorted()
+        var copy = self
+        copy.chambers = [merged]
+        copy.throats = throats.map { t in
+            var t = t
+            var seen = Set<String>()
+            t.neighbors = t.neighbors.map { names.contains($0) ? first.name : $0 }.filter { seen.insert($0).inserted }
+            return t
+        }
+        let tables = areaTables.filter { names.contains($0.regionName) }
+        guard tables.count == chambers.count, let n = tables.first?.values.count,
+              tables.allSatisfy({ $0.values.count == n }) else { return nil }
+        let sum = (0..<n).map { k in tables.reduce(0) { $0 + $1.values[k] } }
+        copy.areaTables = areaTables.filter { !names.contains($0.regionName) } + [AreaTable(regionName: first.name, values: sum)]
+        return copy
+    }
+}

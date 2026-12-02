@@ -606,6 +606,13 @@ final class R141OwnedAppRuntime {
         let raw = try JSONSerialization.jsonObject(with: recipe.geometry.content.rawResource) as! [String: Any]
         asset = try BalloonMeshAsset.load(JSONSerialization.data(withJSONObject: raw["geometry_payload"]!))
         layers.register(asset: asset)
+        // New Donuts take the same general single-cavity route as every other
+        // family. The recipe configured above now only restores Donuts already
+        // saved through it.
+        if let general = asset.singleCavity() {
+            ordinaryAssets.append(general)
+            ordinaryResourceIdentity["donut"] = R141OwnedSession.digest(try assetEncoder.encode(general))
+        }
         let trebleURL = resources.appendingPathComponent("treble.nc7geometry.json")
         if FileManager.default.fileExists(atPath: trebleURL.path) {
             let preparedTreble = try PreparedApprovedHoleGeometry.prepare(

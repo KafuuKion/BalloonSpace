@@ -53,7 +53,7 @@ package func preflightOwnedRuntimeCommands(_ commands: [WorldCommand], dryCycleP
         case .pin, .unpin, .bindForever:
             throw OwnedRuntimeFailure.unsupportedCommand("attachment_or_connection")
         case .registerMesh(let asset):
-            guard allowsReferenceBirth != nil, asset.shape != "donut" else {
+            guard allowsReferenceBirth != nil else {
                 throw OwnedRuntimeFailure.unsupportedCommand("material_or_reference_rebuild")
             }
         case .applySettings(let settings):

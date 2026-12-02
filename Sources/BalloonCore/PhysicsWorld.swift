@@ -1129,6 +1129,13 @@ public final class PhysicsWorld {
     public private(set) var firstProvenanceFrameFailure: WorldStepFailure?
     private let donutPublicationGate = NC7DonutPublicationGate()
     private var donutProductRecipe: NC7DonutProductBirthRecipe?
+    /// New Donuts use the general single-cavity route once a Donut mesh is
+    /// registered; the dedicated recipe then only restores Donuts already saved with it.
+    private var donutBirthsUseProductRecipe: Bool { donutProductRecipe != nil && meshes[.donut] == nil }
+    private func isDonutProductBalloon(_ id: BalloonID) -> Bool {
+        guard let b = instance(id) else { return false }
+        return b.shape == .donut && b.body.isDonutProductBody
+    }
     private var donutProductPermits: [ObjectIdentifier: NC7DonutWorldExecutionPermit] = [:]
     private let provenanceExecutionLock = NSRecursiveLock()
     private var provenanceStepInProgress = false
@@ -1356,14 +1363,14 @@ public final class PhysicsWorld {
             // Product Donut topology is admitted by its immutable authenticated
             // recipe, never by a synthetic legacy render mesh. Material/control
             // validation below still precedes retirement and queue mutation.
-            let hasTopologySource = shape == .donut ? donutProductRecipe != nil : meshes[shape] != nil
+            let hasTopologySource = shape == .donut && donutBirthsUseProductRecipe ? true : meshes[shape] != nil
             guard hasTopologySource, let state,
                   state.position.x.isFinite, state.position.y.isFinite,
                   let scale = state.sizeScale, let multiplier = state.sizeMultiplier,
                   Ordinary1xSizeContract.admits(scale: scale, multiplier: multiplier),
                   let softness = state.neckSoftnessDefault, softness.isFinite, (0...100).contains(softness),
                   (batch.purpose == .archive) == (state.origin == .archive) else { reject(.rejectedInvalidRequest); return }
-            if shape == .donut {
+            if shape == .donut && donutBirthsUseProductRecipe {
                 guard state.origin != .archive, state.ordinaryMaterialArchive == nil,
                       state.ordinaryFluidArchive == nil, state.ordinaryGasArchive == nil else {
                     reject(.rejectedInvalidRequest); return
@@ -2768,7 +2775,7 @@ public final class PhysicsWorld {
                 LocalNeckMaterialRecipe.supportsPreservedRegisteredAsset(asset) {wetReferenceAvailable=true}
         else {wetReferenceAvailable=false}
         selectDry = selectDryReference ?? (wetReferenceAvailable || (selectedDryReferenceBirths && (runtimeBackend != .ownedProduction || shape == .donut)))
-        if shape == .donut {
+        if shape == .donut, donutBirthsUseProductRecipe {
             guard let recipe = donutProductRecipe, selectDry,
                   law.admittedMaterialParameters else { throw NC7DonutWorldExecutionPermit.Failure.binding }
             let prepared = try recipe.withSupportedParameters(.init(sizeScale: sizeScale, sizeMultiplier: sizeMultiplier, neckDefault: localNeckSoftness, law: law, latexMass:latexMass,referenceLambdaStd:referenceLambdaStd))
@@ -2996,7 +3003,7 @@ public final class PhysicsWorld {
             guard let archived=LatexLaw.materialIdentity(descriptor.constitutiveLawIdentity) else {throw OrdinaryMaterialArchive.Failure.unsupportedIdentity}
             law=archived
         } else {law=birthDefaultLaw}
-        if shape == .donut {
+        if shape == .donut, donutBirthsUseProductRecipe {
             guard let recipe = donutProductRecipe, restore?.origin != .archive, selectedDryReferenceBirths,
                   law.admittedMaterialParameters, settings.latex.law.admittedMaterialParameters,
                   settings.softness.isFinite, (0...100).contains(settings.softness),
@@ -6937,7 +6944,7 @@ public final class PhysicsWorld {
 
     /// 只读访问某只气球的软体（诊断与基准；渲染与UI应只用快照）。
     public func debugBody(of id: BalloonID) -> SoftBalloon? {
-        if instance(id)?.shape == .donut && donutProductRecipe != nil { return nil }
+        if isDonutProductBalloon(id) { return nil }
         return instance(id)?.body
     }
     /// 诊断：本帧的接触观测数与是否「被夹住」。
@@ -6980,11 +6987,11 @@ public final class PhysicsWorld {
         return try body.copyVirtualPartitionDiagnosticValues()
     }
     package func body(of id: BalloonID) -> SoftBalloon? {
-        if instance(id)?.shape == .donut && donutProductRecipe != nil { return nil }
+        if isDonutProductBalloon(id) { return nil }
         return instance(id)?.body
     }
     func gasNetwork(of id: BalloonID) -> GasNetwork? {
-        if instance(id)?.shape == .donut && donutProductRecipe != nil { return nil }
+        if isDonutProductBalloon(id) { return nil }
         return instance(id)?.gas
     }
     func layer(of id: BalloonID) -> BalloonLayer? { instance(id)?.layer }
@@ -7565,7 +7572,7 @@ extension PhysicsWorld {
         for (shape, policy) in birthMaterialPolicies {
             if case let .authenticatedLocalNeck(recipe) = policy { selected.insert(shape); descriptors[shape] = recipe.archiveIdentity }
         }
-        if donutProductRecipe != nil { selected.insert(.donut) }
+        if donutBirthsUseProductRecipe { selected.insert(.donut) }
         let targets = balloons.map { b in OrdinaryMaterialCommandAdmission.Target(id: b.id, shape: b.shape,
             material: {
                 return b.body.localNeckMaterialIdentity != nil
@@ -7580,7 +7587,7 @@ extension PhysicsWorld {
             descriptor: request.3.map { $0.origin == .archive ? $0.ordinaryMaterialArchive : descriptors[request.0] } ?? descriptors[request.0]) }
         var state = OrdinaryMaterialCommandAdmission.State(settings: settings, targets: targets,
             pending: spawnQueue.map(projectBirth), materialShapes: selected, currentSoftness: environment.softness.value, materialDescriptors: descriptors)
-        if let recipe = donutProductRecipe { try? state.admitDonutParameterPolicy(recipe: recipe) }
+        if donutBirthsUseProductRecipe, let recipe = donutProductRecipe { try? state.admitDonutParameterPolicy(recipe: recipe) }
         state.staged=ordinaryStagingRequests.map(projectBirth); state.stagingBatch=ordinaryStagingBatch
         state.stagingConnectionRevision=ordinaryStagingConnections?.revision; state.stagingInvalid=ordinaryStagingInvalid
         state.appliedRevision=ordinaryAppliedCommandRevision; state.discardedRevision=ordinaryDiscardedBatchRevision
@@ -7999,8 +8006,7 @@ extension PhysicsWorld {
         for item in balloons {
             try selectedColdRequire(item.gas.hasSelectedDryGasReference && !item.isRemoving,
                 "selected publication body")
-            if item.shape == .donut {
-                guard donutProductRecipe != nil else { throw SelectedDryColdFailure.refused("Donut capture requires managed owner") }
+            if item.shape == .donut, item.body.isDonutProductBody {
                 _ = try item.body.donutProductPublication(balloonID: item.id)
                 let draft = try item.gas.captureDonutColdInventory(sizeMultiplier: item.sizeMultiplier,
                     neckDefault: item.neckSoftnessDefault, neckOverride: item.neckSoftnessOverride)
@@ -8400,17 +8406,17 @@ extension PhysicsWorld {
             case .setGas(let id, let species):
                 if sharedWetReferenceBirths {
                     guard checkpointAcceptsNextGas(species, settings: activeSettings),
-                          species != .liquidWater || instance(id)?.shape != .donut else {
+                          species != .liquidWater || !isDonutProductBalloon(id) else {
                         throw NC7DonutWorldExecutionPermit.Failure.binding
                     }
                     break
                 }
-                if instance(id)?.shape == .donut, !GasSpecies.gasSlots.contains(species) {
+                if isDonutProductBalloon(id), !GasSpecies.gasSlots.contains(species) {
                     throw NC7DonutWorldExecutionPermit.Failure.binding
                 }
-            case .setSizeMultiplier(let id, let value) where instance(id)?.shape == .donut:
+            case .setSizeMultiplier(let id, let value) where isDonutProductBalloon(id):
                 guard value.isFinite, (0.25...4).contains(value) else { throw NC7DonutWorldExecutionPermit.Failure.binding }
-            case .setNeckSoftnessOverride(let id, let value) where instance(id)?.shape == .donut:
+            case .setNeckSoftnessOverride(let id, let value) where isDonutProductBalloon(id):
                 guard value.map({ $0.isFinite && (0...100).contains($0) }) ?? true else { throw NC7DonutWorldExecutionPermit.Failure.binding }
             default: break
             }

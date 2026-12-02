@@ -24,7 +24,13 @@ let hold = args.count > 5 ? Double(args[5])! : 3.0
 // >0: a static ceiling window from the first frame, its lower edge this many
 // metres above the bottom, so the pair cannot escape by stacking (1-D corridor).
 let channel = args.count > 6 ? Double(args[6])! : 0
-let withDonut = args.count > 7 && args[7] == "donut"
+// "donut": Donut through its dedicated product recipe; "gdonut": the same approved
+// Donut asset registered as an ordinary mesh (general route). Suffix "-press"
+// puts the Donut into the press instead of the Heart.
+let donutMode = args.count > 7 ? args[7] : ""
+let withDonut = donutMode.hasPrefix("donut")
+let generalDonut = donutMode.hasPrefix("gdonut")
+let donutInPress = donutMode.hasSuffix("-press")
 try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
 
 // Same daily material selection as NC7OrdinaryWorldConstruction.prepareDaily.
@@ -53,6 +59,15 @@ if withDonut {
         indexData: Data(contentsOf: r141.appendingPathComponent("accepted-index.json")),
         resourceData: Data(contentsOf: r141.appendingPathComponent("donut.nc7geometry.json"))))
 }
+if generalDonut {
+    let r141 = resources.appendingPathComponent("R141Owned")
+    let recipe = try NC7DonutProductBirthRecipe.prepare(
+        indexData: Data(contentsOf: r141.appendingPathComponent("accepted-index.json")),
+        resourceData: Data(contentsOf: r141.appendingPathComponent("donut.nc7geometry.json")))
+    let raw = try JSONSerialization.jsonObject(with: recipe.geometry.content.rawResource) as! [String: Any]
+    let donutAsset = try BalloonMeshAsset.load(JSONSerialization.data(withJSONObject: raw["geometry_payload"]!))
+    assets.append(donutAsset.singleCavity() ?? donutAsset)
+}
 // Typical 1512x982 pt display mapped to 3.32 m, backing scale 2.
 let display = BoardRect(x: 0, y: 0, width: 3.32, height: 2.16)
 let pointsPerMeter = 1512.0 / display.width
@@ -75,9 +90,9 @@ var t = 0.0
 var frame = try world.stepOwned(realElapsed: 0, obstacles: snapshot(t, []),
     commands: assets.map { .registerMesh($0) }, substepsPerFrame: substeps)
 frame = try world.stepOwned(realElapsed: 0, obstacles: snapshot(t, []),
-    commands: [birth(.heart, Vector2(x: display.maxX - 0.30, y: display.height * 0.5)),
+    commands: [birth(donutInPress ? .donut : .heart, Vector2(x: display.maxX - 0.30, y: display.height * 0.5)),
                birth(.round, Vector2(x: display.maxX - 0.85, y: display.height * 0.5))]
-        + (withDonut ? [birth(.donut, Vector2(x: 0.3, y: display.height * 0.5))] : []),
+        + ((withDonut || generalDonut) && !donutInPress ? [birth(.donut, Vector2(x: 0.3, y: display.height * 0.5))] : []),
     substepsPerFrame: substeps)
 world.setMaterialTailRowCandidateEnabled(true)
 
@@ -107,7 +122,7 @@ func overlap(_ a: [Vector2], _ b: [Vector2]) -> Double {
 }
 
 func outlines(_ f: OwnedWorldFrame) -> [(shape: BalloonShape, layer: BalloonLayer, outline: [Vector2])] {
-    f.metadata.balloons.indices.filter { f.metadata.balloons[$0].shape != .donut }
+    f.metadata.balloons.indices.filter { donutInPress || f.metadata.balloons[$0].shape != .donut }
         .map { i in (f.metadata.balloons[i].shape, f.metadata.balloons[i].layer, f.physicalBoundary(i)) }
 }
 
@@ -190,7 +205,7 @@ while true {
     let o = outlines(frame)
     let sameLayer = o.count == 2 && o[0].layer == o[1].layer
     let area = o.count == 2 && sameLayer ? overlap(o[0].outline, o[1].outline) : 0
-    let centroids = frame.metadata.balloons.filter { $0.shape != .donut }.map { Vector2(x: Double($0.centroid.x), y: Double($0.centroid.y)) }
+    let centroids = frame.metadata.balloons.filter { donutInPress || $0.shape != .donut }.map { Vector2(x: Double($0.centroid.x), y: Double($0.centroid.y)) }
     if lastCentroids.count == centroids.count {
         for (a, b) in zip(lastCentroids, centroids) { maxJump = max(maxJump, (a - b).length) }
     }

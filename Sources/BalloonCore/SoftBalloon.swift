@@ -205,6 +205,8 @@ public final class SoftBalloon {
         didSet { retainedScalarGoalValidationCache = nil }
     }
     private var donutProductChartAdmission: NC7DonutProductChartAdmission?
+    /// Born through the dedicated Donut product recipe (kept only so existing saves restore).
+    var isDonutProductBody: Bool { donutProductChartAdmission != nil }
     private var runtimePhysicalEpoch: RuntimePhysicalEpoch?
     private var runtimeDrawableEpoch: RuntimeDrawableEpoch?
     private enum SelectedHolePublicationProof {
