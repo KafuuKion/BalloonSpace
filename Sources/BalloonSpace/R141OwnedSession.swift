@@ -28,22 +28,37 @@ struct R141OwnedSession: Codable {
     func matchesConfiguration(resources: [String: String], settings currentSettings: PhysicsSettings,
                               reconcileCurrentSettings: Bool) -> Bool {
         let supportedVersion = version == 3 || version == 2 || (version == 1 && !steps.isEmpty)
-        return supportedVersion && resources == self.resources &&
-            (settings == currentSettings || (version == 3 && reconcileCurrentSettings))
+        // The bundled settings catalog is reconciled below, and the Donut recipe
+        // only matters to a world that contains or queues a Donut. Core still
+        // validates every restored body against the current geometry and material.
+        func donutRecipe(_ value: [String: String]) -> [String: String] { value.filter { $0.key != "settings.json" } }
+        let donutMatches = !usesShape(.donut) || donutRecipe(resources) == donutRecipe(self.resources)
+        return supportedVersion && donutMatches &&
+            (settings == currentSettings || (version >= 2 && reconcileCurrentSettings))
+    }
+
+    /// Shapes of saved bodies, Core's queued births and queued product births.
+    /// Older formats and unreadable payloads count as using every shape.
+    private func usesShape(_ shape: BalloonShape) -> Bool {
+        guard version == 3, let state = worldState,
+              let usage = try? JSONDecoder().decode(CheckpointShapeUsage.self, from: state) else { return true }
+        return (usage.bodies.map(\.shape) + (usage.state?.births.map(\.shape) ?? []) + queuedBirthShapes).contains(shape)
     }
 
     func admittedMeshShapes(ordinary loaded: [String: String],
-                            custom loadedCustom: [String: CustomShapeWorldAssetReference],
-                            openingUserFile: Bool) throws -> Set<String> {
+                            custom loadedCustom: [String: CustomShapeWorldAssetReference]) throws -> Set<String> {
         var meshes = ordinaryResources ?? [:]
-        let directUserFile = openingUserFile && version == 3 && worldState != nil
-        if directUserFile {
-            // Old saves list the entire installed catalog. Core will require the
-            // verified subset below for every body and internally queued birth.
+        // Saves list the entire installed catalog, at startup and from a file.
+        // Only meshes the world uses must still match; a changed or removed
+        // unused shape never refuses the world.
+        let filtersUnusedMeshes = version == 3 && worldState != nil
+        if filtersUnusedMeshes {
+            // Core will require the verified subset below for every body and
+            // internally queued birth.
             meshes = meshes.filter { entry in
                 if !entry.key.hasPrefix("custom:") {
-                    // An unknown entry still fails the catalog check below.
-                    return loaded[entry.key].map { $0 == entry.value } ?? true
+                    // A used entry that is filtered out is refused by `needed` below.
+                    return loaded[entry.key] == entry.value
                 }
                 guard loaded[entry.key] == entry.value,
                       let saved = customAssetReferences?[entry.key],
@@ -59,7 +74,7 @@ struct R141OwnedSession: Codable {
         let shapes = Set(meshes.keys)
         try CustomShapeWorldReferences.validate(shapeIDs: Array(shapes),
             saved: customAssetReferences, loaded: loadedCustom)
-        if directUserFile,
+        if filtersUnusedMeshes,
            let state = worldState,
            let savedMeshes = ordinaryResources,
            meshes.count != savedMeshes.count {
@@ -86,7 +101,7 @@ struct R141OwnedSession: Codable {
                 }
             if !missing.isEmpty { throw CustomShapeWorldRestoreError.needsOriginalDrafts(missing) }
         }
-        if directUserFile, let shape = queuedBirthShapes.first(where: { $0.isCustom && !shapes.contains($0.rawValue) }) {
+        if filtersUnusedMeshes, let shape = queuedBirthShapes.first(where: { $0.isCustom && !shapes.contains($0.rawValue) }) {
             throw CustomShapeWorldRestoreError.missingLoadedAsset(shape.rawValue)
         }
         return shapes
@@ -198,7 +213,7 @@ struct R141OwnedSession: Codable {
 
     func reconcilingSettings(_ currentSettings: PhysicsSettings, after commands: [WorldCommand],
                              in world: PhysicsWorld) throws -> [WorldCommand] {
-        guard version == 3 else { return commands }
+        guard version >= 2 else { return commands }
         let reconciled = Self.mergingProjectGases(settings, into: currentSettings)
         guard settings != reconciled else { return commands }
         let update = WorldCommand.applySettings(reconciled)

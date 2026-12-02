@@ -2064,7 +2064,7 @@ final class R141OwnedAppRuntime {
         let restoreAssets = recovery?.assets ?? ordinaryAssets
         let restoreDigests = recovery?.digests ?? ordinaryResourceIdentity
         let meshShapes = try saved.admittedMeshShapes(ordinary: restoreDigests,
-            custom: recovery?.references ?? customAssetReferences, openingUserFile: externalData != nil)
+            custom: recovery?.references ?? customAssetReferences)
         if externalData != nil {
             // Mesh registration comes from the current verified catalog, never the file.
             func usesEmbeddedMesh(_ commands: [WorldCommand]) -> Bool {
