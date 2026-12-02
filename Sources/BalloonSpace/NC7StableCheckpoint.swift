@@ -39,12 +39,10 @@ enum NC7StableCheckpoint {
         try NC7StableValidation.demand(expected.count == OrdinaryFluidAppBridge.registryIDs.count && GasSpecies.registry == expected
             && GasSpecies.molarMassOverride.isEmpty, "Early fixed gas registry changed")
     }
-    // Pure contract factory: native adapter tests can use frozen exports resources
-    // without opening NSHomeDirectory or any user archive.
-    static func makeContract(resources: URL, assets: [BalloonMeshAsset],
-                             materialEnabled: Bool = NC7OrdinaryWorldConstruction.materialCompiled) throws -> (CandidateJSON, [String: NC7BodyBinding]) {
-        try NC7StableValidation.demand(materialEnabled == NC7OrdinaryWorldConstruction.materialCompiled,
-            "Contract cannot override its actual material profile")
+    /// Body bindings for the retained world record, plus a short description of
+    /// the data format written into each envelope. The description is not an
+    /// admission condition; it carries no build, toolchain or policy pins.
+    static func makeContract(resources: URL, assets: [BalloonMeshAsset]) throws -> (CandidateJSON, [String: NC7BodyBinding]) {
         try NC7Ordinary1xDailyEntry.validateResourceSet(at: resources)
         try registry()
         var bindings = [String: NC7BodyBinding]()
@@ -59,81 +57,27 @@ enum NC7StableCheckpoint {
         try NC7StableValidation.demand(Set(bindings.keys) == Set(["round", "heart", "bunny", "rabbit-cookie", "notes"]),
                                        "Five-family admission is incomplete")
         for shape in ["donut", "treble"] {
-            let relative = "meshes/\(shape).balloonmesh"
-            guard let pin = NC7Ordinary1xDailyEntry.pinnedResources.first(where: { $0.path == relative }) else {
-                throw NC7StorageFailure(operation: "catalog", reason: "Missing legacy-hole pin")
-            }
-            let bytes = try Data(contentsOf: resources.appendingPathComponent(relative))
+            let bytes = try Data(contentsOf: resources.appendingPathComponent("meshes/\(shape).balloonmesh"))
             let asset = try BalloonMeshAsset.load(bytes)
-            try NC7StableValidation.demand(asset.shape == shape && bytes.count == pin.bytes
-                && CandidateDigest.sha256(bytes) == pin.sha256, "Legacy-hole identity")
-            bindings[shape] = NC7BodyBinding(shape: shape, sourceSHA256: pin.sha256,
+            try NC7StableValidation.demand(asset.shape == shape, "Legacy-hole mesh shape")
+            bindings[shape] = NC7BodyBinding(shape: shape, sourceSHA256: CandidateDigest.sha256(bytes),
                 recipe: "legacy1x-bundled-balloonmesh/1", render: "legacy1x-body-and-hole/1")
         }
         try NC7OrdinaryGasProductFactory.validateCompilation()
         if NC7OrdinaryGasProductFactory.compiled {
             bindings = bindings.filter { NC7OrdinaryGasRouteState.families.contains($0.key) }
         }
-        let law = LatexLaw.calibrated
-        let gas = GasSpecies.builtInDefinitions.filter { OrdinaryFluidAppBridge.registryIDs.contains($0.id) }
-            .sorted { Array($0.id.utf8).lexicographicallyPrecedes(Array($1.id.utf8)) }
-            .map { CandidateJSON.object(["id": .text($0.id), "molarMassBits": .text(CandidateDigest.bits($0.molarMass)), "isLiquid": .bool($0.isLiquid)]) }
-        let sourcePins = try CandidateJSONCodec.decode(Data(NC7StableBuildIdentity.sourcePinsJSON.utf8))
-        var identity = CandidateJSON.object([
+        let identity = CandidateJSON.object([
             "schema": .text("ordinary1x-compatibility/1"),
             "archiveSchema": .text("ordinary1x-stable-envelope/2"),
-            "compiledBackend": .text(materialEnabled ? (OrdinaryFluidAppBridge.compiled ? "ordinary1x-local-neck-material-diagnostic-water/1" : "ordinary1x-local-neck-material/1") : "ordinary1x-material-off/1"),
-            "birthPolicy": .text(materialEnabled ? (OrdinaryFluidAppBridge.compiled ? "authenticated-five-families;per-neck-effective50;calibrated;diagnostic-water-fluid-startup;legacy-holes-ordinary/1" : "authenticated-five-families;per-neck-effective50;calibrated;gas-only;legacy-holes-ordinary/1") : "ordinary-default-empty-material-selection/1"),
-            "fluidPolicy": .text(OrdinaryFluidAppBridge.profileIdentity),
-            "canonicalization": .text("candidate-typed-json/1;utf8-byte-keys;int64;ieee754-bits"),
             "catalog": .array(try bindings.keys.sorted().map { try NC7StableValidation.json(bindings[$0]!) }),
-            "fixedResources": .array(NC7Ordinary1xDailyEntry.pinnedResources.map {
-                .object(["path": .text($0.path), "bytes": .integer(Int64($0.bytes)), "sha256": .text($0.sha256)]) }),
-            "law": .object(["c1": .text(CandidateDigest.bits(law.c1)), "c2": .text(CandidateDigest.bits(law.c2)),
-                "t0": .text(CandidateDigest.bits(law.t0)), "lambdaMax": .text(CandidateDigest.bits(law.lambdaMax)),
-                "hardenExponent": .text(CandidateDigest.bits(law.hardenExponent)),
-                "nozzleLambdaStd": .text(CandidateDigest.bits(PhysicsWorld.nozzleLambdaStd))]),
-            "gasRegistry": .array(gas), "sourcePins": sourcePins,
-            "toolchain": try CandidateJSONCodec.decode(Data(NC7StableBuildIdentity.toolchainPinsJSON.utf8)),
-            "restorePolicy": .text("strict-seven-shapes;fenced-batch-terminal-and-world-epoch-publication-admission;whole-batch-capacity-and-topology-preflight-before-retirement;actual-request-ID-and-connection-result-receipts;instant-region-species-inventory-and-auto-inlet;captured-next-gas;archive-no-gas-prewarm;positioned-new-birth-next-gas-and-normal-prewarm;derived-birth-scale;multiple-rope-records;reset-original-three-whole-reject;startup-intent-generation-cancellation;released-raw-configuration-only;required-startup-success-before-ready;missing-window-drop/6"),
-            "settingsPolicy": .text(OrdinaryFluidAppBridge.compiled ? "schema9;fixed-latex;four-gases-plus-diagnostic-water;no-molar-overrides;no-login;no-migration/1" : "schema9;fixed-latex;four-gases;no-molar-overrides;no-login;no-migration/1"),
-            "draftPolicy": .text("source-only-no-catalog-registration/1"),
-            "patternPolicy": .text("canonical-png-content-sha;retain-unreferenced-blobs/1"),
-            "crossRecordPolicy": .text("reject-cap-below-current-or-pending-world;stable-slot-UUID-and-configuration-version;reject-in-use-overlay-palette-edits;no-migration/2"),
-            "leasePolicy": .text("advisory-flock-cooperating-current-UID;held-pending-inode;post-rename-integrity-recheck;known-current-cannot-be-missing;fsync-not-fullfsync;retained-history-unbounded/2"),
-            "selectedRestorePolicyVersion": .integer(1),
-            "selectedRestorePolicy": .text(SelectedDryAppInstallGate.compiled
-                ? "strict-v3;authenticated-five-family-fresh-cold;exact-current-gas-stock;cancel-pending-ramps;completionInstantaneous;quinticCompensatedFromEmpty;ordered-accepted-links;publication-bound-capture;joined-context;initial-retention-before-correlated-install/1"
-                : "selected-v3-and-mislabeled-selected-bytes-refused;ordinary-legacy-semantics-retained/1"),
-            "selectedRouteEnabled": .bool(SelectedDryAppInstallGate.compiled),
-            "executionScope": .text(compiledExecutionScope),
-            "mechanicalAcceptance": .bool(false)
         ])
-        if NC7OrdinaryGasProductFactory.compiled {
-            guard case .object(var fields) = identity else {
-                throw NC7StorageFailure(operation: "contract", reason: "Invalid identity object")
-            }
-            // Existing namespace base, bundle, executable and schema numbers stay.
-            // An enabled profile gets a new digest; old envelopes cannot migrate.
-            fields[CandidateText("ordinaryGasProductRoutingEnabled")] = .bool(true)
-            fields[CandidateText("birthPolicy")] = .text("authenticated-five-families;selected-dry;gas-only;hole-owner-pending")
-            fields[CandidateText("restorePolicy")] = .text("strict-selected-v3-only;no-legacy-upgrade;joined-replacement;publication-bound-capture")
-            fields[CandidateText("ordinaryGasEmptyPolicy")] = .text(NC7OrdinaryGasProductFactory.emptyPolicy.rawValue)
-            fields[CandidateText("ordinaryGasOnsetPolicy")] = .text(NC7OrdinaryGasProductFactory.onsetPolicy.rawValue)
-            identity = .object(fields)
-        }
         return (identity, bindings)
-    }
-    private static var compiledExecutionScope: String {
-        return "source-candidate/no-activation-authority"
-    }
-    static func compatibilityNamespace(_ identity: CandidateJSON) throws -> String {
-        "BalloonSpace-NC7-Ordinary1x/r141-optical-isolated-20261021/" + (try CandidateDigest.canonical(identity))
     }
     static func prepare(resources: URL, assets: [BalloonMeshAsset]) throws {
         try NC7StableValidation.demand(context == nil, "Already prepared")
         let (identity, bindings) = try makeContract(resources: resources, assets: assets)
-        let name = try compatibilityNamespace(identity)
+        let name = "BalloonSpace-NC7-Ordinary1x"
         let root: URL = LiquidReleaseBootstrap.stateRoot
         let frozenBindings = bindings
         let lease = try NC7StableLease(root: root, identity: identity) {

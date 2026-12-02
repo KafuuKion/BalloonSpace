@@ -258,39 +258,15 @@ final class NC7StableLease {
         guard errno == 0 else { throw problem("readdir") }
         return names.sorted()
     }
-    static func sameDataContract(_ stored: CandidateJSON, _ current: CandidateJSON) throws -> Bool {
-        if stored == current { return true }
-        let empty = CandidateJSON.object([String: CandidateJSON]())
-        return (try? stored.replacing("sourcePins", with: empty) == current.replacing("sourcePins", with: empty)) == true
-    }
-
-    static func admitsStoredIdentity(_ stored: CandidateJSON, current: CandidateJSON, kind: String) throws -> Bool {
-        if try sameDataContract(stored, current) { return true }
-        guard kind == "settings" || kind == "pattern",
-              stored["fluidPolicy"] == .text("gas-only;fluid-refused/1"),
-              current["fluidPolicy"] == .text("shared-wet-reference;owned-ledger-checkpoint;legacy-fluid-startup-disabled/1"),
-              case let .array(registry)? = current["gasRegistry"] else { return false }
-        let water = registry.filter { $0["id"] == .text("liquidWater") }
-        let dry = registry.filter { $0["id"] != .text("liquidWater") }
-        guard water.count == 1, water[0]["isLiquid"] == .bool(true),
-              dry.allSatisfy({ $0["isLiquid"] == .bool(false) }),
-              stored["gasRegistry"] == .array(dry) else { return false }
-        let predecessor = try current.replacing("fluidPolicy", with: .text("gas-only;fluid-refused/1"))
-            .replacing("gasRegistry", with: .array(dry))
-        return try sameDataContract(stored, predecessor)
-    }
-
+    /// The stored "compatibility" value only describes the build that wrote the
+    /// record. Records are admitted by envelope format, kind and payload digest,
+    /// so an older or newer build can still read the user's data.
     private func admittedEnvelope(_ bytes: Data, expectedKind: String?) throws -> (kind: String, payload: CandidateJSON) {
         let raw = try CandidateJSONCodec.decode(bytes)
-        guard case let .object(fields) = raw,
-              Set(fields.keys.map(\.string)) == Set(["schema", "kind", "compatibility", "compatibilitySHA256", "payload", "payloadSHA256"]),
-              raw["schema"] == .text("ordinary1x-stable-envelope/2"),
-              let storedIdentity = raw["compatibility"],
-              raw["compatibilitySHA256"] == .text(try CandidateDigest.canonical(storedIdentity)),
+        guard raw["schema"] == .text("ordinary1x-stable-envelope/2"),
               let payload = raw["payload"], raw["payloadSHA256"] == .text(try CandidateDigest.canonical(payload)),
-              case let .string(kind)? = raw["kind"], expectedKind == nil || expectedKind == kind.string,
-              try Self.admitsStoredIdentity(storedIdentity, current: identity, kind: kind.string) else {
-            throw NC7StorageFailure(operation: "envelope", reason: "Schema, full identity, kind or payload digest mismatch")
+              case let .string(kind)? = raw["kind"], expectedKind == nil || expectedKind == kind.string else {
+            throw NC7StorageFailure(operation: "envelope", reason: "Schema, kind or payload digest mismatch")
         }
         return (kind.string, payload)
     }
