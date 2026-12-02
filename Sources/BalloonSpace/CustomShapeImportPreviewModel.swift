@@ -221,13 +221,29 @@ struct CustomShapeImportPreviewSession {
         self.document = document
         guard let restoredOptions else { return }
         try restoredOptions.validate()
-        // Changing the source frame requires a deliberate edit, never an automatic refit.
-        if let savedFrame = restoredOptions.previewFrame, savedFrame != document.frame { throw CustomShapeError.invalidInput("保存的选择与当前SVG坐标范围不一致") }
+        // Saved points are normalised to the saved frame in SVG user space. When the
+        // current frame differs (e.g. drawing bounds of an SVG without viewBox after a
+        // flattening change), map them through SVG space instead of refusing the draft.
+        var selection = restoredOptions.neckSelection
+        if let saved = restoredOptions.previewFrame, saved != document.frame {
+            let now = document.frame
+            func map(_ p: CustomShapePoint) -> CustomShapePoint {
+                let x = (saved.minX + p.x * saved.width - now.minX) / now.width
+                let y = (saved.minY + p.y * saved.height - now.minY) / now.height
+                return CustomShapePoint(x: min(max(x, 0), 1), y: min(max(y, 0), 1))
+            }
+            switch selection {
+            case .automaticStandard: break
+            case let .nozzle(base, dx, dy):
+                selection = .nozzle(base: map(base), directionX: dx * saved.width / now.width, directionY: dy * saved.height / now.height)
+            case let .preserveSVGNeck(points): selection = .preserveSVGNeck(region: points.map(map))
+            }
+        }
         neckLengthMultiplier = restoredOptions.neckLengthMultiplier
         standardNeckConnection = restoredOptions.standardNeckConnection
-        switch restoredOptions.neckSelection {
+        switch selection {
         case .automaticStandard: mode = .automatic
-        case .nozzle: mode = .nozzle; nozzle = restoredOptions.neckSelection
+        case .nozzle: mode = .nozzle; nozzle = selection
         case .preserveSVGNeck(let points):
             mode = .region; region = points; regionIsComplete = true
             regionPointsWereRestored = true
