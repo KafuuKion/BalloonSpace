@@ -3,10 +3,16 @@ import Foundation
 /// Same scalar as the visual field: delta-height = -a * (1-r²/R²)^3.
 /// Positive signedDepth displaces gas; negative signedDepth adds capacity.
 /// Boundaries are existing, validated, oriented material loops (holes clockwise).
-struct PressureDepthVolumeField: Sendable {
-    let center: SIMD2<Double>
-    let radius: Double
-    let signedDepth: Double
+package struct PressureDepthVolumeField: Sendable {
+    package let center: SIMD2<Double>
+    package let radius: Double
+    package let signedDepth: Double
+
+    package init(center: SIMD2<Double>, radius: Double, signedDepth: Double) {
+        self.center = center
+        self.radius = radius
+        self.signedDepth = signedDepth
+    }
 
     enum Failure: Error { case invalidInput, invalidOrientedDomain, unsupportedZeroExit }
     func displacedVolume(orientedLoops: [[SIMD2<Double>]]) throws -> Double {
@@ -152,8 +158,8 @@ enum PressureDepthEquilibrium {
 
 /// Capture together with the corresponding published World frame. The renderer
 /// uses this source timestamp, never its own capture time, for expiry.
-struct PressureDepthRenderSample: Sendable {
-    let field: PressureDepthVolumeField
-    let sampledAt: Double
-    let maximumAge: Double
+package struct PressureDepthRenderSample: Sendable {
+    package let field: PressureDepthVolumeField
+    package let sampledAt: Double
+    package let maximumAge: Double
 }

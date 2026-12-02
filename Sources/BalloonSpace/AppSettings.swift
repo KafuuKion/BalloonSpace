@@ -203,6 +203,22 @@ extension AppSettings {
         return nil
     }
 
+    /// A view edits the draft locally; only a complete accepted name becomes a gas ID.
+    @discardableResult
+    mutating func renameCustomGas(at index: Int, to draft: String, inUse: Set<String>) -> String? {
+        guard customGases.indices.contains(index) else { return nil }
+        let name = String(draft.prefix(40)).trimmingCharacters(in: .whitespacesAndNewlines)
+        let accepted = customGases[index].name
+        if name == accepted.trimmingCharacters(in: .whitespacesAndNewlines) { return nil }
+        if let reason = customGasBlockingReason(at: index, inUse: inUse) { return reason }
+        customGases[index].name = name
+        if let reason = customGasNameIssue(at: index) {
+            customGases[index].name = accepted
+            return reason
+        }
+        return nil
+    }
+
     /// 新增一种自定义气体，名字自动避开已有的（IF-5）。
     mutating func addCustomGas() {
         let taken = Set(GasSpecies.builtInDefinitions.map { $0.id })
@@ -222,6 +238,31 @@ enum ColorPresetTintLinkError: Error {
 }
 
 extension AppSettings {
+    /// Keep a live balloon's stored random tint index stable: a deleted
+    /// candidate falls through to the next available color in list order.
+    mutating func removeColorPresetKeepingTintLinks(_ id: UUID) {
+        guard let index = colors.firstIndex(where: { $0.id == id }) else { return }
+        let name = colors.remove(at: index).name
+        guard !colors.contains(where: { $0.name == name }) else { return }
+        for (shape, saved) in shapeOverlays {
+            var overlay = saved
+            for i in overlay.slots.indices {
+                guard case var .randomList(candidates) = overlay.slots[i].tint,
+                      candidates.contains(.preset(name)) else { continue }
+                if var next = candidates.first(where: { $0 != .preset(name) }) {
+                    for j in candidates.indices.reversed() {
+                        if candidates[j] == .preset(name) { candidates[j] = next }
+                        else { next = candidates[j] }
+                    }
+                    overlay.slots[i].tint = .randomList(candidates)
+                } else {
+                    overlay.slots[i].tint = .followBalloon(lighten: 0.3)
+                }
+            }
+            if overlay != saved { shapeOverlays[shape] = overlay }
+        }
+    }
+
     /// The saved tint format links by name and resolves the first matching
     /// preset. Preserve those links in the same settings edit as a rename.
     mutating func updateColorPresetKeepingTintLinks(_ edited: ColorPreset) throws {

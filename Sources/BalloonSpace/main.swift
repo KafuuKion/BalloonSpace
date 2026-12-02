@@ -6,7 +6,12 @@ import Darwin
 setenv("VECLIB_MAXIMUM_THREADS", "1", 1)
 
 #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
-do { try LiquidReleaseBootstrap.prepare() }
+do {
+    try LiquidReleaseBootstrap.prepare()
+    // Acquire the existing stable lease before allocating a run directory.
+    NC7OrdinaryAppCandidate.prepareOrExit()
+    try LiquidReleaseBootstrap.prepareRun()
+}
 catch {
     fputs("BalloonSpace could not prepare its private data directory: \(error)\n", stderr)
     if !LiquidReleaseBootstrap.isHeadless {
@@ -15,10 +20,10 @@ catch {
     }
     exit(EXIT_FAILURE)
 }
-#endif
-
+#else
 // Authenticate and isolate the optional 1.x route before App singletons.
 NC7OrdinaryAppCandidate.prepareOrExit()
+#endif
 
 // Acquire before constructing AppDelegate or any eager settings/world/IPC singleton.
 // Keep the descriptor open for the process lifetime. Never unlink the lock file.

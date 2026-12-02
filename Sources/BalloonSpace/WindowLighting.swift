@@ -200,7 +200,8 @@ final class WindowLightSampler {
     /// 换算结果与`displayFrame`（同域AppKit全局点坐标）随`Task`带走，因此这个闭包
     /// 不需要是`@escaping`、也不会被跨线程调用。
     func sampleIfNeeded(displayID: CGDirectDisplayID, displayFrame: CGRect, windows: [WindowObstacle],
-                        toPoints: (BoardRect) -> NSRect) {
+                        toPoints: (BoardRect) -> NSRect,
+                        onColorsChanged: (@MainActor @Sendable () -> Void)? = nil) {
         let now = ProcessInfo.processInfo.systemUptime
         lock.lock()
         replaceSamplingTargetLocked(SamplingTarget(displayID: displayID, frame: displayFrame))
@@ -236,7 +237,8 @@ final class WindowLightSampler {
             do {
                 if let frame = try await self.captureFrame(displayID: displayID, displayFrame: displayFrame, epoch: epoch) {
                     let next = WindowLightSampler.averageColors(frame: frame, rects: rects)
-                    self.finish(startedAt: started, colors: next, gap: gap, epoch: epoch)
+                    self.finish(startedAt: started, colors: next, gap: gap, epoch: epoch,
+                                onColorsChanged: onColorsChanged)
                 } else {
                     // 挑不出显示器：不算失败（显示器刚被拔掉这类情形），但也不要清空已有颜色
                     self.finish(startedAt: started, colors: nil, gap: gap, epoch: epoch)
@@ -250,7 +252,8 @@ final class WindowLightSampler {
 
     /// 完成时打戳：这是「真背压」的核心一行——`nextAllowed`记的是**做完之后**再歇`gap`，
     /// 所以真实周期恒等于「往返 + gap」，无论往返抖到403 ms还是回落到80 ms。
-    private func finish(startedAt: TimeInterval, colors: [Int: SIMD3<Float>]?, gap: TimeInterval, epoch: UUID) {
+    private func finish(startedAt: TimeInterval, colors: [Int: SIMD3<Float>]?, gap: TimeInterval, epoch: UUID,
+                        onColorsChanged: (@MainActor @Sendable () -> Void)? = nil) {
         let done = ProcessInfo.processInfo.systemUptime
         lock.lock()
         inFlight -= 1
@@ -265,9 +268,11 @@ final class WindowLightSampler {
         failureStreak = 0
         statsStorage.failureStreak = 0
         statsStorage.currentBackoff = 0
+        let changed = colors.map { $0 != colorTable } ?? false
         if let colors { colorTable = colors }
         nextAllowed = done + gap
         lock.unlock()
+        if changed, let onColorsChanged { Task { @MainActor in onColorsChanged() } }
     }
 
     private func reportFailure(_ error: Error, startedAt: TimeInterval, gap: TimeInterval, epoch: UUID) {
@@ -416,9 +421,9 @@ final class WindowLightSampler {
     /// `intensity`是调用方（`LayerManager`）给的基础强度；`colorMultiplier`是第13条加的用户旋钮，
     /// 乘在基础强度上，两者不是一回事——前者是这份代码原有的「按窗口面积给强度」的口径，
     /// 后者是需求方要的「效果不够就调大一点」。
-    func lights(for windows: [WindowObstacle], intensity: Double)
+    func lights(for windows: [WindowObstacle], intensity: Double, sampledColors: [Int: SIMD3<Float>]? = nil)
         -> [(position: Vector2, radius: Double, intensity: Double, color: SIMD3<Float>)] {
-        let table = colors
+        let table = sampledColors ?? colors
         guard !table.isEmpty else { return [] }
         let scaled = intensity * colorMultiplier
         return windows.compactMap { w in

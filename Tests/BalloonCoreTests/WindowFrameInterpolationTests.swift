@@ -40,7 +40,7 @@ final class WindowFrameInterpolationTests: XCTestCase {
         let changed = interpolator.step(raw: next, dt: 1.0 / 60)
         XCTAssertFalse(changed.windows[0].blocksAllBalloonLayers)
         XCTAssertEqual(changed.windows[0].id, 20)
-        XCTAssertEqual(changed.windows[0].velocity, velocity)
+        XCTAssertEqual(changed.windows[0].velocity, .zero) // The same sample has finished moving.
         XCTAssertEqual(changed.windows[0].frame, end)
     }
 

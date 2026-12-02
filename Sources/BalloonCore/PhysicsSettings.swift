@@ -228,7 +228,7 @@ public struct PhysicsSettings: Equatable, Codable, Sendable {
     /// 橡皮筋刚度，N/m（Q28：50 mm拉伸产生0.05 N）。
     public var rubberBandStiffness: Double = 1.0
 
-    /// 缺键的旧`applySettings`命令仍需可解码；nil按两项都允许处理。当前1.x世界不消费此值。
+    /// 缺键的旧`applySettings`命令仍需可解码；nil按两项都允许处理。当前 owned World 使用抓取自转选项。
     public var handRotationOptions: HandRotationOptions? = nil
 
     public var effectiveHandRotationOptions: HandRotationOptions { handRotationOptions ?? HandRotationOptions() }
@@ -359,9 +359,24 @@ public struct PhysicsSettings: Equatable, Codable, Sendable {
     /// 是否有任一退避方向启用。
     public var retreatEnabled: Bool { retreatBehindEnabled || retreatFrontEnabled }
 
+    #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+    /// For the active medium use this World's definition, never a registration
+    /// or molar override belonging to a different World.
+    var localAmbientMolarMass: Double? {
+        guard !ambientMedium.isLiquid else { return nil }
+        return gasMolarMass[ambientMedium.rawValue]
+            ?? customGases.first(where: { $0.id == ambientMedium.rawValue })?.molarMass
+    }
+    #endif
+
     /// 环境类字段是否需要过渡（与另一份设置相比）。
     public func needsEnvironmentTransition(from other: PhysicsSettings) -> Bool {
-        ambientPressure != other.ambientPressure || gravity != other.gravity || softness != other.softness
+        let ordinary = ambientPressure != other.ambientPressure || gravity != other.gravity || softness != other.softness
             || ambientMedium != other.ambientMedium
+        #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+        return ordinary || localAmbientMolarMass != other.localAmbientMolarMass
+        #else
+        return ordinary
+        #endif
     }
 }

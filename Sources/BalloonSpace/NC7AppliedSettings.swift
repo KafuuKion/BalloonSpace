@@ -26,66 +26,104 @@ struct NC7AppliedSettings {
         return previous
     }
 
-    static func physics(_ s: AppSettings) -> PhysicsSettings {
-        var p = PhysicsSettings()
-        p.ambientPressure = s.ambientPressure
-        p.ambientMedium = s.ambientMedium
-        p.gravity = s.gravity
-        p.softness = s.softness
-        p.timeScale = s.timeScalePercent / 100.0
-        p.majorChangeTransitionDuration = s.majorChangeTransitionSeconds
-        p.singlePuffSmoothingDuration = s.singlePuffSmoothingSeconds
-        p.allowOverInflation = s.allowOverInflation
+    static func physics(_ s: AppSettings, over project: PhysicsSettings = PhysicsSettings(),
+                        replacing previous: PhysicsSettings? = nil) -> PhysicsSettings {
+        var p = project
+        func set<Value: Equatable>(_ key: WritableKeyPath<PhysicsSettings, Value>, _ value: Value) {
+            if let previous, previous[keyPath: key] == value { return }
+            p[keyPath: key] = value
+        }
+        func setEntries(_ key: WritableKeyPath<PhysicsSettings, [String: Double]>, _ values: [String: Double]) {
+            guard let previous else { p[keyPath: key] = values; return }
+            let original = previous[keyPath: key]
+            for id in Set(original.keys).union(values.keys) where original[id] != values[id] {
+                p[keyPath: key][id] = values[id]
+            }
+        }
+        set(\.ambientPressure, s.ambientPressure)
+        set(\.ambientMedium, s.ambientMedium)
+        set(\.gravity, s.gravity)
+        set(\.softness, s.softness)
+        set(\.timeScale, s.timeScalePercent / 100.0)
+        set(\.majorChangeTransitionDuration, s.majorChangeTransitionSeconds)
+        set(\.singlePuffSmoothingDuration, s.singlePuffSmoothingSeconds)
+        set(\.allowOverInflation, s.allowOverInflation)
         // 关掉恢复时映射成0（世界那边的口径就是「0表示不恢复」），需求方2026-09-17需求3之三
-        p.overInflationRecoverySlider = s.overInflationRecoveryEnabled
-            ? recoverySlider(seconds: s.overInflationRecoverySeconds) : 0
-        p.overInflationRecoveryLocation = s.overInflationRecoveryLocation
-        p.singleInflateVolume = s.singleInflateVolumeML * 1e-6
-        p.singleDeflateVolume = s.singleDeflateVolumeML * 1e-6
-        p.inflatePlacement = s.inflatePlacement
-        p.deflatePlacement = s.deflatePlacement
-        p.skinLeakEnabled = s.skinLeakEnabled
-        p.skinLeakRate = s.skinLeakRateML * 1e-6
-        p.nozzleLeakEnabled = s.nozzleLeakEnabled
-        p.nozzleLeakRate = s.nozzleLeakRateML * 1e-6
-        p.autoInflatePlacement = s.autoInflatePlacement
-        p.autoInflateRate = s.autoInflateRateML * 1e-6
-        p.maxSqueezeSlider = s.maxSqueeze
-        p.maxAreaDeficitSlider = s.maxAreaDeficit
-        p.maxBalloonSqueezeSlider = s.maxBalloonSqueeze
-        p.retreatCoverageThreshold = s.retreatCoverage / 100.0
-        p.maxFrameDisplacement = s.maxFrameDisplacementMM * 1e-3
-        p.retreatBehindEnabled = s.retreatBehindEnabled
-        p.retreatBehindProbability = s.retreatBehindProbability
-        p.retreatFrontEnabled = s.retreatFrontEnabled
-        p.retreatFrontProbability = s.retreatFrontProbability
-        p.maxBalloonCount = s.maxBalloonCount
-        p.boundaryMode = s.mainDisplayOnly ? .hard : s.multiDisplayMode
-        p.balloonFrictionSlider = s.balloonFriction
-        p.windowFrictionSlider = s.windowFriction
-        p.handRotationOptions = HandRotationOptions(allowRotationWhileMoving: s.allowRotationWhileMoving,
-                                                    allowSpinWhileGrabbed: s.allowSpinWhileGrabbed)
-        p.balloonSleepOptions = BalloonSleepOptions(enabled: s.balloonSleepEnabled,
-                                                    stillSeconds: s.balloonSleepAfterSeconds)
-        p.reduceSolverIterationsWhenOverloaded = s.reduceSolverIterationsWhenOverloaded
-        p.autoTieOnInflate = s.autoTieOnInflate
-        p.shapeSizeScale = s.shapeSizeScale
-        p.shapeNeckSoftnessDefault = s.shapeNeckSoftnessDefault
-        p.globalSizeScale = s.globalSizeScale
-        p.latex = s.latex
+        set(\.overInflationRecoverySlider, s.overInflationRecoveryEnabled
+            ? recoverySlider(seconds: s.overInflationRecoverySeconds) : 0)
+        set(\.overInflationRecoveryLocation, s.overInflationRecoveryLocation)
+        set(\.singleInflateVolume, s.singleInflateVolumeML * 1e-6)
+        set(\.singleDeflateVolume, s.singleDeflateVolumeML * 1e-6)
+        set(\.inflatePlacement, s.inflatePlacement)
+        set(\.deflatePlacement, s.deflatePlacement)
+        set(\.skinLeakEnabled, s.skinLeakEnabled)
+        set(\.skinLeakRate, s.skinLeakRateML * 1e-6)
+        set(\.nozzleLeakEnabled, s.nozzleLeakEnabled)
+        set(\.nozzleLeakRate, s.nozzleLeakRateML * 1e-6)
+        set(\.autoInflatePlacement, s.autoInflatePlacement)
+        set(\.autoInflateRate, s.autoInflateRateML * 1e-6)
+        set(\.maxSqueezeSlider, s.maxSqueeze)
+        set(\.maxAreaDeficitSlider, s.maxAreaDeficit)
+        set(\.maxBalloonSqueezeSlider, s.maxBalloonSqueeze)
+        set(\.retreatCoverageThreshold, s.retreatCoverage / 100.0)
+        set(\.maxFrameDisplacement, s.maxFrameDisplacementMM * 1e-3)
+        set(\.retreatBehindEnabled, s.retreatBehindEnabled)
+        set(\.retreatBehindProbability, s.retreatBehindProbability)
+        set(\.retreatFrontEnabled, s.retreatFrontEnabled)
+        set(\.retreatFrontProbability, s.retreatFrontProbability)
+        set(\.maxBalloonCount, s.maxBalloonCount)
+        set(\.boundaryMode, s.mainDisplayOnly ? .hard : s.multiDisplayMode)
+        set(\.balloonFrictionSlider, s.balloonFriction)
+        set(\.windowFrictionSlider, s.windowFriction)
+        var rotation = p.effectiveHandRotationOptions
+        let previousRotation = previous?.effectiveHandRotationOptions
+        if previousRotation?.allowRotationWhileMoving != s.allowRotationWhileMoving {
+            rotation.allowRotationWhileMoving = s.allowRotationWhileMoving
+            p.handRotationOptions = rotation
+        }
+        if previousRotation?.allowSpinWhileGrabbed != s.allowSpinWhileGrabbed {
+            rotation.allowSpinWhileGrabbed = s.allowSpinWhileGrabbed
+            p.handRotationOptions = rotation
+        }
+        var sleep = p.effectiveBalloonSleepOptions
+        let previousSleep = previous?.effectiveBalloonSleepOptions
+        if previousSleep?.enabled != s.balloonSleepEnabled {
+            sleep.enabled = s.balloonSleepEnabled
+            p.balloonSleepOptions = sleep
+        }
+        if previousSleep?.stillSeconds != s.balloonSleepAfterSeconds {
+            sleep.stillSeconds = s.balloonSleepAfterSeconds
+            p.balloonSleepOptions = sleep
+        }
+        set(\.reduceSolverIterationsWhenOverloaded, s.reduceSolverIterationsWhenOverloaded)
+        set(\.autoTieOnInflate, s.autoTieOnInflate)
+        setEntries(\.shapeSizeScale, s.shapeSizeScale)
+        setEntries(\.shapeNeckSoftnessDefault, s.shapeNeckSoftnessDefault)
+        set(\.globalSizeScale, s.globalSizeScale)
+        set(\.latex.flatBodyWidth, s.latex.flatBodyWidth)
+        set(\.latex.flatBodyLength, s.latex.flatBodyLength)
+        set(\.latex.flatTotalLength, s.latex.flatTotalLength)
+        set(\.latex.flatNeckWidth, s.latex.flatNeckWidth)
+        set(\.latex.standardBodyWidth, s.latex.standardBodyWidth)
+        set(\.latex.maxBodyWidth, s.latex.maxBodyWidth)
+        set(\.latex.latexDensity, s.latex.latexDensity)
+        set(\.latex.latexMass, s.latex.latexMass)
+        set(\.latex.c1, s.latex.c1)
+        set(\.latex.c2, s.latex.c2)
+        set(\.latex.hardenExponent, s.latex.hardenExponent)
         // 覆盖表只认内置五种（IF-5）：自定义气体的摩尔质量在`customGases`里，
         // 两边都写会让改过名的旧条目反过来盖住新定义
         let builtInIDs = Set(GasSpecies.builtInDefinitions.map { $0.id })
-        p.gasMolarMass = s.gasMolarMassGramsPerMole
+        setEntries(\.gasMolarMass, s.gasMolarMassGramsPerMole
             .filter { builtInIDs.contains($0.key) }
-            .compactMapValues { $0.isFinite && $0 > 0 ? $0 * 1e-3 : nil }
+            .compactMapValues { $0.isFinite && $0 > 0 ? $0 * 1e-3 : nil })
         p.customGases = s.customGases.map { $0.definition }
-        p.surfaceForceNewtons = s.surfaceForceNewtons
-        p.surfaceForceBoostMultiplier = s.surfaceForceBoostMultiplier
-        p.surfaceForcePatchWidth = s.surfaceForcePatchWidthMM * 1e-3
-        p.surfaceForceRampSeconds = s.surfaceForceRampSeconds
-        p.surfaceForceMaxDepthFraction = s.surfaceForceMaxDepthFraction
-        p.surfaceGestureStyle = s.surfaceGestureStyle
+        set(\.surfaceForceNewtons, s.surfaceForceNewtons)
+        set(\.surfaceForceBoostMultiplier, s.surfaceForceBoostMultiplier)
+        set(\.surfaceForcePatchWidth, s.surfaceForcePatchWidthMM * 1e-3)
+        set(\.surfaceForceRampSeconds, s.surfaceForceRampSeconds)
+        set(\.surfaceForceMaxDepthFraction, s.surfaceForceMaxDepthFraction)
+        set(\.surfaceGestureStyle, s.surfaceGestureStyle)
         return p
     }
 

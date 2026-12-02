@@ -357,6 +357,71 @@ extension InputRouterTests {
         XCTAssertNil(marquees.last ?? nil, "矩形要收起")
     }
 
+    func testBlankMarqueeClearsAcceptedSelectionWhileStillDragging() {
+        var commands: [WorldCommand] = []
+        let router = makeRouter(sent: { commands += $0 }, menuOpened: { _ in }, marquee: { _ in })
+        // The accepted selection is newer than the rendered frame.
+        router.selectedIDsForInput = { [7] }
+        let start = NSPoint(x: 1_200, y: 200)
+        router.mouseDown(at: start, modifiers: [], rightButton: true)
+        XCTAssertTrue(selections(commands).isEmpty)
+
+        router.mouseDragged(to: NSPoint(x: 1_600, y: 300), modifiers: [], rightButton: true)
+        XCTAssertNotNil(router.activeMarquee)
+        XCTAssertEqual(selections(commands), [[]])
+
+        router.mouseDragged(to: NSPoint(x: 1_800, y: 350), modifiers: [], rightButton: true)
+        XCTAssertEqual(selections(commands), [[]], "The same empty box must not submit again")
+
+        router.mouseDragged(to: NSPoint(x: 3_100, y: 1_100), modifiers: [], rightButton: true)
+        XCTAssertEqual(selections(commands), [[], [8]])
+    }
+
+    func testFinalRightReleaseCanTurnPendingBalloonMenuIntoGroupSelection() {
+        var commands: [WorldCommand] = []
+        var menuSelection: [BalloonID] = []
+        let router = makeRouter(sent: { commands += $0 }, menuOpened: { _ in }, marquee: { _ in })
+        router.openContextMenu = { _, ids, _, done in
+            menuSelection = ids
+            done()
+        }
+        let start = NSPoint(x: 100, y: 100)
+        router.mouseDown(at: start, modifiers: [], rightButton: true)
+        router.mouseDragged(to: NSPoint(x: 102, y: 101), modifiers: [], rightButton: true)
+        router.mouseUp(at: NSPoint(x: 3100, y: 1100), modifiers: [], rightButton: true)
+
+        XCTAssertEqual(selections(commands), [[7], [7, 8]])
+        XCTAssertEqual(menuSelection, [7, 8])
+        XCTAssertNil(router.activeMarquee)
+    }
+
+    func testHeldPuffKeepsTheNewestModifiersInBothDeliveryOrders() {
+        var commands: [WorldCommand] = []
+        let router = makeRouter(sent: { commands += $0 }, menuOpened: { _ in }, marquee: { _ in })
+        let start = NSPoint(x: 100, y: 100)
+        let drag = NSPoint(x: 150, y: 150)
+        router.mouseDown(at: start, modifiers: [.option], rightButton: false, timestamp: 10)
+        router.mouseDragged(to: drag, modifiers: [.shift, .option], rightButton: false, timestamp: 12)
+        let afterDrag = commands.count
+        router.flagsChanged([.option], timestamp: 11)    // Late global event cannot undo newer drag flags.
+        XCTAssertEqual(commands.count, afterDrag)
+        router.flagsChanged([.option], timestamp: 13)    // Real Shift release can change direction immediately.
+        XCTAssertEqual(commands.last, .inflateHoldSet(deflate: false))
+        router.mouseDragged(to: drag, modifiers: [.shift, .option], rightButton: false, timestamp: 12.5)
+        router.mouseUp(at: drag, modifiers: [], rightButton: false)
+
+        let puff = commands.compactMap { command -> String? in
+            switch command {
+            case let .inflateHoldBegin(_, deflate, _): return deflate ? "drag-deflate" : "drag-inflate"
+            case let .inflateHoldSet(deflate): return deflate ? "shift-deflate" : "shift-inflate"
+            case .inflateHoldEnd: return "end"
+            default: return nil
+            }
+        }
+        XCTAssertEqual(puff, ["drag-inflate", "drag-deflate", "shift-inflate", "drag-inflate", "end"])
+        XCTAssertEqual(Array(commands.suffix(2)), [.inflateHoldEnd, .grabEnd])
+    }
+
     /// 左键路径一个字没改：点未选中的球仍然是「先清空、再抓住」（决策148）。
     func testLeftClickPathIsUnchanged() {
         var commands: [WorldCommand] = []

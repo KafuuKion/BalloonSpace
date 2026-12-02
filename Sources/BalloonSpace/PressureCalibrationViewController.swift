@@ -17,6 +17,11 @@ final class PressureCalibrationViewController: NSViewController {
     private let help = NSTextField(wrappingLabelWithString: "")
     private let availability = NSTextField(wrappingLabelWithString: "")
     private let mode = NSPopUpButton()
+    private let multiplierLabel = NSTextField(labelWithString: "")
+    private let multiplierValue = NSTextField(labelWithString: "")
+    private let multiplier = NSSlider(value: 1, minValue: PressureConfiguration.multiplierRange.lowerBound,
+                                      maxValue: PressureConfiguration.multiplierRange.upperBound,
+                                      target: nil, action: nil)
     private let enabled = NSButton(checkboxWithTitle: "", target: nil, action: nil)
     private let install = NSButton(title: "", target: nil, action: nil)
     private let cancel = NSButton(title: "", target: nil, action: nil)
@@ -55,13 +60,18 @@ final class PressureCalibrationViewController: NSViewController {
         mode.addItems(withTitles: [L("按压（纵深）"), L("加力（当前动作）")])
         mode.target = self; mode.action = #selector(modeChanged)
         enabled.target = self; enabled.action = #selector(enableChanged)
+        multiplier.target = self; multiplier.action = #selector(multiplierChanged)
+        multiplier.isContinuous = false
+        multiplier.widthAnchor.constraint(greaterThanOrEqualToConstant: 180).isActive = true
         install.target = self; install.action = #selector(installCalibration)
         cancel.target = self; cancel.action = #selector(cancelCalibration)
         let controls = NSStackView(views: [mode, enabled])
         controls.orientation = .horizontal; controls.spacing = 10
+        let response = NSStackView(views: [multiplierLabel, multiplier, multiplierValue])
+        response.orientation = .horizontal; response.alignment = .centerY; response.spacing = 10
         let actions = NSStackView(views: [install, cancel])
         actions.orientation = .horizontal; actions.spacing = 10
-        let stack = NSStackView(views: [help, pad, values, controls, actions, availability, status])
+        let stack = NSStackView(views: [help, pad, values, controls, response, actions, availability, status])
         stack.orientation = .vertical; stack.alignment = .leading; stack.spacing = 10
         stack.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(stack)
@@ -81,6 +91,8 @@ final class PressureCalibrationViewController: NSViewController {
         mode.item(at: 0)?.title = L("按压（纵深）")
         mode.item(at: 1)?.title = L("加力（当前动作）")
         enabled.title = L("启用压力效果")
+        multiplierLabel.stringValue = L("压力响应倍率")
+        multiplier.setAccessibilityLabel(multiplierLabel.stringValue)
         install.title = L("安装校准（保持关闭）")
         cancel.title = L("取消校准并关闭")
         help.stringValue = L("在下方区域按住触摸板：按 B 标记普通点击，按 R 标记舒适重按。无需最大力度。数值是相对压力，不是牛顿或硬件安全力。")
@@ -98,6 +110,9 @@ final class PressureCalibrationViewController: NSViewController {
         status.stringValue = L(statusKey)
         mode.selectItem(at: model.configuration.mode == .depthPress ? 0 : 1)
         mode.isEnabled = !cancelled
+        multiplier.isEnabled = !cancelled && consumerAvailable
+        multiplier.doubleValue = model.configuration.multiplier
+        multiplierValue.stringValue = String(format: "%.2f×", locale: .current, model.configuration.multiplier)
         enabled.state = !cancelled && model.configuration.enabled ? .on : .off
         enabled.isEnabled = !cancelled && model.hasInstalledRange && consumerAvailable && supportedModes.contains(model.configuration.mode)
         install.isEnabled = !cancelled && model.draft.ordinary != nil && model.draft.comfortable != nil
@@ -121,6 +136,13 @@ final class PressureCalibrationViewController: NSViewController {
         } catch { statusKey = "未应用模式：校准已失效或主机拒绝，请重新进入校准。" }
         refresh()
     }
+    @objc private func multiplierChanged() {
+        guard !cancelled, consumerAvailable else { refresh(); return }
+        do { try model.setMultiplier(multiplier.doubleValue, apply: apply) }
+        catch { statusKey = "未应用压力倍率，请重新进入校准。" }
+        refresh()
+    }
+
     @objc private func enableChanged() {
         guard consumerAvailable, supportedModes.contains(model.configuration.mode), !cancelled else { refresh(); return }
         do {

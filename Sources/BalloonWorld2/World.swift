@@ -8897,8 +8897,12 @@ extension World {
     /// over the effective transition duration, from the committed plus scheduled moles. As in 1.x `PhysicsWorld.inflate`,
     /// `toStandard` and `toMax` first tie an open nozzle; then `toMax` does nothing with over-inflation forbidden and
     /// `toEmpty` nothing while inflating automatically.
-    mutating func gasRamp(body: Int, to target: WorldGasTarget) {
+    mutating func gasRamp(body: Int, to target: WorldGasTarget, increasingOnly: Bool = false) {
         let cell = gasCommandCell(body)
+        if increasingOnly {
+            let occupied = cell.moles + gas.channels[body].remaining(after: inputTime)
+            guard cell.moles < cell.standardGasGoal, occupied < cell.standardGasGoal else { return }
+        }
         let settings = gas.settings
         if target != .empty { autoTie(body: body) }
         switch target {

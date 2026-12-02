@@ -20,6 +20,7 @@ actor CustomShapeGenerationCoordinator {
         let sourceSHA256: String
         let options: CustomShapeImportOptions
         let preparationRecipe: CustomShapeGenerationPreparation.Recipe
+        let requestedPreparationRecipe: CustomShapeGenerationPreparation.Recipe?
         let seedSHA256: String
         let rawMeshSHA256: String
         let packagedMeshSHA256: String
@@ -97,7 +98,8 @@ actor CustomShapeGenerationCoordinator {
         let rawHash = CustomShapeDigest.sha256(output.rawMesh), packagedHash = CustomShapeDigest.sha256(packaged)
         let mapping = MappingRecipe(format: MappingRecipe.version, stage: "generatedUncertified",
             futureReport: "pending", semanticValidation: "unvalidated", sourceDraftRevision: expectedDraftRevision,
-            sourceSHA256: expectedSourceSHA256, options: expectedOptions, preparationRecipe: recipe,
+            sourceSHA256: expectedSourceSHA256, options: expectedOptions, preparationRecipe: preparation.recipe,
+            requestedPreparationRecipe: preparation.recipe == recipe ? nil : recipe,
             seedSHA256: preparation.seed.sha256, rawMeshSHA256: rawHash, packagedMeshSHA256: packagedHash,
             nativeImplementationSHA256: nativeImplementationSHA256, seedBytes: preparation.seed.bytes,
             toolReceiptBytes: output.receipt,
@@ -132,12 +134,12 @@ actor CustomShapeGenerationCoordinator {
         let request = CustomShapeCandidateStore.Request(id: id, sourceDraftRevision: expectedDraftRevision,
             sourceSHA256: expectedSourceSHA256, options: expectedOptions, generation: preparation.generation,
             dependencies: dependencies, bundleSHA256: bundle.manifest.bundleSHA256, stage: .generatedUncertified)
-        // Reserve all candidate bytes plus conservative atomic/readback overhead above the 10 GiB floor.
+        // Size the write for the candidate being published, not the developer cache.
         let requiredBytes = Int64(files.reduce(draft.sourceSVG.count + bundle.manifestBytes.count + 65536) { $0 + $1.bytes.count }) * 3
         var storage = candidateStore.root
         while !FileManager.default.fileExists(atPath: storage.path) && storage.path != "/" { storage.deleteLastPathComponent() }
-        let fs = try FileManager.default.attributesOfFileSystem(forPath: storage.path)
-        guard ((fs[.systemFreeSize] as? NSNumber)?.int64Value ?? 0) >= 10 * 1024 * 1024 * 1024 + requiredBytes else {
+        if let fs = try? FileManager.default.attributesOfFileSystem(forPath: storage.path),
+           let free = fs[.systemFreeSize] as? NSNumber, free.int64Value < requiredBytes {
             throw CustomShapeGenerationFailure(code: "disk_limit", reason: "候选发布的磁盘空间不足，原草稿和当前候选已保留。")
         }
         let snapshot = try sourceStore.withCurrentGenerationDraft(id: id, expectedRevision: expectedDraftRevision,

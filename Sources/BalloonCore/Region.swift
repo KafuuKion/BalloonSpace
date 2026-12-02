@@ -20,7 +20,7 @@ public enum RegionVolumeModel: String, Codable, Sendable {
 public final class Region {
     // Ephemeral same-step capacity offset; never changes inventory or authored calibration.
     var pressureDepthField: PressureDepthVolumeField?
-    var pressureDepthDisplacedVolume: Double = 0
+    package internal(set) var pressureDepthDisplacedVolume: Double = 0
 
 #if BALLOON_DONUT_PRODUCT_PREPARATION
 // SOURCE-ONLY INSERTION FRAGMENT: inside active Region class.

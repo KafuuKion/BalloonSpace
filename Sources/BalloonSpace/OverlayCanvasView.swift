@@ -291,6 +291,15 @@ enum PatternLibraryEditor {
 /// 就是修正逻辑本身；调用方是`AppDelegate.fixupOverlayIndices(previous:current:)`，在设置变更时
 /// 对比新旧`shapeOverlays`，把受影响形状的每只已出生气球的`decor`按新下标重发一遍`setDecor`。
 enum OverlaySlotEditor {
+    static func updateAnchorDistance(_ slot: inout OverlaySlot, previous: OverlaySlot,
+                                     asset: BalloonMeshAsset?) {
+        guard slot.anchorU != previous.anchorU || slot.anchorV != previous.anchorV,
+              let asset,
+              let point = asset.standardPoint(atUV: Vector2(x: slot.anchorU, y: slot.anchorV)),
+              let sample = asset.uv(atStandardPoint: point) else { return }
+        slot.boundaryDistance = sample.boundaryDistance
+    }
+
     static func addSlot(_ config: inout ShapeOverlayConfig, imageID: UUID, name: String) {
         config.slots.append(OverlaySlot(name: name, imageID: imageID))
     }

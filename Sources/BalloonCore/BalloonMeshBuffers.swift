@@ -46,7 +46,7 @@ public struct BalloonMeshBuffers: Equatable, Sendable {
 
     /// 每帧顶点缓冲。`windows`用于legacy未解几何的接触顶点外投影；`indices`可传入缓存的索引缓冲。
     public static func build(snapshot b: BalloonSnapshot, asset: BalloonMeshAsset, windows: [WindowObstacle],
-                             indices: [UInt32]? = nil) -> BalloonMeshBuffers {
+                             indices: [UInt32]? = nil, buildInPlaneNormals: Bool = true) -> BalloonMeshBuffers {
         precondition(!b.requiresIndependentChartConsumer, "independent chart requires its explicitly admitted consumer")
         precondition(b.selectedHoleRenderPayload == nil, "selected payload requires paired conversion")
         let n = asset.vertexCount
@@ -71,36 +71,41 @@ public struct BalloonMeshBuffers: Equatable, Sendable {
         var regionOfVertex = [Int](repeating: 0, count: n)
         for (ri, ch) in asset.chambers.enumerated() { for v in ch.vertexIDs { regionOfVertex[v] = ri } }
         for (ti, th) in asset.throats.enumerated() { for v in th.vertexIDs { regionOfVertex[v] = asset.chambers.count + ti } }
+        // The same boundary vertex is read by many interior material
+        // weights. Clamp its stretch once and accumulate position and stretch
+        // together, without changing the order or precision of the weights.
+        var materialBoundary: [SIMD4<Float>] = []
+        materialBoundary.reserveCapacity(n)
         var verts: [Vertex] = []
         verts.reserveCapacity(n + asset.interior.interiorPoints.count)
         for i in 0..<n {
             let ri = regionOfVertex[i]
             let s = ri < b.regionShape.count ? b.regionShape[ri] : 0
-            verts.append(Vertex(position: boundary[i], uv: SIMD2(Float(asset.interior.uv[i].x), Float(asset.interior.uv[i].y)),
-                                lambda: min(b.lambdaPerVertex[i], lambdaMax), boundaryDistance: Float(asset.interior.boundaryDistance[i]),
+            let p = boundary[i]
+            let lambda = min(b.lambdaPerVertex[i], lambdaMax)
+            materialBoundary.append(SIMD4(p.x, p.y, lambda, 0))
+            verts.append(Vertex(position: p, uv: SIMD2(Float(asset.interior.uv[i].x), Float(asset.interior.uv[i].y)),
+                                lambda: lambda, boundaryDistance: Float(asset.interior.boundaryDistance[i]),
                                 regionShape: s))
         }
         for (k, w) in asset.interior.meanValueWeights.enumerated() {
-            var p = SIMD2<Float>(0, 0)
-            var lam: Float = 0
+            var sample = SIMD4<Float>.zero
             var bestW = -Double.infinity
             var bestRegion = 0
             for (idx, wt) in zip(w.indices, w.weights) {
-                let f = Float(wt)
-                p += boundary[idx] * f
-                lam += min(b.lambdaPerVertex[idx], lambdaMax) * f
+                sample += materialBoundary[idx] * Float(wt)
                 if wt > bestW { bestW = wt; bestRegion = regionOfVertex[idx] }
             }
             let gi = n + k
             let s = bestRegion < b.regionShape.count ? b.regionShape[bestRegion] : 0
-            verts.append(Vertex(position: p, uv: SIMD2(Float(asset.interior.uv[gi].x), Float(asset.interior.uv[gi].y)),
-                                lambda: min(max(lam, 1), lambdaMax), boundaryDistance: Float(asset.interior.boundaryDistance[gi]),
+            verts.append(Vertex(position: SIMD2(sample.x, sample.y), uv: SIMD2(Float(asset.interior.uv[gi].x), Float(asset.interior.uv[gi].y)),
+                                lambda: min(max(sample.z, 1), lambdaMax), boundaryDistance: Float(asset.interior.boundaryDistance[gi]),
                                 regionShape: s))
         }
         // 逐顶点面内法向（决策136）：对每个三角形按线性基函数求∇boundaryDistance，按面积加权累加到顶点，
         // 取负号归一化即「从内部指向最近的边界」。孔洞内圈会自然指向质心那一侧，donut才不会看着内陷。
         let tri = asset.interior.triangles
-        if !tri.isEmpty {
+        if buildInPlaneNormals && !tri.isEmpty {
             var grad = [SIMD2<Float>](repeating: .zero, count: verts.count)
             for t in tri {
                 guard t.count >= 3 else { continue }

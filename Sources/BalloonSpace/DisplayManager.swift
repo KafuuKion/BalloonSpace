@@ -3,7 +3,7 @@ import BalloonCore
 
 /// 显示器与坐标换算：世界坐标（米，y向上）与AppKit全局点坐标（主屏左下为原点，y向上）只差一个缩放。
 /// 默认显示比例1:8（12英寸气球在屏幕上1.5英寸）：1米世界 = 125 mm屏幕物理长度；屏幕物理尺寸取`CGDisplayScreenSize`，
-/// 无EDID时退回「屏幕宽度当作13.6英寸屏的2.317 m」（Q7）。
+/// 无EDID时按设置中的屏宽百分比换算；未设置才保留历史参考比例（Q7）。
 final class DisplayManager {
     /// 多显示器行为（需求4.1.4.1五种模式，P5接入）。决定哪些屏幕参与，以及允许区域怎么算。
     var mode: BoundaryMode = .hard
@@ -13,9 +13,16 @@ final class DisplayManager {
     var mainOnly = false
     /// 每米世界对应的点数。
     private(set) var pointsPerMeter: Double = 1
-    private(set) var usedFallbackScale = false
+    var onScaleSourceChanged: ((Bool) -> Void)?
+    private(set) var usedFallbackScale = false {
+        didSet {
+            if usedFallbackScale != oldValue { onScaleSourceChanged?(usedFallbackScale) }
+        }
+    }
     /// 显示比例（世界1 m对应的屏幕物理长度，米）。
     var displayScale: Double = 1.0 / 8.0
+    /// 无主屏物理尺寸时使用的原始设置；0表示尚未配置。
+    var defaultBalloonSizePercent = 0.0
 
     struct DisplayInfo {
         var id: Int
@@ -38,6 +45,7 @@ final class DisplayManager {
         let screens = NSScreen.screens
         guard let main = screens.first(where: { $0.frame.origin == .zero }) ?? screens.first else {
             displays = []
+            usedFallbackScale = false
             return
         }
         let mainID = displayID(of: main)
@@ -48,7 +56,8 @@ final class DisplayManager {
                                physicalWidthMillimeters: Double(CGDisplayScreenSize(id).width))
         }
         let mainProbe = probes.first { $0.displayID == Int(mainID) } ?? probes[0]
-        let scale = DisplayManager.pointsPerMeter(main: mainProbe, displayScale: displayScale)
+        let scale = DisplayManager.pointsPerMeter(main: mainProbe, displayScale: displayScale,
+                                                  defaultBalloonSizePercent: defaultBalloonSizePercent)
         pointsPerMeter = scale.value
         usedFallbackScale = scale.usedFallback
         let selectedIDs = Set(DisplayManager.select(screens: probes, mainOnly: mainOnly, mode: mode,
@@ -70,12 +79,18 @@ final class DisplayManager {
     // 三步抽成纯函数之后，测试可以用构造出来的`ScreenProbe`数组跑任意布局（左右相邻、上下相邻、
     // 分辨率不同、主屏在右的负坐标……），而跑的是产品代码本身，不是测试里另写的一份。
 
-    /// 每米世界对应的点数：按主屏的物理宽度定；无EDID时退回「屏宽当作13.6英寸屏的2.317 m」（Q7）。
-    static func pointsPerMeter(main: ScreenProbe, displayScale: Double) -> (value: Double, usedFallback: Bool) {
+    /// 有物理尺寸时保留正常换算；否则直接按标准球占屏宽的已设百分比。
+    static func pointsPerMeter(main: ScreenProbe, displayScale: Double,
+                               defaultBalloonSizePercent: Double = 0) -> (value: Double, usedFallback: Bool) {
         if main.physicalWidthMillimeters > 0 {
             let pointsPerMM = Double(main.frame.width) / main.physicalWidthMillimeters
             return (pointsPerMM * displayScale * 1000.0, false)
         }
+        if defaultBalloonSizePercent > 0 {
+            let diameterPoints = Double(main.frame.width) * (defaultBalloonSizePercent / 100)
+            return (diameterPoints / PhysicsConstants.standardDiameter, true)
+        }
+        // Unconfigured startup keeps its existing reference width until a preference is available.
         return (Double(main.frame.width) / 2.317, true)
     }
 
@@ -86,7 +101,7 @@ final class DisplayManager {
         guard !screens.isEmpty else { return [] }
         let main = screens.first { $0.displayID == mainDisplayID } ?? screens[0]
         if mainOnly { return [main] }
-        if mode == .selectedDisplays && !selectedDisplayIDs.isEmpty {
+        if mode == .selectedDisplays {
             let wanted = Set(selectedDisplayIDs)
             let picked = screens.filter { wanted.contains($0.displayID) }
             return picked.isEmpty ? [main] : picked

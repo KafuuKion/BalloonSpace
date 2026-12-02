@@ -147,6 +147,7 @@ public final class World2ProductProbe {
                 case .once: nextWorld.gasInflateOnce(body: 0)
                 case .deflateOnce: nextWorld.gasDeflateOnce(body: 0)
                 case .toStandard: nextWorld.gasRamp(body: 0, to: .standard)
+                case .fillToStandard: nextWorld.gasRamp(body: 0, to: .standard, increasingOnly: true)
                 case .toMax: nextWorld.gasRamp(body: 0, to: .maximum)
                 case .toEmpty: nextWorld.gasRamp(body: 0, to: .empty)
                 }

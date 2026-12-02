@@ -268,10 +268,11 @@ final class LayerManager {
             if let host = manager?.pressureHost(for: self), let router = manager?.router {
                 host.mouseDown(event, currentGesture: { router.pressureGestureIdentity }) { token in
                     router.mouseDown(at: point, modifiers: event.modifierFlags,
-                                     rightButton: true, pressureDispatch: token)
+                                     rightButton: true, timestamp: event.timestamp, pressureDispatch: token)
                 }
             } else {
-                manager?.router?.mouseDown(at: point, modifiers: event.modifierFlags, rightButton: true)
+                manager?.router?.mouseDown(at: point, modifiers: event.modifierFlags,
+                                           rightButton: true, timestamp: event.timestamp)
             }
         }
         override func rightMouseDragged(with event: NSEvent) {
@@ -360,15 +361,24 @@ final class LayerManager {
         }
     }
 
+    /// Sweep history belongs to the solver, not the current window image.
+    static func samePresentedWindows(_ current: [WindowObstacle], as previous: [WindowObstacle]) -> Bool {
+        current.elementsEqual(previous) { a, b in
+            a.id == b.id && a.frame == b.frame && a.cornerRadius == b.cornerRadius
+                && a.layer == b.layer && a.blocksAllBalloonLayers == b.blocksAllBalloonLayers
+        }
+    }
+
     /// 「不提交相同帧」（§4，决策184排期批二）：与上一次实际提交的内容逐位比较，相同则整帧跳过
     /// （连`nextDrawable`都不取，静止时GPU完全不工作）。只比较`render(_:displays:)`真正读取的
     /// 三样东西——`WorldSnapshot.balloons`/`connections`都是`Equatable`（顶点/颜色/层级/λ等全字段
-    /// 参与比较），`windows`（`WindowObstacle`）同样`Equatable`；`tick`/`simTime`故意不参与比较——
+    /// 参与比较），窗口则只比较当前绘制属性；`tick`/`simTime`故意不参与比较——
     /// §3「静止时降频」为了绕开子步数暴涨会让世界内部时钟继续走，这两个字段因此逐帧变化，
     /// 但视觉上什么都没变过。`nil`表示"还没提交过第一帧"，这时必须走一次完整路径。
     private var lastRenderedBalloons: [BalloonSnapshot]?
     private var lastRenderedConnections: [ConnectionSnapshot] = []
     private var lastRenderedWindows: [WindowObstacle] = []
+    private var lastRenderedWindowColors: [Int: SIMD3<Float>] = [:]
     /// 诊断/测试用的计数器（`SameFrameSkipTests`）：因为内容与上一帧逐位相同而跳过的帧数、
     /// 与实际提交的帧数。
     private(set) var skippedIdenticalFrameCount = 0
@@ -429,6 +439,14 @@ final class LayerManager {
             invalidateFrameCache()
         }
     }
+    var windowLightColorMultiplier: Double {
+        get { windowSampler.colorMultiplier }
+        set {
+            guard windowSampler.colorMultiplier != newValue else { return }
+            windowSampler.colorMultiplier = newValue
+            invalidateFrameCache()
+        }
+    }
     var windowLighting = false { didSet { invalidateFrameCache() } }
     /// EDR高光开关（需求方2026-09-16排队，决策184渲染侧待办）：默认关。由`AppDelegate`按
     /// `AppSettings.edrHighlightsEnabled`注入（与`windowLighting`同一模式），`rebuild(displays:)`
@@ -464,6 +482,7 @@ final class LayerManager {
         metal.edrMetadata = nil
     }
     private let windowSampler = WindowLightSampler()
+    var onWindowLightColorsChanged: (() -> Void)?
     /// 当前节能档位，转发给窗口取色（决策184 §1.1）。`idle`及以上时`WindowLightSampler`停止抓屏。
     /// 由`AppDelegate.reevaluatePower()`写；只在主线程写，`WindowLightSampler`那侧自己上锁。
     /// **不要**加`didSet { invalidateFrameCache() }`：档位变化本身不改画面，加了会把`idle`档下
@@ -489,9 +508,19 @@ final class LayerManager {
     }
     var pointerWindowSnapshot: PointerWindowSnapshot { pointerOcclusion.snapshot }
     @discardableResult
-    func updatePointerWindows(_ value: PointerWindowSnapshot) -> Bool { pointerOcclusion.update(value) }
-    /// 追踪器识别到的可见Dock背景栏，点坐标；只在主线程赋值。
-    var dockClickRegions: [NSRect] = []
+    func updatePointerWindows(_ value: PointerWindowSnapshot) -> Bool {
+        let previous = pointerWindowSnapshot
+        guard pointerOcclusion.update(value) else { return false }
+        guard let router, router.activeMarquee != nil, pointerMappingReady else { return true }
+        let now = ProcessInfo.processInfo.systemUptime
+        if value.isCurrent(at: now),
+           !previous.isCurrent(at: now) || value.regions != previous.regions || value.dockRegions != previous.dockRegions {
+            router.refreshMarqueeForWindowChange()
+        }
+        return true
+    }
+    /// The visible Dock and ordinary point rectangles share one tracker sample.
+    private var dockClickRegions: [NSRect] { pointerWindowSnapshot.dockRegions }
     /// 交互分发（P4）。
     let futurePressureCancellation = PressureHostCancellationClock()
     private var pressureViews: [(view: InteractiveView, previous: NSPressureConfiguration?)] = []
@@ -591,6 +620,16 @@ final class LayerManager {
                 return Self.balloonSurfaceContains(balloon, screenPoint: point, pointsToMeters: router.pointsToMeters,
                                                    surfaces: self.surfaces)
             }
+            router?.visibleMarqueeRects = { [weak self] in
+                self?.pointerWindowSnapshot.uncoveredMarqueeRects($0) ?? []
+            }
+            router?.visibleMarqueeSurface = { [weak self] balloon in
+                guard let self, let router = self.router else { return nil }
+                #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
+                if let preview = self.r141PreviewWindow, preview.isVisible { return preview.frame }
+                #endif
+                return Self.balloonSurfaceFrame(balloon, pointsToMeters: router.pointsToMeters, surfaces: self.surfaces)
+            }
             router?.allowsNewPress = { [weak self] point in
                 guard let self else { return false }
                 return Self.newPressAllowed(surfaces: self.surfaces, screenPoint: point,
@@ -625,14 +664,18 @@ final class LayerManager {
     }
 
     /// A balloon's desktop geometry is clipped to the same screen selected for drawing.
-    static func balloonSurfaceContains(_ balloon: BalloonSnapshot, screenPoint: NSPoint,
-                                       pointsToMeters: Double, surfaces: [SurfaceProbeLike]) -> Bool {
-        guard pointsToMeters.isFinite, pointsToMeters > 0 else { return false }
+    static func balloonSurfaceFrame(_ balloon: BalloonSnapshot, pointsToMeters: Double,
+                                    surfaces: [SurfaceProbeLike]) -> NSRect? {
+        guard pointsToMeters.isFinite, pointsToMeters > 0 else { return nil }
         let center = NSPoint(x: Double(balloon.centroid.x) / pointsToMeters,
                              y: Double(balloon.centroid.y) / pointsToMeters)
-        guard let index = DisplayDiagnostics.surfaceIndex(centerPoints: center, layer: balloon.layer,
-                                                          surfaces: surfaces).index else { return false }
-        return surfaces[index].probeScreenFrame.contains(screenPoint)
+        return DisplayDiagnostics.surfaceIndex(centerPoints: center, layer: balloon.layer, surfaces: surfaces)
+            .index.map { surfaces[$0].probeScreenFrame }
+    }
+
+    static func balloonSurfaceContains(_ balloon: BalloonSnapshot, screenPoint: NSPoint,
+                                       pointsToMeters: Double, surfaces: [SurfaceProbeLike]) -> Bool {
+        balloonSurfaceFrame(balloon, pointsToMeters: pointsToMeters, surfaces: surfaces)?.contains(screenPoint) ?? false
     }
 
     /// Ropes render once, on A's layer and A's chosen display. Hit only that clipped surface, in draw order.
@@ -645,12 +688,13 @@ final class LayerManager {
               newPressAllowed(surfaces: surfaces, screenPoint: screenPoint,
                               dockRegions: dockRegions, dockEdge: dockEdge,
                               pointerWindows: pointerWindows, now: now) else { return nil }
-        let visibleBalloons = snapshot.balloons.filter {
+        let hit = BalloonHitTest.topmostBalloon(in: snapshot.balloons,
+                                                point: SIMD2(Float(worldPoint.x), Float(worldPoint.y))) {
             balloonSurfaceContains($0, screenPoint: screenPoint, pointsToMeters: pointsToMeters, surfaces: surfaces)
                 && layerIsVisible($0.layer, at: worldPoint, windows: windows, screenPoint: screenPoint,
                                   pointerWindows: pointerWindows, now: now)
         }
-        if BalloonHitTest.topmost(in: visibleBalloons, point: SIMD2(Float(worldPoint.x), Float(worldPoint.y))) != nil { return nil }
+        if hit != nil { return nil }
         for layer in BalloonHitTest.layerOrder {
             for connection in snapshot.connections.reversed() where connection.isActive && connection.id != nil {
                 guard let source = snapshot.balloons.first(where: { $0.id == connection.balloonA }), source.layer == layer,
@@ -674,10 +718,12 @@ final class LayerManager {
         scopedConnection(at: screenPoint)?.0
     }
 
+    var connectionHitState: (() -> ConnectionInteractionState)?
+
     private func scopedConnection(at screenPoint: NSPoint) -> (ConnectionSnapshot, AnyObject?)? {
         guard let router else { return nil }
         let state: ConnectionInteractionState
-        if let read = router.connectionState {
+        if let read = connectionHitState ?? router.connectionState {
             state = read()
             guard state.scope != nil else { return nil }
         } else { state = .init(snapshot: router.snapshot(), scope: router.connectionScope()) }
@@ -969,6 +1015,7 @@ final class LayerManager {
     func updateClickThrough(at screenPoint: NSPoint) {
         guard pointerMappingReady else { releaseClickCapture(); return }
         guard let router else { return }
+        guard router.isCurrentWorldPresented() else { releaseClickCapture(); return }
         let capturesRegardlessOfHit = router.capturesRegardlessOfHit
         guard capturesRegardlessOfHit || pointerWindowSnapshot.isCurrent() else { releaseClickCapture(); return }
         let hitLayer = Self.captureHitLayer(capturesRegardlessOfHit: capturesRegardlessOfHit,
@@ -1070,6 +1117,11 @@ final class LayerManager {
                                                 y: displays.toPoints(Vector2(x: rect.minX, y: rect.minY)).y,
                                                 width: rect.width * displays.pointsPerMeter,
                                                 height: rect.height * displays.pointsPerMeter)
+                                     },
+                                     onColorsChanged: { [weak self] in
+                                         guard let self, self.windowsAsLightSources,
+                                               self.windowSampler.colors != self.lastRenderedWindowColors else { return }
+                                         self.onWindowLightColorsChanged?()
                                      })
     }
 
@@ -1115,13 +1167,17 @@ final class LayerManager {
         // 而窗口配色恰恰是在气球不动的时候才变（用户在看网页、切标签页），采色跟画面变不变本来就无关。
         // 采色自己带背压与档位闸门（`WindowLightSampler`），放到这里不会提高抓屏频率。
         sampleWindowColours(displays: displays)
+        // The sampled colour can change without a geometry or physics update.
+        let windowColors = windowsAsLightSources ? windowSampler.colors : [:]
         // 「不提交相同帧」（§4，决策184排期批二）：整帧内容与上一次实际提交的逐位相同就直接返回，
         // 连自愈检查、`surfaceIndex`分派都不做——静止时最常见的一帧，成本要压到最低。
         // 加了一层上限（回归修复）：连续跳过次数到了`maxConsecutiveIdenticalFrameSkips`就不再跳过，
         // 无论内容是否真的相同都强制走一次完整提交——防止某个会改变画面但忘了调
         // `invalidateFrameCache()`的入口，把画面永久卡在旧帧上。
         if let last = lastRenderedBalloons, snapshot.balloons == last,
-           snapshot.connections == lastRenderedConnections, windows == lastRenderedWindows,
+           snapshot.connections == lastRenderedConnections,
+           Self.samePresentedWindows(windows, as: lastRenderedWindows),
+           windowColors == lastRenderedWindowColors,
            consecutiveIdenticalFrameSkips < LayerManager.maxConsecutiveIdenticalFrameSkips {
             skippedIdenticalFrameCount += 1
             consecutiveIdenticalFrameSkips += 1
@@ -1132,6 +1188,7 @@ final class LayerManager {
         lastRenderedBalloons = snapshot.balloons
         lastRenderedConnections = snapshot.connections
         lastRenderedWindows = windows
+        lastRenderedWindowColors = windowColors
         // 自愈（需求方2026-09-16：关掉「仅在主显示器上运行」后气球全消失、只能重开应用）：
         // 有气球要画却一个表面都没有，说明上一次`rebuild`没建出东西。与其让用户重开应用，
         // 不如当场重建一次；连续失败才报警，避免每帧刷屏。
@@ -1197,7 +1254,7 @@ final class LayerManager {
         // 抓屏本身在`render`开头的`sampleWindowColours`里做（必须在「不提交相同帧」早退之前）。
         var extra = globalLight(displays: displays)
         if windowsAsLightSources {
-            extra += windowSampler.lights(for: windows, intensity: 0.8)
+            extra += windowSampler.lights(for: windows, intensity: 0.8, sampledColors: windowColors)
         }
         renderer.extraLights = extra
         // 窗口光照：气球颜色透射到窗口边缘，只画在前方层（在窗口之上，且点击穿透）

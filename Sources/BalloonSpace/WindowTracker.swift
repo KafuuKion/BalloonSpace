@@ -167,10 +167,9 @@ final class WindowTracker {
     enum Mode: String { case auto, event, polling }
 
     var onUpdate: ((ObstacleSnapshot, WindowTrackingMetrics) -> Void)?
-    /// Same CG sample, before physics filters/insets and potentially slow AX/lifecycle work.
+    /// Raw ordinary window and confirmed Dock points from one tracker sample,
+    /// independent of physics filters and before potentially slow lifecycle work.
     var onPointerWindowsUpdate: ((PointerWindowSnapshot) -> Void)?
-    /// CG长条或原生AXList栏体的点坐标，包含过滤设置关闭时的栏体；由调用方投递到主线程。
-    var onDockRegionsUpdate: (([NSRect]) -> Void)?
     /// 点 → 米换算（由`DisplayManager`提供），在追踪线程调用。
     var pointsToMeters: ((NSRect) -> BoardRect)?
     var displayRegions: (() -> [DisplayRegion])?
@@ -198,6 +197,7 @@ final class WindowTracker {
     private var runLoop: CFRunLoop?
     private var timer: CFRunLoopTimer?
     private var previousFrames: [Int: BoardRect] = [:]
+    private var lastPublishedBoundsInsetPoints: CGFloat?
     /// Keep IDs through temporary onscreen absence so a later full-list check can prove removal.
     private var knownWindowIDs: Set<Int> = []
     private var lastFullListIDs: Set<Int>?
@@ -517,9 +517,14 @@ final class WindowTracker {
     /// 窗口层级到过滤类别（Q32）。CGWindowLevel：0普通窗口，桌面部件为负，浮动窗口与系统UI为正。
     /// Dock单独一档（决策157）。真正进入障碍物表之前还要经过DockGeometry的背景栏形状判定，
     /// 不能把Dock进程名下的图标、Mission Control等窗口一并当作栏体。
-    private func accepts(layer: Int, ownerName: String?) -> Bool {
-        if ownerName == "Dock" { return filter.dock }
-        if layer == 0 { return filter.normalWindows }
+    private static func acceptsNonDockObstacle(layer: Int, bounds: CGRect, screens: [ScreenProbe],
+                                               filter: WindowObstacleFilter) -> Bool {
+        if layer == 0 {
+            // Full-screen and ordinary app windows are separate user choices.
+            return isFullScreen(bounds, screens: screens) ? filter.fullScreenWindows : filter.normalWindows
+        }
+        if shouldExcludeFullScreenWindow(bounds, dockBackground: nil, screens: screens,
+                                         includeFullScreenWindows: filter.fullScreenWindows) { return false }
         if layer < 0 { return filter.desktopWidgets }
         // 正层级里，菜单栏在很高的层级，浮动面板紧贴普通窗口之上
         let floatingUpperBound = Int(CGWindowLevelForKey(.floatingWindow))
@@ -804,12 +809,16 @@ final class WindowTracker {
         }
         // 屏幕几何只从主线程缓存好的那一份读，见`screenProbes`
         let screens = screenProbes?() ?? []
-        let mainScreenTop = WindowTracker.mainScreenTopPoints(screens: screens)
-        if screens.isEmpty {
+        guard !screens.isEmpty else {
+            // Without the screen origin, CG bounds cannot advance collision geometry or its velocity history.
             publishPointerWindows(.unavailable(at: queryStart), generation: generation)
+            return
         }
+        let mainScreenTop = WindowTracker.mainScreenTopPoints(screens: screens)
         guard let convert = pointsToMeters else { return }
         let cornerRadius = convert(NSRect(x: 0, y: 0, width: cornerRadiusPoints, height: cornerRadiusPoints)).width
+        let insetPoints = boundsInsetPoints
+        let insetChanged = lastPublishedBoundsInsetPoints != insetPoints
         var nextFrames: [Int: BoardRect] = [:]
         var obstacles: [WindowObstacle] = []
         var dockRegions: [NSRect] = []
@@ -818,22 +827,27 @@ final class WindowTracker {
         let screenFrames = screens.map(\.frame)
         var dockWindows: [DockWindowDescriptor] = []
         var dockPIDs = Set<pid_t>()
+        var dockIdentityByPID: [pid_t: Bool] = [:]
         for info in rawWindows {
-            guard let pid = (info[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value,
-                  (dockIdentityForTesting?(pid) ?? (NSRunningApplication(processIdentifier: pid)?.bundleIdentifier == "com.apple.dock")),
-                  let layer = (info[kCGWindowLayer as String] as? NSNumber)?.intValue, layer > 0,
+            // The process service is not needed for an ordinary window.
+            guard let layer = (info[kCGWindowLayer as String] as? NSNumber)?.intValue, layer > 0,
+                  let pid = (info[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value,
                   let id = (info[kCGWindowNumber as String] as? NSNumber)?.intValue,
                   let bounds = info[kCGWindowBounds as String] as? [String: Any],
                   let rect = CGRect(dictionaryRepresentation: bounds as CFDictionary),
                   (info[kCGWindowAlpha as String] as? NSNumber)?.doubleValue ?? 1 > 0.01 else { continue }
+            let isDock: Bool
+            if let resolved = dockIdentityByPID[pid] {
+                isDock = resolved
+            } else {
+                isDock = dockIdentityForTesting?(pid) ??
+                    (NSRunningApplication(processIdentifier: pid)?.bundleIdentifier == "com.apple.dock")
+                dockIdentityByPID[pid] = isDock
+            }
+            guard isDock else { continue }
             dockPIDs.insert(pid)
             dockWindows.append(DockWindowDescriptor(id: id, pid: pid,
                 name: info[kCGWindowName as String] as? String, cgBounds: rect, onScreen: true))
-        }
-        if !screens.isEmpty {
-            publishPointerWindows(.sampled(at: queryStart, interval: pollingInterval,
-                regions: Self.pointerWindowRegions(rawWindows, ownPID: ownPID,
-                    mainScreenTop: mainScreenTop, dockPIDs: dockPIDs)), generation: generation)
         }
         lifecycleLock.lock()
         guard dockRefreshGeneration == generation, let sampleRunLoop = runLoop else {
@@ -908,10 +922,10 @@ final class WindowTracker {
                 guard dockRect != nil, filter.dock else { continue }
             } else {
                 dockRect = nil
-                guard accepts(layer: layer, ownerName: ownerName), cgBounds.width >= 48, cgBounds.height >= 48 else { continue }
+                guard cgBounds.width >= 48, cgBounds.height >= 48,
+                      Self.acceptsNonDockObstacle(layer: layer, bounds: cgBounds, screens: screens, filter: filter)
+                else { continue }
             }
-            if Self.shouldExcludeFullScreenWindow(cgBounds, dockBackground: dockRect, screens: screens,
-                                                  includeFullScreenWindows: filter.fullScreenWindows) { continue }
             // CG窗口坐标以主屏左上为原点、y向下；换成AppKit全局坐标（主屏左下、y向上）再换米
             // Dock栏体使用实际返回的CG窗口矩形，不对它应用普通窗口的用户内缩设置。
             // 内缩（决策139、140）：`kCGWindowBounds`给的是窗口图层边界，而很多带圆角的面板在可见
@@ -922,14 +936,21 @@ final class WindowTracker {
             // 抓图量真实可见边界这条路**不能走**：ScreenCaptureKit的任何捕获都会点亮录屏指示器，
             // 而「无录屏指示器」是本项目从Spike A起的验收项（决策140）。这里只用可调的统一内缩。
             let pointsRect = dockRect.map { DockGeometry.physicsObstacleRect($0, screens: screenFrames, edge: dockEdge) }
-                ?? WindowTracker.pointsFrame(cgBounds: cgBounds, mainScreenTop: mainScreenTop, insetPoints: boundsInsetPoints)
+                ?? WindowTracker.pointsFrame(cgBounds: cgBounds, mainScreenTop: mainScreenTop, insetPoints: insetPoints)
             let frame = convert(pointsRect)
-            let previous = previousFrames[windowID]
+            // The bounds preference changes the tracked outline, not the window's motion.
+            let previous = insetChanged && dockRect == nil ? nil : previousFrames[windowID]
             let velocity = WindowTracker.velocity(from: previous, to: frame, elapsed: elapsed)
             nextFrames[windowID] = frame
             obstacles.append(WindowObstacle(id: windowID, frame: frame, previousFrame: previous, velocity: velocity,
                                             layer: .normal, cornerRadius: cornerRadius, blocksAllBalloonLayers: dockRect != nil))
         }
+        // Apply the same sample's accepted Dock and ordinary occlusion
+        // together before window lifecycle work or the World queue.
+        publishPointerWindows(.sampled(at: queryStart, interval: pollingInterval,
+            regions: Self.pointerWindowRegions(rawWindows, ownPID: ownPID,
+                mainScreenTop: mainScreenTop, dockPIDs: dockPIDs),
+            dockRegions: dockRegions), generation: generation)
         let visibleIDs = Set(nextFrames.keys)
         let absentFromScreen = knownWindowIDs.subtracting(visibleIDs)
         let newlyAbsent = Set(previousFrames.keys).subtracting(visibleIDs)
@@ -962,6 +983,7 @@ final class WindowTracker {
         defer { lifecycleLock.unlock() }
         guard dockRefreshGeneration == generation else { return }
         published = true
+        lastPublishedBoundsInsetPoints = insetPoints
         confirmedDock = nextConfirmedDock
         if !dockPending, let pending = dockPendingTimer {
             CFRunLoopTimerInvalidate(pending)
@@ -970,7 +992,6 @@ final class WindowTracker {
         dockDiagnosticLock.lock()
         lastDockBackgrounds = selectedDockBackgrounds
         dockDiagnosticLock.unlock()
-        onDockRegionsUpdate?(dockRegions)
         let metrics = WindowTrackingMetrics(mode: mode, effectiveMode: effectiveMode, sampleRateHz: smoothedSampleRate,
                                             queryDurationMilliseconds: smoothedQueryMilliseconds, cpuSeconds: threadCPUSeconds(),
                                             accessibilityTrusted: WindowTracker.isAccessibilityTrusted)

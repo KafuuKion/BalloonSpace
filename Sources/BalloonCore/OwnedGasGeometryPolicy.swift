@@ -3,7 +3,7 @@ import Foundation
 
 /// Internal, immutable experiment selection. This changes geometric obligations,
 /// never the calibrated c0 gas capacity, its gradient, or the stock/material laws.
-enum OwnedGasGeometryPolicy: String, Equatable, Sendable {
+package enum OwnedGasGeometryPolicy: String, Equatable, Sendable {
     case legacyEmbeddedPartitions
     case dryRetainedBodyScalarV1
     case dryZeroStockTerminalScalarV2

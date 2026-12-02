@@ -3,7 +3,7 @@ import AppKit
 import Metal
 import QuartzCore
 import ImageIO
-@testable import BalloonCore
+import BalloonCore
 
 #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
 /// Scheduling policy only: reduced mode slows real scheduling without increasing
@@ -99,6 +99,7 @@ final class R141OwnedAppRuntime {
     private var ordinaryResourceIdentity: [String:String]
     private var customAssetReferences: [String: CustomShapeWorldAssetReference]
     private var checkpointBytes = 0
+    private var openedWorldRecovery: Data?
     // The owned queue selects the save target before publishing the startup frame.
     private var activeCheckpoint = R141OwnedAppRuntime.checkpoint
     private var consumedInputJournal: R141ConsumedInputJournal?
@@ -106,6 +107,13 @@ final class R141OwnedAppRuntime {
     var onSnapshot: ((WorldSnapshot) -> Void)?
     /// Main-thread notification to reread the current scheduler pause state.
     var onPauseChanged: (() -> Void)?
+    #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+    var onEffectiveTimeScaleChanged: (() -> Void)?
+    #endif
+    #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+    var onBalloonPowerTransition: (() -> Void)?
+    private var reportedNoBalloonsForPower = false
+    #endif
     var onProductIPC: ((String, [String: IPCValue]) throws -> [String: IPCValue])?
     #if BALLOONSPACE_SVG_FUTURE
     var onProductAuthoringIPC: ((String, [String: IPCValue]) throws -> [String: IPCValue])?
@@ -121,6 +129,8 @@ final class R141OwnedAppRuntime {
     #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
     /// Initial/restored checkpoint is now available; the App can safely release it.
     var onPowerReady: (() -> Void)?
+    var onStartupCheckpointRefused: ((URL) -> Void)?
+    var onRecoveredFailedWorld: (() -> Void)?
     private var nativePowerReady = false
     private var nativePresentationPending = true
     private var powerLevel: PowerLevel = .full
@@ -172,7 +182,12 @@ final class R141OwnedAppRuntime {
     }
     private var publishedSharedWetSurfaces: [BalloonID: [LiquidSurfaceSnapshot]] = [:]
     private var publishedSharedWetSeals: [BalloonID: [Int]] = [:]
-    private var publishedSharedWetExact: [[String: Any]] = []
+    #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+    private typealias WetCaptureObservation = SharedWetAcceptedFrame
+    #else
+    private typealias WetCaptureObservation = Never
+    #endif
+    private var publishedSharedWetObservation: WetCaptureObservation?
     private var restoredRetirementIDs: Set<BalloonID> = []
     private var publishedRestoredRetirementIDs: Set<BalloonID> = []
     private var sharedWetPresentationError: String?
@@ -185,6 +200,8 @@ final class R141OwnedAppRuntime {
     // separately follows the matching frame whose wet values are ready.
     private var latestAccepted: OwnedWorldFrame?
     private var pending: [WorldCommand] = []
+    private let ordinaryGrabMoveLock = NSLock()
+    private var ordinaryGrabMoves: (gesture: PressureRouterGestureID, previous: Vector2?, latest: Vector2)?
     private var admittedPointerHold: (identity: PressureRouterGestureID, target: BalloonID)?
     var onPointerHoldRetired: ((PressureRouterGestureID) -> Void)?
     private var pressureFixtureActive = false, pressureFixtureRan = false
@@ -365,7 +382,20 @@ final class R141OwnedAppRuntime {
     private var paused = true {
         didSet {
             if paused != oldValue {
-                DispatchQueue.main.async { [weak self] in self?.onPauseChanged?() }
+                #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+                reschedulePhysicsTimerOnQueue()
+                #endif
+                DispatchQueue.main.async { [weak self] in
+                    guard let self else { return }
+                    #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+                    self.reschedulePowerTimers(physicsCadenceChanged: false, renderCadenceChanged: false)
+                    #endif
+                    self.onPauseChanged?()
+                }
+                #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+                // Retiring pressure on pause can change the last held image.
+                if paused && !terminationPending { requestPublishedRender() }
+                #endif
             }
         }
     }
@@ -394,6 +424,7 @@ final class R141OwnedAppRuntime {
     private var lastRenderedTick = -1
     private var lastRenderedFrame: OwnedWorldFrame?
     private var lastRenderedPublicationGeneration: UUID?
+    private var drawnConnectionState = ConnectionInteractionState()
     #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
     private var lastDesktopPublication: RenderPublication?
     #endif
@@ -413,7 +444,12 @@ final class R141OwnedAppRuntime {
             do { try self.renderLatest(requireOffscreen: false) }
             catch { succeeded = false; self.log(["event": "renderer-error", "error": String(describing: error)]) }
             self.publicationRenderLock.lock(); self.publicationRenderPending = false; self.publicationRenderLock.unlock()
-            if succeeded, self.renderOnPublication, !self.presentationSuspended,
+            #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+            let drawsOnPublication = self.renderOnPublication || self.renderTimer == nil
+            #else
+            let drawsOnPublication = self.renderOnPublication
+            #endif
+            if succeeded, drawsOnPublication, !self.presentationSuspended,
                let pair = self.currentForRender(),
                (pair.0.metadata.tick != self.lastRenderedTick || pair.7 != self.lastRenderedPublicationGeneration) {
                 self.requestPublishedRender()
@@ -449,8 +485,8 @@ final class R141OwnedAppRuntime {
     private struct PreparedWetPublication {
         let surfaces: [BalloonID: [LiquidSurfaceSnapshot]]
         let seals: [BalloonID: [Int]]
-        let exact: [[String: Any]]
-        static let empty = PreparedWetPublication(surfaces: [:], seals: [:], exact: [])
+        let observation: WetCaptureObservation?
+        static let empty = PreparedWetPublication(surfaces: [:], seals: [:], observation: nil)
     }
     private final class WetPublicationResult: @unchecked Sendable {
         private let lock = NSLock()
@@ -484,6 +520,7 @@ final class R141OwnedAppRuntime {
     #endif
     private var publicationGeneration = UUID()
     private var publishedGeneration: UUID?
+    private var renderConnectionScope: NSObject?
     private var latestPipelineStamp: PipelineWorldStamp?
     // World queue owns the fixture label; main thread owns completion records.
     private var pipelineFixturePhase = "covered"
@@ -497,15 +534,15 @@ final class R141OwnedAppRuntime {
     private var pipelineGPURejected = 0
     private typealias RenderPublication = (
         OwnedWorldFrame, PipelineWorldStamp?, [BalloonID: PressureVisualHeightRequest], UUID?,
-        [BalloonID: [LiquidSurfaceSnapshot]], [BalloonID: [Int]], [[String: Any]], UUID,
-        hiddenRetirements: Set<BalloonID>
+        [BalloonID: [LiquidSurfaceSnapshot]], [BalloonID: [Int]], observation: WetCaptureObservation?, UUID,
+        hiddenRetirements: Set<BalloonID>, connectionScope: NSObject?
     )
     private func currentForRender() -> RenderPublication? {
         frameLock.lock(); defer { frameLock.unlock() }
         guard let frame = latest, let generation = publishedGeneration else { return nil }
         return (frame, latestPipelineStamp, publishedPressureDepth, publishedPressureDepthEpoch,
-                publishedSharedWetSurfaces, publishedSharedWetSeals, publishedSharedWetExact, generation,
-                publishedRestoredRetirementIDs)
+                publishedSharedWetSurfaces, publishedSharedWetSeals, publishedSharedWetObservation, generation,
+                publishedRestoredRetirementIDs, renderConnectionScope)
     }
     private func recordPipeline(frame: OwnedWorldFrame, stamp: PipelineWorldStamp?, callback: Double,
                                 begin: Double, draw: Double, renderer: BalloonRenderer) {
@@ -717,6 +754,14 @@ final class R141OwnedAppRuntime {
     }
 
     func start() {
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        layers.onWindowLightColorsChanged = { [weak self] in
+            guard let self, !self.presentationSuspended, self.layers.nativeDesktopVisible else { return }
+            // This is newly rendered lighting, not a new physics publication.
+            self.lastRenderedTick = -1
+            self.requestPublishedRender()
+        }
+        #endif
         log(["event":"r141-contact-display-mapping","pointsPerMeter":displays.pointsPerMeter,
              "metresPerPixel":world.numericalContactMetersPerPixel,"softBallPixels":2])
         ipc.handle = { [weak self] command, args in
@@ -754,7 +799,7 @@ final class R141OwnedAppRuntime {
         }
         #endif
         #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
-        schedulerStarted = true
+        queue.sync { schedulerStarted = true }
         reschedulePowerTimers()
         #else
         let source = DispatchSource.makeTimerSource(queue: queue)
@@ -824,7 +869,9 @@ final class R141OwnedAppRuntime {
                     removedWindowIDs: removed + value.removedWindowIDs)
                 next.removedWindowIDs = next.windowLifecycleEvents.filter { $0.reason.disconnectsConnection }.map(\.windowID)
             }
+            let previous = self.obstacles
             self.obstacles = next
+            let resumedTracker = self.waitingForTrackerSnapshot
             self.waitingForTrackerSnapshot = false
             #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
             if !self.initialized { self.nativeStartupTrackerSource = "live-tracker" }
@@ -834,6 +881,18 @@ final class R141OwnedAppRuntime {
                 self.log(["event":"first-real-tracker-snapshot","obstacles":self.obstacleValues()])
             }
             self.initializeAfterTrackerSnapshot()
+            if self.paused {
+                // The logical connection changes even when the physical frame is held.
+                let selection = resumedTracker ? Self.latestSelection(in: self.pending) : nil
+                #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+                let lostDisplay = self.world.didLoseDisplay(in: next.displays)
+                #else
+                let lostDisplay = false
+                #endif
+                if lostDisplay || selection != nil || self.pausedWindowConnectionsChanged(from: previous, to: next) {
+                    _ = self.applyPausedWorldUpdateOnQueue(selection: selection)
+                }
+            }
         }
     }
 
@@ -848,6 +907,7 @@ final class R141OwnedAppRuntime {
         do {
             #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
             let startup: (url: URL, restored: Bool)
+            var refusedCheckpoint: URL?
             if LiquidReleaseBootstrap.capturesConsumedInput {
                 try restoreCheckpoint(at: Self.checkpoint)
                 startup = (Self.checkpoint, true)
@@ -855,9 +915,10 @@ final class R141OwnedAppRuntime {
                 startup = try R141OwnedCheckpointStartup.select(primary: Self.checkpoint,
                     reset: nativeResetCountOnLaunch, restore: { url in
                         try restoreCheckpoint(at: url, reconcileCurrentSettings: true)
-                    }, onRefusedPrimary: { error, recovery in
+                    }, onRefused: { error, preserved, recovery in
+                        refusedCheckpoint = preserved
                         log(["event": "checkpoint-restore-fallback-fresh", "error": String(describing: error),
-                             "preservedCheckpoint": Self.checkpoint.path, "checkpoint": recovery.path])
+                             "preservedCheckpoint": preserved.path, "checkpoint": recovery.path])
                     })
             }
             activeCheckpoint = startup.url
@@ -898,15 +959,22 @@ final class R141OwnedAppRuntime {
             #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
             // Publish the accepted initial/restored frame after tracker setup,
             // then bind the native presentation on the AppKit thread.
-            DispatchQueue.main.async { [weak self] in self?.finishNativeStartup() }
+            DispatchQueue.main.async { [weak self, refusedCheckpoint] in
+                self?.finishNativeStartup(reporting: refusedCheckpoint)
+            }
             #endif
         } catch { fail(error) }
     }
 
     #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
-    private func finishNativeStartup() {
+    private func finishNativeStartup(reporting refusedCheckpoint: URL? = nil) {
         precondition(Thread.isMainThread)
         guard queue.sync(execute: { !terminationPending }) else { return }
+        defer {
+            if let refusedCheckpoint, !LiquidReleaseBootstrap.isHeadless {
+                onStartupCheckpointRefused?(refusedCheckpoint)
+            }
+        }
         if !nativePowerReady {
             // Initialize the durable user choice even if an energy source freezes
             // startup. A source must never turn a fresh session into user-paused.
@@ -1083,6 +1151,7 @@ final class R141OwnedAppRuntime {
 
     private func retirePointerHoldOnQueue() {
         retireAdmittedPointerHoldOnQueue()
+        _ = takeOrdinaryGrabMoves()
         // End consumed lifetimes before the next advancing frame can use them.
         // Preserve discrete commands in their original order and leave scheduling alone.
         pending.removeAll(where: Self.isPointerHoldCommand)
@@ -1119,9 +1188,17 @@ final class R141OwnedAppRuntime {
         return commands
     }
 
-    private func setPausedOnQueue(_ value: Bool) {
+    private func setPausedOnQueue(_ requested: Bool) {
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        let value = requested || submittedSettings().effectiveTimeScale == 0
+        #else
+        let value = requested
+        #endif
         if value && !paused && !systemSuspended { retirePointerHoldOnQueue() }
-        if value != paused { windowInterpolator.reset() }
+        if value != paused {
+            if value { windowInterpolator.reset() }
+            else { windowInterpolator.rebase(on: obstacles) }
+        }
         clearPublishedPressureDepth()
         world.revokePressureAmplification()
         pendingPressureBegins.removeAll(); consumedPressure = nil; latestPressureDemand = nil
@@ -1139,6 +1216,15 @@ final class R141OwnedAppRuntime {
     private func requestPausedOnQueue(_ value: Bool) {
         if !value, failure != nil, !recoverFailedWorldOnQueue() { return }
         setPausedOnQueue(value)
+        // A selection admitted just before pausing must reach the paused frame.
+        if value, let ids = Self.latestSelection(in: pending) {
+            _ = applyPausedSelectionOnQueue(ids)
+        }
+        #if BALLOON_SHARED_WET_REFERENCE_FUTURE && BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        // Pause at the last accepted frame, including wet rendering work that
+        // was already captured before the scheduler stopped.
+        if value, !wetPublications.isEmpty { drainWetPublicationsOnQueue() }
+        #endif
     }
     /// Rebuilds the World from the checkpoint this session last saved or restored,
     /// the same replacement a world-file open uses. The failed World is never
@@ -1148,13 +1234,20 @@ final class R141OwnedAppRuntime {
         var row: [String: Any] = ["error": failed, "checkpoint": activeCheckpoint.path,
                                   "failedTick": current()?.metadata.tick ?? -1, "checkpointOverwritten": false]
         do {
-            // Only this session's save or restore sets checkpointBytes. Before that,
-            // the file can still hold a session the user reset at launch.
-            guard checkpointBytes > 0, initialized, !terminationPending else {
+            guard initialized, !terminationPending else {
                 throw IPCError("No checkpoint from this session yet")
             }
-            try restoreCheckpoint(at: activeCheckpoint, reconcileCurrentSettings: true,
-                                  currentSettings: submittedSettings())
+            if let openedWorldRecovery {
+                row.removeValue(forKey: "checkpoint")
+                row["recoverySource"] = "explicit-world"
+                try restoreCheckpoint(reconcileCurrentSettings: true, external: openedWorldRecovery,
+                                      currentSettings: submittedSettings(), recoveringFailedWorld: true)
+            } else {
+                // Only this session's save or restore sets checkpointBytes.
+                guard checkpointBytes > 0 else { throw IPCError("No checkpoint from this session yet") }
+                try restoreCheckpoint(at: activeCheckpoint, reconcileCurrentSettings: true,
+                                      currentSettings: submittedSettings(), recoveringFailedWorld: true)
+            }
         } catch {
             row["event"] = "world-failure-recovery-refused"; row["recoveryError"] = String(describing: error)
             log(row)
@@ -1183,38 +1276,72 @@ final class R141OwnedAppRuntime {
         for command in commands.reversed() { if case let .selectionChanged(ids) = command { return ids } }
         return nil
     }
-    /// Paused selection runs in a zero-elapsed step, like the decor edit: no
-    /// physical frame, so positions and simTime stay and only the tick advances.
-    /// Births still waiting in Core would also be admitted by that step, so they
-    /// keep the selection queued until resume.
+    private func pausedWindowConnectionsChanged(from previous: ObstacleSnapshot, to next: ObstacleSnapshot) -> Bool {
+        guard let attached = current()?.metadata.connections.compactMap(\.windowID), !attached.isEmpty else { return false }
+        let present = Set(next.windows.map(\.id))
+        let disconnected = Set(ObstacleSnapshot.disconnectingWindowIDs(
+            presentWindowIDs: present, events: next.windowLifecycleEvents, removedWindowIDs: next.removedWindowIDs))
+        let visibilityChanges = present.symmetricDifference(previous.windows.map(\.id))
+        return attached.contains { disconnected.contains($0) || visibilityChanges.contains($0) }
+    }
+
     private func applyPausedSelectionOnQueue(_ ids: [BalloonID]) -> Bool {
+        applyPausedWorldUpdateOnQueue(selection: ids)
+    }
+
+    /// Commit paused selection and connection lifecycle without advancing the physical frame.
+    /// A zero-elapsed step can admit queued Core births, so keep the existing birth guard.
+    private func applyPausedWorldUpdateOnQueue(selection: [BalloonID]?) -> Bool {
         guard paused, initialized, !terminationPending, failure == nil, !pressureFixtureActive,
               !displayMappingInProgress, !waitingForTrackerSnapshot, !world.hasPendingBirths else { return false }
         do {
+            let commands: [WorldCommand] = selection.map { [.selectionChanged(ids: $0)] } ?? []
             let frame = try world.stepOwned(realElapsed: 0, obstacles: obstacles,
-                commands: [.selectionChanged(ids: ids)], substepsPerFrame: physicsSubstepsPerFrame)
-            // An older queued selection would overwrite this one at resume.
-            pending.removeAll { if case .selectionChanged = $0 { return true }; return false }
+                commands: commands, substepsPerFrame: physicsSubstepsPerFrame)
+            if selection != nil {
+                // An older queued selection would overwrite this one at resume.
+                pending.removeAll { if case .selectionChanged = $0 { return true }; return false }
+            }
             publish(frame)
         } catch { fail(error) }
         return true
     }
     func togglePaused() { queue.sync { requestPausedOnQueue(!paused) } }
     func productMenuState() -> (paused: Bool, windows: [WindowObstacle], maxBalloonCount: Int) {
-        queue.sync { (paused, obstacles.windows, world.settings.maxBalloonCount) }
+        queue.sync { (paused, obstacles.windows, submittedSettings().maxBalloonCount) }
+    }
+    func productLayerMoveAllState() -> ([BalloonSnapshot], [WindowObstacle]) {
+        queue.sync { (current()?.metadata.balloons ?? [], obstacles.windows) }
     }
     func setProductPaused(_ value: Bool) { queue.sync { requestPausedOnQueue(value) } }
+
+    #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+    func resumeProductFromUserPause() throws {
+        try queue.sync {
+            if failure != nil, !recoverFailedWorldOnQueue() { return }
+            var settings = submittedSettings()
+            if settings.effectiveTimeScale == 0 {
+                // A loaded World keeps its own speed without replacing app preferences.
+                settings.timeScale = PhysicsSettings().timeScale
+                try appendProductSettingsOnQueue(settings)
+            }
+            requestPausedOnQueue(false)
+        }
+    }
+    #endif
     /// Consult the same command preflight and actual target backend as stepOwned.
     func permitsProductMenuCommand(_ command: WorldCommand) -> Bool {
         queue.sync {
             guard failure == nil, let frame = current() else { return false }
+            if case .inflate(_, .toMax, _) = command, !submittedSettings().allowOverInflation { return false }
             do {
                 try preflightOwnedRuntimeCommands([command], dryCyclePolicy: world.ownedDryCyclePolicy,
                     allowsReferenceBirth: { shape in self.ordinaryAssets.contains { $0.shape == shape.rawValue } },
                     isOwnedBody: { id in
                         guard let index = frame.metadata.balloons.firstIndex(where: { $0.id == id }) else { return false }
                         return frame.isOwnedDrawable(index)
-                    })
+                    }, allowsReferenceNeckSoftness: world.canAdjustReferenceNeckSoftness,
+                    allowsWorldGasCatalog: R141OwnedSession.admitsWorldGasCatalog)
                 #if BALLOON_SHARED_WET_REFERENCE_FUTURE
                 guard try admitWaterCommands([command], commitHold:false).refusals.isEmpty else { return false }
                 #endif
@@ -1310,7 +1437,11 @@ final class R141OwnedAppRuntime {
     // This token identifies the actual owned World generation, not a render or list index.
     private var ropeInteractionScope = NSObject()
     private var ropeInteractionLease: UUID?
+    private var lastAppliedRopePointer: Vector2?
+    private var releaseRopeAfterStep = false
     private var ropeInteractionSequence: UInt64 = 0
+    private let ropeMoveLock = NSLock()
+    private var pendingRopeMove: (point: Vector2, scope: AnyObject)?
     private var publishedConnectionScope = NSObject()
     private var acceptsProductConnectionState = false
 
@@ -1329,6 +1460,12 @@ final class R141OwnedAppRuntime {
         frameLock.unlock()
         guard available else { return .init(snapshot: nil, scope: nil) }
         return .init(snapshot: frame?.metadata, scope: scope)
+    }
+
+    func productConnectionHitState() -> ConnectionInteractionState {
+        precondition(Thread.isMainThread)
+        guard drawnConnectionState.snapshot?.connections.isEmpty == false else { return .init() }
+        return productConnectionState().presentedHitState(drawnConnectionState)
     }
 
     func beginProductConnectionDrag(_ request: ConnectionDragRequest) -> Bool {
@@ -1351,57 +1488,136 @@ final class R141OwnedAppRuntime {
             guard let lease = world.beginRopeMidpointDrag(connectionID: id,
                 materialS: materialS, pointer: request.worldPoint) else { return false }
             ropeInteractionLease = lease; ropeInteractionSequence = 0
+            lastAppliedRopePointer = request.worldPoint
             return true
         }
     }
 
     func moveProductConnectionDrag(_ point: Vector2, scope: AnyObject) {
+        // The solver evaluates one absolute target per frame. Keep the newest
+        // event without making the window thread wait for the current solve.
+        ropeMoveLock.lock()
+        pendingRopeMove = (point, scope)
+        ropeMoveLock.unlock()
+    }
+
+    @discardableResult
+    private func applyLatestRopeMoveOnQueue() -> Bool {
+        ropeMoveLock.lock()
+        let move = pendingRopeMove
+        pendingRopeMove = nil
+        ropeMoveLock.unlock()
+        guard let (point, scope) = move, scope === ropeInteractionScope,
+              let lease = ropeInteractionLease, point != lastAppliedRopePointer else { return false }
+        guard !paused, !systemSuspended, !terminationPending, failure == nil,
+              ropeInteractionSequence < UInt64.max else { cancelProductConnectionDragOnQueue(); return false }
+        ropeInteractionSequence += 1
+        guard world.moveRopeMidpointDrag(lease, pointer: point, sequence: ropeInteractionSequence) else {
+            cancelProductConnectionDragOnQueue(); return false
+        }
+        lastAppliedRopePointer = point
+        return true
+    }
+
+    func endProductConnectionDrag(scope: AnyObject, cancelled: Bool) {
         queue.sync {
             guard scope === ropeInteractionScope else { return }
-            guard !paused, !systemSuspended, !terminationPending, failure == nil,
-                  let lease = ropeInteractionLease else { cancelProductConnectionDragOnQueue(); return }
-            guard ropeInteractionSequence < UInt64.max else { cancelProductConnectionDragOnQueue(); return }
-            ropeInteractionSequence += 1
-            if !world.moveRopeMidpointDrag(lease, pointer: point, sequence: ropeInteractionSequence) {
+            // Mouse-up can carry the newest drag point. Use it in the next
+            // scheduled step before letting the rope rebound. No extra step.
+            if !cancelled, applyLatestRopeMoveOnQueue() {
+                releaseRopeAfterStep = true
+            } else {
                 cancelProductConnectionDragOnQueue()
             }
         }
     }
 
-    func endProductConnectionDrag(scope: AnyObject) {
-        queue.sync {
-            guard scope === ropeInteractionScope else { return }
-            cancelProductConnectionDragOnQueue()
-        }
-    }
-
     private func cancelProductConnectionDragOnQueue() {
+        ropeMoveLock.lock()
+        pendingRopeMove = nil
+        ropeMoveLock.unlock()
         if let lease = ropeInteractionLease { _ = world.endRopeMidpointDrag(lease) }
         ropeInteractionLease = nil; ropeInteractionSequence = 0
+        lastAppliedRopePointer = nil
+        releaseRopeAfterStep = false
     }
 
     func stop() {
         #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         // Pending publications must not recreate surfaces after quit/release.
         presentationSuspended = true
-        schedulerStarted = false
         layers.nativeHideDesktop()
         #endif
         queue.sync {
             cancelProductConnectionDragOnQueue()
             terminationPending = true
+            #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+            schedulerStarted = false
+            reschedulePhysicsTimerOnQueue()
+            #endif
             syncProductConnectionStateOnQueue()
             #if BALLOON_SHARED_WET_REFERENCE_FUTURE && BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
             drainWetPublicationsOnQueue()
             #endif
             publicationGeneration = UUID()
         }
-        layers.r141HidePreview(); timer?.cancel(); timer = nil; renderTimer?.invalidate(); renderTimer = nil; autosaveTimer?.invalidate(); autosaveTimer = nil; ipc.stop()
+        #if !BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        timer?.cancel(); timer = nil
+        #endif
+        layers.r141HidePreview(); renderTimer?.invalidate(); renderTimer = nil; autosaveTimer?.invalidate(); autosaveTimer = nil; ipc.stop()
     }
+    /// Plain pointer motion never waits for a World solve on the AppKit thread.
+    func offerOrdinaryGrabMove(_ point: Vector2, gesture: PressureRouterGestureID) {
+        ordinaryGrabMoveLock.lock()
+        let previous = ordinaryGrabMoves.flatMap { $0.gesture == gesture ? $0.latest : nil }
+        ordinaryGrabMoves = (gesture, previous, point)
+        ordinaryGrabMoveLock.unlock()
+    }
+
+    private func takeOrdinaryGrabMoves()
+        -> (gesture: PressureRouterGestureID, previous: Vector2?, latest: Vector2)? {
+        ordinaryGrabMoveLock.lock()
+        defer { ordinaryGrabMoveLock.unlock() }
+        let moves = ordinaryGrabMoves
+        ordinaryGrabMoves = nil
+        return moves
+    }
+
+    private func drainOrdinaryGrabMovesOnQueue() {
+        guard let moves = takeOrdinaryGrabMoves() else { return }
+        // Keep the final delta used by Core at release, within the same admitted gesture.
+        var commands: [WorldCommand] = []
+        if let previous = moves.previous { commands.append(.grabMove(worldPoint: previous)) }
+        commands.append(.grabMove(worldPoint: moves.latest))
+        pending += admittingPointerInput(commands, gesture: moves.gesture)
+    }
+
+    private func hasPendingPairConnection(_ commands: [WorldCommand]) -> Bool {
+        guard commands.count == 1, case let .connect(a, b) = commands[0] else { return false }
+        for command in pending.reversed() {
+            switch command {
+            case let .connect(x, y) where (a == x && b == y) || (a == y && b == x):
+                return true
+            case let .disconnect(ids, kinds) where kinds.contains(.rubberBandBalloon)
+                && (ids.contains(a) || ids.contains(b)):
+                return false
+            default: break
+            }
+        }
+        return false
+    }
+
     func submit(_ commands: [WorldCommand], pressureGesture: PressureRouterGestureID? = nil,
-                connectionScope: AnyObject? = nil) throws {
+                connectionScope: AnyObject? = nil, coalescingPairConnection: Bool = false,
+                worldGeneration: UUID? = nil) throws {
         try queue.sync {
+            if let worldGeneration, worldGeneration != publicationGeneration {
+                throw IPCError(L("当前世界已切换，请重试此命令。"))
+            }
             guard failure == nil else { throw IPCError(failure!) }
+            // Menu and shortcut can both ask for the same knot pair before the first
+            // accepted rope is visible, especially while the World is paused.
+            if coalescingPairConnection && hasPendingPairConnection(commands) { return }
             if let connectionScope {
                 guard connectionScope === ropeInteractionScope, !terminationPending else {
                     throw IPCError("Stale connection interaction scope")
@@ -1418,6 +1634,8 @@ final class R141OwnedAppRuntime {
                     }
                 }
             }
+            // Earlier plain moves precede the next discrete or compound command.
+            drainOrdinaryGrabMovesOnQueue()
             // Match ordinary product placement using this queue's actual inputs.
             // Product menus/IPC already resolved decoration on the main thread.
             var acceptedSettings = world.settings
@@ -1437,13 +1655,19 @@ final class R141OwnedAppRuntime {
             let waterAdmission = try admitWaterCommands(effective, commitHold: false)
             effective = waterAdmission.commands
             #endif
-            if effective.contains(where: { if case .applySettings = $0 { return true }; return false }) {
+            if effective.contains(where: {
+                switch $0 {
+                case .applySettings, .setNeckSoftnessOverride: return true
+                default: return false
+                }
+            }) {
                 try preflightOwnedRuntimeCommands(effective, dryCyclePolicy: world.ownedDryCyclePolicy,
                     allowsReferenceBirth: { shape in self.ordinaryAssets.contains { $0.shape == shape.rawValue } },
                     isOwnedBody: { id in
                         guard let frame = self.current(), let i = frame.metadata.balloons.firstIndex(where: { $0.id == id }) else { return false }
                         return frame.isOwnedDrawable(i)
-                    })
+                    }, allowsReferenceNeckSoftness: world.canAdjustReferenceNeckSoftness,
+                    allowsWorldGasCatalog: R141OwnedSession.admitsWorldGasCatalog)
                 _ = try OrdinaryMaterialCommandAdmission.project(pending + effective,
                     from: world.ordinaryMaterialCommandState)
             }
@@ -1472,9 +1696,15 @@ final class R141OwnedAppRuntime {
             admittedWaterHold = waterAdmission.hold
             #endif
             pending += queued
+            if queued.contains(where: { if case .removeBalloon = $0 { return true }; return false }) {
+                refreshInputBalloonIDs()
+            }
+            #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+            publishBalloonPowerTransitionOnQueue()
+            #endif
             for command in effective {
                 switch command {
-                case .pause: setPausedOnQueue(true)
+                case .pause: requestPausedOnQueue(true)
                 case .resume: setPausedOnQueue(false)
                 default: break
                 }
@@ -1502,11 +1732,17 @@ final class R141OwnedAppRuntime {
         guard relevant else { return (commands, [], admittedWaterHold) }
         guard let frame = current() else { throw IPCError("No accepted frame for water input admission") }
         var next = frame.metadata.ordinaryNextGasSpeciesID
-        var wet = Set(try world.sharedWetAcceptedFrame().bodies.map(\.balloonID))
+        // Only enabling an automatic pump consults existing wet bodies.
+        let enablesAutomaticInflation = commands.contains {
+            if case .autoInflate(_, true) = $0 { return true }
+            return false
+        }
+        var wet: Set<BalloonID> = enablesAutomaticInflation
+            ? Set(try world.sharedWetAcceptedFrame().bodies.map(\.balloonID)) : []
         for command in pending {
             if case let .setNextGas(species) = command { next = species.rawValue }
             if next == GasSpecies.liquidWater.rawValue {
-                if case let .inflate(id, mode, _) = command, (mode == .once || mode == .toStandard || mode == .toMax) { wet.insert(id) }
+                if case let .inflate(id, mode, _) = command, (mode == .once || mode == .toStandard || mode == .fillToStandard || mode == .toMax) { wet.insert(id) }
                 if case let .inflateHoldBegin(id, deflate, _) = command, !deflate { wet.insert(id) }
             }
         }
@@ -1526,10 +1762,8 @@ final class R141OwnedAppRuntime {
                     }
                     next = species.rawValue
                 case let .inflate(id, mode, _):
-                    if next == GasSpecies.liquidWater.rawValue && (mode == .once || mode == .toStandard || mode == .toMax) {
+                    if next == GasSpecies.liquidWater.rawValue && (mode == .once || mode == .toStandard || mode == .fillToStandard || mode == .toMax) {
                         try world.validateSharedWaterInput(balloonID:id); wet.insert(id)
-                    } else if (wet.contains(id) && mode != .once && mode != .deflateOnce && mode != .toEmpty && mode != .toStandard && mode != .toMax) {
-                        throw IPCError("Target \(id): wet fill preset is not implemented; contents preserved")
                     }
                 case let .inflateHoldBegin(id, deflate, _):
                     if !deflate && next == GasSpecies.liquidWater.rawValue {
@@ -1549,9 +1783,12 @@ final class R141OwnedAppRuntime {
                         throw IPCError("Target \(id): automatic wet fill is not implemented")
                     }
                 case let .setGas(id, species):
-                    if wet.contains(id) || species == .liquidWater {
-                        throw IPCError("Target \(id): replace-existing wet contents is not implemented")
+                    if species == .liquidWater {
+                        throw IPCError("Target \(id): replacing existing contents with water is not implemented")
                     }
+                    // The Core can replace the current liquid with gas. It
+                    // keeps the verified cavity for history and later fills,
+                    // so automatic wet-reference filling stays unsupported.
                 default: break
                 }
                 accepted.append(command)
@@ -1572,11 +1809,27 @@ final class R141OwnedAppRuntime {
             return settings
         }
     }
-    func validateSettingsUpdate(_ settings: PhysicsSettings) throws {
+    func productCustomGasMenuEntries() -> [(species: GasSpecies, title: String)] {
+        queue.sync {
+            let settings = submittedSettings()
+            return settings.customGases.compactMap { definition in
+                R141OwnedSession.productCustomGasSpecies(definition.id, in: settings).map { ($0, definition.name) }
+            }
+        }
+    }
+
+    func productCustomGasSpecies(_ raw: String) -> GasSpecies? {
+        queue.sync { R141OwnedSession.productCustomGasSpecies(raw, in: submittedSettings()) }
+    }
+
+    func validateSettingsUpdate(_ preferences: AppSettings, replacing previous: AppSettings) throws {
         try queue.sync {
             guard failure == nil else { throw IPCError(failure!) }
-            guard settings != submittedSettings() else { return }
-            try preflightOwnedRuntimeCommands([.applySettings(settings)])
+            let submitted = submittedSettings()
+            let settings = R141OwnedSession.applyingPreferenceEdits(preferences, replacing: previous, to: submitted)
+            guard settings != submitted else { return }
+            try preflightOwnedRuntimeCommands([.applySettings(settings)],
+                allowsWorldGasCatalog: R141OwnedSession.admitsWorldGasCatalog)
             _ = try OrdinaryMaterialCommandAdmission.project(pending + [.applySettings(settings)],
                 from: world.ordinaryMaterialCommandState)
         }
@@ -1587,18 +1840,21 @@ final class R141OwnedAppRuntime {
             guard let frame = current() else {
                 throw IPCError(failure ?? "No accepted owned publication for settings")
             }
-            let physics = NC7AppliedSettings(settings: settings).physics
-            if physics != submittedSettings() {
+            let prior = try NC7StableCheckpoint.readSettings()
+            let submitted = submittedSettings()
+            let physics = R141OwnedSession.applyingPreferenceEdits(settings, replacing: prior, to: submitted)
+            if physics != submitted {
                 // A failed simulation cannot accept new physics. Unrelated UI/
                 // power settings still use the normal durable settings validator
                 // and the last accepted publication, without touching the World.
                 if let failure { throw IPCError(failure) }
-                try preflightOwnedRuntimeCommands([.applySettings(physics)])
+                try preflightOwnedRuntimeCommands([.applySettings(physics)],
+                    allowsWorldGasCatalog: R141OwnedSession.admitsWorldGasCatalog)
                 _ = try OrdinaryMaterialCommandAdmission.project(pending + [.applySettings(physics)],
                     from: world.ordinaryMaterialCommandState)
             }
             let remap = try NC7StableCheckpoint.prepareOwnedSettings(settings, frame: frame, pending: pending)
-            let slotIdentityChanged = R141OwnedSession.overlayReferences(try NC7StableCheckpoint.readSettings()) !=
+            let slotIdentityChanged = R141OwnedSession.overlayReferences(prior) !=
                 R141OwnedSession.overlayReferences(settings)
             // These edits require an actual World mutation or a new numerical
             // checkpoint. Keep their failure fence; never clear a geometry error.
@@ -1695,15 +1951,24 @@ final class R141OwnedAppRuntime {
                 "oldCheckpointNewSettingsRestore": .bool(true), "tintSeedPreserved": .bool(true)]
     }
     #endif
-    func submitSettings(_ settings: PhysicsSettings) throws {
+    func submitSettings(_ preferences: AppSettings, replacing previousPreferences: AppSettings?) throws {
         try queue.sync {
             guard failure == nil else { throw IPCError(failure!) }
-            guard settings != submittedSettings() else { return }
-            try preflightOwnedRuntimeCommands([.applySettings(settings)])
-            _ = try OrdinaryMaterialCommandAdmission.project(pending + [.applySettings(settings)],
-                from: world.ordinaryMaterialCommandState)
-            pending.append(.applySettings(settings))
+            let submitted = submittedSettings()
+            let settings = R141OwnedSession.applyingPreferenceEdits(preferences, replacing: previousPreferences, to: submitted)
+            guard settings != submitted else { return }
+            try appendProductSettingsOnQueue(settings)
+            #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+            if settings.effectiveTimeScale == 0, !paused { requestPausedOnQueue(true) }
+            #endif
         }
+    }
+
+    private func appendProductSettingsOnQueue(_ settings: PhysicsSettings) throws {
+        let command = WorldCommand.applySettings(settings)
+        try preflightOwnedRuntimeCommands([command], allowsWorldGasCatalog: R141OwnedSession.admitsWorldGasCatalog)
+        _ = try OrdinaryMaterialCommandAdmission.project(pending + [command], from: world.ordinaryMaterialCommandState)
+        pending.append(command)
     }
     /// User appearance changes redraw the accepted frame without a World step,
     /// pause change or reinstallation of visible input monitors.
@@ -1728,6 +1993,18 @@ final class R141OwnedAppRuntime {
         try renderLatest()
         #endif
     }
+    #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+    /// Revealing an existing frozen desktop does not restart rendering. If the
+    /// user opened another World while it was hidden, present that World once.
+    func refreshRevealedFrozenWorld() {
+        guard let frame = currentForRender(), frame.7 != lastDesktopPublication?.7 else { return }
+        do {
+            try renderLatest(requireOffscreen: false, allowSuspendedInitialFrame: true,
+                             retainedDesktopPublication: frame)
+        } catch { log(["event": "renderer-error", "error": String(describing: error)]) }
+    }
+    #endif
+
     /// System reasons suspend scheduling independently of the user's pause.
     /// Clearing one reason never changes that durable user choice.
     func setSystemSuspended(_ value: Bool) {
@@ -1771,16 +2048,19 @@ final class R141OwnedAppRuntime {
         let cadence = R141OwnedPowerCadence(level: level, physicsHz: physicsHz,
             maxRenderFPS: maxRenderFPS, reducedPhysicsHz: reducedPhysicsHz,
             reducedRenderFPS: reducedRenderFPS)
-        queue.sync {
+        let changes = queue.sync { () -> (physics: Bool, render: Bool) in
             if level >= .frozen { cancelProductConnectionDragOnQueue() }
             setSystemSuspendedOnQueue(level >= .frozen)
+            let changes = (physics: scheduledPhysicsInterval != cadence.scheduledPhysicsInterval,
+                           render: renderFrameInterval != cadence.renderInterval)
             physicsFrameInterval = cadence.physicsStepInterval
             scheduledPhysicsInterval = cadence.scheduledPhysicsInterval
             renderFrameInterval = cadence.renderInterval
             renderOnPublication = cadence.renderOnPublication
+            return changes
         }
         presentationSuspended = level >= .frozen
-        reschedulePowerTimers()
+        reschedulePowerTimers(physicsCadenceChanged: changes.physics, renderCadenceChanged: changes.render)
         if level < .frozenHidden && nativePowerReady && nativePresentationPending {
             finishNativeStartup()
         } else if level < .frozen && previous >= .frozen {
@@ -1789,18 +2069,31 @@ final class R141OwnedAppRuntime {
         }
     }
 
-    private func reschedulePowerTimers() {
-        precondition(Thread.isMainThread)
-        queue.sync {
+    private func reschedulePhysicsTimerOnQueue(cadenceChanged: Bool = false) {
+        guard schedulerStarted, !paused, !systemSuspended, !terminationPending else {
             timer?.cancel(); timer = nil
-            guard schedulerStarted, !systemSuspended, !terminationPending else { return }
-            let source = DispatchSource.makeTimerSource(queue: queue)
-            source.schedule(deadline: .now() + scheduledPhysicsInterval, repeating: scheduledPhysicsInterval)
-            source.setEventHandler { [weak self] in self?.advance() }
-            timer = source; source.resume()
+            return
         }
-        renderTimer?.invalidate(); renderTimer = nil
-        if schedulerStarted && !presentationSuspended && !renderOnPublication {
+        // Do not postpone a pending tick just because power was reevaluated.
+        guard cadenceChanged || timer == nil else { return }
+        timer?.cancel()
+        let source = DispatchSource.makeTimerSource(queue: queue)
+        source.schedule(deadline: .now() + scheduledPhysicsInterval, repeating: scheduledPhysicsInterval)
+        source.setEventHandler { [weak self] in self?.advance() }
+        timer = source; source.resume()
+    }
+
+    private func reschedulePowerTimers(physicsCadenceChanged: Bool = true, renderCadenceChanged: Bool = true) {
+        precondition(Thread.isMainThread)
+        let activeCappedRendering = queue.sync {
+            reschedulePhysicsTimerOnQueue(cadenceChanged: physicsCadenceChanged)
+            return schedulerStarted && !paused && !terminationPending && !renderOnPublication
+        }
+        let needsRenderTimer = activeCappedRendering && !presentationSuspended
+        if renderCadenceChanged || !needsRenderTimer {
+            renderTimer?.invalidate(); renderTimer = nil
+        }
+        if needsRenderTimer && renderTimer == nil {
             renderTimer = Timer.scheduledTimer(withTimeInterval: renderFrameInterval, repeats: true) { [weak self] _ in
                 do { try self?.renderLatest(requireOffscreen: false) }
                 catch { self?.log(["event": "renderer-error", "error": String(describing: error)]) }
@@ -1835,6 +2128,12 @@ final class R141OwnedAppRuntime {
         // Close capture before callers rebuild surfaces or refresh presentation.
         // Do not wait for a queued main refresh, even while presentation is suspended.
         layers.pointerMappingReady = false
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        if layers.nativeDesktopRequested {
+            // A paused World need not publish again before the new mapping accepts input.
+            layers.router?.pointsToMeters = 1 / displays.pointsPerMeter
+        }
+        #endif
         layers.updatePointerWindows(.unavailable(at: ProcessInfo.processInfo.systemUptime))
         layers.r141UpdatePointerCapture()
         // The following fresh tracker snapshot replaces window coordinates and
@@ -1880,8 +2179,11 @@ final class R141OwnedAppRuntime {
     }
     func saveCheckpoint() throws { try queue.sync { try saveCheckpointOnQueue() } }
     #if BALLOONSPACE_SELF_CONTAINED_SVG_RELEASE
-    func captureWorldFile() throws -> Data {
+    func worldFileCaptureGeneration() -> UUID { queue.sync { publicationGeneration } }
+
+    func captureWorldFile(generation: UUID) throws -> Data {
         try queue.sync {
+            guard generation == publicationGeneration else { throw IPCError(L("当前世界已切换，请重新执行另存。")) }
             guard !terminationPending else { throw IPCError("World is stopping") }
             return try encodeCheckpointOnQueue().data
         }
@@ -1890,7 +2192,7 @@ final class R141OwnedAppRuntime {
     func openWorldFile(_ data: Data, recovering catalog: CustomShapeStartupAssetCollection.Loaded? = nil,
                        persistRecovery: () throws -> Void = {}) throws {
         try queue.sync {
-            guard initialized, !terminationPending, failure == nil, current() != nil else {
+            guard initialized, !terminationPending, current() != nil else {
                 throw IPCError("No active accepted World to replace")
             }
             let recovery: WorldCatalogRecovery?
@@ -1910,6 +2212,13 @@ final class R141OwnedAppRuntime {
                     digests: digests, references: references)
             } else { recovery = nil }
             try restoreCheckpoint(external: data, recovery: recovery, persistRecovery: persistRecovery)
+            openedWorldRecovery = data
+            // A user-chosen save can recover a stopped simulation without
+            // retrying the failed World. Keep the failure latched if opening fails.
+            if failure != nil {
+                failure = nil
+                syncProductConnectionStateOnQueue()
+            }
         }
     }
     #endif
@@ -1922,6 +2231,7 @@ final class R141OwnedAppRuntime {
             throw IPCError("Mixed fixtures require an absolute independent BALLOON_R141_CHECKPOINT_PATH to save; the default checkpoint is protected")
         }
         guard failure == nil, let frame = current() else { throw IPCError("No accepted owned state to save") }
+        drainOrdinaryGrabMovesOnQueue()
         var saved = R141OwnedSession(version: 3, resources: resourceIdentity, settings: submittedSettings(),
             steps: [], worldState: try world.captureOwnedCheckpoint(), pending: pending,
             frameDigest: try R141OwnedSession.frameDigest(frame), tick: frame.metadata.tick,
@@ -1939,6 +2249,7 @@ final class R141OwnedAppRuntime {
         try FileManager.default.createDirectory(at: activeCheckpoint.deletingLastPathComponent(), withIntermediateDirectories: true)
         try data.write(to: activeCheckpoint, options: .atomic)
         checkpointBytes = data.count
+        openedWorldRecovery = nil
         log(["event": "saved", "checkpoint": activeCheckpoint.path, "bytes": data.count, "steps": 0, "format": "direct-mixed-v3", "tick": saved.tick, "frameDigest": saved.frameDigest])
         if let journal=consumedInputJournal {journal.flush(reason:"product-save");log(["event":"consumed-input-journal","status":journal.status])}
     }
@@ -1952,6 +2263,7 @@ final class R141OwnedAppRuntime {
                                    external externalData: Data? = nil,
                                    currentSettings: PhysicsSettings? = nil,
                                    recovery: WorldCatalogRecovery? = nil,
+                                   recoveringFailedWorld: Bool = false,
                                    persistRecovery: () throws -> Void = {}) throws {
         #if BALLOON_SHARED_WET_REFERENCE_FUTURE && BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         drainWetPublicationsOnQueue()
@@ -2001,6 +2313,22 @@ final class R141OwnedAppRuntime {
                 try journal.bindUnreplayable(to:replacement,reason:"legacy-restore-v"+String(saved.version))
             }
         }
+        let remapDecor: ((BalloonShape, BalloonDecor) throws -> BalloonDecor)?
+        if let references = saved.overlaySlotReferences {
+            let settings = try NC7StableCheckpoint.readSettings()
+            remapDecor = { shape, decor in
+                try R141OwnedSession.remapDecor(decor, shape: shape.rawValue, references: references, settings: settings)
+            }
+        } else {
+            remapDecor = nil
+        }
+        var userPaused = saved.paused ?? true
+        for command in saved.pending {
+            switch command { case .pause: userPaused = true; case .resume: userPaused = false; default: break }
+        }
+        // Keep a selection deferred by display reconfiguration without stepping the restored World.
+        let pausedSelection = (saved.version == 3 && userPaused)
+            ? Self.latestSelection(in: saved.pending).map { Set($0) } : nil
         var final: OwnedWorldFrame?
         if saved.version==3, let state=saved.worldState {
             let fileBinding = externalData.map { _ in
@@ -2008,8 +2336,10 @@ final class R141OwnedAppRuntime {
                     pending: saved.pending, shapes: meshShapes,
                     tick: saved.tick, simTime: saved.simTime)
             }
+            // Remap while installing the saved state. Stepping just to repaint
+            // saved bodies also processes queued births, before the user resumes.
             final=try replacement.restoreOwnedCheckpoint(state,obstacles:obstacles,assets:restoreAssets,
-                fileBinding: fileBinding)
+                fileBinding: fileBinding, remapDecor: remapDecor, pausedSelection: pausedSelection)
         } else if saved.version == 2, let state = saved.worldState {
             // Rebuild the fixed current candidate recipe once, then install its
             // saved numerical state. Runtime scales with current geometry, not age.
@@ -2032,11 +2362,9 @@ final class R141OwnedAppRuntime {
                 throw IPCError("World file and restored frame do not match")
             }
         }
-        if let references = saved.overlaySlotReferences, let restored = final {
-            let settings = try NC7StableCheckpoint.readSettings()
+        if saved.version != 3, let remapDecor, let restored = final {
             let commands = try restored.metadata.balloons.compactMap { body -> WorldCommand? in
-                let decor = try R141OwnedSession.remapDecor(body.decor, shape: body.shape.rawValue,
-                    references: references, settings: settings)
+                let decor = try remapDecor(body.shape, body.decor)
                 return decor == body.decor ? nil : .setDecor(id: body.id, decor: decor)
             }
             if !commands.isEmpty {
@@ -2045,9 +2373,15 @@ final class R141OwnedAppRuntime {
             }
         }
         guard let frame = final else { throw IPCError("Owned checkpoint has no state; saved file retained") }
-        // Pointer lifetimes belong to the old process. Preserve all discrete
-        // accepted commands, including births, one-shot gas and selection.
+        // Pointer lifetimes belong to the old process. Preserve discrete work
+        // other than a selection already installed in the paused frame.
         var restoredCommands = saved.version == 3 ? saved.pending.filter { !Self.isPointerHoldCommand($0) } : saved.pending
+        if saved.version == 3, let remapDecor {
+            restoredCommands = try R141OwnedSession.remapPendingDecor(restoredCommands, frame: frame, using: remapDecor)
+        }
+        if pausedSelection != nil {
+            restoredCommands.removeAll { if case .selectionChanged = $0 { return true }; return false }
+        }
         if reconcileSettings {
             // Reopen the archived World first, then apply the current settings in
             // queue order. An explicit file open does not replace user preferences.
@@ -2077,6 +2411,7 @@ final class R141OwnedAppRuntime {
         if externalData != nil { publicationGeneration = UUID() }
         revokePressureOnQueue()
         cancelProductConnectionDragOnQueue(); ropeInteractionScope = NSObject(); syncProductConnectionStateOnQueue()
+        _ = takeOrdinaryGrabMoves()
         world = replacement
         installRestoredRetirements(for: replacement)
         if externalData == nil {
@@ -2092,11 +2427,14 @@ final class R141OwnedAppRuntime {
         #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         deferredStartupBirths = nil
         #endif
-        var userPaused = saved.paused ?? true
-        for command in pending {
-            switch command { case .pause: userPaused = true; case .resume: userPaused = false; default: break }
-        }
         setPausedOnQueue(userPaused)
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        if recoveringFailedWorld {
+            retireAdmittedPointerHoldOnQueue()
+            // Clear App input from the abandoned World before scheduling its replacement's first draw.
+            DispatchQueue.main.async { [weak self] in self?.onRecoveredFailedWorld?() }
+        }
+        #endif
         publish(frame)
         if externalData != nil {
             log(["event": "world-file-opened", "bytes": data.count, "version": saved.version, "tick": saved.tick])
@@ -2124,17 +2462,12 @@ final class R141OwnedAppRuntime {
         #endif
         var wetSurfaces: [BalloonID: [LiquidSurfaceSnapshot]] = [:]
         var wetSeals: [BalloonID: [Int]] = [:]
-        var wetExact: [[String: Any]] = []
+        var observation: WetCaptureObservation?
         #if BALLOON_SHARED_WET_REFERENCE_FUTURE
         do {
             let wet = try world.sharedWetAcceptedFrame()
             let accepted = try SharedWetFrameConsumer.consume(wet, with: frame)
-            wetExact = wet.bodies.map { body in
-                ["tick":wet.tick,"bodyID":body.balloonID,"absoluteLevelM":body.absoluteLevelM,
-                 "up":[body.up.x,body.up.y],"waterVolumeM3":body.waterVolumeM3,
-                 "gasMoles":body.gasMoles,"cavityVolumeM3":body.cavityVolumeM3,
-                 "materialRegionIndices":body.materialRegionIndices,"sealVertexIndices":body.sealVertexIndices]
-            }
+            observation = wet
             wetSurfaces = Dictionary(uniqueKeysWithValues: accepted.bodies.map { ($0.balloonID,$0.surfaces) })
             wetSeals = Dictionary(uniqueKeysWithValues: accepted.bodies.map { ($0.balloonID,$0.sealVertexIndices) })
             sharedWetPresentationError = nil
@@ -2153,8 +2486,23 @@ final class R141OwnedAppRuntime {
         let pressure = capturePressurePublication()
         retainAcceptedFrame(frame)
         applyReadyPublication(frame, pipeline: pipeline, pressure: pressure.0, pressureEpoch: pressure.1,
-            wetSurfaces: wetSurfaces, wetSeals: wetSeals, wetExact: wetExact)
+            wetSurfaces: wetSurfaces, wetSeals: wetSeals, observation: observation)
     }
+    /// Normal publication retains typed observations. Only an explicit capture needs JSON-ready rows.
+    private static func wetCaptureRows(_ observation: WetCaptureObservation?) -> [[String: Any]] {
+        #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+        guard let wet = observation else { return [] }
+        return wet.bodies.map { body in
+            ["tick":wet.tick,"bodyID":body.balloonID,"absoluteLevelM":body.absoluteLevelM,
+             "up":[body.up.x,body.up.y],"waterVolumeM3":body.waterVolumeM3,
+             "gasMoles":body.gasMoles,"cavityVolumeM3":body.cavityVolumeM3,
+             "materialRegionIndices":body.materialRegionIndices,"sealVertexIndices":body.sealVertexIndices]
+        }
+        #else
+        return []
+        #endif
+    }
+
     private func capturePressurePublication() -> ([BalloonID: PressureVisualHeightRequest], UUID?) {
         var visual: [BalloonID: PressureVisualHeightRequest] = [:]
         var epoch: UUID?
@@ -2178,24 +2526,77 @@ final class R141OwnedAppRuntime {
         restoredRetirementIDs = world.retiringBalloonIDs
     }
 
-    private func retainAcceptedFrame(_ frame: OwnedWorldFrame) {
-        let interactive = Set(frame.metadata.balloons.lazy.map(\.id)).subtracting(world.retiringBalloonIDs)
+    private func interactiveBalloonIDs(in frame: OwnedWorldFrame) -> Set<BalloonID> {
+        var ids = Set(frame.metadata.balloons.lazy.map(\.id)).subtracting(world.retiringBalloonIDs)
+        // A paused frame can still show a queued deletion. It is no longer an input target.
+        for case let .removeBalloon(id) in pending { ids.remove(id) }
+        return ids
+    }
+
+    private func refreshInputBalloonIDs() {
+        guard let frame = current() else { return }
+        let interactive = interactiveBalloonIDs(in: frame)
         frameLock.lock()
-        latestAccepted = frame
         inputBalloonIDs = interactive
         frameLock.unlock()
     }
+
+    private func retainAcceptedFrame(_ frame: OwnedWorldFrame) {
+        let interactive = interactiveBalloonIDs(in: frame)
+        frameLock.lock()
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        let scaleChanged = latestAccepted?.metadata.effectiveTimeScale != frame.metadata.effectiveTimeScale
+        #endif
+        latestAccepted = frame
+        inputBalloonIDs = interactive
+        frameLock.unlock()
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        if scaleChanged {
+            DispatchQueue.main.async { [weak self] in self?.onEffectiveTimeScaleChanged?() }
+        }
+        publishBalloonPowerTransitionOnQueue()
+        #endif
+    }
+    #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+    func noBalloonsForPower() -> Bool {
+        precondition(Thread.isMainThread)
+        // Let a visible desktop clear the final retiring image before stopping rendering.
+        if layers.nativeDesktopVisible, lastDesktopPublication?.0.metadata.balloons.isEmpty != true { return false }
+        return queue.sync { noBalloonsForPowerOnQueue() }
+    }
+
+    private func noBalloonsForPowerOnQueue() -> Bool {
+        guard current()?.metadata.balloons.isEmpty == true else { return false }
+        return deferredStartupBirths == nil && !world.hasPendingBirths &&
+            !pending.contains(where: PowerGovernor.isSpawnCommand)
+    }
+
+    private func publishBalloonPowerTransitionOnQueue() {
+        let empty = noBalloonsForPowerOnQueue()
+        guard empty != reportedNoBalloonsForPower else { return }
+        reportedNoBalloonsForPower = empty
+        DispatchQueue.main.async { [weak self] in self?.onBalloonPowerTransition?() }
+    }
+    #endif
     private func applyReadyPublication(_ frame: OwnedWorldFrame, pipeline: PipelineWorldStamp?,
         pressure: [BalloonID: PressureVisualHeightRequest], pressureEpoch: UUID?,
-        wetSurfaces: [BalloonID: [LiquidSurfaceSnapshot]], wetSeals: [BalloonID: [Int]], wetExact: [[String: Any]]) {
+        wetSurfaces: [BalloonID: [LiquidSurfaceSnapshot]], wetSeals: [BalloonID: [Int]],
+        observation: WetCaptureObservation?) {
         frameLock.lock(); latest = frame; latestPipelineStamp = pipeline
         publishedGeneration = publicationGeneration
+        renderConnectionScope = ropeInteractionScope
         publishedPressureDepth=pressure;publishedPressureDepthEpoch=pressureEpoch
         publishedSharedWetSurfaces=wetSurfaces;publishedSharedWetSeals=wetSeals
-        publishedSharedWetExact=wetExact
+        publishedSharedWetObservation=observation
         publishedRestoredRetirementIDs = restoredRetirementIDs
         frameLock.unlock()
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        // A paused selection, old-save restore, or connection update still
+        // publishes one accepted frame without a periodic presentation timer.
+        if (renderOnPublication || paused) && !terminationPending { requestPublishedRender() }
+        #else
         if renderOnPublication && !terminationPending { requestPublishedRender() }
+        #endif
     }
     #if BALLOON_SHARED_WET_REFERENCE_FUTURE && BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
     private static func prepareWetPublication(_ wet: SharedWetAcceptedFrame, frame: OwnedWorldFrame,
@@ -2206,35 +2607,39 @@ final class R141OwnedAppRuntime {
             throw IPCError("Captured wet request identity differs from its accepted frame")
         }
         let accepted = try SharedWetFrameConsumer.consume(wet, with: frame)
-        let exact: [[String: Any]] = wet.bodies.map { body in
-            ["tick":wet.tick,"bodyID":body.balloonID,"absoluteLevelM":body.absoluteLevelM,
-             "up":[body.up.x,body.up.y],"waterVolumeM3":body.waterVolumeM3,
-             "gasMoles":body.gasMoles,"cavityVolumeM3":body.cavityVolumeM3,
-             "materialRegionIndices":body.materialRegionIndices,"sealVertexIndices":body.sealVertexIndices]
-        }
         return PreparedWetPublication(
             surfaces: Dictionary(uniqueKeysWithValues: accepted.bodies.map { ($0.balloonID,$0.surfaces) }),
-            seals: Dictionary(uniqueKeysWithValues: accepted.bodies.map { ($0.balloonID,$0.sealVertexIndices) }), exact: exact)
+            seals: Dictionary(uniqueKeysWithValues: accepted.bodies.map { ($0.balloonID,$0.sealVertexIndices) }),
+            observation: wet)
     }
-    private func enqueueWetPublication(_ frame: OwnedWorldFrame, pipeline: PipelineWorldStamp?,
-        expectedBodyIDs: [BalloonID], pureWork: @escaping @Sendable () throws -> SharedWetAcceptedFrame) {
+    /// The caller has already retained this accepted frame before preparing the request.
+    private func enqueueAcceptedWetPublication(_ frame: OwnedWorldFrame, pipeline: PipelineWorldStamp?,
+        expectedBodyIDs: [BalloonID], workerRequired: Bool = true,
+        pureWork: @escaping @Sendable () throws -> SharedWetAcceptedFrame) {
         // Capacity is checked before accepting a real step, never by dropping
         // an accepted frame, an error, or its water preparation afterwards.
         precondition(wetPublications.count < wetPublicationLimit)
-        retainAcceptedFrame(frame)
         let pressure = capturePressurePublication(), box = WetPublicationResult()
         wetPublications.append(PendingWetPublication(generation: publicationGeneration,
             frame: frame, pipeline: pipeline, pressure: pressure.0, pressureEpoch: pressure.1, result: box))
         wetRequestsCaptured += 1
         if pipeline != nil { wetObservedCaptured += 1 }
         wetPendingHighWater = max(wetPendingHighWater, wetPublications.count)
+        let prepare: @Sendable () -> Result<PreparedWetPublication, Error> = {
+            Result {
+                try R141OwnedAppRuntime.prepareWetPublication(pureWork(), frame: frame, expectedBodyIDs: expectedBodyIDs)
+            }
+        }
+        if !workerRequired {
+            // An empty request uses the same completion order behind any in-flight wet work.
+            box.install(prepare(), finished: CACurrentMediaTime())
+            finishWetPublicationsOnQueue()
+            return
+        }
         let group = wetPublicationGroup, ownerQueue = queue
         group.enter()
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            let result = Result {
-                try R141OwnedAppRuntime.prepareWetPublication(pureWork(), frame: frame, expectedBodyIDs: expectedBodyIDs)
-            }
-            box.install(result, finished: CACurrentMediaTime())
+            box.install(prepare(), finished: CACurrentMediaTime())
             group.leave()
             ownerQueue.async { [weak self] in self?.finishWetPublicationsOnQueue() }
         }
@@ -2265,7 +2670,7 @@ final class R141OwnedAppRuntime {
             stamp?.wetPrepared = completed.1
             stamp?.published = CACurrentMediaTime()
             applyReadyPublication(first.frame, pipeline: stamp, pressure: first.pressure,
-                pressureEpoch: first.pressureEpoch, wetSurfaces: values.surfaces, wetSeals: values.seals, wetExact: values.exact)
+                pressureEpoch: first.pressureEpoch, wetSurfaces: values.surfaces, wetSeals: values.seals, observation: values.observation)
         }
     }
     private func drainWetPublicationsOnQueue() {
@@ -2298,7 +2703,7 @@ final class R141OwnedAppRuntime {
         guard request.tick == tick, request.bodyIDs == frame.metadata.balloons.map(\.id) else {
             throw IPCError("Wet lifecycle capture differs from accepted frame")
         }
-        enqueueWetPublication(frame, pipeline: nil, expectedBodyIDs: request.bodyIDs) { try request.evaluate() }
+        enqueueAcceptedWetPublication(frame, pipeline: nil, expectedBodyIDs: request.bodyIDs) { try request.evaluate() }
         let pendingBeforeSave = wetPublications.count
         guard pendingBeforeSave == 1 else { throw IPCError("Wet fence did not retain its pending result") }
         try saveCheckpointOnQueue()
@@ -2320,6 +2725,86 @@ final class R141OwnedAppRuntime {
     /// Product targets follow accepted World state, independently of rendering.
     func currentCommandMetadata() -> WorldSnapshot? { current()?.metadata }
 
+    func productSubmittedAutoInflate(_ id: BalloonID) -> Bool? {
+        queue.sync {
+            guard let active = current()?.metadata.balloons.first(where: { $0.id == id })?.isAutoInflating else { return nil }
+            for command in pending.reversed() {
+                if case let .autoInflate(target, on) = command, target == id { return on }
+            }
+            return active
+        }
+    }
+
+    func productSubmittedBalloonSizeMultiplier(_ id: BalloonID) -> Double? {
+        queue.sync {
+            guard let size = current()?.metadata.balloons.first(where: { $0.id == id })?.sizeMultiplier else { return nil }
+            for case let .setSizeMultiplier(target, submitted) in pending.reversed() where target == id {
+                return submitted
+            }
+            return size
+        }
+    }
+
+    /// The picker follows edits already submitted for this balloon, including while paused.
+    func productSubmittedBalloonColor(_ id: BalloonID) -> BalloonColor? {
+        queue.sync {
+            guard let color = current()?.metadata.balloons.first(where: { $0.id == id })?.color else { return nil }
+            for command in pending.reversed() {
+                if case let .setColor(target, submitted) = command, target == id { return submitted }
+            }
+            return color
+        }
+    }
+
+    /// The print menu follows edits submitted for the target, even before its next accepted frame.
+    func productSubmittedBalloonDecor(_ id: BalloonID) -> BalloonDecor? {
+        queue.sync {
+            guard let decor = current()?.metadata.balloons.first(where: { $0.id == id })?.decor else { return nil }
+            for command in pending.reversed() {
+                if case let .setDecor(target, submitted) = command, target == id { return submitted }
+            }
+            return decor
+        }
+    }
+
+    func productSubmittedRetreatDisabled(_ ids: [BalloonID]) -> Bool? {
+        queue.sync {
+            guard !ids.isEmpty, let balloons = current()?.metadata.balloons else { return nil }
+            let targets = Set(ids)
+            var flags = Dictionary(uniqueKeysWithValues: balloons.lazy.filter { targets.contains($0.id) }
+                .map { ($0.id, $0.retreatDisabled) })
+            guard flags.count == targets.count else { return nil }
+            for case let .setRetreatDisabled(id, disabled) in pending where flags[id] != nil {
+                flags[id] = disabled
+            }
+            return flags.values.allSatisfy { $0 }
+        }
+    }
+
+    #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+    /// Accepted simulation pace at its scheduled cadence, not measured FPS.
+    func productEffectiveTimeScale() -> Double? {
+        queue.sync {
+            guard let scale = current()?.metadata.effectiveTimeScale else { return nil }
+            if paused || systemSuspended { return 0 }
+            return scale * physicsFrameInterval / scheduledPhysicsInterval
+        }
+    }
+    #endif
+
+    /// A desktop snapshot's numeric IDs are meaningful only in its own World.
+    /// This compares scene identity, not tick; normal asynchronous input is unchanged.
+    func isCurrentWorldPresented() -> Bool {
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        if layers.nativeDesktopVisible {
+            guard let displayed = lastDesktopPublication?.7 else { return false }
+            frameLock.lock(); defer { frameLock.unlock() }
+            return displayed == publishedGeneration
+        }
+        #endif
+        return true
+    }
+
     /// Retiring bodies can still be drawn. Input uses drawn geometry for the
     /// bodies that are still interactive in the latest accepted World.
     func productInputSnapshot(_ displayed: WorldSnapshot?) -> WorldSnapshot? {
@@ -2333,8 +2818,8 @@ final class R141OwnedAppRuntime {
         return displayed
     }
 
-    /// Selection follows input already admitted ahead of the next gesture or shortcut.
-    func productSelectedIDs(fallingBackTo lastSelectedID: BalloonID? = nil) -> [BalloonID] {
+    /// Action targets follow input already admitted ahead of the next gesture or shortcut.
+    func productBalloonIDs(selectedOnly: Bool = true, fallingBackTo lastSelectedID: BalloonID? = nil) -> [BalloonID] {
         queue.sync {
             guard let balloons = current()?.metadata.balloons else { return [] }
             var pendingSelection: Set<BalloonID>?
@@ -2348,6 +2833,7 @@ final class R141OwnedAppRuntime {
             }
 
             let available = balloons.filter { !unavailable.contains($0.id) }
+            if !selectedOnly { return available.map(\.id) }
             let selected = available.filter { pendingSelection?.contains($0.id) ?? $0.isSelected }
             if !selected.isEmpty { return selected.map(\.id) }
             if let lastSelectedID, available.contains(where: { $0.id == lastSelectedID }) {
@@ -2360,6 +2846,7 @@ final class R141OwnedAppRuntime {
         cancelProductConnectionDragOnQueue()
         revokePressureOnQueue()
         failure = String(describing: error); paused = true
+        refreshInputBalloonIDs()
         syncProductConnectionStateOnQueue()
         world.emitRefusalDiagnostic()   // Workflow 5: the full refusal JSON is kept in memory while recovery is possible
         if let journal=consumedInputJournal {journal.flush(reason:"Runtime-failure");log(["event":"consumed-input-journal","status":journal.status])}
@@ -2387,11 +2874,10 @@ final class R141OwnedAppRuntime {
         if let dropped = event.droppedGrab { endHoldOnQueue(dropped) }
         return frame
     }
-    /// Core ended this ball's hold at the rolled-back frame start. End it everywhere the App tracks it: pressure,
-    /// the connection drag, the diagnostic gesture drivers, and (main thread) the InputRouter gesture.
+    /// Retire this balloon's old hold after a successful re-step. A rope drag
+    /// has its own lease and may already belong to a different interaction.
     private func endHoldOnQueue(_ id: BalloonID) {
         if consumedPressure?.target == id { revokePressureOnQueue() }
-        cancelProductConnectionDragOnQueue()
         if admittedWaterHold?.id == id { admittedWaterHold = nil }
         let now = current()?.metadata.simTime ?? 0
         if var g = mixedGesture, g.releasedAt == nil, g.round == id {
@@ -2407,10 +2893,10 @@ final class R141OwnedAppRuntime {
     /// Removes the dropped ball's `inflateHoldBegin` until its gesture ends (in order, so `grabBegin` of a new gesture
     /// clears it before that gesture's own `inflateHoldBegin`). Moves of the dropped grab are no-ops in Core.
     private func withoutStaleHold(_ commands: [WorldCommand]) -> [WorldCommand] {
-        guard let id = droppedHoldID else { return commands }
+        guard droppedHoldID != nil else { return commands }
         return commands.filter { command in
             switch command {
-            case .inflateHoldBegin(let other, _, _): return other != id
+            case .inflateHoldBegin(let other, _, _): return other != droppedHoldID
             case .grabBegin, .grabEnd, .inflateHoldEnd, .surfaceForceEnd: droppedHoldID = nil; return true
             default: return true
             }
@@ -2435,6 +2921,8 @@ final class R141OwnedAppRuntime {
         }
         #endif
         ContactSolver.clearCapturedNumericalContactSystem()
+        drainOrdinaryGrabMovesOnQueue()
+        applyLatestRopeMoveOnQueue()
         var commands = pending; pending.removeAll(keepingCapacity: true)
         let pressureBegins = pendingPressureBegins; pendingPressureBegins.removeAll()
         world.pressureGrabDidApply = { [weak self] index, target, lease in
@@ -2489,6 +2977,7 @@ final class R141OwnedAppRuntime {
                 deferredStartupBirths = births.hasPendingRequests ? births : nil
             }
             #endif
+            if releaseRopeAfterStep { cancelProductConnectionDragOnQueue() }
             retireRemovedPointerHoldOnQueue(frame)
             if obstacleReplayIdentity == nil,
                !obstacles.removedWindowIDs.isEmpty || obstacles.windowLifecycleEvents.contains(where: { $0.reason.disconnectsConnection }) {
@@ -2508,7 +2997,8 @@ final class R141OwnedAppRuntime {
             }
             var stamp = pipelineEnabled ? PipelineWorldStamp(callback: pipelineCallback, begin: pipelineBegin, end: pipelineEnd, phase: pipelineFixturePhase) : nil
             stamp?.wetCaptured = CACurrentMediaTime()
-            enqueueWetPublication(frame, pipeline: stamp, expectedBodyIDs: request.bodyIDs) { try request.evaluate() }
+            enqueueAcceptedWetPublication(frame, pipeline: stamp, expectedBodyIDs: request.bodyIDs,
+                workerRequired: request.requiresEvaluation) { try request.evaluate() }
             #else
             publish(frame, pipeline: pipelineEnabled ? PipelineWorldStamp(callback: pipelineCallback, begin: pipelineBegin, end: pipelineEnd, phase: pipelineFixturePhase) : nil)
             #endif
@@ -2588,11 +3078,15 @@ final class R141OwnedAppRuntime {
         if let f {
             value["balloons"] = f.metadata.balloons.enumerated().map { i,b -> [String:Any] in
                 let p=f.physicalBoundary(i),xs=p.map(\.x),ys=p.map(\.y)
-                return ["id":b.id,"shape":b.shape.rawValue,"fill":b.fillRatio,"moles":b.totalMoles,
+                var report: [String: Any] = ["id":b.id,"shape":b.shape.rawValue,"fill":b.fillRatio,"moles":b.totalMoles,
                     "backend":f.isOwnedDrawable(i) ? "ownedProduction" : "reference",
                     "widthM":(xs.max() ?? 0)-(xs.min() ?? 0),"heightM":(ys.max() ?? 0)-(ys.min() ?? 0),
                     "centroid":[Double(b.centroid.x),Double(b.centroid.y)],"boundaryCount":p.count,
                     "contactNormals":b.contactNormals.count]
+                #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+                report["tied"] = b.nozzle.isTied
+                #endif
+                return report
             }
         } else {value["balloons"]=[]}
         if let published=currentForRender(),published.0.metadata.tick == f?.metadata.tick {
@@ -3237,12 +3731,17 @@ final class R141OwnedAppRuntime {
             }
             return try result.get()
         }
-        if ["add", "remove", "inflate", "deflate", "color", "pointer.grab", "pointer.drag"].contains(command) {
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        let extraProductIPC = command == "nozzle" || command == "retreat" || command == "autoinflate" || command == "decor"
+        #else
+        let extraProductIPC = false
+        #endif
+        if extraProductIPC || ["add", "remove", "inflate", "deflate", "color", "pointer.grab", "pointer.drag"].contains(command) {
             guard let onProductIPC else { throw IPCError("Product IPC not connected") }
             return try onProductIPC(command, args)
         }
         #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
-        if command == "settings.set" || command == "settings.reset" || command == "settings.open" {
+        if command == "gas" || command == "settings.set" || command == "settings.reset" || command == "settings.open" {
             var result: Result<[String: IPCValue], Error>!
             DispatchQueue.main.sync {
                 result = Result {
@@ -3427,10 +3926,7 @@ final class R141OwnedAppRuntime {
                     "contactCondition":.string("all three current body contact counts positive; not an exact pair-identity certificate")]
             case "mixedRelease": pending.append(.dragEnd);mixedGesture=nil;tripleMixedGesture=nil;mixedGesturePhase="manual-release";return ["queued":.bool(true)]
             case "pause":
-                setPausedOnQueue(true)
-                #if BALLOON_SHARED_WET_REFERENCE_FUTURE && BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
-                drainWetPublicationsOnQueue()
-                #endif
+                requestPausedOnQueue(true)
                 return ["paused": .bool(true)]
             case "resume":
                 #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
@@ -3455,14 +3951,6 @@ final class R141OwnedAppRuntime {
             default: throw IPCError("R141 candidate supports ping/list/metrics/add/remove/inflate/deflate/hotkey/menu/save/pause/resume/capture/quit")
             }
         }
-    }
-
-    /// Tracker rectangles are AppKit points and remain independent of the
-    /// physics Dock filter. Reevaluate through the normal suspension guard.
-    func updateDockClickRegions(_ regions: [NSRect]) {
-        precondition(Thread.isMainThread)
-        layers.dockClickRegions = regions
-        refreshOwnedPointerCapture()
     }
 
     func updatePointerWindows(_ value: PointerWindowSnapshot) {
@@ -3525,17 +4013,25 @@ final class R141OwnedAppRuntime {
         let pressureUniforms=renderer.pressureVisualHeightRequests.mapValues { $0.uniform(now:now) }
         renderer.sharedWetSealVertexIndices = pair.5
         let frame = pair.0
-        guard frame.metadata.tick != lastRenderedTick || pair.7 != lastRenderedPublicationGeneration || pressureUniforms != lastRenderedPressureUniforms else {
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        let nativeDesktopRendering = layers.nativeDesktopVisible && !requireOffscreen
+        let newDesktopGeneration = nativeDesktopRendering && lastDesktopPublication?.7 != pair.7
+        // An offscreen capture may already have recorded this tick without presenting it.
+        let newDesktopTick = nativeDesktopRendering && lastDesktopPublication?.0.metadata.tick != frame.metadata.tick
+        #else
+        let nativeDesktopRendering = false
+        let newDesktopGeneration = false
+        let newDesktopTick = false
+        #endif
+        let ropeOwnerChanged = pair.connectionScope !== drawnConnectionState.scope
+            && (!frame.metadata.connections.isEmpty || drawnConnectionState.snapshot?.connections.isEmpty == false)
+        guard newDesktopGeneration || newDesktopTick || frame.metadata.tick != lastRenderedTick || ropeOwnerChanged ||
+              pair.7 != lastRenderedPublicationGeneration || pressureUniforms != lastRenderedPressureUniforms else {
             if pipelineEnabled && pipelineArmed && !pipelineClosed { pipelineSameTickSkips += 1 }
             return
         }
         let pipelineBegin = pipelineEnabled ? CACurrentMediaTime() : 0
         let preparationStarted = ProcessInfo.processInfo.systemUptime
-        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
-        let nativeDesktopRendering = layers.nativeDesktopVisible && !requireOffscreen
-        #else
-        let nativeDesktopRendering = false
-        #endif
         let visibleIndices = Self.presentationIndices(frame, hiding: pair.hiddenRetirements)
         var balloons: [BalloonSnapshot] = [], geometry: [BalloonID: R141OwnedRenderGeometry] = [:]
         for i in visibleIndices {
@@ -3553,6 +4049,7 @@ final class R141OwnedAppRuntime {
                 nozzle: raw.nozzle, contactNormals: raw.contactNormals, isSelected: raw.isSelected, isGrabbed: raw.isGrabbed,
                 isPinned: raw.isPinned, isAutoInflating: raw.isAutoInflating, pressureDeltaPa: raw.pressureDeltaPa,
                 totalMoles: raw.totalMoles, fillRatio: raw.fillRatio, dominantSpecies: raw.dominantSpecies, centroid: raw.centroid, decor: raw.decor)
+            b.layerIsExplicit = raw.layerIsExplicit
             #if BALLOON_SHARED_WET_REFERENCE_FUTURE
             b.liquidSurfaces = raw.liquidSurfaces
             #endif
@@ -3615,10 +4112,24 @@ final class R141OwnedAppRuntime {
         if renderer.lastGPUSeconds > 0 { gpuMS.append(renderer.lastGPUSeconds * 1000) }
         if renderMS.count > 2048 { geometryMS.removeFirst(1024); renderMS.removeFirst(1024); gpuMS = Array(gpuMS.suffix(1024)) }
         guard layers.r141LastRenderSucceeded else { throw IPCError("Live LayerManager/renderer draw failed") }
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        let ropeCaptureChanged = nativeDesktopRendering
+            && (drawnConnectionState.snapshot?.connections ?? []) != snapshot.connections
+        if nativeDesktopRendering || !layers.nativeDesktopVisible {
+            drawnConnectionState = .init(snapshot: snapshot, scope: pair.connectionScope)
+        }
+        #else
+        drawnConnectionState = .init(snapshot: snapshot, scope: pair.connectionScope)
+        #endif
         lastRenderedTick = m.tick; lastRenderedPressureUniforms=pressureUniforms; renderedFrames += 1
         lastRenderedFrame = frame; lastRenderedPublicationGeneration = pair.7
         #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
-        if nativeDesktopRendering { lastDesktopPublication = pair }
+        if nativeDesktopRendering {
+            let becameEmpty = frame.metadata.balloons.isEmpty && lastDesktopPublication?.0.metadata.balloons.isEmpty != true
+            lastDesktopPublication = pair
+            if newDesktopGeneration || ropeOwnerChanged || ropeCaptureChanged { refreshOwnedPointerCapture() }
+            if becameEmpty { DispatchQueue.main.async { [weak self] in self?.onBalloonPowerTransition?() } }
+        }
         #endif
         recordPipeline(frame: frame, stamp: pair.1, callback: pipelineCallback,
             begin: pipelineBegin, draw: pipelineDrawBegin, renderer: renderer)
@@ -3823,7 +4334,7 @@ final class R141OwnedAppRuntime {
         }
         if let pair=currentForRender(), pair.0.metadata.tick == lastRenderedTick {
             report["sharedWetSurfaceTick"] = pair.0.metadata.tick
-            report["sharedWetExactAccepted"] = pair.6
+            report["sharedWetExactAccepted"] = Self.wetCaptureRows(pair.observation)
             report["sharedWetPlaneEnabled"] = renderer.sharedWetPlaneEnabled
             report["sharedWetSurfaces"] = Dictionary(uniqueKeysWithValues: pair.4.map { id,surfaces in
                 (String(id),surfaces.map { surface -> [String:Any] in

@@ -18,7 +18,16 @@ final class SettingsModel: ObservableObject {
                 try store.updateAdmitted { $0 = settings }
                 settingsSaveError = nil
             } catch {
+                #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+                if settings.softness == 0,
+                   case .unsupportedCommand("owned_settings_transition")? = error as? OwnedRuntimeFailure {
+                    settingsSaveError = L("此版本不支持将全局柔软度设为 0（刚体模式）；已保留原设置。")
+                } else {
+                    settingsSaveError = String(describing: error)
+                }
+                #else
                 settingsSaveError = String(describing: error)
+                #endif
             }
             // Admission/storage can reject or normalize the proposal. The controls
             // must show the actual accepted value, never an unsaved optimistic value.
@@ -30,11 +39,13 @@ final class SettingsModel: ObservableObject {
         }
     }
     @Published var settingsSaveError: String?
+    @Published var usesDisplayScaleFallback = false
     @Published private var renderingSliderValue: Double?
     private var renderingSliderKey: WritableKeyPath<AppSettings, Double>?
+    private var renderingSliderCancelled = false
     var applyRenderingSliderPreview: (AppSettings) -> Void = { _ in }
 
-    var isPreviewingRenderingSlider: Bool { renderingSliderKey != nil }
+    var isPreviewingRenderingSlider: Bool { renderingSliderKey != nil && !renderingSliderCancelled }
 
     var renderingSettings: AppSettings {
         var result = settings
@@ -55,6 +66,7 @@ final class SettingsModel: ObservableObject {
             settings[keyPath: key] = value
             return
         }
+        guard !renderingSliderCancelled else { return }
         renderingSliderValue = value
         applyRenderingSliderPreview(renderingSettings)
     }
@@ -63,15 +75,18 @@ final class SettingsModel: ObservableObject {
         guard renderingSliderKey == key else { return }
         let proposed = renderingSliderValue
         renderingSliderKey = nil
+        renderingSliderCancelled = false
         renderingSliderValue = nil
         guard let proposed else { return }
         settings[keyPath: key] = proposed
         if settings[keyPath: key] != proposed { applyRenderingSliderPreview(settings) }
     }
 
-    func cancelRenderingSlider(_ key: WritableKeyPath<AppSettings, Double>? = nil) {
+    func cancelRenderingSlider(_ key: WritableKeyPath<AppSettings, Double>? = nil, untilDragEnds: Bool = false) {
         guard let active = renderingSliderKey, key == nil || key == active else { return }
-        renderingSliderKey = nil
+        // Escape cancels the preview, not the control’s still-active mouse drag.
+        renderingSliderCancelled = untilDragEnds
+        if !untilDragEnds { renderingSliderKey = nil }
         renderingSliderValue = nil
         applyRenderingSliderPreview(settings)
     }
@@ -79,11 +94,17 @@ final class SettingsModel: ObservableObject {
     @Published var conflicts: Set<HotkeyAction> = []
     /// 界面按钮要发的世界命令。
     var send: ([WorldCommand]) -> Void = { _ in }
+    var removeAllBalloons: () -> Void = {}
+    var requestQuit: () -> Void = {}
     /// 出生解析（图案批次5）：设置界面里任何「新增气球」的按钮都要经过它，
     /// 与`AppDelegate.resolveOverlayDecor`同一份`OverlayResolver`调用。
     var resolveDecor: (BalloonShape) -> BalloonDecor = { _ in .none }
     /// 暂停状态与可用形状由App回填。
     @Published var isPaused = false
+    @Published var isWorldReleased = false
+    #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+    @Published var effectiveTimeScale: Double?
+    #endif
     /// Returns whether the active runtime handled the toggle.
     var tryTogglePause: () -> Bool = { false }
     @Published var availableShapes: [BalloonShape] = BalloonShape.allCases
@@ -109,15 +130,16 @@ final class SettingsModel: ObservableObject {
             let hasSameName = availableShapes.contains { other in
                 other != shape && other.isCustom && customShapeNames[other.rawValue] == name
             }
-            if let name, !hasSameName { return name }
+            if let name, !hasSameName,
+               !BalloonShape.allCases.contains(where: { $0.displayName == name }) { return name }
             return (name ?? shape.displayName) + " (" + String(shape.rawValue.suffix(8)) + ")"
         }
         #endif
         return shape.displayName
     }
-    /// Current product world is the 1.x PhysicsWorld. The 2.x adapter enables these controls when it can forward Q62
-    /// changes to World.setHandRotation; exposing them before then would present switches with no physical effect.
+    /// Availability follows the active physical owner's actual capability.
     @Published var handRotationControlsAvailable = false
+    @Published var grabSpinControlAvailable = false
     /// 「气球休眠」一节暂时隐藏，应用稳定后加回休眠功能（用户2026-11-30决定）。设置字段、存储键、选项与本地化文字都保留。
     /// 加回时把右侧换回原条件`!CommandLine.arguments.contains(World2BackendCandidate.legacyWorld1LaunchArgument)`
     /// （默认2.x权威后端消费休眠设置；显式1.x诊断后端不展示无效控制）。
@@ -138,6 +160,23 @@ final class SettingsModel: ObservableObject {
     @Published var showsMaterialCurveLibrary = false
     lazy var materialCurveLibrarySession = MaterialCurveLibrarySession(model: self)
     var openDroppedBalloonSpaceFiles: (@MainActor ([URL]) -> Void)?
+    private var pendingFileDrops: [(id: UUID, files: [URL]?)] = []
+
+    @MainActor
+    func beginDroppedBalloonSpaceFiles() -> (@MainActor ([URL]) -> Void)? {
+        guard let open = openDroppedBalloonSpaceFiles else { return nil }
+        let id = UUID()
+        pendingFileDrops.append((id, nil))
+        return { [weak self] files in
+            guard let self, let index = self.pendingFileDrops.firstIndex(where: { $0.id == id }) else { return }
+            self.pendingFileDrops[index].files = files
+            // Provider completion is asynchronous; the actual drop order owns delivery.
+            while let ready = self.pendingFileDrops.first?.files {
+                self.pendingFileDrops.removeFirst()
+                open(ready)
+            }
+        }
+    }
     /// 跳转目标形状：非nil时`PatternSettingsTab`据此选中对应的形状行，用完立刻清空，
     /// 不然下次单纯点开「图案配置」页签也会被强制跳一次选中。
     @Published var patternJumpShape: BalloonShape?
@@ -150,7 +189,8 @@ final class SettingsModel: ObservableObject {
         let b = settings.interactionBindings
         let named: [(String, ModifierCombo)] = [
             (L("按压"), b.press), (L("拉扯"), b.pull),
-            (L("充气一次"), b.inflateOnce), (L("放气一次"), b.deflateOnce)
+            (L("充气一次"), b.inflateOnce), (L("放气一次"), b.deflateOnce),
+            (L("右键菜单附加键"), b.contextMenu)
         ]
         for i in 0..<named.count {
             for j in (i + 1)..<named.count where !named[i].1.isEmpty && named[i].1 == named[j].1 {
@@ -228,16 +268,16 @@ struct SettingsView: View {
             HotkeySettingsTab(model: model).tabItem { Label(L("快捷键"), systemImage: "keyboard") }
                 .tag(SettingsTabID.hotkeys)
         }
-        .onExitCommand(perform: model.isPreviewingRenderingSlider ? { model.cancelRenderingSlider() } : nil)
+        .onExitCommand(perform: model.isPreviewingRenderingSlider
+                       ? { model.cancelRenderingSlider(untilDragEnds: true) } : nil)
         .sheet(isPresented: $model.showsMaterialCurveLibrary, onDismiss: {
             if model.materialCurveLibrarySession.hasWaitingExternalImport {
                 model.showsMaterialCurveLibrary = true
             }
         }) { MaterialCurveLibraryView(model: model) }
         .onDrop(of: [UTType.fileURL], isTargeted: nil) { providers in
-            guard let deliver = model.openDroppedBalloonSpaceFiles else { return false }
             let files = providers.filter { $0.canLoadObject(ofClass: NSURL.self) }
-            guard !files.isEmpty else { return false }
+            guard !files.isEmpty, let deliver = model.beginDroppedBalloonSpaceFiles() else { return false }
             let reads = DispatchGroup()
             var ordered = [URL?](repeating: nil, count: files.count)
             for (index, file) in files.enumerated() {
@@ -403,6 +443,7 @@ struct SliderWithField: View {
     var fieldWidth: CGFloat = 96
     var sliderValue: Binding<Double>? = nil
     var onSliderEditingChanged: (Bool) -> Void = { _ in }
+    var numericFormat: String = "%.2f"
 
     var body: some View {
         HStack(spacing: 8) {
@@ -411,7 +452,7 @@ struct SliderWithField: View {
             Slider(value: sliderValue ?? $value, in: range, onEditingChanged: onSliderEditingChanged)
                 .disabled(!enabled)
             ValidatedDoubleField(title: title, value: $value, range: range, suffix: suffix,
-                                 fieldWidth: fieldWidth, showsTitle: false)
+                                 format: numericFormat, fieldWidth: fieldWidth, showsTitle: false)
                 .disabled(!enabled)
         }
         .opacity(enabled ? 1 : 0.5)
@@ -497,6 +538,12 @@ struct GeneralSettingsTab: View {
             }
             Section {
                 Toggle(L("开机启动"), isOn: $model.settings.launchAtLogin)
+                #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+                if model.settings.launchAtLogin && SettingsStore.shared.loginItemNeedsAttention {
+                    Text(L("开机启动尚未生效。请在系统设置的登录项里批准；若没有此项，先关闭再重新开启。"))
+                        .font(.callout)
+                }
+                #endif
                 Toggle(L("显示Dock栏图标"), isOn: $model.settings.showDockIcon)
                 Toggle(L("显示菜单栏图标"), isOn: $model.settings.showMenuBarIcon)
                 Picker(L("应用语言"), selection: $model.settings.language) {
@@ -516,16 +563,11 @@ struct GeneralSettingsTab: View {
                 ValidatedIntField(title: L("最大渲染帧率"), value: $model.settings.maxRenderFPS, range: 1...1000, suffix: "FPS")
                 ValidatedIntField(title: L("窗口捕获频率"), value: $model.settings.captureHz, range: 1...1000, suffix: "Hz")
                 ValidatedIntField(title: L("物理演算频率"), value: $model.settings.physicsHz, range: 1...1000, suffix: "Hz")
-                Picker(L("窗口追踪模式"), selection: $model.settings.trackingMode) {
-                    Text(L("自动")).tag(TrackingModeSetting.auto)
-                    Text(L("辅助功能事件")).tag(TrackingModeSetting.event)
-                    Text(L("轮询")).tag(TrackingModeSetting.polling)
-                }
+                LabeledContent(L("窗口追踪模式"), value: L("轮询"))
                 SectionResetButton(model: model) { d, s in
                     s.maxRenderFPS = d.maxRenderFPS
                     s.captureHz = d.captureHz
                     s.physicsHz = d.physicsHz
-                    s.trackingMode = d.trackingMode
                 }
             }
             Section(L("多显示器行为")) {
@@ -545,6 +587,8 @@ struct GeneralSettingsTab: View {
                 .disabled(model.settings.mainDisplayOnly)
                 if !model.settings.mainDisplayOnly && model.settings.multiDisplayMode == .selectedDisplays {
                     DisplayPicker(model: model)
+                    Text(L("没有可用的所选显示器时，仅在主显示器上运行。"))
+                        .font(.callout).foregroundStyle(.secondary)
                 }
                 SectionResetButton(model: model) { d, s in
                     s.mainDisplayOnly = d.mainDisplayOnly
@@ -613,8 +657,11 @@ struct GeneralSettingsTab: View {
                             model.send([model.isPaused ? .resume : .pause])
                         }
                     }
-                    Button(L("重启渲染")) { model.restartRendering() }
-                    Button(L("退出")) { NSApplication.shared.terminate(nil) }
+                    .disabled(model.isWorldReleased)
+                    Button(model.isWorldReleased ? MenuStructure.startRenderingTitle : L("重启渲染")) {
+                        model.restartRendering()
+                    }
+                    Button(L("退出")) { model.requestQuit() }
                 }
             }
         }
@@ -706,6 +753,7 @@ struct ApplicationEnergySourceSettings: View {
             Text(L("指定应用运行时，按此处单独选择的行为节能。移除所有应用后停用此来源，不影响其他节能条件。"))
                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             ForEach(model.settings.applicationEnergySavingTargetBundleIdentifiers, id: \.self) { identifier in
+                let name = appName(identifier)
                 HStack(spacing: 8) {
                     if let icon = appIcon(identifier) {
                         Image(nsImage: icon).resizable().frame(width: 24, height: 24)
@@ -713,7 +761,7 @@ struct ApplicationEnergySourceSettings: View {
                         Image(systemName: "app").frame(width: 24, height: 24)
                     }
                     VStack(alignment: .leading, spacing: 2) {
-                        if let name = appName(identifier) {
+                        if let name {
                             Text(name)
                         } else {
                             Text(L("找不到此应用，可保留或移除"))
@@ -723,7 +771,7 @@ struct ApplicationEnergySourceSettings: View {
                     Spacer()
                     Button(L("移除")) {
                         model.settings.applicationEnergySavingTargetBundleIdentifiers.removeAll { $0 == identifier }
-                    }
+                    }.accessibilityLabel(L("移除") + " " + (name ?? identifier))
                 }
             }
             HStack {
@@ -887,24 +935,39 @@ struct EnergySavingModeSection: View {
 /// 「选定显示器」的多选。
 struct DisplayPicker: View {
     @ObservedObject var model: SettingsModel
+    @State private var displays: [DisplayChoice] = []
+
+    private struct DisplayChoice: Identifiable {
+        let id: Int
+        let title: String
+    }
 
     var body: some View {
         VStack(alignment: .leading) {
-            ForEach(NSScreen.screens.indices, id: \.self) { i in
-                let screen = NSScreen.screens[i]
-                let id = Int((screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value ?? 0)
-                Toggle(displayName(screen, index: i), isOn: Binding(
-                    get: { model.settings.selectedDisplayIDs.contains(id) },
+            ForEach(displays) { display in
+                Toggle(display.title, isOn: Binding(
+                    get: { model.settings.selectedDisplayIDs.contains(display.id) },
                     set: { on in
                         var ids = Set(model.settings.selectedDisplayIDs)
-                        if on { ids.insert(id) } else { ids.remove(id) }
+                        if on { ids.insert(display.id) } else { ids.remove(display.id) }
                         model.settings.selectedDisplayIDs = ids.sorted()
                     }))
             }
         }
+        .onAppear(perform: refreshDisplays)
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didChangeScreenParametersNotification)) { _ in
+            refreshDisplays()
+        }
     }
 
-    private func displayName(_ screen: NSScreen, index: Int) -> String {
-        L("显示器") + " \(index + 1)（\(Int(screen.frame.width))×\(Int(screen.frame.height))）"
+    private func refreshDisplays() {
+        var seen = Set<Int>()
+        displays = NSScreen.screens.enumerated().compactMap { index, screen in
+            let id = Int((screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value ?? CGMainDisplayID())
+            guard seen.insert(id).inserted else { return nil }
+            let number = L("显示器") + " \(index + 1)"
+            let name = screen.localizedName.isEmpty ? number : "\(number)：\(screen.localizedName)"
+            return DisplayChoice(id: id, title: "\(name)（\(Int(screen.frame.width))×\(Int(screen.frame.height))）")
+        }
     }
 }

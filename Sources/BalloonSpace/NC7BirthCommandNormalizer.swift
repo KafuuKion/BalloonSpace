@@ -100,7 +100,7 @@ enum NC7BirthCommandNormalizer {
 
 #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
 /// Retain default launch requests until their legal placement succeeds.
-/// Keep at most the existing per-frame birth limit in each transaction.
+/// Commit each startup birth before trying the next request.
 struct NC7DefaultStartupBirths {
     private struct Layout: Equatable {
         struct Window: Equatable {
@@ -110,14 +110,22 @@ struct NC7DefaultStartupBirths {
         }
         let displays: [DisplayRegion]
         let windows: [Window]
-        let bodyCount: Int
+        // Accepted individual size edits can open a slot without changing the
+        // count. Ongoing movement alone must not retry physical prewarm.
+        let bodySizeMultipliers: [Double]
+        let requestedScale: Double?
 
-        init(_ obstacles: ObstacleSnapshot, bodyCount: Int) {
+        init(_ obstacles: ObstacleSnapshot, accepted: OwnedWorldFrame, request: WorldCommand, settings: PhysicsSettings) {
             displays = obstacles.displays
             windows = obstacles.windows.map {
                 Window(frame: $0.frame, layer: $0.layer, blocksAllLayers: $0.blocksAllBalloonLayers)
             }
-            self.bodyCount = bodyCount
+            bodySizeMultipliers = accepted.metadata.balloons.map(\.sizeMultiplier)
+            if case let .addBalloon(shape, _, _, _) = request {
+                requestedScale = settings.sizeScale(for: shape.rawValue)
+            } else {
+                requestedScale = nil
+            }
         }
     }
 
@@ -129,16 +137,15 @@ struct NC7DefaultStartupBirths {
 
     mutating func attempt(world: PhysicsWorld, assets: [BalloonMeshAsset], obstacles: ObstacleSnapshot,
                           accepted: OwnedWorldFrame) throws -> OwnedWorldFrame {
-        guard hasPendingRequests, !world.hasPendingBirths else { return accepted }
-        let layout = Layout(obstacles, bodyCount: accepted.metadata.balloons.count)
+        guard let request = requests.first, !world.hasPendingBirths else { return accepted }
+        let layout = Layout(obstacles, accepted: accepted, request: request, settings: world.settings)
         guard layout != blockedLayout else { return accepted }
-        let batch = requests.prefix(PhysicsWorld.maxSpawnsPerTick)
-        let births = try NC7BirthCommandNormalizer.normalize(Array(batch),
+        let births = try NC7BirthCommandNormalizer.normalize([request],
             assets: assets, settings: world.settings, obstacles: obstacles,
             existing: accepted.metadata.balloons, resolveDecor: { _ in .none }, preservingRawBirths: [.donut])
         do {
             let frame = try world.stepOwned(realElapsed: 0, obstacles: obstacles, commands: births)
-            requests.removeFirst(batch.count)
+            requests.removeFirst()
             blockedLayout = nil
             return frame
         } catch let refusal as ContactLifecycleFailure where refusal.reason == "no_free_space_for_actual_prewarmed_birth" {

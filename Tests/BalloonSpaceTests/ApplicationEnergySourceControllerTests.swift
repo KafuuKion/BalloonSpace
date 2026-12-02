@@ -109,6 +109,36 @@ final class ApplicationEnergySourceControllerTests: XCTestCase {
         }
     }
 
+    func testOnlyObservesApplicationsWhileTargetsAreConfigured() async {
+        await MainActor.run {
+            let source = TestApplicationProcessSource()
+            let controller = ApplicationEnergySourceController(ownBundleIdentifier: Self.own, source: source)
+            controller.start(settings: AppSettings())
+            source.emit([Self.process()])
+            XCTAssertEqual(source.startCount, 0)
+            XCTAssertEqual(source.snapshotCount, 0)
+
+            controller.configure(settings: Self.settings())
+            XCTAssertTrue(source.snapshotObservedSubscription)
+            XCTAssertEqual(source.startCount, 1)
+            XCTAssertEqual(source.snapshotCount, 1)
+            XCTAssertTrue(controller.isActive)
+
+            let queued = source.handler
+            controller.configure(settings: AppSettings())
+            queued?()
+            XCTAssertFalse(controller.isActive)
+            XCTAssertEqual(source.stopCount, 1)
+            XCTAssertEqual(source.snapshotCount, 1)
+
+            controller.configure(settings: Self.settings())
+            XCTAssertEqual(source.startCount, 2)
+            XCTAssertEqual(source.snapshotCount, 2)
+            XCTAssertTrue(controller.isActive)
+            controller.stop()
+        }
+    }
+
     func testTargetConfigurationUsesFreshSnapshotAndClearingListClearsPersistentSource() async {
         await MainActor.run {
             let source = TestApplicationProcessSource()

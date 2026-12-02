@@ -61,7 +61,7 @@ public struct GasSpecies: RawRepresentable, Hashable, Codable, Sendable {
     }
 
     /// 不查注册表的内部构造：内置常量、存档容缺与`GasMixture`的槽位表用它。
-    init(unchecked id: String) { rawValue = id }
+    package init(unchecked id: String) { rawValue = id }
 
     public init(from decoder: Decoder) throws {
         rawValue = try decoder.singleValueContainer().decode(String.self)
@@ -195,6 +195,15 @@ public struct GasSpecies: RawRepresentable, Hashable, Codable, Sendable {
     /// 当前注册表里的全部内容物。语义与原枚举的`CaseIterable.allCases`一致，只是内容会随设置变。
     public static var allCases: [GasSpecies] { registry.map { GasSpecies(unchecked: $0.id) } }
 
+    #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+    /// Liquid can edit the masses of its four fixed gas slots, without changing registry identity.
+    public static func admitsFixedSlotMolarMassOverrides(_ values: [String: Double]) -> Bool {
+        values.allSatisfy { id, mass in
+            builtInDefinitions.contains { !$0.isLiquid && $0.id == id } && mass.isFinite && mass > 0
+        }
+    }
+    #endif
+
     // MARK: 逐气体性质
 
     /// 摩尔质量，kg/mol。液态水按H2O摩尔质量记，但作为内容物时按体积记账。
@@ -223,4 +232,33 @@ public struct GasSpecies: RawRepresentable, Hashable, Codable, Sendable {
 
 extension GasSpecies: CaseIterable {
     public typealias AllCases = [GasSpecies]
+}
+
+/// A simulation's definitions are values, never registrations in the process table.
+/// Built-in coordinates do not move; custom identities use the existing trimmed name.
+struct WorldGasCatalog {
+    let slots: [GasSpecies]
+    private let molarMasses: [Double]
+    private let indices: [String: Int]
+
+    init?(custom: [GasDefinition]) {
+        let builtIns = GasSpecies.builtInDefinitions
+        var seen = Set(builtIns.map(\.id))
+        for definition in custom {
+            let id = definition.id.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !id.isEmpty, id == definition.id, seen.insert(id).inserted,
+                  !definition.isLiquid, definition.molarMass.isFinite, definition.molarMass > 0 else { return nil }
+        }
+        let gas = builtIns.filter { !$0.isLiquid } + custom.sorted { $0.id < $1.id }
+        slots = gas.map { GasSpecies(unchecked: $0.id) }
+        molarMasses = gas.map(\.molarMass)
+        indices = Dictionary(uniqueKeysWithValues: gas.enumerated().map { ($0.element.id, $0.offset) })
+    }
+
+    func index(of species: GasSpecies) -> Int? { indices[species.rawValue] }
+
+    func masses(overrides: [String: Double]) -> [Double] {
+        if overrides.isEmpty { return molarMasses }
+        return slots.enumerated().map { overrides[$0.element.rawValue] ?? molarMasses[$0.offset] }
+    }
 }

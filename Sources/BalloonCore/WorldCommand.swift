@@ -111,6 +111,8 @@ public enum InflateMode: String, Codable, Sendable, CaseIterable {
     case once
     /// 标准充气（过渡）。
     case toStandard
+    /// Fill to the standard capacity without deflating an already full balloon.
+    case fillToStandard
     /// 完全充气到极限（过渡；刚体模式下禁用）。
     case toMax
     /// 放气一次。

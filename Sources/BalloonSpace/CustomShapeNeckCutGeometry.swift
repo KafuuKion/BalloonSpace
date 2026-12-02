@@ -63,7 +63,8 @@ struct CustomShapeNeckCutGeometry: Equatable, Sendable {
         // A memberwise-initialized or subsequently reconstructed value is not trusted.
         let reparsed = try CustomShapeGeometryInput.prepare(id: input.id, sourceSVG: input.sourceSVG,
                                                            expectedSourceSHA256: input.sourceSHA256,
-                                                           options: input.requestedOptions)
+                                                           options: input.requestedOptions,
+                                                           automaticAnchorPolicy: input.conversionRecipe.automaticAnchorPolicy)
         guard reparsed == input else { throw PreparationError.inputDrift }
         let request: CustomShapeGeometryInput.NozzleSuggestion
         switch input.selection {

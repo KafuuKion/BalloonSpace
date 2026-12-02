@@ -8,6 +8,7 @@ struct StageRange: Equatable {
     let hysteresis: Double
 }
 struct PressureConfiguration: Equatable {
+    static let multiplierRange: ClosedRange<Double> = 0...16
     var enabled = false // Current project default: OFF; only explicit opt-in enables.
     var mode: PressureMode = .depthPress
     var ranges: [Int: StageRange] = [:] // No invented device calibration.
@@ -16,7 +17,7 @@ struct PressureConfiguration: Equatable {
     var slewPerSecond: Double = 4
     var maxSampleAge: Double = 0.15
     func validate() throws {
-        guard multiplier.isFinite, (0...16).contains(multiplier),
+        guard multiplier.isFinite, Self.multiplierRange.contains(multiplier),
               outputCeiling.isFinite, (0...16).contains(outputCeiling),
               slewPerSecond.isFinite, (0.01...100).contains(slewPerSecond),
               maxSampleAge.isFinite, (0.01...1).contains(maxSampleAge),

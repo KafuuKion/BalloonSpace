@@ -3,7 +3,7 @@ import BalloonCore
 
 /// 右键菜单（P4，需求4.1.3逐项）。菜单只发`WorldCommand`，不直接改世界状态。
 /// 启用状态按快照判断（是否已贴住、是否在自动充气、有无连接、是否暂停、气嘴是否打结）。
-final class ContextMenuController: NSObject, NSMenuDelegate {
+final class ContextMenuController: NSObject {
     /// 发命令给世界。
     var send: ([WorldCommand]) -> Void = { _ in }
     /// A utility must retain a settings entry when its system menu bar item is unavailable.
@@ -13,9 +13,14 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
     /// Defaults preserve the ordinary product; candidates can consult their actual command route.
     var permitsCommand: (WorldCommand) -> Bool = { _ in true }
     var pauseState: (() -> Bool)?
+    var readSubmittedAutoInflate: (BalloonID) -> Bool? = { _ in nil }
+    var readSubmittedSizeMultiplier: (BalloonID) -> Double? = { _ in nil }
     var setPaused: ((Bool) -> Void)?
     /// 当前设置（颜色预设、最大气球数、可用形状）。
     var colors: () -> [BalloonColor] = { BalloonColor.presets }
+    var gasEntries: (Bool) -> [(species: GasSpecies, title: String)] = {
+        MenuStructure.gasMenuEntries(nextContents: $0)
+    }
     var shapes: () -> [BalloonShape] = { [] }
     var shapeName: (BalloonShape) -> String = { $0.displayName }
     var maxBalloonCount: () -> Int = { 20 }
@@ -28,6 +33,8 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
     /// 已有气球「图案」子菜单用（图案批次6）：这一类气球的图案配置，据此列出叠加位与勾选状态。
     /// 与`resolveDecor`一样经闭包注入，本类不持有`AppSettings`。
     var overlayConfig: (BalloonShape) -> ShapeOverlayConfig? = { _ in nil }
+    var readSubmittedDecor: (BalloonID) -> BalloonDecor? = { _ in nil }
+    var readSubmittedRetreatDisabled: ([BalloonID]) -> Bool? = { _ in nil }
     /// 已有气球「更换图案」（IF-8）：把这一类气球的配置换成给定的`selection`后解析一次——
     /// 右键菜单里勾选/取消某一位时传`.fixed(ids)`，「随机换一组」传配置本身的`selection`。
     /// 与`resolveDecor`分开是因为出生解析用配置自带的选择策略，这里要按用户当场的操作临时覆盖它；
@@ -45,24 +52,29 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
     /// Install only when the backend supports validated atomic replacement, never disconnect followed by connect.
     var reconnectConnection: ((ConnectionReconnectRequest) -> Void)?
 
-    /// 菜单关闭回调（右键抓取在菜单关闭时才放开，需求4.1.1）。
-    private var onClose: (() -> Void)?
     /// 「新增气球」二级菜单里暂存的数量与颜色勾选（点形状那一行才真正新增，需求4.1.3）。
     private var addCount = 1
     private var addCountLimit: Int { max(1, maxBalloonCount()) }
 
     func show(for id: BalloonID?, selection: [BalloonID], at screenPoint: NSPoint, onClose: @escaping () -> Void) {
-        self.onClose = onClose
-        let menu = build(for: id, selection: selection)
-        menu.delegate = self
-        // 用一个不可见的窗口作为菜单宿主：覆盖窗口不接受key，直接popUp即可
-        menu.popUp(positioning: nil, at: screenPoint, in: nil)
+        present(build(for: id, selection: selection), at: screenPoint, onClose: onClose)
     }
 
-    func menuDidClose(_ menu: NSMenu) {
-        let close = onClose
-        onClose = nil
-        DispatchQueue.main.async { close?() }
+    private var trackingMenus: [NSMenu] = []
+
+    func endTrackingForWorldReplacement() {
+        // A replacement may reuse numeric balloon IDs. Do not leave a menu
+        // built for the previous World tracking in AppKit's nested event loop.
+        for menu in trackingMenus.reversed() { menu.cancelTracking() }
+    }
+
+    private func present(_ menu: NSMenu, at screenPoint: NSPoint, onClose: @escaping () -> Void) {
+        // popUp returns when this menu stops tracking. Keep its own callback even
+        // if tracking reenters and another menu is presented before it returns.
+        trackingMenus.append(menu)
+        menu.popUp(positioning: nil, at: screenPoint, in: nil)
+        trackingMenus.removeAll { $0 === menu }
+        DispatchQueue.main.async { onClose() }
     }
 
     // MARK: - 构建
@@ -70,10 +82,8 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
     func showConnection(_ connection: ConnectionSnapshot, scope: AnyObject?, at screenPoint: NSPoint,
                         worldPoint: Vector2? = nil, endpointTolerance: Double? = nil,
                         onClose: @escaping () -> Void) {
-        self.onClose = onClose
         let menu = buildConnection(for: connection, scope: scope, worldPoint: worldPoint, endpointTolerance: endpointTolerance)
-        menu.delegate = self
-        menu.popUp(positioning: nil, at: screenPoint, in: nil)
+        present(menu, at: screenPoint, onClose: onClose)
     }
 
     func buildConnection(for connection: ConnectionSnapshot, scope: AnyObject?, worldPoint: Vector2? = nil,
@@ -163,8 +173,10 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
             }
             if connection == nil { menu.items.last?.toolTip = L("没有可连接的窗口") }
         case 2:
-            add(menu, L("连接已选2只气球"), enabled: true, requires: .connect(idA: selectedIDs[0], idB: selectedIDs[1])) { [weak self] in
-                self?.send([.connect(idA: selectedIDs[0], idB: selectedIDs[1])])
+            let command = ConnectionInteractionRequest.connectPair(selectedIDs, in: snap)
+            add(menu, L("连接已选2只气球"), enabled: command != nil, requires: command) { [weak self] in
+                guard let self, let command = ConnectionInteractionRequest.connectPair(selectedIDs, in: self.snapshot()) else { return }
+                self.send([command])
             }
         case 3...:
             add(menu, L("气球之间仅支持两两连接"), enabled: false) {}
@@ -188,13 +200,13 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
         }
         menu.addItem(.separator())
 
-        // 逐球「禁用退避」（需求方2026-09-18菜单变更第2项，IF-9）。勾选状态读快照里的
-        // `retreatDisabled`——菜单只认快照，不问世界内部状态（指引10.1）。多选时对每一只各发一条
-        // （`setRetreatDisabled`一次一只，与`setColor`同口径），目标值按「只要还有没禁用的就全部禁用」。
+        // Multi-selection toggles all selected balloons; an owned paused World
+        // may still have an admitted change waiting for its next step.
         let retreatTargets = selectedIDs
-        let allRetreatDisabled = !retreatTargets.isEmpty && retreatTargets.allSatisfy { id in
-            snap?.balloons.first { $0.id == id }?.retreatDisabled == true
-        }
+        let allRetreatDisabled = readSubmittedRetreatDisabled(retreatTargets) ??
+            (!retreatTargets.isEmpty && retreatTargets.allSatisfy { id in
+                snap?.balloons.first { $0.id == id }?.retreatDisabled == true
+            })
         add(menu, MenuStructure.retreatDisabledTitle, enabled: hasBalloon, checked: allRetreatDisabled) { [weak self] in
             self?.send(retreatTargets.map { .setRetreatDisabled(id: $0, disabled: !allRetreatDisabled) })
         }
@@ -228,7 +240,8 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
             guard let id = b?.id else { return }
             self?.send([.inflate(id: id, mode: .once, cursor: nil)])
         }
-        add(menu, L("极限充气"), enabled: hasBalloon) { [weak self] in
+        add(menu, L("极限充气"), enabled: hasBalloon,
+            requires: b.map { .inflate(id: $0.id, mode: .toMax, cursor: nil) }) { [weak self] in
             guard let id = b?.id else { return }
             self?.send([.inflate(id: id, mode: .toMax, cursor: nil)])
         }
@@ -240,8 +253,9 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
             guard let id = b?.id else { return }
             self?.send([.inflate(id: id, mode: .deflateOnce, cursor: nil)])
         }
-        // 自动充气时禁用「完全放气」（需求4.1.3）
-        add(menu, L("完全放气"), enabled: hasBalloon && !(b?.isAutoInflating ?? false)) { [weak self] in
+        // Both labels follow admitted pump edits, including while the World is paused.
+        let auto = b.map { readSubmittedAutoInflate($0.id) ?? $0.isAutoInflating } ?? false
+        add(menu, L("完全放气"), enabled: hasBalloon && !auto) { [weak self] in
             guard let id = b?.id else { return }
             self?.send([.inflate(id: id, mode: .toEmpty, cursor: nil)])
         }
@@ -259,7 +273,6 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
         menu.addItem(gasMenu(title: L("更换充气气体"), enabled: true, nextContents: true) { [weak self] species in
             self?.send([.setNextGas(species: species)])
         })
-        let auto = b?.isAutoInflating ?? false
         add(menu, auto ? L("禁用自动充气") : L("启用自动充气"), enabled: hasBalloon) { [weak self] in
             guard let id = b?.id else { return }
             self?.send([.autoInflate(id: id, on: !auto)])
@@ -293,8 +306,8 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
         let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
         item.isEnabled = enabled
         let sub = NSMenu()
-        for species in nextContents ? MenuStructure.nextContentSpecies : MenuStructure.contentGasSpecies {
-            add(sub, L(species.displayName), enabled: enabled) { action(species) }
+        for entry in gasEntries(nextContents) {
+            add(sub, entry.title, enabled: enabled) { action(entry.species) }
         }
         item.submenu = sub
         return item
@@ -319,10 +332,9 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
         return item
     }
 
-    /// Q71：目标始终是右键点中的这一只，不能把多选集合的代表值写给其他球。
-    /// 2.x局部充盈尚未接到产品内核，当前只保存逐球覆盖值。
+    /// R14：操作当前右键的这一只，不改变其他选中球的局部材料。
     private func neckSoftnessMenu(for b: BalloonSnapshot?) -> NSMenuItem {
-        let timingAvailable = NC7OrdinaryAppCandidate.selected || ProcessInfo.processInfo.arguments.contains(World2BackendCandidate.legacyWorld1LaunchArgument)
+        let materialAvailable = NC7OrdinaryAppCandidate.selected || ProcessInfo.processInfo.arguments.contains(World2BackendCandidate.legacyWorld1LaunchArgument)
         let sub = NSMenu()
         sub.autoenablesItems = false
         let row = NSMenuItem(title: L("颈部柔软度"), action: nil, keyEquivalent: "")
@@ -332,16 +344,16 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
         let slider = NSSlider(frame: NSRect(x: 96, y: 5, width: 112, height: 22))
         slider.minValue = 0
         slider.maxValue = 100
-        slider.doubleValue = b?.ordinaryMaterialArchive != nil ? 50 : (b?.neckSoftnessOverride ?? b?.neckSoftnessDefault ?? 50)
+        slider.doubleValue = b?.neckSoftnessOverride ?? b?.neckSoftnessDefault ?? 50
         slider.isContinuous = false
-        slider.isEnabled = timingAvailable && OrdinaryMaterialControlPolicy.permitsNeckEditing(b)
+        slider.isEnabled = materialAvailable && OrdinaryMaterialControlPolicy.permitsNeckEditing(b)
         slider.tag = b?.id ?? 0
         slider.target = self
         slider.action = #selector(neckSoftnessSliderChanged(_:))
         let field = NSTextField(frame: NSRect(x: 215, y: 5, width: 43, height: 22))
         field.alignment = .right
         field.stringValue = String(Int(slider.doubleValue.rounded()))
-        field.isEnabled = timingAvailable && OrdinaryMaterialControlPolicy.permitsNeckEditing(b)
+        field.isEnabled = materialAvailable && OrdinaryMaterialControlPolicy.permitsNeckEditing(b)
         field.tag = b?.id ?? 0
         field.target = self
         field.action = #selector(neckSoftnessFieldChanged(_:))
@@ -350,16 +362,13 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
         container.addSubview(field)
         row.view = container
         sub.addItem(row)
-        add(sub, L("使用默认值"), enabled: timingAvailable && OrdinaryMaterialControlPolicy.permitsNeckOverride(b, value: nil)) { [weak self] in
+        add(sub, L("使用默认值"), enabled: materialAvailable && OrdinaryMaterialControlPolicy.permitsNeckOverride(b, value: nil)) { [weak self] in
             guard let self, let id = b?.id,
                   OrdinaryMaterialControlPolicy.permitsNeckOverride(self.snapshot()?.balloons.first { $0.id == id }, value: nil) else { return }
             self.send([.setNeckSoftnessOverride(id: id, value: nil)])
         }
-        if b?.ordinaryMaterialArchive != nil {
+        if b?.ordinaryMaterialArchive != nil && !OrdinaryMaterialControlPolicy.permitsNeckEditing(b) {
             add(sub, L("材料候选支持的颈部柔软度：50"), enabled: false) {}
-        }
-        if !timingAvailable {
-            add(sub, L("颈部充气时序暂不可调节，已有设置会保留"), enabled: false) {}
         }
         return MenuStructure.submenuParent(L("颈部柔软度"), submenu: sub, enabled: b != nil)
     }
@@ -399,7 +408,8 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
         let slider = NSSlider(frame: NSRect(x: 96, y: 5, width: 112, height: 22))
         slider.minValue = 0.25
         slider.maxValue = 4
-        slider.doubleValue = b?.sizeMultiplier ?? 1
+        let sizeMultiplier = b.map { readSubmittedSizeMultiplier($0.id) ?? $0.sizeMultiplier } ?? 1
+        slider.doubleValue = sizeMultiplier
         slider.isContinuous = false
         slider.isEnabled = b != nil
         slider.tag = b?.id ?? 0
@@ -417,7 +427,7 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
         container.addSubview(field)
         row.view = container
         sub.addItem(row)
-        add(sub, L("恢复原尺寸"), enabled: b.map { abs($0.sizeMultiplier - 1) > 1e-9 } ?? false) { [weak self] in
+        add(sub, L("恢复原尺寸"), enabled: b != nil && abs(sizeMultiplier - 1) > 1e-9) { [weak self] in
             guard let id = b?.id else { return }
             self?.send([.setSizeMultiplier(id: id, value: 1)])
         }
@@ -427,6 +437,7 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
     @objc private func sizeSliderChanged(_ sender: NSSlider) {
         guard sender.tag > 0 else { return }
         let value = (sender.doubleValue * 100).rounded() / 100
+        sender.doubleValue = value
         if let field = sender.superview?.subviews.compactMap({ $0 as? NSTextField }).first(where: { $0.isEditable }) {
             field.stringValue = SettingsInput.formatNumber(value)
         }
@@ -456,38 +467,67 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
         let item = NSMenuItem(title: L("图案"), action: nil, keyEquivalent: "")
         let sub = NSMenu()
         sub.autoenablesItems = false
+        // Printed overlays do not change the manufactured latex pattern.
+        func keepingLatexPattern(_ printed: BalloonDecor, on balloon: BalloonSnapshot,
+                                 previous: BalloonDecor) -> BalloonDecor {
+            var updated = printed
+            if previous != .none {
+                updated.seed = previous.seed
+            } else if !updated.slots.isEmpty, let legacySeed = UInt32(exactly: balloon.id) {
+                // The renderer hashes the raw ID for a legacy undecorated balloon.
+                // Keep that same input when the first print starts using a saved seed.
+                updated.seed = legacySeed
+            } else if updated.slots.isEmpty {
+                updated.seed = 0
+            }
+            return updated
+        }
         let config = b.flatMap { overlayConfig($0.shape) }
         if let b, let config, !config.slots.isEmpty {
             // 勾选状态按`decor.slots`（下标）反查`config.slots`（同一次构建里取到的顺序）对应的`id`，
             // 越界的下标（配置在别处已经改过、还没轮到这只球被修正）当作「不在」处理，不崩。
-            let onIDs = Set(b.decor.slots.compactMap { raw -> UUID? in
-                let i = Int(raw)
-                return config.slots.indices.contains(i) ? config.slots[i].id : nil
-            })
+            func enabledSlots(_ decor: BalloonDecor) -> Set<UUID> {
+                Set(decor.slots.compactMap { raw -> UUID? in
+                    let i = Int(raw)
+                    return config.slots.indices.contains(i) ? config.slots[i].id : nil
+                })
+            }
+            let onIDs = enabledSlots(readSubmittedDecor(b.id) ?? b.decor)
             for slot in config.slots {
                 let title = slot.name.isEmpty ? L("图案") : slot.name
-                add(sub, title, enabled: true, checked: onIDs.contains(slot.id)) { [weak self] in
+                let isOn = onIDs.contains(slot.id)
+                add(sub, title, enabled: true, checked: isOn) { [weak self] in
                     guard let self else { return }
-                    var next = onIDs
-                    if next.contains(slot.id) { next.remove(slot.id) } else { next.insert(slot.id) }
+                    let previous = self.readSubmittedDecor(b.id) ?? b.decor
+                    var next = enabledSlots(previous)
+                    if isOn { next.remove(slot.id) } else { next.insert(slot.id) }
                     // 按`config.slots`本来的顺序过滤出「打勾的那些」，与`OverlayResolver.resolve`
                     // 的`.fixed(ids)`分支同一口径（chosen顺序跟`ids`走，这里`ids`就是配置顺序）
                     let ids = config.slots.map { $0.id }.filter { next.contains($0) }
-                    let decor = ids.isEmpty ? BalloonDecor(seed: b.decor.seed)
+                    var printed = ids.isEmpty ? BalloonDecor.none
                         : self.resolveDecorForSelection(b.shape, .fixed(ids))
-                    self.send([.setDecor(id: b.id, decor: decor)])
+                    // Toggling one print is not a request to reroll the others.
+                    for (offset, slotIndex) in printed.slots.enumerated() {
+                        if let tintIndex = previous.slots.firstIndex(of: slotIndex),
+                           previous.tints.indices.contains(tintIndex) {
+                            printed.tints[offset] = previous.tints[tintIndex]
+                        }
+                    }
+                    self.send([.setDecor(id: b.id, decor: keepingLatexPattern(printed, on: b, previous: previous))])
                 }
             }
             sub.addItem(.separator())
         }
         add(sub, L("随机换一组"), enabled: b != nil) { [weak self] in
             guard let b, let self else { return }
-            self.send([.setDecor(id: b.id, decor: self.resolveDecorForSelection(b.shape, config?.selection ?? .all))])
+            let printed = self.resolveDecorForSelection(b.shape, config?.selection ?? .all)
+            let previous = self.readSubmittedDecor(b.id) ?? b.decor
+            self.send([.setDecor(id: b.id, decor: keepingLatexPattern(printed, on: b, previous: previous))])
         }
         add(sub, L("无图案"), enabled: b != nil) { [weak self] in
             guard let b, let self else { return }
-            // Clear the printed image, keeping the seed of the separate latex pattern.
-            self.send([.setDecor(id: b.id, decor: BalloonDecor(seed: b.decor.seed))])
+            let previous = self.readSubmittedDecor(b.id) ?? b.decor
+            self.send([.setDecor(id: b.id, decor: keepingLatexPattern(.none, on: b, previous: previous))])
         }
         item.submenu = sub
         item.isEnabled = b != nil

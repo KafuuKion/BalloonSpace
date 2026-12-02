@@ -63,11 +63,21 @@ struct ApplicationEnergySourceMonitor: Equatable {
         let previousLaunchDates = runningLaunchDateByPID
         runningBundleByPID.removeAll(keepingCapacity: true)
         runningLaunchDateByPID.removeAll(keepingCapacity: true)
-        for process in processes { insert(process) }
-        // Repeated workspace notifications can report the same target processes.
-        // Preserve a manual release until a target really launches or exits.
+        for process in processes {
+            insert(process)
+            let pid = process.processIdentifier
+            if process.launchDate == nil, previousBundles[pid] == process.bundleIdentifier,
+               runningBundleByPID[pid] == process.bundleIdentifier,
+               runningLaunchDateByPID[pid] == nil {
+                runningLaunchDateByPID[pid] = previousLaunchDates[pid]
+            }
+        }
+        // An optional launch date appearing or disappearing is not a process
+        // transition. A date change between two known values is a new generation.
         if hasRunningTarget, previousBundles == runningBundleByPID,
-           previousLaunchDates == runningLaunchDateByPID { return }
+           !runningLaunchDateByPID.contains(where: { pid, date in
+               previousLaunchDates[pid].map { $0 != date } ?? false
+           }) { return }
         applyLastTargetExitIfNeeded(wasRunning: wasRunning)
     }
 
@@ -226,8 +236,10 @@ final class ApplicationEnergySourceController {
         monitor = ApplicationEnergySourceMonitor(targetBundleIdentifiers: settings.applicationEnergySavingTargetBundleIdentifiers,
             ownBundleIdentifier: monitor.ownBundleIdentifier, autoDeactivateAfterLastTargetExit: settings.applicationEnergySourceAutoDeactivate,
             retainedAfterExit: settings.applicationEnergySourceRetained)
-        source.start { [weak self] in self?.reconcile() }
-        monitor.seed(alreadyRunning: source.snapshot())
+        if !monitor.targetBundleIdentifiers.isEmpty {
+            observeSource()
+            monitor.seed(alreadyRunning: source.snapshot())
+        }
         onChange?(isActive, retainedAfterExit)
     }
 
@@ -239,7 +251,13 @@ final class ApplicationEnergySourceController {
         monitor.setRetainedAfterExit(settings.applicationEnergySourceRetained)
         let targets = Set(ApplicationEnergyTargets.normalized(settings.applicationEnergySavingTargetBundleIdentifiers, ownBundleIdentifier: monitor.ownBundleIdentifier))
         if targets != monitor.targetBundleIdentifiers {
-            monitor.setTargets(Array(targets), alreadyRunning: source.snapshot())
+            if targets.isEmpty {
+                source.stop()
+                monitor.setTargets([], alreadyRunning: [])
+            } else {
+                if monitor.targetBundleIdentifiers.isEmpty { observeSource() }
+                monitor.setTargets(Array(targets), alreadyRunning: source.snapshot())
+            }
             // Imported configuration may supply both a new nonempty target list
             // and a saved latch. Validate the latch against the final targets.
             if settings.applicationEnergySourceRetained { monitor.setRetainedAfterExit(true) }
@@ -255,12 +273,17 @@ final class ApplicationEnergySourceController {
     }
 
     func stop() {
+        guard started else { return }
         started = false
-        source.stop()
+        if !monitor.targetBundleIdentifiers.isEmpty { source.stop() }
+    }
+
+    private func observeSource() {
+        source.start { [weak self] in self?.reconcile() }
     }
 
     private func reconcile() {
-        guard started else { return }
+        guard started, !monitor.targetBundleIdentifiers.isEmpty else { return }
         let before = monitor
         monitor.seed(alreadyRunning: source.snapshot())
         publishChange(from: before)

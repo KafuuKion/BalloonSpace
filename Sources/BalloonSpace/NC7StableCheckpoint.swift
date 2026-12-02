@@ -170,10 +170,11 @@ enum NC7StableCheckpoint {
     }
     static func readSettings() throws -> AppSettings {
         try registry()
-        guard let raw = try required().lease.payload("settings.json", kind: "settings") else {
+        guard let settings = try required().lease.payload("settings.json", kind: "settings",
+                                                          validating: NC7StableValidation.validatedSettings) else {
             let settings = NC7StableValidation.defaults(); try NC7StableValidation.settings(settings); return settings
         }
-        return try NC7StableValidation.decode(raw, as: AppSettings.self)
+        return settings
     }
     static func saveSettings(_ settings: AppSettings) throws {
         policyLock.lock(); defer { policyLock.unlock() }
@@ -190,13 +191,22 @@ enum NC7StableCheckpoint {
         policyLock.lock(); defer { policyLock.unlock() }
         try registry(); try NC7StableValidation.settings(settings); try checkPatterns(settings)
         let old = try readSettings()
-        let oldGraph = try CandidateJSON.object(["overlays": NC7StableValidation.json(old.shapeOverlays),
-            "colors": NC7StableValidation.json(old.colors), "patterns": NC7StableValidation.json(old.patternImages)])
-        let newGraph = try CandidateJSON.object(["overlays": NC7StableValidation.json(settings.shapeOverlays),
-            "colors": NC7StableValidation.json(settings.colors), "patterns": NC7StableValidation.json(settings.patternImages)])
-        try NC7StableValidation.demand(pending.isEmpty ||
-            (settings.maxBalloonCount >= old.maxBalloonCount && oldGraph == newGraph),
-            "Count/overlay change while owned commands are pending")
+        try NC7StableValidation.demand(pending.isEmpty || settings.maxBalloonCount >= old.maxBalloonCount,
+            "Count change while owned commands are pending")
+        // Only commands carrying print slot offsets depend on the old visual configuration.
+        if pending.contains(where: { command in
+            switch command {
+            case .addBalloon, .positionedBirth, .restoreBalloon, .setDecor: return true
+            default: return false
+            }
+        }) {
+            let oldGraph = try CandidateJSON.object(["overlays": NC7StableValidation.json(old.shapeOverlays),
+                "colors": NC7StableValidation.json(old.colors), "patterns": NC7StableValidation.json(old.patternImages)])
+            let newGraph = try CandidateJSON.object(["overlays": NC7StableValidation.json(settings.shapeOverlays),
+                "colors": NC7StableValidation.json(settings.colors), "patterns": NC7StableValidation.json(settings.patternImages)])
+            try NC7StableValidation.demand(oldGraph == newGraph,
+                "Overlay change while owned decoration commands are pending")
+        }
         try NC7StableValidation.demand(frame.metadata.balloons.count <= settings.maxBalloonCount,
             "Settings cap conflicts with accepted owned world")
         var remapped: [BalloonID: BalloonDecor] = [:]

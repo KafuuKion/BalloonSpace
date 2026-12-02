@@ -63,6 +63,15 @@ public struct WindowFrameInterpolator {
         lastRawTimestamp = nil
     }
 
+    /// Start from the latest visible rectangles after a manual pause. Motion in
+    /// this already captured table happened while the world was held; the next
+    /// different capture still contributes its actual displacement and velocity.
+    public mutating func rebase(on raw: ObstacleSnapshot) {
+        segments.removeAll()
+        presented = Dictionary(raw.windows.map { ($0.id, $0.frame) }, uniquingKeysWith: { _, latest in latest })
+        lastRawTimestamp = raw.timestamp
+    }
+
     /// 还在补位中的窗口个数（诊断与测试用）。
     public var interpolatingWindowCount: Int {
         segments.values.filter { $0.duration > 0 && $0.progress < 1 }.count
@@ -74,7 +83,9 @@ public struct WindowFrameInterpolator {
     ///   - raw: `WindowTracker`送来的**原始**快照（同一份可能被连续多帧传进来）。
     ///   - dt: 这一个物理帧的时长，秒。
     public mutating func step(raw: ObstacleSnapshot, dt: Double) -> ObstacleSnapshot {
-        if lastRawTimestamp != raw.timestamp {
+        let startsContinuity = lastRawTimestamp == nil
+        let hasFreshSample = lastRawTimestamp != raw.timestamp
+        if hasFreshSample {
             let interval = lastRawTimestamp.map { raw.timestamp - $0 } ?? 0
             lastRawTimestamp = raw.timestamp
             let duration = Swift.min(Swift.max(interval, 0), maxSegmentSeconds)
@@ -113,10 +124,15 @@ public struct WindowFrameInterpolator {
             }
             var out = w
             out.frame = frame
-            out.previousFrame = w.previousFrame.map { presented[w.id] ?? $0 }
-            // `velocity`照抄原始采样值：它是这个窗口**真实**的速度（`WindowTracker.velocity`按两次
-            // 采样差分算的），插值不改变窗口真的走多快，只改变这段位移分几帧走完。稳态下
-            // 呈现值的逐帧位移正好等于`velocity / physicsHz`，两者自洽。
+            // Reset installs an outline, not a sweep from the tracker’s prior
+            // coordinate space or from motion while this World was not advancing.
+            out.previousFrame = w.previousFrame.map { startsContinuity ? frame : (presented[w.id] ?? $0) }
+            // Keep measured motion through the last advancing physics frame.
+            // Holding a finished sample does not continue that motion: friction
+            // and contact on the held outline must see a stationary surface.
+            if startsContinuity || (!hasFreshSample && presented[w.id] == frame) {
+                out.velocity = .zero
+            }
             windows.append(out)
             nextPresented[w.id] = frame
         }

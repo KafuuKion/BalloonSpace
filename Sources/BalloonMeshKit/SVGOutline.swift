@@ -66,6 +66,10 @@ public enum SVGOutlineReader {
     public static let maxFlattenedPoints = 200_000
     public static let maxNestingDepth = 256
     public static func read(fileURL: URL) throws -> SVGOutlineDocument {
+        try read(data: readSourceData(at: fileURL))
+    }
+    /// Read bounded original bytes without rebuilding geometry for exact-source recovery.
+    public static func readSourceData(at fileURL: URL) throws -> Data {
         let handle = try FileHandle(forReadingFrom: fileURL)
         defer { try? handle.close() }
         var data = Data()
@@ -73,7 +77,8 @@ public enum SVGOutlineReader {
             guard let part = try handle.read(upToCount: maxSourceBytes + 1 - data.count), !part.isEmpty else { break }
             data.append(part)
         }
-        return try read(data: data)
+        guard data.count <= maxSourceBytes else { throw SVGOutlineError.inputTooLarge(limit: maxSourceBytes) }
+        return data
     }
     public static func read(data: Data) throws -> SVGOutlineDocument {
         guard data.count <= maxSourceBytes else { throw SVGOutlineError.inputTooLarge(limit: maxSourceBytes) }

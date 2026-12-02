@@ -22,8 +22,14 @@ public struct MaterialCurveEditorDraft: Equatable, Sendable {
                                          ambientPressurePa: ambientPressurePa, tensionScale: tensionScale))
     }
     public func pressureSamples(count: Int = 101) throws -> [MaterialPressureSample] {
+        try Self.pressureSamples(for: validatedCurve(), count: count)
+    }
+
+    package static func pressureSamples(
+        for configuration: @autoclosure () throws -> MaterialCurveConfiguration, count: Int = 101
+    ) throws -> [MaterialPressureSample] {
         guard (2...4096).contains(count) else { throw MaterialCurveFailure.invalidConfiguration("preview sample count") }
-        let curve = try validatedCurve()
+        let curve = try configuration()
         return try (0..<count).map { i in
             let lambda = i == count - 1 ? curve.maxStretch : 1 + (curve.maxStretch - 1) * Double(i) / Double(count - 1)
             return try curve.pressure(lambda)

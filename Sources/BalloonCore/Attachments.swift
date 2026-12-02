@@ -257,6 +257,15 @@ public final class RopeChain: Codable {
         previous = pts
     }
 
+#if BALLOON_SHARED_WET_REFERENCE_FUTURE
+    func translateAfterDisplayRemoval(by delta: Vector2) {
+        for i in beads.indices {
+            beads[i] += delta
+            previous[i] += delta
+        }
+    }
+#endif
+
     /// 推进一帧。`retentionPerSecond`是每秒速度保留率（与气球的空气阻尼同一口径）。
     public func step(anchorA a: Vector2, anchorB b: Vector2, restLength: Double, slack: Double,
                      gravity: Vector2, dt: Double, retentionPerSecond: Double, iterations: Int) {

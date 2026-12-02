@@ -302,7 +302,7 @@ public enum FixedDepthHydrostatic {
                                 ambientPressure: Double, context:HydrostaticEvaluationContext) throws
         -> (evaluation:HydrostaticEvaluation, areaGradient:[HydroPoint]) {
         guard [up.x,up.y,density,gravity,rt,ambientPressure].allSatisfy({$0.isFinite}),
-              abs(HydroPoint.dot(up,up)-1) < 1e-12, density > 0, gravity > 0, rt > 0, ambientPressure >= 0 else { throw HydrostaticRefusal.invalidParameters }
+              abs(HydroPoint.dot(up,up)-1) < 1e-12, density > 0, gravity >= 0, rt > 0, ambientPressure >= 0 else { throw HydrostaticRefusal.invalidParameters }
         // Recheck exact private stock expansion against this geometry, not the caller's ledger scalar.
         do { _ = try proposal.candidate.proposeBookkeepingPiece(pump:.zero,requestedOutput:.zero,unverifiedCavityCapacity:CubicMetres(cavity.volume)) }
         catch { throw HydrostaticRefusal.capacityExceeded }
@@ -373,7 +373,7 @@ public enum FixedDepthHydrostatic {
         let absoluteLevel=h+heightOrigin
         guard [energy,gasEnergy,energy+gasEnergy,pressure,absoluteLevel,weight,force.x,force.y,totalResultant.x,totalResultant.y].allSatisfy({$0.isFinite}),
               gradient.allSatisfy({$0.x.isFinite && $0.y.isFinite}), total.allSatisfy({$0.x.isFinite && $0.y.isFinite}),
-              (n == 0 || pressure > 0), (volume == 0 || weight > 0),
+              (n == 0 || pressure > 0), (gravity == 0 || volume == 0 || weight > 0),
               abs(force.x+up.x*weight) <= 1e-10*weight,
               abs(force.y+up.y*weight) <= 1e-10*weight else { throw HydrostaticRefusal.numericalResolution }
         return (HydrostaticEvaluation(cavityVolume:cavity.volume,liquidVolume:volume,dryGasVolume:dry,level:absoluteLevel,hydrostaticEnergy:energy,hydrostaticDepthDerivative:density*gravity*g,gasAndAmbientEnergy:gasEnergy,hydrostaticGradient:gradient,totalGradient:total,gasPressure:n > 0 ? pressure:nil,wetComponents:wet,dryComponents:dryCount),areaGradient)

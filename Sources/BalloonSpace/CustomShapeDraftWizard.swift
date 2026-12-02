@@ -40,6 +40,7 @@ final class CustomShapeDraftWizardModel: ObservableObject {
     private(set) var restoringExistingDraft = false
     @Published private(set) var document: CustomShapeImportPreviewDocument?
     @Published private(set) var openedDraftURL: URL?
+    private var openedDraftName: String?
     var portableLibraryStatus: String {
         expectedRevision == nil ? L("此文件已打开编辑。保存后才会加入草稿库。") : L("此草稿已加入草稿库。")
     }
@@ -88,6 +89,7 @@ final class CustomShapeDraftWizardModel: ObservableObject {
     @Published private(set) var generationStartedAt: Date?
     @Published private(set) var rejectedNozzleLocation: CGPoint?
     @Published var transitionHeightMillimeters = CustomShapeImportOptions.StandardNeckConnection.defaults.transitionHeightMeters * 1000
+    private var generatedFallbackHeightMillimeters: Double?
     weak var ownerWindow: NSWindow?
     var onSaved: (CustomShapeRecord) -> Void = { _ in }
     var onCancel: () -> Void = {}
@@ -124,7 +126,19 @@ final class CustomShapeDraftWizardModel: ObservableObject {
     var canGenerate: Bool { authoringEnabled && authoringService != nil && savedRecord != nil && !isBusy && !isDirty &&
         (!usesFallbackTransitionHeight ||
             (transitionHeightMillimeters.isFinite && transitionHeightMillimeters > 0 && transitionHeightMillimeters <= 1000)) }
-    var resultIsCurrent: Bool { generationResult?.sourceDraftRevision == expectedRevision && !isDirty }
+    var resultIsCurrent: Bool { resultMatchesDraft && !resultUsesPreviousTransitionHeight }
+    var resultUsesPreviousTransitionHeight: Bool {
+        guard resultMatchesDraft, usesFallbackTransitionHeight, let generatedFallbackHeightMillimeters else { return false }
+        return transitionHeightMillimeters != generatedFallbackHeightMillimeters
+    }
+    private var resultMatchesDraft: Bool {
+        guard !isDirty, let savedRecord, let generationResult else { return false }
+        let manifest = generationResult.bundle.manifest
+        // A cosmetic save changes the draft revision, not the generator inputs.
+        // Leave the immutable generated result and its original provenance alone.
+        return manifest.id == savedRecord.id && manifest.sourceSHA256 == savedRecord.sourceSHA256 &&
+            manifest.recipe.options == savedRecord.options
+    }
     func setAuthoringEnabled(_ enabled: Bool) async {
         guard !editorClosed, !isGenerating, !isCheckingProvider, !isReading, !isSaving, !libraryCloseInProgress else { return }
         guard enabled else { authoringEnabled = false; authoringStatus = .idle; return }
@@ -136,7 +150,10 @@ final class CustomShapeDraftWizardModel: ObservableObject {
             if let savedRecord {
                 let result = try await service.load(savedRecord)
                 guard !editorClosed, authoringToken == token else { return }
-                if let result { acceptResult(result); authoringStatus = .completed }
+                if let result {
+                    acceptResult(result, restoreHeight: generationResult == nil)
+                    authoringStatus = .completed
+                }
                 else { authoringStatus = .ready }
             } else { authoringStatus = .ready }
             authoringService = service
@@ -163,7 +180,7 @@ final class CustomShapeDraftWizardModel: ObservableObject {
                       result.bundle.manifest.recipe.options == savedRecord.options else { throw CustomShapeError.conflict }
                 // A successful return means publication already happened. Late cancellation
                 // must not relabel that result as cancelled or remove it.
-                self.acceptResult(result); self.authoringStatus = .completed
+                self.acceptResult(result, restoreHeight: true); self.authoringStatus = .completed
             } catch {
                 guard let self, self.authoringToken == token else { return }
                 if error is CancellationError {
@@ -202,8 +219,15 @@ final class CustomShapeDraftWizardModel: ObservableObject {
         closeAuthoringSession()
         authoringService = nil
     }
-    private func acceptResult(_ result: CustomShapeCandidateStore.Snapshot) {
+    private func recordResult(_ result: CustomShapeCandidateStore.Snapshot, restoreHeight: Bool) {
         generationResult = result
+        generatedFallbackHeightMillimeters = result.bundle.recordedTransitionHeightMeters.map { $0 * 1000 }
+        if restoreHeight, resultMatchesDraft, usesFallbackTransitionHeight, let generatedFallbackHeightMillimeters {
+            transitionHeightMillimeters = generatedFallbackHeightMillimeters
+        }
+    }
+    private func acceptResult(_ result: CustomShapeCandidateStore.Snapshot, restoreHeight: Bool) {
+        recordResult(result, restoreHeight: restoreHeight)
         // Construct once on result load, not on Canvas redraw. This is isolated body
         // loading only; no automatic simulation, production registration or new UI.
         // Construction failure preserves the existing standard-preview route.
@@ -217,7 +241,7 @@ final class CustomShapeDraftWizardModel: ObservableObject {
     var isDirty: Bool { document != nil && (baselineName == nil || displayName != baselineName || options != baselineOptions) }
     private var draftName: String { displayName.trimmingCharacters(in: .whitespacesAndNewlines) }
     var canExport: Bool { !isBusy && document != nil && options != nil && !draftName.isEmpty }
-    var canSave: Bool { canExport && isDirty }
+    var canSave: Bool { canExport && (isDirty || isNewImport) }
     var isNewImport: Bool { expectedRevision == nil && !restoringExistingDraft }
     func refreshLocalizedInterface() {
         localizationRevision += 1
@@ -241,6 +265,10 @@ final class CustomShapeDraftWizardModel: ObservableObject {
             return (CustomShapeDraftDocumentTransfer(document), file.deletingPathExtension().lastPathComponent,
                     try CustomShapeImportOptions(previewFrame: document.frame), false, nil)
         }
+    }
+
+    func isEditingPortableFile(_ snapshot: CustomShapeDraftFile.FileSnapshot) -> Bool {
+        isNewImport && openedDraftURL == snapshot.url && knownDraftFiles[snapshot.url.path] == snapshot
     }
 
     func readPortableDraft(_ draft: CustomShapeDraftFile) async throws {
@@ -274,9 +302,14 @@ final class CustomShapeDraftWizardModel: ObservableObject {
                 authoringService = nil
             }
             document = result.transfer.document(); displayName = result.name; options = result.options
+            // A replacement draft does not inherit the previous draft's unsaved generator height.
+            transitionHeightMillimeters = CustomShapeImportOptions.StandardNeckConnection.defaults.transitionHeightMeters * 1000
             resetKnownDraftFiles(opened: result.openedFile)
             editorInitialOptions = options; editorIdentity = UUID()
-            baselineName = nil; baselineOptions = nil; notice = nil; hasPreviousResult = false
+            // A portable draft is already saved as a file, even before it joins the library.
+            baselineName = result.isPortable ? displayName : nil
+            baselineOptions = result.isPortable ? options : nil
+            notice = nil; hasPreviousResult = false
         } catch let cancellation as CocoaError where cancellation.code == .userCancelled {
             throw cancellation
         } catch {
@@ -287,7 +320,10 @@ final class CustomShapeDraftWizardModel: ObservableObject {
     func restore(id: CustomShapeID, expectedRevision: UUID?) async {
         guard !editorClosed, !isSaving, !isGenerating else { return }
         closeAuthoringSession()
-        if self.id != id { generationResult = nil; generatedPreview = nil; savedRecord = nil }
+        if self.id != id {
+            generationResult = nil; generatedPreview = nil; savedRecord = nil; generatedFallbackHeightMillimeters = nil
+            transitionHeightMillimeters = CustomShapeImportOptions.StandardNeckConnection.defaults.transitionHeightMeters * 1000
+        }
         let token = UUID(); readToken = token; isReading = true; errorMessage = nil; lastError = nil
         let root = storageRoot
         do {
@@ -329,19 +365,8 @@ final class CustomShapeDraftWizardModel: ObservableObject {
     }
     func chooseFile(_ choice: FileChoice = .either) {
         guard isNewImport, !isBusy, let ownerWindow, ownerWindow.attachedSheet == nil else { return }
-        if isDirty {
-            let alert = NSAlert(); alert.messageText = L("舍弃未保存的修改？")
-            alert.informativeText = L("重新选择文件会舍弃当前未保存的选择。")
-            alert.addButton(withTitle: L("舍弃修改")); alert.addButton(withTitle: L("继续编辑"))
-            alert.beginSheetModal(for: ownerWindow) { [weak self] response in
-                if response == .alertFirstButtonReturn {
-                    DispatchQueue.main.async { self?.openFilePanel(choice) }
-                }
-            }
-        } else { openFilePanel(choice) }
-    }
-    private func openFilePanel(_ choice: FileChoice) {
-        guard !isBusy, let ownerWindow, ownerWindow.attachedSheet == nil else { return }
+        // A picker does not replace a draft. Confirm once, after readImport
+        // has parsed a valid replacement and just before it changes the editor.
         let panel = NSOpenPanel()
         switch choice {
         case .svg: panel.allowedContentTypes = [.svg]; panel.prompt = L("选择SVG文件")
@@ -354,11 +379,18 @@ final class CustomShapeDraftWizardModel: ObservableObject {
             Task { await self.readFile(panel.url) }
         }
     }
+    var suggestedExportFilename: String {
+        let name = draftName
+        let stem = name == openedDraftName
+            ? openedDraftURL?.deletingPathExtension().lastPathComponent ?? name
+            : name
+        return stem.replacingOccurrences(of: "/", with: "-") + "." + CustomShapeDraftFile.filenameExtension
+    }
     func chooseExportLocation() {
         guard canExport, let ownerWindow, ownerWindow.attachedSheet == nil else { return }
         let panel = NSSavePanel()
         panel.allowedContentTypes = [Self.shapeDraftType]
-        panel.nameFieldStringValue = "custom-shape." + CustomShapeDraftFile.filenameExtension
+        panel.nameFieldStringValue = suggestedExportFilename
         panel.canCreateDirectories = true
         panel.beginSheetModal(for: ownerWindow) { [weak self] response in
             guard response == .OK, let url = panel.url else { return }
@@ -367,6 +399,7 @@ final class CustomShapeDraftWizardModel: ObservableObject {
     }
     private func resetKnownDraftFiles(opened: CustomShapeDraftFile.FileSnapshot?) {
         openedDraftURL = opened?.url
+        openedDraftName = opened == nil ? nil : draftName
         knownDraftFiles = opened.map { [$0.url.path: $0] } ?? [:]
     }
 
@@ -377,6 +410,15 @@ final class CustomShapeDraftWizardModel: ObservableObject {
             let export = CustomShapeDraftFile(displayName: draftName, document: document, options: options)
             let written = try export.write(to: url, knownFiles: knownDraftFiles)
             knownDraftFiles[written.url.path] = written
+            // The first portable save of a new SVG establishes its external document.
+            // Exporting a copy of an existing document does not save that document.
+            if isNewImport && (openedDraftURL == nil || written.url.path == openedDraftURL?.path) {
+                openedDraftURL = written.url
+                displayName = export.displayName
+                openedDraftName = displayName
+                baselineName = displayName
+                baselineOptions = options
+            }
             lastError = nil; errorMessage = nil
             notice = .exported(url.lastPathComponent)
         } catch { lastError = error; errorMessage = Self.message(for: error) }
@@ -461,7 +503,11 @@ struct CustomShapeDraftWizardView: View {
                     if model.generationResult != nil {
                         Text(L("已生成候选；未作完整动态认证。")).font(.caption)
                         Button(L("添加此候选气球")) { model.useCandidate() }.disabled(!model.canUseCandidate)
-                        if !model.resultIsCurrent { Text(L("此结果属于先前保存的草稿。保存修改后可重新生成。")).font(.caption).foregroundStyle(.secondary) }
+                        if model.resultUsesPreviousTransitionHeight {
+                            Text(L("过渡高度已更改，请重新生成候选。")).font(.caption).foregroundStyle(.secondary)
+                        } else if !model.resultIsCurrent {
+                            Text(L("此结果属于先前保存的草稿。保存修改后可重新生成。")).font(.caption).foregroundStyle(.secondary)
+                        }
                         if let preview = model.generatedPreview { CustomShapeGeneratedPreviewView(preview: preview) }
                         else { Text(L("此候选不提供轮廓预览。")).font(.caption) }
                     }

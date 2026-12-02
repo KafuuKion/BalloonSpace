@@ -173,16 +173,27 @@ final class SettingsStore {
         #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
         guard s != settings else { return }
         try NC7StableValidation.settings(s)
-        #if BALLOONSPACE_SVG_FUTURE
-        if let ownedSettingsCommit { try ownedSettingsCommit(s) }
-        else {
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        let restoreLoginItem = try updateExplicitLoginItem(from: settings.launchAtLogin, to: s.launchAtLogin)
+        #endif
+        do {
+            #if BALLOONSPACE_SVG_FUTURE
+            if let ownedSettingsCommit { try ownedSettingsCommit(s) }
+            else {
+                try ordinaryUpdateAdmission?(s)
+                try NC7StableCheckpoint.saveSettings(s)
+            }
+            #else
             try ordinaryUpdateAdmission?(s)
             try NC7StableCheckpoint.saveSettings(s)
+            #endif
+        } catch {
+            #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+            do { try restoreLoginItem?() }
+            catch { NSLog("BalloonSpace: 登录项恢复失败：%@", String(describing: error)) }
+            #endif
+            throw error
         }
-        #else
-        try ordinaryUpdateAdmission?(s)
-        try NC7StableCheckpoint.saveSettings(s)
-        #endif
         stablePrecommitted = true; settings = s
         #else
         if NC7OrdinaryAppCandidate.selected || NC7OrdinaryAppCandidate.svgFutureSelected { s.launchAtLogin = false }
@@ -343,9 +354,40 @@ final class SettingsStore {
 
     // MARK: - 登录项
 
+    #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+    private static var usesActualLoginItems: Bool {
+        !LiquidReleaseBootstrap.isHeadless && !LiquidReleaseBootstrap.capturesConsumedInput
+            && LiquidReleaseBootstrap.storageLocation == "application-support"
+            && !CommandLine.arguments.contains("--debug-menu")
+            && !CommandLine.arguments.contains("--frame-cadence-diagnostics")
+    }
+
+    var loginItemNeedsAttention: Bool {
+        Self.usesActualLoginItems && settings.launchAtLogin && SMAppService.mainApp.status != .enabled
+    }
+
+    private func updateExplicitLoginItem(from old: Bool, to on: Bool) throws -> (() throws -> Void)? {
+        guard old != on, Self.usesActualLoginItems else { return nil }
+        let service = SMAppService.mainApp
+        let status = service.status
+        let registered = status == .enabled || status == .requiresApproval
+        guard registered != on else { return nil }
+        if on {
+            try service.register()
+            return { try service.unregister() }
+        }
+        try service.unregister()
+        return { try service.register() }
+    }
+    #endif
+
     /// 开机启动（需求4.1.4.1）。用`SMAppService`，失败时把设置改回去并返回错误说明。
     @discardableResult
     func applyLaunchAtLogin(_ on: Bool) -> String? {
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        // Startup and change notifications never replay a stale opt-in.
+        return nil
+        #else
         if NC7OrdinaryAppCandidate.selected || NC7OrdinaryAppCandidate.svgFutureSelected { return nil }
         let service = SMAppService.mainApp
         do {
@@ -359,5 +401,6 @@ final class SettingsStore {
             update { $0.launchAtLogin = !on }
             return String(describing: error)
         }
+        #endif
     }
 }

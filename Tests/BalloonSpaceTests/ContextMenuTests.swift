@@ -927,7 +927,7 @@ extension ContextMenuTests {
         c.resolveDecorForSelection = { shape, selection in
             capturedShape = shape
             capturedSelection = selection
-            return .none
+            return BalloonDecor(slots: [0, 1], tints: [0, 0], seed: 99)
         }
 
         let menu = c.build(for: 1)
@@ -938,14 +938,15 @@ extension ContextMenuTests {
         XCTAssertEqual(back.state, .off)
 
         back.target?.perform(back.action, with: back)
-        guard case let .setDecor(id, _)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+        guard case let .setDecor(id, decor)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
         XCTAssertEqual(id, 1)
         XCTAssertEqual(capturedShape, .round)
+        XCTAssertEqual(decor, BalloonDecor(slots: [0, 1], tints: [0, 0], seed: 1))
         XCTAssertEqual(capturedSelection, .fixed([config.slots[0].id, config.slots[1].id]),
                        "勾上「背后」之后两位都在，顺序跟配置里的叠加位顺序走")
     }
 
-    /// 「随机换一组」按配置本身的`selection`重新解析；「无图案」直接发`.none`，不经`resolveDecorForSelection`。
+    /// 「随机换一组」按配置本身的`selection`重新解析，但不改变乳胶花纹；「无图案」不经解析器。
     func testPatternMenuRandomReshuffleAndNoPatternActions() {
         let config = makePatternConfig()
         let c = controller(snapshot())
@@ -965,7 +966,7 @@ extension ContextMenuTests {
         random.target?.perform(random.action, with: random)
         XCTAssertEqual(capturedSelection, config.selection, "「随机换一组」应沿用配置本身的生成策略")
         guard case let .setDecor(_, decor)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
-        XCTAssertEqual(decor, rerolled)
+        XCTAssertEqual(decor, BalloonDecor(slots: rerolled.slots, tints: rerolled.tints, seed: 1))
 
         sent.removeAll()
         let none = try! XCTUnwrap(sub.items.first { $0.title == "无图案" })

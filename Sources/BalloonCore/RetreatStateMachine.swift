@@ -109,6 +109,8 @@ public struct RetreatStateMachine: Equatable, Codable, Sendable {
         var floor: Double?
     }
     var topWindowRelease: TopWindowRelease?
+    /// Nil only for older saved retreats where the entry reason was not recorded.
+    var enteredClosedWindowCorridor: Bool?
     public private(set) var isRetreated: Bool = false
     /// 最近一次计算的挤压量（诊断）。
     public private(set) var lastSqueeze: Double = 0
@@ -168,7 +170,8 @@ public struct RetreatStateMachine: Equatable, Codable, Sendable {
     /// 见`localWidths`。
     public mutating func observe(contacts: [WindowContactObservation], balloon: SoftBalloon, dt: Double,
                                  squeezeThreshold: Double, balloonSqueezeThreshold: Double? = nil,
-                                 contactVertices: [Int: ContactNormalSnapshot] = [:]) -> Bool {
+                                 contactVertices: [Int: ContactNormalSnapshot] = [:],
+                                 allowPeerOnlySqueeze: Bool = false) -> Bool {
         if isRetreated { return false }
         let balloonThreshold = balloonSqueezeThreshold ?? squeezeThreshold
         if (squeezeThreshold.isInfinite && balloonThreshold.isInfinite) || contacts.isEmpty {
@@ -206,9 +209,13 @@ public struct RetreatStateMachine: Equatable, Codable, Sendable {
         } else {
             decay(dt)
         }
-        if compressionDuration >= RetreatStateMachine.retreatDelay && !compressionBlockerIDs.isEmpty {
+        // Without a window, a currently exceeded opposing pair can only involve a peer.
+        // The live World checks occupied peer contours before returning to the normal layer.
+        if compressionDuration >= RetreatStateMachine.retreatDelay
+            && (!compressionBlockerIDs.isEmpty || (allowPeerOnlySqueeze && exceeded)) {
             blockerIDs = compressionBlockerIDs
             isRetreated = true
+            enteredClosedWindowCorridor = false
             compressionDuration = 0
             compressionBlockerIDs.removeAll()
             return true
@@ -393,8 +400,9 @@ public struct RetreatStateMachine: Equatable, Codable, Sendable {
     /// 静态、无状态：菜单只有快照（包围盒与窗口表），没有、也不该有状态机实例。
     public static func canHoldManualMove(windows: [WindowObstacle], boundingBox: BoardRect,
                                          maxOverlap: Double) -> Bool {
+        // Moving layers cannot get the balloon past a Dock obstacle that blocks every layer.
         overlapRatio(windows: windows, boundingBox: boundingBox,
-                     include: { $0.layer == .normal }) > maxOverlap
+                     include: { $0.layer == .normal && !$0.blocksAllBalloonLayers }) > maxOverlap
     }
 
     /// 包围盒外扩安全区被这些窗口盖住的面积比。三条返回判据（挤压、压扁、出生在后层）
@@ -435,6 +443,7 @@ public struct RetreatStateMachine: Equatable, Codable, Sendable {
         isManualOnce = manualOnce
         blockerIDs = blockers
         topWindowRelease = nil
+        enteredClosedWindowCorridor = false
         compressionDuration = 0
         compressionBlockerIDs.removeAll()
         crowdDuration = 0
@@ -445,6 +454,7 @@ public struct RetreatStateMachine: Equatable, Codable, Sendable {
     /// 解除退避的公共收尾。四条返回判据各自的条件不同，清的东西是同一套。
     private mutating func finishRetreat() {
         isRetreated = false
+        enteredClosedWindowCorridor = nil
         isCrowded = false
         isCovered = false
         isCrushed = false

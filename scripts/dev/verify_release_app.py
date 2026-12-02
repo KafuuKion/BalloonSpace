@@ -27,6 +27,7 @@ IDENTITY_KEYS = (
     "LSMinimumSystemVersion",
 )
 TREE_STATES = ("clean", "dirty", "unknown")
+SVG_PROFILE = "nc7-ordinary1x-daily-svg"
 
 
 def sha256(path: Path) -> str | None:
@@ -73,21 +74,46 @@ def read_build_info(path: Path) -> tuple[dict[str, str], str | None]:
         return {}, str(exc)
 
 
-def source_inputs_sha256(repo_root: Path, icon_filename: str) -> str:
+def release_source_contract(repo_root: Path) -> tuple[str, Path, dict[str, Any], str | None]:
+    """Resolve the same source-selected bundle identity as scripts/build_app.sh."""
+    packaging = repo_root / "packaging"
+    base_path = packaging / "Info.plist"
+    base, base_error = load_plist(base_path)
+    profile_path = packaging / "liquid" / "build-profile.json"
+    if profile_path.is_file():
+        flags = set(json.loads(profile_path.read_text(encoding="utf-8"))["modules"]["BalloonSpace"])
+        if {"BALLOONSPACE_NC7_ORDINARY1X_DAILY", "BALLOONSPACE_SELF_CONTAINED_SVG_RELEASE"} <= flags:
+            template = packaging / "SVGNext-Info.plist"
+            plist, error = load_plist(template)
+            # The SVG build places the source icon from the base template into the bundle.
+            plist["CFBundleIconFile"] = base.get("CFBundleIconFile")
+            return SVG_PROFILE, template, plist, error
+    return "generic", base_path, base, base_error
+
+
+def versioned_bundle_name(profile: str, version: str) -> str:
+    prefix = "BalloonSpace-SVGNextCandidate" if profile == SVG_PROFILE else "BalloonSpace"
+    return f"{prefix}-{version}.app"
+
+
+def source_inputs_sha256(repo_root: Path, icon_filename: str, profile: str = "generic") -> str:
     icon_name = icon_filename if icon_filename.endswith(".icns") else f"{icon_filename}.icns"
     paths = [
         repo_root / "Package.swift",
         repo_root / "Package.resolved",
         repo_root / "packaging" / "Info.plist",
+        repo_root / "packaging" / "liquid" / "build-profile.json",
         repo_root / "scripts" / "build_app.sh",
         repo_root / "scripts" / "package_resources.sh",
         repo_root / "Resources" / icon_name,
     ]
-    for directory in (
-        repo_root / "Sources",
-        repo_root / "Resources" / "meshes",
-        repo_root / "Resources" / "MenuBar",
-    ):
+    source_dirs = ["Sources", "Resources/meshes", "Resources/MenuBar"]
+    if profile == SVG_PROFILE:
+        paths.extend(repo_root / path for path in (
+            "packaging/SVGNext-Info.plist", "scripts/package_svg_python_runtime.py",
+        ))
+        source_dirs.extend(("Resources/NC7", "Resources/R141Owned", "packaging/svg-next", "packaging/liquid/Resources"))
+    for directory in (repo_root / path for path in source_dirs):
         if directory.is_dir():
             paths.extend(path for path in directory.rglob("*") if path.is_file() and not path.is_symlink())
 
@@ -180,9 +206,8 @@ def verify_app(
     checks.append(check("repo_root_exists", True, repo.is_dir(), repo.is_dir(), path=str(repo)))
     checks.append(check("app_bundle_exists", True, app.is_dir(), app.is_dir(), path=str(app)))
 
-    source_plist_path = repo / "packaging" / "Info.plist"
+    profile, source_plist_path, source_plist, source_plist_error = release_source_contract(repo)
     bundle_plist_path = contents / "Info.plist"
-    source_plist, source_plist_error = load_plist(source_plist_path)
     bundle_plist, bundle_plist_error = load_plist(bundle_plist_path)
     checks.append(check("source_info_plist_readable", True, source_plist_error is None,
                         source_plist_error is None, path=str(source_plist_path), error=source_plist_error))
@@ -200,7 +225,7 @@ def verify_app(
                         source_plist.get("CFBundleShortVersionString") == expected_version))
     checks.append(check("expected_build", expected_build, str(source_plist.get("CFBundleVersion")),
                         str(source_plist.get("CFBundleVersion")) == expected_build))
-    expected_bundle_name = f"BalloonSpace-{expected_version}.app"
+    expected_bundle_name = versioned_bundle_name(profile, expected_version)
     checks.append(check("versioned_bundle_name", expected_bundle_name, app.name, app.name == expected_bundle_name))
 
     build_info_path = resources / "BuildInfo.txt"
@@ -221,7 +246,7 @@ def verify_app(
     tree_state = build_info.get("source_tree_state")
     checks.append(check("buildinfo_source_tree_state", list(TREE_STATES), tree_state,
                         tree_state in TREE_STATES, path=str(build_info_path)))
-    expected_inputs_hash = source_inputs_sha256(repo, str(source_plist.get("CFBundleIconFile", "")))
+    expected_inputs_hash = source_inputs_sha256(repo, str(source_plist.get("CFBundleIconFile", "")), profile)
     actual_inputs_hash = build_info.get("release_inputs_sha256")
     checks.append(check("buildinfo_release_inputs_sha256", expected_inputs_hash, actual_inputs_hash,
                         actual_inputs_hash == expected_inputs_hash, path=str(build_info_path)))
@@ -306,12 +331,13 @@ def main() -> int:
     parser.add_argument("--build", required=True, help="Expected CFBundleVersion")
     parser.add_argument("--revision", required=True, help="Expected BuildInfo revision")
     parser.add_argument("--output", required=True, type=Path, help="Destination JSON report")
+    parser.add_argument("--source-root", type=Path, default=Path(__file__).resolve().parents[2],
+                        help="Source checkout of the exact package being inspected (defaults to this checkout)")
     args = parser.parse_args()
 
     app = args.app_path.expanduser().resolve()
-    repo_root = Path(__file__).resolve().parents[2]
     output = args.output.expanduser().resolve()
-    report = verify_app(app, repo_root, args.version, args.build, args.revision)
+    report = verify_app(app, args.source_root, args.version, args.build, args.revision)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=2, ensure_ascii=False))

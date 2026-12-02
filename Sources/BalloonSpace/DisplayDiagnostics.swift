@@ -273,7 +273,10 @@ enum DisplayDiagnostics {
 
         // 2. 换算与区域
         if s.pointsPerMeter <= 0 { fatal("badPointsPerMeter", "pointsPerMeter是\(s.pointsPerMeter)") }
-        if s.usedFallbackScale { warn("fallbackScale", "主屏没有物理尺寸（无EDID），比例按「屏宽当作2.317 m」兜底（Q7）") }
+        if s.usedFallbackScale {
+            let scaleSource = s.defaultBalloonSizePercent > 0 ? "按设置中的屏宽百分比" : "暂按未配置的参考屏宽"
+            warn("fallbackScale", "主屏没有物理尺寸（无EDID），比例\(scaleSource)换算（Q7）")
+        }
         if let expected = s.expectedDisplayScale, s.displayScale > 0,
            abs(expected - s.displayScale) / max(expected, 1e-12) > 1e-6 {
             fatal("displayScaleDrift",

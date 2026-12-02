@@ -3458,6 +3458,39 @@ public struct ContactSolver {
         return best
     }
 
+    /// Flat part of the window face actually used by the late normal solve.
+    /// Its finite tangential span leaves rounded entries and exits independent.
+    struct LateWindowSupport {
+        let normal: Vector2
+        let offset: Double
+        let tangentMin: Double
+        let tangentMax: Double
+
+        init?(surface: RoundedRectSDF, normal: Vector2) {
+            let frame = surface.rect, r = surface.cornerRadius
+            if normal.x == 0 && abs(normal.y) == 1 {
+                offset = normal.y > 0 ? frame.maxY : -frame.minY
+                tangentMin = frame.minX + r; tangentMax = frame.maxX - r
+            } else if normal.y == 0 && abs(normal.x) == 1 {
+                offset = normal.x > 0 ? frame.maxX : -frame.minX
+                tangentMin = frame.minY + r; tangentMax = frame.maxY - r
+            } else { return nil }
+            self.normal = normal
+        }
+
+        func retainingTangentialPart(_ displacement: Vector2, from p: Vector2) -> Vector2 {
+            let normalTravel = displacement.dot(normal)
+            let freeGap = max(0, p.dot(normal) - offset)
+            guard normalTravel < -freeGap else { return displacement }
+            let crossing = p + displacement * (freeGap / -normalTravel)
+            let tangent = normal.x == 0 ? crossing.x : crossing.y
+            guard tangent > tangentMin && tangent < tangentMax else { return displacement }
+            // Clip only the inward part past the face. An existing inward gap
+            // isn't projected out here, and the peer doesn't absorb this share.
+            return displacement + normal * (-freeGap - normalTravel)
+        }
+    }
+
     /// Contact between different material loops of one body has no bulk
     /// translation freedom. Use one combined mode, including its cross terms,
     /// rather than summing the diagonal mobilities of two independent bodies.
@@ -4742,7 +4775,8 @@ public struct ContactSolver {
     /// The late reference pass removes penetration without another skin,
     /// friction impulse or reconstructed velocity change.
     mutating func project(_ candidates:[ContactCandidate],balloons:[SoftBalloon],friction:Double,
-                          dt:Double,normalPositionOnly:Bool) {
+                          dt:Double,normalPositionOnly:Bool,
+                          windowSupports:[[Int:[LateWindowSupport]]]?=nil) {
 #if BALLOON_SELECTED_HOLE_WORLD_CYCLE_FIXTURE && BALLOON_SELECTED_CONTACT_MATERIAL_STEP_EXPERIMENT
         Self.selectedMaterialStepLast = [:]
 #endif
@@ -5308,6 +5342,21 @@ public struct ContactSolver {
                 let d = accum[base + v]
                 let len = d.length
                 if len <= 0 { continue }
+                if normalPositionOnly, let supports = windowSupports?[bi][v] {
+                    let scale = len > maxCorrectionEffective ? maxCorrectionEffective / len : 1.0
+                    let proposed = d * scale
+                    let p = b.solverPositions[v]
+                    let clipped = supports.reduce(proposed) { $1.retainingTangentialPart($0, from: p) }
+                    if clipped != proposed {
+                        if clipped != .zero {
+                            b.displace(vertex: v, by: clipped)
+                            guard b.provenanceFailureReason == nil else { return }
+                            b.shiftPrevious(vertex: v, by: clipped)
+                            guard b.provenanceFailureReason == nil else { return }
+                        }
+                        continue
+                    }
+                }
 #if BALLOON_SELECTED_HOLE_WORLD_CYCLE_FIXTURE && BALLOON_SELECTED_CONTACT_MATERIAL_STEP_EXPERIMENT
                 let scale = len > maxCorrectionEffective ? maxCorrectionEffective / len : 1.0
                 let contactDisplacement = d * scale

@@ -19,7 +19,10 @@ struct CustomShapeImportPreviewLayout {
     func screenPoint(_ point: CustomShapePoint) -> CGPoint { CGPoint(x: drawingRect.minX + point.x * drawingRect.width, y: drawingRect.minY + point.y * drawingRect.height) }
     /// A direction endpoint may lie outside the frame; it is never saved as a base or region point.
     func normalizedPosition(_ point: CGPoint) -> CustomShapePoint? {
-        let result = CustomShapePoint(x: (point.x - drawingRect.minX) / drawingRect.width, y: (point.y - drawingRect.minY) / drawingRect.height)
+        // Exact far edges can round just above 1 when the centered origin is subtracted.
+        let result = CustomShapePoint(
+            x: point.x == drawingRect.maxX ? 1 : (point.x - drawingRect.minX) / drawingRect.width,
+            y: point.y == drawingRect.maxY ? 1 : (point.y - drawingRect.minY) / drawingRect.height)
         return result.x.isFinite && result.y.isFinite ? result : nil
     }
     func normalizedPoint(_ point: CGPoint) -> CustomShapePoint? {
@@ -67,14 +70,7 @@ struct CustomShapeImportPreviewDocument {
     let suggestedNozzle: CustomShapeNeckSelection?
 
     static func read(fileURL: URL) throws -> Self {
-        let handle = try FileHandle(forReadingFrom: fileURL)
-        defer { try? handle.close() }
-        var data = Data()
-        while data.count <= SVGOutlineReader.maxSourceBytes {
-            guard let part = try handle.read(upToCount: SVGOutlineReader.maxSourceBytes + 1 - data.count), !part.isEmpty else { break }
-            data.append(part)
-        }
-        return try read(data: data, originalFilename: fileURL.lastPathComponent)
+        try read(data: SVGOutlineReader.readSourceData(at: fileURL), originalFilename: fileURL.lastPathComponent)
     }
     static func read(data: Data, originalFilename: String = "source.svg") throws -> Self {
         let parsed = try SVGOutlineReader.read(data: data)
@@ -91,6 +87,13 @@ struct CustomShapeImportPreviewDocument {
 
 /// Resolve selected Finder aliases without opening UI or mounting other volumes.
 enum BalloonSpaceDocumentLocation {
+    static func fileAndSuffix(_ url: URL) throws -> (URL, String) {
+        let file = try resolvingFinderAlias(url)
+        let fileExtension = file.pathExtension
+        let suffix = fileExtension.isEmpty ? file.resolvingSymlinksInPath().pathExtension : fileExtension
+        return (file, suffix.lowercased())
+    }
+
     static func resolvingFinderAlias(_ url: URL) throws -> URL {
         let file = url.resolvingSymlinksInPath()
         guard try file.resourceValues(forKeys: [.isAliasFileKey]).isAliasFile == true else { return url }
@@ -108,7 +111,7 @@ struct CustomShapeDraftFile: Codable, Sendable {
     let originalFilename: String
     let sourceSVG: Data
     let options: CustomShapeImportOptions
-    struct FileSnapshot: Sendable {
+    struct FileSnapshot: Equatable, Sendable {
         let url: URL
         private let digest: String
 
@@ -141,6 +144,15 @@ struct CustomShapeDraftFile: Codable, Sendable {
         originalFilename = document.originalFilename
         sourceSVG = document.sourceSVG
         self.options = options
+    }
+
+    /// A portable backup can supply exact source bytes without applying its draft settings.
+    static func readSourceForRelinking(from url: URL) throws -> Data {
+        let (file, suffix) = try BalloonSpaceDocumentLocation.fileAndSuffix(url)
+        if suffix == filenameExtension || suffix == "json" {
+            return try read(from: file).sourceSVG
+        }
+        return try SVGOutlineReader.readSourceData(at: file)
     }
 
     static func read(from url: URL) throws -> Self {
@@ -189,8 +201,21 @@ struct CustomShapeImportPreviewSession {
     private(set) var nozzle: CustomShapeNeckSelection?
     private(set) var region: [CustomShapePoint] = []
     private(set) var regionIsComplete = false
-    private var beforeSuggestedNozzle: (mode: Mode, nozzle: CustomShapeNeckSelection?)?
-    var canUndoSuggestedNozzle: Bool { beforeSuggestedNozzle != nil }
+    private var beforeClosedRegionMoves: [[CustomShapePoint]] = []
+    var canUndoClosedRegionMove: Bool { !beforeClosedRegionMoves.isEmpty }
+    private var regionPointsWereRestored = false
+    private var beforeRegionResets: [(points: [CustomShapePoint], complete: Bool, moves: [[CustomShapePoint]], restored: Bool)] = []
+    private var canUndoRegionPoint: Bool { !region.isEmpty && !regionPointsWereRestored }
+    var canUndoRegionEdit: Bool { canUndoClosedRegionMove || canUndoRegionPoint || canUndoRegionReset }
+    var canUndoRegionReset: Bool { region.isEmpty && !beforeRegionResets.isEmpty }
+    private var beforeSuggestedNozzle: (mode: Mode, nozzle: CustomShapeNeckSelection?,
+                                        connection: CustomShapeImportOptions.StandardNeckConnection?,
+                                        manualHistory: [CustomShapeNeckSelection?])?
+    var canUndoSuggestedNozzle: Bool {
+        beforeSuggestedNozzle != nil && nozzle == document.suggestedNozzle
+    }
+    private var beforeManualNozzles: [CustomShapeNeckSelection?] = []
+    var canUndoManualNozzle: Bool { !beforeManualNozzles.isEmpty }
 
     init(document: CustomShapeImportPreviewDocument, restoredOptions: CustomShapeImportOptions? = nil) throws {
         self.document = document
@@ -203,7 +228,9 @@ struct CustomShapeImportPreviewSession {
         switch restoredOptions.neckSelection {
         case .automaticStandard: mode = .automatic
         case .nozzle: mode = .nozzle; nozzle = restoredOptions.neckSelection
-        case .preserveSVGNeck(let points): mode = .region; region = points; regionIsComplete = true
+        case .preserveSVGNeck(let points):
+            mode = .region; region = points; regionIsComplete = true
+            regionPointsWereRestored = true
         }
     }
     mutating func selectMode(_ mode: Mode) { self.mode = mode }
@@ -223,20 +250,40 @@ struct CustomShapeImportPreviewSession {
     }
     mutating func useSuggestedNozzle() throws {
         guard let suggested = document.suggestedNozzle else { throw CustomShapeError.invalidInput("无法建议气嘴位置，请在轮廓上手选") }
-        beforeSuggestedNozzle = (mode, nozzle)
+        // An unchanged suggestion must not replace the author's undo point.
+        guard mode != .nozzle || nozzle != suggested else { return }
+        beforeSuggestedNozzle = (mode, nozzle, standardNeckConnection, beforeManualNozzles)
+        beforeManualNozzles.removeAll()
         mode = .nozzle; nozzle = suggested
     }
     mutating func undoSuggestedNozzle() {
-        guard let previous = beforeSuggestedNozzle else { return }
+        guard canUndoSuggestedNozzle, let previous = beforeSuggestedNozzle else { return }
         mode = previous.mode
         nozzle = previous.nozzle
+        standardNeckConnection = previous.connection
+        beforeManualNozzles = previous.manualHistory
         beforeSuggestedNozzle = nil
     }
     mutating func setNozzle(base: CustomShapePoint, end: CustomShapePoint) throws {
-        let selection = CustomShapeNeckSelection.nozzle(base: base, directionX: end.x - base.x, directionY: end.y - base.y)
+        let dx = end.x - base.x, dy = end.y - base.y
+        let selection = CustomShapeNeckSelection.nozzle(base: base, directionX: dx, directionY: dy)
         _ = try CustomShapeImportOptions(neckSelection: selection, neckLengthMultiplier: neckLengthMultiplier, previewFrame: document.frame)
-        beforeSuggestedNozzle = nil
+        if case let .nozzle(savedBase, savedX, savedY)? = nozzle, savedBase == base {
+            // The arrow's length is not authored geometry. Keep the exact saved request for the same ray.
+            let savedScale = max(abs(savedX), abs(savedY)), scale = max(abs(dx), abs(dy))
+            if savedX / savedScale == dx / scale && savedY / savedScale == dy / scale {
+                mode = .nozzle
+                return
+            }
+        }
+        if selection != nozzle {
+            beforeManualNozzles.append(nozzle)
+        }
         nozzle = selection; mode = .nozzle
+    }
+    mutating func undoManualNozzle() {
+        guard let previous = beforeManualNozzles.popLast() else { return }
+        nozzle = previous
     }
     mutating func setNozzle(start: CGPoint, end: CGPoint, layout: CustomShapeImportPreviewLayout) throws {
         guard let base = layout.nozzleBase(near: start, outer: document.outer) else {
@@ -250,8 +297,49 @@ struct CustomShapeImportPreviewSession {
         guard point.isValid, !regionIsComplete else { throw CustomShapeError.invalidInput("请先重新选择颈部区域") }
         region.append(point); mode = .region
     }
-    mutating func undoRegionPoint() { if !region.isEmpty { region.removeLast() }; regionIsComplete = false }
-    mutating func resetRegion() { region = []; regionIsComplete = false }
+    mutating func undoLastRegionEdit() {
+        if let previous = beforeClosedRegionMoves.popLast() {
+            region = previous
+        } else if canUndoRegionPoint {
+            region.removeLast()
+            regionIsComplete = false
+        } else if region.isEmpty, let previous = beforeRegionResets.popLast() {
+            region = previous.points
+            regionIsComplete = previous.complete
+            beforeClosedRegionMoves = previous.moves
+            regionPointsWereRestored = previous.restored
+        }
+    }
+    mutating func resetRegion() {
+        guard !region.isEmpty else { return }
+        beforeRegionResets.append((region, regionIsComplete, beforeClosedRegionMoves, regionPointsWereRestored))
+        regionPointsWereRestored = false
+        region = []
+        regionIsComplete = false
+        beforeClosedRegionMoves.removeAll()
+    }
+    func closedRegionAfterDrag(from start: CGPoint, to end: CGPoint,
+                               layout: CustomShapeImportPreviewLayout, markerRadius: CGFloat) -> [CustomShapePoint]? {
+        guard mode == .region, regionIsComplete, start != end,
+              let index = region.indices.min(by: {
+                  let a = layout.screenPoint(region[$0]), b = layout.screenPoint(region[$1])
+                  return hypot(a.x - start.x, a.y - start.y) < hypot(b.x - start.x, b.y - start.y)
+              }) else { return nil }
+        let handle = layout.screenPoint(region[index])
+        guard hypot(handle.x - start.x, handle.y - start.y) <= markerRadius,
+              let point = layout.normalizedPoint(CGPoint(x: handle.x + end.x - start.x,
+                                                        y: handle.y + end.y - start.y)) else { return nil }
+        var updated = region
+        updated[index] = point
+        return updated
+    }
+    mutating func applyClosedRegionDrag(_ updated: [CustomShapePoint]) throws {
+        guard updated != region else { return }
+        _ = try CustomShapeImportOptions(neckSelection: .preserveSVGNeck(region: updated),
+                                         neckLengthMultiplier: neckLengthMultiplier, previewFrame: document.frame)
+        beforeClosedRegionMoves.append(region)
+        region = updated
+    }
     mutating func completeRegion() throws {
         _ = try CustomShapeImportOptions(neckSelection: .preserveSVGNeck(region: region), neckLengthMultiplier: neckLengthMultiplier, previewFrame: document.frame)
         regionIsComplete = true

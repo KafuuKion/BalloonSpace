@@ -1,5 +1,5 @@
 import Foundation
-@testable import BalloonCore
+import BalloonCore
 
 /// Explicit replaceable engineering mapping, not user-fixed dimensions or a
 /// hardware force claim. No defaults; product depth UI remains unavailable.

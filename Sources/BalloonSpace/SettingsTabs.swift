@@ -103,7 +103,7 @@ struct ColorSettingsTab: View {
 
     private func removeSelected() {
         guard let selection else { return }
-        model.settings.colors.removeAll { $0.id == selection }
+        model.settings.removeColorPresetKeepingTintLinks(selection)
         self.selection = nil
     }
 
@@ -244,7 +244,7 @@ struct BalloonSettingsTab: View {
                         model.send([.addBalloon(shape: shape, color: randomColor(),
                                                 decor: model.resolveDecor(shape), count: 1)])
                     }
-                    Button(L("移除所有气球")) { model.send([]) ; removeAll() }
+                    Button(L("移除所有气球")) { model.removeAllBalloons() }
                     Spacer()
                 }
             }
@@ -259,6 +259,11 @@ struct BalloonSettingsTab: View {
                 }
                 ValidatedDoubleField(title: L("默认气球大小"), value: $model.settings.defaultBalloonSizePercent,
                                      range: 0.1...100, suffix: "%")
+                if model.usesDisplayScaleFallback {
+                    Text(L("无法读取主显示器的物理尺寸，当前按屏幕宽度百分比估算气球大小。"))
+                        .font(.callout).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 SectionResetButton(model: model) { d, s in
                     s.defaultBalloonCount = d.defaultBalloonCount
                     s.maxBalloonCount = d.maxBalloonCount
@@ -322,10 +327,12 @@ struct BalloonSettingsTab: View {
             Section(L("漏气与自动充气")) {
                 Toggle(L("球皮自然漏气"), isOn: $model.settings.skinLeakEnabled)
                 SliderWithField(title: L("球皮漏气速率"), value: $model.settings.skinLeakRateML,
-                                range: 0.000001...100, suffix: "mL/s", enabled: model.settings.skinLeakEnabled)
+                                range: 0.000001...100, suffix: "mL/s", enabled: model.settings.skinLeakEnabled,
+                                numericFormat: "%.8g")
                 Toggle(L("气嘴自然漏气"), isOn: $model.settings.nozzleLeakEnabled)
                 SliderWithField(title: L("气嘴漏气速率"), value: $model.settings.nozzleLeakRateML,
-                                range: 0.000001...100, suffix: "mL/s", enabled: model.settings.nozzleLeakEnabled)
+                                range: 0.000001...100, suffix: "mL/s", enabled: model.settings.nozzleLeakEnabled,
+                                numericFormat: "%.8g")
                 Picker(L("自动充气位置"), selection: $model.settings.autoInflatePlacement) {
                     Text(L("均匀")).tag(GasPlacement.uniform)
                     Text(L("气嘴")).tag(GasPlacement.nozzle)
@@ -366,7 +373,12 @@ struct BalloonSettingsTab: View {
                         .font(.callout).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 } else {
-                    Text(L("当前物理模型不使用单帧位移上限，已有设置会保留"))
+                    #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+                    let explanation = L("当前模型不再用此设置限制换层后的整球位移；已保存的数值仍限制部分窗口遮盖时的自动恢复步长。")
+                    #else
+                    let explanation = L("当前物理模型不使用单帧位移上限，已有设置会保留")
+                    #endif
+                    Text(explanation)
                         .font(.callout).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -405,6 +417,8 @@ struct BalloonSettingsTab: View {
                     .font(.callout).foregroundStyle(.secondary)
                 if model.handRotationControlsAvailable {
                     Toggle(L("拖移过程中允许气球旋转"), isOn: $model.settings.allowRotationWhileMoving)
+                }
+                if model.handRotationControlsAvailable || model.grabSpinControlAvailable {
                     Toggle(L("抓取时允许气球自转"), isOn: $model.settings.allowSpinWhileGrabbed)
                 }
                 SliderWithField(title: L("按压力度"), value: $model.settings.surfaceForceNewtons, range: 0...20, suffix: "N", enabled: surfaceControlsAvailable)
@@ -505,8 +519,6 @@ struct BalloonSettingsTab: View {
         let colors = model.settings.colors
         return colors.isEmpty ? .ice : colors[Int.random(in: 0..<colors.count)].balloonColor
     }
-
-    private func removeAll() { NotificationCenter.default.post(name: SettingsModel.removeAllBalloons, object: nil) }
 }
 
 // MARK: - 物理配置（需求4.1.4.4）
@@ -555,8 +567,22 @@ struct PhysicsSettingsTab: View {
                 }
                 Picker(L("环境气体类型"), selection: $model.settings.ambientMedium) {
                     ForEach(GasSpecies.allCases, id: \.self) { Text(L($0.displayName)).tag($0) }
+                    #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE && BALLOON_SHARED_WET_REFERENCE_FUTURE
+                    let physics = NC7AppliedSettings(settings: model.settings).physics
+                    ForEach(physics.customGases, id: \.id) { definition in
+                        if let species = R141OwnedSession.productCustomGasSpecies(definition.id, in: physics) {
+                            Text(definition.name).tag(species)
+                        }
+                    }
+                    #endif
                 }
                 SliderWithField(title: L("时间速度"), value: $model.settings.timeScalePercent, range: 0...1000, suffix: "%")
+                #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+                if let scale = model.effectiveTimeScale {
+                    Text(String(format: L("有效模拟速度：%@%%"), SettingsInput.formatNumber(scale * 100, format: "%.2f")))
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                #endif
                 SliderWithField(title: L("气球间摩擦力"), value: $model.settings.balloonFriction, range: 0...100)
                 SliderWithField(title: L("窗口摩擦力"), value: $model.settings.windowFriction, range: 0...100)
                 SectionResetButton(model: model) { d, s in
@@ -570,7 +596,7 @@ struct PhysicsSettingsTab: View {
             }
             Section(L("过渡")) {
                 ValidatedDoubleField(title: L("大幅变更过渡时长"), value: $model.settings.majorChangeTransitionSeconds,
-                                     range: 0.5...600, suffix: L("秒"))
+                                     range: 0.5...Double.greatestFiniteMagnitude, suffix: L("秒"))
                 ValidatedDoubleField(title: L("单次充气平滑时长"), value: $model.settings.singlePuffSmoothingSeconds,
                                      range: 0...60, suffix: L("秒"))
                 SectionResetButton(model: model) { d, s in
@@ -608,10 +634,18 @@ struct PhysicsSettingsTab: View {
                     let blocked = model.settings.customGasBlockingReason(at: i, inUse: model.gasSpeciesInUse())
                     let issue = model.settings.customGasNameIssue(at: i)
                     HStack {
-                        TextField("", text: Binding(get: { model.settings.customGases[i].name },
-                                                    set: { model.settings.customGases[i].name = $0 }))
-                            .frame(width: 110)
-                            .disabled(blocked != nil)
+                        SettingsNameField(name: model.settings.customGases[i].name) { draft in
+                            guard model.settings.customGases.indices.contains(i) else { return "" }
+                            var next = model.settings
+                            if let reason = next.renameCustomGas(at: i, to: draft, inUse: model.gasSpeciesInUse()) {
+                                model.settingsSaveError = L(reason)
+                            } else if next != model.settings {
+                                model.settings = next
+                            }
+                            return model.settings.customGases.indices.contains(i) ? model.settings.customGases[i].name : ""
+                        }
+                        .frame(width: 110)
+                        .disabled(blocked != nil)
                         ValidatedDoubleField(title: L("摩尔质量"),
                                              value: $model.settings.customGases[i].molarMassGramsPerMole,
                                              range: 0.01...1000, suffix: "g/mol", showsTitle: false)
@@ -939,7 +973,7 @@ struct PatternSettingsTab: View {
     @State private var imageHistory = PatternImageHistory()
     /// 「预览颜色」（第16条第7项：原来画布上没法选气球颜色看实际渲染效果）。
     /// 默认取「颜色配置」第一个预设；找不到时`requestPreviewRender()`退回`BalloonColor.ice`。
-    @State private var previewColorName: String?
+    @State private var previewColorID: UUID?
     /// 仅作用于当前预览，不写回「颜色配置」里的用户预设。
     @State private var previewCustomColor: BalloonColor?
     /// 保留最近两个形状的 Metal 图，切回相同输入时可以立即显示。
@@ -1018,7 +1052,6 @@ struct PatternSettingsTab: View {
                 selectedShape = shape
                 model.patternJumpShape = nil
             }
-            if previewColorName == nil { previewColorName = model.settings.colors.first?.name }
             updateMissingImages()
             syncSelection()
         }
@@ -1037,7 +1070,7 @@ struct PatternSettingsTab: View {
         guard let asset = model.meshAssets[selectedShape.rawValue] else { return nil }
         let settings = model.renderingSettings
         let presets = settings.colors
-        let color = Self.previewColor(custom: previewCustomColor, name: previewColorName, presets: presets)
+        let color = Self.previewColor(custom: previewCustomColor, presetID: previewColorID, presets: presets)
         return PatternRenderPreview.Request(
             shape: selectedShape, asset: asset, color: color,
             config: settings.shapeOverlays[selectedShape.rawValue] ?? ShapeOverlayConfig(),
@@ -1074,9 +1107,20 @@ struct PatternSettingsTab: View {
         }
     }
 
-    static func previewColor(custom: BalloonColor?, name: String?, presets: [ColorPreset]) -> BalloonColor {
-        custom ?? presets.first { $0.name == name }?.balloonColor
-            ?? presets.first?.balloonColor ?? BalloonColor.ice
+    static func previewPreset(id: UUID?, presets: [ColorPreset]) -> ColorPreset? {
+        presets.first { $0.id == id } ?? presets.first
+    }
+
+    static func previewColor(custom: BalloonColor?, presetID: UUID?, presets: [ColorPreset]) -> BalloonColor {
+        custom ?? previewPreset(id: presetID, presets: presets)?.balloonColor ?? .ice
+    }
+
+    static func previewPresetLabel(_ preset: ColorPreset, presets: [ColorPreset]) -> String {
+        let namesakes = presets.filter { $0.name == preset.name }
+        guard namesakes.count > 1, let index = namesakes.firstIndex(where: { $0.id == preset.id }) else {
+            return preset.name
+        }
+        return "\(preset.name) · \(ColorValueParser.format(preset)) (\(index + 1))"
     }
 
     // MARK: 左栏：全局参数、图像库、气球类型
@@ -1206,18 +1250,24 @@ struct PatternSettingsTab: View {
         guard panel.runModal() == .OK else { return }
         var images = model.settings.patternImages
         var errors: [String] = []
+        var importedIDs: [UUID] = []
         for url in panel.urls {
             switch PatternImageLibrary.importImage(from: url, existing: images) {
             case let .imported(entry):
                 images.append(entry)
-                selectedImageID = entry.id
+                importedIDs.append(entry.id)
             case let .alreadyPresent(entry), let .restored(entry):
-                selectedImageID = entry.id
+                importedIDs.append(entry.id)
             case let .failed(message):
                 errors.append("\(url.lastPathComponent)：\(message)")
             }
         }
         if model.settings.patternImages != images { model.settings.patternImages = images }
+        // A refused settings write rolls the library back. Select only a row that exists.
+        let acceptedIDs = Set(model.settings.patternImages.map(\.id))
+        if let last = importedIDs.reversed().first(where: acceptedIDs.contains) {
+            selectedImageID = last
+        }
         updateMissingImages()
         // 画布的贴图预览按`PatternImage.id`缓存解码结果；导入会往库目录写新文件，清一次缓存
         // 才能保证「同一个id换了一张图」也跟着变（第4条「参数一变即重绘」的同款要求）。
@@ -1467,13 +1517,20 @@ struct PatternSettingsTab: View {
                 // 「预览颜色」（第16条第7项）：原来画布上没法选颜色看实际渲染效果，
                 // 真管线预览接上之后这里才有意义——2D近似不区分气球本体颜色。
                 Picker(L("预览颜色"), selection: Binding(
-                    get: { previewColorName },
-                    set: {
+                    get: {
+                        guard previewCustomColor == nil else { return nil }
+                        return Self.previewPreset(id: previewColorID, presets: model.settings.colors)?.id
+                    },
+                    set: { id in
+                        guard let id else { return }
                         previewCustomColor = nil
-                        previewColorName = $0
+                        previewColorID = id
                     })) {
+                    if previewCustomColor != nil {
+                        Text(L("自定义预览颜色")).tag(Optional<UUID>.none)
+                    }
                     ForEach(model.settings.colors) { preset in
-                        Text(preset.name).tag(Optional(preset.name))
+                        Text(Self.previewPresetLabel(preset, presets: model.settings.colors)).tag(Optional(preset.id))
                     }
                 }
                 .pickerStyle(.menu)
@@ -1482,7 +1539,7 @@ struct PatternSettingsTab: View {
                 .padding(.horizontal)
 
                 let currentPreviewColor = Self.previewColor(custom: previewCustomColor,
-                                                            name: previewColorName,
+                                                            presetID: previewColorID,
                                                             presets: model.settings.colors)
                 HStack(spacing: 8) {
                     Button {
@@ -1497,7 +1554,7 @@ struct PatternSettingsTab: View {
                                                               green: Double(rgb.greenComponent),
                                                               blue: Double(rgb.blueComponent),
                                                               alpha: Double(rgb.alphaComponent))
-                            previewColorName = nil
+                            previewColorID = nil
                         }
                     } label: {
                         RoundedRectangle(cornerRadius: 4)
@@ -1565,6 +1622,12 @@ struct PatternSettingsTab: View {
                     }
                     .padding(.horizontal)
 
+                if previewPhase == .failed {
+                    Button(L("重试图案预览")) { requestPreviewRender(previewRequest) }
+                        .controlSize(.small)
+                        .padding(.horizontal)
+                }
+
                 // 第16条第5项：属性面板持续显示，不再随选中状态隐藏／出现——`syncSelection()`
                 // 保证只要这一形状还有叠加位，`selectedSlotID`就总有值，这个分支绝大多数时候
                 // 走的是`slotPropertyPanel`；真的一位都没有时才落到占位提示，两个分支给同一个
@@ -1593,11 +1656,14 @@ struct PatternSettingsTab: View {
             set: { newValue in
                 guard var config = model.settings.shapeOverlays[shape.rawValue],
                       let idx = config.slots.firstIndex(where: { $0.id == id }) else { return }
-                let previousImageID = config.slots[idx].imageID
-                config.slots[idx] = newValue
+                let previous = config.slots[idx]
+                var edited = newValue
+                OverlaySlotEditor.updateAnchorDistance(&edited, previous: previous,
+                    asset: model.meshAssets[shape.rawValue])
+                config.slots[idx] = edited
                 model.settings.shapeOverlays[shape.rawValue] = config
-                if previousImageID != newValue.imageID, model.settings.shapeOverlays[shape.rawValue] == config {
-                    imageHistory.record(.init(shape: shape, slotID: id), from: previousImageID, to: newValue.imageID)
+                if previous.imageID != edited.imageID, model.settings.shapeOverlays[shape.rawValue] == config {
+                    imageHistory.record(.init(shape: shape, slotID: id), from: previous.imageID, to: edited.imageID)
                 }
             })
     }

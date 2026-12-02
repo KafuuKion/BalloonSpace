@@ -113,21 +113,24 @@ enum LiquidReleaseBootstrap {
         checkpoint = dataRoot.appendingPathComponent("owned-session.json")
         try FileManager.default.createDirectory(at: dataRoot, withIntermediateDirectories: true,
             attributes: [.posixPermissions: NSNumber(value: 0o700)])
-        let run = dataRoot.appendingPathComponent("runs/" + UUID().uuidString.lowercased(), isDirectory: true)
-        runRoot = run
-        try FileManager.default.createDirectory(at: run, withIntermediateDirectories: true,
-            attributes: [.posixPermissions: NSNumber(value: 0o700)])
         setenv("BALLOON_R141_REFERENCE_DOMAIN_SEPARATION", "1", 1)
         if observesProductLoop { setenv("BALLOON_R141_PIPELINE_OBSERVATION", "1", 1) }
         if let obstacleInput {
             guard (obstacleInput as NSString).isAbsolutePath else { throw CocoaError(.fileReadInvalidFileName) }
             recordedObstacles = URL(fileURLWithPath: obstacleInput)
         }
+    }
+
+    static func prepareRun() throws {
+        let run = dataRoot.appendingPathComponent("runs/" + UUID().uuidString.lowercased(), isDirectory: true)
+        runRoot = run
+        try FileManager.default.createDirectory(at: run, withIntermediateDirectories: true,
+            attributes: [.posixPermissions: NSNumber(value: 0o700)])
         let receipt: [String: Any] = ["nativeRelease": true, "headless": isHeadless,
             "observesProductLoop": observesProductLoop,
             "bundle": Bundle.main.bundleURL.path, "dataRoot": dataRoot.path,
             "runRoot": run.path, "storageLocation": storageLocation,
-            "externalLauncherRequired": false, "initialization": "before candidate/settings/Core singletons"]
+            "externalLauncherRequired": false, "initialization": "after stable lease; before App runtime construction"]
         try JSONSerialization.data(withJSONObject: receipt, options: [.prettyPrinted, .sortedKeys])
             .write(to: run.appendingPathComponent("native-launch.json"), options: .atomic)
     }

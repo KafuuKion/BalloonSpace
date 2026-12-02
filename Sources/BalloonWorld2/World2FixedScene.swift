@@ -1257,6 +1257,7 @@ public final class World2FixedScene {
                 case .once: candidate.gasInflateOnce(body: index)
                 case .deflateOnce: candidate.gasDeflateOnce(body: index)
                 case .toStandard: candidate.gasRamp(body: index, to: .standard)
+                case .fillToStandard: candidate.gasRamp(body: index, to: .standard, increasingOnly: true)
                 case .toMax: candidate.gasRamp(body: index, to: .maximum)
                 case .toEmpty: candidate.gasRamp(body: index, to: .empty)
                 }

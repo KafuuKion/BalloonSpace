@@ -32,23 +32,31 @@ enum CustomShapeGenerationPreparation {
               recipe.transitionSegments >= 1, recipe.transitionSegments <= 64 else {
             throw CustomShapeGenerationFailure(code: "invalid_recipe", reason: "静态生成配方无效。")
         }
-        let input = try CustomShapeGeometryInput.prepare(id: draft.record.id, sourceSVG: draft.sourceSVG,
+        var input = try CustomShapeGeometryInput.prepare(id: draft.record.id, sourceSVG: draft.sourceSVG,
             expectedSourceSHA256: draft.record.sourceSHA256, options: draft.record.options)
         try Task.checkCancellation()
         let boundary: CustomShapeStandardMeshBuilder.Boundary
         let appliedNeck: CustomShapeAppliedNeck
+        var appliedRecipe = recipe
         if case .preserveSVGNeck = input.selection {
             boundary = try .init(preserving: input)
             appliedNeck = .preservedSVGNeck
         } else {
-            let cut = try CustomShapeNeckCutGeometry.prepare(input: input,
-                cutDepthMeters: recipe.cutDepthSVGUnits * input.conversionRecipe.metersPerSVGUnit,
-                boundaryToleranceMeters: 1e-9)
-            boundary = .init(try CustomShapeStandardNeckBoundary.prepare(cut: cut,
-                recipe: .init(referenceRecipeID: FrozenRoundStandardNeckProfile.recipeID,
-                              referenceSHA256: FrozenRoundStandardNeckProfile.sourceSHA256,
-                              transitionHeightMeters: recipe.transitionHeightMeters,
-                              transitionSegments: recipe.transitionSegments)))
+            do {
+                boundary = .init(try Self.standardBoundary(input, recipe: recipe))
+            } catch {
+                guard case .automaticStandard = input.selection,
+                      (error as? CustomShapeNeckCutGeometry.PreparationError) == .ambiguousCut
+                        || (error as? CustomShapeStandardNeckBoundary.PreparationError) == .cutTooNarrow else { throw error }
+                // Reuse the archived hole-preserving shape support only for the
+                // explicit automatic choice. No change to the requested height.
+                input = try CustomShapeGeometryInput.prepare(id: input.id, sourceSVG: input.sourceSVG,
+                    expectedSourceSHA256: input.sourceSHA256, options: input.requestedOptions,
+                    automaticAnchorPolicy: .holePreservingOuterSupportV2)
+                let result = try Self.selectBoundary(input: input, recipe: recipe)
+                boundary = .init(result.boundary)
+                appliedRecipe = result.recipe
+            }
             appliedNeck = .standard
         }
         // Reuse the reviewed one-region seed construction. The body walk retains
@@ -84,7 +92,69 @@ enum CustomShapeGenerationPreparation {
         let generation = CustomShapeGeneration(pipelineRevision: CustomShapeNativeGenerationTool.revision,
                                                appliedNeck: appliedNeck, fallbackReason: nil)
         try generation.validate(options: input.requestedOptions)
-        return Prepared(input: input, seed: seed, generation: generation, recipe: recipe)
+        return Prepared(input: input, seed: seed, generation: generation, recipe: appliedRecipe)
+    }
+
+
+    private static func standardBoundary(_ input: CustomShapeGeometryInput, recipe: Recipe) throws -> CustomShapeStandardNeckBoundary {
+        try Task.checkCancellation()
+        let cut = try CustomShapeNeckCutGeometry.prepare(input: input,
+            cutDepthMeters: recipe.cutDepthSVGUnits * input.conversionRecipe.metersPerSVGUnit,
+            boundaryToleranceMeters: 1e-9)
+        return try CustomShapeStandardNeckBoundary.prepare(cut: cut,
+            recipe: .init(referenceRecipeID: FrozenRoundStandardNeckProfile.recipeID,
+                          referenceSHA256: FrozenRoundStandardNeckProfile.sourceSHA256,
+                          transitionHeightMeters: recipe.transitionHeightMeters,
+                          transitionSegments: recipe.transitionSegments))
+    }
+
+
+    private struct BoundarySelection {
+        let boundary: CustomShapeStandardNeckBoundary
+        let recipe: Recipe
+    }
+
+    private static func selectBoundary(input: CustomShapeGeometryInput, recipe: Recipe) throws -> BoundarySelection {
+        let firstFailure: Error
+        do {
+            return .init(boundary: try standardBoundary(input, recipe: recipe), recipe: recipe)
+        } catch {
+            guard (error as? CustomShapeNeckCutGeometry.PreparationError) == .ambiguousCut
+                || (error as? CustomShapeStandardNeckBoundary.PreparationError) == .cutTooNarrow else { throw error }
+            firstFailure = error
+        }
+        guard case .automaticStandard(let suggestion) = input.selection else { throw firstFailure }
+        let scale = input.conversionRecipe.metersPerSVGUnit
+        let axis = suggestion.direction
+        let right = Vector2(x: -axis.y, y: axis.x)
+        let depths = Array(Set(input.outer.map { (suggestion.base - $0).dot(axis) / scale })).sorted()
+        let bounds = input.conversionRecipe.bodyBoundsSVG
+        let eps = max(bounds.width, bounds.height) * scale * Double.ulpOfOne * 128
+        // Original v8 support, not a shoulder guess: the first interval whose
+        // transverse cut spans the existing neck gets one full validation.
+        for (a, b) in zip(depths, depths.dropFirst()) {
+            try Task.checkCancellation()
+            let depth = a + (b - a) / 2
+            guard depth.isFinite, depth > recipe.cutDepthSVGUnits, a < depth, depth < b else { continue }
+            let center = suggestion.base - axis * (depth * scale)
+            let signed = input.outer.map { ($0 - center).dot(axis) }
+            if signed.contains(where: { abs($0) <= eps }) { continue }
+            var crossings: [Double] = []
+            for i in input.outer.indices {
+                let next = (i + 1) % input.outer.count
+                if (signed[i] > 0) != (signed[next] > 0) {
+                    let t = signed[i] / (signed[i] - signed[next])
+                    crossings.append((input.outer[i] + (input.outer[next] - input.outer[i]) * t - center).dot(right))
+                }
+            }
+            guard crossings.count == 2,
+                  crossings.min()! < FrozenRoundStandardNeckProfile.left.last!.x - eps * 32,
+                  crossings.max()! > FrozenRoundStandardNeckProfile.right.last!.x + eps * 32 else { continue }
+            let applied = Recipe(revision: recipe.revision, cutDepthSVGUnits: depth,
+                transitionHeightMeters: recipe.transitionHeightMeters, transitionSegments: recipe.transitionSegments)
+            return .init(boundary: try standardBoundary(input, recipe: applied), recipe: applied)
+        }
+        throw firstFailure
     }
 
     // Conserved reviewed helper: root-reviewed-v4/main.swift, oneRegionSpecification.

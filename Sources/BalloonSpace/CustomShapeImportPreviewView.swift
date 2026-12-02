@@ -15,6 +15,8 @@ private struct NozzleDragPreview {
 struct CustomShapeImportPreviewView: View {
     @State private var session: CustomShapeImportPreviewSession
     @GestureState private var dragPreview: NozzleDragPreview?
+    @GestureState private var regionDragPreview: [CustomShapePoint]?
+    private let markerRadius: CGFloat = 4
     @State private var message: String?
     private let fallbackTransitionHeightMeters: Double
     private let onOptionsChange: (CustomShapeImportOptions?) -> Void
@@ -53,14 +55,22 @@ struct CustomShapeImportPreviewView: View {
                                     preview?.translation = value.translation
                                 }
                             }
+                            .updating($regionDragPreview) { value, preview, _ in
+                                preview = session.closedRegionAfterDrag(from: value.startLocation, to: value.location,
+                                                                        layout: layout, markerRadius: markerRadius)
+                            }
                             .onEnded { value in finishGesture(value, layout: layout) })
                 }
             }.frame(minHeight: 280, idealHeight: 360)
             Text(coordinateDescription).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
             if session.mode == .automatic {
                 Button(L("采用建议位置并手动调整")) { perform { try session.useSuggestedNozzle() } }.disabled(session.document.suggestedNozzle == nil)
-            } else if session.mode == .nozzle, session.canUndoSuggestedNozzle {
-                Button(L("撤销采用建议位置")) { session.undoSuggestedNozzle(); publish() }
+            } else if session.mode == .nozzle {
+                if session.canUndoManualNozzle {
+                    Button(L("撤销手选气嘴位置")) { session.undoManualNozzle(); publish() }
+                } else if session.canUndoSuggestedNozzle {
+                    Button(L("撤销采用建议位置")) { session.undoSuggestedNozzle(); publish() }
+                }
             }
             if session.mode == .nozzle, session.nozzle != nil {
                 HStack {
@@ -81,7 +91,8 @@ struct CustomShapeImportPreviewView: View {
             if session.mode == .region {
                 HStack {
                     Button(L("完成区域")) { perform { try session.completeRegion() } }.disabled(session.region.count < 3 || session.regionIsComplete)
-                    Button(L("撤销上一点")) { session.undoRegionPoint(); publish() }.disabled(session.region.isEmpty)
+                    Button(regionUndoTitle) { session.undoLastRegionEdit(); publish() }
+                        .disabled(!session.canUndoRegionEdit)
                     Button(L("重新选择")) { session.resetRegion(); publish() }
                     Text(session.regionIsComplete ? L("区域已闭合") : String(format: L("已选%d个点"), session.region.count)).font(.caption)
                 }
@@ -95,6 +106,10 @@ struct CustomShapeImportPreviewView: View {
             if let message { Text(message).font(.callout).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true) }
         }.padding().onAppear { publish() }
     }
+    private var regionUndoTitle: String {
+        if session.canUndoRegionReset { return L("撤销重新选择") }
+        return session.canUndoClosedRegionMove ? L("撤销上次移动") : L("撤销上一点")
+    }
     private var connection: CustomShapeImportOptions.StandardNeckConnection {
         session.connectionForEditing(transitionHeightMeters: fallbackTransitionHeightMeters)
     }
@@ -102,7 +117,9 @@ struct CustomShapeImportPreviewView: View {
         switch session.mode {
         case .automatic: return L("圆点和箭头是建议的气嘴位置与朝向。可以采用建议后调整，也可以自己选择。最终可用性仍需检查。")
         case .nozzle: return L("从球身轮廓上的气嘴基点向外拖拽，松开时确定位置与朝向。再次拖拽可以修改。")
-        case .region: return L("依次点击原有颈部周围的点，再点击「完成区域」闭合多边形。选区应覆盖需要保留的颈部。")
+        case .region:
+            if session.regionIsComplete { return L("拖动选区上的点可调整要保留的颈部区域。") }
+            return L("依次点击原有颈部周围的点，再点击「完成区域」闭合多边形。选区应覆盖需要保留的颈部。")
         }
     }
     private var coordinateDescription: String {
@@ -127,6 +144,13 @@ struct CustomShapeImportPreviewView: View {
         case .nozzle:
             perform { try session.setNozzle(start: value.startLocation, end: value.location, layout: layout) }
         case .region:
+            if session.regionIsComplete {
+                if let updated = session.closedRegionAfterDrag(from: value.startLocation, to: value.location,
+                                                               layout: layout, markerRadius: markerRadius) {
+                    perform { try session.applyClosedRegionDrag(updated) }
+                }
+                return
+            }
             guard layout.normalizedPoint(value.startLocation) != nil else { message = L("请在SVG坐标范围内选择，留白区域不能保存为选点。"); return }
             guard let end = layout.normalizedPoint(value.location) else { message = L("请在SVG坐标范围内选择，留白区域不能保存为选点。"); return }
             guard hypot(value.translation.width, value.translation.height) < 5 else { message = L("请逐点点击选择颈部区域。"); return }
@@ -145,12 +169,13 @@ struct CustomShapeImportPreviewView: View {
         context.fill(body, with: .color(.accentColor.opacity(0.20)), style: FillStyle(eoFill: true))
         context.stroke(body, with: .color(.primary.opacity(0.8)), lineWidth: 1.5)
         context.stroke(Path(layout.drawingRect), with: .color(.secondary.opacity(0.25)), style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
-        if session.mode == .region, let first = session.region.first {
+        let regionPoints = regionDragPreview ?? session.region
+        if session.mode == .region, let first = regionPoints.first {
             var region = Path(); region.move(to: layout.screenPoint(first))
-            for point in session.region.dropFirst() { region.addLine(to: layout.screenPoint(point)) }
+            for point in regionPoints.dropFirst() { region.addLine(to: layout.screenPoint(point)) }
             if session.regionIsComplete { region.closeSubpath(); context.fill(region, with: .color(.orange.opacity(0.25))) }
             context.stroke(region, with: .color(.orange), lineWidth: 2)
-            for point in session.region { marker(context: &context, at: layout.screenPoint(point), color: .orange) }
+            for point in regionPoints { marker(context: &context, at: layout.screenPoint(point), color: .orange) }
         }
         let selection = session.mode == .automatic ? session.document.suggestedNozzle : session.nozzle
         if session.mode != .region, case .nozzle(let base, let dx, let dy) = selection {
@@ -175,7 +200,10 @@ struct CustomShapeImportPreviewView: View {
             arrow(context: &context, start: start, end: end, color: .orange)
         }
     }
-    private func marker(context: inout GraphicsContext, at point: CGPoint, color: Color) { context.fill(Path(ellipseIn: CGRect(x: point.x - 4, y: point.y - 4, width: 8, height: 8)), with: .color(color)) }
+    private func marker(context: inout GraphicsContext, at point: CGPoint, color: Color) {
+        context.fill(Path(ellipseIn: CGRect(x: point.x - markerRadius, y: point.y - markerRadius,
+                                           width: 2 * markerRadius, height: 2 * markerRadius)), with: .color(color))
+    }
     private func arrow(context: inout GraphicsContext, start: CGPoint, end: CGPoint, color: Color) {
         let dx = end.x - start.x, dy = end.y - start.y, length = hypot(dx, dy)
         guard length > 0 else { return }

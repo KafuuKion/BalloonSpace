@@ -146,11 +146,6 @@ final class ColorPickerBridge: NSObject {
     @objc private func changed(_ sender: NSColorPanel) { handler?(sender.color) }
 }
 
-extension SettingsModel {
-    /// 「移除所有气球」按钮（设置界面发通知，由App转成命令，避免界面直接持有世界）。
-    static let removeAllBalloons = Notification.Name("BalloonSpaceRemoveAllBalloons")
-}
-
 extension BalloonShape {
     var displayName: String {
         switch self {
@@ -291,16 +286,19 @@ final class HotkeyRecorderNSView: NSView {
 
     private func recordKeyDown(_ event: NSEvent) {
         let mods = HotkeyManager.shortcutModifiers(event.modifierFlags)
-        // 单独的Escape取消录入
-        if event.keyCode == 53 && mods == 0 {
-            isRecording = false
-            needsDisplay = true
-            return
-        }
-        binding = HotkeyBinding(keyCode: event.keyCode, modifiers: mods)
-        onChange?(binding)
+        _ = record(HotkeyBinding(keyCode: event.keyCode, modifiers: mods))
+    }
+
+    func record(_ value: HotkeyBinding) -> Bool {
+        guard isRecording, window?.firstResponder === self else { return false }
         isRecording = false
         needsDisplay = true
+        // A bare Escape cancels recording and leaves the existing binding alone.
+        if value.keyCode != 53 || value.modifiers != 0 {
+            binding = value
+            onChange?(value)
+        }
+        return true
     }
 
     override func resignFirstResponder() -> Bool {

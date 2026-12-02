@@ -4,6 +4,21 @@ import BalloonCore
 struct ConnectionInteractionState {
     var snapshot: WorldSnapshot?
     var scope: AnyObject?
+
+    /// Hit the drawn rope, but only if that exact endpoint identity still belongs to this World.
+    func presentedHitState(_ drawn: Self) -> Self {
+        guard let scope, let drawnScope = drawn.scope, scope === drawnScope,
+              let current = snapshot, var visible = drawn.snapshot else {
+            return .init(snapshot: nil, scope: nil)
+        }
+        visible.connections.removeAll { rope in
+            !current.connections.contains {
+                $0.isActive && $0.id == rope.id && $0.kind == rope.kind
+                    && $0.balloonA == rope.balloonA && $0.balloonB == rope.balloonB && $0.windowID == rope.windowID
+            }
+        }
+        return .init(snapshot: visible, scope: scope)
+    }
 }
 
 /// The owner must hold App.lock while enqueueing, draining or clearing. Filtering runs on the physics thread.

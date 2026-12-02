@@ -341,9 +341,7 @@ final class WorldPersistence {
         guard saved.connections.isEmpty || connectionTuning != nil else {
             throw World2ArchiveError.unsupported("connection restoration needs explicit G parameters")
         }
-        guard saved.balloons.count <= settings.maxBalloonCount else {
-            throw World2ArchiveError.unsupported("archive exceeds the configured body count")
-        }
+        // The current birth allowance governs new balloons, not an already-saved world.
         var bodies: [World2FixedScene.InitialBody] = []
         for (ordinal, balloon) in saved.balloons.enumerated() {
             guard let shape = BalloonShape(rawValue: balloon.shape),

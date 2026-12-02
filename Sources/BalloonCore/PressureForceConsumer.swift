@@ -2,8 +2,8 @@ import Foundation
 
 // Owner-confined: configure/begin/accept/gains/end must all execute on the
 // same World command queue. This is not a cross-thread admission lock.
-struct PressureForceConsumer<Target: Equatable> {
-    struct Lease: Equatable { fileprivate let identity = UUID() }
+package struct PressureForceConsumer<Target: Equatable> {
+    package struct Lease: Equatable { fileprivate let identity = UUID() }
     private(set) var enabled = false
     private var target: Target?
     private var lease: Lease?

@@ -83,18 +83,33 @@ enum NC7StableValidation {
         try demand(derived.allSatisfy { $0.isFinite && $0 > 0 },
                    "Material parameters must produce finite positive derived geometry and stiffness")
     }
+    static func validatedSettings(_ raw: CandidateJSON) throws -> AppSettings {
+        let value = try decode(raw, as: AppSettings.self)
+        try settings(value)
+        return value
+    }
     static func settings(_ s: AppSettings) throws {
         try demand(s.schemaVersion == AppSettings.currentSchemaVersion, "Settings schema")
         _ = try s.materialCurves.savedData()
         try demand((0...200).contains(s.defaultBalloonCount), "Default balloon count")
         #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
-        try demand(s.customGases.isEmpty && s.gasMolarMassGramsPerMole.isEmpty,
-                   "Custom gases and molar-mass overrides are unsupported")
+        try demand(s.customGases.indices.allSatisfy { s.customGasNameIssue(at: $0) == nil },
+                   "Custom gas names must be nonempty and unique")
+        try demand(GasSpecies.admitsFixedSlotMolarMassOverrides(
+            s.gasMolarMassGramsPerMole.mapValues { $0 * 1e-3 })
+            && s.gasMolarMassGramsPerMole.values.allSatisfy { (0.01...1000).contains($0) },
+            "Molar mass must be an editable built-in gas, in g/mol")
         #else
         try demand(!s.launchAtLogin && s.customGases.isEmpty && s.gasMolarMassGramsPerMole.isEmpty,
                    "Login launch, custom gases and molar-mass overrides are unsupported")
         #endif
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE && BALLOON_SHARED_WET_REFERENCE_FUTURE
+        try demand(s.ambientMedium == .liquidWater || gasIDs.contains(s.ambientMedium.rawValue)
+                   || s.customGases.contains { $0.definition.id == s.ambientMedium.rawValue },
+                   "Unsupported ambient species")
+        #else
         try demand(gasIDs.contains(s.ambientMedium.rawValue), "Unsupported ambient species")
+        #endif
         try latexProperties(s.latex)
         // All displayed material reference inputs are captured per future birth.
         // Reference dimensions calibrate material; authored outlines are unchanged.
@@ -281,7 +296,7 @@ enum NC7StableValidation {
     }
     static func payload(_ kind: String, _ raw: CandidateJSON, bindings: [String: NC7BodyBinding]) throws {
         switch kind {
-        case "settings": try settings(decode(raw, as: AppSettings.self))
+        case "settings": _ = try validatedSettings(raw)
         case "world":
             let p = try decode(raw, as: NC7WorldPayload.self); try world(p.world)
             try demand(p.bodyBindings.count == p.world.balloons.count, "Body identity count")

@@ -11,7 +11,6 @@ struct MaterialCurveLibraryView: View {
     @StateObject private var session: MaterialCurveLibrarySession
     @State private var importing = false
     @State private var exporting = false
-    @State private var exportFilename = "material-curves.bscurve"
     @State private var importCompletion: ((Result<URL, Error>) -> Void)?
     @State private var exportCompletion: ((Result<URL, Error>) -> Void)?
 
@@ -83,7 +82,7 @@ struct MaterialCurveLibraryView: View {
             completeImport?(.failure(CocoaError(.userCancelled)))
         }
         .fileExporter(isPresented: $exporting, document: MaterialCurveLibraryDocument(data: session.exportData),
-                      contentTypes: [MaterialCurveLibraryDocument.contentType], defaultFilename: exportFilename) { result in
+                      contentTypes: [MaterialCurveLibraryDocument.contentType], defaultFilename: session.exportFilename) { result in
             completeExport?(result)
         } onCancellation: {
             completeExport?(.failure(CocoaError(.userCancelled)))
@@ -91,24 +90,38 @@ struct MaterialCurveLibraryView: View {
     }
 
     private func importPreview(_ request: MaterialCurveLibrarySession.PendingImport) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        let configurations = request.imported.configurations
+        let duplicateLabels = materialCurveDuplicateLabels(configurations)
+        return VStack(alignment: .leading, spacing: 8) {
             Text(L("导入文件中的曲线？")).font(.headline)
-            Text(String(format: L("文件中有 %d 条曲线。添加副本会保留当前库；替换会移除现有曲线。不会启用自定义物理。"),
+            Text(String(format: L("文件中有 %d 条曲线。勾选只影响添加副本；替换会导入整个备份并移除现有曲线。不会启用自定义物理。"),
                         request.count))
                 .font(.callout).fixedSize(horizontal: false, vertical: true)
             ScrollView {
                 VStack(alignment: .leading, spacing: 10) {
-                    ForEach(request.imported.configurations, id: \.id) { curve in
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(curve.name)
-                            Text(materialCurveImportPreviewDetail(curve))
-                                .font(.caption).foregroundStyle(.secondary)
+                    ForEach(configurations, id: \.id) { curve in
+                        Toggle(isOn: Binding(
+                            get: { request.copyIDs.contains(curve.id) },
+                            set: { session.selectImportCopy(curve.id, included: $0, requestID: request.id) }
+                        )) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(curve.name)
+                                if let duplicateLabel = duplicateLabels[curve.id] {
+                                    Text(duplicateLabel).font(.caption).foregroundStyle(.secondary)
+                                }
+                                Text(materialCurveImportPreviewDetail(curve))
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
                         }
+                        .toggleStyle(.checkbox)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .frame(maxHeight: .infinity)
+            if !session.status.isEmpty {
+                Text(session.status).font(.callout).foregroundStyle(.secondary).textSelection(.enabled)
+            }
             HStack {
                 Button(L("取消"), role: .cancel) { session.cancelImport(requestID: request.id) }
                     .keyboardShortcut(.cancelAction)
@@ -123,7 +136,6 @@ struct MaterialCurveLibraryView: View {
     private func beginExport(curveID: String? = nil) {
         guard let completion = session.prepareExport(curveID: curveID) else { return }
         exportCompletion = completion
-        exportFilename = curveID == nil ? "material-curves.bscurve" : "material-curve.bscurve"
         exporting = true
     }
 
@@ -166,6 +178,9 @@ struct MaterialCurveLibraryView: View {
                     }
                     .padding(10)
                     .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 6))
+                    .contextMenu {
+                        Button(L("移除此曲线"), role: .destructive) { session.remove(curve) }
+                    }
                 }
             }
         }
@@ -198,24 +213,27 @@ final class MaterialCurveLibrarySession: ObservableObject {
         let id: UUID
         let original: MaterialCurveLibrary
         let imported: MaterialCurveLibrary
+        var copyIDs: Set<String>
 
         var count: Int { imported.configurations.count }
-        var canAppendCopies: Bool { count > 0 && original.configurations.count + count <= 64 }
+        var canAppendCopies: Bool { !copyIDs.isEmpty && original.configurations.count + copyIDs.count <= 64 }
     }
     @Published private(set) var editor: MaterialCurveSettingsEditor?
     @Published private(set) var pendingImport: PendingImport?
     @Published private(set) var status = ""
     private(set) var exportData = Data()
+    private(set) var exportFilename = MaterialCurveLibraryFile.libraryExportFilename
     private(set) var isActive = false
     private unowned let model: SettingsModel
     private enum LibraryChange {
-        case edit, replace, append
+        case edit, replace, append, remove
 
         var actionName: String {
             switch self {
             case .edit: return L("编辑曲线")
             case .replace: return L("替换曲线库")
             case .append: return L("添加为副本")
+            case .remove: return L("移除此曲线")
             }
         }
     }
@@ -231,7 +249,7 @@ final class MaterialCurveLibrarySession: ObservableObject {
     private struct ExternalImport {
         let id: UUID
         let library: MaterialCurveLibrary
-        let decision: CheckedContinuation<Void, Error>
+        let decision: CheckedContinuation<Void, Never>
     }
     private var externalImport: ExternalImport?
     var hasWaitingExternalImport: Bool {
@@ -279,17 +297,27 @@ final class MaterialCurveLibrarySession: ObservableObject {
         editor = nil
         if saved {
             let current = model.settings.materialCurves
-            if expected.original.configurations.contains(where: { $0.id == expected.draft.id }) {
-                if current != expected.original {
-                    registerUndo(restoring: expected.original, replacing: current, change: .edit)
-                }
-            } else {
-                libraryUndoManager.removeAllActions()
+            if current != expected.original {
+                registerUndo(restoring: expected.original, replacing: current, change: .edit)
             }
         }
         status = saved ? L("曲线已保存到库；气球物理未改变。") : ""
         presentExternalImportIfReady()
     }
+    func remove(_ curve: MaterialCurveConfiguration) {
+        guard canReplayChange else { return }
+        let current = model.settings.materialCurves
+        guard current.configurations.contains(curve) else { return }
+        do {
+            let updated = try MaterialCurveLibrary(
+                configurations: current.configurations.filter { $0.id != curve.id },
+                selectedID: current.selectedID == curve.id ? nil : current.selectedID)
+            try model.restoreMaterialCurveLibrary(updated, replacing: current)
+            registerUndo(restoring: current, replacing: updated, change: .remove)
+            status = L("曲线已从库中移除，可撤销。")
+        } catch { status = materialCurveMessage(error) }
+    }
+
     func prepareImport() -> ((Result<URL, Error>) -> Void)? {
         guard isActive, editor == nil, pendingImport == nil else { return nil }
         let id = UUID(), generation = epoch, original = model.settings.materialCurves
@@ -313,9 +341,9 @@ final class MaterialCurveLibrarySession: ObservableObject {
         }
     }
     @MainActor
-    func waitForExternalImportDecision(_ library: MaterialCurveLibrary) async throws {
+    func waitForExternalImportDecision(_ library: MaterialCurveLibrary) async {
         // The App's document queue owns one external import through dismissal.
-        try await withCheckedThrowingContinuation { decision in
+        await withCheckedContinuation { decision in
             externalImport = ExternalImport(id: UUID(), library: library, decision: decision)
             presentExternalImportIfReady()
         }
@@ -327,34 +355,40 @@ final class MaterialCurveLibrarySession: ObservableObject {
         stageImport(request.library, id: request.id, original: model.settings.materialCurves)
     }
 
-    private func finishExternalImport(_ id: UUID, error: Error? = nil) {
+    private func finishExternalImport(_ id: UUID) {
         guard let request = externalImport, request.id == id else { return }
         externalImport = nil
-        if let error { request.decision.resume(throwing: error) }
-        else { request.decision.resume() }
+        request.decision.resume()
     }
     private func stageImport(_ library: MaterialCurveLibrary, id: UUID, original: MaterialCurveLibrary) {
-        pendingImport = PendingImport(id: id, original: original, imported: library)
+        status = ""
+        pendingImport = PendingImport(id: id, original: original, imported: library,
+                                      copyIDs: Set(library.configurations.map(\.id)))
+    }
+    func selectImportCopy(_ curveID: String, included: Bool, requestID: UUID) {
+        guard var request = pendingImport, request.id == requestID else { return }
+        if included { request.copyIDs.insert(curveID) } else { request.copyIDs.remove(curveID) }
+        pendingImport = request
     }
     func cancelImport(requestID: UUID?) {
-        guard let requestID else { return }
+        guard let requestID, pendingImport?.id == requestID else { return }
+        status = ""
         completeImport(requestID)
     }
-    private func completeImport(_ requestID: UUID, error: Error? = nil) {
+    private func completeImport(_ requestID: UUID) {
         guard pendingImport?.id == requestID else { return }
         pendingImport = nil
-        finishExternalImport(requestID, error: error)
+        finishExternalImport(requestID)
         presentExternalImportIfReady()
     }
     func confirmImport(requestID: UUID?, appendCopies: Bool = false) {
         guard isActive, editor == nil, let requestID, let pending = pendingImport,
               pending.id == requestID else { return }
-        var externalError: Error?
-        defer { completeImport(requestID, error: externalError) }
         do {
             if appendCopies {
                 guard pending.canAppendCopies else { return }
-                let updated = try MaterialCurveLibraryFile.appendCopies(from: pending.imported, to: pending.original)
+                let updated = try MaterialCurveLibraryFile.appendCopies(from: pending.imported, to: pending.original,
+                                                                       selecting: pending.copyIDs)
                 try model.restoreMaterialCurveLibrary(updated, replacing: pending.original)
                 registerUndo(restoring: pending.original, replacing: updated, change: .append)
                 status = L("曲线副本已添加；原曲线库保持不变。")
@@ -365,15 +399,10 @@ final class MaterialCurveLibrarySession: ObservableObject {
                 }
                 status = L("曲线库已导入；气球物理未改变。")
             }
+            completeImport(requestID)
         } catch {
-            let message = materialCurveMessage(error)
-            if externalImport?.id == requestID {
-                // The document queue adds the original filename to this error.
-                status = ""
-                externalError = IPCError(message)
-            } else {
-                status = message
-            }
+            // Leave either preview open so the user can retry a refused write or cancel.
+            status = materialCurveMessage(error)
         }
     }
     private var canReplayChange: Bool {
@@ -413,17 +442,14 @@ final class MaterialCurveLibrarySession: ObservableObject {
                 return
             }
             do {
-                let restored: MaterialCurveLibrary
-                switch change {
-                case .edit, .append:
-                    var selection = current.selectedID
-                    if let selected = selection, !previous.configurations.contains(where: { $0.id == selected }) {
-                        selection = previous.selectedID
-                    }
-                    restored = try MaterialCurveLibrary(configurations: previous.configurations, selectedID: selection)
-                case .replace:
-                    restored = previous
+                var selection = current.selectedID
+                if change != .edit && selection == applied.selectedID {
+                    selection = previous.selectedID
                 }
+                if let selected = selection, !previous.configurations.contains(where: { $0.id == selected }) {
+                    selection = previous.selectedID
+                }
+                let restored = try MaterialCurveLibrary(configurations: previous.configurations, selectedID: selection)
                 try session.model.restoreMaterialCurveLibrary(restored.savedData(), replacing: current)
                 session.registerUndo(restoring: current, replacing: restored, change: change)
                 session.status = ""
@@ -440,7 +466,7 @@ final class MaterialCurveLibrarySession: ObservableObject {
     }
 
     func prepareExport(curveID: String? = nil) -> ((Result<URL, Error>) -> Void)? {
-        guard isActive, editor == nil, pendingImport == nil else { return nil }
+        guard isActive, editor == nil, pendingImport == nil, exportID == nil else { return nil }
         let current = model.settings.materialCurves
         do {
             if let curveID {
@@ -448,10 +474,13 @@ final class MaterialCurveLibrarySession: ObservableObject {
                     throw MaterialCurveFailure.staleEditor
                 }
                 exportData = try MaterialCurveLibrary(configurations: [curve], selectedID: curveID).savedData()
+                exportFilename = MaterialCurveLibraryFile.singleExportFilename(for: curve)
             } else {
                 exportData = try current.savedData()
+                exportFilename = MaterialCurveLibraryFile.libraryExportFilename
             }
         } catch { status = materialCurveMessage(error); return nil }
+        status = ""
         let id = UUID(), generation = epoch
         exportID = id
         return { [weak self] result in
@@ -460,8 +489,9 @@ final class MaterialCurveLibrarySession: ObservableObject {
             self.exportID = nil
             defer { self.presentExternalImportIfReady() }
             switch result {
-            case .success:
-                self.status = curveID == nil ? L("已导出保存的曲线库。") : L("已导出此曲线。")
+            case .success(let url):
+                let message = curveID == nil ? L("已导出保存的曲线库。") : L("已导出此曲线。")
+                self.status = message + "\n" + url.lastPathComponent
             case .failure(let error):
                 if (error as NSError).domain != NSCocoaErrorDomain || (error as NSError).code != CocoaError.Code.userCancelled.rawValue {
                     self.status = materialCurveMessage(error)
@@ -478,6 +508,7 @@ private struct MaterialCurveDraftView: View {
     @State private var form: MaterialCurveEditorForm
     @State private var status = ""
     @State private var showsEndpointDetail = false
+    @State private var lastInsertedPoint: UUID?
 
     init(editor: MaterialCurveSettingsEditor, duplicateLabel: String?, onDone: @escaping (Bool) -> Void) {
         self.editor = editor
@@ -488,19 +519,9 @@ private struct MaterialCurveDraftView: View {
     }
 
     var body: some View {
-        let preview = Result {
-            let draft = try form.draft()
-            let curve = try draft.validatedCurve()
-            let uniform = try draft.pressureSamples()
-            let sampledStretches = Set(uniform.map(\.stretch))
-            // Keep every control knot as well as the existing uniform samples.
-            // For linear T on each interval, T/λ is monotone there; any peak
-            // or trough lies at a knot and must not be skipped by the plot.
-            let knots = try curve.points.filter { !sampledStretches.contains($0.stretch) }
-                .map { try curve.pressure($0.stretch) }
-            let pressure = (uniform + knots).sorted { $0.stretch < $1.stretch }
-            return (tensionKnots: curve.points, pressure: pressure)
-        }
+        let preview = Result { try form.preview() }
+        let controlPressure = (try? preview.get())?.controlPressure ?? [:]
+        let canInsertPoint = form.rows.count < 4096 && isValid(preview)
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text(L("曲线名称"))
@@ -522,10 +543,9 @@ private struct MaterialCurveDraftView: View {
             HStack {
                 Text("λ").frame(width: 150, alignment: .leading)
                 Text("T (N/m)").frame(width: 150, alignment: .leading)
+                Text(L("球形绝对压力 (Pa)")).frame(width: 148, alignment: .leading)
                 Spacer()
-                Button(L("添加控制点")) {
-                    do { try form.insertPoint(); status = "" } catch { status = materialCurveMessage(error) }
-                }.disabled(form.rows.count >= 4096 || !isValid(preview))
+                Button(L("添加控制点")) { insertPoint() }.disabled(!canInsertPoint)
             }
             ScrollViewReader { proxy in
                 HStack {
@@ -539,6 +559,15 @@ private struct MaterialCurveDraftView: View {
                             proxy.scrollTo(id, anchor: .top)
                         }
                     }
+                    Spacer()
+                    Button(L("撤销点编辑")) {
+                        lastInsertedPoint = form.undoPointEdit()
+                        status = ""
+                    }.disabled(!form.canUndoPointEdit)
+                    Button(L("重做点编辑")) {
+                        lastInsertedPoint = form.redoPointEdit()
+                        status = ""
+                    }.disabled(!form.canRedoPointEdit)
                 }
                 ScrollView {
                     LazyVStack(spacing: 5) {
@@ -553,12 +582,25 @@ private struct MaterialCurveDraftView: View {
                             }
                             TextField("T (N/m)", text: $row.tension).frame(width: 150)
                                 .disabled(row.id == form.rows.first?.id)
+                            Text(controlPressure[row.id]?.formatted(.number.precision(.fractionLength(0...3))) ?? "—")
+                                .monospacedDigit()
+                                .frame(width: 148, alignment: .leading)
                             Spacer()
+                            Button { insertPoint(after: row.id) } label: {
+                                Image(systemName: "plus")
+                            }
+                            .help(L("在此点之后添加控制点"))
+                            .accessibilityLabel(L("在此点之后添加控制点"))
+                            .disabled(!canInsertPoint || row.id == form.rows.last?.id)
                             Button(L("移除")) { form.removePoint(id: row.id) }.disabled(endpoint)
                         }
                     }
                     }
-                }.frame(minHeight: 90, maxHeight: .infinity)
+                }
+                .frame(minHeight: 90, maxHeight: .infinity)
+                .onChange(of: lastInsertedPoint) { _, id in
+                    if let id { proxy.scrollTo(id, anchor: .center) }
+                }
             }
             switch preview {
             case .success(let plot):
@@ -588,6 +630,13 @@ private struct MaterialCurveDraftView: View {
             }
         }
         .onDisappear { editor.cancel() }
+    }
+
+    private func insertPoint(after rowID: UUID? = nil) {
+        do {
+            lastInsertedPoint = try form.insertPoint(after: rowID)
+            status = ""
+        } catch { status = materialCurveMessage(error) }
     }
 
     private func field(_ label: String, text: Binding<String>) -> some View {

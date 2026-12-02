@@ -32,6 +32,10 @@ enum MenuStructure {
     }
 
 
+    static func gasMenuEntries(nextContents: Bool) -> [(species: GasSpecies, title: String)] {
+        (nextContents ? nextContentSpecies : contentGasSpecies).map { ($0, L($0.displayName)) }
+    }
+
     // MARK: - 文案
 
     /// 「移动到所有窗口后面／前面」的父项标题。菜单栏那边作用于全部气球，按`气球操作`子菜单

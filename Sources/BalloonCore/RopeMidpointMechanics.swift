@@ -58,6 +58,24 @@ public final class RopeMidpointChain {
         intermediateVelocities=saved.velocities
     }
 
+#if BALLOON_SHARED_WET_REFERENCE_FUTURE
+    func translateAfterDisplayRemoval(by delta: Vector2) {
+        for i in positions.indices { positions[i] += delta }
+    }
+#endif
+
+    /// Rebase the retained shape to the live endpoints without changing its node velocities.
+    func moveEndpointsAfterAbsence(to a: Vector2, and b: Vector2) {
+        let startDelta = a - positions[0]
+        let endDelta = b - positions[positions.count - 1]
+        for index in 1..<(positions.count - 1) {
+            let t = materialLabels[index]
+            positions[index] += startDelta * (1 - t) + endDelta * t
+        }
+        positions[0] = a
+        positions[positions.count - 1] = b
+    }
+
     /// Pass nil for both grip arguments on release. Node velocity is retained.
     /// The caller completes the balloon substep to reconstruct endpoint velocity.
     /// On failure the chain is uncommitted; live body corrections already applied

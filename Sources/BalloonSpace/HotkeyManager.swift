@@ -20,6 +20,7 @@ final class HotkeyManager {
     private var nextID: UInt32 = 1
     private var bindings: [HotkeyAction: HotkeyBinding] = [:]
     private var globalEnabled = false
+    private var hasAppliedBindings = false
 
     private static let signature: OSType = 0x424C4E53  // 'BLNS'
 
@@ -27,18 +28,25 @@ final class HotkeyManager {
 
     /// Release registrations while an optional input surface is hidden.
     /// A later apply(settings:) reinstalls the user's unchanged bindings.
-    func stop() { unregisterAll() }
+    func stop() {
+        unregisterAll()
+        hasAppliedBindings = false
+    }
 
     /// 按设置重新注册全部快捷键。
     func apply(settings: AppSettings) {
-        unregisterAll()
-        conflicts.removeAll()
-        bindings = [:]
+        var requested: [HotkeyAction: HotkeyBinding] = [:]
         for (key, binding) in settings.hotkeys {
             guard let action = HotkeyAction(rawValue: key) else { continue }
-            bindings[action] = binding
+            requested[action] = binding
         }
+        // An unrelated Settings edit must not surrender a working global registration.
+        if hasAppliedBindings, globalEnabled == settings.globalHotkeys, bindings == requested { return }
+        unregisterAll()
+        conflicts.removeAll()
+        bindings = requested
         globalEnabled = settings.globalHotkeys
+        hasAppliedBindings = true
         guard !bindings.isEmpty else { return }
         if globalEnabled {
             installCarbonHandler()
@@ -77,10 +85,20 @@ final class HotkeyManager {
                 && Self.shortcutModifiers(.init(rawValue: $0.value.modifiers)) == mods
         }
         guard let match else { return false }
-        let responder = (event.window ?? NSApp?.keyWindow)?.firstResponder
+        let window = event.window ?? NSApp?.keyWindow
+        // Escape cancels open/save panels, even when a balloon action uses that key.
+        if window is NSSavePanel, mods == 0, event.keyCode == UInt16(kVK_Escape) { return false }
+        let responder = window?.firstResponder
         if (responder as? HotkeyRecorderNSView)?.isRecording == true { return false }
         if let calibration = responder as? PressureCalibrationSurface,
            MainActor.assumeIsolated({ calibration.handlesCalibrationKey(event) }) { return false }
+        // A configured local Remove Selected shortcut must not consume text deletion.
+        if let editor = responder as? NSTextView, editor.isEditable,
+           event.keyCode == UInt16(kVK_Delete) || event.keyCode == UInt16(kVK_ForwardDelete) { return false }
+        // A focused field editor uses unmodified Return/Enter to commit the field.
+        if let editor = responder as? NSTextView, editor.isEditable, editor.isFieldEditor,
+           NSEvent.ModifierFlags(rawValue: mods).subtracting(.numericPad).isEmpty,
+           event.keyCode == UInt16(kVK_Return) || event.keyCode == UInt16(kVK_ANSI_KeypadEnter) { return false }
         // These are the native Edit menu equivalents. Leave them to AppKit
         // only for the actual text responder; other custom chords still fire.
         if let editor = responder as? NSTextView,
@@ -108,13 +126,24 @@ final class HotkeyManager {
                                            nil, MemoryLayout<EventHotKeyID>.size, nil, &hotKeyID)
             guard status == noErr else { return noErr }
             let manager = Unmanaged<HotkeyManager>.fromOpaque(userData).takeUnretainedValue()
-            if let action = manager.actionByID[hotKeyID.id] {
-                DispatchQueue.main.async { manager.perform?(action) }
-            }
+            let id = hotKeyID.id
+            DispatchQueue.main.async { manager.handleGlobalPress(id) }
             return noErr
         }
         InstallEventHandler(GetApplicationEventTarget(), callback, 1, &spec,
                             Unmanaged.passUnretained(self).toOpaque(), &handler)
+    }
+
+    @MainActor
+    private func handleGlobalPress(_ id: UInt32) {
+        guard let action = actionByID[id] else { return }
+        // Carbon consumes registered chords before the ordinary key-down recorder.
+        if NSApp?.isActive == true,
+           let recorder = NSApp.keyWindow?.firstResponder as? HotkeyRecorderNSView,
+           let binding = bindings[action], recorder.record(binding) {
+            return
+        }
+        perform?(action)
     }
 
     private func registerGlobal(action: HotkeyAction, binding: HotkeyBinding) -> Bool {

@@ -31,6 +31,14 @@ struct PressureCalibrationSettings {
         try apply(candidate)
         configuration = candidate
     }
+    mutating func setMultiplier(_ multiplier: Double,
+                                apply: (PressureConfiguration) throws -> Void) throws {
+        var candidate = configuration
+        candidate.multiplier = multiplier
+        try apply(candidate)
+        configuration = candidate
+    }
+
     mutating func setEnabled(_ enabled: Bool,
                             apply: (PressureConfiguration) throws -> Void) throws {
         if enabled && !hasInstalledRange { throw Failure.calibrationRequired }

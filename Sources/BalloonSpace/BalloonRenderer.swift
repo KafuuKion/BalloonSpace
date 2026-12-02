@@ -1199,6 +1199,7 @@ final class BalloonRenderer {
     /// 散射光强度（滑块值0到1）。实际用的是`lightingGain * diffuseGainAtFullSlider`：
     /// 需求方2026-09-16实测0.18是合适的散射强度，因此把滑块0.5映射到0.18（决策132）。
     var lightingGain: Float = 0.5
+    var interBalloonLightingEnabled = true
     /// 设置项`AppSettings.liquidSurfaceVisible`的渲染侧镜像。关掉后即使暂停帧仍持有旧快照也不画水位。
     var liquidSurfaceVisible = true
     /// 滑块打满时的散射增益。滑块0.5 → 0.18。
@@ -1222,7 +1223,7 @@ final class BalloonRenderer {
         -> [(position: SIMD2<Float>, radius: Float, intensity: Float, color: SIMD3<Float>)] {
         guard lightingGain > 0, maxLightsPerBalloon > 0 else { return [] }
         var candidates: [(distance: Float, value: (position: SIMD2<Float>, radius: Float, intensity: Float, color: SIMD3<Float>))] = []
-        for other in others where other.id != balloon.id {
+        for other in (interBalloonLightingEnabled ? others : []) where other.id != balloon.id {
             let d = simd_distance(other.centroid, balloon.centroid)
             let radius = BalloonRenderer.equivalentRadius(other)
             // 超过三倍半径基本看不出来，先剔掉，省得排序整张表
@@ -1936,8 +1937,9 @@ final class BalloonRenderer {
                 // 否则纹路会被后面的桌面透上来的光冲淡。只动中心那一档，轮廓不动。
                 surface.opacity.z = Swift.min(surface.opacity.z * 1.25, surface.opacity.y)
             }
+            let liquidSurfaces = liquidSurfaceVisible ? b.liquidSurfaces : nil
             var wetOutlet: MTLBuffer?
-            if b.liquidSurfaces?.isEmpty == false, let seal=sharedWetSealVertexIndices[b.id] {
+            if liquidSurfaces?.isEmpty == false, let seal=sharedWetSealVertexIndices[b.id] {
                 guard let polygon=ReferenceInteriorSampling.sharedWetOutlet(vertices:b.vertices,asset:asset,seal:seal) else {
                     encoder.endEncoding(); return false
                 }
@@ -1951,8 +1953,8 @@ final class BalloonRenderer {
                           b.id, geometry.vertices.count, r141OwnedIndexBuffer(b.id) ?? final?.indexBuffer ?? resources.indexBuffer,
                           r141OwnedIndexCount(b.id) ?? final?.indices.count ?? resources.indexCount, surface, pattern,
                           b.centroid, b.decor,
-                          lights(for: b, among: balloons), b.liquidSurfaces,
-                          b.liquidSurfaces?.isEmpty == false ? ReferenceInteriorSampling.liquidSeal(vertices:b.vertices,asset:asset,effectiveIndices:sharedWetSealVertexIndices[b.id]) : .zero, wetOutlet))
+                          lights(for: b, among: balloons), liquidSurfaces,
+                          liquidSurfaces?.isEmpty == false ? ReferenceInteriorSampling.liquidSeal(vertices:b.vertices,asset:asset,effectiveIndices:sharedWetSealVertexIndices[b.id]) : .zero, wetOutlet))
         }
         if !draws.isEmpty {
             let stride = MemoryLayout<BalloonMeshBuffers.Vertex>.stride
@@ -3558,7 +3560,15 @@ final class BalloonRenderer {
             appearanceSnapshot.lambdaPerVertex = optical
         }
         #endif
-        var vertices = BalloonMeshBuffers.build(snapshot: appearanceSnapshot, asset: asset, windows: windows, indices: []).vertices
+        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
+        // The exact-reference path below overwrites every normal using the current boundary,
+        // after any wet sample insertion. Skip its otherwise discarded asset-gradient pass.
+        let buildInPlaneNormals = !asset.usesNC7OrdinaryExactBoundary
+        #else
+        let buildInPlaneNormals = true
+        #endif
+        var vertices = BalloonMeshBuffers.build(snapshot: appearanceSnapshot, asset: asset, windows: windows,
+                                                 indices: [], buildInPlaneNormals: buildInPlaneNormals).vertices
         let physicalBoundary = Array(vertices.prefix(mesh.boundaryCount).map(\.position))
         if asset.usesNC7OrdinaryExactBoundary {
             #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
@@ -3624,6 +3634,7 @@ final class BalloonRenderer {
     /// 散射光强度（滑块值0到1）。实际用的是`lightingGain * diffuseGainAtFullSlider`：
     /// 需求方2026-09-16实测0.18是合适的散射强度，因此把滑块0.5映射到0.18（决策132）。
     var lightingGain: Float = 0.5
+    var interBalloonLightingEnabled = true
     /// 设置项`AppSettings.liquidSurfaceVisible`的渲染侧镜像。关掉后即使暂停帧仍持有旧快照也不画水位。
     var liquidSurfaceVisible = true
     /// 滑块打满时的散射增益。滑块0.5 → 0.18。
@@ -3647,7 +3658,7 @@ final class BalloonRenderer {
         -> [(position: SIMD2<Float>, radius: Float, intensity: Float, color: SIMD3<Float>)] {
         guard lightingGain > 0, maxLightsPerBalloon > 0 else { return [] }
         var candidates: [(distance: Float, value: (position: SIMD2<Float>, radius: Float, intensity: Float, color: SIMD3<Float>))] = []
-        for (index, other) in others.enumerated() where other.id != balloon.id {
+        for (index, other) in (interBalloonLightingEnabled ? others : []).enumerated() where other.id != balloon.id {
             let d = simd_distance(other.centroid, balloon.centroid)
             let radius = sourceRadii?[index] ?? BalloonRenderer.equivalentRadius(other)
             // 超过三倍半径基本看不出来，先剔掉，省得排序整张表
@@ -4300,7 +4311,7 @@ final class BalloonRenderer {
                      liquidSurfaces: [LiquidSurfaceSnapshot]?, liquidSeal: SIMD4<Float>, wetOutlet: MTLBuffer?)] = []
         var outlineBalloons: [(outline: BalloonSnapshot, widthSource: BalloonSnapshot)] = []
         // Three or more balloons reuse each source radius within this surface submission.
-        let lightSourceRadii = lightingGain > 0 && maxLightsPerBalloon > 0 && balloons.count > 2
+        let lightSourceRadii = interBalloonLightingEnabled && lightingGain > 0 && maxLightsPerBalloon > 0 && balloons.count > 2
             ? balloons.map(BalloonRenderer.equivalentRadius) : nil
         for b in balloons {
             // Selected payloads must use an explicitly admitted paired-buffer path.
@@ -4333,8 +4344,9 @@ final class BalloonRenderer {
                 // 否则纹路会被后面的桌面透上来的光冲淡。只动中心那一档，轮廓不动。
                 surface.opacity.z = Swift.min(surface.opacity.z * 1.25, surface.opacity.y)
             }
+            let liquidSurfaces = liquidSurfaceVisible ? b.liquidSurfaces : nil
             var wetOutlet: MTLBuffer?
-            if b.liquidSurfaces?.isEmpty == false, let seal=sharedWetSealVertexIndices[b.id] {
+            if liquidSurfaces?.isEmpty == false, let seal=sharedWetSealVertexIndices[b.id] {
                 guard let polygon=ReferenceInteriorSampling.sharedWetOutlet(vertices:b.vertices,asset:asset,seal:seal) else {
                     encoder.endEncoding(); return false
                 }
@@ -4346,8 +4358,8 @@ final class BalloonRenderer {
             }
             draws.append((offset, b.shape.rawValue, b.isSelected, rgba, b.id, surface, pattern,
                           b.centroid, b.decor,
-                          lights(for: b, among: balloons, sourceRadii: lightSourceRadii), b.liquidSurfaces,
-                          b.liquidSurfaces?.isEmpty == false ? ReferenceInteriorSampling.liquidSeal(vertices:b.vertices,asset:asset,effectiveIndices:sharedWetSealVertexIndices[b.id]) : .zero, wetOutlet))
+                          lights(for: b, among: balloons, sourceRadii: lightSourceRadii), liquidSurfaces,
+                          liquidSurfaces?.isEmpty == false ? ReferenceInteriorSampling.liquidSeal(vertices:b.vertices,asset:asset,effectiveIndices:sharedWetSealVertexIndices[b.id]) : .zero, wetOutlet))
         }
         if !draws.isEmpty {
             let stride = MemoryLayout<BalloonMeshBuffers.Vertex>.stride

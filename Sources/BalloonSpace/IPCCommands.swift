@@ -285,20 +285,30 @@ extension AppDelegate {
 
         case "gas":
             let ids = try resolveIDs(args, allowAll: true)
+            #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+            guard let name = args["species"]?.stringValue, let species = gasMenuSpecies(name) else {
+                throw IPCError("请用species指定当前项目中的气体ID")
+            }
+            let submission = try enqueueIPC(ids.map { .setGas(id: $0, species: species) })
+            return ["affected": .number(Double(ids.count)), "submission": .string(submission),
+                    "applicationConfirmed": .bool(false)]
+            #else
             guard let name = args["species"]?.stringValue, let species = GasSpecies(rawValue: name) else {
                 // 取值表按当前注册表生成（IF-5）：内置五种加用户已注册的自定义气体名
                 throw IPCError("需要参数species，取值：\(GasSpecies.allCases.map { $0.rawValue }.joined(separator: "、"))")
             }
             enqueue(ids.map { .setGas(id: $0, species: species) })
             return ["affected": .number(Double(ids.count))]
+            #endif
 
         case "color":
+            let generation = appearanceIPCWorldGeneration()
             let ids = try resolveIDs(args, allowAll: true)
             guard let name = args["color"]?.stringValue else { throw IPCError("需要参数color") }
             guard let color = settingsStore.balloonColors.first(where: { $0.key == name }) else {
                 throw IPCError("未知的颜色：\(name)")
             }
-            let submission = try enqueueIPC(ids.map { .setColor(id: $0, color: color) })
+            let submission = try enqueueIPC(ids.map { .setColor(id: $0, color: color) }, worldGeneration: generation)
             return ["affected": .number(Double(ids.count)), "submission": .string(submission),
                     "applicationConfirmed": .bool(false)]
 
@@ -306,6 +316,7 @@ extension AppDelegate {
             // 图案批次6，IF-8：与`color`同一口径，走`WorldCommand.setDecor`。`--none true`清空图案；
             // 否则要给`--slots`（下标数组，逗号分隔，`balloonctl`已把它解析成JSON数组），
             // `--tints`可省略（各位按0，即固定色/跟随球色时渲染侧本就不看这个下标），`--seed`默认0。
+            let generation = appearanceIPCWorldGeneration()
             let ids = try resolveIDs(args, allowAll: true)
             let decor: BalloonDecor
             if args["none"]?.boolValue == true {
@@ -323,20 +334,33 @@ extension AppDelegate {
                 }
                 decor = BalloonDecor(slots: slots, tints: tints, seed: UInt32(truncatingIfNeeded: args["seed"]?.intValue ?? 0))
             }
-            enqueue(ids.map { .setDecor(id: $0, decor: decor) })
-            return ["affected": .number(Double(ids.count))]
+            let submission = try enqueueIPC(ids.map { .setDecor(id: $0, decor: decor) }, worldGeneration: generation)
+            return ["affected": .number(Double(ids.count)), "submission": .string(submission),
+                    "applicationConfirmed": .bool(false)]
 
         case "autoinflate":
             let ids = try resolveIDs(args, allowAll: true)
             let on = args["on"]?.boolValue ?? true
+            #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+            let submission = try enqueueIPC(ids.map { .autoInflate(id: $0, on: on) })
+            return ["affected": .number(Double(ids.count)), "submission": .string(submission),
+                    "applicationConfirmed": .bool(false)]
+            #else
             enqueue(ids.map { .autoInflate(id: $0, on: on) })
             return ["affected": .number(Double(ids.count))]
+            #endif
 
         case "nozzle":
             let ids = try resolveIDs(args, allowAll: true)
             let tie = args["tie"]?.boolValue ?? false
+            #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+            let submission = try enqueueIPC(ids.map { tie ? .tieNozzle(id: $0) : .openNozzle(id: $0) })
+            return ["affected": .number(Double(ids.count)), "submission": .string(submission),
+                    "applicationConfirmed": .bool(false)]
+            #else
             enqueue(ids.map { tie ? .tieNozzle(id: $0) : .openNozzle(id: $0) })
             return ["affected": .number(Double(ids.count))]
+            #endif
 
         case "pause":
             enqueue([.pause])
@@ -422,7 +446,7 @@ extension AppDelegate {
     /// 抓一份退避状态（`balloonctl retreat`与将来的自动落盘走同一条路径）。
     /// 全部取自物理线程已经算好的`WorldSnapshot.retreatDiagnostics`，这条队列不碰世界。
     func captureRetreatState(reason: String) -> RetreatDiagnostics.Snapshot {
-        let snapshot = currentSnapshot()
+        let snapshot = currentCommandTargetSnapshot()
         lock.lock()
         let trackedWindows = latestObstacles.windows.count
         lock.unlock()
@@ -461,7 +485,7 @@ extension AppDelegate {
         o["allWindowOverlapLimit"] = .number(b.allWindowOverlapLimit)
         o["blockerOverlap"] = .number(b.blockerOverlap)
         o["blockerOverlapLimit"] = .number(b.blockerOverlapLimit)
-        o["crowding"] = .number(b.crowding)
+        o["crowding"] = b.crowding.isFinite ? .number(b.crowding) : .string(String(b.crowding))
         o["crowdingReleaseBelow"] = .number(b.crowdingReleaseBelow)
         o["areaDeficit"] = .number(b.areaDeficit)
         o["worstSqueeze"] = .number(b.worstSqueeze)

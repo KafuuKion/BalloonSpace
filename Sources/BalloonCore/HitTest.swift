@@ -19,17 +19,44 @@ public enum BalloonHitTest {
 
     /// 命中最上面的一只：先按层级（前方 → 普通 → 后方），同层里取快照中靠后的（后画的在上）。
     public static func topmost(in balloons: [BalloonSnapshot], point p: SIMD2<Float>) -> BalloonID? {
+        topmostBalloon(in: balloons, point: p)?.id
+    }
+
+    /// Find the drawn topmost hit without visiting other surfaces unnecessarily.
+    public static func topmostBalloon(in balloons: [BalloonSnapshot], point p: SIMD2<Float>,
+                                     isVisible: (BalloonSnapshot) -> Bool = { _ in true }) -> BalloonSnapshot? {
         for layer in layerOrder {
-            var hit: BalloonID?
-            for b in balloons where b.layer == layer && contains(b, point: p) { hit = b.id }
-            if let hit { return hit }
+            for balloon in balloons.reversed()
+                where balloon.layer == layer && contains(balloon, point: p) && isVisible(balloon) {
+                return balloon
+            }
         }
         return nil
     }
 
     /// 相交的球皮参与框选。轮廓边可穿过选框，选框也可完全落在球皮内。
-    public static func selection(in balloons: [BalloonSnapshot], rect: BoardRect) -> [BalloonID] {
-        balloons.filter { overlaps($0, rect: rect) }.map(\.id)
+    public static func selection(in balloons: [BalloonSnapshot], rect: BoardRect,
+                                 uncoveredBehind: [BoardRect]? = nil,
+                                 surfaceFrame: ((BalloonSnapshot) -> BoardRect?)? = nil) -> [BalloonID] {
+        balloons.filter { balloon in
+            let frame: BoardRect?
+            if let surfaceFrame {
+                guard let drawn = surfaceFrame(balloon) else { return false }
+                frame = drawn
+            } else { frame = nil }
+            func overlapsVisible(_ selection: BoardRect) -> Bool {
+                guard let frame else { return overlaps(balloon, rect: selection) }
+                let x = max(frame.minX, selection.minX), y = max(frame.minY, selection.minY)
+                let width = min(frame.maxX, selection.maxX) - x
+                let height = min(frame.maxY, selection.maxY) - y
+                guard width >= 0, height >= 0 else { return false }
+                return overlaps(balloon, rect: BoardRect(x: x, y: y, width: width, height: height))
+            }
+            if balloon.layer == .behind, let uncoveredBehind {
+                return uncoveredBehind.contains(where: overlapsVisible)
+            }
+            return overlapsVisible(rect)
+        }.map(\.id)
     }
 
     private static func overlaps(_ balloon: BalloonSnapshot, rect: BoardRect) -> Bool {

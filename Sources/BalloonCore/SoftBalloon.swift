@@ -24459,6 +24459,15 @@ public final class SoftBalloon {
             hardContactValidator: hardContactValidator, usesRecordedPlanes: true)
     }
 
+#if BALLOON_SHARED_WET_REFERENCE_FUTURE
+    // The World has chosen an unoccupied destination on a remaining screen.
+    // The removed screen's contact planes are not constraints on this relocation.
+    func translateAfterDisplayRemoval(by delta: Vector2) throws {
+        try translateBetweenFrames(by: delta, shiftPrevious: true,
+            hardContactValidator: nil, usesRecordedPlanes: false)
+    }
+
+#endif
     // A removed body leaves the contact solve and its rigid exit animation
     // moves through the old floor. Keep the pose proof for that animation.
     func translateRetiringReference(by delta: Vector2) throws {

@@ -6,6 +6,21 @@ final class CustomShapeSelectedAssetsStore {
     private struct Record: Codable {
         let format: String
         var selections: [CustomShapeCandidateStore.Selection]
+        var recoveredNames: [String: String]?
+
+        mutating func update(_ incoming: [CustomShapeCandidateStore.Selection], recoveredNames names: [String: String]) {
+            for selection in incoming {
+                let key = selection.id.rawValue
+                if let index = selections.firstIndex(where: { $0.id == selection.id }) {
+                    if selections[index] != selection { recoveredNames?.removeValue(forKey: key) }
+                    selections[index] = selection
+                } else { selections.append(selection) }
+                if let name = names[key] {
+                    if recoveredNames == nil { recoveredNames = [:] }
+                    recoveredNames?[key] = name
+                }
+            }
+        }
     }
     private static let lock = NSLock()
     private static let format = "custom-shape-selected-assets-v1"
@@ -25,15 +40,11 @@ final class CustomShapeSelectedAssetsStore {
     func select(_ snapshot: CustomShapeCandidateStore.Snapshot) throws {
         try select([snapshot])
     }
-    func select(_ snapshots: [CustomShapeCandidateStore.Snapshot]) throws {
+    func select(_ snapshots: [CustomShapeCandidateStore.Snapshot], recoveredNames: [String: String] = [:]) throws {
         let selections = try snapshots.map { try candidates.selection(for: $0) }
         Self.lock.lock(); defer { Self.lock.unlock() }
         var record = try readRecord()
-        for selection in selections {
-            if let index = record.selections.firstIndex(where: { $0.id == selection.id }) {
-                record.selections[index] = selection
-            } else { record.selections.append(selection) }
-        }
+        record.update(selections, recoveredNames: recoveredNames)
         let parent = url.deletingLastPathComponent()
         try rejectSymbolicLink(parent)
         try files.createDirectory(at: parent, withIntermediateDirectories: true)
@@ -47,6 +58,10 @@ final class CustomShapeSelectedAssetsStore {
     func loadSelected() throws -> [CustomShapeCandidateStore.Snapshot] {
         Self.lock.lock(); defer { Self.lock.unlock() }
         return try readRecord().selections.map { try candidates.load(selection: $0) }
+    }
+    func loadRecoveredNames() throws -> [String: String] {
+        Self.lock.lock(); defer { Self.lock.unlock() }
+        return try readRecord().recoveredNames ?? [:]
     }
     private func readRecord() throws -> Record {
         try rejectSymbolicLink(url.deletingLastPathComponent()); try rejectSymbolicLink(url)

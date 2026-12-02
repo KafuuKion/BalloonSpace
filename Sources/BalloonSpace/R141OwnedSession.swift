@@ -1,7 +1,7 @@
 #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
 import Foundation
 import CryptoKit
-@testable import BalloonCore
+import BalloonCore
 
 /// Current numerical checkpoint; legacy version-1 inputs are read once for migration.
 /// No prior owner identity or geometry proof is serialized.
@@ -42,7 +42,10 @@ struct R141OwnedSession: Codable {
             // Old saves list the entire installed catalog. Core will require the
             // verified subset below for every body and internally queued birth.
             meshes = meshes.filter { entry in
-                guard entry.key.hasPrefix("custom:") else { return true }
+                if !entry.key.hasPrefix("custom:") {
+                    // An unknown entry still fails the catalog check below.
+                    return loaded[entry.key].map { $0 == entry.value } ?? true
+                }
                 guard loaded[entry.key] == entry.value,
                       let saved = customAssetReferences?[entry.key],
                       let current = loadedCustom[entry.key] else { return false }
@@ -60,9 +63,16 @@ struct R141OwnedSession: Codable {
         if directUserFile,
            let state = worldState,
            let savedMeshes = ordinaryResources,
-           savedMeshes.keys.contains(where: { $0.hasPrefix("custom:") && !shapes.contains($0) }) {
+           meshes.count != savedMeshes.count {
             let usage = try JSONDecoder().decode(CheckpointShapeUsage.self, from: state)
             let needed = Set(usage.bodies.map(\.shape) + (usage.state?.births.map(\.shape) ?? []) + queuedBirthShapes)
+            // A changed built-in mesh is only irrelevant if no saved body or
+            // queued birth needs it. Core still validates the complete World.
+            guard !needed.contains(where: {
+                !$0.isCustom && savedMeshes[$0.rawValue] != nil && !shapes.contains($0.rawValue)
+            }) else {
+                throw IPCError("Mixed session mesh resources differ; saved file retained")
+            }
             let missing = try needed.filter { $0.isCustom && !shapes.contains($0.rawValue) }
                 .sorted { $0.rawValue < $1.rawValue }
                 .map { shape -> CustomShapeWorldAssetReference in
@@ -110,6 +120,8 @@ struct R141OwnedSession: Codable {
             for folder in backupFolders {
                 if let exact = try? candidates.loadForWorld(reference, fromRevision: folder) { return exact }
                 if let exact = try? CustomShapeCandidateStore(root: folder).loadForWorld(reference) { return exact }
+                let candidateRoot = folder.appendingPathComponent("candidates", isDirectory: true)
+                if let exact = try? CustomShapeCandidateStore(root: candidateRoot).loadForWorld(reference) { return exact }
             }
             if drafts.isEmpty {
                 throw CustomShapeError.invalidInput(L("所选文件夹没有此世界使用的原始生成结果。"))
@@ -126,14 +138,96 @@ struct R141OwnedSession: Codable {
         }
     }
 
+    static func recoveredShapeDisplayNames(_ snapshots: [CustomShapeCandidateStore.Snapshot],
+                                           drafts: [CustomShapeDraftFile], backupFolders: [URL]) -> [String: String] {
+        var names: [String: String] = [:]
+        for snapshot in snapshots {
+            let manifest = snapshot.bundle.manifest
+            if let draft = drafts.first(where: { $0.sourceSVG == snapshot.sourceSVG && $0.options == manifest.recipe.options }) {
+                names[manifest.id.rawValue] = draft.displayName
+                continue
+            }
+            for folder in backupFolders {
+                let store = CustomShapeStore(root: folder.appendingPathComponent("drafts", isDirectory: true))
+                if let draft = try? store.loadDraft(id: manifest.id, expectedRevision: snapshot.sourceDraftRevision),
+                   draft.record.sourceSHA256 == manifest.sourceSHA256, draft.record.options == manifest.recipe.options {
+                    names[manifest.id.rawValue] = draft.record.displayName
+                    break
+                }
+            }
+        }
+        return names
+    }
+
+    static var admitsWorldGasCatalog: Bool {
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE && BALLOON_SHARED_WET_REFERENCE_FUTURE
+        return true
+        #else
+        return false
+        #endif
+    }
+
+    /// The opened World owns its file definitions; preset edits only replace the
+    /// identities the user actually changed. Neither path writes the other owner.
+    static func mergingProjectGases(_ project: PhysicsSettings, into preferences: PhysicsSettings,
+                                    replacing previousPreferences: PhysicsSettings? = nil) -> PhysicsSettings {
+        guard admitsWorldGasCatalog else { return preferences }
+        var result = preferences
+        if let previousPreferences {
+            let prior = Dictionary(uniqueKeysWithValues: previousPreferences.customGases.map { ($0.id, $0) })
+            let updated = Dictionary(uniqueKeysWithValues: preferences.customGases.map { ($0.id, $0) })
+            let changed = Set(prior.keys).union(updated.keys).filter { prior[$0] != updated[$0] }
+            result.customGases = project.customGases.filter { !changed.contains($0.id) }
+                + preferences.customGases.filter { changed.contains($0.id) }
+        } else {
+            let archiveIDs = Set(project.customGases.map(\.id))
+            result.customGases = project.customGases + preferences.customGases.filter { !archiveIDs.contains($0.id) }
+        }
+        return result
+    }
+
+    static func applyingPreferenceEdits(_ updated: AppSettings, replacing prior: AppSettings?,
+                                        to project: PhysicsSettings) -> PhysicsSettings {
+        let previous = prior.map { NC7AppliedSettings.physics($0) }
+        // A normal settings edit changes only mapped values the user edited.
+        // With no old preferences, preserve the existing full application path.
+        let preferences = NC7AppliedSettings.physics(updated,
+            over: previous == nil ? PhysicsSettings() : project, replacing: previous)
+        return mergingProjectGases(project, into: preferences, replacing: previous)
+    }
+
+    static func productCustomGasSpecies(_ raw: String, in settings: PhysicsSettings) -> GasSpecies? {
+        guard admitsWorldGasCatalog, settings.customGases.contains(where: { $0.id == raw }) else { return nil }
+        return GasSpecies(unchecked: raw)
+    }
+
     func reconcilingSettings(_ currentSettings: PhysicsSettings, after commands: [WorldCommand],
                              in world: PhysicsWorld) throws -> [WorldCommand] {
-        guard version == 3, settings != currentSettings else { return commands }
-        let update = WorldCommand.applySettings(currentSettings)
-        try preflightOwnedRuntimeCommands([update])
+        guard version == 3 else { return commands }
+        let reconciled = Self.mergingProjectGases(settings, into: currentSettings)
+        guard settings != reconciled else { return commands }
+        let update = WorldCommand.applySettings(reconciled)
+        try preflightOwnedRuntimeCommands([update], allowsWorldGasCatalog: Self.admitsWorldGasCatalog)
         let next = commands + [update]
         _ = try OrdinaryMaterialCommandAdmission.project(next, from: world.ordinaryMaterialCommandState)
         return next
+    }
+
+    static func remapPendingDecor(_ commands: [WorldCommand], frame: OwnedWorldFrame,
+                                  using remap: (BalloonShape, BalloonDecor) throws -> BalloonDecor) throws -> [WorldCommand] {
+        try commands.map { command in
+            switch command {
+            case let .addBalloon(shape, color, decor, count):
+                return .addBalloon(shape: shape, color: color, decor: try remap(shape, decor), count: count)
+            case let .positionedBirth(shape, color, decor, placement):
+                return .positionedBirth(shape: shape, color: color, decor: try remap(shape, decor), placement: placement)
+            case let .setDecor(id, decor):
+                guard let body = frame.metadata.balloons.first(where: { $0.id == id }) else { return command }
+                return .setDecor(id: id, decor: try remap(body.shape, decor))
+            default:
+                return command
+            }
+        }
     }
 
     static func overlayReferences(_ settings: AppSettings) -> [String: [UUID]] {
@@ -178,22 +272,36 @@ struct R141OwnedSession: Codable {
 #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
 enum R141OwnedCheckpointStartup {
     static func select(primary: URL, reset: Bool, restore: (URL) throws -> Void,
-                       onRefusedPrimary: (Error, URL) -> Void) throws -> (url: URL, restored: Bool) {
-        // A recovery checkpoint becomes the working save once it exists.
-        // The refused primary stays at its original path.
-        let recovery = primary.deletingPathExtension()
-            .appendingPathExtension("recovery").appendingPathExtension("json")
-        if FileManager.default.fileExists(atPath: recovery.path) {
-            if !reset { try restore(recovery) }
-            return (recovery, !reset)
+                       onRefused: (Error, URL, URL) -> Void) throws -> (url: URL, restored: Bool) {
+        let files = FileManager.default
+        let directory = primary.deletingLastPathComponent()
+        let stem = primary.deletingPathExtension().lastPathComponent + ".recovery"
+        func recovery(_ number: Int) -> URL {
+            directory.appendingPathComponent(number == 1 ? stem : "\(stem).\(number)").appendingPathExtension("json")
         }
-        guard !reset, FileManager.default.fileExists(atPath: primary.path) else { return (primary, false) }
+        // The newest recovery is the working save. A refused file stays at its
+        // original path, without falling back to an older session on restart.
+        let entries = files.fileExists(atPath: directory.path) ? try files.contentsOfDirectory(atPath: directory.path) : []
+        let prefix = stem + "."
+        let suffix = ".json"
+        let numbered = entries.compactMap { name -> Int? in
+            guard name.hasPrefix(prefix), name.hasSuffix(suffix) else { return nil }
+            let ordinal = name.dropFirst(prefix.count).dropLast(suffix.count)
+            guard let number = Int(ordinal), number >= 2, String(number) == ordinal else { return nil }
+            return number
+        }
+        let activeNumber = numbered.max() ?? (files.fileExists(atPath: recovery(1).path) ? 1 : 0)
+        let active = activeNumber == 0 ? primary : recovery(activeNumber)
+        guard !reset, files.fileExists(atPath: active.path) else { return (active, false) }
         do {
-            try restore(primary)
-            return (primary, true)
+            try restore(active)
+            return (active, true)
         } catch {
-            onRefusedPrimary(error, recovery)
-            return (recovery, false)
+            let (nextNumber, overflow) = activeNumber.addingReportingOverflow(1)
+            if overflow { throw error }
+            let next = recovery(nextNumber)
+            onRefused(error, active, next)
+            return (next, false)
         }
     }
 }
@@ -232,14 +340,13 @@ enum BalloonSpaceOpenDocument: Sendable {
         var isWorld: Bool { schema == nil && format == nil && version != nil && frameDigest != nil }
     }
 
-    static func read(_ url: URL) throws -> Self {
+    static func read(_ url: URL, worldOnly: Bool = false) throws -> Self {
         guard url.isFileURL else { throw OpenError.unsupported }
         let access = url.startAccessingSecurityScopedResource()
         defer { if access { url.stopAccessingSecurityScopedResource() } }
-        let file = try BalloonSpaceDocumentLocation.resolvingFinderAlias(url)
-        let fileExtension = file.pathExtension
-        let suffix = fileExtension.isEmpty ? file.resolvingSymlinksInPath().pathExtension : fileExtension
-        switch suffix.lowercased() {
+        if worldOnly { return .world(try worldData(url)) }
+        let (file, suffix) = try BalloonSpaceDocumentLocation.fileAndSuffix(url)
+        switch suffix {
         case R141WorldFile.fileExtension:
             return .world(try worldData(file))
         case MaterialCurveLibraryFile.filenameExtension:
@@ -260,6 +367,14 @@ enum BalloonSpaceOpenDocument: Sendable {
         default:
             throw OpenError.unsupported
         }
+    }
+
+    static func hasPortableDraftSuffix(_ url: URL) -> Bool {
+        guard url.isFileURL else { return false }
+        let access = url.startAccessingSecurityScopedResource()
+        defer { if access { url.stopAccessingSecurityScopedResource() } }
+        let suffix = (try? BalloonSpaceDocumentLocation.fileAndSuffix(url).1) ?? url.pathExtension.lowercased()
+        return suffix == CustomShapeDraftFile.filenameExtension
     }
 
     static func worldData(_ url: URL) throws -> Data {
@@ -296,8 +411,11 @@ enum R141WorldFile {
         var relationship: FileManager.URLRelationship = .other
         try FileManager.default.getRelationship(&relationship, ofDirectoryAt: root,
             toItemAt: url.deletingLastPathComponent().resolvingSymlinksInPath())
-        guard relationship == .other, url.pathExtension.lowercased() == fileExtension else {
-            throw CocoaError(.fileWriteInvalidFileName)
+        guard relationship == .other else {
+            throw IPCError(L("此文件夹用于应用内部存档。请把世界副本保存到其他文件夹。"))
+        }
+        guard url.pathExtension.lowercased() == fileExtension else {
+            throw IPCError(L("世界存档副本需要使用 .bssave 扩展名。"))
         }
         guard data.count <= maximumBytes else { throw CocoaError(.fileReadTooLarge) }
         try data.write(to: url, options: .atomic)

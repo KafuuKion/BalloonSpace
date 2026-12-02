@@ -46,6 +46,9 @@ func usage() -> String {
     从所选运行的 product-use/current-control.json 读取 socket。
     此候选不会默认连接旧版应用。支持的公开命令：
       ping | list | metrics | add | remove | inflate | deflate | color
+      gas (目标) --species <当前项目中的气体ID>
+      decor (目标) (--slots 0,1 [--tints 0,0] [--seed N] | --none true)
+      autoinflate (目标) [--on true|false]
       pause | resume | save | quit
       settings.get | settings.set | settings.reset | settings.open
     """
@@ -104,7 +107,9 @@ func parseArguments(_ argv: [String]) -> [String: Any] {
         let token = argv[i]
         guard token.hasPrefix("--") else { i += 1; continue }
         let key = String(token.dropFirst(2))
-        if key == "socket" || key == "raw" || key == "json" { i += 2; continue }
+        // Raw controls only the response presentation; do not consume the next flag.
+        if key == "raw" { i += 1; continue }
+        if key == "socket" || key == "json" { i += 2; continue }
         // 无值的开关（--all、--selected）按true
         if i + 1 >= argv.count || argv[i + 1].hasPrefix("--") {
             args[key] = true

@@ -90,7 +90,7 @@ public enum VariableCapacityHydrostatic {
             }
             guard [up.x,up.y,density,gravity,rt,ambientPressure].allSatisfy({$0.isFinite}),
                   abs(HydroPoint.dot(up,up)-1)<1e-12,
-                  density>0,gravity>0,rt>0,ambientPressure>=0 else {
+                  density>0,gravity>=0,rt>0,ambientPressure>=0 else {
                 throw HydrostaticRefusal.invalidParameters
             }
             let zero=Array(repeating:HydroPoint.zero,count:positions.count)

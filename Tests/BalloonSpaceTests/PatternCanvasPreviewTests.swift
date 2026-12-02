@@ -429,7 +429,7 @@ final class PatternRenderPreviewTests: XCTestCase {
         let preset = ColorPreset(name: "蓝色", red: 0.1, green: 0.2, blue: 0.9)
         let presets = [preset]
         let custom = BalloonColor(key: "预览自定", red: 0.95, green: 0.5, blue: 0.05, alpha: 1)
-        let resolved = PatternSettingsTab.previewColor(custom: custom, name: preset.name, presets: presets)
+        let resolved = PatternSettingsTab.previewColor(custom: custom, presetID: preset.id, presets: presets)
         XCTAssertEqual(resolved, custom)
         XCTAssertEqual(presets, [preset])
     }
@@ -519,7 +519,7 @@ final class PatternRenderPreviewTests: XCTestCase {
         let asset = try loadAsset(.heart)
         let preset = ColorPreset(name: "蓝色", red: 0.1, green: 0.2, blue: 0.9)
         let custom = BalloonColor(key: "预览自定", red: 0.95, green: 0.5, blue: 0.05, alpha: 1)
-        let resolved = PatternSettingsTab.previewColor(custom: custom, name: preset.name, presets: [preset])
+        let resolved = PatternSettingsTab.previewColor(custom: custom, presetID: preset.id, presets: [preset])
         let request = PatternRenderPreview.Request(shape: .heart, asset: asset, color: resolved,
                                                    config: ShapeOverlayConfig(), images: [],
                                                    colorPresets: [preset], viewSize: CGSize(width: 300, height: 300))

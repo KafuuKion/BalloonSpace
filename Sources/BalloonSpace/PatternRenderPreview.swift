@@ -80,6 +80,26 @@ final class PatternRenderPreview {
         /// 保证渲染图与手柄/点选命中用的相机参数逐像素对齐，切换预览时画面不跳。
         var viewSize: CGSize
         var overlaySettings = PatternOverlayRenderSettings.current
+
+        // Library and layer names are shown in the editor, not painted into the preview.
+        static func == (lhs: Self, rhs: Self) -> Bool {
+            lhs.shape == rhs.shape && lhs.asset == rhs.asset && lhs.color == rhs.color &&
+            lhs.config.enabled == rhs.config.enabled && lhs.config.selection == rhs.config.selection &&
+            sameAppearance(lhs.config.slots, rhs.config.slots, name: \.name) &&
+            sameAppearance(lhs.images, rhs.images, name: \.name) &&
+            lhs.colorPresets == rhs.colorPresets && lhs.viewSize == rhs.viewSize &&
+            lhs.overlaySettings == rhs.overlaySettings
+        }
+
+        private static func sameAppearance<T: Equatable>(
+            _ lhs: [T], _ rhs: [T], name: WritableKeyPath<T, String>
+        ) -> Bool {
+            lhs.count == rhs.count && zip(lhs, rhs).allSatisfy { old, new in
+                var previous = old
+                previous[keyPath: name] = new[keyPath: name]
+                return previous == new
+            }
+        }
     }
 
     /// The editor can satisfy a selection from its cache without submitting another render.

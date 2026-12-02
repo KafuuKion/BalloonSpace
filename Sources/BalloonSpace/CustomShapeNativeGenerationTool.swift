@@ -62,15 +62,12 @@ final class CustomShapeNativeGenerationTool: @unchecked Sendable {
     let configuration: Configuration
     private let expectedClosure: [String: String]
     let closureSHA256: String
-    /// Native fault-injection seam; never populated from SVG, manifests or App UI.
-    private let afterLaunchBeforeMarker: (@Sendable (Int32, URL) throws -> Void)?
-    init(configuration: Configuration, afterLaunchBeforeMarker: (@Sendable (Int32, URL) throws -> Void)? = nil) throws {
+    init(configuration: Configuration) throws {
         guard configuration.timeoutSeconds > 0, configuration.timeoutSeconds <= 120,
               [configuration.python, configuration.driver, configuration.repository, configuration.jobsRoot].allSatisfy({
                   $0.isFileURL && $0.path.hasPrefix("/") && $0.standardizedFileURL == $0.resolvingSymlinksInPath()
               }) else { throw CustomShapeGenerationFailure(code: "tool_configuration", reason: "生成工具必须使用受信任的绝对解析路径和有限超时。") }
         self.configuration = configuration
-        self.afterLaunchBeforeMarker = afterLaunchBeforeMarker
         expectedClosure = try Self.measure(configuration)
         guard expectedClosure["driver"] == configuration.driverSHA256 else {
             throw CustomShapeGenerationFailure(code: "tool_drift", reason: "生成驱动SHA-256不匹配。")
@@ -137,9 +134,12 @@ final class CustomShapeNativeGenerationTool: @unchecked Sendable {
             try Self.requireDirectory(root.deletingLastPathComponent())
             try FileManager.default.createDirectory(at: root, withIntermediateDirectories: false)
         }
-        let fs = try FileManager.default.attributesOfFileSystem(forPath: root.path)
-        guard ((fs[.systemFreeSize] as? NSNumber)?.int64Value ?? 0) >= 10 * 1024 * 1024 * 1024 + 6 * Int64(payloadLimit) else {
-            throw CustomShapeGenerationFailure(code: "disk_limit", reason: "磁盘可用空间不足10 GiB，未启动生成。")
+        // The build-machine free-space floor is not a product restriction. Reserve the
+        // seed and bounded job output (mesh, sidecar, log and receipts) on this volume.
+        let jobBytes = Int64(seed.count) + 2 * Int64(payloadLimit) + 4 * Int64(Self.cap)
+        if let fs = try? FileManager.default.attributesOfFileSystem(forPath: root.path),
+           let free = fs[.systemFreeSize] as? NSNumber, free.int64Value < jobBytes {
+            throw CustomShapeGenerationFailure(code: "disk_limit", reason: "磁盘空间不足，未启动生成；原草稿已保留。")
         }
         let job = UUID(), destination = root.appendingPathComponent(job.uuidString.lowercased(), isDirectory: true)
         try FileManager.default.createDirectory(at: destination, withIntermediateDirectories: false)
@@ -176,7 +176,6 @@ final class CustomShapeNativeGenerationTool: @unchecked Sendable {
             let result = ["pid": Int(p.processIdentifier), "terminationStatus": Int(p.terminationStatus)]
             try? CustomShapeDigest.encode(result).write(to: destination.appendingPathComponent("process-exit.json"), options: .atomic)
         }
-        try afterLaunchBeforeMarker?(p.processIdentifier, destination)
         try CustomShapeDigest.encode(["pid": Int(p.processIdentifier)]).write(to: destination.appendingPathComponent("process.json"), options: .atomic)
         let start = ProcessInfo.processInfo.systemUptime
         while p.isRunning {

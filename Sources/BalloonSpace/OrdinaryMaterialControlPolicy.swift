@@ -4,11 +4,15 @@ import BalloonCore
 enum OrdinaryMaterialControlPolicy {
     static func permitsNeckEditing(_ target: BalloonSnapshot?) -> Bool {
         guard let target else { return false }
+        #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+        return target.ordinaryMaterialArchive?.hasAdjustableNeckMaterial ?? true
+        #else
         return target.ordinaryMaterialArchive == nil
+        #endif
     }
     static func permitsNeckOverride(_ target: BalloonSnapshot?, value: Double?) -> Bool {
         guard let target else { return false }
-        guard target.ordinaryMaterialArchive != nil else { return true }
+        guard !permitsNeckEditing(target) else { return true }
         return (value ?? target.neckSoftnessDefault) == 50
     }
 }

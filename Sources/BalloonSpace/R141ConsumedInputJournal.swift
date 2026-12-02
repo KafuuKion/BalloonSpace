@@ -1,6 +1,6 @@
 #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
 import Foundation
-@testable import BalloonCore
+import BalloonCore
 
 /// Project-only numerical journal. All calls stay on the Runtime's existing
 /// serial World queue (initial setup precedes startup); no observer mutates World.
@@ -88,7 +88,7 @@ final class R141ConsumedInputJournal {
                 statusChanged = reasons.insert("substep-policy-outside-validated-one-or-four-substep-scope").inserted || statusChanged
             }
         }
-        if record.obstacles?.lifecycle.isEmpty == false {statusChanged = reasons.insert("uncovered-obstacle-lifecycle").inserted || statusChanged}
+        if record.obstacles?.hasLifecycleEvents == true {statusChanged = reasons.insert("uncovered-obstacle-lifecycle").inserted || statusChanged}
         if record.commandCovered==false {statusChanged = reasons.insert("uncovered-command-payload").inserted || statusChanged}
         if !record.interaction.covered {statusChanged = reasons.insert("uncovered-active-interaction").inserted || statusChanged}
         if let previous=lastSequence,record.sequence != previous+1 {statusChanged = reasons.insert("record-sequence-gap").inserted || statusChanged}

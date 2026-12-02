@@ -82,6 +82,16 @@ enum CustomShapeCandidateBundle {
         var stage: Stage { manifest.stage }
         var futureReport: FutureReport { .pending }
         var semanticValidation: SemanticValidation { .unvalidated }
+        /// The existing generator attachment records this separately from draft options.
+        var recordedTransitionHeightMeters: Double? {
+            guard let file = files.first(where: { $0.role == .mappingRecipe }) else { return nil }
+            return (try? JSONDecoder().decode(RecordedPreparation.self, from: file.bytes))?
+                .preparationRecipe.transitionHeightMeters
+        }
+        private struct RecordedPreparation: Decodable {
+            struct Recipe: Decodable { let transitionHeightMeters: Double }
+            let preparationRecipe: Recipe
+        }
         // Deliberately no registration-eligibility property or certification report.
     }
     enum IntegrityError: Error, Equatable {
