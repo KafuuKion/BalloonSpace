@@ -363,6 +363,25 @@ final class CustomShapeDraftWizardModel: ObservableObject {
             return record
         } catch { lastError = error; errorMessage = Self.message(for: error); return nil }
     }
+    /// Fork: the same SVG and current mouth/neck selection under a new shape
+    /// identity. A shape already in use keeps its content (live balloons and
+    /// saves reference it), so an edited mouth becomes a separate shape that is
+    /// then generated and added on its own.
+    var canSaveAsNewShape: Bool { canExport && !isNewImport }
+    @discardableResult func saveAsNewShape() async -> CustomShapeRecord? {
+        guard canSaveAsNewShape else { return nil }
+        let previous = (id, expectedRevision, restoringExistingDraft, displayName)
+        id = CustomShapeID(); expectedRevision = nil; restoringExistingDraft = false
+        displayName = draftName + L("（新形状）")
+        if let record = await save() {
+            // The earlier candidate belongs to the original shape; generate this one anew.
+            generationResult = nil; generatedPreview = nil; generatedFallbackHeightMillimeters = nil
+            hasPreviousResult = false
+            return record
+        }
+        (id, expectedRevision, restoringExistingDraft, displayName) = previous
+        return nil
+    }
     func chooseFile(_ choice: FileChoice = .either) {
         guard isNewImport, !isBusy, let ownerWindow, ownerWindow.attachedSheet == nil else { return }
         // A picker does not replace a draft. Confirm once, after readImport
@@ -518,6 +537,7 @@ struct CustomShapeDraftWizardView: View {
                 Spacer()
                 Button(L("关闭")) { model.onCancel() }.disabled(model.isSaving)
                 Button(L("另存为 .bsshape…")) { model.chooseExportLocation() }.disabled(!model.canExport)
+                Button(L("另存为新形状")) { Task { await model.saveAsNewShape() } }.disabled(!model.canSaveAsNewShape)
                 Button(L("保存草稿")) { Task { await model.save() } }.disabled(!model.canSave)
             }
         }.padding().frame(minWidth: 650, minHeight: 640).disabled(model.libraryCloseInProgress)

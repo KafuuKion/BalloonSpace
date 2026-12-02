@@ -3654,7 +3654,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let m = snapshot.bundle.manifest
         if let old = customShapeWorldAssetReferences[m.id.rawValue],
            old.assetSHA256 != m.assetSHA256 || old.sourceSHA256 != m.sourceSHA256 {
-            throw CustomShapeError.invalidInput("此形状已有不同内容正在使用，不能静默替换其恢复引用。")
+            throw CustomShapeError.invalidInput("此形状已有不同内容正在使用，不能静默替换。请用「另存为新形状」保存后重新生成，再添加。")
         }
         // Validate the full collection before selecting or publishing new registrations.
         let merged = try CustomShapeStartupAssetCollection.load(baseAssets: loadedAssets,
