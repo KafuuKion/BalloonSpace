@@ -55,54 +55,40 @@ final class NC7StableLease {
             lockFD = openat(rootFD, "instance.lock", O_RDWR | O_CREAT | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK, 0o600)
             guard lockFD >= 0 else { throw problem("open-lock") }
             _ = try inspectFile(lockFD, name: "instance.lock", limit: 0)
-            guard flock(lockFD, LOCK_EX | LOCK_NB) == 0 else { throw problem("flock") }
+            guard flock(lockFD, LOCK_EX | LOCK_NB) == 0 else {
+                guard errno == EWOULDBLOCK else { throw problem("flock") }
+                throw NC7StorageFailure(operation: "instance-lock",
+                    reason: "Another BalloonSpace instance is already using " + root.path)
+            }
             try verifyChain()
-            // Interrupted temporaries/history copies are retained and never restored.
-            // Current records are admitted before App singletons exist.
+            // Current records are admitted before App singletons exist. One this
+            // build cannot read is renamed aside (never deleted or overwritten) and
+            // the app starts with that record's defaults. Everything else is left
+            // untouched: history/pending copies, the custom-shape stores, Finder
+            // metadata and files written by other builds.
             for name in try namesUnlocked() where name != "instance.lock" {
-                // Finder metadata is not a checkpoint. Leave it untouched.
-                if name == ".DS_Store" {
-                    var metadata = stat()
-                    if fstatat(rootFD, name, &metadata, AT_SYMLINK_NOFOLLOW) == 0,
-                       metadata.st_mode & mode_t(S_IFMT) == mode_t(S_IFREG),
-                       metadata.st_uid == getuid() { continue }
-                }
-                if try admitCustomStoreDirectory(name) { continue }
-                let entry = try classify(name)
-                guard let bytes = try readBytes(name) else { throw problem("inventory-entry-disappeared") }
-                if entry.retained {
-                    // A missing current world/settings record is a hard failure.
-                    // A pattern can remain unresolved until its exact PNG is reimported.
-                    if name.hasPrefix("history-") && entry.kind != "pattern" {
-                        guard try readBytes(entry.currentName) != nil else {
-                            throw NC7StorageFailure(operation: "inventory", reason: "Current record missing; history retained")
-                        }
-                    }
-                } else {
+                guard let entry = classify(name), !entry.retained else { continue }
+                do {
+                    guard let bytes = try readBytes(name) else { continue }
                     _ = try admit(bytes, expectedKind: entry.kind)
                     admittedCurrentNames.insert(name)
+                } catch {
+                    let aside = try setAside(name)
+                    setAsideRecords.append((name: name, keptAs: aside, reason: String(describing: error)))
                 }
             }
         } catch { closeDescriptors(); throw error }
     }
 
-    /// These two directories are owned by the existing custom draft/candidate
-    /// stores, not by the stable JSON envelope codec. Their contents are verified
-    /// by those stores when selected/loaded; unknown root entries still reject.
-    private func admitCustomStoreDirectory(_ name: String) throws -> Bool {
-        guard name == "custom-shapes" || name == "custom-shape-authoring" else { return false }
-        let fd = openat(rootFD, name, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
-        guard fd >= 0 else { throw problem("custom-store-directory-open") }
-        defer { close(fd) }
-        let opened = try directoryInfo(fd, owned: false)
-        var named = stat()
-        guard opened.st_uid == getuid(),
-              fstatat(rootFD, name, &named, AT_SYMLINK_NOFOLLOW) == 0,
-              named.st_mode & mode_t(S_IFMT) == mode_t(S_IFDIR),
-              named.st_dev == opened.st_dev, named.st_ino == opened.st_ino else {
-            throw NC7StorageFailure(operation: "custom-store-directory", reason: "Owner, type or directory binding rejected")
-        }
-        return true
+    /// Records found unreadable at launch and the names they were kept under.
+    private(set) var setAsideRecords: [(name: String, keptAs: String, reason: String)] = []
+    private func setAside(_ name: String) throws -> String {
+        let stamp = ISO8601DateFormatter().string(from: Date()).replacingOccurrences(of: ":", with: "")
+        let aside = "unreadable-" + String(name.dropLast(5)) + "-" + stamp + "-"
+            + UUID().uuidString.prefix(8).lowercased() + ".json"
+        guard renameatx_np(rootFD, name, rootFD, aside, UInt32(RENAME_EXCL)) == 0 else { throw problem("set-aside") }
+        guard fsync(rootFD) == 0 else { throw problem("flush-set-aside") }
+        return aside
     }
 
     private func problem(_ operation: String) -> NC7StorageFailure {
@@ -111,9 +97,8 @@ final class NC7StableLease {
     private func directoryInfo(_ fd: Int32, owned: Bool) throws -> stat {
         var s = stat()
         guard fstat(fd, &s) == 0, s.st_mode & mode_t(S_IFMT) == mode_t(S_IFDIR),
-              (s.st_uid == getuid() || (!owned && s.st_uid == 0)), s.st_mode & 0o022 == 0,
-              !owned || s.st_mode & 0o777 == 0o700 else {
-            throw NC7StorageFailure(operation: "directory", reason: "Owner, mode or type rejected")
+              (s.st_uid == getuid() || (!owned && s.st_uid == 0)) else {
+            throw NC7StorageFailure(operation: "directory", reason: "Owner or type rejected")
         }
         return s
     }
@@ -132,14 +117,15 @@ final class NC7StableLease {
             guard !name.isEmpty, name != ".", name != "..", !name.contains("/"), !name.contains("\0") else {
                 throw NC7StorageFailure(operation: "path-component", reason: "Rejected")
             }
+            // Symlinked ancestors (for example a relocated Application Support) are followed.
             var info = stat()
-            if fstatat(parent, name, &info, AT_SYMLINK_NOFOLLOW) != 0 {
+            if fstatat(parent, name, &info, 0) != 0 {
                 guard errno == ENOENT else { throw problem("inspect-directory") }
                 _ = try directoryInfo(parent, owned: false)
                 guard mkdirat(parent, name, 0o700) == 0 else { throw problem("mkdirat") }
                 guard fsync(parent) == 0 else { throw problem("flush-parent-directory") }
             }
-            let next = openat(parent, name, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+            let next = openat(parent, name, O_RDONLY | O_DIRECTORY | O_CLOEXEC)
             guard next >= 0 else { throw problem("openat-directory") }
             chain.append(DirectoryLink(parent: parent, name: name, fd: next))
             _ = try directoryInfo(next, owned: i == components.count - 1)
@@ -152,7 +138,7 @@ final class NC7StableLease {
             let opened = try directoryInfo(link.fd, owned: link.fd == rootFD)
             if link.parent >= 0 {
                 var named = stat()
-                guard fstatat(link.parent, link.name, &named, AT_SYMLINK_NOFOLLOW) == 0,
+                guard fstatat(link.parent, link.name, &named, 0) == 0,
                       named.st_dev == opened.st_dev, named.st_ino == opened.st_ino,
                       named.st_mode & mode_t(S_IFMT) == mode_t(S_IFDIR) else {
                     throw NC7StorageFailure(operation: "directory-binding", reason: "Path changed")
@@ -165,11 +151,10 @@ final class NC7StableLease {
     private func inspectFile(_ fd: Int32, name: String, limit: Int) throws -> stat {
         var s = stat(), named = stat()
         guard fstat(fd, &s) == 0, s.st_mode & mode_t(S_IFMT) == mode_t(S_IFREG),
-              s.st_uid == getuid(), s.st_nlink == 1, s.st_mode & 0o777 == 0o600,
-              s.st_size >= 0, s.st_size <= limit,
+              s.st_uid == getuid(), s.st_size >= 0, s.st_size <= limit,
               fstatat(rootFD, name, &named, AT_SYMLINK_NOFOLLOW) == 0,
               s.st_dev == named.st_dev, s.st_ino == named.st_ino else {
-            throw NC7StorageFailure(operation: "regular-file", reason: "Owner, link, size, mode or binding rejected: \(name)")
+            throw NC7StorageFailure(operation: "regular-file", reason: "Owner, size or binding rejected: \(name)")
         }
         return s
     }
@@ -177,27 +162,30 @@ final class NC7StableLease {
         guard !name.isEmpty, name != ".", name != "..", !name.contains("/"), !name.contains("\0"),
               name.utf8.count <= 240 else { throw NC7StorageFailure(operation: "filename", reason: "Rejected") }
     }
-    private func classify(_ name: String) throws -> (kind: String, retained: Bool, currentName: String) {
+    /// nil for any name that is not one of this store's records.
+    private func classify(_ name: String) -> (kind: String, retained: Bool)? {
         if name.hasPrefix("pending-") || name.hasPrefix("history-") {
             let prefix = 8
             guard name.count > prefix + 42,
                   let token = UUID(uuidString: String(name.dropLast(5).suffix(36))),
-                  name.hasSuffix("-" + token.uuidString.lowercased() + ".json") else {
-                throw NC7StorageFailure(operation: "inventory", reason: "Unknown retained entry")
-            }
-            let current = String(name.dropFirst(prefix).dropLast(42)) + ".json"
-            let origin = try classify(current)
-            guard !origin.retained else { throw problem("nested-retained-entry") }
-            return (origin.kind, true, current)
+                  name.hasSuffix("-" + token.uuidString.lowercased() + ".json"),
+                  let origin = classify(String(name.dropFirst(prefix).dropLast(42)) + ".json"),
+                  !origin.retained else { return nil }
+            return (origin.kind, true)
         }
-        if name == "world.json" { return ("world", false, name) }
-        if name == "settings.json" { return ("settings", false, name) }
+        if name == "world.json" { return ("world", false) }
+        if name == "settings.json" { return ("settings", false) }
         for (prefix, kind) in [("pattern-", "pattern"), ("draft-", "draft")] where name.hasPrefix(prefix) && name.hasSuffix(".json") {
             guard let id = UUID(uuidString: String(name.dropFirst(prefix.count).dropLast(5))),
-                  name == prefix + id.uuidString.lowercased() + ".json" else { throw problem("record-filename") }
-            return (kind, false, name)
+                  name == prefix + id.uuidString.lowercased() + ".json" else { return nil }
+            return (kind, false)
         }
-        throw NC7StorageFailure(operation: "inventory", reason: "Unknown entry retained: " + name)
+        return nil
+    }
+    private func requireCurrent(_ name: String, kind: String) throws {
+        guard let entry = classify(name), !entry.retained, entry.kind == kind else {
+            throw NC7StorageFailure(operation: "record-name", reason: "Not a current \(kind) record: " + name)
+        }
     }
     private func readBytes(_ name: String) throws -> Data? {
         try filename(name)
@@ -226,14 +214,10 @@ final class NC7StableLease {
     }
     private func readCurrentBytes(_ name: String) throws -> Data? {
         let bytes = try readBytes(name)
-        if bytes == nil {
-            let historyPrefix = "history-" + String(name.dropLast(5)) + "-"
-            let historyExists = try namesUnlocked().contains { $0.hasPrefix(historyPrefix) }
-            // Only a pattern missing before this lease opened can remain unresolved.
-            let hasBlockingHistory = try classify(name).kind != "pattern" && historyExists
-            guard !admittedCurrentNames.contains(name) && !hasBlockingHistory else {
-                throw NC7StorageFailure(operation: "current-disappeared", reason: "Previously admitted current is missing; no default/empty fallback: " + name)
-            }
+        // A record admitted in this session must not silently become defaults.
+        // One that was absent (or set aside) at launch is simply missing.
+        guard bytes != nil || !admittedCurrentNames.contains(name) else {
+            throw NC7StorageFailure(operation: "current-disappeared", reason: "Previously admitted current is missing; no default/empty fallback: " + name)
         }
         return bytes
     }
@@ -248,45 +232,22 @@ final class NC7StableLease {
             let name = withUnsafePointer(to: &entry.pointee.d_name) {
                 $0.withMemoryRebound(to: CChar.self, capacity: 256) { String(cString: $0) }
             }
-            if name != "." && name != ".." { try filename(name); names.append(name) }
+            // Names this store could never have written are not its records; skip them.
+            if name != "." && name != "..", (try? filename(name)) != nil { names.append(name) }
             errno = 0
         }
         guard errno == 0 else { throw problem("readdir") }
         return names.sorted()
     }
-    static func sameDataContract(_ stored: CandidateJSON, _ current: CandidateJSON) throws -> Bool {
-        if stored == current { return true }
-        let empty = CandidateJSON.object([String: CandidateJSON]())
-        return (try? stored.replacing("sourcePins", with: empty) == current.replacing("sourcePins", with: empty)) == true
-    }
-
-    static func admitsStoredIdentity(_ stored: CandidateJSON, current: CandidateJSON, kind: String) throws -> Bool {
-        if try sameDataContract(stored, current) { return true }
-        guard kind == "settings" || kind == "pattern",
-              stored["fluidPolicy"] == .text("gas-only;fluid-refused/1"),
-              current["fluidPolicy"] == .text("shared-wet-reference;owned-ledger-checkpoint;legacy-fluid-startup-disabled/1"),
-              case let .array(registry)? = current["gasRegistry"] else { return false }
-        let water = registry.filter { $0["id"] == .text("liquidWater") }
-        let dry = registry.filter { $0["id"] != .text("liquidWater") }
-        guard water.count == 1, water[0]["isLiquid"] == .bool(true),
-              dry.allSatisfy({ $0["isLiquid"] == .bool(false) }),
-              stored["gasRegistry"] == .array(dry) else { return false }
-        let predecessor = try current.replacing("fluidPolicy", with: .text("gas-only;fluid-refused/1"))
-            .replacing("gasRegistry", with: .array(dry))
-        return try sameDataContract(stored, predecessor)
-    }
-
+    /// The stored "compatibility" value only describes the build that wrote the
+    /// record. Records are admitted by envelope format, kind and payload digest,
+    /// so an older or newer build can still read the user's data.
     private func admittedEnvelope(_ bytes: Data, expectedKind: String?) throws -> (kind: String, payload: CandidateJSON) {
         let raw = try CandidateJSONCodec.decode(bytes)
-        guard case let .object(fields) = raw,
-              Set(fields.keys.map(\.string)) == Set(["schema", "kind", "compatibility", "compatibilitySHA256", "payload", "payloadSHA256"]),
-              raw["schema"] == .text("ordinary1x-stable-envelope/2"),
-              let storedIdentity = raw["compatibility"],
-              raw["compatibilitySHA256"] == .text(try CandidateDigest.canonical(storedIdentity)),
+        guard raw["schema"] == .text("ordinary1x-stable-envelope/2"),
               let payload = raw["payload"], raw["payloadSHA256"] == .text(try CandidateDigest.canonical(payload)),
-              case let .string(kind)? = raw["kind"], expectedKind == nil || expectedKind == kind.string,
-              try Self.admitsStoredIdentity(storedIdentity, current: identity, kind: kind.string) else {
-            throw NC7StorageFailure(operation: "envelope", reason: "Schema, full identity, kind or payload digest mismatch")
+              case let .string(kind)? = raw["kind"], expectedKind == nil || expectedKind == kind.string else {
+            throw NC7StorageFailure(operation: "envelope", reason: "Schema, kind or payload digest mismatch")
         }
         return (kind.string, payload)
     }
@@ -301,19 +262,20 @@ final class NC7StableLease {
     private func readRecord<Value>(_ name: String, kind: String,
                                    admitRecord: (Data) throws -> Value) -> NC7ReadResult<Value> {
         queue.sync {
+            // A failed read is reported to its caller; it does not block later
+            // saves, which never depend on the unreadable bytes.
             do { try verifyChain()
-                let entry = try classify(name)
-                guard !entry.retained && entry.kind == kind else { throw problem("read-name-kind") }
+                try requireCurrent(name, kind: kind)
                 guard let bytes = try readCurrentBytes(name) else { return .missing }
                 do {
                     let value = try admitRecord(bytes)
                     admittedCurrentNames.insert(name)
                     return .valid(value)
                 }
-                catch { failure = String(describing: error); status = "VALIDATION_FAILED: " + failure!
-                    return .validationFailed(NC7StorageFailure(operation: "load", reason: failure!)) }
-            } catch { failure = String(describing: error); status = "READ_FAILED: " + failure!
-                return .readFailed(NC7StorageFailure(operation: "load", reason: failure!)) }
+                catch { status = "VALIDATION_FAILED: " + String(describing: error)
+                    return .validationFailed(NC7StorageFailure(operation: "load", reason: String(describing: error))) }
+            } catch { status = "READ_FAILED: " + String(describing: error)
+                return .readFailed(NC7StorageFailure(operation: "load", reason: String(describing: error))) }
         }
     }
     func payload(_ name: String, kind: String) throws -> CandidateJSON? {
@@ -357,8 +319,8 @@ final class NC7StableLease {
         try queue.sync {
             do {
                 try verifyChain(); try filename(name)
-                let entry = try classify(name)
-                guard !entry.retained && entry.kind == kind else { throw problem("save-name-kind") }
+                try requireCurrent(name, kind: kind)
+                // Only an uncertain post-rename state blocks later saves.
                 guard failure == nil else { throw NC7StorageFailure(operation: "save-blocked", reason: failure!) }
                 try fault?("pre-encode")
                 try validate(kind, payload)
@@ -370,7 +332,8 @@ final class NC7StableLease {
                 guard try admit(bytes, expectedKind: kind) == payload else { throw problem("encode-decode-validation") }
                 let previous = try readCurrentBytes(name)
                 guard !requireAbsent || previous == nil else { throw problem("recovery-target-exists") }
-                if let previous { _ = try admit(previous, expectedKind: kind); admittedCurrentNames.insert(name) }
+                // The previous bytes are kept as a history copy below, readable or not.
+                if previous != nil { admittedCurrentNames.insert(name) }
                 let token = UUID().uuidString.lowercased()
                 let temporary = "pending-" + String(name.dropLast(5)) + "-" + token + ".json"
                 try writeNew(temporary, bytes: bytes)
@@ -423,7 +386,10 @@ final class NC7StableLease {
                 }
                 status = "DURABLE: " + name
                 return .durable
-            } catch { failure = String(describing: error); status = "SAVE_FAILED_PRESERVED: " + failure!; throw error }
+            } catch {
+                // Nothing was renamed: the current record is intact and a retry is safe.
+                status = "SAVE_FAILED_PRESERVED: " + String(describing: error); throw error
+            }
         }
     }
     func recordNames(prefix: String) throws -> [String] {

@@ -863,8 +863,10 @@ struct AppSettings: Codable, Equatable {
         d.surfaceForceRampSeconds = get(.surfaceForceRampSeconds, d.surfaceForceRampSeconds)
         d.surfaceForceMaxDepthFraction = get(.surfaceForceMaxDepthFraction, d.surfaceForceMaxDepthFraction)
         d.latex = get(.latex, d.latex)
-        d.materialCurves = try c.decodeIfPresent(MaterialCurveLibrary.self, forKey: .materialCurves) ?? .empty
-        _ = try d.materialCurves.savedData()
+        // A curve library this build cannot read must not make every other
+        // setting unreadable. The stored bytes stay in the settings record.
+        d.materialCurves = get(.materialCurves, d.materialCurves)
+        if (try? d.materialCurves.savedData()) == nil { d.materialCurves = .empty }
         d.gasMolarMassGramsPerMole = get(.gasMolarMassGramsPerMole, d.gasMolarMassGramsPerMole)
         d.customGases = get(.customGases, d.customGases)
         d.globalSizeScale = get(.globalSizeScale, d.globalSizeScale)

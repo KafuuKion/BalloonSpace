@@ -706,8 +706,10 @@ final class R141OwnedAppRuntime {
         }
         queue.sync { schedulerStarted = true }
         reschedulePowerTimers()
+        // Periodic autosave, as in 1.2.2 (every 60 s): the same atomic checkpoint
+        // write, run on the world queue so the main thread never waits for it.
         autosaveTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
-            do { if self?.canWriteCheckpoint == true { try self?.onProductSave?() } } catch { self?.log(["event": "save-error", "error": String(describing: error)]) }
+            self?.queue.async { self?.autosaveOnQueue() }
         }
     }
 
@@ -2024,10 +2026,21 @@ final class R141OwnedAppRuntime {
         return (try encoder.encode(saved), saved)
     }
 
-    private func saveCheckpointOnQueue() throws {
+    /// Last bytes written to which checkpoint, so autosave can skip an unchanged world.
+    private var lastWrittenCheckpoint: (url: URL, digest: String)?
+    private func autosaveOnQueue() {
+        guard initialized, !terminationPending, failure == nil, canWriteCheckpoint else { return }
+        do { try saveCheckpointOnQueue(skippingUnchanged: true) }
+        catch { log(["event": "autosave-error", "error": String(describing: error)]) }
+    }
+    private func saveCheckpointOnQueue(skippingUnchanged: Bool = false) throws {
         let (data, saved) = try encodeCheckpointOnQueue()
+        let digest = R141OwnedSession.digest(data)
+        if skippingUnchanged, let last = lastWrittenCheckpoint, last.url == activeCheckpoint, last.digest == digest,
+           FileManager.default.fileExists(atPath: activeCheckpoint.path) { return }
         try FileManager.default.createDirectory(at: activeCheckpoint.deletingLastPathComponent(), withIntermediateDirectories: true)
         try data.write(to: activeCheckpoint, options: .atomic)
+        lastWrittenCheckpoint = (activeCheckpoint, digest)
         checkpointBytes = data.count
         openedWorldRecovery = nil
         log(["event": "saved", "checkpoint": activeCheckpoint.path, "bytes": data.count, "steps": 0, "format": "direct-mixed-v3", "tick": saved.tick, "frameDigest": saved.frameDigest])
@@ -2064,7 +2077,7 @@ final class R141OwnedAppRuntime {
         let restoreAssets = recovery?.assets ?? ordinaryAssets
         let restoreDigests = recovery?.digests ?? ordinaryResourceIdentity
         let meshShapes = try saved.admittedMeshShapes(ordinary: restoreDigests,
-            custom: recovery?.references ?? customAssetReferences, openingUserFile: externalData != nil)
+            custom: recovery?.references ?? customAssetReferences)
         if externalData != nil {
             // Mesh registration comes from the current verified catalog, never the file.
             func usesEmbeddedMesh(_ commands: [WorldCommand]) -> Bool {

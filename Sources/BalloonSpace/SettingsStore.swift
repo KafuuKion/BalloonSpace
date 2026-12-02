@@ -61,10 +61,11 @@ final class SettingsStore {
     }
 
     /// 旧版本配置的迁移。只改结构体里的默认值对已经存过盘的用户不生效，需要在这里显式改写。
+    /// 稳定存储读取设置时也走这里（`NC7StableValidation.admittedSettings`）。
     /// 测试入口。
     static func migrateForTests(_ loaded: AppSettings) -> AppSettings { migrate(loaded) }
 
-    private static func migrate(_ loaded: AppSettings) -> AppSettings {
+    static func migrate(_ loaded: AppSettings) -> AppSettings {
         var s = loaded
         if s.schemaVersion < 2 {
             // 默认气球尺寸整体缩小30%（需求方2026-09-16）：置0让启动时按新公式重新回填

@@ -34,22 +34,10 @@ enum NC7StableValidation {
         let encoder = JSONEncoder(); encoder.outputFormatting = [.sortedKeys]
         return try CandidateJSONCodec.decode(encoder.encode(value))
     }
+    /// Unknown fields written by another build are ignored; missing fields take
+    /// the type's own defaults. Semantic checks follow per record kind.
     static func decode<T: Codable>(_ raw: CandidateJSON, as type: T.Type) throws -> T {
-        let value = try JSONDecoder().decode(type, from: CandidateJSONCodec.encode(raw))
-        // Reject unknown fields, omitted required/defaulted values and lossy decoding.
-        var expected = raw
-        if let settings = value as? AppSettings, case .object(var fields) = raw {
-            // Existing schema-9 records may predate these settings.
-            if fields[CandidateText("materialCurves")] == nil {
-                fields[CandidateText("materialCurves")] = try json(MaterialCurveLibrary.empty)
-            }
-            if fields[CandidateText("pressureModePreference")] == nil {
-                fields[CandidateText("pressureModePreference")] = try json(settings.pressureModePreference)
-            }
-            expected = .object(fields)
-        }
-        try demand(json(value) == expected, "Noncanonical, unknown or missing payload fields")
-        return value
+        try JSONDecoder().decode(type, from: CandidateJSONCodec.encode(raw))
     }
     static func defaults() -> AppSettings {
         var settings = AppSettings().clamped()
@@ -80,79 +68,142 @@ enum NC7StableValidation {
                    "Material parameters must produce finite positive derived geometry and stiffness")
     }
     static func validatedSettings(_ raw: CandidateJSON) throws -> AppSettings {
-        let value = try decode(raw, as: AppSettings.self)
-        try settings(value)
-        return value
+        try admittedSettings(raw).settings
+    }
+    /// Stored settings from any build: migrate older schema versions, then keep
+    /// every field that passes its own check and reset only the failing ones to
+    /// their defaults. One bad value never makes the whole settings file unreadable.
+    static func admittedSettings(_ raw: CandidateJSON) throws -> (settings: AppSettings, resetFields: [String]) {
+        var s = SettingsStore.migrate(try decode(raw, as: AppSettings.self)).clamped()
+        var reset = try settingsRules(&s, repair: true)
+        // AppSettings decodes an unreadable curve library as empty; report it.
+        if let stored = raw["materialCurves"], stored != .null, s.materialCurves == .empty,
+           stored != (try? json(MaterialCurveLibrary.empty)) {
+            reset.append("materialCurves")
+        }
+        try settings(s)
+        return (s, reset)
     }
     static func settings(_ s: AppSettings) throws {
-        try demand(s.schemaVersion == AppSettings.currentSchemaVersion, "Settings schema")
-        _ = try s.materialCurves.savedData()
-        try demand((0...200).contains(s.defaultBalloonCount), "Default balloon count")
-        try demand(s.customGases.indices.allSatisfy { s.customGasNameIssue(at: $0) == nil },
-                   "Custom gas names must be nonempty and unique")
-        try demand(GasSpecies.admitsFixedSlotMolarMassOverrides(
-            s.gasMolarMassGramsPerMole.mapValues { $0 * 1e-3 })
-            && s.gasMolarMassGramsPerMole.values.allSatisfy { (0.01...1000).contains($0) },
-            "Molar mass must be an editable built-in gas, in g/mol")
-        try demand(s.ambientMedium == .liquidWater || gasIDs.contains(s.ambientMedium.rawValue)
-                   || s.customGases.contains { $0.definition.id == s.ambientMedium.rawValue },
-                   "Unsupported ambient species")
-        try latexProperties(s.latex)
+        var checked = s
+        _ = try settingsRules(&checked, repair: false)
+        _ = try json(s) // The strict codec rejects any nonfinite encoded numeric field.
+    }
+    private static func admitsShapeSetting(_ raw: String) -> Bool {
+        return BalloonShape(rawValue: raw) != nil
+    }
+    /// Field-group checks in dependency order (images and colors before the
+    /// overlays that reference them). Without `repair` the first failure throws;
+    /// with it each failing group is replaced by its default and named.
+    private static func settingsRules(_ s: inout AppSettings, repair: Bool) throws -> [String] {
+        let d = defaults()
+        var reset: [String] = []
+        func rule(_ field: String, _ check: (AppSettings) throws -> Void, fix: (inout AppSettings) -> Void) throws {
+            do { try check(s) } catch {
+                guard repair else { throw error }
+                fix(&s); reset.append(field)
+            }
+        }
+        try rule("schemaVersion", { try demand($0.schemaVersion == AppSettings.currentSchemaVersion, "Settings schema") },
+                 fix: { $0.schemaVersion = AppSettings.currentSchemaVersion })
+        try rule("materialCurves", { _ = try $0.materialCurves.savedData() }, fix: { $0.materialCurves = d.materialCurves })
+        try rule("defaultBalloonCount", { try demand((0...200).contains($0.defaultBalloonCount), "Default balloon count") },
+                 fix: { $0.defaultBalloonCount = d.defaultBalloonCount })
+        try rule("customGases", { v in
+                     try demand(v.customGases.indices.allSatisfy { v.customGasNameIssue(at: $0) == nil },
+                                "Custom gas names must be nonempty and unique")
+                 }, fix: { v in
+                     let o = v
+                     v.customGases = o.customGases.indices.filter { o.customGasNameIssue(at: $0) == nil }.map { o.customGases[$0] }
+                 })
+        try rule("gasMolarMassGramsPerMole", { v in
+                     try demand(GasSpecies.admitsFixedSlotMolarMassOverrides(v.gasMolarMassGramsPerMole.mapValues { $0 * 1e-3 })
+                         && v.gasMolarMassGramsPerMole.values.allSatisfy { (0.01...1000).contains($0) },
+                         "Molar mass must be an editable built-in gas, in g/mol")
+                 }, fix: { $0.gasMolarMassGramsPerMole = d.gasMolarMassGramsPerMole })
+        try rule("ambientMedium", { v in
+                     try demand(v.ambientMedium == .liquidWater || gasIDs.contains(v.ambientMedium.rawValue)
+                         || v.customGases.contains { $0.definition.id == v.ambientMedium.rawValue }, "Unsupported ambient species")
+                 }, fix: { $0.ambientMedium = d.ambientMedium })
+        try rule("latex", { try latexProperties($0.latex) }, fix: { $0.latex = d.latex })
         // All displayed material reference inputs are captured per future birth.
         // Reference dimensions calibrate material; authored outlines are unchanged.
-        try demand(s == s.clamped(), "Out-of-range or implicitly migrated settings")
-        try demand(s.globalSizeScale.isFinite && (0.25...4).contains(s.globalSizeScale), "Global scale")
-        try demand(s.gravity.isFinite && gravityRange.contains(s.gravity), "Gravity")
-        try demand(s.ambientPressure.isFinite && (1...1e8).contains(s.ambientPressure), "Ambient pressure")
-        try demand(s.colors.count <= 100 && !s.colors.isEmpty && Set(s.colors.map(\.id)).count == s.colors.count, "Color registry")
-        try demand(s.enabledShapes.count == Set(s.enabledShapes.map(\.rawValue)).count, "Duplicate enabled shapes")
-        let shapes = Set(BalloonShape.allCases.map(\.rawValue))
-        func admitsShapeSetting(_ raw: String) -> Bool {
-            return BalloonShape(rawValue: raw) != nil
-        }
-        try demand(s.shapeSizeScale.keys.allSatisfy(admitsShapeSetting) && s.shapeNeckSoftnessDefault.keys.allSatisfy(admitsShapeSetting), "Unknown shape setting")
-        try demand(s.patternImages.count <= PatternImageLibrary.maxImages && Set(s.patternImages.map(\.id)).count == s.patternImages.count, "Pattern registry")
-        for image in s.patternImages {
-            try demand(!image.name.isEmpty && image.name.utf8.count <= 4096 && image.pixelWidth > 0 && image.pixelHeight > 0,
-                       "Pattern metadata")
-            try demand(image.sha256.count == 64 && image.sha256.allSatisfy { "0123456789abcdef".contains($0) }, "Pattern SHA")
-        }
-        for (shape, overlay) in s.shapeOverlays {
-            try demand(admitsShapeSetting(shape) && overlay.slots.count <= 8, "Overlay shape/count")
-            try demand(Set(overlay.slots.map(\.id)).count == overlay.slots.count, "Duplicate overlay slots")
-            let images = Set(s.patternImages.map(\.id))
-            for slot in overlay.slots {
-                try demand(images.contains(slot.imageID), "Missing overlay image reference")
-                try demand(slot.anchorU.isFinite && slot.anchorV.isFinite && (0...1).contains(slot.anchorU)
-                    && (0...1).contains(slot.anchorV) && slot.boundaryDistance.isFinite
-                    && (0...1).contains(slot.boundaryDistance) && slot.halfWidth.isFinite
-                    && (1e-6...10).contains(slot.halfWidth) && slot.rotationDegrees.isFinite
-                    && abs(slot.rotationDegrees) <= 1e9 && slot.opacity.isFinite && (0...1).contains(slot.opacity), "Overlay numeric state")
-                func rgba(_ c: OverlayRGBA) throws {
-                    try demand([c.red, c.green, c.blue].allSatisfy { $0.isFinite && (0...1).contains($0) }, "Overlay RGB")
-                }
-                switch slot.tint {
-                case let .fixed(c): try rgba(c)
-                case let .followBalloon(lighten): try demand(lighten.isFinite && (0...1).contains(lighten), "Follow-balloon tint")
-                case let .randomList(candidates):
-                    try demand(!candidates.isEmpty && candidates.count <= 256, "Tint candidate count")
-                    for candidate in candidates {
-                        switch candidate {
-                        case let .literal(c): try rgba(c)
-                        case let .preset(name): try demand(s.colors.contains { $0.name == name }, "Tint preset reference")
-                        }
+        try rule("ranges", { try demand($0 == $0.clamped(), "Out-of-range or implicitly migrated settings") },
+                 fix: { $0 = $0.clamped() })
+        try rule("globalSizeScale", { try demand($0.globalSizeScale.isFinite && (0.25...4).contains($0.globalSizeScale), "Global scale") },
+                 fix: { $0.globalSizeScale = d.globalSizeScale })
+        try rule("gravity", { try demand($0.gravity.isFinite && gravityRange.contains($0.gravity), "Gravity") },
+                 fix: { $0.gravity = d.gravity })
+        try rule("ambientPressure", { try demand($0.ambientPressure.isFinite && (1...1e8).contains($0.ambientPressure), "Ambient pressure") },
+                 fix: { $0.ambientPressure = d.ambientPressure })
+        try rule("colors", { v in
+                     try demand(v.colors.count <= 100 && !v.colors.isEmpty && Set(v.colors.map(\.id)).count == v.colors.count, "Color registry")
+                 }, fix: { $0.colors = d.colors })
+        try rule("enabledShapes", { try demand($0.enabledShapes.count == Set($0.enabledShapes.map(\.rawValue)).count, "Duplicate enabled shapes") },
+                 fix: { $0.enabledShapes = d.enabledShapes })
+        try rule("shapeSettings", { v in
+                     try demand(v.shapeSizeScale.keys.allSatisfy(admitsShapeSetting)
+                         && v.shapeNeckSoftnessDefault.keys.allSatisfy(admitsShapeSetting), "Unknown shape setting")
+                 }, fix: { v in
+                     v.shapeSizeScale = v.shapeSizeScale.filter { admitsShapeSetting($0.key) }
+                     v.shapeNeckSoftnessDefault = v.shapeNeckSoftnessDefault.filter { admitsShapeSetting($0.key) }
+                 })
+        try rule("patternImages", { v in
+                     try demand(v.patternImages.count <= PatternImageLibrary.maxImages
+                         && Set(v.patternImages.map(\.id)).count == v.patternImages.count, "Pattern registry")
+                     for image in v.patternImages { try patternImage(image) }
+                 }, fix: { v in
+                     var seen = Set<UUID>()
+                     v.patternImages = Array(v.patternImages.filter { (try? patternImage($0)) != nil && seen.insert($0.id).inserted }
+                         .prefix(PatternImageLibrary.maxImages))
+                 })
+        try rule("shapeOverlays", { v in
+                     for (shape, overlay) in v.shapeOverlays { try shapeOverlay(shape, overlay, in: v) }
+                 }, fix: { v in
+                     let o = v
+                     v.shapeOverlays = o.shapeOverlays.filter { (try? shapeOverlay($0.key, $0.value, in: o)) != nil }
+                 })
+        return reset
+    }
+    private static func patternImage(_ image: PatternImage) throws {
+        try demand(!image.name.isEmpty && image.name.utf8.count <= 4096 && image.pixelWidth > 0 && image.pixelHeight > 0,
+                   "Pattern metadata")
+        try demand(image.sha256.count == 64 && image.sha256.allSatisfy { "0123456789abcdef".contains($0) }, "Pattern SHA")
+    }
+    private static func shapeOverlay(_ shape: String, _ overlay: ShapeOverlayConfig, in s: AppSettings) throws {
+        try demand(admitsShapeSetting(shape) && overlay.slots.count <= 8, "Overlay shape/count")
+        try demand(Set(overlay.slots.map(\.id)).count == overlay.slots.count, "Duplicate overlay slots")
+        let images = Set(s.patternImages.map(\.id))
+        for slot in overlay.slots {
+            try demand(images.contains(slot.imageID), "Missing overlay image reference")
+            try demand(slot.anchorU.isFinite && slot.anchorV.isFinite && (0...1).contains(slot.anchorU)
+                && (0...1).contains(slot.anchorV) && slot.boundaryDistance.isFinite
+                && (0...1).contains(slot.boundaryDistance) && slot.halfWidth.isFinite
+                && (1e-6...10).contains(slot.halfWidth) && slot.rotationDegrees.isFinite
+                && abs(slot.rotationDegrees) <= 1e9 && slot.opacity.isFinite && (0...1).contains(slot.opacity), "Overlay numeric state")
+            func rgba(_ c: OverlayRGBA) throws {
+                try demand([c.red, c.green, c.blue].allSatisfy { $0.isFinite && (0...1).contains($0) }, "Overlay RGB")
+            }
+            switch slot.tint {
+            case let .fixed(c): try rgba(c)
+            case let .followBalloon(lighten): try demand(lighten.isFinite && (0...1).contains(lighten), "Follow-balloon tint")
+            case let .randomList(candidates):
+                try demand(!candidates.isEmpty && candidates.count <= 256, "Tint candidate count")
+                for candidate in candidates {
+                    switch candidate {
+                    case let .literal(c): try rgba(c)
+                    case let .preset(name): try demand(s.colors.contains { $0.name == name }, "Tint preset reference")
                     }
                 }
             }
-            switch overlay.selection {
-            case .all, .randomOne: break
-            case let .randomSubset(lower, upper):
-                try demand(lower >= 0 && upper >= lower && upper <= overlay.slots.count, "Overlay subset range")
-            case let .fixed(ids):
-                try demand(Set(ids).count == ids.count && Set(ids).isSubset(of: Set(overlay.slots.map(\.id))), "Overlay selection references")
-            }
         }
-        _ = try json(s) // The strict codec rejects any nonfinite encoded numeric field.
+        switch overlay.selection {
+        case .all, .randomOne: break
+        case let .randomSubset(lower, upper):
+            try demand(lower >= 0 && upper >= lower && upper <= overlay.slots.count, "Overlay subset range")
+        case let .fixed(ids):
+            try demand(Set(ids).count == ids.count && Set(ids).isSubset(of: Set(overlay.slots.map(\.id))), "Overlay selection references")
+        }
     }
     static func world(_ w: WorldPersistence.SavedWorld) throws {
         try demand((w.version == 1 || (OrdinaryFluidAppBridge.compiled && w.version == 2)
