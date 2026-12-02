@@ -1754,10 +1754,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
             if foundAnyInRoot { break }
         }
-        let selected = try CustomShapeSelectedAssetsStore(root: customShapeStorageRoot).loadSelected()
-        let startupSnapshots = selected + customShapeStartupCandidates
-        let custom = try CustomShapeStartupAssetCollection.load(baseAssets: loaded,
-            snapshots: startupSnapshots, registerAsset: { [layers] asset in layers.register(asset: asset) })
+        // One unreadable or conflicting selected shape is skipped and logged, not a
+        // reason to refuse startup. A restored world that uses it asks for it then.
+        let selected: [CustomShapeCandidateStore.Snapshot]
+        do { selected = try CustomShapeSelectedAssetsStore(root: customShapeStorageRoot).loadSelected() }
+        catch {
+            NSLog("BalloonSpace: 自定义形状选择记录无法读取，本次启动不载入：%@", String(describing: error))
+            selected = []
+        }
+        var custom = CustomShapeStartupAssetCollection.Loaded(assets: loaded, references: [:])
+        for snapshot in selected + customShapeStartupCandidates {
+            do {
+                let next = try CustomShapeStartupAssetCollection.load(baseAssets: custom.assets,
+                    snapshots: [snapshot], registerAsset: { [layers] asset in layers.register(asset: asset) })
+                custom = CustomShapeStartupAssetCollection.Loaded(assets: next.assets,
+                    references: custom.references.merging(next.references) { first, _ in first })
+            } catch {
+                NSLog("BalloonSpace: 自定义形状 %@ 无法载入，本次启动跳过：%@",
+                      snapshot.bundle.manifest.id.rawValue, String(describing: error))
+            }
+        }
         customShapeWorldAssetReferences = custom.references
         registeredCustomShapeNames = customShapeSettingsNames()
         loaded = custom.assets
@@ -3605,7 +3621,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             snapshots: [snapshot], registerAsset: { _ in })
         guard let asset = merged.assets.first(where: { $0.shape == m.id.rawValue }),
               let shape = BalloonShape(rawValue: asset.shape) else { throw CustomShapeError.conflict }
-        try CustomShapeSelectedAssetsStore(root: customShapeStorageRoot).select(snapshot)
         var birthCommands: [WorldCommand] = [.registerMesh(asset)]
         if let runtime = r141OwnedRuntime {
             guard let reference = merged.references[asset.shape] else { throw CustomShapeError.conflict }
@@ -3614,6 +3629,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             // Owned saves restore meshes from the verified catalog, not queued mesh bytes.
             birthCommands.removeAll()
         }
+        // Persist the startup selection only once the running World accepted it,
+        // so the next launch never loads a candidate the user just saw fail.
+        try CustomShapeSelectedAssetsStore(root: customShapeStorageRoot).select(snapshot)
         if !loadedAssets.contains(where: { $0.shape == asset.shape }) { layers.register(asset: asset) }
         loadedAssets = merged.assets
         customShapeWorldAssetReferences.merge(merged.references) { _, new in new }

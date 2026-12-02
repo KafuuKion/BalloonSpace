@@ -55,9 +55,17 @@ final class CustomShapeSelectedAssetsStore {
             throw CustomShapeCandidateStore.StoreError.readbackMismatch
         }
     }
+    /// Selections whose candidate revision cannot be read are skipped and logged;
+    /// the record and the candidate files are left as they are.
     func loadSelected() throws -> [CustomShapeCandidateStore.Snapshot] {
         Self.lock.lock(); defer { Self.lock.unlock() }
-        return try readRecord().selections.map { try candidates.load(selection: $0) }
+        return try readRecord().selections.compactMap { selection in
+            do { return try candidates.load(selection: selection) }
+            catch {
+                NSLog("BalloonSpace: 已选自定义形状 %@ 无法读取，本次启动跳过：%@", selection.id.rawValue, String(describing: error))
+                return nil
+            }
+        }
     }
     func loadRecoveredNames() throws -> [String: String] {
         Self.lock.lock(); defer { Self.lock.unlock() }
