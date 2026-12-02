@@ -48,10 +48,9 @@ package func preflightOwnedRuntimeCommands(_ commands: [WorldCommand], dryCycleP
         case .ordinaryBeginBirthBatch, .ordinaryCommandFence,
              .ordinaryBeginConnectionBatch, .restoreBalloon:
             throw OwnedRuntimeFailure.unsupportedCommand("alternate_birth_or_restore")
-        case .connect, .connectToWindow, .connectToWindowEdge, .disconnect, .disconnectConnection, .reconnectConnectionToWindowEdge:
+        case .connect, .connectToWindow, .connectToWindowEdge, .disconnect, .disconnectConnection, .reconnectConnectionToWindowEdge,
+             .pin, .unpin, .bindForever:
             break
-        case .pin, .unpin, .bindForever:
-            throw OwnedRuntimeFailure.unsupportedCommand("attachment_or_connection")
         case .registerMesh(let asset):
             guard allowsReferenceBirth != nil else {
                 throw OwnedRuntimeFailure.unsupportedCommand("material_or_reference_rebuild")

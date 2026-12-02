@@ -13,6 +13,7 @@ import CoreGraphics
 import ImageIO
 import UniformTypeIdentifiers
 import BalloonCore
+import simd
 
 let args = CommandLine.arguments
 guard args.count >= 3 else { print("usage: sidepress-probe <repo-root> <out-dir> [gapFraction] [speed] [hold]"); exit(2) }
@@ -157,6 +158,39 @@ func renderPNG(_ f: OwnedWorldFrame, window: BoardRect?, name: String) {
 
 // Settle without a window.
 for _ in 0..<90 { t += dt; frame = try world.stepOwned(realElapsed: dt, obstacles: snapshot(t, []), commands: [], substepsPerFrame: substeps) }
+if args.count > 7 && args[7] == "commands" {
+    // Exercise pin / unpin / bindForever and global softness 0 on the live route.
+    let ids = frame.metadata.balloons.map(\.id)
+    func run(_ label: String, _ commands: [WorldCommand], frames: Int = 90) {
+        let before = frame.metadata.balloons.map { $0.centroid }
+        do {
+            for k in 0..<frames {
+                t += dt
+                frame = try world.stepOwned(realElapsed: dt, obstacles: snapshot(t, []), commands: k == 0 ? commands : [], substepsPerFrame: substeps)
+            }
+            let moved = zip(before, frame.metadata.balloons.map { $0.centroid }).map { simd_distance($0, $1) }
+            print("\(label): ok, centroid moved \(moved.map { String(format: "%.3f", $0) }) m, pinned \(frame.metadata.balloons.map(\.isPinned)), connections \(frame.metadata.connections.count)")
+        } catch { print("\(label): FAILED \(error)") }
+    }
+    let c = frame.metadata.balloons[0].centroid
+    run("pin", [.pin(id: ids[0], worldPoint: Vector2(x: Double(c.x), y: Double(c.y)))])
+    do {
+        let saved = try world.captureOwnedCheckpoint()
+        let copy = PhysicsWorld.makeSharedWetReferenceFuture(settings: settings, rng: RandomSource(seed: 917),
+            birthMaterialPolicies: policies, selectedEmptyExperimentPolicy: .completionInstantaneous,
+            selectedPresetInflationExperimentPolicy: .quinticCompensatedFromEmpty)
+        copy.numericalContactMetersPerPixel = world.numericalContactMetersPerPixel
+        var restored = try copy.restoreOwnedCheckpoint(saved, obstacles: snapshot(t, []), assets: assets)
+        for _ in 0..<30 { restored = try copy.stepOwned(realElapsed: dt, obstacles: snapshot(t, []), commands: [], substepsPerFrame: substeps) }
+        print("pinned save/restore: ok, \(saved.count) bytes, pinned after restore \(restored.metadata.balloons.map(\.isPinned))")
+    } catch { print("pinned save/restore: FAILED \(error)") }
+    run("unpin", [.unpin(id: ids[0])])
+    run("bindForever", [.bindForever(ids: ids)])
+    var frozen = settings; frozen.softness = 0
+    run("softness 0", [.applySettings(frozen)], frames: 120)
+    run("softness back", [.applySettings(settings)], frames: 120)
+    exit(0)
+}
 let settled = outlines(frame)
 let widths = settled.map { bounds($0.outline).width }
 let combined = widths.reduce(0, +)
