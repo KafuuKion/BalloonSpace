@@ -158,6 +158,33 @@ func renderPNG(_ f: OwnedWorldFrame, window: BoardRect?, name: String) {
 
 // Settle without a window.
 for _ in 0..<90 { t += dt; frame = try world.stepOwned(realElapsed: dt, obstacles: snapshot(t, []), commands: [], substepsPerFrame: substeps) }
+if args.count > 7 && args[7] == "feel" {
+    // Drop and drag a single Round; same scenario as the 1.2.2 comparison probe.
+    let ids = frame.metadata.balloons.map(\.id)
+    frame = try world.stepOwned(realElapsed: 0, obstacles: snapshot(t, []), commands: [.removeBalloon(id: ids[0])] + (ids.count > 1 ? [.removeBalloon(id: ids[1])] : []), substepsPerFrame: substeps)
+    for _ in 0..<120 { t += dt; frame = try world.stepOwned(realElapsed: dt, obstacles: snapshot(t, []), commands: [], substepsPerFrame: substeps) }
+    frame = try world.stepOwned(realElapsed: 0, obstacles: snapshot(t, []), commands: [birth(.round, Vector2(x: 1.66, y: 1.6))], substepsPerFrame: substeps)
+    func sample() -> FeelSample {
+        let b = frame.metadata.balloons[0], o = b.vertices.prefix(b.loopSizes.first ?? b.vertices.count)
+        let xs = o.map { Double($0.x) }, ys = o.map { Double($0.y) }
+        return FeelSample(t: t, c: SIMD2(Double(b.centroid.x), Double(b.centroid.y)), h: ys.max()! - ys.min()!, w: xs.max()! - xs.min()!)
+    }
+    var drop: [FeelSample] = []
+    for _ in 0..<360 { t += dt; frame = try world.stepOwned(realElapsed: dt, obstacles: snapshot(t, []), commands: [], substepsPerFrame: substeps); drop.append(sample()) }
+    let id = frame.metadata.balloons[0].id, start = sample().c
+    var drag: [FeelSample] = [], cursor: [Double] = []
+    var x = start.x
+    for k in 0..<(36 + 90 + 120) {
+        var cmds: [WorldCommand] = []
+        if k == 0 { cmds = [.grabBegin(id: id, worldPoint: Vector2(x: x, y: start.y))] }
+        else if k < 36 { x += 1.0 * dt; cmds = [.grabMove(worldPoint: Vector2(x: x, y: start.y))] }
+        else if k == 126 { cmds = [.grabEnd] }
+        t += dt; frame = try world.stepOwned(realElapsed: dt, obstacles: snapshot(t, []), commands: cmds, substepsPerFrame: substeps)
+        drag.append(sample()); cursor.append(x)
+    }
+    feelReport("current", drop: drop, drag: drag, cursor: cursor, moveEnd: 36, release: 126)
+    exit(0)
+}
 if args.count > 7 && args[7].hasPrefix("many") {
     // Physics cost with N mixed balloons resting on screen (no window).
     let count = Int(args[7].dropFirst(4)) ?? 5
@@ -306,3 +333,31 @@ print(String(format: "frames %d in %.1f s; peak same-layer overlap %.6f m2 = %.0
 // Thread CPU time is the steadier number on a loaded machine.
 print(String(format: "physics step wall %.2f ms/frame mean, %.2f max; thread CPU %.2f ms/frame mean, %.2f max (%d balloons)",
     stepTotalMS / Double(max(n, 1)), stepMaxMS, cpuTotalMS / Double(max(n, 1)), cpuMaxMS, frame.metadata.balloons.count))
+
+// FEEL: shared analysis, given per-frame samples (t, centroid, outline) and the drag cursor.
+struct FeelSample { let t: Double; let c: SIMD2<Double>; let h: Double; let w: Double }
+func feelReport(_ name: String, drop: [FeelSample], drag: [FeelSample], cursor: [Double], moveEnd: Int, release: Int) {
+    let ys = drop.map { $0.c.y }
+    let rest = ys.suffix(30).reduce(0, +) / 30
+    print(name, "y every 0.25 s:", stride(from: 0, to: ys.count, by: 15).map { String(format: "%.2f", ys[$0]) }.joined(separator: " "))
+    print(name, "w every 0.5 s:", stride(from: 0, to: drop.count, by: 30).map { String(format: "%.3f", drop[$0].w) }.joined(separator: " "))
+    let contact = ys.firstIndex { $0 < rest + 0.02 } ?? 0
+    var minima: [Int] = [contact], maxima: [Int] = []
+    for i in max(contact, 1)..<(ys.count - 1) where ys[i] > ys[i - 1] && ys[i] >= ys[i + 1] { maxima.append(i) }
+    let bounces = maxima.map { ys[$0] - rest }.filter { $0 > 0.002 }
+    var settle = drop.count
+    for i in stride(from: drop.count - 1, through: 0, by: -1) { if abs(ys[i] - rest) > 0.002 { settle = i + 1; break } }
+    let squash = drop.map { $0.h / max($0.w, 1e-9) }.min() ?? 0
+    let lags = (0..<moveEnd).map { cursor[$0] - drag[$0].c.x }
+    let stopX = cursor[moveEnd - 1]
+    let overshoot = (moveEnd..<release).map { drag[$0].c.x - stopX }.max() ?? 0
+    let holdRest = drag[release - 1].c.x
+    var dragSettle = release
+    for i in stride(from: release - 1, through: moveEnd, by: -1) { if abs(drag[i].c.x - holdRest) > 0.002 { dragSettle = i + 1; break } }
+    print(String(format: "%@ drop: first floor contact %.2f s, rebound heights %@ mm, settle %.2f s, min h/w %.3f | drag: lag mean %.1f max %.1f mm, overshoot %.1f mm, settle after stop %.2f s, swing after release %.1f mm",
+        name, minima.first.map { drop[$0].t } ?? -1, bounces.prefix(4).map { String(format: "%.1f", $0 * 1000) }.joined(separator: ","),
+        drop[min(settle, drop.count - 1)].t, squash,
+        lags.reduce(0, +) / Double(max(lags.count, 1)) * 1000, (lags.max() ?? 0) * 1000, overshoot * 1000,
+        drag[min(dragSettle, drag.count - 1)].t - drag[moveEnd].t,
+        ((release..<drag.count).map { abs(drag[$0].c.x - holdRest) }.max() ?? 0) * 1000))
+}
