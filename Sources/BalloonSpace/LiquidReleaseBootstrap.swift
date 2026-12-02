@@ -114,8 +114,11 @@ enum LiquidReleaseBootstrap {
         }
     }
 
+    /// One fixed folder for this launch's diagnostic receipts, reused (and
+    /// overwritten) by the next launch instead of a new folder per run. The
+    /// instance lock is already held, so no other process writes here.
     static func prepareRun() throws {
-        let run = dataRoot.appendingPathComponent("runs/" + UUID().uuidString.lowercased(), isDirectory: true)
+        let run = dataRoot.appendingPathComponent("runtime", isDirectory: true)
         runRoot = run
         try FileManager.default.createDirectory(at: run, withIntermediateDirectories: true,
             attributes: [.posixPermissions: NSNumber(value: 0o700)])

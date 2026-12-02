@@ -108,20 +108,16 @@ enum NC7StableCheckpoint {
         policyLock.lock(); defer { policyLock.unlock() }
         try registry(); try NC7StableValidation.settings(settings); try checkPatterns(settings)
         let old = try readSettings()
-        try NC7StableValidation.demand(pending.isEmpty || settings.maxBalloonCount >= old.maxBalloonCount,
-            "Count change while owned commands are pending")
-        // Only commands carrying print slot offsets depend on the old visual configuration.
+        // A queued birth is capped by the World when it runs, so the count can
+        // change at any time. Only queued print slot/tint offsets index the overlay
+        // configuration; colors and the image library do not shift them.
         if pending.contains(where: { command in
             switch command {
             case .addBalloon, .positionedBirth, .restoreBalloon, .setDecor: return true
             default: return false
             }
         }) {
-            let oldGraph = try CandidateJSON.object(["overlays": NC7StableValidation.json(old.shapeOverlays),
-                "colors": NC7StableValidation.json(old.colors), "patterns": NC7StableValidation.json(old.patternImages)])
-            let newGraph = try CandidateJSON.object(["overlays": NC7StableValidation.json(settings.shapeOverlays),
-                "colors": NC7StableValidation.json(settings.colors), "patterns": NC7StableValidation.json(settings.patternImages)])
-            try NC7StableValidation.demand(oldGraph == newGraph,
+            try NC7StableValidation.demand(NC7StableValidation.json(old.shapeOverlays) == NC7StableValidation.json(settings.shapeOverlays),
                 "Overlay change while owned decoration commands are pending")
         }
         try NC7StableValidation.demand(frame.metadata.balloons.count <= settings.maxBalloonCount,
@@ -135,10 +131,8 @@ enum NC7StableCheckpoint {
             _ = try bindDecoration(shape: body.shape.rawValue, decor: next, settings: settings)
             if next != body.decor { remapped[body.id] = next }
         }
-        // Any independently retained legacy archive must also remain recoverable.
-        if let raw = try required().lease.payload("world.json", kind: "world") {
-            _ = try resolveDecorations(NC7StableValidation.decode(raw, as: NC7WorldPayload.self), settings: settings)
-        }
+        // A legacy world.json is never restored by this runtime, so it does not
+        // constrain settings edits; the file itself is left untouched.
         return remapped
     }
     static func saveOwnedSettings(_ settings: AppSettings, frame: OwnedWorldFrame,
@@ -333,14 +327,9 @@ enum NC7StableCheckpoint {
     static func validateSettingsChange(_ settings: AppSettings) throws {
         policyLock.lock(); defer { policyLock.unlock() }
         try NC7StableValidation.settings(settings)
-        let old = try readSettings()
-        let oldGraph = try CandidateJSON.object(["overlays": NC7StableValidation.json(old.shapeOverlays), "colors": NC7StableValidation.json(old.colors), "patterns": NC7StableValidation.json(old.patternImages)])
-        let newGraph = try CandidateJSON.object(["overlays": NC7StableValidation.json(settings.shapeOverlays), "colors": NC7StableValidation.json(settings.colors), "patterns": NC7StableValidation.json(settings.patternImages)])
-        try NC7StableValidation.demand(!runtimeMutationPending || (settings.maxBalloonCount >= old.maxBalloonCount && oldGraph == newGraph),
-            "Count/overlay change while world commands or restoration are pending")
-        if let raw = try required().lease.payload("world.json", kind: "world") {
-            _ = try resolveDecorations(NC7StableValidation.decode(raw, as: NC7WorldPayload.self), settings: settings)
-        }
+        // The live R141 runtime commits through prepareOwnedSettings; this path only
+        // runs before it starts, so pending-command and legacy world.json checks
+        // would refuse edits for state that is not there.
         if let runtimeWorld { _ = try resolveDecorations(runtimeWorld, settings: settings) }
     }
     static func missingPatternIDs(in images: [PatternImage]) throws -> Set<UUID> {
