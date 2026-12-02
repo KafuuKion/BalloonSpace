@@ -5037,6 +5037,13 @@ public struct ContactSolver {
                 let inside=numericalDomains[c.edgeBalloon]!.contains(p)
                 dist=inside ? -bestDist:bestDist
                 n=bestDist>0 ? dvec*((inside ? -1.0:1.0)/bestDist):featureNormal
+            } else if normalPositionOnly && !isSelf && c.materialInterior {
+                // Winding already placed this point inside the peer's material
+                // (buildCandidates materialInteriors). Deep inside a concave or
+                // folded peer the nearest edge's normal can claim "outside", so
+                // trust the winding and push toward the nearest boundary point.
+                dist = -bestDist
+                n = bestDist > 1e-12 ? dvec * (-1.0 / bestDist) : featureNormal
             } else if side >= 0 {
                 dist = bestDist
                 n = dist > 1e-12 ? dvec * (1.0 / dist) : featureNormal

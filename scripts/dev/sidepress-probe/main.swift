@@ -1,0 +1,188 @@
+// Headless side-press probe (Batch B): Round + Heart on the normal layer, pressed
+// between a moving side window and the right screen edge, on the same World
+// construction the app uses (R141OwnedAppRuntime.makeRuntimeWorld +
+// NC7OrdinaryWorldConstruction.prepareDaily). Measures same-layer overlap area of
+// the two physical outlines per frame and renders a few PNG frames.
+//
+// Usage: sidepress-probe <repo-root> <out-dir> [gapFraction=0.6] [speed=0.4] [hold=3]
+// Release build only. Writes nothing into the repository.
+import Foundation
+import CoreGraphics
+import ImageIO
+import UniformTypeIdentifiers
+import BalloonCore
+
+let args = CommandLine.arguments
+guard args.count >= 3 else { print("usage: sidepress-probe <repo-root> <out-dir> [gapFraction] [speed] [hold]"); exit(2) }
+let root = URL(fileURLWithPath: args[1], isDirectory: true)
+let out = URL(fileURLWithPath: args[2], isDirectory: true)
+let gapFraction = args.count > 3 ? Double(args[3])! : 0.6
+let speed = args.count > 4 ? Double(args[4])! : 0.4
+let hold = args.count > 5 ? Double(args[5])! : 3.0
+// >0: a static ceiling window from the first frame, its lower edge this many
+// metres above the bottom, so the pair cannot escape by stacking (1-D corridor).
+let channel = args.count > 6 ? Double(args[6])! : 0
+try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
+
+// Same daily material selection as NC7OrdinaryWorldConstruction.prepareDaily.
+let resources = root.appendingPathComponent("Resources")
+let index = try Data(contentsOf: resources.appendingPathComponent("NC7/accepted-index.json"))
+var policies: [BalloonShape: OrdinaryBirthMaterialPolicy] = [:]
+var assets: [BalloonMeshAsset] = []
+for policy in [NC7LegacyGeometryAdapter.CompatibilityPolicy.current1xSingleBodyV1] + NC7OrdinaryFamilyGeometry.addedPolicies {
+    let family = policy.descriptor.family
+    let recipe = try LocalNeckMaterialRecipe.prepare(indexData: index,
+        resourceData: Data(contentsOf: resources.appendingPathComponent("NC7/assets/\(family).nc7geometry.json")),
+        family: family, policy: policy)
+    policies[BalloonShape(rawValue: family)!] = .authenticatedLocalNeck(recipe)
+    assets.append(recipe.sourceBoundAsset)
+}
+
+let settings = PhysicsSettings()
+let world = PhysicsWorld.makeSharedWetReferenceFuture(settings: settings, rng: RandomSource(seed: 917),
+    birthMaterialPolicies: policies, selectedEmptyExperimentPolicy: .completionInstantaneous,
+    selectedPresetInflationExperimentPolicy: .quinticCompensatedFromEmpty)
+world.transactionalFrames = true
+// Typical 1512x982 pt display mapped to 3.32 m, backing scale 2.
+let display = BoardRect(x: 0, y: 0, width: 3.32, height: 2.16)
+let pointsPerMeter = 1512.0 / display.width
+world.numericalContactMetersPerPixel = 1 / (pointsPerMeter * 2)
+let dt = 1.0 / 60, substeps = 4
+
+let ceiling: [WindowObstacle] = channel > 0
+    ? [WindowObstacle(id: 2, frame: BoardRect(x: -0.5, y: channel, width: display.width + 1, height: 1), layer: .normal, cornerRadius: 10 / 455.4)] : []
+func snapshot(_ t: Double, _ windows: [WindowObstacle]) -> ObstacleSnapshot {
+    ObstacleSnapshot(timestamp: t, displays: [DisplayRegion(id: 1, frame: display)], windows: windows + ceiling)
+}
+
+func birth(_ shape: BalloonShape, _ p: Vector2) -> WorldCommand {
+    .positionedBirth(shape: shape, color: .ice, decor: .none, placement: .init(position: p, layer: .normal,
+        neckSoftnessDefault: settings.neckSoftnessDefault(for: shape.rawValue),
+        sizeScale: settings.sizeScale(for: shape.rawValue), initialFill: 1))
+}
+
+var t = 0.0
+var frame = try world.stepOwned(realElapsed: 0, obstacles: snapshot(t, []),
+    commands: assets.map { .registerMesh($0) }, substepsPerFrame: substeps)
+frame = try world.stepOwned(realElapsed: 0, obstacles: snapshot(t, []),
+    commands: [birth(.heart, Vector2(x: display.maxX - 0.30, y: display.height * 0.5)),
+               birth(.round, Vector2(x: display.maxX - 0.85, y: display.height * 0.5))],
+    substepsPerFrame: substeps)
+world.setMaterialTailRowCandidateEnabled(true)
+
+func bounds(_ p: [Vector2]) -> BoardRect {
+    let xs = p.map(\.x), ys = p.map(\.y)
+    return BoardRect(x: xs.min()!, y: ys.min()!, width: xs.max()! - xs.min()!, height: ys.max()! - ys.min()!)
+}
+func inside(_ q: Vector2, _ poly: [Vector2]) -> Bool {
+    var c = false, j = poly.count - 1
+    for i in 0..<poly.count {
+        let a = poly[i], b = poly[j]
+        if (a.y > q.y) != (b.y > q.y), q.x < (b.x - a.x) * (q.y - a.y) / (b.y - a.y) + a.x { c.toggle() }
+        j = i
+    }
+    return c
+}
+/// Area of the intersection of two outlines, by 1 mm raster.
+func overlap(_ a: [Vector2], _ b: [Vector2]) -> Double {
+    let ra = bounds(a), rb = bounds(b)
+    let x0 = max(ra.minX, rb.minX), x1 = min(ra.maxX, rb.maxX), y0 = max(ra.minY, rb.minY), y1 = min(ra.maxY, rb.maxY)
+    guard x1 > x0, y1 > y0 else { return 0 }
+    let h = 0.001
+    var n = 0
+    var y = y0 + h / 2
+    while y < y1 { var x = x0 + h / 2; while x < x1 { let q = Vector2(x: x, y: y); if inside(q, a) && inside(q, b) { n += 1 }; x += h }; y += h }
+    return Double(n) * h * h
+}
+
+func outlines(_ f: OwnedWorldFrame) -> [(shape: BalloonShape, layer: BalloonLayer, outline: [Vector2])] {
+    f.metadata.balloons.indices.map { i in (f.metadata.balloons[i].shape, f.metadata.balloons[i].layer, f.physicalBoundary(i)) }
+}
+
+func renderPNG(_ f: OwnedWorldFrame, window: BoardRect?, name: String) {
+    let scale = 300.0, w = Int(display.width * scale), h = Int(display.height * scale)
+    guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
+        space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return }
+    ctx.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1)); ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
+    for c in ceiling {
+        ctx.setFillColor(CGColor(red: 0.75, green: 0.75, blue: 0.75, alpha: 1))
+        ctx.fill(CGRect(x: c.frame.x * scale, y: c.frame.y * scale, width: c.frame.width * scale, height: c.frame.height * scale))
+    }
+    if let win = window {
+        ctx.setFillColor(CGColor(red: 0.6, green: 0.6, blue: 0.6, alpha: 1))
+        ctx.fill(CGRect(x: win.x * scale, y: win.y * scale, width: win.width * scale, height: win.height * scale))
+    }
+    let colors: [CGColor] = [CGColor(red: 0.9, green: 0.2, blue: 0.2, alpha: 0.45), CGColor(red: 0.2, green: 0.3, blue: 0.9, alpha: 0.45)]
+    for (k, o) in outlines(f).enumerated() {
+        ctx.beginPath()
+        for (i, p) in o.outline.enumerated() {
+            let q = CGPoint(x: p.x * scale, y: p.y * scale)
+            if i == 0 { ctx.move(to: q) } else { ctx.addLine(to: q) }
+        }
+        ctx.closePath()
+        ctx.setFillColor(colors[k % 2]); ctx.setStrokeColor(CGColor(red: 0, green: 0, blue: 0, alpha: 1)); ctx.setLineWidth(1.5)
+        ctx.drawPath(using: .fillStroke)
+    }
+    guard let img = ctx.makeImage(),
+          let dest = CGImageDestinationCreateWithURL(out.appendingPathComponent(name) as CFURL, UTType.png.identifier as CFString, 1, nil) else { return }
+    CGImageDestinationAddImage(dest, img, nil); CGImageDestinationFinalize(dest)
+}
+
+// Settle without a window.
+for _ in 0..<90 { t += dt; frame = try world.stepOwned(realElapsed: dt, obstacles: snapshot(t, []), commands: [], substepsPerFrame: substeps) }
+let settled = outlines(frame)
+let widths = settled.map { bounds($0.outline).width }
+let combined = widths.reduce(0, +)
+let leftMost = settled.map { bounds($0.outline).minX }.min()!
+
+let windowWidth = 1.0
+var windowX = leftMost - 0.03 - windowWidth          // window minX
+let targetMaxX = display.maxX - gapFraction * combined
+print(String(format: "widths %@ combined %.3f m; window right edge %.3f -> %.3f (gap %.3f m)",
+    widths.map { String(format: "%.3f", $0) }.joined(separator: ","), combined, windowX + windowWidth, targetMaxX, display.maxX - targetMaxX))
+
+var csv = "frame,t,phase,windowMaxX,overlap_m2,overlap_pt2,layers,centroids\n"
+var peak = (area: 0.0, frame: -1)
+var holdLeft = hold, retractLeft = 2.0, settleLeft = 1.0
+var phase = "approach"
+var n = 0
+var lastCentroids: [Vector2] = []
+var maxJump = 0.0
+let started = Date()
+while true {
+    let prev = BoardRect(x: windowX, y: -0.5, width: windowWidth, height: display.height + 1)
+    var vx = 0.0
+    switch phase {
+    case "approach":
+        vx = speed; windowX = min(windowX + speed * dt, targetMaxX - windowWidth)
+        if windowX + windowWidth >= targetMaxX - 1e-12 { phase = "hold" }
+    case "hold":
+        holdLeft -= dt; if holdLeft <= 0 { phase = "retract" }
+    case "retract":
+        vx = -speed; windowX -= speed * dt; retractLeft -= dt; if retractLeft <= 0 { phase = "settle" }
+    default:
+        settleLeft -= dt
+    }
+    if phase == "settle" && settleLeft <= 0 { break }
+    let win = BoardRect(x: windowX, y: -0.5, width: windowWidth, height: display.height + 1)
+    let obstacle = WindowObstacle(id: 1, frame: win, previousFrame: prev, velocity: Vector2(x: vx, y: 0), layer: .normal, cornerRadius: 10 / pointsPerMeter)
+    t += dt
+    frame = try world.stepOwned(realElapsed: dt, obstacles: snapshot(t, [obstacle]), commands: [], substepsPerFrame: substeps)
+    n += 1
+    let o = outlines(frame)
+    let sameLayer = o.count == 2 && o[0].layer == o[1].layer
+    let area = o.count == 2 && sameLayer ? overlap(o[0].outline, o[1].outline) : 0
+    let centroids = frame.metadata.balloons.map { Vector2(x: Double($0.centroid.x), y: Double($0.centroid.y)) }
+    if lastCentroids.count == centroids.count {
+        for (a, b) in zip(lastCentroids, centroids) { maxJump = max(maxJump, (a - b).length) }
+    }
+    lastCentroids = centroids
+    if area > peak.area { peak = (area, n); renderPNG(frame, window: win, name: "peak.png") }
+    if phase == "hold" && holdLeft < dt { renderPNG(frame, window: win, name: "hold-end.png") }
+    csv += "\(n),\(String(format: "%.4f", t)),\(phase),\(String(format: "%.4f", windowX + windowWidth)),\(area),\(area * pointsPerMeter * pointsPerMeter),\(o.map { $0.layer.rawValue }.joined(separator: "/")),\(centroids.map { String(format: "%.4f:%.4f", $0.x, $0.y) }.joined(separator: " "))\n"
+}
+renderPNG(frame, window: nil, name: "final.png")
+try csv.write(to: out.appendingPathComponent("frames.csv"), atomically: true, encoding: .utf8)
+let finalLayers = outlines(frame).map { $0.layer.rawValue }
+print(String(format: "frames %d in %.1f s; peak same-layer overlap %.6f m2 = %.0f pt2 at frame %d; max per-frame centroid jump %.4f m (%.1f pt); final layers %@",
+    n, Date().timeIntervalSince(started), peak.area, peak.area * pointsPerMeter * pointsPerMeter, peak.frame, maxJump, maxJump * pointsPerMeter, finalLayers.joined(separator: "/")))

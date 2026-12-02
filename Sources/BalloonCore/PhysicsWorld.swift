@@ -135,6 +135,26 @@ public final class PhysicsWorld {
     public static let surfaceForceFullFill = 0.35
     /// 深度重叠判定：两球质心距离小于等效半径之和的该比例时，改用整体（刚体）分离，不做顶点对胶囊接触。
     public static let deepOverlapRatio = 0.85
+    /// Upper bound on late peer/environment closure passes per substep; each
+    /// pass runs only while some point is still inside its peer.
+    static let latePeerClosurePasses = 4
+
+    /// Whether any vertex of `a` lies inside `b`'s material (even-odd over all of
+    /// b's loops, so holes count as outside). Bounding boxes reject most calls.
+    static func anyVertexInside(_ a: SoftBalloon, _ b: SoftBalloon) -> Bool {
+        let box = b.solverBoundingBox, other = a.solverBoundingBox
+        if other.maxX < box.minX || other.minX > box.maxX || other.maxY < box.minY || other.minY > box.maxY { return false }
+        let host = b.solverPositions, next = b.nextVertex
+        for p in a.solverPositions where p.x >= box.minX && p.x <= box.maxX && p.y >= box.minY && p.y <= box.maxY {
+            var inside = false
+            for e in 0..<host.count {
+                let q0 = host[e], q1 = host[next[e]]
+                if (q0.y > p.y) != (q1.y > p.y), p.x < (q1.x - q0.x) * (p.y - q0.y) / (q1.y - q0.y) + q0.x { inside.toggle() }
+            }
+            if inside { return true }
+        }
+        return false
+    }
     /// 深度重叠整体分离的单子步最大位移（每对），m，与每只气球每子步的总位移上限。
     public static let deepOverlapStep = 0.002
     public static let deepOverlapTotalStep = 0.004
@@ -5475,6 +5495,52 @@ public final class PhysicsWorld {
                     contactSolver.project(compressedPeers, balloons: bodies, friction: 0, dt: dt,
                         normalPositionOnly:true,windowSupports:recordPeerSupports ? peerSupports : nil)
                     try checkProvenanceBodyFailures(phase: "late_reference_peer_contact")
+                }
+                // The rows above come from the frame-start near band, so points that
+                // are already deep inside the peer have no row and a squeezed pair
+                // stays visibly interpenetrated. Rebuild rows from the current pose
+                // (winding-classified interiors included) and alternate the
+                // normal-only peer correction with the hard window/wall projection,
+                // ending on the environment, until no point is inside its peer.
+                let layersNow = balloons.map { $0.layer }
+                let excludedNow = excludedVertexSets.contains { !$0.isEmpty } ? excludedVertexSets : nil
+                let closurePairs = bodies.indices.flatMap { i in ((i + 1)..<bodies.count).map { (i, $0) } }.filter { i, j in
+                    !balloons[i].isRemoving && !balloons[j].isRemoving && layersNow[i] == .normal && layersNow[j] == .normal
+                        && bodies[i].useCurrentNumericalEndpoint && bodies[j].useCurrentNumericalEndpoint
+                        && (supported[i] || supported[j])
+                }
+                for _ in 0..<PhysicsWorld.latePeerClosurePasses {
+                    // Cheap even-odd pre-check; the full row rebuild runs only on real overlap.
+                    guard closurePairs.contains(where: { i, j in
+                        PhysicsWorld.anyVertexInside(bodies[i], bodies[j]) || PhysicsWorld.anyVertexInside(bodies[j], bodies[i])
+                    }) else { break }
+                    let rows = contactSolver.buildCandidates(balloons: bodies, layers: layersNow,
+                        excluded: { i, j in
+                            self.balloons[i].isRemoving || self.balloons[j].isRemoving
+                                || layersNow[i] != .normal || layersNow[j] != .normal
+                                || !(bodies[i].useCurrentNumericalEndpoint && bodies[j].useCurrentNumericalEndpoint)
+                                || !(supported[i] || supported[j])
+                        },
+                        excludedVertices: excludedNow, skipLayers: l3ActiveLayers,
+                        frameDt: dt, materialInteriors: true, includeSelf: false)
+                    guard rows.contains(where: { $0.materialInterior }) else { break }
+                    contactSolver.project(rows, balloons: bodies, friction: 0, dt: dt, normalPositionOnly: true)
+                    try checkProvenanceBodyFailures(phase: "late_peer_closure")
+                    for (bi, b) in balloons.enumerated() where bi < contactSolver.balloonContactNormals.count {
+                        for n in contactSolver.balloonContactNormals[bi]
+                            where !b.frameContacts.contains(where: { $0.isBalloon && $0.normal.dot(n) > 0.9 }) {
+                            b.frameContacts.append(WindowContactObservation(normal: n, windowID: nil, isBalloon: true))
+                        }
+                    }
+                    for b in balloons where b.layer == .normal {
+                        projectWindows(on: b, dt: dt, normalOnly: true, skipJointStatic: jointStaticBodyIDs.contains(b.id))
+                        for wall in substepWalls[b.id] ?? []
+                            where !(jointStaticBodyIDs.contains(b.id) && wall.velocity.lengthSquared == 0) {
+                            projectWallRecording(wall, on: b, dt: dt, normalOnly: true)
+                        }
+                        try b.body.projectStaticWallMaterialOrder()
+                        try checkProvenanceBodyFailures(phase: "late_peer_closure_environment")
+                    }
                 }
             }
         }
