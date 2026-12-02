@@ -186,6 +186,20 @@ if args.count > 7 && args[7] == "commands" {
     } catch { print("pinned save/restore: FAILED \(error)") }
     run("unpin", [.unpin(id: ids[0])])
     run("bindForever", [.bindForever(ids: ids)])
+    do {
+        var noGravity = settings; noGravity.gravity = 0
+        frame = try world.stepOwned(realElapsed: dt, obstacles: snapshot(t, []), commands: [.applySettings(noGravity)], substepsPerFrame: substeps)
+        for _ in 0..<60 { t += dt; frame = try world.stepOwned(realElapsed: dt, obstacles: snapshot(t, []), commands: [], substepsPerFrame: substeps) }
+        let target = frame.metadata.balloons[0].id
+        var visible = 0
+        t += dt; frame = try world.stepOwned(realElapsed: dt, obstacles: snapshot(t, []), commands: [.removeBalloon(id: target)], substepsPerFrame: substeps)
+        while frame.metadata.balloons.contains(where: { $0.id == target }) && visible < 600 {
+            visible += 1; t += dt
+            frame = try world.stepOwned(realElapsed: dt, obstacles: snapshot(t, []), commands: [], substepsPerFrame: substeps)
+        }
+        print("remove with gravity 0: visible while exiting for \(visible) frames")
+        frame = try world.stepOwned(realElapsed: dt, obstacles: snapshot(t, []), commands: [.applySettings(settings)], substepsPerFrame: substeps)
+    } catch { print("remove with gravity 0: FAILED \(error)") }
     var frozen = settings; frozen.softness = 0
     run("softness 0", [.applySettings(frozen)], frames: 120)
     run("softness back", [.applySettings(settings)], frames: 120)

@@ -138,6 +138,8 @@ public final class PhysicsWorld {
     /// Upper bound on late peer/environment closure passes per substep; each
     /// pass runs only while some point is still inside its peer.
     static let latePeerClosurePasses = 4
+    /// Outward acceleration of a removed balloon when gravity is off (m/s²).
+    static let retirementDriftAcceleration = 1.5
 
     /// Whether any vertex of `a` lies inside `b`'s outer loop (holes count as
     /// solid: another balloon can only reach one by tunnelling through the
@@ -965,7 +967,17 @@ public final class PhysicsWorld {
                 for b in retiring {
                     provenanceBodyID = b.id; provenanceBody = b.body
                     let old = b.removalVelocity ?? b.body.solverCenterVelocity
-                    let velocity = old + retirementGravity * delta
+                    var velocity = old + retirementGravity * delta
+                    if retirementGravity.lengthSquared == 0 {
+                        // Without gravity nothing would carry it off screen (user: a removed
+                        // balloon leaves naturally, never vanishes on screen). Drift outward
+                        // from its display's centre with a gentle acceleration.
+                        let c = b.body.solverCentroid
+                        let host = lastObstacles.displays.first { c.x >= $0.frame.minX && c.x <= $0.frame.maxX && c.y >= $0.frame.minY && c.y <= $0.frame.maxY }
+                        let centre = host.map { Vector2(x: $0.frame.minX + $0.frame.width / 2, y: $0.frame.minY + $0.frame.height / 2) } ?? c
+                        let out = (c - centre).normalized(or: Vector2(x: 0, y: -1))
+                        velocity = velocity + out * (PhysicsWorld.retirementDriftAcceleration * delta)
+                    }
                     b.removalVelocity = velocity
                     do {
                         if b.body.runtimeBackend == .reference {
