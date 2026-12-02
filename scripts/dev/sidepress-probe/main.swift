@@ -192,6 +192,22 @@ if args.count > 7 && args[7] == "commands" {
             print("\(label): ok, centroid moved \(moved.map { String(format: "%.3f", $0) }) m, pinned \(frame.metadata.balloons.map(\.isPinned)), connections \(frame.metadata.connections.count)")
         } catch { print("\(label): FAILED \(error)") }
     }
+    func radii() -> [[Float]] { frame.metadata.balloons.map { b in
+        let n = b.loopSizes.first ?? b.vertices.count
+        return b.vertices.prefix(n).map { simd_distance($0, b.centroid) } } }
+    do {
+        var frozen = settings; frozen.softness = 0
+        t += dt; frame = try world.stepOwned(realElapsed: dt, obstacles: snapshot(t, []), commands: [.applySettings(frozen)], substepsPerFrame: substeps)
+        for _ in 0..<60 { t += dt; frame = try world.stepOwned(realElapsed: dt, obstacles: snapshot(t, []), commands: [], substepsPerFrame: substeps) }
+        let r0 = radii(), c0 = frame.metadata.balloons.map(\.centroid)
+        for _ in 0..<120 { t += dt; frame = try world.stepOwned(realElapsed: dt, obstacles: snapshot(t, []), commands: [], substepsPerFrame: substeps) }
+        let change = zip(r0, radii()).map { a, b in zip(a, b).map { abs($0 - $1) }.max() ?? 0 }
+        let moved = zip(c0, frame.metadata.balloons.map(\.centroid)).map { simd_distance($0, $1) }
+        print("softness 0 (2 s, 2 balloons): max shape change \(change.map { String(format: "%.4f", $0) }) m, centroid moved \(moved.map { String(format: "%.3f", $0) }) m")
+        t += dt; frame = try world.stepOwned(realElapsed: dt, obstacles: snapshot(t, []), commands: [.applySettings(settings)], substepsPerFrame: substeps)
+        for _ in 0..<90 { t += dt; frame = try world.stepOwned(realElapsed: dt, obstacles: snapshot(t, []), commands: [], substepsPerFrame: substeps) }
+        print("softness back to default: ok")
+    } catch { print("softness 0 (2 balloons): FAILED \(error)") }
     let c = frame.metadata.balloons[0].centroid
     run("pin", [.pin(id: ids[0], worldPoint: Vector2(x: Double(c.x), y: Double(c.y)))])
     do {

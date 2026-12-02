@@ -66,7 +66,7 @@ package func preflightOwnedRuntimeCommands(_ commands: [WorldCommand], dryCycleP
             admitsMedium = admitsMedium || settings.ambientMedium == .liquidWater
                 || catalog?.index(of: settings.ambientMedium) != nil
             let admitsMass = GasSpecies.admitsFixedSlotMolarMassOverrides(settings.gasMolarMass)
-            guard settings.softness.isFinite, settings.softness > 0, settings.softness <= 100,
+            guard settings.softness.isFinite, settings.softness >= 0, settings.softness <= 100,
                   settings.ambientPressure.isFinite, settings.ambientPressure > 0,
                   admitsMedium,
                   settings.gravity.isFinite, settings.timeScale.isFinite, settings.timeScale >= 0,

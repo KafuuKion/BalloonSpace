@@ -77,11 +77,11 @@ struct ShortTerminalGeometryReference: Sendable {
 
     /// Scalar evaluator; numerical residual is reported, not an interval certificate.
     /// Caller has already used its terminal deadband/smoothing/growth/squeeze/cap pipeline.
-    func geometry(atFilteredTerminalArea target: Double) throws -> Goal {
-        guard target.isFinite else { throw Failure.invalidTarget }
-        guard target>=shapeDomainMinimumArea else {
-            throw Failure.outsideAuthoredGeometryDomain
-        }
+    func geometry(atFilteredTerminalArea requested: Double) throws -> Goal {
+        guard requested.isFinite else { throw Failure.invalidTarget }
+        // Below the authored deflated terminal the shape stays at that minimum
+        // (e.g. while global softness approaches 0) rather than failing the world.
+        let target = max(requested, shapeDomainMinimumArea)
         let q:[Point],s:Double,scale:Double
         if target>pressureReference.maximum.area {
             scale=(target/pressureReference.maximum.area).squareRoot()

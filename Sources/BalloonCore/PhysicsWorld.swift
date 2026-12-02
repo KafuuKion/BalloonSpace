@@ -794,7 +794,7 @@ public final class PhysicsWorld {
             }
             // Solver dispatch is per body: ordinary numerical reference uses
             // its existing implicit membrane; owned Donut keeps iterative.
-            guard fluidStartup==nil,!captureSelectedDryCold,selectedDryReferenceBirths,!isRigid,
+            guard fluidStartup==nil,!captureSelectedDryCold,selectedDryReferenceBirths,
                   realElapsed.isFinite,realElapsed>=0 else {
                 throw OwnedRuntimeFailure.unsupportedTransition("world_scope")
             }
