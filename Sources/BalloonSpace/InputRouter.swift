@@ -183,8 +183,8 @@ final class InputRouter {
         endGesture()
     }
 
-    /// Another application received this release. Stop our matching hold without
-    /// opening a context menu over that app or changing its pointer event.
+    /// Another application received this release, or a newer press of the same button.
+    /// Stop our matching hold without opening a context menu over that app or changing its pointer event.
     @discardableResult
     func endHoldFromOtherApp(at timestamp: TimeInterval, rightButton: Bool) -> Bool {
         // A matching release can be delivered after a newer flags event
@@ -319,7 +319,12 @@ final class InputRouter {
     func mouseDown(at screenPoint: NSPoint, modifiers: NSEvent.ModifierFlags, rightButton: Bool,
                    timestamp: TimeInterval? = nil, pressureDispatch: PressureRouterDispatchID? = nil) {
         // New presses must pass Dock protection even while an earlier gesture continues.
-        guard isCurrentWorldPresented(), allowsNewPress(screenPoint) else { return }
+        guard isCurrentWorldPresented(), allowsNewPress(screenPoint) else {
+            // An accepted press replaces the held gesture (below); a refused one must end it too.
+            // Its release was lost, and its whole-screen capture would keep taking every Dock click.
+            if gesture != nil, !menuOpen { cancelCurrentInteraction() }
+            return
+        }
         if interceptClick(screenPoint) { return }
         // A new press replaces the UI gesture. End its world-side hold before replacing ownership.
         if let previous = gesture {

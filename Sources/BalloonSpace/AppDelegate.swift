@@ -978,6 +978,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                         self.layers.r141UpdatePointerCapture()
                     }
                 } else {
+                    // A new left press elsewhere proves our left hold's release was lost.
+                    if self.router.endHoldFromOtherApp(at: event.timestamp, rightButton: false) {
+                        self.layers.r141UpdatePointerCapture()
+                    }
                     self.router.backgroundClick(for: event)
                 }
             }
