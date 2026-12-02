@@ -555,6 +555,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private var r141LifecycleObserversInstalled = false
+    private var r141PerformanceMonitorStarted = false
     private var r141PowerMonitoringStarted = false
     private var r141PowerSourceTimer: Timer?
     private var r141ThermalTimer: Timer?
@@ -610,6 +611,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             self.refreshEffectiveTimeScaleReadout()
         }
         runtime.onPauseChanged?()
+        if !r141PerformanceMonitorStarted && !LiquidReleaseBootstrap.isHeadless {
+            // User-required performance alert (v1 §4.1.4): notify, then pause / slow down / stop / quit.
+            performance.settings = { [weak self] in self?.settingsStore.settings ?? AppSettings() }
+            performance.gpuSample = { [weak self] in
+                guard let self else { return (0, 1) }
+                return (self.layers.renderer?.lastGPUSeconds ?? 0, 1.0 / Double(max(self.settingsStore.settings.maxRenderFPS, 1)))
+            }
+            performance.performAction = { [weak self] action in self?.applyPerformanceAction(action) }
+            performance.start()
+            r141PerformanceMonitorStarted = true
+        }
         runtime.onPointerHoldRetired = { [weak self, weak runtime] identity in
             guard let self, let runtime, self.r141OwnedRuntime === runtime else { return }
             self.router.retirePointerHold(identity)
@@ -1050,6 +1062,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
             // The previous Space's window table cannot own a new press here.
             r141OwnedRuntime?.updatePointerWindows(.unavailable(at: ProcessInfo.processInfo.systemUptime))
+            powerState.spaceHidden = !layers.isOnActiveSpace
+            reevaluatePower()
             return
         case NSWorkspace.screensDidSleepNotification:
             powerState.displayAsleep = true
@@ -2766,6 +2780,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         state.energySavingApplications = MainActor.assumeIsolated { applicationEnergySource.isActive }
         state.applicationEnergySavingBehaviorLevel = s.applicationEnergySavingBehavior.powerLevel
         state.manualRelease = manualReleaseRequested
+        state.spaceHiddenSavingEnabled = s.idlePowerSavingEnabled && s.powerSavingSpaceHiddenEnabled
+        state.spaceHidden = powerState.spaceHidden
         let decision = PowerGovernor.evaluate(state)
         lock.lock()
         let previousLevel = currentPowerLevel
@@ -2788,8 +2804,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let frozen = decision.level >= .frozen
         if frozen { layers.invalidateFuturePressure(); router.cancelCurrentInteraction() }
         let lightingChanged = applyReducedBalloonLighting(level: decision.level)
-        runtime.applyPower(level: decision.level, physicsHz: s.physicsHz, maxRenderFPS: s.maxRenderFPS,
-            reducedPhysicsHz: s.energySavingReducedPhysicsHz, reducedRenderFPS: s.energySavingReducedRenderFPS)
+        runtime.applyPower(level: decision.level, physicsHz: max(1, s.physicsHz / slowDownFactor), maxRenderFPS: s.maxRenderFPS,
+            reducedPhysicsHz: max(1, s.energySavingReducedPhysicsHz / slowDownFactor), reducedRenderFPS: s.energySavingReducedRenderFPS)
         refreshEffectiveTimeScaleReadout()
         layers.powerLevel = decision.level
         // Do not rebuild a user-hidden desktop merely because a source exits.
@@ -3747,6 +3763,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     /// 性能警报后行为（需求4.1.4.1四选一，第三十批第19条加「无」）。
     private func applyPerformanceAction(_ action: PerformanceAction) {
+        if r141OwnedRuntime != nil {
+            switch action {
+            case .none: break
+            case .pause, .suspendRender: enqueue([.pause])
+            case .slowDown:
+                // Q65: slow motion — a lower physics cadence with the same step.
+                slowDownFactor = min(slowDownFactor * 2, 64)
+                reevaluatePower()
+            case .quit: NSApplication.shared.terminate(nil)
+            }
+            return
+        }
         switch action {
         case .none:
             // 「无」在`PerformanceMonitor.sample()`里已经直接return，不会走到这里；
@@ -3803,6 +3831,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             applyLightingSettings(); applyOverlaySettings(previous: nil)
             do { try runtime.refreshPresentation() }
             catch { NSLog("R141 presentation refresh failed: %@", String(describing: error)) }
+            // Restarting also ends a performance-alert slow-down.
+            if slowDownFactor != 1 { slowDownFactor = 1; reevaluatePower() }
+            performance.reset()
             return
         }
         renderingSuspended = false
