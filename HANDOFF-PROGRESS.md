@@ -36,6 +36,8 @@
   - `b6d4505` 数据目录祖先有符号链接（/var、/tmp、迁移过的 home）时启动不再被拒；build_app.sh 新增 BALLOON_SVG_AUTHORING_RUNTIME=none（无 SVG 生成的测试包）与 BALLOON_SWIFTPM_SCRATCH_PATH（中间产物放 tmp）。
   - **无头冒烟测试通过**（打包的 dev app，tmp 数据根，--svg-release-headless --liquid-release-observe-loop）：启动、真实窗口快照建世界、默认出生、balloonctl ping/list/metrics、写 owned-session.json、add donut/heart、balloonctl quit 干净退出且套接字移除。测试包留在 build/BalloonSpaceNC7DailyDev.app（不含 SVG 生成运行时）。
   - `77938fa` 性能警报（v1 4.1.4）在现行路线接线（暂停/减速＝同步长降频慢动作/退出）；「切到其他 Space 时暂停渲染」开关生效。静止降频、全屏暂停仍无现行探测器。
+- 2026-12-03 03:00–03:16（已推送）：`d07f164` 无法恢复的被拒帧改为回滚丢弃该帧，不再冻结整个世界；`ca82a6a` 打开世界文件前可「先另存当前世界…」（原来下次自动保存会覆盖当前世界）；`5fd219f` 替换/删除曲线前自动备份 .bscurve（curve-backups/，保留 10 个）；`c7423aa` 曲线库大小上限前后一致（存档 32 MiB，状态 JSON 64 MiB）。
+- 仍开（按优先）：Donut 深压互穿与结口顶入（端点修复在接触之后恢复结口）；被来源账本拒绝的离场平移仍立即删除；Dock 弹出层/放大图标保护需上屏看 Dock 窗口；Force Touch 宿主需在设置校准后才生效；10 球物理 22.6 ms/帧；静止降频/全屏暂停无探测器；暂停时零时长编辑帧号 +1；REQUIREMENTS-REVIEW 末尾待用户决定的问题。04:20 后可用 ≤2 个子代理：建议一个独立代码审查本次全部改动，一个处理 Donut 接触。
 - 1.2.2 基线源码：GitHub main `869ad59b11`（d9075a6 重写后）。经 API 取到源码（tmp）：Core 14.5k 行（现 ~98k）。现行路线是同一 1.x XPBD 族加了大量认证/端点/Donut 专用机制；简化方向＝逐层剥离这些机制、保留 1.2.2 之后用户确认的单腔/颈部/退避/视觉裁决。
 - 1.2.2 基线：用户确认 1.2.2 手感合理、为基准；整体目标为通用算法达标，移除 Donut 独立算法。项目记录：同输入 1/3/5 球 World 调用 1.2.2 为 0.7/1.9/3.3 ms，后续版本 46/140/233 ms。当前树里的 reference `step()` 也已被认证机制改造（第 37 帧 terminal_motion_certificate_budget_exhausted、拒绝移动窗口 unsupported_moving_window），不是 1.2.2。1.2.2 原提交 d9075a6 经历史重写后对应 GitHub main 上的 `869ad59b11`（单提交 fetch 因旧树含大数据失败，改用 API 取源码）。
   - 需求补件 zip 中的需求文件与仓库现有副本逐字节相同，仅新 START.md 索引；交接遗漏/不准审查待做。
