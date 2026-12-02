@@ -5,7 +5,7 @@ import Foundation
 /// Pure: no position, history, gas or owner writes. Called at the end-filter
 /// seam after velocity retention.
 ///
-/// The step `alpha <= -2(u·d)/|d|²` (mass metric) never increases the nonrigid
+/// The step (1, or -(u·d)/|d|² in the mass metric) strictly lowers the nonrigid
 /// kinetic energy, and `d` has no rigid component, so linear and angular
 /// momentum are unchanged. Protected area cycles keep their area rate from
 /// turning more negative. Plain floating point; the earlier interval-arithmetic
@@ -102,7 +102,10 @@ enum SelectedPassiveVibrationFilter {
         var ud = 0.0, dd = 0.0
         for i in q.indices { ud += m[i] * dot(u[i], d[i]); dd += m[i] * dot(d[i], d[i]) }
         guard ud.isFinite, dd.isFinite, dd >= 0 else { throw Failure.arithmeticUnresolved }
-        var alpha = dd > 0 && ud < 0 ? min(1, -2 * ud / dd) : 0
+        // E(a) - E0 = a(u.d + a|d|^2/2): a = 1 when that is a strict decrease,
+        // otherwise the energy-optimal a = -u.d/|d|^2 (the old certified filter's
+        // effective choice; -2u.d/|d|^2 itself would remove no energy).
+        var alpha = dd > 0 && ud < 0 ? (-2 * ud / dd > 1 ? 1 : -ud / dd) : 0
         for cycles in protectedAreaCycles {
             let gradient = try areaGradient(q, cycles)
             let rv = rate(gradient, v), rd = rate(gradient, d)
