@@ -111,14 +111,15 @@ enum PatternImageLibrary {
         directory.appendingPathComponent("\(id.uuidString).png")
     }
 
+    /// An unreadable image is shown as missing; it never quits the app.
     static func data(for id: UUID) -> Data? {
         do { return try NC7StableCheckpoint.readPattern(id)?.png }
-        catch { NC7StableCheckpoint.failClosed(error) }
+        catch { NSLog("BalloonSpace: 图案 %@ 无法读取：%@", id.uuidString, String(describing: error)); return nil }
     }
 
     static func missingImageIDs(in images: [PatternImage]) -> Set<UUID> {
         do { return try NC7StableCheckpoint.missingPatternIDs(in: images) }
-        catch { NC7StableCheckpoint.failClosed(error) }
+        catch { NSLog("BalloonSpace: 图案库无法列出：%@", String(describing: error)); return [] }
     }
 
     // MARK: - 导入

@@ -25,6 +25,22 @@ catch {
     exit(EXIT_FAILURE)
 }
 
+// Stored records this build could not read were kept under another name or
+// had single fields reset; launch continues with defaults and says so.
+if !LiquidReleaseBootstrap.isHeadless, !NC7StableCheckpoint.startupNotices.isEmpty {
+    NSApplication.shared.setActivationPolicy(.regular)
+    let alert = NSAlert()
+    alert.alertStyle = .warning
+    alert.messageText = L("部分已保存的数据无法读取")
+    alert.informativeText = L("应用已用默认值继续启动，原文件已保留，没有删除。") + "\n\n"
+        + NC7StableCheckpoint.startupNotices.joined(separator: "\n") + "\n\n" + NC7StableCheckpoint.rootURL.path
+    alert.addButton(withTitle: L("继续"))
+    alert.addButton(withTitle: L("在 Finder 中显示"))
+    if alert.runModal() == .alertSecondButtonReturn {
+        NSWorkspace.shared.activateFileViewerSelecting([NC7StableCheckpoint.rootURL])
+    }
+}
+
 // Acquire before constructing AppDelegate or any eager settings/world/IPC singleton.
 // Keep the descriptor open for the process lifetime. Never unlink the lock file.
 let candidateInstanceFD: Int32 = {

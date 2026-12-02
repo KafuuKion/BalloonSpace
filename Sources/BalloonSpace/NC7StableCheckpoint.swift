@@ -399,15 +399,6 @@ enum NC7StableCheckpoint {
         try commit(required().lease.save(draftName(id), kind: "draft", payload: NC7StableValidation.json(p)))
         return record
     }
-    static func inspectDrafts() throws -> [CustomShapeDraftInspection] {
-        try required().lease.recordNames(prefix: "draft-").map { name in
-            guard let uuid = UUID(uuidString: String(name.dropFirst(6).dropLast(5))),
-                  let p = try readDraft(CustomShapeID(uuid: uuid)) else {
-                throw NC7StorageFailure(operation: "draft-inventory", reason: "Invalid/disappeared draft")
-            }
-            return CustomShapeDraftInspection(id: p.record.id, record: p.record, issues: [], isReadable: true)
-        }
-    }
     private static func commit(_ result: NC7CommitResult) throws {
         switch result {
         case .durable: return
@@ -418,32 +409,34 @@ enum NC7StableCheckpoint {
     private static func checkPatterns(_ settings: AppSettings, preserving saved: AppSettings? = nil) throws {
         let previous = saved ?? currentSettings
         for image in settings.patternImages {
-            guard let p = try readPattern(image.id) else {
-                // Keep unresolved references already present in durable settings.
-                // New references still require their authenticated image on disk.
-                guard previous?.patternImages.contains(where: {
-                    $0.id == image.id && $0.sha256 == image.sha256
-                }) == true else {
-                    throw NC7StorageFailure(operation: "pattern-reference", reason: "Missing archived image")
-                }
+            // References already in the durable settings are kept as they are;
+            // a missing or mismatched image only shows as unavailable.
+            if previous?.patternImages.contains(where: { $0.id == image.id && $0.sha256 == image.sha256 }) == true {
                 continue
+            }
+            // New references still require their authenticated image on disk.
+            guard let p = try readPattern(image.id) else {
+                throw NC7StorageFailure(operation: "pattern-reference", reason: "Missing archived image")
             }
             try NC7StableValidation.demand(p.sha256 == image.sha256, "Pattern metadata/content digest")
         }
     }
+    /// Messages for the launch alert: records set aside and settings fields reset.
+    private(set) static var startupNotices: [String] = []
+    /// Every current record was already admitted (or set aside) by the lease.
+    /// Only report what was reset; nothing here refuses launch.
     private static func preflightReferences() throws {
-        let settings = try readSettings(); try checkPatterns(settings, preserving: settings)
-        currentSettings = settings
-        _ = try inspectDrafts()
-        for name in try required().lease.recordNames(prefix: "pattern-") {
-            guard let id = UUID(uuidString: String(name.dropFirst(8).dropLast(5))),
-                  name == patternName(id), try readPattern(id) != nil else {
-                throw NC7StorageFailure(operation: "pattern-inventory", reason: "Filename identity rejected")
-            }
+        let lease = required().lease
+        for record in lease.setAsideRecords {
+            startupNotices.append(record.name + " → " + record.keptAs + "\n  " + record.reason)
         }
-        if let world = try readWorld() {
-            try NC7StableValidation.demand(world.balloons.count <= settings.maxBalloonCount, "Restore exceeds count; no truncation")
+        if let loaded = try lease.payload("settings.json", kind: "settings", validating: NC7StableValidation.admittedSettings),
+           !loaded.resetFields.isEmpty {
+            startupNotices.append("settings.json: " + L("以下设置项无法读取，已恢复默认：")
+                + loaded.resetFields.joined(separator: ", "))
         }
+        for notice in startupNotices { fputs("BalloonSpace stored data: \(notice)\n", stderr) }
+        currentSettings = try readSettings()
     }
     static func drain() throws { try required().lease.drain() }
     static func closeAfterDrain() throws {
