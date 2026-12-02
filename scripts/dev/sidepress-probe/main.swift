@@ -158,6 +158,26 @@ func renderPNG(_ f: OwnedWorldFrame, window: BoardRect?, name: String) {
 
 // Settle without a window.
 for _ in 0..<90 { t += dt; frame = try world.stepOwned(realElapsed: dt, obstacles: snapshot(t, []), commands: [], substepsPerFrame: substeps) }
+if args.count > 7 && args[7].hasPrefix("many") {
+    // Physics cost with N mixed balloons resting on screen (no window).
+    let count = Int(args[7].dropFirst(4)) ?? 5
+    let families: [BalloonShape] = [.round, .heart, .bunny, .notes, .rabbitCookie] + (generalDonut ? [.donut] : [])
+    let extra = (0..<max(0, count - 2)).map { k in
+        birth(families[(k + 2) % families.count], Vector2(x: 0.3 + Double(k % 6) * 0.45, y: 0.5 + Double(k / 6) * 0.5)) }
+    frame = try world.stepOwned(realElapsed: 0, obstacles: snapshot(t, []), commands: extra, substepsPerFrame: substeps)
+    for _ in 0..<120 { t += dt; frame = try world.stepOwned(realElapsed: dt, obstacles: snapshot(t, []), commands: [], substepsPerFrame: substeps) }
+    var total = 0.0, worst = 0.0
+    for _ in 0..<300 {
+        t += dt
+        let c0 = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
+        frame = try world.stepOwned(realElapsed: dt, obstacles: snapshot(t, []), commands: [], substepsPerFrame: substeps)
+        let ms = Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - c0) / 1e6
+        total += ms; worst = max(worst, ms)
+    }
+    print(String(format: "%d balloons (%@): physics CPU %.2f ms/frame mean, %.2f max over 300 frames",
+        frame.metadata.balloons.count, frame.metadata.balloons.map(\.shape.rawValue).joined(separator: ","), total / 300, worst))
+    exit(0)
+}
 if args.count > 7 && args[7] == "commands" {
     // Exercise pin / unpin / bindForever and global softness 0 on the live route.
     let ids = frame.metadata.balloons.map(\.id)
