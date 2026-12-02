@@ -190,9 +190,24 @@ public final class SparseContactCoverage {
     }
 
     private static func bits(_ pose: [CoveragePoint]) throws -> [UInt64] {
-        guard !pose.isEmpty, pose.allSatisfy({ $0.x.isFinite && $0.y.isFinite })
-        else { throw CoverageFailure.invalidPose }
-        return pose.flatMap { [$0.x.bitPattern, $0.y.bitPattern] }
+        guard !pose.isEmpty else { throw CoverageFailure.invalidPose }
+        // One preallocated array (no per-point temporaries); same words, same order.
+        var out = [UInt64](); out.reserveCapacity(pose.count * 2)
+        for p in pose {
+            guard p.x.isFinite && p.y.isFinite else { throw CoverageFailure.invalidPose }
+            out.append(p.x.bitPattern); out.append(p.y.bitPattern)
+        }
+        return out
+    }
+    /// `try bits(pose) == words` without building the array.
+    private static func bitsMatch(_ pose: [CoveragePoint], _ words: [UInt64]) throws -> Bool {
+        guard !pose.isEmpty else { throw CoverageFailure.invalidPose }
+        var equal = words.count == pose.count * 2
+        for (i, p) in pose.enumerated() {
+            guard p.x.isFinite && p.y.isFinite else { throw CoverageFailure.invalidPose }
+            if equal && (words[2 * i] != p.x.bitPattern || words[2 * i + 1] != p.y.bitPattern) { equal = false }
+        }
+        return equal
     }
     // Preserve the original per-pair nonempty/finite check and error ordering.
     // IDs belong to validatedPairs, and sourceBits is an existing full-pose
@@ -217,17 +232,19 @@ public final class SparseContactCoverage {
     }
     private func validateOwner() throws {
         guard !installing && !traversing else { throw CoverageFailure.staleBinding }
-        let b = try Self.bits(pose)
         if let r = committed {
-            guard r.poseBits == b, r.pairs == pairs, r.eligibilityPolicy == policy,
+            guard try Self.bitsMatch(pose, r.poseBits), r.pairs == pairs, r.eligibilityPolicy == policy,
                   r.topologyVersion == topologyVersion, r.bodyIncarnation == incarnation
             else { throw CoverageFailure.staleBinding }
+        } else {
+            // Same pose admission as before when nothing is committed yet.
+            guard !pose.isEmpty, pose.allSatisfy({ $0.x.isFinite && $0.y.isFinite }) else { throw CoverageFailure.invalidPose }
         }
     }
     public func begin(epoch: [CoveragePoint]) throws -> CoverageRoot {
         try validateOwner()
         guard let root = committed else { throw CoverageFailure.missingRoot }
-        guard try Self.bits(epoch) == root.poseBits else { throw CoverageFailure.staleBinding }
+        guard try Self.bitsMatch(epoch, root.poseBits) else { throw CoverageFailure.staleBinding }
         return root // routine begin preserves every episode
     }
     public func state(for pair: CoveragePair, in root: CoverageRoot) throws -> CoveragePairState {
