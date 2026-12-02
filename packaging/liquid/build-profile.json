@@ -122,7 +122,6 @@
       "NC7GasProductCapabilities.swift",
       "NC7LegacyGeometryAdapter.swift",
       "NC7OrdinaryGeometry.swift",
-      "NC7PerformanceObservation.swift",
       "Obstacles.swift",
       "OpticalMembraneStretchPolicy.swift",
       "Ordinary1xBirthBatch.swift",
