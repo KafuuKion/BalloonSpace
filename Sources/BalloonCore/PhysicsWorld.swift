@@ -139,15 +139,17 @@ public final class PhysicsWorld {
     /// pass runs only while some point is still inside its peer.
     static let latePeerClosurePasses = 4
 
-    /// Whether any vertex of `a` lies inside `b`'s material (even-odd over all of
-    /// b's loops, so holes count as outside). Bounding boxes reject most calls.
+    /// Whether any vertex of `a` lies inside `b`'s outer loop (holes count as
+    /// solid: another balloon can only reach one by tunnelling through the
+    /// material). Bounding boxes reject most calls.
     static func anyVertexInside(_ a: SoftBalloon, _ b: SoftBalloon) -> Bool {
         let box = b.solverBoundingBox, other = a.solverBoundingBox
         if other.maxX < box.minX || other.minX > box.maxX || other.maxY < box.minY || other.minY > box.maxY { return false }
         let host = b.solverPositions, next = b.nextVertex
+        let outer = b.loopRanges.first.map { $0.start..<($0.start + $0.count) } ?? 0..<host.count
         for p in a.solverPositions where p.x >= box.minX && p.x <= box.maxX && p.y >= box.minY && p.y <= box.maxY {
             var inside = false
-            for e in 0..<host.count {
+            for e in outer {
                 let q0 = host[e], q1 = host[next[e]]
                 if (q0.y > p.y) != (q1.y > p.y), p.x < (q1.x - q0.x) * (p.y - q0.y) / (q1.y - q0.y) + q0.x { inside.toggle() }
             }

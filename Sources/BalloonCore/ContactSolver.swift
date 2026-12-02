@@ -779,17 +779,26 @@ public struct ContactSolver {
                     if !a.useCurrentNumericalEndpoint && !b.useCurrentNumericalEndpoint {continue}
                     let host=b.solverPositions,box=materialBoxes[bj]
                     if !completeBoundaryPairs[bi*bodyCount+bj] {continue}
+                    // A peer's holes are enclosed by its material, so another balloon
+                    // can only reach one by passing through it. Balloon contact uses
+                    // the peer's outer loop: a point that tunnelled into a hole is
+                    // pushed back out instead of being kept there.
+                    let outer=b.loopRanges.first.map{$0.start..<($0.start+$0.count)} ?? 0..<b.vertexCount
                     let edges:[Int]
                     if let cached=hostEdges[bj] {edges=cached}
                     else {
-                        edges=(0..<b.vertexCount).filter {e in
+                        edges=outer.filter {e in
                             guard let excludedVertices else{return true}
                             return !excludedVertices[bj].contains(e) && !excludedVertices[bj].contains(b.nextVertex[e])
                         }
                         hostEdges[bj]=edges
                     }
                     if edges.isEmpty {continue}
-                    if domains[bj]==nil {domains[bj]=MaterialDomainIndex(positions:host,next:b.nextVertex)}
+                    if domains[bj]==nil {
+                        let next=outer.count==b.vertexCount ? b.nextVertex
+                            : b.nextVertex.indices.map{outer.contains($0) ? b.nextVertex[$0]:$0}
+                        domains[bj]=MaterialDomainIndex(positions:host,next:next)
+                    }
                     let domain=domains[bj]!
                     for v in 0..<a.vertexCount {
                         if excludedVertices?[bi].contains(v)==true {continue}
