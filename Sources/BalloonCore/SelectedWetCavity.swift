@@ -108,10 +108,8 @@ final class SelectedWetCavity {
     func evaluate(points: [Vector2], env: GasEnvironment,
                   preparedField: PreparedWetPhysicalField?) throws -> VariableCapacityHydrostatic.Evaluation {
         if let value=preparedField?.matching(cavity:self,points:points,env:env) {
-            NC7PerformanceObservation.counter("wet.prepared-field-reused",1)
             return value
         }
-        NC7PerformanceObservation.counter("wet.prepared-field-recomputed",1)
         return try evaluate(points:points,env:env)
     }
     func evaluate(points: [Vector2], env: GasEnvironment) throws -> VariableCapacityHydrostatic.Evaluation {

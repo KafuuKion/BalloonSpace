@@ -347,7 +347,6 @@ public struct OrientedBoundaryDomain: Equatable, Sendable {
     /// Candidate limits are memory/work thresholds, never physical refusal budgets.
     private func endpointCandidates(in q: [Vector2], tolerance: Double,
                                     collection: ConflictCollection?) throws -> [(Int, Int)]? {
-        NC7PerformanceObservation.counter("endpoint.discovery-calls", 1)
         try collection?.charge(.metadata)
         let (scaled, overflow) = edges.count.multipliedReportingOverflow(by: 8)
         guard !overflow else { return nil }
@@ -397,7 +396,6 @@ public struct OrientedBoundaryDomain: Equatable, Sendable {
         }
         let (workLimit, workOverflow) = capacity.multipliedReportingOverflow(by:8)
         guard !workOverflow else {return nil}
-        defer {NC7PerformanceObservation.counter("endpoint.box-comparisons",Double(comparisons))}
         for b in boxes {
             try collection?.charge(.metadata)
             if let collection, collection.active {
@@ -446,17 +444,13 @@ public struct OrientedBoundaryDomain: Equatable, Sendable {
     private func forEachEndpointPair(in q: [Vector2], tolerance: Double,
                                      collection: ConflictCollection? = nil,
                                      _ body: (Edge,Edge) throws -> Void) throws {
-        var narrowChecks=0
-        defer {NC7PerformanceObservation.counter("endpoint.narrow-checks",Double(narrowChecks))}
         if let candidates = try endpointCandidates(in:q,tolerance:tolerance,collection:collection) {
-            NC7PerformanceObservation.counter("endpoint.candidate-pairs",Double(candidates.count))
             for (i,j) in candidates {
                 try collection?.charge(.metadata)
                 try collection?.charge(.pairNarrow)
-                narrowChecks += 1;try body(edges[i],edges[j])
+                try body(edges[i],edges[j])
             }
         } else {
-            NC7PerformanceObservation.counter("endpoint.exhaustive-fallbacks",1)
             for i in edges.indices {
                 try collection?.charge(.fallbackVisit)
                 for j in edges.indices {
@@ -467,7 +461,7 @@ public struct OrientedBoundaryDomain: Equatable, Sendable {
                 try collection?.charge(.pairAdjacency)
                 if a.cycle==b.cycle && (a.a==b.b || a.b==b.a) {continue}
                 try collection?.charge(.pairNarrow)
-                narrowChecks += 1;try body(a,b)
+                try body(a,b)
             }}
         }
     }

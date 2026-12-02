@@ -38,8 +38,6 @@ struct NC7DonutProductChartAdmission {
     }
     private static func bits(_ p: [Vector2]) -> [UInt64] { p.flatMap { [$0.x.bitPattern, $0.y.bitPattern] } }
     private static func readbackDigest(_ r: NC7DonutChartReadback) -> String {
-        let observation = NC7PerformanceObservation.begin("publication.readback-digest")
-        defer { NC7PerformanceObservation.end(observation) }
         var e = SelectedHoleMappedMeshV5.Encoding(); e.string("donut-product-owner-readback/2-optical-membrane")
         e.string(r.incarnation.uuidString); e.u(r.revision); e.u(UInt64(UInt(bitPattern:r.root)))
         e.string(r.policyToken.transportIdentity)
@@ -59,8 +57,6 @@ struct NC7DonutProductChartAdmission {
               r.geometry.policy == realizer.identity, Self.bits(pose) == Self.bits(r.geometry.boundary) else { throw Failure.stale }
     }
     func finalize(_ receipt: GeometryReceipt, source: SoftBalloon) throws -> Snapshot {
-        let observation = NC7PerformanceObservation.begin("publication.finalize-attributes")
-        defer { NC7PerformanceObservation.end(observation) }
         let before = try source.copyDonutChartReadback()
         try authorize(receipt, pose: before.positions, owner: source, incarnation: before.incarnation, revision: before.revision, committed: true)
         guard before.material == material, before.committedMeshDigest == receipt.geometry.digest else { throw Failure.stale }
@@ -87,8 +83,6 @@ struct NC7DonutProductChartAdmission {
               s.geometry.policy == realizer.identity, s.readbackDigest == e.hash else { throw Failure.stale }
     }
     func publication(_ s: Snapshot, source: SoftBalloon, balloonID: BalloonID) throws -> NC7DonutAuthenticatedChartPublication {
-        let observation = NC7PerformanceObservation.begin("publication.authenticate")
-        defer { NC7PerformanceObservation.end(observation) }
         try authorize(s, source: source)
         let state = try source.copyDonutChartReadback()
         let physicalReference = state.physicalReference, loopSizes = state.loopSizes
@@ -204,8 +198,6 @@ struct NC7DonutAuthenticatedChartPublication: Equatable, @unchecked Sendable {
         e.ints(loops); e.floats(lambda); e.floats(shape); e.floats(distance); e.string(opticalPolicy); e.floats(optical); return e.hash
     }
     func consume(expected: Expected, balloonID: BalloonID, shape: BalloonShape, physicalReference: String?, physicalBoundary: [SIMD2<Float>], loopSizes: [Int], consumer: Consumer) throws -> Receipt {
-        let observation = NC7PerformanceObservation.begin("publication.consume")
-        defer { NC7PerformanceObservation.end(observation) }
         guard balloonID == ownerBinding.balloonID, shape.rawValue == ownerBinding.shape, physicalReference == self.physicalReference,
               expected == self.expected, loopSizes == self.loopSizes, physicalBoundary.count == geometry.boundary.count,
               physicalBoundary.indices.allSatisfy({ physicalBoundary[$0].x.bitPattern == Float(geometry.boundary[$0].x).bitPattern && physicalBoundary[$0].y.bitPattern == Float(geometry.boundary[$0].y).bitPattern }),

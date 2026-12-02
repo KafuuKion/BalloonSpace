@@ -4,7 +4,9 @@
 // NC7OrdinaryWorldConstruction.prepareDaily). Measures same-layer overlap area of
 // the two physical outlines per frame and renders a few PNG frames.
 //
-// Usage: sidepress-probe <repo-root> <out-dir> [gapFraction=0.6] [speed=0.4] [hold=3]
+// Usage: sidepress-probe <repo-root> <out-dir> [gapFraction=0.6] [speed=0.4] [hold=3] [channel=0] [donut]
+// "donut" also births a Donut far left, outside the press, so its per-frame cost
+// is in the physics step timing; overlap and jumps still cover only Round+Heart.
 // Release build only. Writes nothing into the repository.
 import Foundation
 import CoreGraphics
@@ -22,6 +24,7 @@ let hold = args.count > 5 ? Double(args[5])! : 3.0
 // >0: a static ceiling window from the first frame, its lower edge this many
 // metres above the bottom, so the pair cannot escape by stacking (1-D corridor).
 let channel = args.count > 6 ? Double(args[6])! : 0
+let withDonut = args.count > 7 && args[7] == "donut"
 try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
 
 // Same daily material selection as NC7OrdinaryWorldConstruction.prepareDaily.
@@ -43,6 +46,13 @@ let world = PhysicsWorld.makeSharedWetReferenceFuture(settings: settings, rng: R
     birthMaterialPolicies: policies, selectedEmptyExperimentPolicy: .completionInstantaneous,
     selectedPresetInflationExperimentPolicy: .quinticCompensatedFromEmpty)
 world.transactionalFrames = true
+if withDonut {
+    // Same recipe preparation as R141OwnedAppRuntime.init.
+    let r141 = resources.appendingPathComponent("R141Owned")
+    try world.configureDonutProductPreparation(recipe: NC7DonutProductBirthRecipe.prepare(
+        indexData: Data(contentsOf: r141.appendingPathComponent("accepted-index.json")),
+        resourceData: Data(contentsOf: r141.appendingPathComponent("donut.nc7geometry.json"))))
+}
 // Typical 1512x982 pt display mapped to 3.32 m, backing scale 2.
 let display = BoardRect(x: 0, y: 0, width: 3.32, height: 2.16)
 let pointsPerMeter = 1512.0 / display.width
@@ -66,7 +76,8 @@ var frame = try world.stepOwned(realElapsed: 0, obstacles: snapshot(t, []),
     commands: assets.map { .registerMesh($0) }, substepsPerFrame: substeps)
 frame = try world.stepOwned(realElapsed: 0, obstacles: snapshot(t, []),
     commands: [birth(.heart, Vector2(x: display.maxX - 0.30, y: display.height * 0.5)),
-               birth(.round, Vector2(x: display.maxX - 0.85, y: display.height * 0.5))],
+               birth(.round, Vector2(x: display.maxX - 0.85, y: display.height * 0.5))]
+        + (withDonut ? [birth(.donut, Vector2(x: 0.3, y: display.height * 0.5))] : []),
     substepsPerFrame: substeps)
 world.setMaterialTailRowCandidateEnabled(true)
 
@@ -96,7 +107,8 @@ func overlap(_ a: [Vector2], _ b: [Vector2]) -> Double {
 }
 
 func outlines(_ f: OwnedWorldFrame) -> [(shape: BalloonShape, layer: BalloonLayer, outline: [Vector2])] {
-    f.metadata.balloons.indices.map { i in (f.metadata.balloons[i].shape, f.metadata.balloons[i].layer, f.physicalBoundary(i)) }
+    f.metadata.balloons.indices.filter { f.metadata.balloons[$0].shape != .donut }
+        .map { i in (f.metadata.balloons[i].shape, f.metadata.balloons[i].layer, f.physicalBoundary(i)) }
 }
 
 func renderPNG(_ f: OwnedWorldFrame, window: BoardRect?, name: String) {
@@ -148,6 +160,7 @@ var phase = "approach"
 var n = 0
 var lastCentroids: [Vector2] = []
 var maxJump = 0.0
+var stepTotalMS = 0.0, stepMaxMS = 0.0, cpuTotalMS = 0.0, cpuMaxMS = 0.0
 let started = Date()
 while true {
     let prev = BoardRect(x: windowX, y: -0.5, width: windowWidth, height: display.height + 1)
@@ -167,12 +180,17 @@ while true {
     let win = BoardRect(x: windowX, y: -0.5, width: windowWidth, height: display.height + 1)
     let obstacle = WindowObstacle(id: 1, frame: win, previousFrame: prev, velocity: Vector2(x: vx, y: 0), layer: .normal, cornerRadius: 10 / pointsPerMeter)
     t += dt
+    let stepStarted = DispatchTime.now().uptimeNanoseconds, cpuStarted = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
     frame = try world.stepOwned(realElapsed: dt, obstacles: snapshot(t, [obstacle]), commands: [], substepsPerFrame: substeps)
+    let stepMS = Double(DispatchTime.now().uptimeNanoseconds - stepStarted) / 1e6
+    let cpuMS = Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - cpuStarted) / 1e6
+    stepTotalMS += stepMS; stepMaxMS = max(stepMaxMS, stepMS)
+    cpuTotalMS += cpuMS; cpuMaxMS = max(cpuMaxMS, cpuMS)
     n += 1
     let o = outlines(frame)
     let sameLayer = o.count == 2 && o[0].layer == o[1].layer
     let area = o.count == 2 && sameLayer ? overlap(o[0].outline, o[1].outline) : 0
-    let centroids = frame.metadata.balloons.map { Vector2(x: Double($0.centroid.x), y: Double($0.centroid.y)) }
+    let centroids = frame.metadata.balloons.filter { $0.shape != .donut }.map { Vector2(x: Double($0.centroid.x), y: Double($0.centroid.y)) }
     if lastCentroids.count == centroids.count {
         for (a, b) in zip(lastCentroids, centroids) { maxJump = max(maxJump, (a - b).length) }
     }
@@ -186,3 +204,6 @@ try csv.write(to: out.appendingPathComponent("frames.csv"), atomically: true, en
 let finalLayers = outlines(frame).map { $0.layer.rawValue }
 print(String(format: "frames %d in %.1f s; peak same-layer overlap %.6f m2 = %.0f pt2 at frame %d; max per-frame centroid jump %.4f m (%.1f pt); final layers %@",
     n, Date().timeIntervalSince(started), peak.area, peak.area * pointsPerMeter * pointsPerMeter, peak.frame, maxJump, maxJump * pointsPerMeter, finalLayers.joined(separator: "/")))
+// Thread CPU time is the steadier number on a loaded machine.
+print(String(format: "physics step wall %.2f ms/frame mean, %.2f max; thread CPU %.2f ms/frame mean, %.2f max (%d balloons)",
+    stepTotalMS / Double(max(n, 1)), stepMaxMS, cpuTotalMS / Double(max(n, 1)), cpuMaxMS, frame.metadata.balloons.count))

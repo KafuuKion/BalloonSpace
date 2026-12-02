@@ -461,14 +461,12 @@ public final class SoftBalloon {
     private var provenanceRevision: UInt64 = 0
     private var provenanceCurrentNodes = 0
     private var provenanceCurrentPair: (Int, Int)?
-    private var provenanceAttemptedTarget: [Vector2]?
     private var provenanceStoredWitness: [String:Any]?
     public private(set) var provenanceFirstFailureWitness: [String:Any]? {
         get { provenanceLease.lock(); defer { provenanceLease.unlock() }; return provenanceStoredWitness }
         set { provenanceLease.lock(); defer { provenanceLease.unlock() }; provenanceStoredWitness = newValue }
     }
     private var provenanceStoredFailure: String?
-    private var provenanceWitnessNeedsOwnerCapture = false
     public private(set) var provenanceFailureReason: String? {
         get { provenanceLease.lock(); defer { provenanceLease.unlock() }; return provenanceStoredFailure }
         set { provenanceLease.lock(); defer { provenanceLease.unlock() }; provenanceStoredFailure = newValue }
@@ -491,80 +489,11 @@ public final class SoftBalloon {
         }
         if provenanceStoredFailure == nil { provenanceStoredFailure = reason }
         let firstReason = provenanceStoredFailure ?? reason
-        let ownsLease = provenanceThread === Thread.current
-        if provenanceFirstFailureWitness == nil || (provenanceWitnessNeedsOwnerCapture && ownsLease) {
-            guard ownsLease else {
-                provenanceFirstFailureWitness = ["reason":firstReason,"complete":false,"truncated":false,
-                    "reproducible":false,"geometryUnavailable":"executor_lease_not_owned"]
-                provenanceWitnessNeedsOwnerCapture = true
-                return ContactLifecycleFailure(reason:firstReason,ownerWitness:provenanceFirstFailureWitness)
-            }
-            provenanceWitnessNeedsOwnerCapture = false
-            var witness: [String:Any] = ["reason":firstReason,"phase":String(describing:provenancePhase),
-                "complete":false,"truncated":false,"vertexLimit":256,"episodeLimit":32640,"byteLimit":2097152,
-                "scope":"first_owner_state_and_available_target","reproducible":false,
-                "revision":String(provenanceRevision),"frameID":provenanceFrameID.map { String($0) } as Any,
-                "usedMotionCalls":provenanceBudget?.motionCalls as Any,"usedOuterPasses":provenanceBudget?.nonlinearPasses as Any]
-            if provenanceThread === Thread.current {
-                let root = provenanceOwner?.committed
-                let tooLarge = workingPositions.count > 256 || (root?.episodes.count ?? 0) > 32640 || (root?.eligibilityPolicy.count ?? 0) > 16384
-                witness["livePoseBits"] = Array(provenanceBits(Array(workingPositions.prefix(256)))).map { String($0,radix:16) }
-                witness["committedPoseBits"] = root.map { Array($0.poseBits.prefix(512)).map { String($0,radix:16) } } ?? []
-                witness["successors"] = Array(nextVertex.prefix(256))
-                witness["topologyVersion"] = root.map { String($0.topologyVersion) } ?? "unavailable"
-                witness["eligiblePairs"] = root.map { $0.pairs.prefix(32640).map { $0.vertices } } ?? []
-                witness["attemptedTargetBits"] = provenanceAttemptedTarget.map {
-                    provenanceBits(Array($0.prefix(256))).map { String($0,radix:16) } as Any
-                } ?? NSNull()
-                witness["attemptedTargetAvailable"] = provenanceAttemptedTarget != nil
-                witness["generation"] = root.map { String($0.generation) } ?? "unavailable"
-                witness["incarnation"] = root?.bodyIncarnation.uuidString ?? provenanceBuildingID.uuidString
-                witness["eligibilityPolicyBytes"] = root.map { Array($0.eligibilityPolicy.prefix(16384)) } ?? []
-                witness["episodes"] = root.map { root in root.episodes.prefix(32640).map { episode -> [Int] in
-                    switch episode.state {
-                    case .free: return episode.pair.vertices + [0,0,0]
-                    case .unoriented: return episode.pair.vertices + [1,0,0]
-                    case let .ordered(edge,sign): return episode.pair.vertices + [2,edge,sign]
-                    }
-                } } ?? []
-                witness["complete"] = !tooLarge && root != nil
-                witness["truncated"] = tooLarge
-                witness["geometryUnavailable"] = root == nil ? "no_committed_root" : "none"
-            } else { witness["geometryUnavailable"] = "executor_lease_not_owned" }
-            // Optional values are explicit JSON nulls; no force serialization.
-            witness["retainedValueCaptureEnabled"] = Self.runtimeRetainedValueCaptureEnabled
-            witness["retainedValueCaptureUnavailableReason"] = Self.runtimeRetainedValueCaptureEnabled ? "none_or_capture_not_started" : Self.runtimeRetainedValueCaptureDisabledReason
-            witness["frameID"] = provenanceFrameID.map { String($0) as Any } ?? NSNull()
-            witness["usedMotionCalls"] = provenanceBudget.map { $0.motionCalls as Any } ?? NSNull()
-            witness["usedOuterPasses"] = provenanceBudget.map { $0.nonlinearPasses as Any } ?? NSNull()
-            witness["remainingMotionCalls"] = provenanceBudget.map { ($0.motionCallLimit - $0.motionCalls) as Any } ?? NSNull()
-            witness["motionCallLimit"] = provenanceBudget.map { $0.motionCallLimit as Any } ?? NSNull()
-            if let data = try? JSONSerialization.data(withJSONObject:witness,options:[.sortedKeys]), data.count <= 2097152 {
-                // Keep the original bounded q/owner witness even if the optional context cannot serialize.
-                provenanceFirstFailureWitness = witness
-                if let capture = ownedTerminalValueCapture {
-                    var expanded = witness
-                    expanded["terminalValueContext"] = capture.snapshot()
-                    var finalSummary:[String:Any]?
-                    if let last=restorationBudgetRejectionWitnesses.last,
-                       last["terminalCall"] as? Int == terminalConstraintCalls,
-                       let bytes=try? JSONSerialization.data(withJSONObject:last,options:[.sortedKeys]),bytes.count<=16384 {
-                        finalSummary=last;expanded["terminalFinalBudgetSummary"]=last
-                    }
-                    expanded["byteLimit"] = 6291456
-                    if let encoded = try? JSONSerialization.data(withJSONObject:expanded,options:[.sortedKeys]), encoded.count <= 6291456 {
-                        provenanceFirstFailureWitness = expanded
-                    } else {
-                        expanded = witness; expanded["byteLimit"] = 6291456
-                        expanded["terminalValueContext"] = ["complete":false,"overflow":true,"reason":"context_serialization_or_byte_limit"]
-                        if let finalSummary {expanded["terminalFinalBudgetSummary"]=finalSummary}
-                        provenanceFirstFailureWitness = expanded
-                    }
-                }
-            } else {
-                provenanceFirstFailureWitness = ["reason":firstReason,"complete":false,"truncated":true,
-                    "geometryUnavailable":"serialization_or_byte_limit","byteLimit":2097152]
-            }
+        // A short identification of the first failure. The former multi-MB pose,
+        // episode and value-capture dump was serialized here on the refusal path.
+        if provenanceFirstFailureWitness == nil {
+            provenanceFirstFailureWitness = ["reason":firstReason,"phase":String(describing:provenancePhase),
+                "revision":String(provenanceRevision),"frameID":provenanceFrameID.map { String($0) as Any } ?? NSNull()]
         }
         return ContactLifecycleFailure(reason:firstReason,ownerWitness:provenanceFirstFailureWitness)
     }
@@ -874,7 +803,6 @@ public final class SoftBalloon {
                 }
                 // A dry reference Donut commits its current endpoint like every other
                 // reference body; the fold is left to contact, never held or stopped.
-                NC7PerformanceObservation.counter("runtime.physical-pose-commits", 1)
                 return .physicalPose(.init(owner: ObjectIdentifier(self), incarnation: provenanceBuildingID,
                     revision: destination, material: material.recipeIdentity, boundary: candidate))
             }
@@ -1083,11 +1011,6 @@ public final class SoftBalloon {
         provenanceBudget = budget
     }
     private func provenanceCertify(from a: [Vector2], to b: [Vector2], proved: [RestorationPair]) -> RestorationMotionResult {
-        // BEGIN inner physical observation: physical.coverage-propose
-        let innerPhysicalObservation = NC7PerformanceObservation.begin("physical.coverage-propose")
-        defer { NC7PerformanceObservation.end(innerPhysicalObservation) }
-        // END inner physical observation
-
         provenanceCurrentNodes = 0; provenanceCurrentPair = nil
         do {
             try provenanceValidateRoot(a)
@@ -1177,11 +1100,6 @@ public final class SoftBalloon {
               stage === provenancePending else { throw provenanceFail("contact_provenance_commit_binding") }
         try provenanceValidateRoot(selfCCDStartPositions)
         try checkLocalMaterialState()
-        // Diagnostic value snapshot only; retain the actual refused commit target.
-        // Do not expose a body or enable callbacks, and restore prior diagnostic context.
-        let previousDiagnosticTarget = provenanceAttemptedTarget
-        provenanceAttemptedTarget = q
-        defer { provenanceAttemptedTarget = previousDiagnosticTarget }
         ownedTerminalValueCapture?.record("precommit", ["target":Self.replayPoints(q),
             "expectedRevision":String(expectedRevision),"revision":String(provenanceRevision),
             "pendingStageMatches":stage === provenancePending,
@@ -1250,8 +1168,6 @@ public final class SoftBalloon {
         }
         try provenanceValidateRoot(workingPositions)
         let target = workingPositions.map { $0 + delta }
-        provenanceAttemptedTarget = target
-        defer { provenanceAttemptedTarget = nil }
         let history = shiftPrevious ? workingPreviousPositions.map { $0 + delta } : workingPreviousPositions
         let revision = provenanceRevision, policy = provenancePolicy()
         do {
@@ -3726,10 +3642,6 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     func beginSubstep(dt: Double, env: GasEnvironment, options: SolverOptions,
                       preparedWetField: PreparedWetPhysicalField?) throws {
         authoredMouthMaterialModeApplied=false
-        // BEGIN inner physical observation: physical.begin-substep
-        let innerPhysicalObservation = NC7PerformanceObservation.begin("physical.begin-substep")
-        defer { NC7PerformanceObservation.end(innerPhysicalObservation) }
-        // END inner physical observation
 
         var prepareDonutFrozenContour = false
         if selectedHoleMaterialIdentity != nil {
@@ -3840,11 +3752,6 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     // Per-call mode derived from the existing GasRamp before this substep.
     // No body layout/state, extra persistence, or independent stock owner.
     func projectInternalConstraints(dt:Double, env:GasEnvironment, options:SolverOptions, presetEmpty:Bool) {
-        // BEGIN inner physical observation: physical.internal-constraints
-        let innerPhysicalObservation = NC7PerformanceObservation.begin("physical.internal-constraints")
-        defer { NC7PerformanceObservation.end(innerPhysicalObservation) }
-        // END inner physical observation
-
         guard provenancePoseMutationAllowed() else { return }
         provenanceStageHook("2接触后")
         guard provenanceFailureReason == nil else { return }
@@ -5506,7 +5413,8 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
 
             // One bounded refinement Context belongs to this whole QP. It
             // survives every active-set iteration, attempt, and precision tier.
-            let refinedDualContext: BoundedDyadic.Context? = profile == nil ? (try? BoundedDyadic.Context()) : nil
+            // Created on the first rank failure that needs it, not for every QP.
+            lazy var refinedDualContext: BoundedDyadic.Context? = profile == nil ? (try? BoundedDyadic.Context()) : nil
             var active: [Int] = []
             for iteration in 0..<(profile == nil ? 128 : 8) {
                 passes = iteration + 1
@@ -6076,7 +5984,6 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         func record(_ phase: String, _ values: @autoclosure () -> [String:Any]) {
             guard Self.phases.contains(phase), !overflow else { return }
             guard records.count < Self.recordLimit else { overflow = true; limitReason = "record_limit"; return }
-            NC7PerformanceObservation.counter("runtime.retained-value-payload-evaluations", 1)
             var record = values(); record["phase"] = phase; record["terminalCall"] = terminalCallOrdinal
             guard let n = cost(record), estimatedBytes <= Self.byteLimit-n else {
                 overflow = true; limitReason = "value_or_conservative_byte_limit"; return
@@ -6201,8 +6108,6 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         // Value-only owned capture is separate from the unchanged, forbidden product callback path below.
         if Self.runtimeRetainedValueCaptureEnabled, let capture = ownedTerminalValueCapture {
             capture.record(phase, values())
-        } else if !Self.runtimeRetainedValueCaptureEnabled {
-            NC7PerformanceObservation.counter("runtime.retained-value-payload-skipped", 1)
         }
         // Construction authority never exports an unpublished owner to diagnostic callbacks.
         if donutColdSettlingPermit != nil || donutWorldExecutionPermit != nil { return }
@@ -9399,11 +9304,6 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
 
     private func finishTerminalConstraints(correctionLimit: Double, featureQuery: HardContactFeatureQuery?,
         validate: (([Vector2], [Int]) -> String?)?) {
-        // BEGIN inner physical observation: physical.terminal-constraints
-        let innerPhysicalObservation = NC7PerformanceObservation.begin("physical.terminal-constraints")
-        defer { NC7PerformanceObservation.end(innerPhysicalObservation) }
-        // END inner physical observation
-
         if useCurrentNumericalEndpoint, runtimeBackend == .reference {
             finishReferenceCurrentEndpoint(correctionLimit:correctionLimit,validate:validate)
             return
@@ -9763,11 +9663,6 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     public func endSubstep(dt: Double, options: SolverOptions, contactCorrectionLimit: Double? = nil,
                            hardContactValidator: (([Vector2], [Int]) -> String?)? = nil,
                            hardContactFeatureQuery: HardContactFeatureQuery? = nil) throws {
-        // BEGIN inner physical observation: physical.end-substep
-        let innerPhysicalObservation = NC7PerformanceObservation.begin("physical.end-substep")
-        defer { NC7PerformanceObservation.end(innerPhysicalObservation) }
-        // END inner physical observation
-
         do {
             // Installed-reference goal validation begins with the same material
             // check. No state change occurs between these adjacent calls.
@@ -13645,11 +13540,6 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         }
     }
     private func selectedComposedGoal() throws -> [Vector2]? {
-        // BEGIN inner physical observation: physical.composed-goal
-        let innerPhysicalObservation = NC7PerformanceObservation.begin("physical.composed-goal")
-        defer { NC7PerformanceObservation.end(innerPhysicalObservation) }
-        // END inner physical observation
-
         if let payload=try donutExitStoredPayload() {return payload.points}
         guard let installed = dryReferenceInstallation else { return nil }
         guard let nz = nozzle, let body = try selectedGoal(installed.bodyIndex),
@@ -13736,11 +13626,6 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             existingRegionAreaCap: cap).cappedArea
     }
     private func prepareSelectedBodyTarget(env: GasEnvironment, options: SolverOptions) throws {
-        // BEGIN inner physical observation: physical.selected-body-target
-        let innerPhysicalObservation = NC7PerformanceObservation.begin("physical.selected-body-target")
-        defer { NC7PerformanceObservation.end(innerPhysicalObservation) }
-        // END inner physical observation
-
         guard let installed = dryReferenceInstallation else { return }
         try checkLocalMaterialState()
         selectedDryEnvironment = env
@@ -13897,7 +13782,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         let tx_selectedEmptyExperimentPolicy=selectedEmptyExperimentPolicy;let tx_selectedPresetInflationExperimentPolicy=selectedPresetInflationExperimentPolicy;let tx_selectedPresetInflationPolicyInstalled=selectedPresetInflationPolicyInstalled;let tx_selectedEmptyPolicyInstalled=selectedEmptyPolicyInstalled;let tx_selectedEmptyFreeContext=selectedEmptyFreeContext;let tx_selectedInstantaneousEmptyFilterCalls=selectedInstantaneousEmptyFilterCalls
         let tx_provenancePhase=provenancePhase;let tx_provenanceOwner=provenanceOwner;let tx_provenanceBudget=provenanceBudget;let tx_provenancePending=provenancePending;let tx_provenanceFrameID=provenanceFrameID;let tx_provenanceStandaloneMode=provenanceStandaloneMode
         let tx_provenanceStandaloneFrame=provenanceStandaloneFrame;let tx_provenanceThread=provenanceThread;let tx_provenanceCallback=provenanceCallback;let tx_provenanceProjectionCallback=provenanceProjectionCallback;let tx_provenanceCurrentNodes=provenanceCurrentNodes;let tx_provenanceCurrentPair=provenanceCurrentPair
-        let tx_provenanceAttemptedTarget=provenanceAttemptedTarget;let tx_provenanceStoredWitness=provenanceStoredWitness;let tx_provenanceStoredFailure=provenanceStoredFailure;let tx_provenanceWitnessNeedsOwnerCapture=provenanceWitnessNeedsOwnerCapture;let tx_provenanceBuildingID=provenanceBuildingID;let tx_ownedLocalPointObservationOrdinal=ownedLocalPointObservationOrdinal
+        let tx_provenanceStoredWitness=provenanceStoredWitness;let tx_provenanceStoredFailure=provenanceStoredFailure;let tx_provenanceBuildingID=provenanceBuildingID;let tx_ownedLocalPointObservationOrdinal=ownedLocalPointObservationOrdinal
         let tx_provenanceDomainMetadata=provenanceDomainMetadata;let tx_selfCCDStartPositions=selfCCDStartPositions;let tx_regions=regions;let tx_restEdgeLengths=restEdgeLengths;let tx_latexMassPerVertex=latexMassPerVertex;let tx_workingExternalForces=workingExternalForces
         let tx_workingExtraVertexMass=workingExtraVertexMass;let tx_provenanceNozzle=provenanceNozzle;let tx_provenanceTied=provenanceTied;let tx_bendingGoal=bendingGoal;let tx_bendingLineForce=bendingLineForce;let tx_bendingLineStretch=bendingLineStretch
         let tx_bendingTargetReusePassActive=bendingTargetReusePassActive;let tx_bendingTargetsPreparedInPass=bendingTargetsPreparedInPass;let tx_bendingRegionForce=bendingRegionForce;let tx_bendingRegionStretch=bendingRegionStretch;let tx_bendingDelta=bendingDelta;let tx_bendingScale=bendingScale
@@ -13943,7 +13828,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             selectedEmptyExperimentPolicy=tx_selectedEmptyExperimentPolicy;selectedPresetInflationExperimentPolicy=tx_selectedPresetInflationExperimentPolicy;selectedPresetInflationPolicyInstalled=tx_selectedPresetInflationPolicyInstalled;selectedEmptyPolicyInstalled=tx_selectedEmptyPolicyInstalled;selectedEmptyFreeContext=tx_selectedEmptyFreeContext;selectedInstantaneousEmptyFilterCalls=tx_selectedInstantaneousEmptyFilterCalls
             provenancePhase=tx_provenancePhase;provenanceOwner=tx_provenanceOwner;provenanceBudget=tx_provenanceBudget;provenancePending=tx_provenancePending;provenanceFrameID=tx_provenanceFrameID;provenanceStandaloneMode=tx_provenanceStandaloneMode
             provenanceStandaloneFrame=tx_provenanceStandaloneFrame;provenanceThread=tx_provenanceThread;provenanceCallback=tx_provenanceCallback;provenanceProjectionCallback=tx_provenanceProjectionCallback;provenanceCurrentNodes=tx_provenanceCurrentNodes;provenanceCurrentPair=tx_provenanceCurrentPair
-            provenanceAttemptedTarget=tx_provenanceAttemptedTarget;provenanceStoredWitness=tx_provenanceStoredWitness;provenanceStoredFailure=tx_provenanceStoredFailure;provenanceWitnessNeedsOwnerCapture=tx_provenanceWitnessNeedsOwnerCapture;provenanceBuildingID=tx_provenanceBuildingID;ownedLocalPointObservationOrdinal=tx_ownedLocalPointObservationOrdinal
+            provenanceStoredWitness=tx_provenanceStoredWitness;provenanceStoredFailure=tx_provenanceStoredFailure;provenanceBuildingID=tx_provenanceBuildingID;ownedLocalPointObservationOrdinal=tx_ownedLocalPointObservationOrdinal
             provenanceDomainMetadata=tx_provenanceDomainMetadata;selfCCDStartPositions=tx_selfCCDStartPositions;regions=tx_regions;restEdgeLengths=tx_restEdgeLengths;latexMassPerVertex=tx_latexMassPerVertex;workingExternalForces=tx_workingExternalForces
             workingExtraVertexMass=tx_workingExtraVertexMass;provenanceNozzle=tx_provenanceNozzle;provenanceTied=tx_provenanceTied;bendingGoal=tx_bendingGoal;bendingLineForce=tx_bendingLineForce;bendingLineStretch=tx_bendingLineStretch
             bendingTargetReusePassActive=tx_bendingTargetReusePassActive;bendingTargetsPreparedInPass=tx_bendingTargetsPreparedInPass;bendingRegionForce=tx_bendingRegionForce;bendingRegionStretch=tx_bendingRegionStretch;bendingDelta=tx_bendingDelta;bendingScale=tx_bendingScale
@@ -14375,8 +14260,6 @@ extension SoftBalloon {
             revision: provenanceRevision, material: material.recipeIdentity, boundary: workingPositions)
     }
     func copyDonutChartReadback() throws -> NC7DonutChartReadback {
-        let observation = NC7PerformanceObservation.begin("publication.owner-readback")
-        defer { NC7PerformanceObservation.end(observation) }
         provenanceLease.lock(); defer { provenanceLease.unlock() }
         Self.provenancePolicyLock.lock(); defer { Self.provenancePolicyLock.unlock() }
         let policyToken = try Self.captureDonutPublicationPolicy()
@@ -14401,8 +14284,6 @@ extension SoftBalloon {
             displayShapes: shapes, lambdaMax: Float(law.lambdaMax))
     }
     func donutProductPublication(balloonID: BalloonID) throws -> NC7DonutAuthenticatedChartPublication {
-        let observation = NC7PerformanceObservation.begin("publication.build")
-        defer { NC7PerformanceObservation.end(observation) }
         guard let chart = donutProductChartAdmission, let committed = selectedHoleCommittedGeometry,
               case .productChart(let receipt) = committed.receipt, selectedGasReferenceIdentity != nil else {
             throw NC7DonutProductChartAdmission.Failure.incomplete
@@ -14412,8 +14293,6 @@ extension SoftBalloon {
     }
     func attachDonutProductPublication(to snapshot: BalloonSnapshot,
         worldPublication: NC7DonutPublicationGate.WorldPublication? = nil) throws -> BalloonSnapshot {
-        let observation = NC7PerformanceObservation.begin("snapshot.attach-publication")
-        defer { NC7PerformanceObservation.end(observation) }
         guard selectedHoleMaterialIdentity != nil else { return snapshot }
         guard snapshot.shape.rawValue == "donut", snapshot.nonpersistablePhysicalReferenceIdentity == selectedGasReferenceIdentity else {
             throw NC7DonutProductChartAdmission.Failure.identity
@@ -16467,13 +16346,8 @@ extension SoftBalloon {
             if sameIdentity && sameRoles && sameTopology {terminal=previous}
         }
         if ownedDrawableBuilder == nil || ownedTerminalScalarBinding != terminal {
-            let cacheObservation=NC7PerformanceObservation.begin("drawable.builder-cache-miss")
-            defer { NC7PerformanceObservation.end(cacheObservation) }
             ownedDrawableBuilder=try DirectDrawableBuilder(prepared,materialIdentity:material.recipeIdentity,physicalReference:prepared.referenceIdentity,gasGeometryPolicy:policy,terminalScalarBinding:terminal)
             ownedTerminalScalarBinding=terminal
-        } else {
-            let cacheObservation=NC7PerformanceObservation.begin("drawable.builder-cache-hit")
-            NC7PerformanceObservation.end(cacheObservation)
         }
         let binding=DirectDrawableOwner(incarnation:provenanceBuildingID,stateRevision:provenanceRevision,materialRevision:provenanceRevision,frame:frame,gasGeometryPolicy:policy,terminalScalarBinding:terminal)
         let input=DirectDrawableInput(owner:binding,boundary:workingPositions,boundaryLambda:workingLambdaPerVertex().map(Float.init),boundaryOpticalMembraneStretch:workingOpticalMembraneStretchPerVertex().map(Float.init),displayShapes:try regions.indices.map { i in
