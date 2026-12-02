@@ -1648,9 +1648,9 @@ public final class PhysicsWorld {
                 releaseAttachments(of: id)
             }
         case let .inflate(id, mode, cursor):
-            if let b = instance(id) { try inflate(b, mode: mode, cursor: cursor) }
+            if let b = instance(id), !b.isRemoving { try inflate(b, mode: mode, cursor: cursor) }
         case let .setGas(id, species):
-            if let b = instance(id) {
+            if let b = instance(id), !b.isRemoving {
                 try b.gas.replaceGasChecked(with: species, env: currentEnvironment, tensionScale: currentOptions().tensionScale)
             }
         case let .setNextGas(species):
@@ -1670,17 +1670,17 @@ public final class PhysicsWorld {
         case .inflateHoldEnd:
             inflateHold = nil
         case let .autoInflate(id, on):
-            if let b = instance(id) {
+            if let b = instance(id), !b.isRemoving {
                 b.gas.autoInflateEnabled = on
                 // Turning off a pump must not install the next manual-fill substance.
                 if on { b.gas.autoInflateSpecies = nextGas }
             }
         case let .openNozzle(id):
-            instance(id)?.body.isTied = false
+            if let b = instance(id), !b.isRemoving { b.body.isTied = false }
         case let .tieNozzle(id):
-            instance(id)?.body.isTied = true
+            if let b = instance(id), !b.isRemoving { b.body.isTied = true }
         case let .surfaceForceBegin(id, point, mode, boosted):
-            if let b = instance(id) {
+            if let b = instance(id), !b.isRemoving {
                 var state = SurfaceForceState(balloonID: id, mode: mode, worldPoint: point,
                                               boosted: boosted, origin: point)
                 // Capture the clicked material before a queued Move can change the cursor.
@@ -1773,7 +1773,7 @@ public final class PhysicsWorld {
             if let g = grab { restoreGrabPromotedLayer(g.balloonID) }
             grab = nil
         case let .dragBegin(id, point):
-            if let b = instance(id) {
+            if let b = instance(id), !b.isRemoving {
                 drag = (id, SoftAnchor.make(balloon: b.body, worldPoint: point), point, nil)
             }
         case let .dragMove(point):
@@ -1781,7 +1781,7 @@ public final class PhysicsWorld {
         case .dragEnd:
             drag = nil
         case let .pin(id, point):
-            if let b = instance(id) {
+            if let b = instance(id), !b.isRemoving {
                 pins[id] = PointAttachment(balloonID: id, kind: .pin, anchor: SoftAnchor.make(balloon: b.body, worldPoint: point), target: point)
                 // 贴住是显式摆放层级，放弃抓取前移的归还，否则松手会把贴住那一层撤销
                 layerBeforeGrabPromotion.removeValue(forKey: id)
@@ -1880,7 +1880,7 @@ public final class PhysicsWorld {
             if let b = instance(id), !b.isRemoving { try resize(b, multiplier: value) }
         case let .setDecor(id, decor):
             // IF-8：只透传，不解析、不校验（下标越界或配置已改时渲染侧自己退回「没有图案」）。
-            instance(id)?.decor = decor
+            if let b = instance(id), !b.isRemoving { b.decor = decor }
         case let .applySettings(newSettings):
             if balloons.contains(where: { $0.body.localNeckMaterialIdentity != nil }),
                !newSettings.softness.isFinite || !(0...100).contains(newSettings.softness) {
@@ -4338,7 +4338,7 @@ public final class PhysicsWorld {
     }
 
     private func bindForever(_ ids: [BalloonID]) {
-        let valid = ids.filter { instance($0) != nil }
+        let valid = ids.filter { instance($0).map { !$0.isRemoving } ?? false }
         if valid.count < 2 { return }
         var members = Set(valid)
         // 合并已有节点
