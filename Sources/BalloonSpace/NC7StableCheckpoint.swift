@@ -43,7 +43,6 @@ enum NC7StableCheckpoint {
     /// the data format written into each envelope. The description is not an
     /// admission condition; it carries no build, toolchain or policy pins.
     static func makeContract(resources: URL, assets: [BalloonMeshAsset]) throws -> (CandidateJSON, [String: NC7BodyBinding]) {
-        try NC7Ordinary1xDailyEntry.validateResourceSet(at: resources)
         try registry()
         var bindings = [String: NC7BodyBinding]()
         for asset in assets {

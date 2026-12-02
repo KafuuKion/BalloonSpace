@@ -52,71 +52,18 @@ enum NC7OrdinaryAppCandidate {
         init(_ description: String) { self.description = description }
     }
 
-    /// Pure admission for tests. A dedicated bundle must explicitly select this
-    /// route; a request in an ordinary/miscompiled bundle fails before settings.
-    static func validate(arguments: [String], bundleID: String?, executable: String?,
-                         compiled: Bool = NC7OrdinaryAppCandidate.compiled,
-                         familiesCompiled: Bool = NC7OrdinaryAppCandidate.familiesCompiled) throws -> Bool {
-        let roundRequests = arguments.filter { $0 == launchArgument }.count
-        let familyRequests = arguments.filter { $0 == familiesLaunchArgument }.count
-        let requested = roundRequests + familyRequests > 0
-        let dedicated = [bundleIdentifier, familiesBundleIdentifier].contains(bundleID ?? "")
-            || [executableName, familiesExecutableName].contains(executable ?? "")
-        guard requested || dedicated else { return false }
-        guard compiled else { throw Failure("NC7 ordinary candidate support is not compiled.") }
-        guard roundRequests + familyRequests == 1 else {
-            throw Failure("Select exactly one NC7 ordinary launch mode, without duplicates.")
-        }
-        let families = familyRequests == 1
-        guard !families || familiesCompiled else {
-            throw Failure("NC7 ordinary family extension is not compiled.")
-        }
-        let expectedBundle = families ? familiesBundleIdentifier : bundleIdentifier
-        let expectedExecutable = families ? familiesExecutableName : executableName
-        guard bundleID == expectedBundle, executable == expectedExecutable else {
-            throw Failure("Use the dedicated NC7 ordinary bundle for the selected mode.")
-        }
-        let allowed: Set<String> = [families ? familiesLaunchArgument : launchArgument,
-            "--legacy-world1-backend", "--debug-menu"]
-        // The family route is a fixed five-family selection, not a positional
-        // family filter. Do not silently accept labels or unknown extra options.
-        guard !families || arguments.dropFirst().allSatisfy({ allowed.contains($0) }) else {
-            throw Failure("The NC7 family mode does not accept family names or extra arguments.")
-        }
-        guard !arguments.dropFirst().contains(where: { $0.hasPrefix("--") && !allowed.contains($0) }) else {
-            throw Failure("The NC7 ordinary candidate cannot be combined with other launch modes.")
-        }
-        return true
-    }
-
     /// Errors reach main.swift, which tells the user instead of vanishing from the Dock.
     static func prepare() throws {
         try NC7OrdinaryGasProductFactory.validateCompilation()
-        let daily = try NC7Ordinary1xDailyEntry.validate(arguments: CommandLine.arguments,
-            bundleID: Bundle.main.bundleIdentifier, executable: Bundle.main.executableURL?.lastPathComponent)
-        if !daily {
-            guard try validate(arguments: CommandLine.arguments, bundleID: Bundle.main.bundleIdentifier,
-                               executable: Bundle.main.executableURL?.lastPathComponent) else { return }
+        guard let resources = Bundle.main.resourceURL else {
+            throw Failure("The app's bundled resources are missing.")
         }
-        guard let root = Bundle.main.resourceURL?.appendingPathComponent("NC7") else {
-            throw Failure("NC7 bundle resource directory is missing.")
-        }
-        if daily { try NC7Ordinary1xDailyEntry.validateResourceSet(at: Bundle.main.resourceURL!) }
-        // Only the dedicated bundle. No CWD/environment search or legacy fallback.
-        let assets: [BalloonMeshAsset]
-        if daily || CommandLine.arguments.contains(familiesLaunchArgument) {
-            if daily {
-                let prepared = try NC7OrdinaryWorldConstruction.prepareDaily(resources: root.deletingLastPathComponent())
-                preparedWorldSelection = prepared
-                assets = prepared.familyAssets
-            } else {
-                assets = try loadFamilyAssets(at: root)
-            }
-        } else {
-            assets = [try loadRound(at: root)]
-        }
-        guard daily else { throw Failure("Daily compiled profile requires its daily identity.") }
-        try NC7StableCheckpoint.prepare(resources: Bundle.main.resourceURL!, assets: assets)
+        // Bundled resources are part of the signed app; their own decoders
+        // report damage. No pinned byte hashes or launch-argument gate.
+        let prepared = try NC7OrdinaryWorldConstruction.prepareDaily(resources: resources)
+        preparedWorldSelection = prepared
+        let assets = prepared.familyAssets
+        try NC7StableCheckpoint.prepare(resources: resources, assets: assets)
         try validateDirectoryAncestors(ipcDirectory.deletingLastPathComponent())
         try createFreshDirectory(ipcDirectory)
         selectedAssets = assets
@@ -147,26 +94,6 @@ enum NC7OrdinaryAppCandidate {
         }
     }
 
-    static func loadRound(at root: URL) throws -> BalloonMeshAsset {
-        try NC7OrdinaryGeometry.makeAsset(
-            indexData: Data(contentsOf: root.appendingPathComponent("accepted-index.json")),
-            resourceData: Data(contentsOf: root.appendingPathComponent("assets/round.nc7geometry.json")))
-    }
-
-    /// All-or-nothing, bundle-only reads. Canonical notes is the accepted finalnotes
-    /// geometry. No alias/resource guessing and no donor physical recipe decoding.
-    static func loadFamilyAssets(at root: URL) throws -> [BalloonMeshAsset] {
-        let index = try Data(contentsOf: root.appendingPathComponent("accepted-index.json"))
-        var assets = [try NC7OrdinaryGeometry.makeAsset(indexData: index,
-            resourceData: Data(contentsOf: root.appendingPathComponent("assets/round.nc7geometry.json")))]
-        for policy in NC7OrdinaryFamilyGeometry.addedPolicies {
-            let family = policy.descriptor.family
-            let bytes = try Data(contentsOf: root.appendingPathComponent("assets/\(family).nc7geometry.json"))
-            assets.append(try NC7OrdinaryFamilyGeometry.makeAsset(indexData: index,
-                resourceData: bytes, family: family, policy: policy))
-        }
-        return assets
-    }
 }
 
 /// The same prepared, immutable selection feeds initial and joined replacement worlds.
@@ -180,7 +107,6 @@ enum NC7OrdinaryWorldConstruction {
         var assets: [BalloonMeshAsset] { familyAssets + holeAssets }
     }
     static func prepareDaily(resources: URL) throws -> Selection {
-        try NC7Ordinary1xDailyEntry.validateResourceSet(at: resources)
         var selection = Selection()
         let index = try Data(contentsOf: resources.appendingPathComponent("NC7/accepted-index.json"))
         let policies: [NC7LegacyGeometryAdapter.CompatibilityPolicy] = [.current1xSingleBodyV1] + NC7OrdinaryFamilyGeometry.addedPolicies
