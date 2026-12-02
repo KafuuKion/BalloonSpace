@@ -3679,9 +3679,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             // Owned saves restore meshes from the verified catalog, not queued mesh bytes.
             birthCommands.removeAll()
         }
-        // Persist the startup selection only once the running World accepted it,
-        // so the next launch never loads a candidate the user just saw fail.
-        try CustomShapeSelectedAssetsStore(root: customShapeStorageRoot).select(snapshot)
         if !loadedAssets.contains(where: { $0.shape == asset.shape }) { layers.register(asset: asset) }
         loadedAssets = merged.assets
         customShapeWorldAssetReferences.merge(merged.references) { _, new in new }
@@ -3693,6 +3690,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if r141OwnedRuntime != nil {
             if r141InputVisible { r141ConfigureVisibleUI(true) }
         } else { rebuildStatusMenu() }
+        // Persist the startup selection only once the running World accepted it,
+        // so the next launch never loads a candidate the user just saw fail. The app
+        // state above is already updated, so a write failure leaves the shape usable
+        // in this session (and reported), not half-registered.
+        try CustomShapeSelectedAssetsStore(root: customShapeStorageRoot).select(snapshot)
         birthCommands.append(makeSpawnCommand(shape: shape, color: settingsStore.balloonColors.first ?? .rose))
         let submission = enqueueWithResult(birthCommands)
         if case .unavailable = submission {

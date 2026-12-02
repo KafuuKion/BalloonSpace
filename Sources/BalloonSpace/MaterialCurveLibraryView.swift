@@ -310,11 +310,12 @@ final class MaterialCurveLibrarySession: ObservableObject {
     private func backupLibrary(_ library: MaterialCurveLibrary) -> String? {
         guard !library.configurations.isEmpty, let root = LiquidReleaseBootstrap.dataRoot else { return nil }
         let folder = root.appendingPathComponent("curve-backups", isDirectory: true)
-        let formatter = DateFormatter(); formatter.dateFormat = "yyyyMMdd-HHmmss"
-        let url = folder.appendingPathComponent("material-curves-" + formatter.string(from: Date()) + ".bscurve")
+        let formatter = DateFormatter(); formatter.dateFormat = "yyyyMMdd-HHmmss-SSS"
+        let url = folder.appendingPathComponent("material-curves-" + formatter.string(from: Date()) + "-"
+            + UUID().uuidString.prefix(8) + ".bscurve")
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            try library.savedData().write(to: url, options: .atomic)
+            try library.savedData().write(to: url, options: .withoutOverwriting)
             let backups = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
             for old in backups.filter({ $0.pathExtension == "bscurve" && $0.lastPathComponent.hasPrefix("material-curves-") })
                 .sorted(by: { $0.lastPathComponent > $1.lastPathComponent }).dropFirst(10) {
