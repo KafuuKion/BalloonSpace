@@ -505,11 +505,11 @@ final class InputRouter {
         }
     }
 
-    /// A moving window can change what the held box covers without a mouse move.
-    func refreshMarqueeForWindowChange() {
+    /// A held box can cover different balloons without a mouse move: balloons drift into or out of
+    /// a still box, and a moving window changes which rear balloons it exposes.
+    func refreshMarqueeSelection() {
         guard let rect = activeMarquee, let end = marqueeEndScreen, let g = gesture,
-              g.kind == .marquee, isCurrentWorldPresented(), let snap = snapshot(),
-              snap.balloons.contains(where: { $0.layer == .behind }) else { return }
+              g.kind == .marquee, isCurrentWorldPresented(), let snap = snapshot() else { return }
         updateMarqueeSelection(in: snap, rect: rect, from: g.startScreen, to: end)
     }
 

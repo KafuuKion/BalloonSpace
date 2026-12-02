@@ -625,6 +625,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             if let scale = self.r141OwnedRuntime?.previewPointsToMeters() {
                 self.router.pointsToMeters = scale
             }
+            // The live box highlight (decision 135) follows balloons that drift under a held, still box.
+            if self.router.activeMarquee != nil { self.router.refreshMarqueeSelection() }
             self.drainDocumentOpens()
         }
         runtime.onProductIPC = { [weak self] command, args in

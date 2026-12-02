@@ -493,7 +493,7 @@ final class LayerManager {
         let now = ProcessInfo.processInfo.systemUptime
         if value.isCurrent(at: now),
            !previous.isCurrent(at: now) || value.regions != previous.regions || value.dockRegions != previous.dockRegions {
-            router.refreshMarqueeForWindowChange()
+            router.refreshMarqueeSelection()
         }
         return true
     }
