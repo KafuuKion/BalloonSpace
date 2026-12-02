@@ -195,6 +195,13 @@ final class InputRouter {
         return true
     }
 
+    /// A plain mouse-moved event reached our own surface: no button is down and every earlier
+    /// event of ours was already delivered, so a hold whose button is up has lost its release.
+    func endHoldAfterLostRelease(pressedButtons: Int) {
+        guard let g = gesture, !menuOpen, pressedButtons & (g.fromRightButton ? 0b10 : 0b01) == 0 else { return }
+        cancelCurrentInteraction()
+    }
+
     /// The owned queue has already ended this hold. Ignore a late notification for a replaced gesture.
     func retirePointerHold(_ identity: PressureRouterGestureID) {
         guard currentPressureHold?.identity == identity else { return }

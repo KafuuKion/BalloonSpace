@@ -184,6 +184,14 @@ final class LayerManager {
     /// 覆盖窗口上的交互视图（P4）：只在光标落在气球上时才收到事件（窗口的`ignoresMouseEvents`由`updateClickThrough`开关）。
     final class InteractiveView: NSView {
         weak var manager: LayerManager?
+        override init(frame frameRect: NSRect) {
+            super.init(frame: frameRect)
+            // An interactive surface takes clicks across its whole screen. Follow the pointer so it
+            // returns to click-through as soon as the cursor leaves a balloon, not at the next tick.
+            addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseMoved, .activeAlways, .inVisibleRect],
+                                           owner: self, userInfo: nil))
+        }
+        required init?(coder: NSCoder) { fatalError("InteractiveView is created in code only") }
         override func pressureChange(with event: NSEvent) {
             guard let host = manager?.pressureHost(for: self) else {
                 super.pressureChange(with: event); return
@@ -204,6 +212,12 @@ final class LayerManager {
             return event.window?.convertPoint(toScreen: point) ?? point
         }
 
+        override func mouseMoved(with event: NSEvent) {
+            // Our own surface saw a button-free move, so any release of ours was already delivered:
+            // a gesture still held here lost its release and must not keep capturing the screen.
+            manager?.router?.endHoldAfterLostRelease(pressedButtons: NSEvent.pressedMouseButtons)
+            manager?.r141UpdatePointerCapture()
+        }
         override func mouseDown(with event: NSEvent) {
             let point = screenPoint(for: event)
             manager?.r141RecordPointer("mouseDown")
@@ -850,6 +864,7 @@ final class LayerManager {
         window.backgroundColor = .clear
         window.hasShadow = false
         window.ignoresMouseEvents = true
+        window.acceptsMouseMovedEvents = true
         // Q34：跨所有桌面Space同一批气球；不带.fullScreenAuxiliary，原生全屏Space内不显示气球
         window.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
         window.level = LayerManager.windowLevel(for: layer)

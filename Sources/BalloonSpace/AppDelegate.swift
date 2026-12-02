@@ -823,6 +823,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             r141InputVisible = false
             if let backgroundClickMonitor { NSEvent.removeMonitor(backgroundClickMonitor) }
             backgroundClickMonitor = nil
+            if let mouseMonitor { NSEvent.removeMonitor(mouseMonitor) }
+            mouseMonitor = nil
             if let flagsMonitor { NSEvent.removeMonitor(flagsMonitor) }
             flagsMonitor = nil
             if let localFlagsMonitor { NSEvent.removeMonitor(localFlagsMonitor) }
@@ -968,6 +970,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 self.router.flagsChanged(event.modifierFlags, timestamp: event.timestamp)
                 MainActor.assumeIsolated { pressureDelivery?() }
                 return event
+            }
+        }
+        if mouseMonitor == nil {
+            // Passive: while the overlay is click-through, motion belongs to other apps. Turn capture
+            // on as the cursor enters a balloon; leaving one is seen by the surface's own tracking area.
+            mouseMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.mouseMoved]) { [weak self] _ in
+                guard let self, self.r141InputVisible else { return }
+                self.layers.r141UpdatePointerCapture()
             }
         }
         if backgroundClickMonitor == nil {
