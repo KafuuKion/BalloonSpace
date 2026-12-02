@@ -501,16 +501,6 @@ public struct ContactSolver {
     private var stamp: Int32 = 0
     private var hits: [(balloon: Int, edge: Int)] = []
 
-    private static let candidateBuildCountersEnabled = ProcessInfo.processInfo.environment["BALLOON_R141_STAGE_COST"] == "1"
-    private(set) var externalOnlyCandidateBuilds = 0
-    private(set) var selfHashVisitsSkipped = 0
-    private(set) var externalOnlyCandidateRows = 0
-    mutating func resetCandidateBuildWork() {
-        externalOnlyCandidateBuilds = 0
-        selfHashVisitsSkipped = 0
-        externalOnlyCandidateRows = 0
-    }
-
     public init() {}
 
     /// 生成候选。`layers[i]`为第i只气球的层级；`excluded(i, j)`为true时两球不碰（不同层级已自动排除）；
@@ -522,8 +512,15 @@ public struct ContactSolver {
                                          frameDt: Double, materialInteriors: Bool = false,
                                          includeSelf: Bool = true) -> [ContactCandidate] {
         var out: [ContactCandidate] = []
-        let observe = Self.candidateBuildCountersEnabled && !includeSelf
-        if observe { externalOnlyCandidateBuilds += 1 }
+        // The reused scratch buffers are worked on as locals and stored back at
+        // the end; stores through `self` re-checked uniqueness on every write.
+        var stamps = self.stamps, stamp = self.stamp, hits = self.hits
+        var cellCounts = self.cellCounts, cellStart = self.cellStart, cellEdges = self.cellEdges
+        self.stamps = []; self.hits = []; self.cellCounts = []; self.cellStart = []; self.cellEdges = []
+        defer {
+            self.stamps = stamps; self.stamp = stamp; self.hits = hits
+            self.cellCounts = cellCounts; self.cellStart = cellStart; self.cellEdges = cellEdges
+        }
         // 全局边编号
         var offsets = [Int](repeating: 0, count: balloons.count + 1)
         for (i, b) in balloons.enumerated() { offsets[i + 1] = offsets[i] + b.vertexCount }
@@ -539,6 +536,18 @@ public struct ContactSolver {
             }
             speedMargin[bi] = min(vMax * frameDt, maxSpeedMargin)
         }
+        // Only these bodies can take their own edges as candidates (see the
+        // self branch below); for every other body the hash query skips its own
+        // run of each cell instead of visiting and then discarding it.
+        let selfRows = balloons.map { b in
+            includeSelf && selfCollisionEffective && !b.useCurrentNumericalEndpoint
+                && (Self.materialRunResponseEnabled || b.runtimeBackend != .ownedProduction)
+        }
+        let positionsOf = balloons.map { $0.solverPositions }
+        let nextOf = balloons.map { $0.nextVertex }
+        let counts = balloons.map { $0.vertexCount }
+        // excluded(i, j) per body pair, asked once: 0 unknown, 1 excluded, 2 not.
+        var excludedPair = [UInt8](repeating: 0, count: balloons.count * balloons.count)
         // The material-interior upgrade below replaces every near-edge list
         // for overlapping numerical point/body pairs with the full boundary.
         // For those pairs only, one exact near-edge hit proves row membership;
@@ -561,7 +570,7 @@ public struct ContactSolver {
         for layer in BalloonLayer.allCases where !skipLayers.contains(layer) {
             let members = balloons.indices.filter { layers[$0] == layer && !skipped[$0] }
             if members.isEmpty { continue }
-            if members.count == 1 && (!includeSelf || !selfCollisionEffective) { continue }
+            if members.count == 1 && !selfRows[members[0]] { continue }
             // 1. 场景外接矩形与格长
             var minX = Double.infinity, minY = Double.infinity, maxX = -Double.infinity, maxY = -Double.infinity
             for bi in members {
@@ -632,8 +641,16 @@ public struct ContactSolver {
                 }
             }
             // 3. 逐顶点查询（各气球位置数组先取到局部，避免每个元素访问都做类属性的动态独占检查）
-            let positionsOf = balloons.map { $0.solverPositions }
-            let counts = balloons.map { $0.vertexCount }
+            // The per-edge reads and stamp stores go through buffer pointers: as
+            // array subscripts each compiled to out-of-line uniqueness/bounds
+            // calls. Every index is in range by construction: cells come from the
+            // clamped cx/cy, cell entries from the CSR prefix sums of `insertions`,
+            // and entries are global edge numbers below totalEdges.
+            precondition(stamps.count >= totalEdges && cellStart.count > cellCount && cellEdges.count >= insertions)
+            stamps.withUnsafeMutableBufferPointer { stamps in
+            cellStart.withUnsafeBufferPointer { cellStart in
+            cellEdges.withUnsafeBufferPointer { cellEdges in
+            offsets.withUnsafeBufferPointer { offsets in
             for bi in members {
                 let n = counts[bi]
                 let qr = capsuleRadius + speedMargin[bi]
@@ -661,7 +678,7 @@ public struct ContactSolver {
                             // skip it without visiting each of its entries. All
                             // other entries retain exactly their original order.
                             var skipStart=e,skipEnd=e
-                            if !includeSelf && Int(cellEdges[s]) < offsets[bi + 1] && Int(cellEdges[e-1]) >= offsets[bi] {
+                            if !selfRows[bi] && Int(cellEdges[s]) < offsets[bi + 1] && Int(cellEdges[e-1]) >= offsets[bi] {
                                 var lo=s,hi=e
                                 while lo<hi {
                                     let mid=lo+(hi-lo)/2
@@ -673,7 +690,6 @@ public struct ContactSolver {
                                     if Int(cellEdges[mid]) < offsets[bi+1] {lo=mid+1} else {hi=mid}
                                 }
                                 skipEnd=lo
-                                if observe {selfHashVisitsSkipped += skipEnd-skipStart}
                             }
                             var k=s
                             while k<e {
@@ -695,30 +711,28 @@ public struct ContactSolver {
                                 let completeBoundary = materialInteriors && completeBoundaryPairs[bi * bodyCount + ob]
                                 if completeBoundary && completeBoundaryStamps[ob] == stamp { continue }
                                 let edge = g - offsets[ob]
-                                let otherCount = counts[ob]
-                                let other = balloons[ob]
                                 if ob == bi {
-                                    // The numerical endpoint route checks the
-                                    // real loop and repairs actual crossings.
-                                    // Do not inflate nearby, valid folded arcs
-                                    // by the legacy swept/skin contact shell.
-                                    if other.useCurrentNumericalEndpoint || (!Self.materialRunResponseEnabled && other.runtimeBackend == .ownedProduction) {continue}
+                                    // Reached only when selfRows[bi]: the numerical
+                                    // endpoint route checks the real loop and repairs
+                                    // actual crossings, so it does not inflate nearby,
+                                    // valid folded arcs by the legacy swept/skin shell.
+                                    let body = balloons[bi]
                                     // The common cross-loop solve owns this pair,
                                     // including owned bodies whose bridge flag is false.
-                                    if other.mainCrossLoopContactEnabled,
-                                       other.loopOfVertex[v] != other.loopOfVertex[edge] {continue}
-                                    if !selfCollisionEffective { continue }
-                                    let dist = other.ringDistance(v, edge)
+                                    if body.mainCrossLoopContactEnabled,
+                                       body.loopOfVertex[v] != body.loopOfVertex[edge] {continue}
+                                    let dist = body.ringDistance(v, edge)
                                     if dist <= 3 { continue }
                                 } else {
-                                    if excluded(bi, ob) { continue }
+                                    let pair = bi * bodyCount + ob
+                                    if excludedPair[pair] == 0 { excludedPair[pair] = excluded(bi, ob) ? 1 : 2 }
+                                    if excludedPair[pair] == 1 { continue }
                                     if let ex = excludedVertices {
-                                        if ex[ob].contains(edge) || ex[ob].contains(other.nextVertex[edge]) { continue }
+                                        if ex[ob].contains(edge) || ex[ob].contains(nextOf[ob][edge]) { continue }
                                     }
                                 }
-                                _ = otherCount
                                 let otherPos = positionsOf[ob]
-                                let a = otherPos[edge], cpt = otherPos[other.nextVertex[edge]]
+                                let a = otherPos[edge], cpt = otherPos[nextOf[ob][edge]]
                                 let q = PolygonMath.closestPoint(on: a, cpt, to: p)
                                 let d = q.distance(to: p)
                                 let rBand = (ob == bi ? Swift.max(capsuleRadius, selfCapsuleRadius) : capsuleRadius)
@@ -741,6 +755,7 @@ public struct ContactSolver {
                     }
                 }
             }
+            }}}}
         }
         if materialInteriors {
             // A current point already inside material may be arbitrarily far
@@ -756,7 +771,10 @@ public struct ContactSolver {
             }
             for bi in balloons.indices where !skipped[bi] && !skipLayers.contains(layers[bi]) {
                 let a=balloons[bi],positions=a.solverPositions
-                for bj in balloons.indices where bj != bi && !skipped[bj] && layers[bi]==layers[bj] && !excluded(bi,bj) {
+                for bj in balloons.indices where bj != bi && !skipped[bj] && layers[bi]==layers[bj] {
+                    let pair = bi * bodyCount + bj
+                    if excludedPair[pair] == 0 { excludedPair[pair] = excluded(bi, bj) ? 1 : 2 }
+                    if excludedPair[pair] == 1 { continue }
                     let b=balloons[bj]
                     if !a.useCurrentNumericalEndpoint && !b.useCurrentNumericalEndpoint {continue}
                     let host=b.solverPositions,box=materialBoxes[bj]
@@ -789,7 +807,6 @@ public struct ContactSolver {
                 }
             }
         }
-        if observe { externalOnlyCandidateRows += out.count }
         return out
     }
 
@@ -4625,8 +4642,10 @@ public struct ContactSolver {
         var bestT = 0.0
         var bestQ = Vector2.zero
         var bestDist = Double.infinity
+        // Read the body's arrays once, not through the class on every edge.
+        let positions = b.solverPositions, next = b.nextVertex
         for e in edges {
-            let pa = b.solverPositions[e], pb = b.solverPositions[b.nextVertex[e]]
+            let pa = positions[e], pb = positions[next[e]]
             let ab = pb - pa
             let l2 = ab.lengthSquared
             if l2 < 1e-24 { continue }
@@ -4675,8 +4694,9 @@ public struct ContactSolver {
         let q = a.solverPreviousPositions[v]
         if q.distance(to: p) < 1e-9 { return nil }
         var best: (point: Vector2, normal: Vector2, t: Double)?
+        let positions = b.solverPositions, next = b.nextVertex
         for e in edges {
-            let pa = b.solverPositions[e], pb = b.solverPositions[b.nextVertex[e]]
+            let pa = positions[e], pb = positions[next[e]]
             guard PolygonMath.segmentsIntersect(q, p, pa, pb) else { continue }
             let ab = pb - pa
             let len = ab.length
