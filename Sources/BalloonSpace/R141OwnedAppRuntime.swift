@@ -2562,6 +2562,12 @@ final class R141OwnedAppRuntime {
         return true
     }
 
+    /// The World whose numeric IDs the desktop shows, for binding input to it at submit
+    /// (`submit(worldGeneration:)`). nil when no desktop World is presented.
+    func presentedWorldGeneration() -> UUID? {
+        layers.nativeDesktopVisible ? lastDesktopPublication?.7 : nil
+    }
+
     /// Retiring bodies can still be drawn. Input uses drawn geometry for the
     /// bodies that are still interactive in the latest accepted World.
     func productInputSnapshot(_ displayed: WorldSnapshot?) -> WorldSnapshot? {

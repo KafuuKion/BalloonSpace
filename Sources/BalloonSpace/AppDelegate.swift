@@ -207,6 +207,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var lastFrameInterval: Double = 1.0 / 60.0
     /// 「无选择时，对象为最后选择的气球」（需求4.1.4.5）。
     private var lastSelectedID: BalloonID?
+    /// The World the open balloon context menu's IDs belong to (set while it tracks).
+    private var contextMenuWorldGeneration: UUID?
     /// 渲染节流（需求4.1.4.1「最大渲染帧率」）：上一次实际绘制的时刻。
     private var lastRenderTime: Double = 0
     /// 「减速」性能警报后行为可多次触发，这里记累计的分频倍数。
@@ -625,6 +627,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             if let scale = self.r141OwnedRuntime?.previewPointsToMeters() {
                 self.router.pointsToMeters = scale
             }
+            // The live box highlight (decision 135) follows balloons that drift under a held, still box.
+            if self.router.activeMarquee != nil { self.router.refreshMarqueeSelection() }
             self.drainDocumentOpens()
         }
         runtime.onProductIPC = { [weak self] command, args in
@@ -823,6 +827,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             r141InputVisible = false
             if let backgroundClickMonitor { NSEvent.removeMonitor(backgroundClickMonitor) }
             backgroundClickMonitor = nil
+            if let mouseMonitor { NSEvent.removeMonitor(mouseMonitor) }
+            mouseMonitor = nil
             if let flagsMonitor { NSEvent.removeMonitor(flagsMonitor) }
             flagsMonitor = nil
             if let localFlagsMonitor { NSEvent.removeMonitor(localFlagsMonitor) }
@@ -841,6 +847,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         router.selectedIDsForInput = { [weak self] in self?.r141OwnedRuntime?.productBalloonIDs() }
         router.isCurrentWorldPresented = { [weak self] in self?.r141OwnedRuntime?.isCurrentWorldPresented() ?? false }
+        router.presentedWorldGeneration = { [weak self] in self?.r141OwnedRuntime?.presentedWorldGeneration() }
         router.allowsNewPointerHold = { [weak self] in self?.r141OwnedRuntime?.allowsNewPointerHold() ?? false }
         router.toWorld = { [displays] point in displays.toWorld(point) }
         router.pointsToMeters = 1 / displays.pointsPerMeter
@@ -851,6 +858,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 runtime.offerOrdinaryGrabMove(point, gesture: gesture)
                 return
             }
+            // IDs hit-tested in the World this gesture started in must not act on a replacement World.
+            // Hold moves and ends name no balloon and follow the admitted hold, so they always pass.
+            let namesBalloon = commands.contains { command in
+                switch command {
+                case .grabMove, .grabEnd, .inflateHoldSet, .inflateHoldEnd,
+                     .surfaceForceMove, .surfaceForceSet, .surfaceForceEnd: return false
+                default: return true
+                }
+            }
+            let result = self.enqueue(commands, startupGeneration: nil, pressureGesture: self.router.pressureGestureIdentity,
+                                      worldGeneration: namesBalloon ? self.router.gestureWorldGeneration : nil)
+            guard result != .unavailable else { return }
             for command in commands {
                 switch command {
                 case let .grabBegin(id, _): self.lastSelectedID = id
@@ -858,7 +877,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 default: break
                 }
             }
-            self.enqueue(commands, startupGeneration: nil, pressureGesture: self.router.pressureGestureIdentity)
         }
         // Reuse the existing clipped/occlusion-aware LayerManager rope hit route.
         // Hit testing follows the draw; menu actions and drag lifetime follow the accepted World.
@@ -889,14 +907,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             // Removal can start between mouse-down and menu presentation.
             let available = Set(runtime.productBalloonIDs(selectedOnly: false))
             let surviving = selection.filter { available.contains($0) }
-            guard let first = surviving.first else { done(); return }
-            let representative = id.flatMap { surviving.contains($0) ? $0 : nil } ?? first
+            // Single-balloon items act on the representative. A box selection may use any survivor,
+            // but a vanished clicked balloon must not hand its menu to a balloon the user did not click.
+            guard let representative = id ?? surviving.first, surviving.contains(representative) else { done(); return }
+            // The press's IDs belong to the World it hit; a newer presented World may reuse them.
+            let generation = self.router.gestureWorldGeneration
+            guard generation == runtime.presentedWorldGeneration() else { done(); return }
+            // popUp tracks synchronously, so the menu's item actions run inside this scope.
+            let outer = self.contextMenuWorldGeneration
+            self.contextMenuWorldGeneration = generation
+            defer { self.contextMenuWorldGeneration = outer }
             self.contextMenu.show(for: representative, selection: surviving, at: point, onClose: done)
         }
         router.onMenuClosed = { [weak self] in self?.layers.r141UpdatePointerCapture() }
         contextMenu.send = { [weak self] commands in
             guard let self, self.r141InputVisible else { return }
-            self.enqueue(commands)
+            self.enqueue(commands, startupGeneration: nil, worldGeneration: self.contextMenuWorldGeneration)
         }
         contextMenu.openSettings = { [weak self] in
             DispatchQueue.main.async { [weak self] in self?.openSettings() }
@@ -970,6 +996,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 return event
             }
         }
+        if mouseMonitor == nil {
+            // Passive: while the overlay is click-through, motion belongs to other apps. Turn capture
+            // on as the cursor enters a balloon; leaving one is seen by the surface's own tracking area.
+            mouseMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.mouseMoved]) { [weak self] _ in
+                guard let self, self.r141InputVisible else { return }
+                self.layers.r141UpdatePointerCapture()
+            }
+        }
         if backgroundClickMonitor == nil {
             backgroundClickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .leftMouseUp, .rightMouseUp]) { [weak self] event in
                 guard let self, self.r141InputVisible else { return }
@@ -978,6 +1012,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                         self.layers.r141UpdatePointerCapture()
                     }
                 } else {
+                    // A new left press elsewhere proves our left hold's release was lost.
+                    if self.router.endHoldFromOtherApp(at: event.timestamp, rightButton: false) {
+                        self.layers.r141UpdatePointerCapture()
+                    }
                     self.router.backgroundClick(for: event)
                 }
             }
@@ -1816,7 +1854,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         router.openContextMenu = { [weak self] id, selection, point, done in
             guard let self else { done(); return }
-            self.contextMenu.show(for: id, selection: selection, at: point, onClose: done)
+            self.contextMenu.show(for: id ?? selection.first, selection: selection, at: point, onClose: done)
         }
         contextMenu.send = { [weak self] commands in self?.enqueue(commands) }
         contextMenu.openSettings = { [weak self] in
@@ -2480,10 +2518,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func enqueue(_ commands: [WorldCommand], startupGeneration: Int?, ordinaryRestorationBatch: Bool = false,
                          ordinaryResetBatch: Bool = false, sourceGeneration: Int? = nil,
                          settingsEnvelope: NC7AppliedSettings? = nil,
-                         pressureGesture: PressureRouterGestureID? = nil) -> StartupCommandTransfer.SubmissionResult {
+                         pressureGesture: PressureRouterGestureID? = nil,
+                         worldGeneration: UUID? = nil) -> StartupCommandTransfer.SubmissionResult {
         if let runtime = r141OwnedRuntime {
             do {
-                try runtime.submit(commands, pressureGesture: pressureGesture, coalescingPairConnection: true)
+                try runtime.submit(commands, pressureGesture: pressureGesture, coalescingPairConnection: true,
+                                   worldGeneration: worldGeneration)
                 return commands.isEmpty ? .ignored : .accepted
             }
             catch { FileHandle.standardError.write(Data(("R141 product input refused: \(error)\n").utf8)); return .unavailable }

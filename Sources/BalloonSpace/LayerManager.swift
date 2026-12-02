@@ -184,6 +184,14 @@ final class LayerManager {
     /// 覆盖窗口上的交互视图（P4）：只在光标落在气球上时才收到事件（窗口的`ignoresMouseEvents`由`updateClickThrough`开关）。
     final class InteractiveView: NSView {
         weak var manager: LayerManager?
+        override init(frame frameRect: NSRect) {
+            super.init(frame: frameRect)
+            // An interactive surface takes clicks across its whole screen. Follow the pointer so it
+            // returns to click-through as soon as the cursor leaves a balloon, not at the next tick.
+            addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseMoved, .activeAlways, .inVisibleRect],
+                                           owner: self, userInfo: nil))
+        }
+        required init?(coder: NSCoder) { fatalError("InteractiveView is created in code only") }
         override func pressureChange(with event: NSEvent) {
             guard let host = manager?.pressureHost(for: self) else {
                 super.pressureChange(with: event); return
@@ -204,6 +212,12 @@ final class LayerManager {
             return event.window?.convertPoint(toScreen: point) ?? point
         }
 
+        override func mouseMoved(with event: NSEvent) {
+            // Our own surface saw a button-free move, so any release of ours was already delivered:
+            // a gesture still held here lost its release and must not keep capturing the screen.
+            manager?.router?.endHoldAfterLostRelease(pressedButtons: NSEvent.pressedMouseButtons)
+            manager?.r141UpdatePointerCapture()
+        }
         override func mouseDown(with event: NSEvent) {
             let point = screenPoint(for: event)
             manager?.r141RecordPointer("mouseDown")
@@ -479,7 +493,7 @@ final class LayerManager {
         let now = ProcessInfo.processInfo.systemUptime
         if value.isCurrent(at: now),
            !previous.isCurrent(at: now) || value.regions != previous.regions || value.dockRegions != previous.dockRegions {
-            router.refreshMarqueeForWindowChange()
+            router.refreshMarqueeSelection()
         }
         return true
     }
@@ -573,8 +587,7 @@ final class LayerManager {
                 if let preview = self.r141PreviewWindow, preview.isVisible {
                     return preview.frame.contains(point)
                 }
-                return Self.balloonSurfaceContains(balloon, screenPoint: point, pointsToMeters: router.pointsToMeters,
-                                                   surfaces: self.surfaces)
+                return self.drawnSurfaceFrame(balloon, pointsToMeters: router.pointsToMeters)?.contains(point) ?? false
             }
             router?.visibleMarqueeRects = { [weak self] in
                 self?.pointerWindowSnapshot.uncoveredMarqueeRects($0) ?? []
@@ -582,7 +595,7 @@ final class LayerManager {
             router?.visibleMarqueeSurface = { [weak self] balloon in
                 guard let self, let router = self.router else { return nil }
                 if let preview = self.r141PreviewWindow, preview.isVisible { return preview.frame }
-                return Self.balloonSurfaceFrame(balloon, pointsToMeters: router.pointsToMeters, surfaces: self.surfaces)
+                return self.drawnSurfaceFrame(balloon, pointsToMeters: router.pointsToMeters)
             }
             router?.allowsNewPress = { [weak self] point in
                 guard let self else { return false }
@@ -625,6 +638,16 @@ final class LayerManager {
                              y: Double(balloon.centroid.y) / pointsToMeters)
         return DisplayDiagnostics.surfaceIndex(centerPoints: center, layer: balloon.layer, surfaces: surfaces)
             .index.map { surfaces[$0].probeScreenFrame }
+    }
+
+    /// Input follows the draw: a balloon whose new surface failed to draw is still shown on the
+    /// surface that last drew it (`render` holds the handover), so hit and box selection use that screen.
+    private func drawnSurfaceFrame(_ balloon: BalloonSnapshot, pointsToMeters: Double) -> NSRect? {
+        if let key = lastFrameAssignment.first(where: { $0.value.contains(balloon.id) })?.key,
+           let surface = surfaces.first(where: { "\($0.displayID)/\($0.layer.rawValue)" == key }) {
+            return surface.screenFrame
+        }
+        return Self.balloonSurfaceFrame(balloon, pointsToMeters: pointsToMeters, surfaces: surfaces)
     }
 
     static func balloonSurfaceContains(_ balloon: BalloonSnapshot, screenPoint: NSPoint,
@@ -850,6 +873,7 @@ final class LayerManager {
         window.backgroundColor = .clear
         window.hasShadow = false
         window.ignoresMouseEvents = true
+        window.acceptsMouseMovedEvents = true
         // Q34：跨所有桌面Space同一批气球；不带.fullScreenAuxiliary，原生全屏Space内不显示气球
         window.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
         window.level = LayerManager.windowLevel(for: layer)

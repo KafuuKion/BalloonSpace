@@ -40,6 +40,8 @@ final class InputRouter {
         var fromRightButton: Bool = false
         var connection: ConnectionSnapshot?
         var connectionScope: AnyObject?
+        /// The presented World whose IDs this press hit-tested; set by `begin`.
+        var worldGeneration: UUID?
 
         /// Global flags can reach the router after a newer local event.
         mutating func acceptModifiers(at timestamp: TimeInterval?) -> Bool {
@@ -62,6 +64,7 @@ final class InputRouter {
     /// 屏幕点与世界坐标互换。
     var toWorld: (NSPoint) -> Vector2 = { _ in .zero }
     /// 打开右键菜单（返回菜单关闭的回调时机由调用方负责）。
+    /// The ID is the balloon the press hit; nil for a box selection, which has no clicked balloon.
     var openContextMenu: (BalloonID?, [BalloonID], NSPoint, @escaping () -> Void) -> Void = { _, _, _, done in done() }
     var openConnectionMenu: (ConnectionSnapshot, AnyObject?, NSPoint, @escaping () -> Void) -> Void = { _, _, _, done in done() }
     var connectionScope: () -> AnyObject? = { nil }
@@ -78,6 +81,8 @@ final class InputRouter {
     var visibleMarqueeSurface: ((BalloonSnapshot) -> NSRect?)?
     var allowsNewPress: (NSPoint) -> Bool = { _ in true }
     var isCurrentWorldPresented: () -> Bool = { true }
+    /// The World whose balloon IDs the desktop currently shows (nil: nothing to bind to).
+    var presentedWorldGeneration: () -> UUID? = { nil }
     var allowsNewPointerHold: () -> Bool = { true }
     /// 框选矩形变化（UI绘制用；nil表示结束）。
     var onMarquee: (BoardRect?) -> Void = { _ in }
@@ -129,6 +134,8 @@ final class InputRouter {
         // Compare a blank-start box with the currently accepted selection.
         // Its first empty rectangle should clear existing highlights immediately.
         lastMarqueeSelection = g.kind == .marquee ? inputSelectionIDs() : []
+        var g = g
+        g.worldGeneration = presentedWorldGeneration()
         gesture = g
         let identity = PressureRouterGestureID()
         pressureGestureIdentity = identity
@@ -183,8 +190,8 @@ final class InputRouter {
         endGesture()
     }
 
-    /// Another application received this release. Stop our matching hold without
-    /// opening a context menu over that app or changing its pointer event.
+    /// Another application received this release, or a newer press of the same button.
+    /// Stop our matching hold without opening a context menu over that app or changing its pointer event.
     @discardableResult
     func endHoldFromOtherApp(at timestamp: TimeInterval, rightButton: Bool) -> Bool {
         // A matching release can be delivered after a newer flags event
@@ -193,6 +200,13 @@ final class InputRouter {
               g.pressTimestamp.map({ timestamp >= $0 }) ?? true else { return false }
         cancelCurrentInteraction()
         return true
+    }
+
+    /// A plain mouse-moved event reached our own surface: no button is down and every earlier
+    /// event of ours was already delivered, so a hold whose button is up has lost its release.
+    func endHoldAfterLostRelease(pressedButtons: Int) {
+        guard let g = gesture, !menuOpen, pressedButtons & (g.fromRightButton ? 0b10 : 0b01) == 0 else { return }
+        cancelCurrentInteraction()
     }
 
     /// The owned queue has already ended this hold. Ignore a late notification for a replaced gesture.
@@ -319,7 +333,12 @@ final class InputRouter {
     func mouseDown(at screenPoint: NSPoint, modifiers: NSEvent.ModifierFlags, rightButton: Bool,
                    timestamp: TimeInterval? = nil, pressureDispatch: PressureRouterDispatchID? = nil) {
         // New presses must pass Dock protection even while an earlier gesture continues.
-        guard isCurrentWorldPresented(), allowsNewPress(screenPoint) else { return }
+        guard isCurrentWorldPresented(), allowsNewPress(screenPoint) else {
+            // An accepted press replaces the held gesture (below); a refused one must end it too.
+            // Its release was lost, and its whole-screen capture would keep taking every Dock click.
+            if gesture != nil, !menuOpen { cancelCurrentInteraction() }
+            return
+        }
         if interceptClick(screenPoint) { return }
         // A new press replaces the UI gesture. End its world-side hold before replacing ownership.
         if let previous = gesture {
@@ -493,11 +512,11 @@ final class InputRouter {
         }
     }
 
-    /// A moving window can change what the held box covers without a mouse move.
-    func refreshMarqueeForWindowChange() {
+    /// A held box can cover different balloons without a mouse move: balloons drift into or out of
+    /// a still box, and a moving window changes which rear balloons it exposes.
+    func refreshMarqueeSelection() {
         guard let rect = activeMarquee, let end = marqueeEndScreen, let g = gesture,
-              g.kind == .marquee, isCurrentWorldPresented(), let snap = snapshot(),
-              snap.balloons.contains(where: { $0.layer == .behind }) else { return }
+              g.kind == .marquee, isCurrentWorldPresented(), let snap = snapshot() else { return }
         updateMarqueeSelection(in: snap, rect: rect, from: g.startScreen, to: end)
     }
 
@@ -592,12 +611,12 @@ final class InputRouter {
             }
             lastMarqueeSelection = []
             // 松开右键立刻弹菜单（需求方2026-09-16）：框选完还要再点一次才有菜单太绕。
-            // 菜单作用于当前选中集合，传第一只作为代表（`ContextMenuController`按选中集合构建）。
+            // 菜单作用于当前选中集合，由打开方取第一只仍在的作为代表（`ContextMenuController`按选中集合构建）。
             // Only a context gesture creates a marquee, even when initiated by a modified left press.
             if !selected.isEmpty {
                 menuOpen = true
                 let generation = gestureGeneration
-                openContextMenu(selected[0], selected, screenPoint) { [weak self] in
+                openContextMenu(nil, selected, screenPoint) { [weak self] in
                     self?.finishMenu(generation: generation)
                 }
                 return
@@ -659,6 +678,9 @@ final class InputRouter {
 
     /// 正在进行的手势（供UI判断是否要继续吃事件）。
     var isActive: Bool { gesture != nil || menuOpen }
+
+    /// The World the current gesture's IDs belong to. Its commands must not reach a replacement World.
+    var gestureWorldGeneration: UUID? { gesture?.worldGeneration }
 
     private func connectionDragIsCurrent(_ gesture: Gesture) -> Bool {
         let state = connectionState?() ?? .init(snapshot: snapshot(), scope: connectionScope())
