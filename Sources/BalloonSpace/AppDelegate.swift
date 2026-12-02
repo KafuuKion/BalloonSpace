@@ -5003,24 +5003,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return runtime
     }
 
-    @objc private func saveWorldCopy() {
-        guard let runtime = r141OwnedRuntime else { return }
+    @objc private func saveWorldCopy() { _ = saveWorldCopyInteractively() }
+
+    /// True once the current world was written to a file the user chose.
+    @discardableResult private func saveWorldCopyInteractively() -> Bool {
+        guard let runtime = r141OwnedRuntime else { return false }
         let generation = runtime.worldFileCaptureGeneration()
         let panel = NSSavePanel()
         panel.title = L("另存世界副本…")
         panel.allowedContentTypes = [Self.worldFileType]
         panel.nameFieldStringValue = "BalloonSpace." + R141WorldFile.fileExtension
-        guard panel.runModal() == .OK, let url = panel.url else { return }
+        guard panel.runModal() == .OK, let url = panel.url else { return false }
         guard r141OwnedRuntime === runtime else {
             showWorldFileError(IPCError(L("当前世界已切换，请重新执行另存。")), title: L("无法保存世界副本"))
-            return
+            return false
         }
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         do {
             let data = try runtime.captureWorldFile(generation: generation)
             try R141WorldFile.write(data, to: url, protecting: LiquidReleaseBootstrap.dataRoot)
-        } catch { showWorldFileError(error, title: L("无法保存世界副本")) }
+            return true
+        } catch { showWorldFileError(error, title: L("无法保存世界副本")); return false }
     }
 
     @MainActor @objc private func openWorldFile() {
@@ -5039,10 +5043,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func confirmWorldReplacement(_ url: URL) -> Bool {
         let confirmation = NSAlert()
         confirmation.messageText = L("打开此世界存档？")
-        confirmation.informativeText = url.path + "\n\n" + L("运行中的世界将切换为所选存档。之后会按正常设置自动保存。")
+        confirmation.informativeText = url.path + "\n\n" + L("运行中的世界将切换为所选存档，并在之后的自动保存中被覆盖；如需保留，请先另存当前世界。")
         confirmation.addButton(withTitle: L("取消"))
         confirmation.addButton(withTitle: L("打开世界"))
-        return confirmation.runModal() == .alertSecondButtonReturn
+        confirmation.addButton(withTitle: L("先另存当前世界…"))
+        switch confirmation.runModal() {
+        case .alertSecondButtonReturn: return true
+        case .alertThirdButtonReturn: return saveWorldCopyInteractively()
+        default: return false
+        }
     }
 
     private func applyWorldFile(_ data: Data, to runtime: R141OwnedAppRuntime) throws {
