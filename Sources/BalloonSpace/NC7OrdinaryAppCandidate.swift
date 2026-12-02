@@ -64,14 +64,17 @@ enum NC7OrdinaryAppCandidate {
         fputs("NC7 stable ordinary route: \(NC7StableCheckpoint.rootURL.path)\n", stderr)
     }
 
+    /// Every existing ancestor must be a directory owned by this user or root.
+    /// Symlinked ancestors (macOS /var, /tmp, a relocated home) are followed and
+    /// their targets checked the same way.
     static func validateDirectoryAncestors(_ url: URL) throws {
         var ancestor = url
         while true {
             var info = stat()
-            if lstat(ancestor.path, &info) == 0 {
+            if stat(ancestor.path, &info) == 0 {
                 guard (info.st_mode & mode_t(S_IFMT)) == mode_t(S_IFDIR),
                       info.st_uid == getuid() || info.st_uid == 0 else {
-                    throw Failure("Candidate state ancestor is aliased or not owned: \(ancestor.path)")
+                    throw Failure("Data folder ancestor is not a directory owned by this user: \(ancestor.path)")
                 }
             } else if errno != ENOENT {
                 throw Failure("Cannot inspect candidate state ancestor: \(ancestor.path)")

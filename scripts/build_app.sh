@@ -61,11 +61,16 @@ case "$APP_BUNDLE_PROFILE" in
     INCLUDE_NC7_RESOURCES=1
     INCLUDE_R141_OWNED_RESOURCES=1
     SVG_AUTHORING_RUNTIME="${BALLOON_SVG_AUTHORING_RUNTIME:-}"
-    if [[ -z "$SVG_AUTHORING_RUNTIME" || ! -s "$SVG_AUTHORING_RUNTIME/RUNTIME-FILES.json" ]]; then
-      echo "Stage the pinned SVG authoring runtime with scripts/package_svg_python_runtime.py and set BALLOON_SVG_AUTHORING_RUNTIME." >&2
+    if [[ "$SVG_AUTHORING_RUNTIME" == "none" ]]; then
+      # Explicit opt-out for local test builds: everything except SVG shape generation.
+      echo "WARNING: packaging without the SVG authoring runtime; custom shape generation will be unavailable." >&2
+      SVG_AUTHORING_RUNTIME=""
+    elif [[ -z "$SVG_AUTHORING_RUNTIME" || ! -s "$SVG_AUTHORING_RUNTIME/RUNTIME-FILES.json" ]]; then
+      echo "Stage the pinned SVG authoring runtime with scripts/package_svg_python_runtime.py and set BALLOON_SVG_AUTHORING_RUNTIME (or =none for a test build without SVG generation)." >&2
       exit 1
+    else
+      SVG_AUTHORING_RUNTIME="$(cd "$SVG_AUTHORING_RUNTIME" && pwd -P)"
     fi
-    SVG_AUTHORING_RUNTIME="$(cd "$SVG_AUTHORING_RUNTIME" && pwd -P)"
     ;;
   nc7-ordinary1x-daily|nc7-ordinary1x-daily-liquid|nc7-ordinary1x-gas-product|nc7-ordinary1x-gas-product-tests)
     echo "This source profile does not have a reviewed matching bundle identity." >&2
@@ -124,8 +129,15 @@ if [[ -z "${SDKROOT:-}" && "$(xcode-select -p 2>/dev/null)" == */CommandLineTool
 fi
 # dev 变体用独立的构建目录（决策175）：`swift test` 与 `swift build` 抢同一个scratch锁，
 # 边跑测试边打 dev 包会把测试进程打断（实测被 SIGTERM 杀在 50/217）。
-SCRATCH_PATH="$ROOT/data/build-cache/swiftpm/$BUILD_CACHE_VARIANT"
-python3 "$ROOT/scripts/dev/storage_check.py" --project-root "$ROOT" --pre-build --scratch-path "$SCRATCH_PATH"
+# BALLOON_SWIFTPM_SCRATCH_PATH puts build intermediates elsewhere (e.g. the system
+# temp folder, per the user's 2026-12-02 instruction); free space is still checked.
+if [[ -n "${BALLOON_SWIFTPM_SCRATCH_PATH:-}" ]]; then
+  SCRATCH_PATH="$BALLOON_SWIFTPM_SCRATCH_PATH"
+  python3 "$ROOT/scripts/dev/storage_check.py" --project-root "$ROOT" --pre-build
+else
+  SCRATCH_PATH="$ROOT/data/build-cache/swiftpm/$BUILD_CACHE_VARIANT"
+  python3 "$ROOT/scripts/dev/storage_check.py" --project-root "$ROOT" --pre-build --scratch-path "$SCRATCH_PATH"
+fi
 export SWIFTPM_MODULECACHE_OVERRIDE="$SCRATCH_PATH/module-cache"
 export CLANG_MODULE_CACHE_PATH="$SCRATCH_PATH/clang-module-cache"
 mkdir -p "$SWIFTPM_MODULECACHE_OVERRIDE" "$CLANG_MODULE_CACHE_PATH"
