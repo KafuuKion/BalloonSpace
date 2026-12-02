@@ -11,10 +11,12 @@ struct R141OwnedPowerCadence {
     let scheduledPhysicsInterval: Double
     let renderInterval: Double
     var renderOnPublication: Bool { renderInterval <= scheduledPhysicsInterval }
+    /// `slowDown` (performance alert, Q65) stretches only the timer: the same
+    /// step dt runs less often, i.e. slow motion.
     init(level: PowerLevel, physicsHz: Int, maxRenderFPS: Int,
-         reducedPhysicsHz: Int, reducedRenderFPS: Int) {
+         reducedPhysicsHz: Int, reducedRenderFPS: Int, slowDown: Int = 1) {
         physicsStepInterval = 1 / Double(max(1, physicsHz))
-        scheduledPhysicsInterval = 1 / Double(max(1, level == .reduced
+        scheduledPhysicsInterval = Double(max(1, slowDown)) / Double(max(1, level == .reduced
             ? min(physicsHz, reducedPhysicsHz) : physicsHz))
         renderInterval = 1 / Double(max(1, level == .reduced
             ? min(maxRenderFPS, reducedRenderFPS) : maxRenderFPS))
@@ -1833,19 +1835,22 @@ final class R141OwnedAppRuntime {
         applyPower(level: powerLevel, physicsHz: physicsHz, maxRenderFPS: maxRenderFPS,
                    reducedPhysicsHz: physicsHz, reducedRenderFPS: maxRenderFPS)
     }
+    /// Performance-alert slow-motion factor, kept across later cadence changes.
+    private var slowDownFactor = 1
 
     /// The governor owns transient suspension, never the saved user pause. Lower
     /// cadence keeps the normal step dt (slow motion), rather than doing a larger
     /// catch-up step after every sleep or source exit.
     func applyPower(level: PowerLevel, physicsHz: Int, maxRenderFPS: Int,
-                    reducedPhysicsHz: Int, reducedRenderFPS: Int) {
+                    reducedPhysicsHz: Int, reducedRenderFPS: Int, slowDown: Int? = nil) {
         precondition(Thread.isMainThread)
         let previous = powerLevel
         powerLevel = level
+        if let slowDown { slowDownFactor = max(1, slowDown) }
         if level >= .frozen { layers.invalidateFuturePressure() }
         let cadence = R141OwnedPowerCadence(level: level, physicsHz: physicsHz,
             maxRenderFPS: maxRenderFPS, reducedPhysicsHz: reducedPhysicsHz,
-            reducedRenderFPS: reducedRenderFPS)
+            reducedRenderFPS: reducedRenderFPS, slowDown: slowDownFactor)
         let changes = queue.sync { () -> (physics: Bool, render: Bool) in
             if level >= .frozen { cancelProductConnectionDragOnQueue() }
             setSystemSuspendedOnQueue(level >= .frozen)

@@ -2804,8 +2804,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let frozen = decision.level >= .frozen
         if frozen { layers.invalidateFuturePressure(); router.cancelCurrentInteraction() }
         let lightingChanged = applyReducedBalloonLighting(level: decision.level)
-        runtime.applyPower(level: decision.level, physicsHz: max(1, s.physicsHz / slowDownFactor), maxRenderFPS: s.maxRenderFPS,
-            reducedPhysicsHz: max(1, s.energySavingReducedPhysicsHz / slowDownFactor), reducedRenderFPS: s.energySavingReducedRenderFPS)
+        runtime.applyPower(level: decision.level, physicsHz: s.physicsHz, maxRenderFPS: s.maxRenderFPS,
+            reducedPhysicsHz: s.energySavingReducedPhysicsHz, reducedRenderFPS: s.energySavingReducedRenderFPS,
+            slowDown: slowDownFactor)
         refreshEffectiveTimeScaleReadout()
         layers.powerLevel = decision.level
         // Do not rebuild a user-hidden desktop merely because a source exits.
