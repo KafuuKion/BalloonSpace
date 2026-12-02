@@ -190,7 +190,9 @@ public struct MaterialCurveLibrary: Codable, Equatable, Sendable {
         try c.encode(Self.units, forKey: .units); try c.encode(Self.policy, forKey: .evaluationPolicy)
         try c.encode(configurations, forKey: .configurations); try c.encodeIfPresent(selectedID, forKey: .selectedID)
     }
-    private static let archiveByteLimit = 1_048_576
+    /// Large enough for the allowed 64 curves x 4096 points (~13 MB compact),
+    /// so an edit the editor accepts can always be saved and read back.
+    public static let archiveByteLimit = 32 * 1024 * 1024
 
     public static func read(_ data: Data) throws -> Self {
         try MaterialCurveJSON.validate(data, maxBytes: archiveByteLimit)

@@ -76,7 +76,8 @@ public enum CandidateDigest {
 
 /// The only raw archive codec. JSONDecoder alone is not an admission boundary.
 public enum CandidateJSONCodec {
-    public static let maxBytes = 16 * 1024 * 1024
+    // Room for a settings file carrying the largest allowed material-curve library (~13 MB).
+    public static let maxBytes = 64 * 1024 * 1024
     public static func decode(_ data: Data) throws -> CandidateJSON {
         try nc7JSONRequire(!data.isEmpty && data.count <= maxBytes, "checkpoint-size-limit")
         try nc7JSONRequire(String(data: data, encoding: .utf8) != nil, "invalid-utf8")

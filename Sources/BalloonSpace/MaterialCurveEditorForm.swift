@@ -211,8 +211,8 @@ enum MaterialCurveLibraryFile {
         let handle = try FileHandle(forReadingFrom: fileURL)
         defer { try? handle.close() }
         var data = Data()
-        while data.count <= 1_048_576 {
-            guard let chunk = try handle.read(upToCount: 1_048_577 - data.count), !chunk.isEmpty else { break }
+        while data.count <= MaterialCurveLibrary.archiveByteLimit {
+            guard let chunk = try handle.read(upToCount: MaterialCurveLibrary.archiveByteLimit + 1 - data.count), !chunk.isEmpty else { break }
             data.append(chunk)
         }
         return data
