@@ -323,7 +323,7 @@ func detachedOwnedConstructionClone() throws -> Region {
         unpressedVolume(area: a) - pressureDepthDisplacedVolume
     }
     // Authored volume is kept separate for normal/MAX inventory calibration.
-    func unpressedVolume(area a: Double? = nil) -> Double {
+    public func unpressedVolume(area a: Double? = nil) -> Double {
         #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
         if let b = selectedDryBinding {
             let r=b.evaluator, span=r.normalArea.midpoint-r.deflatedArea.midpoint

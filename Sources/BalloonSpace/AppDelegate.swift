@@ -5658,7 +5658,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         } catch { showWorldFileError(error, title: L("无法保存世界副本")) }
     }
 
-    @objc private func openWorldFile() {
+    @MainActor @objc private func openWorldFile() {
         guard canChooseWorldFile else { return }
         let panel = NSOpenPanel()
         panel.title = L("打开世界存档…")

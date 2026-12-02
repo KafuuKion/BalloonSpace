@@ -115,6 +115,13 @@ MACOS="$CONTENTS/MacOS"
 RESOURCES="$CONTENTS/Resources"
 
 cd "$ROOT"
+# With only Command Line Tools installed, the macOS 27 SDK declares SwiftUI
+# @State as a macro whose plugin ships with Xcode only, so the app cannot
+# compile. Fall back to the CLT's macOS 26 SDK (product minimum is 26.0).
+if [[ -z "${SDKROOT:-}" && "$(xcode-select -p 2>/dev/null)" == */CommandLineTools ]]; then
+  CLT_SDK26="$(xcode-select -p)/SDKs/MacOSX26.sdk"
+  [[ -d "$CLT_SDK26" ]] && export SDKROOT="$CLT_SDK26" && echo "SDK: $SDKROOT"
+fi
 # dev 变体用独立的构建目录（决策175）：`swift test` 与 `swift build` 抢同一个scratch锁，
 # 边跑测试边打 dev 包会把测试进程打断（实测被 SIGTERM 杀在 50/217）。
 SCRATCH_PATH="$ROOT/data/build-cache/swiftpm/$BUILD_CACHE_VARIANT"

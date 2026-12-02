@@ -1516,7 +1516,7 @@ struct PatternSettingsTab: View {
 
                 // 「预览颜色」（第16条第7项）：原来画布上没法选颜色看实际渲染效果，
                 // 真管线预览接上之后这里才有意义——2D近似不区分气球本体颜色。
-                Picker(L("预览颜色"), selection: Binding(
+                Picker(L("预览颜色"), selection: Binding<UUID?>(
                     get: {
                         guard previewCustomColor == nil else { return nil }
                         return Self.previewPreset(id: previewColorID, presets: model.settings.colors)?.id
