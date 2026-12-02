@@ -2141,7 +2141,8 @@ final class R141OwnedAppRuntime {
         } else if saved.version == 2, let state = saved.worldState {
             // Rebuild the fixed current candidate recipe once, then install its
             // saved numerical state. Runtime scales with current geometry, not age.
-            let commands = restoreAssets.map { WorldCommand.registerMesh($0) }
+            // v2 saves hold a recipe-route Donut: keep the general Donut mesh out.
+            let commands = restoreAssets.filter { $0.shape != "donut" }.map { WorldCommand.registerMesh($0) }
                 + [.addBalloon(shape: .donut, color: .ice, decor: .none, count: 1)]
             _ = try replacement.stepOwned(realElapsed: 0, obstacles: obstacles, commands: commands)
             replacement.setMaterialTailRowCandidateEnabled(true)

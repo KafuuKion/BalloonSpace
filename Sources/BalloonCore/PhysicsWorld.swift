@@ -1144,7 +1144,11 @@ public final class PhysicsWorld {
     private var donutProductRecipe: NC7DonutProductBirthRecipe?
     /// New Donuts use the general single-cavity route once a Donut mesh is
     /// registered; the dedicated recipe then only restores Donuts already saved with it.
-    private var donutBirthsUseProductRecipe: Bool { donutProductRecipe != nil && meshes[.donut] == nil }
+    private var donutBirthsUseProductRecipe: Bool {
+        donutRouteOverride ?? (donutProductRecipe != nil && meshes[.donut] == nil)
+    }
+    /// Set only while a checkpoint restores one saved Donut: its own recorded route.
+    private var donutRouteOverride: Bool? = nil
     private func isDonutProductBalloon(_ id: BalloonID) -> Bool {
         guard let b = instance(id) else { return false }
         return b.shape == .donut && b.body.isDonutProductBody
@@ -8698,6 +8702,9 @@ extension PhysicsWorld {
         var preservesOrdinaryPresetCalibration: Bool? = nil
         var latexMass:Double? = nil
         var referenceLambdaStd:Double? = nil
+        /// "general" for a Donut born on the general single-cavity route; absent
+        /// means the dedicated recipe (every Donut saved before that route).
+        var donutRoute:String? = nil
     }
     private struct OwnedSavedContact: Codable {
         let vertex: Int, x: Float, y: Float, window: Int?
@@ -8789,7 +8796,8 @@ extension PhysicsWorld {
                     sizeScale:b.sizeScale,sizeMultiplier:b.sizeMultiplier,neckDefault:b.neckSoftnessDefault,
                     neckOverride:b.neckSoftnessOverride,bornAt:b.bornAt,law:b.body.law,
                     selectedReferenceConstruction:b.gas.hasSelectedDryGasReference,
-                    preservesOrdinaryPresetCalibration:b.gas.preservesOrdinaryPresetCalibration,latexMass:b.body.latexMass,referenceLambdaStd:b.body.materialReferenceLambdaStd),
+                    preservesOrdinaryPresetCalibration:b.gas.preservesOrdinaryPresetCalibration,latexMass:b.body.latexMass,referenceLambdaStd:b.body.materialReferenceLambdaStd,
+                    donutRoute:b.shape == .donut && !b.body.isDonutProductBody ? "general" : nil),
                 interaction:.init(retreat:b.retreat,enteredTick:b.retreatEnteredTick,disabled:b.retreatDisabled,
                     removing:b.isRemoving,deficit:b.frameAreaDeficit,squeeze:b.frameWorstSqueeze,
                     startCentroid:b.frameStartCentroid,endLayer:b.lastFrameEndLayer,
@@ -8900,7 +8908,7 @@ extension PhysicsWorld {
             }
             settings=state.settings;environment=state.environment;law=state.law
             for asset in assets {
-                if let shape=BalloonShape(rawValue:asset.shape),shape != .donut {meshes[shape]=asset}
+                if let shape=BalloonShape(rawValue:asset.shape) {meshes[shape]=asset}
             }
         }
         provenanceStepInProgress=true;ownedExecutorThread=Thread.current
@@ -8929,6 +8937,9 @@ extension PhysicsWorld {
                     ? (try c.selectedReferenceConstruction ?? SoftBalloon.checkpointHasSelectedReferenceTargets(value.body)) : nil
                 sharedWetDonutRestoreReference = sharedWetReferenceBirths && value.shape == .donut && c.backend == "reference"
                 defer {sharedWetDonutRestoreReference=false}
+                // Each saved Donut restores on the route it was born on.
+                donutRouteOverride = value.shape == .donut ? (c.donutRoute != "general" && donutProductRecipe != nil) : nil
+                defer {donutRouteOverride=nil}
                 // A Donut saved by the retired owned runtime restores as the same
                 // material on the reference route; every other body keeps its backend.
                 guard try spawn(shape:value.shape,color:value.color,decor:value.decor,restore:request,
@@ -9250,7 +9261,7 @@ extension PhysicsWorld {
         let regions=try b.body.legacyRegionReferences()
         if regions.contains(where:{$0.selectedWetCavity != nil}) {return}
         // A Donut's cavity loops and mouth come from its recipe geometry (no registered mesh).
-        if b.shape == .donut,meshes[b.shape] == nil,b.gas.hasSelectedDryGasReference,let recipe=donutProductRecipe {
+        if b.shape == .donut,b.body.isDonutProductBody,b.gas.hasSelectedDryGasReference,let recipe=donutProductRecipe {
             let c=recipe.geometry.content,n=c.nozzle,outer=c.family.descriptor.outerCount
             try b.gas.installSharedWetReference(water:0,outer:Array(0..<outer),holes:[Array(outer..<c.family.descriptor.boundaryCount)],
                 knots:n.knot,lips:n.lips,nozzleVertices:Set(n.vertices),env:currentEnvironment)
@@ -9290,7 +9301,7 @@ extension PhysicsWorld {
             try b.gas.validateSharedWaterInput(wet,env:currentEnvironment)
             return
         }
-        if b.shape == .donut,meshes[b.shape] == nil,b.gas.hasSelectedDryGasReference,let recipe=donutProductRecipe {
+        if b.shape == .donut,b.body.isDonutProductBody,b.gas.hasSelectedDryGasReference,let recipe=donutProductRecipe {
             let c=recipe.geometry.content,n=c.nozzle,outer=c.family.descriptor.outerCount
             try b.gas.validateSharedWaterInput(outer:Array(0..<outer),holes:[Array(outer..<c.family.descriptor.boundaryCount)],
                 knots:n.knot,lips:n.lips,nozzleVertices:Set(n.vertices),env:currentEnvironment)

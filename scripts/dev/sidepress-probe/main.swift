@@ -185,6 +185,41 @@ if args.count > 7 && args[7] == "feel" {
     feelReport("current", drop: drop, drag: drag, cursor: cursor, moveEnd: 36, release: 126)
     exit(0)
 }
+if args.count > 7 && args[7] == "donutsave" {
+    // Save/restore a recipe-era Donut and a general-route Donut into a world set up like
+    // the app (recipe configured and the general Donut mesh registered).
+    let r141 = resources.appendingPathComponent("R141Owned")
+    func recipe() throws -> NC7DonutProductBirthRecipe {
+        try NC7DonutProductBirthRecipe.prepare(indexData: Data(contentsOf: r141.appendingPathComponent("accepted-index.json")),
+            resourceData: Data(contentsOf: r141.appendingPathComponent("donut.nc7geometry.json")))
+    }
+    let raw = try JSONSerialization.jsonObject(with: try recipe().geometry.content.rawResource) as! [String: Any]
+    let general = try BalloonMeshAsset.load(JSONSerialization.data(withJSONObject: raw["geometry_payload"]!)).singleCavity()!
+    func freshWorld() throws -> PhysicsWorld {
+        let w = PhysicsWorld.makeSharedWetReferenceFuture(settings: settings, rng: RandomSource(seed: 917),
+            birthMaterialPolicies: policies, selectedEmptyExperimentPolicy: .completionInstantaneous,
+            selectedPresetInflationExperimentPolicy: .quinticCompensatedFromEmpty)
+        w.transactionalFrames = true; w.numericalContactMetersPerPixel = world.numericalContactMetersPerPixel
+        try w.configureDonutProductPreparation(recipe: recipe())
+        return w
+    }
+    for (label, withGeneral) in [("recipe-era Donut", false), ("general Donut", true)] {
+        do {
+            let a = try freshWorld()
+            let catalog = assets.filter { $0.shape != "donut" } + (withGeneral ? [general] : [])
+            _ = try a.stepOwned(realElapsed: 0, obstacles: snapshot(0, []), commands: catalog.map { .registerMesh($0) }, substepsPerFrame: substeps)
+            var f = try a.stepOwned(realElapsed: 0, obstacles: snapshot(0, []), commands: [birth(.donut, Vector2(x: 1.6, y: 1.0)), birth(.round, Vector2(x: 2.4, y: 1.0))], substepsPerFrame: substeps)
+            for k in 0..<60 { f = try a.stepOwned(realElapsed: dt, obstacles: snapshot(Double(k) * dt, []), commands: [], substepsPerFrame: substeps) }
+            let saved = try a.captureOwnedCheckpoint()
+            let b = try freshWorld()
+            var g = try b.restoreOwnedCheckpoint(saved, obstacles: snapshot(1, []), assets: assets.filter { $0.shape != "donut" } + [general])
+            for k in 0..<30 { g = try b.stepOwned(realElapsed: dt, obstacles: snapshot(1 + Double(k) * dt, []), commands: [], substepsPerFrame: substeps) }
+            let n = try b.stepOwned(realElapsed: 0, obstacles: snapshot(2, []), commands: [birth(.donut, Vector2(x: 0.6, y: 1.0))], substepsPerFrame: substeps)
+            print("\(label): saved \(saved.count) bytes, restored \(g.metadata.balloons.map(\.shape.rawValue)), new Donut after restore ok (\(n.metadata.balloons.count) bodies)")
+        } catch { print("\(label): FAILED \(error)") }
+    }
+    exit(0)
+}
 if args.count > 7 && args[7].hasPrefix("many") {
     // Physics cost with N mixed balloons resting on screen (no window).
     let count = Int(args[7].dropFirst(4)) ?? 5
