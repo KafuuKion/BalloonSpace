@@ -58,11 +58,9 @@ public final class RopeMidpointChain {
         intermediateVelocities=saved.velocities
     }
 
-#if BALLOON_SHARED_WET_REFERENCE_FUTURE
     func translateAfterDisplayRemoval(by delta: Vector2) {
         for i in positions.indices { positions[i] += delta }
     }
-#endif
 
     /// Rebase the retained shape to the live endpoints without changing its node velocities.
     func moveEndpointsAfterAbsence(to a: Vector2, and b: Vector2) {

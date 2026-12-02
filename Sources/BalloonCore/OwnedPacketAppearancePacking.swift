@@ -1,4 +1,3 @@
-#if BALLOON_DONUT_PRODUCT_PREPARATION
 import Foundation
 
 // Appearance only; exact ownership packet remains authoritative and unchanged.
@@ -44,4 +43,3 @@ enum OwnedPacketAppearancePacking {
   return Result(row:.init(hi:hi,lo:lo),scaleExponent:exponent,reason:nil)
  }
 }
-#endif

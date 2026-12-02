@@ -1,4 +1,3 @@
-#if BALLOON_DONUT_PRODUCT_PREPARATION && BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
 import Foundation
 
 // SOURCE-ONLY. Integration is intentionally separate from the shared source.
@@ -246,4 +245,3 @@ enum OwnedRegionOperationFailure: Error {
     case invalidBatch, invalidIndex, nonfiniteInput, unsupportedMaterialReplacement
     case unsupportedZeroExitClone
 }
-#endif

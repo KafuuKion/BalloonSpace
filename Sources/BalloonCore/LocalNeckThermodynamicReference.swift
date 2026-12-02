@@ -1,6 +1,5 @@
 import Foundation
 
-#if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
 /// Explicitly frozen legacy geometric/pressure surrogate. This is not a local
 /// material calibration and does not assert pressure/material virtual-work closure.
 struct LocalNeckThermodynamicReference: Equatable {
@@ -18,4 +17,3 @@ struct LocalNeckThermodynamicReference: Equatable {
         standardMembraneLength = region.standardMembraneLength
     }
 }
-#endif

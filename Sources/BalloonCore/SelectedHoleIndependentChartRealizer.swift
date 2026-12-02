@@ -1,4 +1,3 @@
-#if (BALLOON_SELECTED_HOLE_CHART_DIAGNOSTIC_CPU_V2) || BALLOON_DONUT_PRODUCT_PREPARATION
 import Foundation
 import CryptoKit
 struct SelectedHoleIndependentChartRealizer {
@@ -8,9 +7,7 @@ struct SelectedHoleIndependentChartRealizer {
   case faceBudget, ringBudget, insertBudget, cavityBudget, growthBudget, dpBudget, insertUnionBudget
   case overlayPairBudget, overlayCellBudget, overlayVertexBudget, overlayTriangleBudget
   case semanticCap, physicalInterior, physicalMutation, capRemoved, noGrowth
-#if BALLOON_SELECTED_HOLE_BATCHED_CAVITY_GROWTH_EXPERIMENT || BALLOON_DONUT_PRODUCT_PREPARATION
   case batchedGrowthWorkBudget
-#endif
   case noSharedTriangulation, insertGeometry, uvPointOutside, uvPointNonunique, duplicateUV, uvOverlap, weights
   case canonicalCell, canonicalMapNonunique, diskIncidence, diskBoundaryEuler, overlayRepresentation, overlayPartition
  }
@@ -22,20 +19,8 @@ struct SelectedHoleIndependentChartRealizer {
   let attributeVersion="original-atlas-vertex-resampling-no-raster-equivalence/2"
   var identity:String {
    let base="selected-hole-compatible-cavity-first-valid/6-detached-resource-envelope-r3|NOT_VISUALLY_ACCEPTED|faces384-ring96-inserts128-cavities16-growth8-dp500000|pairs16384-cells1024-new384-tri1536|rational4096-temporary8193-RNE|canonical=(i,i*i)|ordered-products-and-adds|Float=actual-MCV,reinsert-exact-Float-UV-and-world-via-Double,Steiner-exact-Float-ring-via-Double|UVFloat=cast|ringValidator=OrientedBoundaryDomain|reinsertion=bounded-rational|cellCorners12|growth=witness-adjacent-original-interior-star-enclosed-nonphysical-completion|insertion=shared-containing-union-invalid-child-edge-expansion-faces4-ring6|completion=indexed-monotonic-seed-unique-push|failure=explicit-local-only|\(attributeVersion)"
-#if BALLOON_SELECTED_HOLE_BATCHED_CAVITY_GROWTH_EXPERIMENT || BALLOON_DONUT_PRODUCT_PREPARATION
    let scheduled=base+"|EXPERIMENT-batched-cavity-growth/1-global8-witness142848-starIncidences8x3F-starVertices8xInterior-enclosureScansPushes8xF-edges8x3F-snapshot-union-revalidate"
-#if BALLOON_SELECTED_HOLE_GENERATED_SLOT_PROJECTION_EXPERIMENT || BALLOON_DONUT_PRODUCT_PREPARATION
    return scheduled+"|EXPERIMENT-generated-steiner-exact-FloatUV-substitution/1-faces6-ring6-output-projection/1|EXPERIMENT-generic-coarse-world-successor/1-one-global-retry-three-edges-exact-quality-shared-work500000-pairs16384-cells1024-attemptVertices384-emittedTriangles1536"
-#else
-   return scheduled
-#endif
-#else
-#if BALLOON_SELECTED_HOLE_GENERATED_SLOT_PROJECTION_EXPERIMENT || BALLOON_DONUT_PRODUCT_PREPARATION
-   return base+"|EXPERIMENT-generated-steiner-exact-FloatUV-substitution/1-faces6-ring6-output-projection/1"
-#else
-   return base
-#endif
-#endif
   }
  }
  struct Sample: Equatable { let face:Int, vertices:[Int], weights:[Double], uv:Vector2 }
@@ -56,9 +41,7 @@ struct SelectedHoleIndependentChartRealizer {
   var originalBadFaces=[Int](), dpCandidates=0, diagonalRepresentationChecks=0, growthRounds=0
   var insertedVertices=[Int](), regions=[Region](), selectedFaceCounts=[Int]()
   var witnessPairTests=0, witnessStarVertexVisits=0, witnessStarFaceVisits=0
-#if BALLOON_SELECTED_HOLE_BATCHED_CAVITY_GROWTH_EXPERIMENT || BALLOON_DONUT_PRODUCT_PREPARATION
   var batchRingValidationAttempts=0,batchFailedComponentCounts=[Int]()
-#endif
   var selectorWork=0,overlayVertexAttempts=0,emittedOverlayTriangles=0
   var computationalLimit=500000
   var successorFailureTriangle=[Int](),successorFailureRepresentation:Int?=nil
@@ -293,7 +276,6 @@ struct SelectedHoleIndependentChartRealizer {
   }
   return added
  }
-#if BALLOON_SELECTED_HOLE_BATCHED_CAVITY_GROWTH_EXPERIMENT || BALLOON_DONUT_PRODUCT_PREPARATION
  // One global growth round: collect witnesses from a snapshot of all failed
  // components, then deduplicate the star/enclosed passes. No per-component rounds.
  private func batchWitnessNeighbors(_ rings:[[Int]],failedFaces:Set<Int>,_ mesh:Mesh,_ selected:Set<Int>,_ cap:Edge,_ n:Int,_ stats:inout Stats)throws->Set<Int> {
@@ -366,7 +348,6 @@ struct SelectedHoleIndependentChartRealizer {
   }
   return added
  }
-#endif
  // Only this source file can issue a static-source token; no caller-supplied arrays.
  final class MaterialSource {
   let uv:[Vector2],atlas:[[Int]],distance:[Float]
@@ -501,7 +482,6 @@ struct SelectedHoleIndependentChartRealizer {
   var prepared=[(Set<Int>,[Int],[Int])]()
   if !selected.isEmpty {
    for i in selected.sorted() {for v in c.mapping.triangles[i] where v>=n {selected.formUnion(topology.byVertex[v])}}
-#if BALLOON_SELECTED_HOLE_BATCHED_CAVITY_GROWTH_EXPERIMENT || BALLOON_DONUT_PRODUCT_PREPARATION
    for growth in 0...policy.maximumGrowth {
     stats.growthRounds=growth;guard selected.count<=policy.maximumFaces else {throw Failure.faceBudget}
     guard Set(topology.byEdge[cap] ?? []).intersection(selected).count<=1 else {throw Failure.semanticCap}
@@ -531,35 +511,6 @@ struct SelectedHoleIndependentChartRealizer {
     // Snapshot components may merge. Original region/ring/cap guards are run
     // again at the start of the next global round before any construction.
    }
-#else
-   for growth in 0...policy.maximumGrowth {
-    stats.growthRounds=growth;guard selected.count<=policy.maximumFaces else {throw Failure.faceBudget}
-    guard Set(topology.byEdge[cap] ?? []).intersection(selected).count<=1 else {throw Failure.semanticCap}
-    let rs=regions(selected);guard rs.count<=policy.maximumCavities else {throw Failure.cavityBudget};stats.selectedFaceCounts.append(selected.count);prepared=[];var failed:Set<Int>?
-    for faces in rs {
-     do {
-      let r=try ring(faces);guard r.count<=policy.maximumRing else {throw Failure.ringBudget}
-      for ps in [mesh.w,mesh.f,mesh.uv,Self.float(mesh.uv)] {_=try ringDomain(r,ps)}
-      let interior=Set(faces.flatMap{c.mapping.triangles[$0]}).subtracting(r).sorted()
-      guard interior.allSatisfy({$0>=n}) else {throw Failure.physicalInterior}
-      guard prepared.reduce(0,{$0+$1.2.count})+interior.count<=policy.maximumInsertions else {throw Failure.insertBudget}
-      prepared.append((faces,r,interior))
-     } catch {try permitGrowth(error);failed=faces;break}
-    }
-    guard let faces=failed else {break}
-    guard growth<policy.maximumGrowth else {throw Failure.growthBudget}
-    var added=try witnessNeighbors(ring(faces),mesh,selected,cap,n,&stats)
-    if added.isEmpty {
-     let vertices=Set(faces.flatMap{c.mapping.triangles[$0]}).filter{$0>=n}
-     added=vertices.reduce(into:Set<Int>()){$0.formUnion(topology.byVertex[$1])}
-    }
-    if added.isSubset(of:selected) {
-     var neighbors=faces.reduce(into:Set<Int>()){$0.formUnion(topology.adjacent[$1])}.subtracting(selected)
-     neighbors=Set(neighbors.filter{!(Self.edges(c.mapping.triangles[$0]).map{$0.undirected}.contains(cap) && !Set(topology.byEdge[cap] ?? []).intersection(selected).isEmpty)})
-     guard let next=neighbors.min() else {throw Failure.noGrowth};added=[next]
-    };selected.formUnion(added)
-   }
-#endif
   }
   // One scalar aggregate admission, then one reserved bookkeeping budget.
   let descriptors=prepared.map{ChartComputationalCapacity.PatchCounts(ring:$0.1.count,omitted:$0.2.count,selectedFaces:$0.0.count)}
@@ -703,4 +654,3 @@ struct SelectedHoleIndependentChartRealizer {
  }
 
 }
-#endif

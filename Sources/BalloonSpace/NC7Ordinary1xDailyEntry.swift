@@ -4,29 +4,10 @@ import CryptoKit
 /// Dedicated no-argument 1.x entry wiring. Stable storage is supplied by the
 /// separately guarded checkpoint adapter; native storage/physics acceptance remains pending.
 enum NC7Ordinary1xDailyEntry {
-    #if BALLOONSPACE_SELF_CONTAINED_SVG_RELEASE
     static let bundleIdentifier = "com.balloonspace.svg-next-candidate"
     static let executableName = "BalloonSpaceSVGFuture"
-    #elseif BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
-    static let bundleIdentifier = "com.balloonspace.liquid-followup-candidate"
-    static let executableName = "BalloonSpaceSVGFuture"
-    #elseif BALLOONSPACE_SVG_FUTURE
-    static let bundleIdentifier = "com.balloonspace.svg-authoring-future"
-    static let executableName = "BalloonSpaceSVGFuture"
-    #else
-    static let bundleIdentifier = "com.balloonspace.r141-optical-isolated-20261021"
-    static let executableName = "BalloonSpaceR141OpticalIsolated"
-    #endif
-    #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
     static let profileRequested = true
-    #else
-    static let profileRequested = false
-    #endif
-    #if BALLOON_NC7_ORDINARY_FAMILY_EXTENSION && BALLOON_NC7_ORDINARY_APP_CANDIDATE && BALLOON_NC7_LEGACY_GEOMETRY_BACKPORT && BALLOONSPACE_LEGACY_RELEASE && BALLOONSPACE_NC7_ORDINARY1X_DAILY
     static let compiled = true
-    #else
-    static let compiled = false
-    #endif
 
     /// A daily build requires its own identity and accepts normal no-argument startup.
     /// The original two opt-in candidate modes continue through their original gate.
@@ -41,7 +22,6 @@ enum NC7Ordinary1xDailyEntry {
         guard bundleID == bundleIdentifier, executable == executableName else {
             throw NC7OrdinaryAppCandidate.Failure("The ordinary1x daily profile requires its own bundle and executable identity.")
         }
-        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         var allowed: Set<String> = ["--legacy-world1-backend", "--debug-menu", LiquidReleaseBootstrap.headlessArgument,
                                     FrameCadenceDiagnostics.commandLineArgument]
         if arguments.contains(LiquidReleaseBootstrap.headlessArgument) {
@@ -50,16 +30,9 @@ enum NC7Ordinary1xDailyEntry {
         #if DEBUG || BALLOONSPACE_WINDOW_CAPTURE_QA
         allowed.insert(LiquidReleaseBootstrap.consumedInputCaptureArgument)
         #endif
-        #else
-        let allowed: Set<String> = ["--legacy-world1-backend", "--debug-menu"]
-        #endif
         let options = Array(arguments.dropFirst())
         guard options.allSatisfy({ allowed.contains($0) }), Set(options).count == options.count else {
-            #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
             throw NC7OrdinaryAppCandidate.Failure("The native liquid candidate refuses unsupported launch options.")
-            #else
-            throw NC7OrdinaryAppCandidate.Failure("The ordinary1x daily profile refuses candidate, World2, liquid and unknown launch options.")
-            #endif
         }
         return true
     }

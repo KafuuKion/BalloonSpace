@@ -1,4 +1,3 @@
-#if (BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT && BALLOON_SINGLE_INVENTORY_DOMAIN_EXPERIMENT && BALLOON_APPROVED_HOLE_GEOMETRY_PREPARATION_EXPERIMENT) || BALLOON_DONUT_PRODUCT_PREPARATION
 import Foundation
 /// NEW explicit ordinary-material policy applied to authenticated approved hole frames.
 /// Static prototype. Never consumes donor unstretchedEdgeLength or chamber fields.
@@ -43,4 +42,3 @@ enum HoleMaterialRecipe {
         return Result(edges:edges,local:local,minimumReserveExcess:excess)
     }
 }
-#endif

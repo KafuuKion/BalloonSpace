@@ -246,7 +246,6 @@ extension AppDelegate {
             }
             return ["added": .number(Double(outcome.0))]
 
-#if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
         case "pointer.grab", "pointer.drag":
             let positionInput = command == "pointer.drag"
             guard let phase=args["phase"]?.stringValue else {throw IPCError("Pointer phase missing")}
@@ -265,7 +264,6 @@ extension AppDelegate {
             let result=enqueueWithResult([worldCommand])
             guard result == .accepted else {throw IPCError("Pointer command not accepted")}
             return ["queued":.bool(true),"phase":.string(phase),"path":.string(positionInput ? "AppDelegate.enqueue -> existing drag WorldCommand position constraint" : "AppDelegate.enqueue -> existing grab WorldCommand; no direct position writes")]
-#endif
 
         case "remove":
             let ids = try resolveIDs(args, allowAll: true)
@@ -285,21 +283,12 @@ extension AppDelegate {
 
         case "gas":
             let ids = try resolveIDs(args, allowAll: true)
-            #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
             guard let name = args["species"]?.stringValue, let species = gasMenuSpecies(name) else {
                 throw IPCError("请用species指定当前项目中的气体ID")
             }
             let submission = try enqueueIPC(ids.map { .setGas(id: $0, species: species) })
             return ["affected": .number(Double(ids.count)), "submission": .string(submission),
                     "applicationConfirmed": .bool(false)]
-            #else
-            guard let name = args["species"]?.stringValue, let species = GasSpecies(rawValue: name) else {
-                // 取值表按当前注册表生成（IF-5）：内置五种加用户已注册的自定义气体名
-                throw IPCError("需要参数species，取值：\(GasSpecies.allCases.map { $0.rawValue }.joined(separator: "、"))")
-            }
-            enqueue(ids.map { .setGas(id: $0, species: species) })
-            return ["affected": .number(Double(ids.count))]
-            #endif
 
         case "color":
             let generation = appearanceIPCWorldGeneration()
@@ -341,26 +330,16 @@ extension AppDelegate {
         case "autoinflate":
             let ids = try resolveIDs(args, allowAll: true)
             let on = args["on"]?.boolValue ?? true
-            #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
             let submission = try enqueueIPC(ids.map { .autoInflate(id: $0, on: on) })
             return ["affected": .number(Double(ids.count)), "submission": .string(submission),
                     "applicationConfirmed": .bool(false)]
-            #else
-            enqueue(ids.map { .autoInflate(id: $0, on: on) })
-            return ["affected": .number(Double(ids.count))]
-            #endif
 
         case "nozzle":
             let ids = try resolveIDs(args, allowAll: true)
             let tie = args["tie"]?.boolValue ?? false
-            #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
             let submission = try enqueueIPC(ids.map { tie ? .tieNozzle(id: $0) : .openNozzle(id: $0) })
             return ["affected": .number(Double(ids.count)), "submission": .string(submission),
                     "applicationConfirmed": .bool(false)]
-            #else
-            enqueue(ids.map { tie ? .tieNozzle(id: $0) : .openNozzle(id: $0) })
-            return ["affected": .number(Double(ids.count))]
-            #endif
 
         case "pause":
             enqueue([.pause])

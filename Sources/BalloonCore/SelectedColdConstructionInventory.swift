@@ -1,4 +1,3 @@
-#if BALLOON_DONUT_PRODUCT_PREPARATION
 import Foundation
 /// Decoded data only; authority must be rebuilt from independently installed resources.
 enum SelectedColdConstructionInventory: Equatable {
@@ -17,4 +16,3 @@ enum SelectedColdConstructionInventory: Equatable {
     var autoInflateSpeciesID: String { switch self { case .ordinary(let x): return x.autoInflateSpeciesID; case .donut(let x): return x.autoInflateSpeciesID } }
     var autoInflateEnabled: Bool { switch self { case .ordinary(let x): return x.autoInflateEnabled; case .donut(let x): return x.autoInflateEnabled } }
 }
-#endif

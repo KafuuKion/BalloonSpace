@@ -1,4 +1,3 @@
-#if (BALLOON_SELECTED_HOLE_CHART_DIAGNOSTIC_CPU_V2) || BALLOON_DONUT_PRODUCT_PREPARATION
 import Foundation
 
 // One immutable source-count grant. This is computational admission, not a
@@ -299,4 +298,3 @@ enum ChartComputationalCapacity {
             ownership: own, rational: rational, strings: strings, writer: writer, bytes: bytes)
     }
 }
-#endif

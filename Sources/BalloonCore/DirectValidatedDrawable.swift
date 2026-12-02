@@ -1,13 +1,6 @@
-#if BALLOON_DONUT_PRODUCT_PREPARATION
 import Foundation
-#if BALLOON_OWNED_DRAWABLE_REPAIR_SUMMARY
 import Dispatch
-#endif
 
-#if BALLOON_OWNED_DRAWABLE_VALID_FRONTIER
-#if BALLOON_OWNED_DRAWABLE_GROWTH_OBSERVATION
-#error("The frozen detailed growth observer encodes the prior omission policy.")
-#endif
 // Shared by selection and exact material ingress. This ceiling is usable only after disk admission.
 enum DirectDrawableRepairLimits {
  // Independent existing simplification and ring/patch constraints. Do not derive
@@ -63,24 +56,14 @@ struct DirectDrawableRepairWork {
  }
 }
 struct DirectDrawableRepairTimings {
-#if BALLOON_OWNED_DRAWABLE_REPAIR_SUMMARY
  var selectedFaces=0,totalRingVertices=0,omittedVertices=0,patches=0,growthPasses=0
-#endif
  var active=false,totalStart:UInt64=0,selectionNanoseconds:UInt64=0,topologyNanoseconds:UInt64=0
  var triangulationNanoseconds:UInt64=0,materialNanoseconds:UInt64=0,finalValidationNanoseconds:UInt64=0
  func start()->UInt64 {
-#if BALLOON_OWNED_DRAWABLE_REPAIR_SUMMARY
   return active ? DispatchTime.now().uptimeNanoseconds:0
-#else
-  return 0
-#endif
  }
  func elapsed(_ start:UInt64)->UInt64 {
-#if BALLOON_OWNED_DRAWABLE_REPAIR_SUMMARY
   return active ? DispatchTime.now().uptimeNanoseconds-start:0
-#else
-  return 0
-#endif
  }
 }
 enum DirectDrawableRepairTopology {
@@ -377,10 +360,8 @@ enum DirectDrawableRepairTopology {
   try require(initialSelected.count<=DirectDrawableRepairLimits.maximumFaces && initialSelected.allSatisfy{(0..<F).contains($0)},.faceBudget)
   var selected=initialSelected
   growthPass: for growth in 0...F {
-#if BALLOON_OWNED_DRAWABLE_REPAIR_SUMMARY
    timings.selectedFaces=selected.count;timings.growthPasses=growth
    timings.totalRingVertices=0;timings.omittedVertices=0;timings.patches=0
-#endif
    try require(selected.count<=DirectDrawableRepairLimits.maximumFaces,.faceBudget)
    if let cap=protectedSeam {try require(Set(originalIncidence[cap.undirected] ?? []).intersection(selected).count<=1,.semanticCap)}
    let components=try regions(selected,originalAdjacent,&work)
@@ -416,9 +397,7 @@ enum DirectDrawableRepairTopology {
      disk=try admitDisk(faces:faces,ring:r,triangles:ts,boundaryCount:n,vertexCount:N,originalStars:originalStars,work:&work)
     }
     disks.append(disk)
-#if BALLOON_OWNED_DRAWABLE_REPAIR_SUMMARY
     timings.totalRingVertices += r.count;timings.omittedVertices += disk.interior.count;timings.patches=disks.count
-#endif
     var reasons=[OrientedBoundaryDomain.Failure?]()
     for ps in representations {
      do {
@@ -481,12 +460,7 @@ enum DirectDrawableRepairTopology {
   throw Refusal.growthBudget
  }
 }
-#endif
-#if BALLOON_OWNED_DRAWABLE_REPAIR_SUMMARY && !BALLOON_OWNED_DRAWABLE_VALID_FRONTIER
-#error("Drawable repair summary requires the frontier implementation.")
-#endif
 
-#if BALLOON_OWNED_DRAWABLE_REPAIR_SUMMARY
 /// Bounded values only. This observer supplies no owner or publication capability.
 public enum OwnedDrawableRepairObservation {
  public struct Work:Codable,Sendable {
@@ -585,7 +559,6 @@ public enum OwnedDrawableRepairObservation {
   let result=Drain(records:records,didOverflow:overflow);records.removeAll(keepingCapacity:true);return result
  }
 }
-#endif
 
 
 /// Value binding supplied by the physical owner only after accepted-state commit.
@@ -707,12 +680,8 @@ struct DirectDrawableBuilder {
   semanticCap,physicalInterior,physicalMutation,noGrowth,noSharedTriangulation,
   diskIncidence,diskBoundaryEuler,overlayRepresentation,overlayPartition,batchedGrowthWorkBudget}
  private struct Policy {
-#if BALLOON_OWNED_DRAWABLE_VALID_FRONTIER
   let maximumFaces=DirectDrawableRepairLimits.maximumFaces,maximumRing=4096,maximumCavities=4096,maximumGrowth=4096,maximumDP=2*16*4096*4095*4094/6
   let maximumInsertions=DirectDrawableRepairLimits.maximumBatchOmitted
-#else
-  let maximumFaces=384,maximumRing=4096,maximumInsertions=128,maximumCavities=4096,maximumGrowth=4096,maximumDP=2*16*4096*4095*4094/6
-#endif
   let maximumNewVertices=4096,maximumReplacementTriangles=4096
  }
  private struct Completion {let selectedBefore:Int,faceVisits:Int,filledFaces:[Int],selectedAfter:Int}
@@ -734,23 +703,12 @@ struct DirectDrawableBuilder {
   let w:[Vector2], f:[Vector2], uv:[Vector2]
  }
  private struct Point: Hashable { let x:Q,y:Q }
-#if BALLOON_OWNED_DRAWABLE_VALID_FRONTIER
  private typealias Edge=DirectDrawableRepairTopology.Edge
-#else
- private struct Edge: Hashable { let a:Int,b:Int; var reversed:Self{Self(a:b,b:a)}; var undirected:Self{a<b ? self:reversed} }
-#endif
  private struct Topology { let byVertex:[Set<Int>], byEdge:[Edge:[Int]], adjacent:[Set<Int>] }
  let prepared:PreparedApprovedHoleGeometry
  let gasGeometryPolicy:OwnedGasGeometryPolicy
  let terminalScalarBinding:OwnedTerminalScalarBinding?
  private let policy=Policy()
-#if BALLOON_OWNED_DRAWABLE_GROWTH_OBSERVATION
- // Value copy shares every immutable numerical field; only the diagnostic sink differs.
- private var growthObservation: OwnedDrawableGrowthObservation?
- func observing(_ observer: OwnedDrawableGrowthObservation) -> Self {
-  var copy = self; copy.growthObservation = observer; return copy
- }
-#endif
 
  private var c:PreparedApprovedHoleGeometry.Content {prepared.content}
  private let physical:OrientedBoundaryDomain, body:OrientedBoundaryDomain, nozzle:OrientedBoundaryDomain
@@ -910,9 +868,7 @@ struct DirectDrawableBuilder {
    if j==i+1 || (i==0 && j==k-1) {allowed[i][j]=true;continue}
    var good=true
    for ps in arrays {let a=ps[r[i]],b=ps[r[j]]
-#if BALLOON_OWNED_DRAWABLE_VALID_FRONTIER
     guard stats.diagonalRepresentationChecks<4*16*4096*4095/2 else {throw Failure.batchedGrowthWorkBudget}
-#endif
     stats.diagonalRepresentationChecks += 1
     if Self.location((a+b)*0.5,r.map{ps[$0]}) != 1 {good=false;break}
     for e in Self.edges(r) {if [r[i],r[j]].contains(e.a) || [r[i],r[j]].contains(e.b) {continue};if try Self.intersects(a,b,ps[e.a],ps[e.b]) {good=false;break}}
@@ -976,9 +932,6 @@ struct DirectDrawableBuilder {
   }
   added=Set(added.filter{!gasGeometryPolicy.protectsArtificialSeam || !(Self.edges(c.mapping.triangles[$0]).map{$0.undirected}.contains(cap) && !Set(topology.byEdge[cap] ?? []).intersection(selected).isEmpty)})
   let hadWitnesses = !added.isEmpty
-#if BALLOON_OWNED_DRAWABLE_GROWTH_OBSERVATION
-  growthObservation?.witnesses(added, hadWitnesses:hadWitnesses)
-#endif
   // The original empty-witness interior-star fallback is also charged. The
   // aggregate failed face set is used only when no component yielded a witness.
   let seeds=hadWitnesses ? added:failedFaces
@@ -1019,9 +972,6 @@ struct DirectDrawableBuilder {
     if !protected {filled.formUnion(component)}
    }
    added.formUnion(filled)
-#if BALLOON_OWNED_DRAWABLE_GROWTH_OBSERVATION
-   growthObservation?.enclosed(filled)
-#endif
    stats.enclosedFaceCompletion.append(.init(selectedBefore:selected.count,faceVisits:visits,filledFaces:filled.sorted(),selectedAfter:selected.union(added).count))
   }
   return added
@@ -1045,12 +995,8 @@ struct DirectDrawableBuilder {
   }
  }
  private func realizeLocalFrontier(_ input:DirectDrawableInput,preparation:inout CurrentContourPreparation?)throws->DirectValidatedDrawable {
-#if BALLOON_OWNED_DRAWABLE_VALID_FRONTIER
-#if BALLOON_OWNED_DRAWABLE_REPAIR_SUMMARY
   let observationStart=DispatchTime.now().uptimeNanoseconds
-#endif
   var stats=Stats(),repairWork=DirectDrawableRepairWork(),repairTimings=DirectDrawableRepairTimings()
-#if BALLOON_OWNED_DRAWABLE_REPAIR_SUMMARY
   // Exactly one enable/context capture. The final immutable-record/sink tail is outside internal total.
   let observationEnabled=OwnedDrawableRepairObservation.enabled
   let observationContext=(incarnation:input.owner.incarnation,frame:input.owner.frame,
@@ -1075,8 +1021,6 @@ struct DirectDrawableBuilder {
      work:observationWork))
    }
   }
-#endif
-#endif
   try DirectDrawableNumerics.requireArithmetic()
   guard input.gasGeometryPolicy==gasGeometryPolicy,input.owner.gasGeometryPolicy==gasGeometryPolicy,
         input.owner.terminalScalarBinding==terminalScalarBinding,
@@ -1085,10 +1029,8 @@ struct DirectDrawableBuilder {
   guard boundary.count==c.frames.standard.count,!boundary.isEmpty,boundary.count<=4096,
         c.mapping.uv.count<=4096,c.mapping.triangles.count<=8192,
         boundary.allSatisfy(HoleGeometryKernel.finite) else {throw Failure.input}
-#if BALLOON_OWNED_DRAWABLE_VALID_FRONTIER
   // Material.Source already admits this bound at builder creation; recheck before derived work formulas.
   guard c.mapping.triangles.count<=4096 else {throw Failure.input}
-#endif
   let attributes=try logicalAttributes(input)
   let initial=HoleGeometryKernel.map(boundary,mapping:c.mapping,float:false)
   let n=boundary.count,N=c.mapping.uv.count,F=c.mapping.triangles.count
@@ -1103,11 +1045,9 @@ struct DirectDrawableBuilder {
     Self.det(initial[t[0]],initial[t[1]],initial[t[2]])<=PreparedApprovedHoleGeometry.areaTolerance ? i:nil
    }
    if !worldBad.isEmpty {
-#if BALLOON_OWNED_DRAWABLE_VALID_FRONTIER
     // This early-route observation contains known world failures only; it has
     // not scanned local-Float/exact signs, and is not a full bad-face census.
     stats.originalBadFaces=worldBad
-#endif
     throw Failure.currentContourPreferred
    }
    worldNumericallyPositive=true
@@ -1138,9 +1078,6 @@ struct DirectDrawableBuilder {
     }
    }}
   }
-#if !BALLOON_OWNED_DRAWABLE_VALID_FRONTIER
-  var stats=Stats()
-#endif
   // Scalar mode treats the old cap as a material seam, without introducing a gas domain.
   let mesh=Mesh(w:initial,f:local,uv:c.mapping.uv),cap=Edge(a:c.bodyFluidCap.a,b:c.bodyFluidCap.b).undirected
   let originalFaceScan=try badFaces(mesh,worldNumericallyPositive:worldNumericallyPositive)
@@ -1151,16 +1088,10 @@ struct DirectDrawableBuilder {
   if gasGeometryPolicy == .dryZeroStockTerminalScalarV2 && !stats.originalBadFaces.isEmpty {
    throw Failure.currentContourPreferred
   }
-#if BALLOON_OWNED_DRAWABLE_GROWTH_OBSERVATION
-  growthObservation?.original(stats.originalBadFaces)
-#endif
   var selected=Set(stats.originalBadFaces)
   var prepared=[(Set<Int>,[Int],[Int])]()
-#if BALLOON_OWNED_DRAWABLE_VALID_FRONTIER
   if !selected.isEmpty {
-#if BALLOON_OWNED_DRAWABLE_REPAIR_SUMMARY
    observationFrontierEntered=true;repairTimings.selectedFaces=selected.count
-#endif
    let selectionStart=repairTimings.start();defer {repairTimings.selectionNanoseconds += repairTimings.elapsed(selectionStart)}
    guard selected.count<=policy.maximumFaces else {throw Failure.faceBudget}
    // Same initial star union, deduplicated before traversal. This finite ingress pass visits <=3F original records.
@@ -1179,76 +1110,6 @@ struct DirectDrawableBuilder {
    selected=selection.selected;prepared=selection.disks.map{($0.faces,$0.ring,$0.interior)}
    stats.growthRounds=selection.growthPasses
   }
-#else
-  if !selected.isEmpty {
-   for i in selected.sorted() {for v in c.mapping.triangles[i] where v>=n {selected.formUnion(topology.byVertex[v])}}
-   for growth in 0...policy.maximumGrowth {
-    stats.growthRounds=growth;guard selected.count<=policy.maximumFaces else {throw Failure.faceBudget}
-#if BALLOON_OWNED_DRAWABLE_GROWTH_OBSERVATION
-    growthObservation?.beginRound(growth, selected:selected)
-#endif
-    guard !gasGeometryPolicy.protectsArtificialSeam || Set(topology.byEdge[cap] ?? []).intersection(selected).count<=1 else {throw Failure.semanticCap}
-    let rs=regions(selected);guard rs.count<=policy.maximumCavities else {throw Failure.cavityBudget};stats.selectedFaceCounts.append(selected.count);prepared=[];var failed=[Set<Int>](),failedRings=[[Int]]()
-    for faces in rs {
-#if BALLOON_OWNED_DRAWABLE_GROWTH_OBSERVATION
-     growthObservation?.beginComponent()
-#endif
-     do {
-      let r=try ring(faces);guard r.count<=policy.maximumRing else {throw Failure.ringBudget}
-      guard stats.batchRingValidationAttempts<(policy.maximumGrowth+1)*policy.maximumCavities else {throw Failure.batchedGrowthWorkBudget}
-      stats.batchRingValidationAttempts += 1
-      for ps in [mesh.w,mesh.f,mesh.uv,Self.float(mesh.uv)] {
-       _=try ringDomain(r,ps)
-#if BALLOON_OWNED_DRAWABLE_GROWTH_OBSERVATION
-       growthObservation?.validatedRepresentation()
-#endif
-      }
-      let interior=Set(faces.flatMap{c.mapping.triangles[$0]}).subtracting(r).sorted()
-      guard interior.allSatisfy({$0>=n}) else {throw Failure.physicalInterior}
-      guard prepared.reduce(0,{$0+$1.2.count})+interior.count<=policy.maximumInsertions else {throw Failure.insertBudget}
-      prepared.append((faces,r,interior))
-#if BALLOON_OWNED_DRAWABLE_GROWTH_OBSERVATION
-      growthObservation?.component(faces:faces,ring:r)
-#endif
-     } catch {try permitGrowth(error);failed.append(faces);failedRings.append(try ring(faces))
-#if BALLOON_OWNED_DRAWABLE_GROWTH_OBSERVATION
-      if let diagnosticRing = failedRings.last { growthObservation?.component(faces:faces,ring:diagnosticRing,error:error) }
-#endif
-     }
-    }
-    stats.batchFailedComponentCounts.append(failed.count)
-#if BALLOON_OWNED_DRAWABLE_GROWTH_OBSERVATION
-    growthObservation?.endPreparation(failedCount:failed.count,counters:[
-     "dpCandidates":stats.dpCandidates,"diagonalRepresentationChecks":stats.diagonalRepresentationChecks,
-     "batchRingValidationAttempts":stats.batchRingValidationAttempts,"witnessPairTests":stats.witnessPairTests,
-     "witnessStarVertexVisits":stats.witnessStarVertexVisits,"witnessStarFaceVisits":stats.witnessStarFaceVisits,
-     "enclosedSeedScans":stats.enclosedSeedScans,"enclosedPendingPushes":stats.enclosedPendingPushes,
-     "enclosedEdgeChecks":stats.enclosedEdgeChecks])
-#endif
-    if failed.isEmpty {break}
-    guard growth<policy.maximumGrowth else {throw Failure.growthBudget}
-    let failedFaces=failed.reduce(into:Set<Int>()){$0.formUnion($1)}
-    var added=try batchWitnessNeighbors(failedRings,failedFaces:failedFaces,mesh,selected,cap,n,&stats)
-#if BALLOON_OWNED_DRAWABLE_GROWTH_OBSERVATION
-    var diagnosticMinimumAdjacent: Int?
-#endif
-    if added.isSubset(of:selected) {
-     var neighbors=failedFaces.reduce(into:Set<Int>()){$0.formUnion(topology.adjacent[$1])}.subtracting(selected)
-     neighbors=Set(neighbors.filter{!gasGeometryPolicy.protectsArtificialSeam || !(Self.edges(c.mapping.triangles[$0]).map{$0.undirected}.contains(cap) && !Set(topology.byEdge[cap] ?? []).intersection(selected).isEmpty)})
-     guard let next=neighbors.min() else {throw Failure.noGrowth};added=[next]
-#if BALLOON_OWNED_DRAWABLE_GROWTH_OBSERVATION
-     diagnosticMinimumAdjacent = next
-#endif
-    };selected.formUnion(added)
-#if BALLOON_OWNED_DRAWABLE_GROWTH_OBSERVATION
-    growthObservation?.growthAdded(added,fallback:diagnosticMinimumAdjacent)
-#endif
-    // Snapshot components may merge. Original region/ring/cap guards are run
-    // again at the start of the next global round before any construction.
-   }
-  }
-
-#endif
 
   // Structural ownership is checked once on actual arrays, with fixed geometric
   // limits. There is no proof-debit/capacity issue/admission or serialized ledger.
@@ -1271,7 +1132,6 @@ struct DirectDrawableBuilder {
   var world=[[Int]](),patches=[DirectDrawableMaterial.Patch]()
   for (j,item) in prepared.enumerated() {
    let r=item.1,interior=item.2,faces=item.0
-#if BALLOON_OWNED_DRAWABLE_REPAIR_SUMMARY
    let ws:[[Int]],us:[[Int]]
    do {
     let start=repairTimings.start();defer {repairTimings.triangulationNanoseconds += repairTimings.elapsed(start)}
@@ -1283,26 +1143,12 @@ struct DirectDrawableBuilder {
    _=try validateDisk(r,ws,mesh,representations:[mesh.w,mesh.f])
    _=try validateDisk(r,us,mesh,representations:[mesh.uv,representedUV])
    }
-#else
-   let ws=try sharedDP(r,[mesh.w,mesh.f],&stats)
-   let us=try sharedDP(r,[mesh.uv,representedUV],&stats)
-   guard ws.count==r.count-2,us.count==r.count-2,
-         Set(faces.flatMap{c.mapping.triangles[$0]})==Set(r).union(interior),
-         try ring(faces)==r,interior==interior.sorted() else {throw Failure.input}
-   _=try validateDisk(r,ws,mesh,representations:[mesh.w,mesh.f])
-   _=try validateDisk(r,us,mesh,representations:[mesh.uv,representedUV])
-#endif
-#if BALLOON_OWNED_DRAWABLE_REPAIR_SUMMARY
    let patch:DirectDrawableMaterial.Patch
    do {
     let start=repairTimings.start();defer {repairTimings.materialNanoseconds += repairTimings.elapsed(start)}
     patch=try DirectDrawableMaterial.build(ring:r,worldSource:ws,uvSource:us,source:materialSource,
      selectedFaces:(0..<F).filter{faceOwner[$0]==j},omitted:interior)
    }
-#else
-   let patch=try DirectDrawableMaterial.build(ring:r,worldSource:ws,uvSource:us,source:materialSource,
-    selectedFaces:(0..<F).filter{faceOwner[$0]==j},omitted:interior)
-#endif
    patches.append(patch);world.append(contentsOf:ws)
   }
   let map=(0..<N).filter{omittedOwner[$0]<0}
@@ -1319,23 +1165,16 @@ struct DirectDrawableBuilder {
         world.count==prepared.reduce(0,{$0+$1.1.count-2}),triangles.count<=F+policy.maximumReplacementTriangles else {throw Failure.input}
   var currentTopologyValidation=originalTopologyValidation
   let signs=selected.isEmpty && omitted.isEmpty && patches.isEmpty && originalFaceScan.positiveSigns?.matchingFinalPair(wd,wf,triangles)==true ? originalFaceScan.positiveSigns:nil
-#if BALLOON_OWNED_DRAWABLE_REPAIR_SUMMARY
   let minimumWorld:Double,minimumFloat:Double
   do {
    let start=repairTimings.start();defer {repairTimings.finalValidationNanoseconds += repairTimings.elapsed(start)}
    minimumWorld=try validateRepresentation(wd,triangles,uv:false,topologyValidation:&currentTopologyValidation,faceProof:signs,representation:.world)
    minimumFloat=try validateRepresentation(wf,triangles,uv:false,topologyValidation:&currentTopologyValidation,faceProof:signs,representation:.localFloat)
   }
-#else
-  let minimumWorld=try validateRepresentation(wd,triangles,uv:false,topologyValidation:&currentTopologyValidation,faceProof:signs,representation:.world)
-  let minimumFloat=try validateRepresentation(wf,triangles,uv:false,topologyValidation:&currentTopologyValidation,faceProof:signs,representation:.localFloat)
-#endif
   let emittedError=map.map{converted.errors[$0]}.max() ?? 0
   // Actual Float values are already validated. This conversion is bit-exact.
   let floats=wf.map{SIMD2<Float>(Float($0.x),Float($0.y))}
-#if BALLOON_OWNED_DRAWABLE_REPAIR_SUMMARY
   observationCompleted=true;observationFinalVertices=map.count;observationFinalTriangles=triangles.count
-#endif
   return DirectValidatedDrawable(owner:input.owner,gasGeometryPolicy:gasGeometryPolicy,directValidationVersion:DirectValidatedDrawable.version,
    materialIdentity:materialIdentity,physicalReference:physicalReference,physicalBoundary:boundary,loopSizes:c.loops.map{$0.count},
    origin:origin,worldVertices:wd,localVertices:floats,triangles:triangles,drawToLogical:map,
@@ -2123,4 +1962,3 @@ private enum CurrentContourTriangulator {
  }
 }
 
-#endif

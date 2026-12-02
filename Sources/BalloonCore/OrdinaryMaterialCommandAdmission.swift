@@ -39,7 +39,6 @@ public enum OrdinaryMaterialCommandAdmission {
         }
     }
     public struct State {
-        #if BALLOON_DONUT_PRODUCT_PREPARATION
         // Projection policy only; actual World independently derives owner parameters.
         private var donutParameterRecipe: NC7DonutProductBirthRecipe?
         public mutating func admitDonutParameterPolicy(recipe: NC7DonutProductBirthRecipe) throws {
@@ -49,7 +48,6 @@ public enum OrdinaryMaterialCommandAdmission {
             donutParameterRecipe = recipe; materialShapes.insert(.donut)
         }
         fileprivate var hasDonutParameterPolicy: Bool { donutParameterRecipe != nil }
-        #endif
         public var settings: PhysicsSettings
         public var currentSoftness: Double
         public var staged: [Birth] = []
@@ -78,23 +76,17 @@ public enum OrdinaryMaterialCommandAdmission {
             }
         }
         func neck(_ value: Double, descriptor: OrdinaryMaterialArchive?, shape: BalloonShape, scale: Double, multiplier: Double) throws {
-            #if BALLOON_DONUT_PRODUCT_PREPARATION
             if shape == .donut, state.hasDonutParameterPolicy {
                 _ = try NC7DonutProductBirthRecipe.Parameters(sizeScale: scale, sizeMultiplier: multiplier, neckDefault: value)
                 return
             }
-            #endif
             // Boolean-only legacy callers retain neutral admission; never infer v2 from shape.
             guard let descriptor else {
                 guard value == 50 else { throw OrdinaryMaterialCommandFailure("unsupportedControl: local neck softness requires an explicit supported policy") }
                 return
             }
-            #if !BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
-            throw OrdinaryMaterialCommandFailure("unsupportedBackend: local material is disabled")
-            #else
             do { try descriptor.validate(shape: shape, sizeScale: scale, sizeMultiplier: multiplier, effectiveNeckSoftness: value) }
             catch { throw OrdinaryMaterialCommandFailure("unsupportedIdentity: local neck softness policy or material descriptor") }
-            #endif
         }
         for command in commands {
             // Match Core's closed envelope/replay ordering before interpreting controls.
@@ -187,12 +179,10 @@ public enum OrdinaryMaterialCommandAdmission {
                           scale != nil, multiplier != nil else {
                         throw OrdinaryMaterialCommandFailure("unsupportedIdentity: invalid raw material archive controls")
                     }
-                    #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
                     guard let selected = state.materialDescriptors[shape],
                           descriptor.matchesCurrentRecipe(selected, effectiveSoftness: override ?? captured) else {
                         throw OrdinaryMaterialCommandFailure("unsupportedIdentity: missing or mismatched selected material recipe")
                     }
-                    #endif
                 }
                 let birth=Birth(shape: shape, material: descriptor != nil,
                     capturedDefault: captured, override: override, sizeScale: scale, multiplier: multiplier ?? 1, descriptor: descriptor)
@@ -201,14 +191,12 @@ public enum OrdinaryMaterialCommandAdmission {
             }
         }
         for birth in state.pending + state.staged where birth.material {
-            #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
             if let descriptor = birth.descriptor {
                 guard let selected = state.materialDescriptors[birth.shape],
                       descriptor.matchesCurrentRecipe(selected, effectiveSoftness: birth.override ?? birth.capturedDefault ?? state.settings.neckSoftnessDefault(for: birth.shape.rawValue)) else {
                     throw OrdinaryMaterialCommandFailure("unsupportedIdentity: missing or mismatched selected material recipe")
                 }
             }
-            #endif
             for stored in [birth.capturedDefault, birth.override].compactMap({ $0 }) {
                 guard stored.isFinite, (0...100).contains(stored) else {
                     throw OrdinaryMaterialCommandFailure("unsupportedIdentity: invalid raw material birth controls")

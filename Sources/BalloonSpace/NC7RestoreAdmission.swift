@@ -1,4 +1,3 @@
-#if BALLOONSPACE_NC7_ORDINARY1X_DAILY
 import Foundation
 import BalloonCore
 
@@ -156,4 +155,3 @@ struct NC7RestoreAdmission {
     }
     var canCommit: Bool { admitted }
 }
-#endif

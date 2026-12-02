@@ -69,11 +69,9 @@ public struct EnvironmentTransition: Equatable, Codable, Sendable {
     }
 
     static func mediumDensity(_ s: PhysicsSettings) -> Double {
-        #if BALLOON_SHARED_WET_REFERENCE_FUTURE
         if let mass = s.localAmbientMolarMass {
             return s.ambientPressure * mass / (PhysicsConstants.gasConstant * PhysicsConstants.environmentTemperature)
         }
-        #endif
         return s.ambientMedium.environmentDensity(pressure: s.ambientPressure, temperature: PhysicsConstants.environmentTemperature)
     }
 

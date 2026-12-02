@@ -1,7 +1,4 @@
 import Foundation
-#if !BALLOON_SHARED_WET_REFERENCE_FUTURE
-import BalloonCore
-#endif
 
 /// The existing calibrated gas/material demand with incompressible water volume
 /// excluded from gas capacity. This is not a hydrostatic shape equilibrium and

@@ -36,12 +36,8 @@ struct StartupCommandTransfer {
                 if case .removeBalloon = command { return true }
                 return isConfiguration(command)
             }
-            #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
             // Pause/selection/environment retargets cannot enter the setup envelope.
             return !value.isEmpty && value.allSatisfy(isConfiguration) ? .deferredConfiguration : .unavailable
-            #else
-            return safe ? .accepted : .unavailable
-            #endif
         case .ready: return .accepted
         }
     }
@@ -58,7 +54,6 @@ struct StartupCommandTransfer {
     @discardableResult
     mutating func appendReleasedConfiguration(pendingCommands: inout [WorldCommand]) -> GasSpecies? {
         precondition(phase == .starting)
-        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
         // Final settings and the catalog already initialize the new World. Fold
         // those released intents; retain later pause/selection/gas intent for ready.
         for command in releasedConfiguration {
@@ -70,15 +65,6 @@ struct StartupCommandTransfer {
         }
         releasedConfiguration.removeAll()
         return nil
-        #else
-        pendingCommands.append(contentsOf: releasedConfiguration)
-        var nextGas: GasSpecies?
-        for command in releasedConfiguration {
-            if case let .setNextGas(species) = command { nextGas = species }
-        }
-        releasedConfiguration.removeAll()
-        return nextGas
-        #endif
     }
     /// Ownership stays here until the main-queue enqueue actually accepts it.
     mutating func scheduleDeferredConfiguration() -> Ticket? {
@@ -103,11 +89,6 @@ struct StartupCommandTransfer {
         if phase == .starting && admitted && !hasPending { phase = .ready }
     }
 
-    #if BALLOONSPACE_SELECTED_DRY_LIFECYCLE_FIXTURE
-    var lifecycleConfigurationOwnership: (released: Int, deferred: Int, scheduled: Bool) {
-        (releasedConfiguration.count, deferredStartupConfiguration.count, deferredStartupScheduled)
-    }
-    #endif
     struct Ticket {
         let commands: [WorldCommand]
         let generation: Int

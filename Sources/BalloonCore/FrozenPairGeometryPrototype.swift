@@ -1,8 +1,4 @@
-#if BALLOON_DONUT_FROZEN_PAIR_TRANSPORT && BALLOON_DONUT_PRODUCT_PREPARATION
 import Foundation
-#if FROZEN_PAIR_STANDALONE_TYPECHECK
-@testable import BalloonCore
-#endif
 
 // Uses the existing bounded directed-dyadic arithmetic. An ambiguous sign refuses;
 // no adaptive precision retry, epsilon, or ordinary floating predicate substitutes.
@@ -108,4 +104,3 @@ enum FrozenPairGeometryPrototype {
     }
 }
 
-#endif

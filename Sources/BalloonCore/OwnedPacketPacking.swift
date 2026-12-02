@@ -1,4 +1,3 @@
-#if BALLOON_DONUT_PRODUCT_PREPARATION
 import Foundation
 
 // Mechanical extraction from reviewed NativePacket. Exact owner/filter/value
@@ -257,4 +256,3 @@ enum OwnedPacketPacking {
     }
 
 }
-#endif

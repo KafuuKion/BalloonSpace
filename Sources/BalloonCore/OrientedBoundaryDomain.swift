@@ -1,5 +1,3 @@
-#if (BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT && BALLOON_SINGLE_INVENTORY_DOMAIN_EXPERIMENT && BALLOON_APPROVED_HOLE_GEOMETRY_PREPARATION_EXPERIMENT) || BALLOON_DONUT_PRODUCT_PREPARATION
-#if (BALLOON_SINGLE_INVENTORY_DOMAIN_EXPERIMENT) || BALLOON_DONUT_PRODUCT_PREPARATION
 import Foundation
 
 /// Pure 2D geometry for ONE inventory. Cycles never represent separate stocks,
@@ -695,9 +693,6 @@ public struct OrientedBoundaryDomain: Equatable, Sendable {
         return inside ? 1 : -1
     }
 }
-#endif
-#endif
-#if BALLOON_DONUT_FULL_PHYSICAL_CONSTRUCTION
 extension OrientedBoundaryDomain {
     /// Construction feedback only, using the unchanged final-domain predicates.
     /// No winding/contact/motion admission is implied by an empty conflict set.
@@ -730,9 +725,7 @@ extension OrientedBoundaryDomain {
         return (affected.indices.filter { affected[$0] }, checks)
     }
 }
-#endif
 
-#if BALLOON_DONUT_PRODUCT_PREPARATION
 extension OrientedBoundaryDomain {
     enum FiniteConstructionConflict {
         case adjacent(previous:Int,current:Int,next:Int)
@@ -763,4 +756,3 @@ extension OrientedBoundaryDomain {
         return(found,checks)
     }
 }
-#endif

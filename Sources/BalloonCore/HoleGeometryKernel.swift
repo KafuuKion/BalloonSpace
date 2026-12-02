@@ -1,5 +1,3 @@
-#if (BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT && BALLOON_SINGLE_INVENTORY_DOMAIN_EXPERIMENT && BALLOON_APPROVED_HOLE_GEOMETRY_PREPARATION_EXPERIMENT) || BALLOON_DONUT_PRODUCT_PREPARATION
-#if (BALLOON_SINGLE_INVENTORY_DOMAIN_EXPERIMENT && BALLOON_APPROVED_HOLE_GEOMETRY_PREPARATION_EXPERIMENT) || BALLOON_DONUT_PRODUCT_PREPARATION
 import Foundation
 
 /// Shared geometry-only extraction from the reviewed ordinary144 preparation.
@@ -132,5 +130,3 @@ public enum HoleGeometryKernel {
                                exposedEdges: exposed.count, eulerCharacteristic: 0)
     }
 }
-#endif
-#endif

@@ -1,8 +1,4 @@
-#if BALLOON_DONUT_FROZEN_PAIR_TRANSPORT && BALLOON_DONUT_PRODUCT_PREPARATION
 import Foundation
-#if FROZEN_PAIR_STANDALONE_TYPECHECK
-import BalloonCore
-#endif
 
 // Pure source prototype only. No owner authority, mutation or publication receipt.
 // The World seam must authenticate these immutable values before calling it.
@@ -110,4 +106,3 @@ enum FrozenPairTransportPrototype {
     }
 }
 
-#endif

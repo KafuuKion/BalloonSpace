@@ -1,4 +1,3 @@
-#if BALLOONSPACE_NC7_ORDINARY1X_DAILY
 import Foundation
 
 /// The caller owns the App lock and joins its producer before entering this
@@ -76,4 +75,3 @@ enum OrdinaryReleaseCoordinator {
         }
     }
 }
-#endif

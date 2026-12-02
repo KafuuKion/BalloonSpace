@@ -9,11 +9,7 @@ enum FrameCadenceDiagnostics {
     // read-only diagnostic launch remains possible without restoring fixture routes.
     static func isEnabled(environmentValue: String?, arguments: [String] = []) -> Bool {
         if environmentValue == "1" { return true }
-        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         return arguments.contains(commandLineArgument)
-        #else
-        return false
-        #endif
     }
     static let enabled = isEnabled(environmentValue: ProcessInfo.processInfo.environment[environmentVariable],
                                    arguments: CommandLine.arguments)

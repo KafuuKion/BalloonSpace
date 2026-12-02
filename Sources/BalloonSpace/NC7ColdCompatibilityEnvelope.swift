@@ -1,4 +1,3 @@
-#if BALLOONSPACE_NC7_ORDINARY1X_DAILY
 import Foundation
 
 /// Read-only post-composition check of the existing envelope. This is neither
@@ -42,4 +41,3 @@ enum NC7ColdCompatibilityEnvelope {
         }
     }
 }
-#endif

@@ -1,4 +1,3 @@
-#if BALLOON_PHYSICAL_DRAWABLE_EPOCHS_R1 && BALLOON_DONUT_PRODUCT_PREPARATION
 import Foundation
 
 /// Research-only types. A pose receipt cannot be used as a drawable receipt.
@@ -59,4 +58,3 @@ struct RuntimeDrawableEpoch {
         self.physical = physical; self.publication = publication
     }
 }
-#endif

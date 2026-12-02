@@ -1,4 +1,3 @@
-#if BALLOONSPACE_NC7_ORDINARY1X_DAILY
 import Foundation
 import CryptoKit
 
@@ -297,5 +296,4 @@ public enum CandidateJSONCodec {
         }
     }
 }
-#endif
 

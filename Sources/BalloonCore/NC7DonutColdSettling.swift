@@ -1,4 +1,3 @@
-#if BALLOON_DONUT_PRODUCT_PREPARATION
 import Foundation
 
 /// Construction-only one-shot authority. No archive or World can mint it.
@@ -117,4 +116,3 @@ final class NC7DonutColdSettlingSession {
         } catch { terminate(); throw error }
     }
 }
-#endif

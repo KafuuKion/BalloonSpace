@@ -32,11 +32,7 @@ enum CustomShapeAuthoringProvider {
     /// Frozen authoring implementation/closure, independent of current physical Core build.
     private static let generatorImplementationIdentity = "c38621fe6451cc6baaf8bab4f6b7d46119a469904048e2d7632d613e9c985698"
     static var availableInProfile: Bool {
-        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY && !BALLOONSPACE_SVG_FUTURE
-        false
-        #else
         true
-        #endif
     }
     /// Provisioned by the build owner, never selected from SVG metadata or a file picker.
     /// This is an environment input, separate from the compiled source identity.
@@ -126,9 +122,7 @@ enum CustomShapeAuthoringProvider {
                   FileManager.default.isExecutableFile(atPath: binding.python.path) else { throw failure("provider_binding") }
             runtime = binding
         } else { runtime = nil }
-        #if BALLOONSPACE_SELF_CONTAINED_SVG_RELEASE
         guard runtime != nil else { throw failure("provider_binding") }
-        #endif
         let manifest = Manifest(schema: decoded.schema, sourceIdentity: decoded.sourceIdentity,
             python: runtime?.python ?? decoded.python, driver: try resource(decoded.bundledDriverPath, fallback: decoded.driver),
             repository: try resource(decoded.bundledRepositoryPath, fallback: decoded.repository),

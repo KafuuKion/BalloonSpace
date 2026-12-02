@@ -112,22 +112,13 @@ enum PatternImageLibrary {
     }
 
     static func data(for id: UUID) -> Data? {
-        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
         do { return try NC7StableCheckpoint.readPattern(id)?.png }
         catch { NC7StableCheckpoint.failClosed(error) }
-        #else
-        return try? Data(contentsOf: fileURL(for: id))
-        #endif
     }
 
     static func missingImageIDs(in images: [PatternImage]) -> Set<UUID> {
-        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
         do { return try NC7StableCheckpoint.missingPatternIDs(in: images) }
         catch { NC7StableCheckpoint.failClosed(error) }
-        #else
-        return Set(images.lazy.filter { !FileManager.default.fileExists(atPath: fileURL(for: $0.id).path) }
-            .map(\.id))
-        #endif
     }
 
     // MARK: - 导入
@@ -142,17 +133,11 @@ enum PatternImageLibrary {
         if let outcome = reuse(matching: sourceDigest, in: existing, bytes: data) {
             return outcome
         }
-        #if !BALLOONSPACE_NC7_ORDINARY1X_DAILY
-        guard existing.count < maxImages else {
-            return .failed("图像库已满（上限\(maxImages)张）")
-        }
-        #endif
         guard let src = CGImageSourceCreateWithData(data as CFData, nil),
               let image = CGImageSourceCreateImageAtIndex(src, 0, nil) else {
             return .failed("不是能识别的图像格式")
         }
         // Reuse an archived image by the same PNG digest that the settings store records.
-        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
         let encoded = NSMutableData()
         guard let destination = CGImageDestinationCreateWithData(encoded as CFMutableData,
             UTType.png.identifier as CFString, 1, nil) else { return .failed("PNG编码失败") }
@@ -166,20 +151,13 @@ enum PatternImageLibrary {
         guard existing.count < maxImages else {
             return .failed("图像库已满（上限\(maxImages)张）")
         }
-        #else
-        let digest = sourceDigest
-        #endif
         guard let stats = analyse(image) else { return .failed("图像内容读不出来") }
         let entry = PatternImage(name: name ?? source.deletingPathExtension().lastPathComponent,
                                  pixelWidth: image.width, pixelHeight: image.height,
                                  sha256: digest,
                                  isMonochrome: stats.isMonochrome, hasAlpha: stats.hasAlpha)
-        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
         do { _ = try NC7StableCheckpoint.savePattern(id: entry.id, png: png) }
         catch { return .failed("稳定图案保存失败：\(error)") }
-        #else
-        guard writePNG(image, to: fileURL(for: entry.id)) else { return .failed("写入库目录失败") }
-        #endif
         return .imported(entry)
     }
 
@@ -187,7 +165,6 @@ enum PatternImageLibrary {
                               bytes: Data) -> PatternImportOutcome? {
         let matches = existing.filter { $0.sha256 == digest }
         guard let first = matches.first else { return nil }
-        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
         var firstRestored: PatternImage?
         defer {
             if firstRestored != nil {
@@ -205,7 +182,6 @@ enum PatternImageLibrary {
             return .failed("稳定图案恢复失败：\(error)")
         }
         if let firstRestored { return .restored(firstRestored) }
-        #endif
         return .alreadyPresent(first)
     }
 

@@ -1,4 +1,3 @@
-#if BALLOON_DONUT_PRODUCT_PREPARATION
 import Foundation
 
 // Minimal value reads used by World mechanics. This deliberately does not build
@@ -57,4 +56,3 @@ public struct OwnedWorldFrame: @unchecked Sendable {
     // App/Metal integration is explicitly outside this first executable slice.
     func drawable(_ index:Int)->DirectValidatedDrawable {payloads[index]!}
 }
-#endif

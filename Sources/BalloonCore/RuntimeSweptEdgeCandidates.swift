@@ -1,8 +1,4 @@
-#if BALLOON_PHYSICAL_DRAWABLE_EPOCHS_R1
 import Foundation
-#if RUNTIME_SWEEP_STANDALONE_TEST
-@testable import BalloonCore
-#endif
 
 /// Immutable per-process ablation selection, captured by each owner at construction.
 /// Default R1 retains canonical coverage. R2 is explicitly requested by the harness.
@@ -113,4 +109,3 @@ struct RuntimeSweptEdgeCandidates {
         }
     }
 }
-#endif

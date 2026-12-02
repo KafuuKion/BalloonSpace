@@ -1,35 +1,23 @@
-#if BALLOONSPACE_NC7_ORDINARY1X_DAILY
 import Foundation
 import BalloonCore
 
 /// Selected gas v3 is explicit and disjoint from the existing gas/fluid routes.
 /// This adapter is pure: it does not open a store, select a backend or swap a World.
 enum SelectedDryAppBridge {
-    #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
     static let compiled = true
-    #else
-    static let compiled = false
-    #endif
     static let version = 3
 
     static func hasSelectedState(_ snapshot: WorldSnapshot) -> Bool {
-        #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
         if snapshot.selectedDryColdPublication != nil || snapshot.selectedDryColdCaptureFailure != nil { return true }
-        #endif
         return snapshot.balloons.contains { $0.nonpersistablePhysicalReferenceIdentity != nil }
     }
     static func settingsMatch(_ snapshot: WorldSnapshot, physics: PhysicsSettings) -> Bool {
         guard hasSelectedState(snapshot) else { return true }
-        #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
         guard let publication = snapshot.selectedDryColdPublication,
               snapshot.selectedDryColdCaptureFailure == nil, publication.matches(snapshot) else { return false }
         return publication.settings == physics
-        #else
-        return false
-        #endif
     }
     static func capture(_ snapshot: WorldSnapshot, windows: [WindowObstacle]) throws -> WorldPersistence.SavedWorld {
-        #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
         guard let publication = snapshot.selectedDryColdPublication,
               snapshot.selectedDryColdCaptureFailure == nil, publication.matches(snapshot),
               snapshot.ordinaryFluidStartupState == .notSelected,
@@ -72,9 +60,6 @@ enum SelectedDryAppBridge {
         }
         try NC7StableValidation.world(archive)
         return archive
-        #else
-        throw NC7StorageFailure(operation: "selected-capture", reason: "Selected backend is not compiled")
-        #endif
     }
 
     struct Metadata {
@@ -91,7 +76,6 @@ enum SelectedDryAppBridge {
     /// The Core byte decoder is the admission boundary. The App reads only the
     /// outer-envelope consistency fields after that full strict validation.
     static func metadata(_ data: Data) throws -> Metadata {
-        #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
         let payload = try SelectedDryColdPayload.decode(data)
         try NC7StableValidation.demand(payload.encoded() == data, "Noncanonical selected payload bytes")
         let raw = try CandidateJSONCodec.decode(data)
@@ -128,9 +112,6 @@ enum SelectedDryAppBridge {
             neckDefault: try bits(inventory["neckDefault"]), neckOverride: override,
             tied: try boolean(inventory["tied"]), inlet: try string(inventory["autoInflateSpeciesID"]),
             autoInflating: try boolean(inventory["autoInflateEnabled"]))
-        #else
-        throw NC7StorageFailure(operation: "selected-decode", reason: "Selected backend is not compiled")
-        #endif
     }
     static func validate(_ body: WorldPersistence.SavedBalloon) throws {
         guard compiled, let data = body.selectedDryColdPayloadJSON,
@@ -149,4 +130,3 @@ enum SelectedDryAppBridge {
             "Selected payload/envelope metadata mismatch")
     }
 }
-#endif

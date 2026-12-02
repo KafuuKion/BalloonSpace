@@ -51,9 +51,6 @@ actor CustomShapeGenerationCoordinator {
                   expectedOptions: CustomShapeImportOptions,
                   recipe: CustomShapeGenerationPreparation.Recipe,
                   expectedCandidateRevision: UUID? = nil) async throws -> Result {
-        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY && !BALLOONSPACE_SVG_FUTURE
-        throw CustomShapeGenerationFailure(code: "profile_unavailable", reason: "稳定专用NC7检查点不支持未来生成候选。")
-        #else
         guard active.insert(id).inserted else {
             throw CustomShapeGenerationFailure(code: "duplicate_request", reason: "此形状已有生成任务，请等待或取消该任务。")
         }
@@ -151,6 +148,5 @@ actor CustomShapeGenerationCoordinator {
             }
         return Result(candidate: snapshot, job: output.job, jobDirectory: output.jobDirectory,
             rawMeshSHA256: rawHash, packagedMeshSHA256: packagedHash, seedSHA256: preparation.seed.sha256)
-        #endif
     }
 }

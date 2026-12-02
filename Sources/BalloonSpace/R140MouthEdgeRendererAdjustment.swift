@@ -1,4 +1,3 @@
-#if BALLOON_OWNED_STYLE_CAPTURE_SOURCE_R1 && BALLOON_DONUT_PRODUCT_PREPARATION && BALLOON_NC7_NORMAL_CHART_OFFSCREEN_PROBE_V1
 import BalloonCore
 import Foundation
 
@@ -107,4 +106,3 @@ enum R140MouthEdgeRendererAdjustment {
         return candidate(fraction)
     }
 }
-#endif

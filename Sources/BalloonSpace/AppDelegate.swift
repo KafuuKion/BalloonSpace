@@ -75,11 +75,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let worldPersistenceFactory: () -> WorldPersistence
     private lazy var worldPersistence = worldPersistenceFactory()
     private var world: PhysicsWorld!
-    #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
     private var r141OwnedRuntime: R141OwnedAppRuntime?
     private var r141SaveError: Error?
     private var r141InputVisible = false
-    #endif
     /// The candidate can also supply an explicitly requested App snapshot after its archive is readable.
     private var world2BackendCandidate: World2BackendCandidate?
     /// Cached at startup (before IPC) or released-world reconstruction (under lock). Legacy diagnostics use nil.
@@ -120,16 +118,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let saved: WorldPersistence.SavedWorld
         let replacing: Set<BalloonID>
         let restoredCount: Int
-        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
         var startupPromise: WorldPersistence.StartupConnectionPromise? = nil
-        #endif
         var sourceGeneration: Int
     }
     private var pendingConnectionRestoration: ConnectionRestoration?
-    #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
     private var ordinaryRestoreAdmission = NC7RestoreAdmission()
     private var ordinarySubmissionRevision: UInt64 = 0
-    #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
     private struct SelectedDryPendingRestore {
         let archive: WorldPersistence.SavedWorld
         let settings: AppSettings
@@ -142,8 +136,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var selectedDryWorldActive = false
     /// Correlated with world/generation/command admission under the same App lock.
     private var ordinaryGasRouteState = NC7OrdinaryGasRouteState()
-    #endif
-    #endif
     /// Keep the 1.x replay until the first complete 2.x archive has actually been published. Startup commands are
     /// assembled after configureWorld2Backend, so clearing the replay during configuration would be overwritten.
     private var world2StartupConnectionsInArchive = false
@@ -187,12 +179,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let hotkeys = HotkeyManager()
     private var settingsWindow: SettingsWindowController?
     private var customShapeDraftsWindow: CustomShapeDraftLibraryController?
-    #if BALLOONSPACE_SVG_FUTURE
     @MainActor private var revisionAuthoringModel: CustomShapeDraftWizardModel?
     @MainActor private var revisionAuthoringBusy = false
     @MainActor private var revisionAuthoringStage = "idle"
     @MainActor private var revisionAuthoringError: String?
-    #endif
 
     private var loadedAssets: [BalloonMeshAsset] = []
     /// Explicit future-profile startup selection. Never auto-import all drafts.
@@ -201,11 +191,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private(set) var customShapeWorldAssetReferences: [String: CustomShapeWorldAssetReference] = [:]
     let performance = PerformanceMonitor()
     lazy var ipc: IPCServer = {
-        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         // Preserve the existing permission identity while keeping Unix sockets
         // independent of the (potentially long) persistent state path.
         return IPCServer(directory: NC7OrdinaryAppCandidate.ipcDirectory)
-        #endif
         if NC7OrdinaryAppCandidate.svgFutureSelected { return IPCServer(directory: NC7OrdinaryAppCandidate.supportDirectory) }
         if NC7OrdinaryAppCandidate.selected { return IPCServer(directory: NC7OrdinaryAppCandidate.ipcDirectory) }
         guard world2IsolatedPreview else { return IPCServer() }
@@ -235,33 +223,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             name: PatternImageLibrary.didRestore, object: nil)
     }
 
-    #if BALLOONSPACE_SELECTED_DRY_LIFECYCLE_FIXTURE && BALLOONSPACE_NC7_ORDINARY1X_DAILY && BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
-    private var lifecyclePaths: [String] = []
-    private var lifecyclePublicationObserver: ((WorldSnapshot) -> Void)?
-    init(isolatedSettings: SettingsStore, persistence: WorldPersistence, leaseRoot: URL,
-         regions: [DisplayRegion]) throws {
-        try NC7StableCheckpoint.requireLifecycleFixture(leaseRoot)
-        layers = LayerManager(presentationEnabled: false)
-        settingsStore = isolatedSettings
-        worldPersistenceFactory = { persistence }
-        presentationEnabled = false
-        thermalMonitor = ThermalPressureMonitor(temperatureSource: nil)
-        super.init()
-        displays.installLifecycleFixtureRegions(regions)
-        running = false
-        currentPowerLevel = .frozen
-        powerState.screenLocked = true
-        powerRuntime.apply(level: .frozen)
-        NotificationCenter.default.addObserver(self, selector: #selector(settingsChanged(_:)),
-            name: SettingsStore.didChange, object: settingsStore)
-        recordLifecyclePath("construct-no-presentation")
-    }
-    #endif
 
     private func recordLifecyclePath(_ path: String) {
-        #if BALLOONSPACE_SELECTED_DRY_LIFECYCLE_FIXTURE && BALLOONSPACE_NC7_ORDINARY1X_DAILY && BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
-        lock.lock(); lifecyclePaths.append(path); lock.unlock()
-        #endif
     }
 
     // MARK: 节能仲裁（决策184排期批一，`PowerGovernor.swift`）
@@ -377,10 +340,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// `reconfigureWorldAfterRelease()`成对维护）。只在主线程读写。
     private var worldReleased = false {
         didSet {
-            #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
             settingsWindow?.model.isWorldReleased = worldReleased
             refreshEffectiveTimeScaleReadout()
-            #endif
         }
     }
 
@@ -434,23 +395,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(futurePressureWillSleep(_:)),
             name: NSWorkspace.willSleepNotification, object: nil)
-        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
         do {
             try startR141OwnedRuntime()
-            #if BALLOONSPACE_SELF_CONTAINED_SVG_RELEASE
             readyForDocumentOpen = true
             drainDocumentOpens()
-            #endif
         }
         catch {
             FileHandle.standardError.write(Data(("BalloonSpace startup failed: \(error)\n").utf8))
-            #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
             if !LiquidReleaseBootstrap.isHeadless { NSAlert(error: error).runModal() }
-            #endif
             exit(1)
         }
         return
-        #endif
         let args = CommandLine.arguments
         if args.contains(where: { AppDelegate.diagnosticArguments.contains($0) }) {
             NSApp.setActivationPolicy(.prohibited)
@@ -472,97 +427,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
             return
         }
-        #if !BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
-        if let idx = args.firstIndex(of: "--render-bench") {
-            let counts = (args.count > idx + 1 ? args[idx + 1] : "20,60,200").split(separator: ",").compactMap { Int($0) }
-            let out = args.count > idx + 2 ? args[idx + 2] : "data/perf"
-            runPhysicsDiagnostic { try RenderPreview.bench(counts: counts, seconds: 10, outputDirectory: out) }
-            NSApp.terminate(nil)
-            return
-        }
-        if let idx = args.firstIndex(of: "--power-bench") {
-            let seconds = args.count > idx + 1 ? (Double(args[idx + 1]) ?? 5) : 5
-            let out = args.count > idx + 2 ? args[idx + 2] : "data/perf"
-            runPhysicsDiagnostic { try PowerBench.run(seconds: seconds, outputDirectory: out) }
-            NSApp.terminate(nil)
-            return
-        }
-        if let idx = args.firstIndex(of: "--icon-render") {
-            let out = args.count > idx + 1 ? args[idx + 1] : "Resources/AppIcon/layers"
-            let shape = args.count > idx + 2 ? args[idx + 2] : "rabbit-cookie"
-            let colorName = args.count > idx + 3 ? args[idx + 3] : "蓝色"
-            let material = args.count > idx + 4 ? args[idx + 4] : "crystal"
-            let size = args.count > idx + 5 ? (Int(args[idx + 5]) ?? 1024) : 1024
-            runPhysicsDiagnostic { try RenderPreview.renderIcon(shapeName: shape, colorPresetName: colorName, material: material,
-                                     sizePixels: size, outputDirectory: out) }
-            NSApp.terminate(nil)
-            return
-        }
-        if let idx = args.firstIndex(of: "--settings-preview") {
-            let out = args.count > idx + 1 ? args[idx + 1] : "data/assets/settings-preview"
-            SettingsPreview.run(outputDirectory: out)
-            NSApp.terminate(nil)
-            return
-        }
-        if let idx = args.firstIndex(of: "--material-preview") {
-            let out = args.count > idx + 1 ? args[idx + 1] : "data/assets/material-preview"
-            let shape = args.count > idx + 2 ? args[idx + 2] : "round"
-            runPhysicsDiagnostic { try RenderPreview.materials(outputDirectory: out, shapeName: shape) }
-            NSApp.terminate(nil)
-            return
-        }
-        if let idx = args.firstIndex(of: "--overlay-preview") {
-            let out = args.count > idx + 1 ? args[idx + 1] : "data/assets/overlay-preview"
-            runPhysicsDiagnostic { try RenderPreview.overlayPreview(outputDirectory: out) }
-            NSApp.terminate(nil)
-            return
-        }
-        if let idx = args.firstIndex(of: "--pattern-stability") {
-            let shape = args.count > idx + 1 ? args[idx + 1] : "round"
-            let pattern = args.count > idx + 2 ? args[idx + 2] : "agate"
-            runPhysicsDiagnostic { try RenderPreview.patternStability(shapeName: shape, patternName: pattern) }
-            NSApp.terminate(nil)
-            return
-        }
-        if let idx = args.firstIndex(of: "--overlay-stability") {
-            let shape = args.count > idx + 1 ? args[idx + 1] : "round"
-            runPhysicsDiagnostic { try RenderPreview.overlayStability(shapeName: shape) }
-            NSApp.terminate(nil)
-            return
-        }
-        if let idx = args.firstIndex(of: "--lighting-preview") {
-            let out = args.count > idx + 1 ? args[idx + 1] : "data/assets/lighting-preview"
-            runPhysicsDiagnostic { try RenderPreview.lighting(outputDirectory: out) }
-            NSApp.terminate(nil)
-            return
-        }
-        if let idx = args.firstIndex(of: "--puff-preview") {
-            let dir = idx + 1 < args.count ? args[idx + 1] : FileManager.default.currentDirectoryPath
-            let shape = idx + 2 < args.count ? args[idx + 2] : "rabbit-cookie"
-            let puffs = idx + 3 < args.count ? (Int(args[idx + 3]) ?? 3) : 3
-            runPhysicsDiagnostic { try RenderPreview.puffPreview(outputDirectory: dir, shapeName: shape, puffs: puffs) }
-            exit(0)
-        }
-        if let idx = args.firstIndex(of: "--gravity-preview") {
-            let out = args.count > idx + 1 ? args[idx + 1] : "data/assets/gravity-preview"
-            runPhysicsDiagnostic { try RenderPreview.gravityRender(outputDirectory: out) }
-            NSApp.terminate(nil)
-            return
-        }
-        if let idx = args.firstIndex(of: "--render-preview") {
-            let out = args.count > idx + 1 ? args[idx + 1] : "data/assets/render-preview"
-            runPhysicsDiagnostic { try RenderPreview.run(outputDirectory: out) }
-            NSApp.terminate(nil)
-            return
-        }
-        // 橡皮筋预览（决策150）：逐个松弛量出一张图，同时打印下垂量
-        if let idx = args.firstIndex(of: "--rope-preview") {
-            let out = args.count > idx + 1 ? args[idx + 1] : "data/assets/rope-preview"
-            for slack in [0.0, 0.15, 0.40] { runPhysicsDiagnostic { try RenderPreview.ropePreview(outputDirectory: out, slack: slack) } }
-            NSApp.terminate(nil)
-            return
-        }
-        #endif
         // 走到这里说明没有任何诊断模式匹配。此时若命令行里还留着`--`开头的参数，说明是打错或用了这个
         // 二进制不认识的诊断参数——**不能当成正常启动**：那会在屏幕上开出覆盖窗口，打扰正在并行工作的人
         // （2026-09-16就因为旧二进制不认`--gravity-preview`而误启动过一次完整实例）。
@@ -600,9 +464,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         tracker.onPointerWindowsUpdate = { [weak self] value in
             DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
-                #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
                 guard self.r141OwnedRuntime == nil else { return }
-                #endif
                 guard self.layers.updatePointerWindows(value) else { return }
                 self.layers.updateClickThrough(at: NSEvent.mouseLocation)
             }
@@ -697,9 +559,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         startApplicationEnergySourceMonitoring()
     }
 
-    #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
     private var r141LifecycleObserversInstalled = false
-    #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
     private var r141PowerMonitoringStarted = false
     private var r141PowerSourceTimer: Timer?
     private var r141ThermalTimer: Timer?
@@ -707,15 +567,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var r141PowerReevaluationPending = false
     private var r141AppliedCaptureHz: Double?
     private var r141TrackerFrozen = false
-    #endif
     /// Reuses the product's display/settings/tracker startup for launch and resume.
     private func startR141OwnedRuntime(resumingEnergyRelease: Bool = false) throws {
-        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         if LiquidReleaseBootstrap.isHeadless { NSApp.setActivationPolicy(.prohibited) }
         else { applyAppearanceSettings() }
-        #else
-        NSApp.setActivationPolicy(.prohibited)
-        #endif
         applyDisplaySelection(); displays.refresh(); backfillDefaultBalloonSize(); applyDisplayScale(); displays.refresh()
         refreshScreenProbeCache()
         loadedAssets = try loadMeshAssets()
@@ -737,36 +592,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
         tracker.onUpdate = { [weak self, weak runtime] snapshot, metrics in
-            #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
             if let self {
                 self.lock.lock(); self.latestObstacles = snapshot; self.trackingMetrics = metrics; self.lock.unlock()
             }
-            #endif
             runtime?.updateObstacles(snapshot)
         }
         tracker.start(mode: trackerMode())
         r141OwnedRuntime = runtime
-        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         runtime.nativeResetCountOnLaunch = !resumingEnergyRelease && settingsStore.settings.resetCountOnLaunch
         runtime.nativeStartupBirths = NC7BirthCommandNormalizer.defaultBirths(
             settings: settingsStore.settings, shapes: availableShapes(), colors: settingsStore.balloonColors,
             resolveDecor: { self.resolveOverlayDecor(shape: $0) })
-        #endif
         runtime.onPauseChanged = { [weak self, weak runtime] in
             guard let self, let runtime, self.r141OwnedRuntime === runtime,
                   let model = self.settingsWindow?.model else { return }
             let paused = runtime.productMenuState().paused
             if model.isPaused != paused { model.isPaused = paused }
-            #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
             self.refreshEffectiveTimeScaleReadout()
-            #endif
         }
-        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         runtime.onEffectiveTimeScaleChanged = { [weak self, weak runtime] in
             guard let self, let runtime, self.r141OwnedRuntime === runtime else { return }
             self.refreshEffectiveTimeScaleReadout()
         }
-        #endif
         runtime.onPauseChanged?()
         runtime.onPointerHoldRetired = { [weak self, weak runtime] identity in
             guard let self, let runtime, self.r141OwnedRuntime === runtime else { return }
@@ -778,25 +625,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             if let scale = self.r141OwnedRuntime?.previewPointsToMeters() {
                 self.router.pointsToMeters = scale
             }
-            #if BALLOONSPACE_SELF_CONTAINED_SVG_RELEASE
             self.drainDocumentOpens()
-            #endif
         }
         runtime.onProductIPC = { [weak self] command, args in
             guard let self else { throw IPCError("App unavailable") }
             return try self.runIPC(command: command, args: args)
         }
         runtime.onProductHotkey = { [weak self] action in self?.runHotkey(action) }
-        #if BALLOONSPACE_SVG_FUTURE
         runtime.onProductAuthoringIPC = { [weak self] command, args in
             try MainActor.assumeIsolated {
                 guard let self else { throw IPCError("App unavailable") }
                 return try self.revisionAuthoringIPC(command, args)
             }
         }
-        #endif
 
-        #if BALLOONSPACE_SVG_FUTURE
         runtime.onOwnedOverlayFixture = { [weak self, weak runtime] in
             guard let self, let runtime else { throw IPCError("App unavailable") }
             // The runtime dispatches this diagnostic callback synchronously to main.
@@ -804,14 +646,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 try runtime.exerciseOwnedOverlayEdit(store: self.settingsStore)
             }
         }
-        #endif
         runtime.onProductUI = { [weak self] visible in
             self?.r141ConfigureVisibleUI(visible)
-            #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
             if let self, visible { self.layers.setOverlayHidden(self.overlayHiddenForPowerSaving) }
-            #endif
         }
-        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         runtime.onPowerReady = { [weak self] in self?.reevaluatePower() }
         runtime.onRecoveredFailedWorld = { [weak self, weak runtime] in
             guard let self, let runtime, self.r141OwnedRuntime === runtime else { return }
@@ -825,12 +663,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             guard let self, let runtime, self.r141OwnedRuntime === runtime else { return }
             self.reevaluatePower()
         }
-        #endif
         runtime.onProductMenu = { [weak self] action in
             guard let self, let owned = self.r141OwnedRuntime else { throw IPCError("App unavailable") }
             // Reuse the actual product menu factory, target and Objective-C
             // selector. AppKit dispatches it without displaying a popup.
-            #if BALLOONSPACE_SVG_FUTURE
             if action.hasPrefix("nozzle:") {
                 guard ProcessInfo.processInfo.environment["BALLOON_R141_NOZZLE_PRODUCT"] == "1",
                       owned.productMenuState().paused,
@@ -865,7 +701,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     "commandBatches": .number(Double(after-before)), "menuShown": .bool(false),
                     "path": .string("ContextMenuController.build -> actual NSMenu action -> AppDelegate.enqueue -> owned queue")]
             }
-            #endif
             let item: NSMenuItem, menu: NSMenu, index: Int
             if action.hasPrefix("nextGas:") {
                 let species = String(action.dropFirst("nextGas:".count))
@@ -901,12 +736,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             guard let self else { return }
             try runtime?.validateSettingsUpdate(settings, replacing: self.settingsStore.settings)
         }
-        #if BALLOONSPACE_SVG_FUTURE
         settingsStore.ownedSettingsCommit = { [weak runtime] settings in
             guard let runtime else { throw IPCError("Owned runtime unavailable for settings") }
             try runtime.commitProductSettings(settings)
         }
-        #endif
         Localization.current = settingsStore.settings.language
         applyLightingSettings()
         applyOverlaySettings(previous: nil)
@@ -930,7 +763,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             r141LifecycleObserversInstalled = true
         }
         runtime.start()
-        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         r141AppliedCaptureHz = nil; r141TrackerFrozen = false
         // An already-running target may freeze/hide the very first frame. Keep
         // settings and source controls reachable even before presentation opens.
@@ -958,10 +790,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if !LiquidReleaseBootstrap.isHeadless, settingsStore.settings.launchAtLogin {
             settingsStore.applyLaunchAtLogin(true)
         }
-        #endif
     }
 
-    #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE || BALLOONSPACE_SELF_CONTAINED_SVG_RELEASE
     private func resetRestoredWorldInput() {
         // An ID remembered by the old World may later be assigned to a different balloon.
         lastSelectedID = nil
@@ -970,9 +800,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         contextMenu.endTrackingForWorldReplacement()
         layers.r141UpdatePointerCapture()
     }
-    #endif
 
-    #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
     private func reportRefusedStartupCheckpoint(_ preserved: URL) {
         let alert = NSAlert()
         alert.alertStyle = .warning
@@ -984,7 +812,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             NSWorkspace.shared.activateFileViewerSelecting([preserved])
         }
     }
-    #endif
 
     private func r141ConfigureVisibleUI(_ visible: Bool) {
         precondition(Thread.isMainThread)
@@ -1001,12 +828,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             if let localFlagsMonitor { NSEvent.removeMonitor(localFlagsMonitor) }
             localFlagsMonitor = nil
             hotkeys.stop()
-            #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
             if !LiquidReleaseBootstrap.isHeadless { configureNativeProductMenus() }
-            #else
-            statusItem?.isVisible = false
-            NSApp.mainMenu = nil
-            #endif
             applyDockActivationPolicy()
             return
         }
@@ -1020,12 +842,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         router.selectedIDsForInput = { [weak self] in self?.r141OwnedRuntime?.productBalloonIDs() }
         router.isCurrentWorldPresented = { [weak self] in self?.r141OwnedRuntime?.isCurrentWorldPresented() ?? false }
         router.allowsNewPointerHold = { [weak self] in self?.r141OwnedRuntime?.allowsNewPointerHold() ?? false }
-        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         router.toWorld = { [displays] point in displays.toWorld(point) }
         router.pointsToMeters = 1 / displays.pointsPerMeter
-        #else
-        router.toWorld = { [weak self] point in self?.r141OwnedRuntime?.previewWorldPoint(point) ?? .zero }
-        #endif
         router.send = { [weak self] commands in
             guard let self, self.r141InputVisible else { return }
             if commands.count == 1, case let .grabMove(point) = commands[0],
@@ -1062,14 +880,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             self?.r141OwnedRuntime?.endProductConnectionDrag(scope: scope, cancelled: cancelled)
         }
         router.bindings = settingsStore.settings.interactionBindings
-        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         router.onMarquee = { [weak self] rect in
             guard let self else { return }
             self.layers.showMarquee(rect, displays: self.displays)
         }
-        #else
-        router.onMarquee = { [weak self] rect in self?.layers.r141SetPreviewMarquee(rect) }
-        #endif
         router.openContextMenu = { [weak self] id, selection, point, done in
             guard let self, self.r141InputVisible, let runtime = self.r141OwnedRuntime else { done(); return }
             // Removal can start between mouse-down and menu presentation.
@@ -1117,12 +931,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         contextMenu.pauseState = { [weak self] in self?.r141OwnedRuntime?.productMenuState().paused ?? true }
         contextMenu.setPaused = { [weak self] value in
             guard let self, self.r141InputVisible else { return }
-            #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
             guard let runtime = self.r141OwnedRuntime else { return }
             self.setNativeProductPaused(value, runtime: runtime)
-            #else
-            self.r141OwnedRuntime?.setProductPaused(value)
-            #endif
         }
         contextMenu.windows = { [weak self] in self?.r141OwnedRuntime?.productMenuState().windows ?? [] }
         contextMenu.maxBalloonCount = { [weak self] in self?.r141OwnedRuntime?.productMenuState().maxBalloonCount ?? 0 }
@@ -1184,42 +994,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func refreshR141Menus() {
-        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         if !LiquidReleaseBootstrap.isHeadless { configureNativeProductMenus() }
-        #else
-        guard r141InputVisible else { return }
-        if statusItem == nil {
-            statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-            statusItem.button?.image = AppDelegate.statusBarIcon()
-            statusItem.button?.toolTip = "BalloonSpace R141"
-        }
-        func controls() -> NSMenu {
-            let menu = NSMenu(title: "BalloonSpace R141")
-            let hotkeyNames = Set([HotkeyAction.inflateAllToMax.rawValue])
-            for item in balloonActionItems() where hotkeyNames.contains(item.representedObject as? String ?? "") || item.action == #selector(inflateAll) || item.action == #selector(deflateAllOnce) || item.action == #selector(deflateAllToEmpty) {
-                if item.action == #selector(inflateAll) { item.keyEquivalent = "i" }
-                if item.action == #selector(deflateAllToEmpty) { item.keyEquivalent = "e" }
-                menu.addItem(item)
-            }
-            let additions = NSMenu(title: L("新增气球"))
-            additions.autoenablesItems = false
-            for item in addBalloonItems() { additions.addItem(item) }
-            menu.addItem(MenuStructure.submenuParent(L("新增气球"), submenu: additions, enabled: true))
-            menu.addItem(menuItem(L("移除全部气球"), #selector(removeAllBalloons), ""))
-            menu.addItem(.separator())
-            menu.addItem(menuItem(L("暂停") + "/" + L("解除暂停"), #selector(r141ToggleOwnedPause), "p"))
-            menu.addItem(menuItem(L("保存当前状态"), #selector(r141SaveOwnedFromMenu), "s"))
-            menu.addItem(menuItem(L("设置…"), #selector(openSettings), ","))
-            menu.addItem(menuItem(L("隐藏气球"), #selector(r141HideOwnedPreview), ""))
-            menu.addItem(menuItem(L("退出 BalloonSpace") + " R141", #selector(quit), "q"))
-            return menu
-        }
-        statusItem.menu = controls(); statusItem.isVisible = settingsStore.settings.showMenuBarIcon
-        let main = NSMenu(); let item = NSMenuItem(title: "BalloonSpace R141", action: nil, keyEquivalent: "")
-        item.submenu = controls(); main.addItem(item); NSApp.mainMenu = main
-        #endif
     }
-    #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
     /// Same normal product menu factories as the 1.2.2 lifecycle, with current actions.
     private func configureNativeProductMenus() {
         configureMainMenu()
@@ -1228,7 +1004,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         statusItem?.isVisible = settingsStore.settings.showMenuBarIcon
         applyDockActivationPolicy()
     }
-    #endif
     @objc private func r141SystemLifecycleChanged(_ note: Notification) {
         guard Thread.isMainThread else {
             DispatchQueue.main.async { [weak self] in self?.r141SystemLifecycleChanged(note) }
@@ -1237,13 +1012,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         var interruptsInput = false
         switch note.name {
         case NSWorkspace.activeSpaceDidChangeNotification:
-            #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
             if layers.nativeDesktopRequested, !layers.isOnActiveSpace, router.isActive {
                 // This Space has no desktop surface to deliver the matching release.
                 layers.invalidateFuturePressure()
                 router.cancelCurrentInteraction()
             }
-            #endif
             // The previous Space's window table cannot own a new press here.
             r141OwnedRuntime?.updatePointerWindows(.unavailable(at: ProcessInfo.processInfo.systemUptime))
             return
@@ -1275,14 +1048,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func r141RefreshSystemSuspension() {
         let s = settingsStore.settings
         let enabled = s.idlePowerSavingEnabled && s.powerSavingScreenLockEnabled
-        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         reevaluatePower()
-        #else
-        r141OwnedRuntime?.setSystemSuspended(enabled && (powerState.displayAsleep || powerState.systemAsleep || powerState.screenLocked))
-        #endif
     }
     @objc private func r141ScreensChanged() {
-        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         let nextProbes = sampleScreenProbes()
         if r141OwnedRuntime != nil, layers.nativeDesktopRequested, layers.pointerMappingReady,
            !nextProbes.isEmpty, nextProbes == cachedScreenProbes {
@@ -1294,16 +1062,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 return
             }
         }
-        #endif
         r141OwnedRuntime?.beginDisplayMappingChange()
         layers.invalidateFuturePressure()
         router.cancelCurrentInteraction()
         applyDisplaySelection(); applyDisplayScale(); displays.refresh()
-        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         cachedScreenProbes = nextProbes
-        #else
-        refreshScreenProbeCache()
-        #endif
         tracker.resetVelocityHistory()
         do {
             try r141OwnedRuntime?.refreshDisplayMapping()
@@ -1312,26 +1075,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         catch { NSLog("R141 screen update failed: %@", String(describing: error)) }
     }
     @objc private func r141ToggleOwnedPause() {
-        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         togglePause()
-        #else
-        r141OwnedRuntime?.togglePaused()
-        #endif
     }
     @objc private func r141SaveOwnedFromMenu() { saveWorldState() }
     @objc private func r141HideOwnedPreview() { try? r141OwnedRuntime?.setPreviewVisible(false) }
-    #endif
 
-    #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
     private var ordinaryTerminationState = OrdinaryReleaseCoordinator.TerminationState.unprepared
 
     @MainActor
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         let userQuit = requestingUserQuit
         requestingUserQuit = false
-        #endif
-        #if BALLOONSPACE_SELF_CONTAINED_SVG_RELEASE
         if let drafts = customShapeDraftsWindow, !LiquidReleaseBootstrap.isHeadless {
             guard !drafts.isSavingDraft else { return .terminateCancel }
             if drafts.hasUnsavedDrafts {
@@ -1343,13 +1097,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 guard alert.runModal() == .alertSecondButtonReturn else { return .terminateCancel }
             }
         }
-        #endif
-        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
         r141OwnedRuntime?.beginTermination()
         do {
             if let warning = try r141OwnedRuntime?.saveForTermination() {
                 FileHandle.standardError.write(Data(("R141 quit: \(warning)\n").utf8))
-                #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
                 if userQuit, !LiquidReleaseBootstrap.isHeadless {
                     let alert = NSAlert()
                     alert.alertStyle = .warning
@@ -1362,26 +1113,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                         return .terminateCancel
                     }
                 }
-                #endif
             }
-            #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
             try NC7StableCheckpoint.drain()
-            #endif
         }
         catch {
             r141OwnedRuntime?.cancelTermination()
             FileHandle.standardError.write(Data(("R141 save failed; quit canceled: \(error)\n").utf8))
-            #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
             if !LiquidReleaseBootstrap.isHeadless { NSAlert(error: error).runModal() }
-            #endif
             return .terminateCancel
         }
         tracker.stop()
         r141OwnedRuntime?.stop()
         return .terminateNow
-        #else
-        return prepareApplicationTermination()
-        #endif
     }
     private func prepareApplicationTermination() -> NSApplication.TerminateReply {
         recordLifecyclePath("prepareApplicationTermination")
@@ -1432,7 +1175,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         return .terminateNow
     }
-    #endif
 
     func applicationWillHide(_ notification: Notification) {
         layers.invalidateFuturePressure()
@@ -1447,31 +1189,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         NSWorkspace.shared.notificationCenter.removeObserver(self, name: NSWorkspace.willSleepNotification, object: nil)
 
         layers.invalidateFuturePressure()
-        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
         r141OwnedRuntime?.stop()
-        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         r141PowerSourceTimer?.invalidate(); r141PowerSourceTimer = nil
         r141ThermalTimer?.invalidate(); r141ThermalTimer = nil
         MainActor.assumeIsolated { applicationEnergySource.stop() }
         do { try LiquidReleaseBootstrap.closeStorageIfNeeded() }
         catch { FileHandle.standardError.write(Data(("BalloonSpace storage close failed: \(error)\n").utf8)) }
-        #endif
         return
-        #endif
-        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
         // Termination is no longer cancelable here. Never report an unprepared
         // shutdown as a successful checkpoint, and never commit/cancel twice.
         let cleaned = OrdinaryReleaseCoordinator.completeTermination(state: &ordinaryTerminationState) {
             self.finishApplicationTermination()
         }
         if !cleaned { NSLog("NC7 termination cleanup skipped: no new prepared termination") }
-        #else
-        saveWorldState()
-        finishApplicationTermination()
-        #endif
     }
 
-    #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
     /// Storage quarantine is intentionally not an in-process recovery path.
     /// Keep the only live accepted state and every pending command frozen.
     private func enterOrdinaryCheckpointQuarantine(_ incoming: OrdinaryPersistenceFailure) {
@@ -1491,7 +1223,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let notice = "保存受阻 · 状态仅在内存 · 已冻结"
         statusMetricsItem?.title = notice
         appMetricsItem?.title = notice
-        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
         // Offscreen candidate runs must never present a modal dialog over the
         // user's desktop. Preserve the same freeze/quarantine behavior and
         // send the actionable detail to the process log (stderr when launched
@@ -1509,7 +1240,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
         return
-        #endif
         guard showNotice && presentationEnabled else { return }
         DispatchQueue.main.async {
             let alert = NSAlert()
@@ -1521,7 +1251,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             alert.runModal()
         }
     }
-    #endif
 
     private func finishApplicationTermination() {
         if presentationEnabled {
@@ -1560,12 +1289,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func configureWorld() {
         do { try configureWorldState() }
         catch {
-            #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
             NC7StableCheckpoint.failClosed(error)
-            #else
-            FileHandle.standardError.write(Data(("World configuration failed: \(error)\n").utf8))
-            exit(EXIT_FAILURE)
-            #endif
         }
     }
     private func configureWorldState() throws {
@@ -1574,27 +1298,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let initialSettings = NC7AppliedSettings(settings: settingsStore.settings)
         let assets = try loadMeshAssets()
         let available = assets.compactMap { BalloonShape(rawValue: $0.shape) }.filter { settingsStore.enabledShapes.contains($0) }
-        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
         // Restore the admitted world directly. Spawn toggles do not change its catalog,
         // colors or indices, and no legacy startup normalization runs in this profile.
         let saved = settingsStore.settings.resetCountOnLaunch ? nil : worldPersistence.load()
-        #else
-        let saved: WorldPersistence.SavedWorld?
-        if world2IsolatedPreview || settingsStore.settings.resetCountOnLaunch { saved = nil }
-        else if let previous = worldPersistence.load() {
-            saved = try WorldPersistence.startupArchiveForCustomAssets(from: previous,
-                available: available.isEmpty ? assets.compactMap { BalloonShape(rawValue: $0.shape) } : available,
-                colors: settingsStore.balloonColors, limit: settingsStore.settings.maxBalloonCount,
-                references: customShapeWorldAssetReferences)
-        } else { saved = nil }
-        #endif
-        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
         do {
             try NC7StableCheckpoint.validateStartupPlan(saved, settings: initialSettings.settings)
-            #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
             _ = try NC7OrdinaryGasProductFactory.startup(saved, settings: initialSettings.settings,
                 selection: NC7OrdinaryAppCandidate.preparedWorldSelection)
-            #endif
             let selectedRoute = try SelectedDryAppInstallGate.routesSelected(saved)
             if let saved, !selectedRoute {
                 let commands = WorldPersistence.restoreCommands(from: saved,
@@ -1604,8 +1314,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         } catch { throw error }
         startupArchivePrepared = true
-        #endif
-        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY && BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
         if let saved, saved.version == SelectedDryAppBridge.version {
             lock.lock()
             do { try stageSelectedDryRestore(saved, settings: initialSettings.settings, assets: assets) }
@@ -1613,24 +1321,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             lock.unlock()
             return
         }
-        #endif
         world = try NC7OrdinaryWorldConstruction.makeRoutedWorld(settings: initialSettings.physics,
                              rng: RandomSource(seed: UInt64(Date().timeIntervalSince1970)))
-        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
         ordinaryMaterialState = world.ordinaryMaterialCommandState
         settingsStore.ordinaryUpdateAdmission = { [weak self] settings in
             try self?.validateOrdinarySettingsUpdate(settings)
         }
         do { ordinaryFluidSession = try OrdinaryFluidAppBridge.mintIfSelected(world: world, archive: saved) }
         catch { throw error }
-        #endif
         configureWorld2Backend(assets: assets, startupArchive: saved)
         startupArchiveOverride = saved
         lock.lock()
         latestObstacles = ObstacleSnapshot(timestamp: 0, displays: displays.regions, windows: [])
-        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
         ordinarySubmittedSettings = initialSettings.settings
-        #endif
         pendingCommands.append(contentsOf: assets.map { WorldCommand.registerMesh($0) })
         registeredShapes = assets.compactMap { BalloonShape(rawValue: $0.shape) }
         loadedAssets = assets
@@ -1645,12 +1348,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             nextSpawnGas = species
         }
         let startupGeneration = startupTransfer.deferCommands(startupCommands)
-        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY && BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
         if NC7OrdinaryGasProductFactory.compiled {
             ordinaryGasRouteState = .installed(epoch: world.ordinaryWorldEpoch, generation: startupGeneration)
             selectedDryWorldActive = ordinaryGasRouteState.captureSelectedDryCold
         }
-        #endif
         pendingConnectionRestoration?.sourceGeneration = startupGeneration
         birthWork.complete(backendPending: world2AuthorityRequested
             ? world2BackendCandidate?.hasPendingBirths == true : world.hasPendingBirths)
@@ -1660,7 +1361,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    #if BALLOONSPACE_NC7_ORDINARY1X_DAILY && BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
     /// Caller owns App lock. Only initial startup or a durably released World may
     /// stage this route. Existing live remap keeps its explicit refusal policy.
     private func stageSelectedDryRestore(_ archive: WorldPersistence.SavedWorld,
@@ -1795,9 +1495,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         lock.unlock()
         if shouldStart { startPhysicsThread() }
     }
-    #endif
 
-    #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
     /// Caller owns App lock. Keep deferred configuration ownership until its
     /// existing enqueue/acknowledge path accepts this exact startup generation.
     private func scheduleOrdinaryDeferredStartupConfiguration() {
@@ -1819,10 +1517,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
     }
-    #endif
 
     /// 等第一份真窗口表到达后才发的启动出生命令（决策164）。nil表示已经发过。
-    #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
     // Settings attached to the last enqueued applySettings fence, not a later
     // SettingsStore write whose command may not have been submitted yet.
     private var ordinarySubmittedSettings: AppSettings?
@@ -1843,7 +1539,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var ordinaryCheckpointHold = OrdinaryPersistenceHold()
     private var ordinaryCheckpointFailure: OrdinaryPersistenceFailure? { ordinaryCheckpointHold.failure }
     private var ordinaryLifecycleBlock: String?
-    #endif
     private var startupArchivePrepared = false
     private var startupTransfer = StartupCommandTransfer(released: true)
     private var birthWork = BirthWorkState()
@@ -1865,10 +1560,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         lock.unlock()
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
-            #if BALLOONSPACE_NC7_ORDINARY1X_DAILY && BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
             self.lock.lock(); let selected = self.selectedDryPendingRestore != nil; self.lock.unlock()
             if selected { self.completeSelectedDryRestore(ticket); return }
-            #endif
             self.enqueue(ticket.commands, startupGeneration: ticket.generation,
                          sourceGeneration: ticket.generation)
         }
@@ -1882,12 +1575,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         defer { lock.unlock() }
         let s = settingsStore.settings
         pendingConnectionRestoration = nil
-        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
         // Isolated interactive run: keep the live App path but start with one
         // approved donut so IPC inflate/deflate commands exercise this World.
         startupArchiveOverride = nil
         return [.addBalloon(shape: .donut, color: .ice, decor: .none, count: 1)]
-        #endif
         if world2IsolatedPreview {
             startupArchiveOverride = nil
             return [
@@ -1900,7 +1591,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         startupArchiveOverride = nil
         startupArchivePrepared = false
         if !s.resetCountOnLaunch, let saved {
-            #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
             lock.lock()
             ordinaryRestoreAdmission.begin(count: saved.balloons.count, connections: !saved.connections.isEmpty,
                 epoch: world.ordinaryWorldEpoch, publication: latestSnapshot?.ordinaryPublication ?? 0)
@@ -1911,21 +1601,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             pendingCommands.append(.setNextGas(species: species))
             NC7StableCheckpoint.mutationPending()
             lock.unlock()
-            #endif
             let rawCommands: [WorldCommand]
-            #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
             rawCommands = WorldPersistence.restoreCommands(from: saved, available: restoreShapes(),
                 colors: settingsStore.balloonColors, limit: s.maxBalloonCount)
-            #else
-            do {
-                rawCommands = try WorldPersistence.restoreCommandsForCustomAssets(from: saved,
-                    available: restoreShapes(), colors: settingsStore.balloonColors, limit: s.maxBalloonCount,
-                    references: customShapeWorldAssetReferences)
-            } catch {
-                NSLog("BalloonSpace custom startup restore refused: %@", String(describing: error))
-                return []
-            }
-            #endif
             let commands = rawCommands
             if !commands.isEmpty && !saved.connections.isEmpty {
                 pendingConnectionRestoration = ConnectionRestoration(saved: saved, replacing: [], restoredCount: commands.count, sourceGeneration: startupTransfer.generation)
@@ -1933,7 +1611,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             return commands
         }
         let count = min(s.defaultBalloonCount, s.maxBalloonCount)
-        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
         lock.lock()
         ordinaryRestoreAdmission.begin(count: count, connections: false, archive: false,
             epoch: world.ordinaryWorldEpoch, publication: latestSnapshot?.ordinaryPublication ?? 0)
@@ -1941,27 +1618,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         lock.unlock()
         return NC7BirthCommandNormalizer.defaultBirths(settings: s, shapes: availableShapes(),
             colors: settingsStore.balloonColors, resolveDecor: { self.resolveOverlayDecor(shape: $0) })
-        #else
-        guard count > 0 else { return [] }
-        let shapes = availableShapes()
-        let colors = settingsStore.balloonColors
-        guard !shapes.isEmpty, !colors.isEmpty else { return [] }
-        return (0..<count).map { k in
-            let shape = s.randomShapeOnLaunch ? shapes[Int.random(in: 0..<shapes.count)] : shapes[k % shapes.count]
-            let color = s.randomColorOnLaunch ? colors[Int.random(in: 0..<colors.count)] : colors[k % colors.count]
-            return makeSpawnCommand(shape: shape, color: color, index: k)
-        }
-        #endif
     }
 
     /// 寻找可容纳气球的出生位置与层级（需求：初始启动与新增时刷新在可容纳位置，无可容纳位置触发退避至behind层正常运行）
     private func makeSpawnCommand(shape: BalloonShape, color: BalloonColor, index: Int = 0) -> WorldCommand {
         let decor = resolveOverlayDecor(shape: shape)
-        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
         return NC7BirthCommandNormalizer.newBalloon(shape: shape, color: color, decor: decor)
-        #else
-        return .addBalloon(shape: shape, color: color, decor: decor, count: 1)
-        #endif
     }
 
     /// 归一化出生位置。daily使用独立的新生命令，真正的restore保留存档库存。
@@ -1970,63 +1632,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let obstacles = latestObstacles
         let existing = latestSnapshot?.balloons ?? []
         lock.unlock()
-        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
         do {
             return try NC7BirthCommandNormalizer.normalize(commands, assets: loadedAssets,
                 settings: effectivePhysicsSettings, obstacles: obstacles, existing: existing,
                 resolveDecor: { self.resolveOverlayDecor(shape: $0) })
         } catch { NC7StableCheckpoint.failClosed(error) }
-        #else
-        var occupied = existing.map { balloon -> BoardRect in
-            let points = balloon.vertices
-            let xs = points.map { Double($0.x) }, ys = points.map { Double($0.y) }
-            return BoardRect(x: xs.min() ?? 0, y: ys.min() ?? 0,
-                             width: (xs.max() ?? 0) - (xs.min() ?? 0),
-                             height: (ys.max() ?? 0) - (ys.min() ?? 0))
-        }
-        var result: [WorldCommand] = []
-        func place(_ command: WorldCommand) -> WorldCommand {
-            guard case let .restoreBalloon(shape, color, position, fill, species, tied, autoInflating,
-                                          layer, decor, explicit, retreatDisabled, softnessOverride,
-                                          softnessDefault, sizeScale, multiplier, ordinaryGasArchive, ordinaryMaterialArchive, ordinaryFluidArchive) = command,
-                  let asset = loadedAssets.first(where: { $0.shape == shape.rawValue }) else { return command }
-            let scale = sizeScale ?? effectivePhysicsSettings.sizeScale(for: shape.rawValue)
-            // Invalid archives go through the backend's explicit rejection rather than a placement precondition.
-            guard scale.isFinite, scale > 0 else { return command }
-            let bounds = StartupPlacement.assetBounds(asset: asset, sizeScale: scale)
-            let placement = StartupPlacement.choose(bounds: bounds, preferred: position, layer: layer,
-                layerIsExplicit: explicit, retreatDisabled: retreatDisabled, displays: obstacles.displays,
-                windows: obstacles.windows, occupied: occupied, index: occupied.count)
-            occupied.append(BoardRect(x: placement.position.x + bounds.x, y: placement.position.y + bounds.y,
-                                      width: bounds.width, height: bounds.height))
-            return .restoreBalloon(shape: shape, color: color, position: placement.position, fill: fill,
-                                  species: species, tied: tied, autoInflating: autoInflating,
-                                  layer: placement.layer, decor: decor, layerIsExplicit: explicit,
-                                  retreatDisabled: retreatDisabled, neckSoftnessOverride: softnessOverride,
-                                  neckSoftnessDefault: softnessDefault, sizeScale: sizeScale,
-                                  sizeMultiplier: multiplier, ordinaryGasArchive: ordinaryGasArchive, ordinaryMaterialArchive: ordinaryMaterialArchive, ordinaryFluidArchive: ordinaryFluidArchive)
-        }
-        for command in commands {
-            if case let .addBalloon(shape, color, decor, count) = command {
-                for _ in 0..<max(count, 0) {
-                    let colorDecor = decor == .none ? resolveOverlayDecor(shape: shape) : decor
-                    let scale = effectivePhysicsSettings.sizeScale(for: shape.rawValue)
-                    // A non-finite preferred position requests the placement search, never a physics input.
-                    result.append(place(.restoreBalloon(shape: shape, color: color,
-                        position: Vector2(x: .nan, y: .nan), fill: 1, species: nextSpawnGas.isLiquid ? .air : nextSpawnGas, tied: true,
-                        autoInflating: false, layer: .normal, decor: colorDecor, layerIsExplicit: false,
-                        retreatDisabled: false, neckSoftnessOverride: nil,
-                        neckSoftnessDefault: effectivePhysicsSettings.neckSoftnessDefault(for: shape.rawValue),
-                        sizeScale: scale, sizeMultiplier: 1)))
-                }
-            } else if case .restoreBalloon = command {
-                result.append(place(command))
-            } else {
-                result.append(command)
-            }
-        }
-        return result
-        #endif
     }
 
     private func configureWorld2Backend(assets: [BalloonMeshAsset],
@@ -2096,12 +1706,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func restoreShapes() -> [BalloonShape] {
-        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
         // Spawn toggles do not rewrite the geometry of an existing saved balloon.
         return registeredShapes
-        #else
-        return availableShapes()
-        #endif
     }
 
     /// 启动时读`Resources/meshes/*.balloonmesh`（P3资产接入）：世界据此按形状出生，渲染器据此建轮廓细分网格。
@@ -2221,17 +1827,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         contextMenu.sendScopedConnectionCommand = { [weak self] command, scope in
             guard let self else { return }
             self.lock.lock()
-            #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
             guard self.ordinaryCheckpointFailure == nil, self.startupTransfer.phase == .ready,
                   self.ordinaryRestoreAdmission.canCommit,
                   scope === self.startupTransfer.connectionScope else {
                 self.lock.unlock(); NSLog("NC7 connection command rejected: stale operation or pending batch"); return
             }
-            #endif
             let queued = self.scopedConnectionCommands.enqueue(command, scope: scope)
-            #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
             if queued { self.ordinaryRestoreAdmission.invalidate(); NC7StableCheckpoint.mutationPending() }
-            #endif
             self.lock.unlock()
             if queued { self.wakeFromQuiet() }
         }
@@ -2303,9 +1905,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
 
     private func colorForCustomPicker(_ id: BalloonID) -> BalloonColor? {
-        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
         if let runtime = r141OwnedRuntime { return runtime.productSubmittedBalloonColor(id) }
-        #endif
         return currentCommandTargetSnapshot()?.balloons.first(where: { $0.id == id })?.color
     }
 
@@ -2372,15 +1972,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         recordLifecyclePath("startPhysicsThread")
         lock.lock()
         var provenanceStopped = ordinaryProvenanceFailure != nil || world == nil
-        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY && BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
         provenanceStopped = provenanceStopped || selectedDryPendingRestore != nil
-        #endif
         lock.unlock()
         guard !provenanceStopped else { return }
-        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
         lock.lock(); let quarantined = ordinaryCheckpointFailure != nil; lock.unlock()
         guard !quarantined else { return }
-        #endif
         running = true
         let done = DispatchSemaphore(value: 0)
         physicsThreadDone = done
@@ -2411,13 +2007,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 // Bound scaled world time below; a normal factor-64 tick exceeds 0.1 wall seconds.
 
                 self.lock.lock()
-                #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
                 guard self.ordinaryCheckpointFailure == nil else {
                     self.running = false
                     self.lock.unlock()
                     break
                 }
-                #endif
                 let level = self.currentPowerLevel
                 // `raw`＝`WindowTracker`按`captureHz`采样的**原始**快照。物理要吃的是下面插值过的那一份，
                 // 但「窗口有没有在动」这个判据必须看原始的（缺陷B(2)，见`windowsChanged`那一行）。
@@ -2427,15 +2021,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 self.pendingWindowLifecycleEvents.removeAll()
                 let scopedBatch = self.scopedConnectionCommands.drain()
                 // This is the physics thread's actual owner, never a UI read of candidate.scene.
-                #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
                 let executionScope: AnyObject? = self.startupTransfer.connectionScope
-                #else
-                let executionScope: AnyObject? = self.world2AuthorityRequested
-                    ? self.world2BackendCandidate?.connectionScope : self.world
-                #endif
                 var commands = self.pendingCommands + ScopedConnectionCommandQueue.commands(
                     in: scopedBatch, matching: executionScope)
-                #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
                 do {
                     // Fresh owner state includes pending Core births and projected accepted commands.
                     self.ordinaryMaterialState = try OrdinaryMaterialCommandAdmission.project(commands,
@@ -2452,7 +2040,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 let fluidControl = self.ordinaryFluidSession?.drain(commands: &commands, previous: self.latestSnapshot)
                 let publicationSettings = self.ordinarySubmittedSettings
                 let freshStartupReady = self.startupTransfer.phase == .ready
-                #endif
                 let liquidSurfaceVisible = self.liquidSurfaceVisibleForPhysics
                 self.birthWork.begin(commands: commands)
                 self.pendingCommands.removeAll()
@@ -2522,14 +2109,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 let scheduledElapsed = Self.scheduledStepElapsed(baseElapsedForStep,
                     slowDownFactor: self.slowDownFactor,
                     idleFixedStep: idleFixedStep)
-                #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
                 // Fresh startup/resume only: births/connections drain with time held.
                 // Retirement-based live reset is not stalled by this gate.
                 let realElapsedForStep = OrdinaryRestoreRoutePolicy.elapsed(scheduledElapsed,
                     startupReady: freshStartupReady, restoring: false)
-                #else
-                let realElapsedForStep = scheduledElapsed
-                #endif
 
                 // 窗口帧插值（缺陷B(1)）：`dt`用喂给世界的那一份`realElapsedForStep`而不是墙上时钟的
                 // `elapsed`——插值推进的是**世界时间**，与`world.step`看到的时间必须同一把尺子，
@@ -2541,11 +2124,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 let lastArchive = self.latestWorld2Archive
                 let lastConnectionScope = self.latestConnectionScope
                 let wasStalled = self.world2AuthorityStalled
-                #if BALLOONSPACE_NC7_ORDINARY1X_DAILY && BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
                 let captureSelectedDryCold = self.selectedDryWorldActive
-                #else
-                let captureSelectedDryCold = false
-                #endif
                 self.lock.unlock()
                 var nextSnapshot = lastSnapshot
                 if !self.world2AuthorityRequested {
@@ -2553,28 +2132,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                         nextSnapshot = try self.world.step(realElapsed: realElapsedForStep, obstacles: obstacles,
                             commands: commands, maxSubsteps: maxSubstepsForStep,
                             fluidStartup: {
-                                #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
                                 return fluidControl
-                                #else
-                                return nil
-                                #endif
                             }(), captureSelectedDryCold: captureSelectedDryCold)
                     } catch let refusal as OrdinaryMaterialCommandFailure {
-                        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
                         self.lock.lock()
                         if let prior = self.ordinaryAdmissionBeforePending { self.ordinaryRestoreAdmission = prior }
                         self.ordinarySubmittedSettings = self.ordinarySettingsBeforePending ?? self.ordinarySubmittedSettings
                         self.ordinaryAdmissionBeforePending = nil; self.ordinarySettingsBeforePending = nil
                         self.ordinaryMaterialState = self.world.ordinaryMaterialCommandState
                         self.lock.unlock()
-                        #endif
                         NSLog("NC7 control refused; valid World retained: %@", refusal.reason)
                         continue
                     } catch {
                         let message = String(describing: error)
                         self.lock.lock()
                         self.ordinaryProvenanceFailure = message
-                        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
                         self.ordinaryFailedFrame = (commands, obstacles, error)
                         self.ordinaryStorageEligible = false
                         let failure = OrdinaryPersistenceBoundary.recordProducerFailure(message,
@@ -2582,31 +2154,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                             invalidateAdmission: { self.ordinaryRestoreAdmission.invalidate() },
                             markMutationPending: { NC7StableCheckpoint.mutationPending() },
                             requestStop: { self.running = false; self.physicsWakeSignal.signal() })
-                        #else
-                        self.running = false
-                        #endif
                         self.lock.unlock()
                         NSLog("BalloonSpace physics stopped: %@", message)
-                        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
                         DispatchQueue.main.async { [weak self] in self?.enterOrdinaryCheckpointQuarantine(failure) }
-                        #else
-                        DispatchQueue.main.async {
-                            let alert = NSAlert()
-                            alert.messageText = "Physics stopped"
-                            alert.informativeText = message + "\nThe displayed image is the last accepted frame. Restart the simulation to rebuild it."
-                            alert.alertStyle = .critical
-                            alert.runModal()
-                        }
-                        #endif
                         // Use the normal thread cleanup/signal below; no later physics.
                         break
                     }
                 }
-                #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
                 var nextConnectionScope: AnyObject? = executionScope
-                #else
-                var nextConnectionScope: AnyObject? = self.world2AuthorityRequested ? lastConnectionScope : self.world
-                #endif
                 var world2Archive = self.world2AuthorityRequested ? lastArchive : nil
                 var acceptedWorld2Cadence: (tick: Int, time: Double, advance: Double, work: PhysicsFrameWorkSnapshot?)?
                 var recoveredTerminationPublished = false
@@ -2710,7 +2265,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     }
                     self.world2StartupConnectionsInArchive = false
                 }
-                #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
                 // An autosave failure can arrive while Core finishes its current tick.
                 // Keep that World in memory; never re-admit or drain another command.
                 guard self.ordinaryCheckpointFailure == nil else {
@@ -2752,25 +2306,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                         revision: self.ordinarySubmissionRevision, commands: connectionCommands)
                     self.pendingConnectionRestoration = nil
                 }
-                #else
-                if let restoration = self.pendingConnectionRestoration,
-                   self.startupTransfer.isCurrent(restoration.sourceGeneration),
-                   let connectionCommands = WorldPersistence.connectionCommandsIfReady(
-                    from: restoration.saved, replacing: restoration.replacing,
-                    restoredCount: restoration.restoredCount, snapshot: snapshot,
-                    windows: raw.windows) {
-                    self.pendingCommands.append(contentsOf: connectionCommands)
-                    self.pendingConnectionRestoration = nil
-                }
-                #endif
                 self.birthWork.complete(backendPending: self.world2AuthorityRequested
                     ? self.world2BackendCandidate?.hasPendingBirths == true : self.world.hasPendingBirths)
                 self.latestSnapshot = snapshot
-                #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
                 self.ordinaryMaterialState = self.world.ordinaryMaterialCommandState
                 self.ordinaryAdmissionBeforePending = nil; self.ordinarySettingsBeforePending = nil
-                #endif
-                #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
                 self.ordinaryRestoreAdmission.observe(snapshot,
                     deferred: self.startupTransfer.hasPending,
                     births: self.world.hasPendingBirths, queuedCommands: !self.pendingCommands.isEmpty || self.scopedConnectionCommands.hasPending || self.ordinaryFluidSession?.isPending == true,
@@ -2786,13 +2326,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     DispatchQueue.main.async { [weak self] in self?.enterOrdinaryCheckpointQuarantine(failure) }
                     break
                 }
-                #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
                 let gasRouteReadyToRetain = !NC7OrdinaryGasProductFactory.compiled
                     || self.ordinaryGasRouteState.shouldRetain(admitted: self.ordinaryRestoreAdmission.canCommit
                         && self.ordinaryMaterialState?.targets.contains(where: { $0.removing }) == false)
-                #else
-                let gasRouteReadyToRetain = true
-                #endif
                 if !gasRouteReadyToRetain {
                     self.ordinaryStorageEligible = false
                 } else {
@@ -2825,7 +2361,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                         DispatchQueue.main.async { [weak self] in self?.enterOrdinaryCheckpointQuarantine(failure) }
                     }
                 }
-                #endif
                 self.latestConnectionScope = nextConnectionScope
                 if let published = acceptedWorld2Cadence {
                     self.physicsPublicationMetrics?.recordAccepted(tick: published.tick,
@@ -2837,14 +2372,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 self.allQuietFlag = quiet
                 self.physicsStepDurations.append(snapshot.stepDuration)
                 if self.physicsStepDurations.count > 600 { self.physicsStepDurations.removeFirst(self.physicsStepDurations.count - 600) }
-                #if BALLOONSPACE_SELECTED_DRY_LIFECYCLE_FIXTURE && BALLOONSPACE_NC7_ORDINARY1X_DAILY && BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
-                let lifecycleObserver = self.ordinaryStorageEligible ? self.lifecyclePublicationObserver : nil
-                if self.ordinaryStorageEligible { self.recordLifecyclePath("accepted-real-producer-publication") }
-                #endif
                 self.lock.unlock()
-                #if BALLOONSPACE_SELECTED_DRY_LIFECYCLE_FIXTURE && BALLOONSPACE_NC7_ORDINARY1X_DAILY && BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
-                lifecycleObserver?(snapshot)
-                #endif
 
                 // 「安静」结论翻转时才主动请主线程重新求值（边沿触发）：`full`档下气球通常一直在动，
                 // 这条几乎不会触发，不给§8要求"不变"的full路径添加每tick一次的主线程派发开销；
@@ -2905,22 +2433,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func appearanceIPCWorldGeneration() -> UUID? {
-        #if BALLOONSPACE_SELF_CONTAINED_SVG_RELEASE
         return r141OwnedRuntime?.worldFileCaptureGeneration()
-        #else
-        return nil
-        #endif
     }
 
     /// IPC acknowledgement is admission/queueing, never a World-step receipt.
     /// Owned submit can accept a subset then throw; propagate it without replay.
     func enqueueIPC(_ commands: [WorldCommand], worldGeneration: UUID? = nil) throws -> String {
-        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
         if let runtime = r141OwnedRuntime {
             try runtime.submit(commands, worldGeneration: worldGeneration)
             return commands.isEmpty ? "ignored" : "queued"
         }
-        #endif
         if worldGeneration != nil { throw IPCError(L("当前世界已切换，请重试此命令。")) }
         switch enqueueWithResult(commands) {
         case .accepted: return "queued"
@@ -2943,7 +2465,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                          ordinaryResetBatch: Bool = false, sourceGeneration: Int? = nil,
                          settingsEnvelope: NC7AppliedSettings? = nil,
                          pressureGesture: PressureRouterGestureID? = nil) -> StartupCommandTransfer.SubmissionResult {
-        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
         if let runtime = r141OwnedRuntime {
             do {
                 try runtime.submit(commands, pressureGesture: pressureGesture, coalescingPairConnection: true)
@@ -2951,7 +2472,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
             catch { FileHandle.standardError.write(Data(("R141 product input refused: \(error)\n").utf8)); return .unavailable }
         }
-        #endif
         if commands.contains(where: { if case .pause = $0 { return true }; return false }) {
             let retired = layers.futurePressureCancellation.revoke()
             if Thread.isMainThread { layers.retireFuturePressure(cancelledEpoch: retired) }
@@ -2962,7 +2482,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // with the current world's generation or a new submission revision.
         lock.lock()
         let source = sourceGeneration ?? startupTransfer.generation
-        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
         guard ordinaryCheckpointFailure == nil else { lock.unlock(); return .unavailable }
         let requestsRetirement = ordinaryResetBatch || commands.contains { command in
             if case .removeBalloon = command { return true }
@@ -2987,7 +2506,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             NSLog("NC7 command terminated before scheduling: unavailable or canceled source")
             return originAdmission
         }
-        #endif
         lock.unlock()
         guard Thread.isMainThread else {
             DispatchQueue.main.async { [weak self] in self?.enqueue(commands, startupGeneration: startupGeneration,
@@ -3000,7 +2518,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             && (startupGeneration.map { startupTransfer.matches($0) } ?? true)
         lock.unlock()
         guard sourceIsCurrent else { NSLog("NC7 command canceled: source generation expired"); return .canceled }
-        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
         lock.lock()
         let lifecycleResult = startupTransfer.admission(commands, sourceGeneration: source,
             startupGeneration: startupGeneration, reset: ordinaryResetBatch)
@@ -3019,19 +2536,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
             guard safe else { NSLog("NC7 command rejected: restoration is incomplete; original world retained"); return .unavailable }
         }
-        #endif
-        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
         let effectiveCommands: [WorldCommand]
         lock.lock()
         do {
             guard let state = ordinaryMaterialState else { lock.unlock(); return .unavailable }
-            #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
             if NC7OrdinaryGasProductFactory.compiled {
                 try ordinaryGasRouteState.require(epoch: world.ordinaryWorldEpoch, generation: startupTransfer.generation)
                 try NC7OrdinaryGasProductFactory.validateCommands(commands,
                     selection: NC7OrdinaryAppCandidate.preparedWorldSelection)
             }
-            #endif
             let accepted = try OrdinaryMaterialCommandAdmission.project(pendingCommands, from: state)
             _ = try OrdinaryMaterialCommandAdmission.project(commands, from: accepted, dailyPositionedBirths: true)
             // Check the whole request before placement, decoration RNG or selected gas changes.
@@ -3044,32 +2557,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             return .rejectedUnsupportedControl(String(describing: error))
         }
         lock.unlock()
-        #else
-        let effectiveCommands = normalizeSpawnCommands(commands).map { command -> WorldCommand in
-            if world2AuthorityRequested, case let .applySettings(settings) = command {
-                return .applySettings(World2BackendCandidate.uniformGasSettings(settings))
-            }
-            return command
-        }
-        #endif
         lock.lock()
         guard startupTransfer.isCurrent(source) else {
             lock.unlock(); NSLog("NC7 command canceled: source generation expired"); return .canceled
         }
-        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
         let finalAdmission = startupTransfer.admission(commands, sourceGeneration: source,
             startupGeneration: startupGeneration, reset: ordinaryResetBatch)
         guard finalAdmission == .accepted else {
             lock.unlock(); NSLog("NC7 command rejected: lifecycle changed before admission"); return finalAdmission
         }
-        #endif
-        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
         // Recheck before consuming a ticket or changing any admission state.
         guard !requestsRetirement || OrdinaryRestoreRoutePolicy.permitsRetirement(startupReady: startupTransfer.phase == .ready) else {
             lock.unlock(); return .rejectedBusy
         }
-        #endif
-        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
         if startupGeneration != nil, var restoration = pendingConnectionRestoration {
             do {
                 let promise = try WorldPersistence.StartupConnectionPromise(archive: restoration.saved,
@@ -3088,13 +2588,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 return .unavailable
             }
         }
-        #endif
-        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY && BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
         if NC7OrdinaryGasProductFactory.compiled {
             do { try ordinaryGasRouteState.require(epoch: world.ordinaryWorldEpoch, generation: startupTransfer.generation) }
             catch { lock.unlock(); return .canceled }
         }
-        #endif
         for command in effectiveCommands {
             if case let .setNextGas(species) = command { nextSpawnGas = species }
         }
@@ -3104,7 +2601,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 return .canceled
             }
         }
-        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
         guard ordinaryCheckpointFailure == nil else { lock.unlock(); return .unavailable }
         if ordinaryResetBatch {
             // A partial fresh startup may already contain bodies. Retirement needs
@@ -3113,12 +2609,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             // Invalidate old producers before assigning the reset revision,
             // at the same lock boundary as admission and queue publication.
             startupTransfer.cancelForReset(pendingCommands: &pendingCommands)
-            #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
             if NC7OrdinaryGasProductFactory.compiled {
                 ordinaryGasRouteState.advanceAfterReset(to: startupTransfer.generation)
                 selectedDryWorldActive = ordinaryGasRouteState.captureSelectedDryCold
             }
-            #endif
             scopedConnectionCommands.clear()
             latestConnectionScope = nil
             pendingConnectionRestoration = nil
@@ -3149,10 +2643,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             ordinaryFluidSession?.queueBirth(prepared, expectedConnections: ordinaryFluidConnectionCount)
         } else { pendingCommands.append(contentsOf: prepared.commands) }
         NC7StableCheckpoint.mutationPending()
-        #else
-        pendingCommands.append(contentsOf: effectiveCommands)
-        startupTransfer.completeStartup(admitted: true)
-        #endif
         allQuietFlag = false
         let needsPhysicsWake = quietWakeLatch.request()
         lock.unlock()
@@ -3198,7 +2688,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
     /// Owned runtimes do not use the legacy thread/World release controller.
     /// Reuse its pure governor, but apply the result only to the owned lifecycle.
     private func r141ReevaluatePower() {
@@ -3328,7 +2817,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         configureNativeProductMenus()
         return true
     }
-    #endif
 
     /// 「无气球」的口径（§7）：世界里一只气球都没有，且没有排队等出生的命令。
     ///
@@ -3356,11 +2844,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             DispatchQueue.main.async { [weak self] in self?.reevaluatePower() }
             return
         }
-        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         r141ReevaluatePower()
         return
-        #endif
-        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
         // Backfill can synchronously notify settingsChanged -> reevaluatePower.
         // Defer nested arbitration so resume constructs only one fresh World.
         guard ordinaryPowerArbitration.begin() else { return }
@@ -3374,7 +2859,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             enterOrdinaryCheckpointQuarantine(checkpointFailure)
             return
         }
-        #endif
         // §6「逐项开关」：总开关（`idlePowerSavingEnabled`）关闭时，下面五条批一二的理由全部
         // 不参与仲裁，行为等价于批一二没有这些设置项之前——这是"全部默认开启，逐位不变"的由来
         // （每个子开关默认true，总开关默认true）。
@@ -3429,12 +2913,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         lock.lock()
         currentPowerLevel = decision.level
         currentPowerExplanation = decision.explanation
-        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
         if let blocked = ordinaryLifecycleBlock { currentPowerExplanation += "；" + blocked }
         if let failure = ordinaryCheckpointFailure {
             currentPowerExplanation += "；检查点故障：自动保存暂停，当前世界仍保留（\(failure)）"
         }
-        #endif
         lock.unlock()
         applyRateSpecificActions(level: decision.level)
         // 窗口取色跟着档位走（`WindowLightSampler`在`idle`及以上停止抓屏）
@@ -3447,7 +2929,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // 所以这里可以放心地把`world`换掉。
         if !worldReleased && decision.level >= .released {
             worldReleased = teardownWorldForRelease()
-            #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
             if !worldReleased {
                 // A withheld checkpoint retains a frozen live world, not a
                 // released world. Keep the visible diagnostic state truthful.
@@ -3459,7 +2940,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 layers.powerLevel = .frozen
                 applyRateSpecificActions(level: .frozen)
             }
-            #endif
         }
     }
 
@@ -3536,7 +3016,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                                                              now: ProcessInfo.processInfo.systemUptime)
     }
 
-    #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
     private func r141UpdateThermalPolicy() {
         guard !LiquidReleaseBootstrap.isHeadless else { return }
         var policy = settingsStore.powerPolicy
@@ -3555,7 +3034,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // Sample a new policy immediately. Disabling resets elapsed time without a sensor read.
         sampleThermalPressure()
     }
-    #endif
 
     // MARK: §5 节能模式（决策184排期批三，`docs/power-saving-design.md`§5/§6/§7）
 
@@ -3630,7 +3108,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @discardableResult
     private func teardownWorldForRelease() -> Bool {
         recordLifecyclePath("teardownWorldForRelease")
-        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
         lock.lock()
         if let failure = ordinaryCheckpointFailure {
             lock.unlock()
@@ -3656,15 +3133,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         lock.unlock()
         if replaced { layers.teardown() }
         return replaced
-        #else
-        saveWorldState()
-        lock.lock()
-        let archive = world2IsolatedPreview ? nil : (latestWorld2Archive ?? (world2AuthorityRequested ? worldPersistence.load() : nil))
-        replaceWorldAfterRelease(archiveForRestart: archive)
-        lock.unlock()
-        layers.teardown()
-        return true
-        #endif
     }
 
     /// Caller holds App lock; DAILY reaches here only after a durable release
@@ -3677,46 +3145,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         latestWorld2Archive = nil
         world2AuthorityStalled = false
         startupTransfer.cancelForWorldReplacement(pendingCommands: &pendingCommands)
-        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
         ordinaryRestoreAdmission.cancelForWorldReplacement()
-        #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
         selectedDryPendingRestore = nil
         selectedDryWorldActive = false
         ordinaryGasRouteState.release()
-        #endif
         ordinaryFluidSession = nil
         ordinaryFluidConnectionCount = 0
         ordinaryMaterialState = nil
         ordinaryAdmissionBeforePending = nil; ordinarySettingsBeforePending = nil
         latestOrdinaryArchive = nil
         NC7StableCheckpoint.mutationPending()
-        #endif
         birthWork = BirthWorkState()
         pendingConnectionRestoration = nil
-        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
         world = nil
         ordinarySubmittedSettings = nil
         ordinaryStorageEligible = false
         startupArchivePrepared = false
         startupArchiveOverride = archiveForRestart
         // No placeholder construction or capability mint while released.
-        #else
-        let replacementSettings = NC7AppliedSettings(settings: settingsStore.settings)
-        world = PhysicsWorld(settings: replacementSettings.physics,
-                             rng: RandomSource(seed: UInt64(Date().timeIntervalSince1970)))
-        ordinaryProvenanceFailure = nil // Explicit joined producer/world replacement only.
-        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
-        ordinarySubmittedSettings = replacementSettings.settings
-        #endif
-        startupArchiveOverride = archiveForRestart
-        configureWorld2Backend(assets: loadedAssets, startupArchive: archiveForRestart)
-        // 新的`PhysicsWorld`实例不认识任何形状——`registerMesh`是世界侧的状态，跟渲染器
-        // 各自独立（`configureWorld()`启动时就是这样接的）。不重发一遍的话，接下来
-        // `reconfigureWorldAfterRelease()`发的出生命令会因为"形状未注册"悄悄失败。
-        // 直接进`pendingCommands`（不走`startupTransfer`那条要等窗口表的队列）：
-        // 物理线程重启后的第一轮循环就该处理它们，早于要等第一份窗口表才放出来的出生命令。
-        pendingCommands.append(contentsOf: loadedAssets.map { WorldCommand.registerMesh($0) })
-        #endif
     }
 
     /// 离开`released`：按「启动时的气球」同一套规则重新出生（§7第1点「遵守用户的设置」）——
@@ -3741,15 +3187,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         syncRouterScale()
         }
         lock.lock()
-        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
         let resumeSettings = NC7AppliedSettings(settings: settingsStore.settings)
         let resumeArchive = resumeSettings.settings.resetCountOnLaunch ? nil : startupArchiveOverride
         do {
             try NC7StableCheckpoint.validateStartupPlan(resumeArchive, settings: resumeSettings.settings)
-            #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
             _ = try NC7OrdinaryGasProductFactory.startup(resumeArchive, settings: resumeSettings.settings,
                 selection: NC7OrdinaryAppCandidate.preparedWorldSelection)
-            #endif
             let selectedRoute = try SelectedDryAppInstallGate.routesSelected(resumeArchive)
             if let resumeArchive, !selectedRoute {
                 let commands = WorldPersistence.restoreCommands(from: resumeArchive,
@@ -3763,7 +3206,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             enterOrdinaryCheckpointQuarantine(failure)
             return false
         }
-        #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
         if let resumeArchive, resumeArchive.version == SelectedDryAppBridge.version {
             do { try stageSelectedDryRestore(resumeArchive, settings: resumeSettings.settings, assets: loadedAssets) }
             catch {
@@ -3780,7 +3222,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             lastMainRegion = DisplayManager.mainRegion(of: displays.regions)
             return true
         }
-        #endif
         do {
             world = try NC7OrdinaryWorldConstruction.makeRoutedWorld(settings: resumeSettings.physics,
                 rng: RandomSource(seed: UInt64(Date().timeIntervalSince1970)))
@@ -3797,7 +3238,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         startupArchiveOverride = resumeArchive
         startupArchivePrepared = true
         pendingCommands.append(contentsOf: loadedAssets.map { .registerMesh($0) })
-        #endif
         latestObstacles = ObstacleSnapshot(timestamp: 0, displays: displays.regions, windows: [])
         startupTransfer.beginStartup(pendingCommands: &pendingCommands)
         scopedConnectionCommands.clear()
@@ -3808,12 +3248,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             nextSpawnGas = species
         }
         let startupGeneration = startupTransfer.deferCommands(startupCommands)
-        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY && BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
         if NC7OrdinaryGasProductFactory.compiled {
             ordinaryGasRouteState = .installed(epoch: world.ordinaryWorldEpoch, generation: startupGeneration)
             selectedDryWorldActive = ordinaryGasRouteState.captureSelectedDryCold
         }
-        #endif
         pendingConnectionRestoration?.sourceGeneration = startupGeneration
         birthWork.complete(backendPending: world2AuthorityRequested
             ? world2BackendCandidate?.hasPendingBirths == true : world.hasPendingBirths)
@@ -3920,11 +3358,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let ids = allBalloonIDs()
         let shape = registeredShapes.first ?? .round
         let decor = resolveOverlayDecor(shape: shape)
-        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
         enqueue(NC7BirthCommandNormalizer.resetBirths(ids: ids, shape: shape, color: .ice, decor: decor), startupGeneration: nil, ordinaryResetBatch: true)
-        #else
-        enqueue(ids.map { .removeBalloon(id: $0) } + [.addBalloon(shape: shape, color: .ice, decor: decor, count: 3)])
-        #endif
     }
 
     @objc private func addBalloon() {
@@ -3951,15 +3385,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         _ = WindowTracker.requestAccessibility(prompt: true)
     }
 
-    #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
     private var requestingUserQuit = false
-    #endif
 
     @objc private func quit() {
-        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         requestingUserQuit = true
         defer { requestingUserQuit = false }
-        #endif
         NSApplication.shared.terminate(nil)
     }
 
@@ -4004,7 +3434,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         enqueue([makeSpawnCommand(shape: shape, color: color)])
     }
 
-    #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
     private func setNativeProductPaused(_ paused: Bool, runtime: R141OwnedAppRuntime) {
         if paused {
             runtime.setProductPaused(true)
@@ -4019,15 +3448,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             NSAlert(error: error).runModal()
         }
     }
-    #endif
 
     @objc private func togglePause() {
-        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         if let runtime = r141OwnedRuntime {
             setNativeProductPaused(!runtime.productMenuState().paused, runtime: runtime)
         }
         return
-        #endif
         lock.lock(); let paused = latestSnapshot?.isPaused ?? false; lock.unlock()
         enqueue([paused ? .resume : .pause])
     }
@@ -4087,20 +3513,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             controller.model.applyRenderingSliderPreview = { [weak self] settings in
                 self?.applyRenderingSliderPreview(settings)
             }
-            #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
             controller.model.tryTogglePause = { [weak self] in
                 guard let self else { return false }
                 // 「释放所有资源」期间没有运行时：吞掉这次点击，不落到 R141 不消费的旧命令队列。
                 if self.worldReleased { return true }
                 guard let runtime = self.r141OwnedRuntime else { return false }
-                #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
                 self.setNativeProductPaused(!runtime.productMenuState().paused, runtime: runtime)
-                #else
-                runtime.togglePaused()
-                #endif
                 return true
             }
-            #endif
             controller.model.resolveDecor = { [weak self] shape in self?.resolveOverlayDecor(shape: shape) ?? .none }
             controller.model.availableShapes = registeredShapes
             controller.model.customShapeNames = registeredCustomShapeNames
@@ -4108,14 +3528,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             controller.model.restartRendering = { [weak self] in self?.renderFromSettings() }
             controller.model.requestQuit = { [weak self] in self?.quit() }
             controller.model.removeAllBalloons = { [weak self] in self?.removeAllBalloons() }
-            #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
             controller.model.isWorldReleased = worldReleased
             controller.model.grabSpinControlAvailable = true
-            #endif
             controller.model.openCustomShapeDrafts = { [weak self] in self?.openCustomShapeDrafts() }
-            #if BALLOONSPACE_SELF_CONTAINED_SVG_RELEASE
             controller.model.openDroppedBalloonSpaceFiles = { [weak self] urls in self?.enqueueDocumentOpen(urls) }
-            #endif
             controller.model.preparePressureCalibration = { [weak self] in self?.prepareFuturePressureCalibration() }
             controller.model.releaseApplicationEnergySource = { [weak self] in
                 self?.applicationEnergySource.releaseRetainedSourceManually()
@@ -4135,33 +3551,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         lock.lock()
         settingsWindow?.model.isPaused = latestSnapshot?.isPaused ?? false
         lock.unlock()
-        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
         if let runtime = r141OwnedRuntime { settingsWindow?.model.isPaused = runtime.productMenuState().paused }
-        #endif
         settingsWindow?.model.conflicts = hotkeys.conflicts
         settingsWindow?.model.availableShapes = registeredShapes
         settingsWindow?.model.customShapeNames = registeredCustomShapeNames
         settingsWindow?.model.meshAssets = meshAssetsByShape
-        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         refreshEffectiveTimeScaleReadout()
-        #endif
         settingsWindow?.show()
     }
 
-    #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
     private func refreshEffectiveTimeScaleReadout() {
         guard let model = settingsWindow?.model else { return }
         let scale = worldReleased ? nil : r141OwnedRuntime?.productEffectiveTimeScale()
         if model.effectiveTimeScale != scale { model.effectiveTimeScale = scale }
     }
-    #endif
 
     private func placementShapeName(_ shape: BalloonShape) -> String {
         SettingsModel.configurableShapeName(shape, among: registeredShapes, names: registeredCustomShapeNames)
     }
 
     private func customShapeSettingsNames() -> [String: String] {
-        #if BALLOONSPACE_SVG_FUTURE
         guard !customShapeWorldAssetReferences.isEmpty else { return [:] }
         let store = CustomShapeStore(root: customShapeStorageRoot)
         let recovered = (try? CustomShapeSelectedAssetsStore(root: customShapeStorageRoot).loadRecoveredNames()) ?? [:]
@@ -4173,21 +3582,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
         return names
-        #else
-        return [:]
-        #endif
     }
 
     private var customShapeStorageRoot: URL {
-        #if BALLOONSPACE_SVG_FUTURE && BALLOONSPACE_NC7_ORDINARY1X_DAILY
         // Use the already prepared product lease root, including its explicit
         // isolated STATE_ROOT override, for drafts and selected candidates alike.
         return NC7StableCheckpoint.rootURL.appendingPathComponent("custom-shapes", isDirectory: true)
-        #else
-        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
-            ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Application Support")
-        return base.appendingPathComponent(NC7OrdinaryAppCandidate.applicationSupportName + "/custom-shapes", isDirectory: true)
-        #endif
     }
 
     @MainActor
@@ -4207,7 +3607,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
               let shape = BalloonShape(rawValue: asset.shape) else { throw CustomShapeError.conflict }
         try CustomShapeSelectedAssetsStore(root: customShapeStorageRoot).select(snapshot)
         var birthCommands: [WorldCommand] = [.registerMesh(asset)]
-        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
         if let runtime = r141OwnedRuntime {
             guard let reference = merged.references[asset.shape] else { throw CustomShapeError.conflict }
             // Do not advertise a live selectable asset before actual World registration.
@@ -4215,7 +3614,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             // Owned saves restore meshes from the verified catalog, not queued mesh bytes.
             birthCommands.removeAll()
         }
-        #endif
         if !loadedAssets.contains(where: { $0.shape == asset.shape }) { layers.register(asset: asset) }
         loadedAssets = merged.assets
         customShapeWorldAssetReferences.merge(merged.references) { _, new in new }
@@ -4224,13 +3622,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         settingsWindow?.model.availableShapes = registeredShapes
         settingsWindow?.model.customShapeNames = registeredCustomShapeNames
         settingsWindow?.model.meshAssets = meshAssetsByShape
-        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
         if r141OwnedRuntime != nil {
             if r141InputVisible { r141ConfigureVisibleUI(true) }
         } else { rebuildStatusMenu() }
-        #else
-        rebuildStatusMenu()
-        #endif
         birthCommands.append(makeSpawnCommand(shape: shape, color: settingsStore.balloonColors.first ?? .rose))
         let submission = enqueueWithResult(birthCommands)
         if case .unavailable = submission {
@@ -4241,7 +3635,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @MainActor
     private func prepareFuturePressureCalibration() {
         guard let model = settingsWindow?.model else { return }
-        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
         guard let runtime = r141OwnedRuntime else { model.pressureCalibrationMessageKey = "当前运行路径未提供压力消费。"; return }
         if model.pressureCalibrationController?.isSessionActive == true,
            let host = layers.futurePressureHost,
@@ -4265,9 +3658,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             model.pressureCalibrationMessageKey = "未建立校准。请确认气球画布可用后重试。"
             NSLog("Pressure calibration setup failed: %@", String(describing: error))
         }
-        #else
-        model.pressureCalibrationMessageKey = "当前运行路径尚未接入压力消费。"
-        #endif
     }
 
     @MainActor
@@ -4342,12 +3732,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func renderFromSettings() {
-        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         if worldReleased {
             startRenderingFromRelease()
             return
         }
-        #endif
         restartRendering()
     }
 
@@ -4360,14 +3748,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// - 没有重建`CADisplayLink`：帧循环已经因为原来那块屏被拔掉而停了，重建多少张表面都没人画。
     /// 补上这两步之后它才真的「重开到新几何」。世界（气球）本身不动，符合「保持气球」。
     @objc func restartRendering() {
-        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
         if let runtime = r141OwnedRuntime {
             applyLightingSettings(); applyOverlaySettings(previous: nil)
             do { try runtime.refreshPresentation() }
             catch { NSLog("R141 presentation refresh failed: %@", String(describing: error)) }
             return
         }
-        #endif
         renderingSuspended = false
         slowDownFactor = 1
         tracker.stop()
@@ -4444,11 +3830,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func sampleScreenProbes() -> [ScreenProbe] {
         NSScreen.screens.map { screen in
             let id = displays.displayID(of: screen)
-            #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
             let mirroring = CGDisplayIsInMirrorSet(id) != 0
-            #else
-            let mirroring = false
-            #endif
             return ScreenProbe(displayID: Int(id), frame: screen.frame, visibleFrame: screen.visibleFrame,
                                backingScaleFactor: Double(screen.backingScaleFactor),
                                physicalWidthMillimeters: Double(CGDisplayScreenSize(id).width),
@@ -4544,14 +3926,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     ///
     /// 只在主屏区域真的变了时才做：几何没变的那几条通知（需求方那次四条里有三条）不动气球。
     private func remapBalloonsForNewLayout(from old: BoardRect?, to new: BoardRect?) {
-        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
         lock.lock(); let quarantined = ordinaryCheckpointFailure != nil; lock.unlock()
         guard !quarantined else { return }
-        #endif
         guard let old, let new, !DisplayManager.regionsEquivalent(old, new) else { return }
         guard old.width > 0, old.height > 0, new.width > 0, new.height > 0 else { return }
         lock.lock()
-        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
         guard ordinaryRestoreAdmission.canCommit && !startupTransfer.isDeferred && pendingCommands.isEmpty else {
             lock.unlock(); NSLog("NC7 screen remap rejected: world is not fully admitted; old record retained"); return
         }
@@ -4566,7 +3945,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             NSLog("NC7 live remap refused before admission/removal: %@", reason)
             return
         }
-        #endif
         let snapshot = latestSnapshot
         let windows = latestObstacles.windows
         lock.unlock()
@@ -4585,32 +3963,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             return (xs.max()! - xs.min()!) / 2
         }.max() ?? 0
         let saved: WorldPersistence.SavedWorld
-        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
         saved = WorldPersistence.saved(from: snapshot, windows: windows)
-        #else
-        do { saved = try WorldPersistence.savedForCustomCapture(from: snapshot, windows: windows,
-            references: customShapeWorldAssetReferences) }
-        catch { NSLog("BalloonSpace custom remap capture refused: %@", String(describing: error)); return }
-        #endif
         let moved = WorldPersistence.remapped(saved, from: old, to: new, margin: halfWidth)
         let restore: [WorldCommand]
-        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
         restore = WorldPersistence.restoreCommands(from: moved, available: restoreShapes(),
             colors: settingsStore.balloonColors, limit: settingsStore.settings.maxBalloonCount)
-        #else
-        do { restore = try WorldPersistence.restoreCommandsForCustomAssets(from: moved,
-            available: restoreShapes(), colors: settingsStore.balloonColors,
-            limit: settingsStore.settings.maxBalloonCount, references: customShapeWorldAssetReferences) }
-        catch { NSLog("BalloonSpace custom remap restore refused: %@", String(describing: error)); return }
-        #endif
         guard !restore.isEmpty else { return }
-        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
         lock.lock()
         ordinaryRestoreAdmission.begin(count: restore.count, connections: !moved.connections.isEmpty,
             epoch: world.ordinaryWorldEpoch, publication: latestSnapshot?.ordinaryPublication ?? 0)
         NC7StableCheckpoint.mutationPending()
         lock.unlock()
-        #endif
         if !moved.connections.isEmpty {
             lock.lock()
             pendingConnectionRestoration = ConnectionRestoration(saved: moved, replacing: Set(snapshot.balloons.map(\.id)), restoredCount: restore.count, sourceGeneration: startupTransfer.generation)
@@ -4759,11 +4122,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     /// 当前快照里的气球ID；`selected`为选中的，无选中时退回「最后选择的气球」（需求原文）。
     private func hotkeyTargets(selectedOnly: Bool) -> [BalloonID] {
-        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
         if let runtime = r141OwnedRuntime {
             return runtime.productBalloonIDs(selectedOnly: selectedOnly, fallingBackTo: lastSelectedID)
         }
-        #endif
         let snap = currentCommandTargetSnapshot()
         guard let snap else { return [] }
         let selected = snap.balloons.filter { $0.isSelected }.map { $0.id }
@@ -4829,9 +4190,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// 不必对着没变的球发空命令）。`previous == nil`（启动路径）没有旧配置可比，直接跳过——
     /// 场上原本就没有气球，无需修正。
     private func fixupOverlayIndices(previous: AppSettings?, current: AppSettings) {
-        #if BALLOONSPACE_SVG_FUTURE && BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
         if r141OwnedRuntime != nil { return } // Already applied atomically on the owned queue.
-        #endif
         guard let previous, previous.shapeOverlays != current.shapeOverlays else { return }
         let balloons = currentCommandTargetSnapshot()?.balloons ?? []
         var commands: [WorldCommand] = []
@@ -4921,13 +4280,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let s = settingsStore.settings
         Localization.current = s.language
         applyDockActivationPolicy()
-        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         statusItem?.isVisible = !LiquidReleaseBootstrap.isHeadless && s.showMenuBarIcon
-        #elseif BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
-        statusItem?.isVisible = r141InputVisible && s.showMenuBarIcon
-        #else
-        statusItem?.isVisible = s.showMenuBarIcon
-        #endif
     }
 
     private func applyDockActivationPolicy() {
@@ -4937,14 +4290,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             guard let self else { return }
             let settingsOpen = self.settingsWindow?.window?.isVisible ?? false
             let draftsOpen = self.customShapeDraftsWindow?.hasVisibleWindows ?? false
-            #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
             if LiquidReleaseBootstrap.isHeadless { NSApp.setActivationPolicy(.prohibited); return }
-            #elseif BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
-            if self.r141OwnedRuntime != nil && !self.r141InputVisible && !settingsOpen && !draftsOpen {
-                NSApp.setActivationPolicy(.prohibited)
-                return
-            }
-            #endif
             NSApp.setActivationPolicy(self.settingsStore.settings.showDockIcon || settingsOpen || draftsOpen ? .regular : .accessory)
         }
     }
@@ -5015,12 +4361,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func applyRenderingSliderPreview(_ settings: AppSettings) {
         applyOverlaySliders(settings)
         applyLightingSettings(settings)
-        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
         if let runtime = r141OwnedRuntime {
             do { try runtime.refreshPresentation() }
             catch { NSLog("R141 settings preview redraw failed: %@", String(describing: error)) }
         }
-        #endif
     }
 
     @objc private func patternImageRestored() {
@@ -5030,13 +4374,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         applyOverlaySettings(previous: nil)
         // Reimport restores the same ID and doesn't change the settings or World tick.
-        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
         if let runtime = r141OwnedRuntime {
             do { try runtime.refreshPresentation() }
             catch { NSLog("R141 restored pattern redraw failed: %@", String(describing: error)) }
             return
         }
-        #endif
         layers.invalidateFrameCache()
     }
 
@@ -5126,21 +4468,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         displays.displayScale = scale
     }
 
-    #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
     func validateOrdinarySettingsUpdate(_ settings: AppSettings) throws {
         lock.lock(); defer { lock.unlock() }
-        #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
         if let pending = selectedDryPendingRestore {
             try NC7StableValidation.demand(settings == pending.settings,
                 "Settings change waits for selected restoration")
         }
-        #endif
         guard let state = ordinaryMaterialState else { return }
         _ = try OrdinaryMaterialCommandAdmission.project(pendingCommands + [.applySettings(NC7AppliedSettings(settings: settings).physics)], from: state)
     }
-    #endif
 
-    #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
     private func r141SettingsChanged(_ note: Notification, runtime: R141OwnedAppRuntime) {
         let previous = note.userInfo?["previous"] as? AppSettings
         let s = settingsStore.settings
@@ -5166,11 +4503,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         router.bindings = s.interactionBindings
         if r141InputVisible { applyHotkeySettings(s) } else { hotkeys.stop() }
         // Liquid reapplies cadence through the power governor below, with the real reduced limits.
-        #if !BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
-        if previous?.physicsHz != s.physicsHz || previous?.maxRenderFPS != s.maxRenderFPS {
-            runtime.applyCadence(physicsHz: s.physicsHz, maxRenderFPS: s.maxRenderFPS)
-        }
-        #endif
         if previous?.launchAtLogin != s.launchAtLogin,
            let message = settingsStore.applyLaunchAtLogin(s.launchAtLogin) {
             NSLog("BalloonSpace: 登录项设置失败：%@", message)
@@ -5199,12 +4531,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             catch { NSLog("R141 display update failed: %@", String(describing: error)) }
         }
         if previous?.trackingMode != s.trackingMode || previous?.captureHz != s.captureHz {
-            #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
             let restartImmediately = !runtime.canWriteCheckpoint && !r141TrackerFrozen
             r141AppliedCaptureHz = nil
-            #else
-            let restartImmediately = true
-            #endif
             if restartImmediately {
                 tracker.stop()
                 tracker.captureHz = Double(s.captureHz)
@@ -5218,21 +4546,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         do { try runtime.refreshPresentation(rebuildDesktop: displayMappingChanged) }
         catch { NSLog("R141 settings redraw failed: %@", String(describing: error)) }
-        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         applyApplicationEnergySourceSettings()
         reevaluatePower()
-        #else
-        r141RefreshSystemSuspension()
-        #endif
     }
-    #endif
 
     @objc private func settingsChanged(_ note: Notification) {
         guard Thread.isMainThread else {
             DispatchQueue.main.async { [weak self] in self?.settingsChanged(note) }
             return
         }
-        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         r141UpdateThermalPolicy()
         if worldReleased, r141OwnedRuntime == nil {
             applyAppearanceSettings()
@@ -5241,13 +4563,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             reevaluatePower()
             return
         }
-        #endif
-        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
         if let runtime = r141OwnedRuntime {
             r141SettingsChanged(note, runtime: runtime)
             return
         }
-        #endif
         let previous = note.userInfo?["previous"] as? AppSettings
         if presentationEnabled { applyApplicationEnergySourceSettings() }
         let s = settingsStore.settings
@@ -5261,11 +4580,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         enqueue([.applySettings(settingsEnvelope.physics)], startupGeneration: nil, settingsEnvelope: settingsEnvelope)
         guard presentationEnabled else { return }
         router.bindings = s.interactionBindings
-        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
         if r141InputVisible { applyHotkeySettings(s) } else { hotkeys.stop() }
-        #else
-        applyHotkeySettings(s)
-        #endif
         if previous?.launchAtLogin != s.launchAtLogin {
             if let message = settingsStore.applyLaunchAtLogin(s.launchAtLogin) {
                 NSLog("BalloonSpace: 登录项设置失败：%@", message)
@@ -5364,11 +4679,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     /// Resolve command targets from accepted R141 state before its next render.
     func currentCommandTargetSnapshot() -> WorldSnapshot? {
-        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
         return r141OwnedRuntime?.currentCommandMetadata()
-        #else
-        return currentSnapshot()
-        #endif
     }
 
     /// Inspect our own status item without screenshots, accessibility or performance sampling.
@@ -5444,40 +4755,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     /// 保存世界状态（退出、中止与每60秒；架构4.3）。
     private func saveWorldState() {
-        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
         if let runtime = r141OwnedRuntime {
             do { try runtime.saveCheckpoint(); r141SaveError = nil }
             catch { r141SaveError = error; FileHandle.standardError.write(Data(("R141 save failed; live state retained: \(error)\n").utf8)) }
             return
         }
-        #endif
         guard !world2IsolatedPreview else { return }
         lock.lock()
-        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
         // Keep selection and synchronous commit atomic with command enqueue/publication.
         defer { lock.unlock() }
         guard ordinaryCheckpointFailure == nil else {
             NSLog("NC7 automatic save withheld after lifecycle checkpoint failure; live state retained")
             return
         }
-        #endif
         let snapshot = latestSnapshot
         let world2Archive = latestWorld2Archive
         let windows = latestObstacles.windows
-        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
         let ordinaryAdmitted = ordinaryRestoreAdmission.canCommit && !startupTransfer.isDeferred
             && !startupTransfer.isScheduled && pendingCommands.isEmpty && !scopedConnectionCommands.hasPending
             && pendingConnectionRestoration == nil
-        #else
-        lock.unlock()
-        #endif
         guard let snapshot else { return }
-        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
         guard ordinaryAdmitted else { NSLog("NC7 save withheld: world restoration/commands incomplete; current retained"); return }
-        #endif
         // A failed or pending 2.x restoration must never overwrite the input archive with a blank or legacy state.
         guard !world2AuthorityRequested || world2Archive != nil else { return }
-        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
         guard ordinaryStorageEligible, let archive = latestOrdinaryArchive else { return }
         if case let .failed(incoming) = worldPersistence.saveOrdinary(archive,
             settings: settingsStore.settings, epoch: snapshot.ordinaryWorldEpoch,
@@ -5488,25 +4788,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             physicsWakeSignal.signal()
             DispatchQueue.main.async { [weak self] in self?.enterOrdinaryCheckpointQuarantine(failure) }
         }
-        #else
-        do {
-            if var world2Archive {
-                world2Archive.customAssetReferences = try CustomShapeWorldReferences.capture(
-                    shapeIDs: world2Archive.balloons.map { $0.shape }, loaded: customShapeWorldAssetReferences)
-                worldPersistence.save(world2Archive)
-            } else {
-                let archive = try WorldPersistence.savedForCustomCapture(from: snapshot, windows: windows,
-                    references: customShapeWorldAssetReferences)
-                worldPersistence.save(archive)
-            }
-        } catch {
-            // Retain the previous disk archive; never serialize custom UUID without its content reference.
-            NSLog("BalloonSpace custom save refused: %@", String(describing: error))
-        }
-        #endif
     }
 
-    #if BALLOONSPACE_SELF_CONTAINED_SVG_RELEASE
     private static let worldFileType = UTType(exportedAs: "dev.kion.balloonspace.world-save", conformingTo: .json)
     private struct DocumentOpen {
         let url: URL
@@ -5757,7 +5040,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         items.append(menuItem(L("打开世界存档…"), #selector(openWorldFile), ""))
         return items
     }
-    #endif
 
     // MARK: 菜单与指标
 
@@ -5774,9 +5056,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         appMenu.addItem(menuItem(L("全部充气一次"), #selector(inflateAll), "i"))
         appMenu.addItem(menuItem(L("全部换成氦气"), #selector(heliumAll), "h"))
         appMenu.addItem(menuItem(L("重置气球"), #selector(resetBalloons), "r"))
-        #if BALLOONSPACE_SELF_CONTAINED_SVG_RELEASE
         for item in worldFileMenuItems() { appMenu.addItem(item) }
-        #endif
         appMenu.addItem(menuItem(L("设置…"), #selector(openSettings), ","))
         appMenu.addItem(menuItem(L("请求辅助功能权限（事件模式追踪）"), #selector(requestAccessibility), ""))
         appMenu.addItem(.separator())
@@ -5893,11 +5173,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// 顶层的三项运行时开关（需求方2026-09-18菜单变更第4项）。结构与启用条件都在
     /// `MenuStructure`里，这里只把三个动作接上——单元测试核对的是那一份，不需要造一个`AppDelegate`。
     private func topLevelRuntimeItems() -> [NSMenuItem] {
-        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         let paused = r141OwnedRuntime?.productMenuState().paused ?? false
-        #else
-        lock.lock(); let paused = latestSnapshot?.isPaused ?? false; lock.unlock()
-        #endif
         return MenuStructure.topLevelRuntimeItems(
             paused: paused, released: worldReleased,
             togglePause: { [weak self] in self?.togglePause() },
@@ -5910,11 +5186,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// `reevaluatePower()`里那对`teardownWorldForRelease()`/`reconfigureWorldAfterRelease()`——
     /// 这里只置一个标志再求值一次，不绕过仲裁自己拆世界，否则锁屏、电池那些理由就会被架空。
     @objc private func releaseAllResources() {
-        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         manualReleaseRequested = true
         reevaluatePower()
         return
-        #endif
         manualReleaseRequested = true
         reevaluatePower()
     }
@@ -5922,12 +5196,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// 菜单栏一级「启动渲染」：撤掉上面那个标志。与「重启渲染」是两件事——那一条重建的是
     /// 覆盖表面与Metal资源（`restartRendering()`），这一条退出的是`released`档。
     @objc private func startRenderingFromRelease() {
-        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         // Clear only this source. Application, battery and system reasons survive.
         manualReleaseRequested = false
         reevaluatePower()
         return
-        #endif
         manualReleaseRequested = false
         reevaluatePower()
     }
@@ -6014,9 +5286,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// 极端情形下「气球在这儿、窗口表是上一帧的」，置灰就会与实际差一帧。
     private func layerMoveAllItem(_ layer: BalloonLayer) -> NSMenuItem {
         let (balloons, windows) = { () -> ([BalloonSnapshot], [WindowObstacle]) in
-            #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
             if let runtime = r141OwnedRuntime { return runtime.productLayerMoveAllState() }
-            #endif
             lock.lock(); defer { lock.unlock() }
             return (latestSnapshot?.balloons ?? [], latestObstacles.windows)
         }()
@@ -6056,9 +5326,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             checkItem(L("使用电池时启用节能模式"), isOn: s.energySavingModeOnBatteryEnabled, #selector(toggleEnergySavingOnBattery)),
             menuItem(L("重启渲染"), #selector(restartRendering), ""),
         ]
-        #if BALLOONSPACE_SELF_CONTAINED_SVG_RELEASE
         items += worldFileMenuItems()
-        #endif
         return items
     }
 
@@ -6066,19 +5334,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func toggleEnergySavingOnBattery() { mutateSettings { $0.energySavingModeOnBatteryEnabled.toggle() } }
 
     func gasMenuSpecies(_ raw: String) -> GasSpecies? {
-        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         if let species = r141OwnedRuntime?.productCustomGasSpecies(raw) { return species }
-        #endif
         return GasSpecies(rawValue: raw)
     }
 
     private func gasMenuEntries(nextContents: Bool) -> [(species: GasSpecies, title: String)] {
         var entries = MenuStructure.gasMenuEntries(nextContents: nextContents)
-        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         if let runtime = r141OwnedRuntime {
             entries += runtime.productCustomGasMenuEntries()
         }
-        #endif
         return entries
     }
 
@@ -6159,11 +5423,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                           appVersion, buildRevision,
                           count, fps, median, metrics.effectiveMode.rawValue, metrics.sampleRateHz, metrics.queryDurationMilliseconds,
                           metrics.accessibilityTrusted ? "辅助功能已授权" : "未授权（轮询）", l3.isEmpty ? "" : " · L3")
-        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
         let visibleText = ordinaryCheckpointFailure == nil ? text : "保存受阻 · 状态仅在内存 · 已冻结"
-        #else
-        let visibleText = text
-        #endif
         statusMetricsItem?.title = visibleText
         appMetricsItem?.title = visibleText
         frameCount = 0
@@ -6218,114 +5478,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 }
 
-#if BALLOONSPACE_SELECTED_DRY_LIFECYCLE_FIXTURE && BALLOONSPACE_NC7_ORDINARY1X_DAILY && BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
-extension AppDelegate {
-    struct LifecycleSummary {
-        let worldIdentity: ObjectIdentifier?
-        let epoch: UUID?
-        let snapshot: WorldSnapshot?
-        let archive: WorldPersistence.SavedWorld?
-        let appliedSettings: AppSettings?
-        let startupPhase: String
-        let generation: Int
-        let startupPending: Bool
-        let selectedPending: Bool
-        let storageEligible: Bool
-        let admissionCanCommit: Bool
-        let joined: Bool
-        let released: Bool
-        let quarantined: Bool
-        let pendingCommandCount: Int
-        let pendingGasCommands: Int
-        let configurationOwnership: (released: Int, deferred: Int, scheduled: Bool)
-        let paths: [String]
-        let rendererAbsent: Bool
-    }
-    func lifecycleSummary() -> LifecycleSummary {
-        lock.lock(); defer { lock.unlock() }
-        return LifecycleSummary(worldIdentity: world.map(ObjectIdentifier.init), epoch: world?.ordinaryWorldEpoch,
-            snapshot: latestSnapshot, archive: latestOrdinaryArchive, appliedSettings: ordinarySubmittedSettings,
-            startupPhase: String(describing: startupTransfer.phase), generation: startupTransfer.generation,
-            startupPending: startupTransfer.hasPending, selectedPending: selectedDryPendingRestore != nil,
-            storageEligible: ordinaryStorageEligible, admissionCanCommit: ordinaryRestoreAdmission.canCommit,
-            joined: !running && physicsThread == nil && physicsThreadDone == nil, released: worldReleased,
-            quarantined: ordinaryCheckpointFailure != nil, pendingCommandCount: pendingCommands.count,
-            pendingGasCommands: pendingCommands.filter { if case .setNextGas = $0 { return true }; return false }.count,
-            configurationOwnership: startupTransfer.lifecycleConfigurationOwnership,
-            paths: lifecyclePaths, rendererAbsent: layers.renderer == nil)
-    }
-    func lifecycleConfigureStartup() throws {
-        precondition(Thread.isMainThread && !presentationEnabled)
-        try configureWorldState()
-    }
-    func lifecycleReleaseStartup(expectedGeneration: Int? = nil) {
-        releaseStartupBalloonsIfReady(gotWindowSnapshot: true, expectedGeneration: expectedGeneration)
-    }
-    func lifecycleStartProducer(observe: @escaping (WorldSnapshot) -> Void) {
-        precondition(Thread.isMainThread && !presentationEnabled)
-        lock.lock(); lifecyclePublicationObserver = observe; lock.unlock()
-        powerState.screenLocked = false
-        reevaluatePower()
-    }
-    func lifecycleFreezeProducer() {
-        precondition(Thread.isMainThread && !presentationEnabled)
-        powerState.screenLocked = true
-        reevaluatePower()
-    }
-    func lifecycleRequestRelease() -> Bool {
-        precondition(Thread.isMainThread && !presentationEnabled)
-        manualReleaseRequested = true
-        reevaluatePower()
-        return lifecycleSummary().released
-    }
-    func lifecycleResume() {
-        precondition(Thread.isMainThread && !presentationEnabled)
-        manualReleaseRequested = false
-        powerState.screenLocked = false
-        reevaluatePower()
-    }
-    func lifecyclePrepareQuit() -> NSApplication.TerminateReply { prepareApplicationTermination() }
-    func lifecycleCompleteQuit() {
-        applicationWillTerminate(Notification(name: NSApplication.willTerminateNotification, object: nil))
-    }
-    func lifecycleScheduleDeferredConfiguration() { scheduleOrdinaryDeferredStartupConfiguration() }
-    func lifecycleSubmit(_ commands: [WorldCommand], sourceGeneration: Int) -> StartupCommandTransfer.SubmissionResult {
-        enqueue(commands, startupGeneration: nil, sourceGeneration: sourceGeneration)
-    }
-    func lifecycleInjectPendingCommand() {
-        lock.lock(); defer { lock.unlock() }
-        pendingCommands.append(.connect(idA: 10000, idB: 10001))
-        recordLifecyclePath("INJECTED:pending-command-context")
-    }
-    func lifecycleCancelStartupGeneration() {
-        lock.lock(); defer { lock.unlock() }
-        startupTransfer.cancelForWorldReplacement(pendingCommands: &pendingCommands)
-        recordLifecyclePath("INJECTED:generation-replacement")
-    }
-    func lifecycleInjectExpectedContext(_ variant: String) {
-        lock.lock(); defer { lock.unlock() }
-        guard let p = selectedDryPendingRestore else { preconditionFailure("No staged context") }
-        var identity = p.worldIdentity, epoch = p.epoch, publication = p.publication, settings = p.settings
-        switch variant {
-        case "identity": identity = ObjectIdentifier(settingsStore)
-        case "epoch": epoch = UUID()
-        case "publication": publication += 1
-        case "settings": settings.gravity += 1
-        default: preconditionFailure("Unknown explicit context fault")
-        }
-        selectedDryPendingRestore = SelectedDryPendingRestore(archive: p.archive, settings: settings,
-            worldIdentity: identity, epoch: epoch, publication: publication, generation: p.generation)
-        recordLifecyclePath("INJECTED:expected-context-" + variant)
-    }
-    func lifecycleStopAndDetach() {
-        stopPhysicsThreadForPowerSaving()
-        lock.lock(); lifecyclePublicationObserver = nil; lock.unlock()
-        NotificationCenter.default.removeObserver(self)
-    }
-}
-#endif
 
-#if BALLOONSPACE_SVG_FUTURE
 // A gated adapter for the same Wizard/model/provider and actual use-candidate callback.
 // It creates no window, supplies no synthetic mesh and never rewrites saved references.
 extension AppDelegate {
@@ -6357,11 +5510,7 @@ extension AppDelegate {
     }
     @MainActor
     private func revisionAuthoringIPC(_ command: String, _ args: [String: IPCValue]) throws -> [String: IPCValue] {
-        #if BALLOONSPACE_SELF_CONTAINED_SVG_RELEASE
         let authoringEnabled = LiquidReleaseBootstrap.isHeadless
-        #else
-        let authoringEnabled = ProcessInfo.processInfo.environment["BALLOON_SVG_REVISION_AUTHORING"] == "1"
-        #endif
         guard authoringEnabled,
               CustomShapeAuthoringProvider.availableInProfile else { throw IPCError("Authoring adapter disabled") }
         if command == "authoring.status" { return try revisionAuthoringStatus() }
@@ -6426,4 +5575,3 @@ extension AppDelegate {
         return try revisionAuthoringStatus()
     }
 }
-#endif

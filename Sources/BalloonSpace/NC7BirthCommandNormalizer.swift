@@ -1,4 +1,3 @@
-#if BALLOONSPACE_NC7_ORDINARY1X_DAILY
 import Foundation
 import BalloonCore
 
@@ -98,7 +97,6 @@ enum NC7BirthCommandNormalizer {
 }
 
 
-#if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
 /// Retain default launch requests until their legal placement succeeds.
 /// Commit each startup birth before trying the next request.
 struct NC7DefaultStartupBirths {
@@ -155,5 +153,3 @@ struct NC7DefaultStartupBirths {
         }
     }
 }
-#endif
-#endif

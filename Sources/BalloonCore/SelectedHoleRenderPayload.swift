@@ -34,9 +34,6 @@ public struct SelectedHoleRenderPayload: Equatable, Sendable {
     public let boundaryDistance: [Float]
     /// Hash of exact transported Float bit patterns and ordered indices, not a V5 certificate.
     public let transportDigest: String
-    #if BALLOON_SELECTED_HOLE_FINAL_CONSUMER_EXPERIMENT
-    public private(set) var geometricLineage: SelectedHoleRenderLineage? = nil
-    #endif
 
     init(binding: Binding, physicalBoundary: [SIMD2<Float>], loopSizes: [Int],
          worldFloat: [SIMD2<Float>], uvFloat: [SIMD2<Float>], indices: [UInt32],
@@ -134,15 +131,5 @@ public struct SelectedHoleRenderPayload: Equatable, Sendable {
         }
         return BalloonMeshBuffers(vertices: verts, indices: indices, balloonID: balloonID, layer: layer)
     }
-    #if BALLOON_SELECTED_HOLE_FINAL_CONSUMER_EXPERIMENT
-    func attachingGeometricLineage(_ lineage: SelectedHoleRenderLineage) throws -> Self {
-        guard geometricLineage == nil, lineage.geometryDigest == binding.geometryDigest else {throw Failure.identity}
-        var copy=self;copy.geometricLineage=lineage;return copy
-    }
-    public var finalVisualTransportDigest: String {
-        guard let lineage=geometricLineage else {return transportDigest}
-        return SHA256.hash(data:Data((transportDigest+"/"+lineage.digest).utf8)).map{String(format:"%02x",$0)}.joined()
-    }
-    #endif
 
 }

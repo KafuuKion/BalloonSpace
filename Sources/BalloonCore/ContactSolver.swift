@@ -194,62 +194,6 @@ public struct ContactSolver {
             }
         }
     }
-#if BALLOON_SELECTED_HOLE_WORLD_CYCLE_FIXTURE && BALLOON_SELECTED_CONTACT_MATERIAL_STEP_EXPERIMENT
-    // Research profile: default off even in a compiled experimental binary.
-    public static var selectedMaterialStepEnabled = false
-    public private(set) static var selectedMaterialStepLast: [String:Any] = [:]
-    static func selectedMaterialAlpha(_ body:SoftBalloon, raw:[Vector2], scales:[Double]) -> Double {
-        let n=body.vertexCount, q=body.solverPositions
-        var attempts=0, nodes=0, lastReason="not_attempted"
-        let budget=SoftBalloon.RestorationWorkBudget()
-        func finish(_ alpha:Double,_ reason:String,_ preexisting:Int,_ fullViolations:Int)->Double {
-            selectedMaterialStepLast=["alpha":alpha,"reason":reason,"vertices":n,"attempts":attempts,
-                "motionCalls":budget.motionCalls,"motionNodes":nodes,"motionReason":lastReason,
-                "preexistingCapViolations":preexisting,"fullProposalCapViolations":fullViolations]
-            return alpha
-        }
-        guard n>=3,n<=512,raw.count==n,scales.count==n,body.nextVertex.count==n,
-              body.restEdgeLengths.count==n,q.allSatisfy({$0.x.isFinite && $0.y.isFinite}),
-              raw.allSatisfy({$0.x.isFinite && $0.y.isFinite}),scales.allSatisfy({$0.isFinite && $0>=0}),
-              body.nextVertex.allSatisfy({$0>=0 && $0<n}) else{return finish(0,"invalid_input_no_contact_commit",0,0)}
-        let caps=body.restEdgeLengths.map{body.law.lambdaMax*$0*0.999}
-        guard caps.allSatisfy({$0.isFinite && $0>0}) else{return finish(0,"invalid_cap_no_contact_commit",0,0)}
-        func violations(_ x:[Vector2])->Int {
-            var count=0
-            for i in 0..<n {
-                let length=x[i].distance(to:x[body.nextVertex[i]])
-                if !length.isFinite || length>caps[i] {count+=1}
-            }
-            return count
-        }
-        func candidate(_ alpha:Double)->[Vector2] {
-            (0..<n).map{i in raw[i].length<=0 ? q[i]:q[i]+(raw[i]*scales[i])*alpha}
-        }
-        let initial=violations(q),full=violations(candidate(1))
-        // Retain existing terminal recovery for an infeasible entry. There is
-        // no claim that reducing a displacement repairs that starting state.
-        if initial>0 {return finish(1,"preexisting_cap_violation_existing_recovery",initial,full)}
-        if full==0 {return finish(1,"material_identity_existing_path",0,0)}
-        let entryProof=body.certifyInitiallyCleanMotion(from:q,to:q,crossedAtStart:[],workBudget:budget)
-        nodes+=entryProof.nodes;lastReason=entryProof.reason
-        if !entryProof.accepted {return finish(1,"unclean_or_unresolved_entry_existing_recovery",0,full)}
-        var alpha=0.5
-        for _ in 0..<32 {
-            attempts+=1
-            let proposed=candidate(alpha)
-            if violations(proposed)==0 {
-                let proof=body.certifyInitiallyCleanMotion(from:q,to:proposed,crossedAtStart:[],workBudget:budget)
-                nodes+=proof.nodes;lastReason=proof.reason
-                if proof.accepted {return finish(alpha,"material_precheck_and_continuous_body_certified",0,full)}
-                if budget.motionCalls>=budget.motionCallLimit {break}
-            }
-            alpha *= 0.5
-        }
-        // Fail closed for this contact displacement. Existing terminal guards
-        // still inspect the unchanged pose; this is not a topology certificate.
-        return finish(0,"bounded_search_no_contact_commit",0,full)
-    }
-#endif
 
     /// 胶囊半径，m。
     public var capsuleRadius: Double = 0.003
@@ -331,15 +275,11 @@ public struct ContactSolver {
     public static var untangleRigidCompensation = true
     /// 自碰撞的**连续碰撞检测**（2026-09-18，候选甲）：见`project`里 1.5 步的长注释。
     /// 关掉即回到 2026-09-18 之前的行为，只为 A/B 保留。
-    #if BALLOON_DONUT_PRODUCT_PREPARATION
     private static var donutStoredSelfCCDEnabled = true
     public static var selfCCDEnabled: Bool {
         get { SoftBalloon.withDonutPublicationPolicyLock { donutStoredSelfCCDEnabled } }
         set { SoftBalloon.mutateDonutPublicationPolicy(advancesPhysicalProvenance: true) { donutStoredSelfCCDEnabled = newValue } }
     }
-    #else
-    public static var selfCCDEnabled = true
-    #endif
     /// 连续碰撞检测的最小环距。与`untangleMinRing`同一个口径、同一个默认值：
     /// 环上相邻的两段贴合是正常折叠（按压凹坑的两壁），拦住它会把球压不动。
     public static var selfCCDMinRing = 8
@@ -1786,26 +1726,20 @@ public struct ContactSolver {
             // contact step; no pointwise sticking equation is required.
             struct Platform {let body:Int,vertices:[Int],weights:[Double]}
             var cores=positions.map{_ in Set<Int>()},platforms:[Platform]=[]
-#if BALLOON_R141_ACTIVE_TARGET_PLATFORM
             var targetContactCores=positions.map{_ in Set<Int>()}
-#endif
             for row in currentLegalContacts where
                 (row.positiveMaterialEventSupport && row.a==row.b && (row.separationGap ?? 0)>0)
                     || row.distance<=(row.separationGap ?? gap)+gap*Double.ulpOfOne.squareRoot() {
                 let body=balloons[row.b],e=row.edge,q=body.nextVertex[e]
                 cores[row.b].formUnion([body.prevVertex[e],e,q,body.nextVertex[q]])
-#if BALLOON_R141_ACTIVE_TARGET_PLATFORM
                 if row.distance<=(row.separationGap ?? gap)+gap*Double.ulpOfOne.squareRoot() {
                     targetContactCores[row.b].formUnion([body.prevVertex[e],e,q,body.nextVertex[q]])
                 }
-#endif
             }
             for row in samples where row.distance>0 && !row.invertedSelfRecovery {
                 let body=balloons[row.b],e=row.edge,q=body.nextVertex[e]
                 cores[row.b].formUnion([body.prevVertex[e],e,q,body.nextVertex[q]])
-#if BALLOON_R141_ACTIVE_TARGET_PLATFORM
                 targetContactCores[row.b].formUnion([body.prevVertex[e],e,q,body.nextVertex[q]])
-#endif
             }
             for (bi,body) in balloons.enumerated() {
                 for loop in body.loopRanges {
@@ -1863,11 +1797,9 @@ public struct ContactSolver {
             for bi in balloons.indices {
                 var target=desiredDelta[bi]
                 for platform in platforms where platform.body==bi {
-#if BALLOON_R141_ACTIVE_TARGET_PLATFORM
                     // Witness retention keeps its exact unilateral row and local
                     // response modes; only current contact activates coherence.
                     if !platform.vertices.contains(where:{targetContactCores[bi].contains($0)}) {continue}
-#endif
                     var mean=Vector2.zero,total=0.0
                     for v in platform.vertices {mean += desiredDelta[bi][v]*masses[bi][v];total += masses[bi][v]}
                     if !(total>0) {continue}
@@ -4777,9 +4709,6 @@ public struct ContactSolver {
     mutating func project(_ candidates:[ContactCandidate],balloons:[SoftBalloon],friction:Double,
                           dt:Double,normalPositionOnly:Bool,
                           windowSupports:[[Int:[LateWindowSupport]]]?=nil) {
-#if BALLOON_SELECTED_HOLE_WORLD_CYCLE_FIXTURE && BALLOON_SELECTED_CONTACT_MATERIAL_STEP_EXPERIMENT
-        Self.selectedMaterialStepLast = [:]
-#endif
 
         guard balloons.allSatisfy({ $0.provenanceFailureReason == nil }) else { return }
         if balloonContactNormals.count != balloons.count {
@@ -5318,26 +5247,10 @@ public struct ContactSolver {
             }
         }
         // 3. 限幅施加（位移与搬运部分按同一比例缩放）
-#if BALLOON_SELECTED_HOLE_WORLD_CYCLE_FIXTURE && BALLOON_SELECTED_CONTACT_MATERIAL_STEP_EXPERIMENT
-        var selectedContactAlpha=1.0
-        if Self.selectedMaterialStepEnabled,balloons.count==1,let body=balloons.first,
-           body.hasSelectedDryGasReference,body.selectedHoleMaterialIdentity != nil {
-            let base=accumOffsets[0],n=body.vertexCount
-            let raw=(0..<n).map{accum[base+$0]}
-            let scales=raw.map{d -> Double in
-                let len=d.length
-                return len>maxCorrectionEffective ? maxCorrectionEffective/len:1.0
-            }
-            selectedContactAlpha=Self.selectedMaterialAlpha(body,raw:raw,scales:scales)
-        }
-#endif
 
         for (bi, b) in balloons.enumerated() {
             let base = accumOffsets[bi]
             for v in 0..<b.vertexCount {
-#if BALLOON_SELECTED_HOLE_WORLD_CYCLE_FIXTURE && BALLOON_SELECTED_CONTACT_MATERIAL_STEP_EXPERIMENT
-                if selectedContactAlpha == 0.0 {continue}
-#endif
 
                 let d = accum[base + v]
                 let len = d.length
@@ -5357,23 +5270,10 @@ public struct ContactSolver {
                         continue
                     }
                 }
-#if BALLOON_SELECTED_HOLE_WORLD_CYCLE_FIXTURE && BALLOON_SELECTED_CONTACT_MATERIAL_STEP_EXPERIMENT
-                let scale = len > maxCorrectionEffective ? maxCorrectionEffective / len : 1.0
-                let contactDisplacement = d * scale
-                b.displace(vertex:v,by:selectedContactAlpha == 1.0 ? contactDisplacement:contactDisplacement*selectedContactAlpha)
-                guard b.provenanceFailureReason == nil else{return}
-                let s=normalPositionOnly ? d:accumShift[base+v]
-                if s.lengthSquared>0 {
-                    let contactHistory=s*scale
-                    b.shiftPrevious(vertex:v,by:selectedContactAlpha == 1.0 ? contactHistory:contactHistory*selectedContactAlpha)
-                    guard b.provenanceFailureReason == nil else{return}
-                }
-#else
                 let scale = len > maxCorrectionEffective ? maxCorrectionEffective / len : 1.0
                 b.displace(vertex: v, by: d * scale); guard b.provenanceFailureReason == nil else { return }
                 let s = normalPositionOnly ? d : accumShift[base + v]
                 if s.lengthSquared > 0 { b.shiftPrevious(vertex: v, by: s * scale); guard b.provenanceFailureReason == nil else { return } }
-#endif
             }
         }
         // Numerical rows bypass the old per-vertex clip: clipping individual

@@ -1,7 +1,4 @@
 import Foundation
-#if !BALLOON_SHARED_WET_REFERENCE_FUTURE
-import BalloonCore
-#endif
 
 /// Reuses the current calibrated body reference for scalar volume, while the
 /// caller's full sealed cavity remains the domain for water accessibility.

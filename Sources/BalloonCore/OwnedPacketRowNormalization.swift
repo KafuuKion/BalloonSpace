@@ -1,4 +1,3 @@
-#if BALLOON_DONUT_PRODUCT_PREPARATION
 import Foundation
 
 // Internal extraction of the reviewed donor normalization; no public rational API.
@@ -17,4 +16,3 @@ enum OwnedPacketRowNormalization {
  }
  static func row(_ r:DirectDrawableMaterial.AffineRow)throws->Row {guard r.denominator.sign>0 else{throw Failure.denominator};return try Row(x:r.ax.divided(by:r.denominator),y:r.ay.divided(by:r.denominator),c:r.constant.divided(by:r.denominator))}
 }
-#endif

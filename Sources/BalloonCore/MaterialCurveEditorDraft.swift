@@ -39,10 +39,6 @@ public struct MaterialCurveEditorDraft: Equatable, Sendable {
 
 public enum MaterialCurveCandidatePolicy {
     public static var enabled: Bool {
-        #if BALLOON_CUSTOM_MATERIAL_CURVES_CANDIDATE
-        return true
-        #else
         return false
-        #endif
     }
 }

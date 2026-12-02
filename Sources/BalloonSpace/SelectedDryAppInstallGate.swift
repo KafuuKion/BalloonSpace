@@ -1,4 +1,3 @@
-#if BALLOONSPACE_NC7_ORDINARY1X_DAILY
 import Foundation
 import BalloonCore
 
@@ -7,11 +6,7 @@ import BalloonCore
 enum SelectedDryAppInstallGate {
     // Deliberately absent from the existing package/build flags. A source-only
     // implementation is not permission to enable the selected App profile.
-    #if BALLOONSPACE_SELECTED_DRY_APP_COLD_RESTORE && BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT && !BALLOON_ORDINARY_LIQUID_DIAGNOSTIC
-    static let compiled = true
-    #else
     static let compiled = false
-    #endif
 
     static func routesSelected(_ archive: WorldPersistence.SavedWorld?, enabled: Bool = compiled) throws -> Bool {
         guard let archive else { return false }
@@ -57,4 +52,3 @@ enum SelectedDryAppInstallGate {
         install(candidate)
     }
 }
-#endif

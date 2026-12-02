@@ -1,4 +1,3 @@
-#if BALLOONSPACE_NC7_ORDINARY1X_DAILY
 import Foundation
 import Darwin
 
@@ -68,9 +67,7 @@ final class NC7StableLease {
                        metadata.st_mode & mode_t(S_IFMT) == mode_t(S_IFREG),
                        metadata.st_uid == getuid() { continue }
                 }
-                #if BALLOONSPACE_SVG_FUTURE
                 if try admitCustomStoreDirectory(name) { continue }
-                #endif
                 let entry = try classify(name)
                 guard let bytes = try readBytes(name) else { throw problem("inventory-entry-disappeared") }
                 if entry.retained {
@@ -89,7 +86,6 @@ final class NC7StableLease {
         } catch { closeDescriptors(); throw error }
     }
 
-    #if BALLOONSPACE_SVG_FUTURE
     /// These two directories are owned by the existing custom draft/candidate
     /// stores, not by the stable JSON envelope codec. Their contents are verified
     /// by those stores when selected/loaded; unknown root entries still reject.
@@ -108,7 +104,6 @@ final class NC7StableLease {
         }
         return true
     }
-    #endif
 
     private func problem(_ operation: String) -> NC7StorageFailure {
         NC7StorageFailure(operation: operation, reason: String(cString: strerror(errno)))
@@ -267,7 +262,6 @@ final class NC7StableLease {
 
     static func admitsStoredIdentity(_ stored: CandidateJSON, current: CandidateJSON, kind: String) throws -> Bool {
         if try sameDataContract(stored, current) { return true }
-        #if BALLOON_SHARED_WET_REFERENCE_FUTURE && BALLOONSPACE_SVG_FUTURE
         guard kind == "settings" || kind == "pattern",
               stored["fluidPolicy"] == .text("gas-only;fluid-refused/1"),
               current["fluidPolicy"] == .text("shared-wet-reference;owned-ledger-checkpoint;legacy-fluid-startup-disabled/1"),
@@ -280,9 +274,6 @@ final class NC7StableLease {
         let predecessor = try current.replacing("fluidPolicy", with: .text("gas-only;fluid-refused/1"))
             .replacing("gasRegistry", with: .array(dry))
         return try sameDataContract(stored, predecessor)
-        #else
-        return false
-        #endif
     }
 
     private func admittedEnvelope(_ bytes: Data, expectedKind: String?) throws -> (kind: String, payload: CandidateJSON) {
@@ -452,4 +443,3 @@ final class NC7StableLease {
     }
     deinit { closeDescriptors() }
 }
-#endif

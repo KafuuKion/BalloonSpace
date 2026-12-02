@@ -18,16 +18,12 @@ final class SettingsModel: ObservableObject {
                 try store.updateAdmitted { $0 = settings }
                 settingsSaveError = nil
             } catch {
-                #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
                 if settings.softness == 0,
                    case .unsupportedCommand("owned_settings_transition")? = error as? OwnedRuntimeFailure {
                     settingsSaveError = L("此版本不支持将全局柔软度设为 0（刚体模式）；已保留原设置。")
                 } else {
                     settingsSaveError = String(describing: error)
                 }
-                #else
-                settingsSaveError = String(describing: error)
-                #endif
             }
             // Admission/storage can reject or normalize the proposal. The controls
             // must show the actual accepted value, never an unsaved optimistic value.
@@ -102,21 +98,15 @@ final class SettingsModel: ObservableObject {
     /// 暂停状态与可用形状由App回填。
     @Published var isPaused = false
     @Published var isWorldReleased = false
-    #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
     @Published var effectiveTimeScale: Double?
-    #endif
     /// Returns whether the active runtime handled the toggle.
     var tryTogglePause: () -> Bool = { false }
     @Published var availableShapes: [BalloonShape] = BalloonShape.allCases
     @Published var customShapeNames: [String: String] = [:]
     var configurableShapes: [BalloonShape] {
-        #if BALLOONSPACE_SVG_FUTURE
         let builtins = BalloonShape.allCases
         let known = Set(builtins)
         return builtins + Array(Set(availableShapes).subtracting(known)).sorted { $0.rawValue < $1.rawValue }
-        #else
-        return BalloonShape.allCases
-        #endif
     }
     func configurableShapeName(_ shape: BalloonShape) -> String {
         Self.configurableShapeName(shape, among: availableShapes, names: customShapeNames)
@@ -124,7 +114,6 @@ final class SettingsModel: ObservableObject {
 
     static func configurableShapeName(_ shape: BalloonShape, among availableShapes: [BalloonShape],
                                       names customShapeNames: [String: String]) -> String {
-        #if BALLOONSPACE_SVG_FUTURE
         if case .custom = shape {
             let name = customShapeNames[shape.rawValue]
             let hasSameName = availableShapes.contains { other in
@@ -134,7 +123,6 @@ final class SettingsModel: ObservableObject {
                !BalloonShape.allCases.contains(where: { $0.displayName == name }) { return name }
             return (name ?? shape.displayName) + " (" + String(shape.rawValue.suffix(8)) + ")"
         }
-        #endif
         return shape.displayName
     }
     /// Availability follows the active physical owner's actual capability.
@@ -520,7 +508,6 @@ struct GeneralSettingsTab: View {
             Section(L("触摸板压力")) {
                 Button(L("校准当前气球画布")) { model.preparePressureCalibration() }
                 Text(L(model.pressureCalibrationMessageKey)).font(.caption)
-                #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
                 let instructions = Self.mouseSurfaceInstructions(model.settings)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(L(instructions.isEmpty
@@ -531,19 +518,16 @@ struct GeneralSettingsTab: View {
                 }
                 .font(.callout)
                 .fixedSize(horizontal: false, vertical: true)
-                #endif
                 if let controller = model.pressureCalibrationController {
                     PressureCalibrationPane(controller: controller).frame(minHeight: 440)
                 }
             }
             Section {
                 Toggle(L("开机启动"), isOn: $model.settings.launchAtLogin)
-                #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
                 if model.settings.launchAtLogin && SettingsStore.shared.loginItemNeedsAttention {
                     Text(L("开机启动尚未生效。请在系统设置的登录项里批准；若没有此项，先关闭再重新开启。"))
                         .font(.callout)
                 }
-                #endif
                 Toggle(L("显示Dock栏图标"), isOn: $model.settings.showDockIcon)
                 Toggle(L("显示菜单栏图标"), isOn: $model.settings.showMenuBarIcon)
                 Picker(L("应用语言"), selection: $model.settings.language) {

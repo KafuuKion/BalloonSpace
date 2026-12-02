@@ -1,4 +1,3 @@
-#if BALLOON_DONUT_PRODUCT_PREPARATION
 import Foundation
 
 /// PREPARATION-ONLY DRAFT. A strict, versioned data record, never saved live authority.
@@ -283,4 +282,3 @@ struct NC7DonutColdInventoryDraft: Equatable {
         text.utf8.count == 64 && text.utf8.allSatisfy { (48...57).contains($0) || (97...102).contains($0) }
     }
 }
-#endif

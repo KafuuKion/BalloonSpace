@@ -359,7 +359,6 @@ public struct PhysicsSettings: Equatable, Codable, Sendable {
     /// 是否有任一退避方向启用。
     public var retreatEnabled: Bool { retreatBehindEnabled || retreatFrontEnabled }
 
-    #if BALLOON_SHARED_WET_REFERENCE_FUTURE
     /// For the active medium use this World's definition, never a registration
     /// or molar override belonging to a different World.
     var localAmbientMolarMass: Double? {
@@ -367,16 +366,11 @@ public struct PhysicsSettings: Equatable, Codable, Sendable {
         return gasMolarMass[ambientMedium.rawValue]
             ?? customGases.first(where: { $0.id == ambientMedium.rawValue })?.molarMass
     }
-    #endif
 
     /// 环境类字段是否需要过渡（与另一份设置相比）。
     public func needsEnvironmentTransition(from other: PhysicsSettings) -> Bool {
         let ordinary = ambientPressure != other.ambientPressure || gravity != other.gravity || softness != other.softness
             || ambientMedium != other.ambientMedium
-        #if BALLOON_SHARED_WET_REFERENCE_FUTURE
         return ordinary || localAmbientMolarMass != other.localAmbientMolarMass
-        #else
-        return ordinary
-        #endif
     }
 }

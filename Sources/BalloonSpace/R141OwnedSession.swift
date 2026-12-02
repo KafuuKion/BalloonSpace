@@ -1,4 +1,3 @@
-#if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
 import Foundation
 import CryptoKit
 import BalloonCore
@@ -160,11 +159,7 @@ struct R141OwnedSession: Codable {
     }
 
     static var admitsWorldGasCatalog: Bool {
-        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE && BALLOON_SHARED_WET_REFERENCE_FUTURE
         return true
-        #else
-        return false
-        #endif
     }
 
     /// The opened World owns its file definitions; preset edits only replace the
@@ -269,7 +264,6 @@ struct R141OwnedSession: Codable {
         return digest(try JSONEncoder().encode(words))
     }
 }
-#if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
 enum R141OwnedCheckpointStartup {
     static func select(primary: URL, reset: Bool, restore: (URL) throws -> Void,
                        onRefused: (Error, URL, URL) -> Void) throws -> (url: URL, restored: Bool) {
@@ -305,8 +299,6 @@ enum R141OwnedCheckpointStartup {
         }
     }
 }
-#endif
-#if BALLOONSPACE_SELF_CONTAINED_SVG_RELEASE
 enum BalloonSpaceOpenDocument: Sendable {
     case world(Data)
     case materialCurves(MaterialCurveLibrary)
@@ -421,5 +413,3 @@ enum R141WorldFile {
         try data.write(to: url, options: .atomic)
     }
 }
-#endif
-#endif

@@ -407,11 +407,9 @@ public enum MeshInstantiation {
                             latexMass: Double = PhysicsConstants.latexMass, materialReferenceLambdaStd:Double = BalloonCalibration.lambdaStd, localNeckSoftness: Double = 50, initialFill: Double = 1,
                             constructionObserver: ((String, SoftBalloon, GasNetwork) throws -> Void)?) throws -> (SoftBalloon, GasNetwork) {
         guard latexMass.isFinite, latexMass > 0, initialFill.isFinite, initialFill >= 0 else { throw GasNetwork.ConstructionFailure.invalidInitialInventory }
-        #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
         if case let .authenticatedLocalNeck(recipe) = materialPolicy {
             try recipe.validateConstruction(.init(registeredAsset: asset, sizeScale: sizeScale, law: law))
         }
-        #endif
         let s = sizeScale.isFinite && sizeScale > 0 ? sizeScale : 1.0
         let standard = s == 1.0 ? asset.keyframes.standard : asset.keyframes.standard.map { $0 * s }
         let deflated = s == 1.0 ? asset.keyframes.deflated : asset.keyframes.deflated.map { $0 * s }
@@ -419,7 +417,6 @@ public enum MeshInstantiation {
         let (regions, nozzle) = makeRegions(chambers: asset.chambers, throats: asset.throats, nozzle: asset.nozzle,
                                             positions: standard,bodyDomains:[:],referenceLambdaStd:materialReferenceLambdaStd == BalloonCalibration.lambdaStd ? nil:materialReferenceLambdaStd)
         let loops = asset.loops.map { $0.count }
-        #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
         let balloon: SoftBalloon
         if case .authenticatedLocalNeck = materialPolicy {
             balloon = SoftBalloon(positions: standard, regions: regions, law: law, latexMass: latexMass, materialReferenceLambdaStd:materialReferenceLambdaStd, nozzle: nozzle,
@@ -427,22 +424,14 @@ public enum MeshInstantiation {
         } else {
             balloon = SoftBalloon(positions: standard, regions: regions, law: law, latexMass: latexMass, materialReferenceLambdaStd:materialReferenceLambdaStd, nozzle: nozzle, loops: loops)
         }
-        #else
-        let balloon = SoftBalloon(positions: standard, regions: regions, law: law, latexMass: latexMass, materialReferenceLambdaStd:materialReferenceLambdaStd, nozzle: nozzle, loops: loops)
-        #endif
         try balloon.beginExplicitRebuild(reason: "mesh_asset_compound_creation")
         var tables: [[Double]] = []
         for r in try balloon.legacyRegionReferences() {
             let values = asset.areaTables.first { $0.regionName == r.name }?.values ?? []
             tables.append(s == 1.0 ? values : values.map { $0 * s * s })
         }
-        #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
         try balloon.setKeyframeSet(KeyframeSet(deflated: deflated, standard: standard, max: maxFrame, areaTables: tables))
-        #else
-        balloon.keyframeSet = KeyframeSet(deflated: deflated, standard: standard, max: maxFrame, areaTables: tables)
-        #endif
         let gas = try GasNetwork(balloon: balloon, law: law, conductanceScale: conductanceScale, initialSpecies: initialSpecies, initialFill: initialFill)
-        #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
         if case let .authenticatedLocalNeck(recipe) = materialPolicy {
             #if DEBUG
             try constructionObserver?("before_preparation", balloon, gas)
@@ -456,7 +445,6 @@ public enum MeshInstantiation {
             try constructionObserver?("installed_before_seal", balloon, gas)
             #endif
         }
-        #endif
         // Construct/calibrate standard material and standard moles first. An
         // empty reference asset is born in its actual authored D coordinates.
         if initialFill == 0, balloon.runtimeBackend == .reference {
@@ -465,7 +453,6 @@ public enum MeshInstantiation {
         try balloon.sealColdProvenance(reason: "mesh_asset_compound_creation")
         return (balloon, gas)
     }
-    #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
     static func makeSelectedDryBalloon(asset: BalloonMeshAsset, recipe: LocalNeckMaterialRecipe,
         law: LatexLaw = .calibrated, conductanceScale: Double = 1,
         initialSpecies: GasSpecies = .air, sizeScale: Double = 1,
@@ -495,7 +482,6 @@ public enum MeshInstantiation {
         let (regions, nozzle) = makeRegions(chambers: asset.chambers, throats: asset.throats, nozzle: asset.nozzle,
                                             positions: standard,bodyDomains:domains,referenceLambdaStd:materialReferenceLambdaStd == BalloonCalibration.lambdaStd ? nil:materialReferenceLambdaStd)
         let loops = asset.loops.map { $0.count }
-        #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
         let balloon: SoftBalloon
         if case .authenticatedLocalNeck = materialPolicy {
             balloon = SoftBalloon(positions: standard, regions: regions, law: law, latexMass: latexMass, materialReferenceLambdaStd:materialReferenceLambdaStd, nozzle: nozzle,
@@ -503,20 +489,13 @@ public enum MeshInstantiation {
         } else {
             balloon = SoftBalloon(positions: standard, regions: regions, law: law, latexMass: latexMass, materialReferenceLambdaStd:materialReferenceLambdaStd, nozzle: nozzle, loops: loops)
         }
-        #else
-        let balloon = SoftBalloon(positions: standard, regions: regions, law: law, latexMass: latexMass, materialReferenceLambdaStd:materialReferenceLambdaStd, nozzle: nozzle, loops: loops)
-        #endif
         try balloon.beginExplicitRebuild(reason: "mesh_asset_compound_creation")
         var tables: [[Double]] = []
         for r in try balloon.legacyRegionReferences() {
             let values = asset.areaTables.first { $0.regionName == r.name }?.values ?? []
             tables.append(s == 1.0 ? values : values.map { $0 * s * s })
         }
-        #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
         try balloon.setKeyframeSet(KeyframeSet(deflated: deflated, standard: standard, max: maxFrame, areaTables: tables))
-        #else
-        balloon.keyframeSet = KeyframeSet(deflated: deflated, standard: standard, max: maxFrame, areaTables: tables)
-        #endif
         let gas = try GasNetwork.makeAfterReferenceInstallation(balloon:balloon,law:law,
             conductanceScale:conductanceScale,initialSpecies:initialSpecies,initialFill:initialFill,
             preserveOrdinaryPresetCalibration:preserveOrdinaryPresetCalibration,
@@ -554,7 +533,6 @@ public enum MeshInstantiation {
         }
         return (balloon,gas)
     }
-    #endif
 
 }
 

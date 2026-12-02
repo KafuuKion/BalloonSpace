@@ -48,27 +48,6 @@ enum BoundedDyadic {
             for i in 0..<actual.count { guard actual[i] >= 0 && actual[i] <= maximum[i] else { throw Refusal.invalidInput } }
         }
     }
-#if BALLOON_SELECTED_HOLE_WORLD_CYCLE_FIXTURE && BALLOON_DONUT_RUNTIME_CANDIDATE
-    // Only the isolated wide-support runtime generator may obtain this profile.
-    // Default Limits decoding, validate(), and Context(limits:) remain unchanged.
-    // Explicit diagnostic candidate only. General/default Limits remain 25M.
-    // The enclosing generator permanently reserves this allowance plus 600k
-    // interval operations; its overall 2B work budget is unchanged.
-    static let streamedGeneratorLimbBudget: Int = {
-#if SELECTED_OWNER_REFINER_75M_EXPERIMENT
-        return 75_000_000
-#else
-        return 50_000_000
-#endif
-    }()
-    private static func streamedGeneratorLimits() throws -> Limits {
-        var limits = Limits()
-        limits.limbSteps = streamedGeneratorLimbBudget
-        // All other fields are constructed defaults; callers cannot supply a
-        // larger budget or use decoded Limits to reach this private initializer.
-        return limits
-    }
-#endif
     struct Counters: Codable {
         fileprivate(set) var intervalOperations = 0
         fileprivate(set) var tierIntervalOperations = 0
@@ -85,20 +64,10 @@ enum BoundedDyadic {
         let limits: Limits
         private(set) var counters = Counters()
         private(set) var precision: Int? = nil
-#if WORLD_SMALL_QP_192_FALLBACK_EXPERIMENT
-        private var permitsSmallStreamed192 = false
-        var permits192Fallback: Bool { permitsSmallStreamed192 }
-#endif
         var endpointWordLimit: Int {
-#if WORLD_SMALL_QP_192_FALLBACK_EXPERIMENT
-            if permitsSmallStreamed192 && precision == 192 { return 6 }
-#endif
             return 5
         }
         var productWordLimit: Int {
-#if WORLD_SMALL_QP_192_FALLBACK_EXPERIMENT
-            if permitsSmallStreamed192 && precision == 192 { return 12 }
-#endif
             return limits.productWords
         }
         private var attemptOpen = false
@@ -107,17 +76,6 @@ enum BoundedDyadic {
         private var limbExhausted = false
         private var tierExhausted = false
         init(limits: Limits = Limits()) throws { try limits.validate(); self.limits = limits }
-#if BALLOON_SELECTED_HOLE_WORLD_CYCLE_FIXTURE && BALLOON_DONUT_RUNTIME_CANDIDATE
-        private init(streamedGenerator: ()) throws {
-            self.limits = try BoundedDyadic.streamedGeneratorLimits()
-#if WORLD_SMALL_QP_192_FALLBACK_EXPERIMENT
-            self.permitsSmallStreamed192 = true
-#endif
-        }
-        static func forStreamedGenerator() throws -> Context {
-            try Context(streamedGenerator: ())
-        }
-#endif
         func beginAttempt() throws {
             guard precision == nil else { throw Refusal.invalidInput }
             guard counters.attempts < limits.attempts else { throw Refusal.attemptBudget }
@@ -126,11 +84,7 @@ enum BoundedDyadic {
         }
         func beginTier(_ p: Int) throws {
             guard attemptOpen && precision == nil else { throw Refusal.noTier }
-#if WORLD_SMALL_QP_192_FALLBACK_EXPERIMENT
-            let extendedTier = permitsSmallStreamed192 && tiersStarted == 2 && p == 192
-#else
             let extendedTier = false
-#endif
             guard (tiersStarted == 0 && p == 128) || (tiersStarted == 1 && p == 160) || extendedTier else { throw Refusal.precision }
             precision = p; tiersStarted += 1
             counters.tierIntervalOperations = 0; tierExhausted = false

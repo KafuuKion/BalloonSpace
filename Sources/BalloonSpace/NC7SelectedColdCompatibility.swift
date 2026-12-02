@@ -1,4 +1,3 @@
-#if BALLOONSPACE_NC7_ORDINARY1X_DAILY && BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
 import Foundation
 import BalloonCore
 
@@ -94,4 +93,3 @@ enum NC7SelectedColdCompatibility {
         }, retain: retain, install: install)
     }
 }
-#endif

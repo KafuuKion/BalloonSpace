@@ -84,11 +84,6 @@ final class CustomShapeCandidateStore {
     @discardableResult
     func save(prepared: Bundle.Prepared, sourceSVG: Data, request: Request, expectedRevision: UUID?, beforePublishing: (() throws -> Void)? = nil) throws -> Snapshot {
         Self.writerLock.lock(); defer { Self.writerLock.unlock() }
-        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY && !BALLOONSPACE_SVG_FUTURE
-        guard request.stage == .integrityPrepared else {
-            throw CustomShapeError.invalidInput("稳定专用存档不支持未来生成候选")
-        }
-        #endif
         // Prepared's memberwise initializer is available inside the module. Ignore its
         // manifest object and verify the actual manifestBytes/files against the caller.
         let validated = try verify(prepared.manifestBytes, source: sourceSVG, request: request, bundleFiles: prepared.files)
@@ -153,9 +148,6 @@ final class CustomShapeCandidateStore {
     /// separately labels an older draft binding, and uses its revision for replacement.
     /// Uses the same metadata/readback path and never creates a second source pointer.
     func loadGenerated(draft: CustomShapeRecord, dependencies: [Bundle.Dependency], previousDependencies: [[Bundle.Dependency]] = []) throws -> Snapshot? {
-        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY && !BALLOONSPACE_SVG_FUTURE
-        throw CustomShapeError.invalidInput("稳定专用NC7检查点不支持未来生成候选。")
-        #else
         Self.writerLock.lock(); defer { Self.writerLock.unlock() }
         guard files.fileExists(atPath: pointer(draft.id).path) else { return nil }
         let metadata = try metadataUnlocked(id: draft.id, boundedGeneratedRead: true)
@@ -165,7 +157,6 @@ final class CustomShapeCandidateStore {
         guard recorded == dependencies || previousDependencies.contains(recorded) else { throw StoreError.requestMismatch }
         return try snapshotUnlocked(metadata: metadata, request: Request(id: draft.id, sourceDraftRevision: metadata.envelope.sourceDraftRevision,
             sourceSHA256: manifest.sourceSHA256, options: manifest.recipe.options, generation: manifest.recipe.generation, dependencies: recorded, bundleSHA256: manifest.bundleSHA256, stage: .generatedUncertified), boundedGeneratedRead: true)
-        #endif
     }
 
     /// An explicit selected immutable revision, independent of current.json.

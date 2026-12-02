@@ -1,4 +1,3 @@
-#if BALLOON_DONUT_PRODUCT_PREPARATION
 import Foundation
 #if canImport(OrientationEnvironment)
 import OrientationEnvironment
@@ -123,4 +122,3 @@ enum DirectDrawableNumerics {
   return Converted(points:local,errors:errors,physicalBound:physical,logicalBound:logical)
  }
 }
-#endif

@@ -1,4 +1,3 @@
-#if BALLOON_DONUT_PRODUCT_PREPARATION
 import Foundation
 /// Direct numerical material data, derived from ChartMaterialProof in the pinned
 /// endpoint. All original exact partition, omitted-support, affine-identity and
@@ -6,13 +5,8 @@ import Foundation
 /// issued. Source UV is converted once at builder construction.
 /// A patch's material is a factorized chart, not vertex-only UV interpolation.
 enum DirectDrawableMaterial {
-#if BALLOON_OWNED_DRAWABLE_VALID_FRONTIER
     private static let maximumOmitted=DirectDrawableRepairLimits.maximumOmitted
     private static let maximumSelectedFaces=DirectDrawableRepairLimits.maximumDiskFaces
-#else
-    private static let maximumOmitted=128
-    private static let maximumSelectedFaces=384
-#endif
     typealias Q = BoundedRational
     static let gridVersion: UInt64 = 1
     static let extendedGridVersion: UInt64 = 2
@@ -26,7 +20,6 @@ enum DirectDrawableMaterial {
         case workBudget, gridZeroExtent, gridOutOfDomain, gridOccupancy
         case gridMemberships, gridDeclaration, queryAdmission, materialCoverage, cornerWeights
     }
-#if BALLOON_OWNED_MATERIAL_GRID_FAILURE_OBSERVER
     /// Failure-only detached values. No owner, callback, authority, or retry is retained.
     struct GridOccupancyCapture {
         let ring: [Int], worldSource: [[Int]], uvSource: [[Int]]
@@ -40,9 +33,7 @@ enum DirectDrawableMaterial {
     struct GridOccupancyObservation: Error, CustomStringConvertible {
         let capture: GridOccupancyCapture?
         let captureFailure: String?
-#if BALLOON_MATERIAL_GRID_QUANTILE_REFINEMENT
         var constructionRoute: String? = nil
-#endif
         // Even an internal caller that only describes the diagnostic wrapper sees
         // the original reason. The owned publication boundary unwraps its type.
         var description: String { Refusal.gridOccupancy.rawValue }
@@ -93,7 +84,6 @@ enum DirectDrawableMaterial {
             existingSelectedAtlasOrdinals: existing, membershipsBeforeFailure: memberships,
             maximumOccupancyBeforeFailure: maximumOccupancy, xCuts: xc, yCuts: yc), captureFailure: nil)
     }
-#endif
     struct Point: Hashable { let x: Q; let y: Q }
     struct AffineRow: Equatable {
         let ax: Q; let ay: Q; let constant: Q; let denominator: Q
@@ -473,7 +463,6 @@ enum DirectDrawableMaterial {
         let i = try firstBin(x.x, grid.xCuts), j = try firstBin(x.y, grid.yCuts)
         return j * count + i
     }
-#if BALLOON_MATERIAL_GRID_QUANTILE_REFINEMENT
     static func gridBounds(_ t: [Point]) throws -> Bounds { try bounds(t) }
     static func gridQueryBin(_ x: Point, _ grid: Grid) throws -> Int { try queryBin(x, grid) }
     /// Optional construction accounting, never a query or physical solver budget.
@@ -795,7 +784,6 @@ enum DirectDrawableMaterial {
         guard let record = selected else { throw Refusal.materialCoverage }
         return (record, numerators)
     }
-#endif
     static func build(ring: [Int], worldSource: [[Int]], uvSource: [[Int]],
                       source: Source, selectedFaces: [Int], omitted: [Int]) throws -> Patch {
         let originalUV = source.uv, atlas = source.atlas, distance = source.distance
@@ -912,14 +900,12 @@ enum DirectDrawableMaterial {
                 guard record.twiceArea.sign > 0 else {throw Refusal.sourceWinding}
                 atlasRecords.append(record)
             }
-#if BALLOON_MATERIAL_GRID_QUANTILE_REFINEMENT
             var gridWork = GridConstructionWork()
             let construction: GridConstructionResult
             do {
                 construction = try constructGrid(box: box, selectedAtlas: selectedAtlas,
                     selectedBounds: selectedBounds, sourceTriangleCount: uvSource.count, work: &gridWork)
             } catch let failure as GridConstructionFailure {
-#if BALLOON_OWNED_MATERIAL_GRID_FAILURE_OBSERVER
                 var observation: GridOccupancyObservation
                 if let overflow = failure.overflow {
                     observation = observeGridOccupancy(ring: ring, worldSource: worldSource, uvSource: uvSource,
@@ -932,46 +918,8 @@ enum DirectDrawableMaterial {
                 }
                 observation.constructionRoute = failure.reason
                 throw observation
-#else
-                throw Refusal.gridOccupancy
-#endif
             }
             let grid = construction.grid, queryBound = construction.queryBound
-#else
-            let dx = try sub(box.maxX, box.minX), dy = try sub(box.maxY, box.minY)
-            guard dx.sign > 0 && dy.sign > 0 else { throw Refusal.gridZeroExtent }
-            let sx = try div(dx, Q(8)), sy = try div(dy, Q(8))
-            var xCuts: [Q] = [], yCuts: [Q] = []
-            for i in 0...8 {
-                xCuts.append(try add(box.minX, mul(Q(i), sx)))
-                yCuts.append(try add(box.minY, mul(Q(i), sy)))
-            }
-            for i in 0..<8 {
-                guard try cmp(xCuts[i], xCuts[i + 1]) < 0,
-                      try cmp(yCuts[i], yCuts[i + 1]) < 0 else { throw Refusal.gridZeroExtent }
-            }
-            guard try equal(xCuts[8], box.maxX), try equal(yCuts[8], box.maxY) else { throw Refusal.affineIdentity }
-            var bins: [[Int]] = []
-            for _ in 0..<64 {  bins.append([]) }
-            var memberships = 0, maximumOccupancy = 0
-            for si in selectedAtlas.indices {
-                let b = selectedBounds[si]
-                let x0 = try firstBin(b.minX, xCuts), x1 = try lastBin(b.maxX, xCuts)
-                let y0 = try firstBin(b.minY, yCuts), y1 = try lastBin(b.maxY, yCuts)
-                guard x0 <= x1 && y0 <= y1 else { throw Refusal.gridDeclaration }
-                for y in y0...y1 {
-                    for x in x0...x1 {
-                        let bin = y * 8 + x
-                            if let last = bins[bin].last { guard last < si else { throw Refusal.gridDeclaration } }
-                        bins[bin].append(si); memberships += 1
-                        maximumOccupancy = max(maximumOccupancy, bins[bin].count)
-                    }
-                }
-            }
-            let queryBound = try plus(426, plus(product(uvSource.count, 32), product(maximumOccupancy, 51)))
-            let grid = Grid(schema: gridVersion, xCuts: xCuts, yCuts: yCuts, bins: bins,
-                            memberships: memberships, maximumOccupancy: maximumOccupancy)
-#endif
             var worldCanonical: [[Point]] = []
             for t in worldSource {
                 let row = try chartPoints(t, cp)
@@ -1026,24 +974,8 @@ enum DirectDrawableMaterial {
         // The bin is a fast path only. Dense bins scan the finite selected atlas exactly.
         let candidates = indexedCandidates.count <= 32
             ? indexedCandidates : Array(patch.atlasRecords.indices)
-#if BALLOON_MATERIAL_GRID_QUANTILE_REFINEMENT
         let selection = try selectAtlasOwner(uv: uv, candidates: candidates, records: patch.atlasRecords)
         let record = selection.record, numerators = selection.numerators
-#else
-        var selected: AtlasRecord?, numerators: [Q] = [], previous = -1
-        for index in candidates {
-            guard index > previous && index >= 0 && index < patch.atlasRecords.count else { throw Refusal.gridDeclaration }
-            previous = index
-            let record = patch.atlasRecords[index]
-            guard record.points.count == 3 && record.vertices.count == 3 && record.twiceArea.sign > 0 else { throw Refusal.indices }
-            let t = record.points
-            let a = try det(uv, t[1], t[2]), b = try det(t[0], uv, t[2]), c = try det(t[0], t[1], uv)
-            if a.sign >= 0 && b.sign >= 0 && c.sign >= 0 {
-                selected = record; numerators = [a, b, c]; break
-            }
-        }
-        guard let record = selected else { throw Refusal.materialCoverage }
-#endif
         var weights: [Q] = [], lambda = Q(0), shape = Q(0), distance = Q(0), optical = Q(0)
         for j in 0..<3 {
             let vertex = record.vertices[j]
@@ -1090,4 +1022,3 @@ enum DirectDrawableMaterial {
                                 distance: field(distance), opticalMembraneStretch: field(optical))
     }
 }
-#endif

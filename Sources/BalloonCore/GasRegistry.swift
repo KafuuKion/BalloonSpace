@@ -92,16 +92,8 @@ public struct GasSpecies: RawRepresentable, Hashable, Codable, Sendable {
     // MARK: 注册表
 
     /// 当前注册表：内置五种在前，自定义若干在后（注册顺序）。
-    #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
-    #if BALLOON_ORDINARY_LIQUID_DIAGNOSTIC || BALLOON_SHARED_WET_REFERENCE_FUTURE
     // Explicit future wet capability. No custom species or gas slots change.
     private static let runtimeBuiltIns = builtInDefinitions.filter { !$0.isLiquid || ($0.id == "liquidWater" && $0.isBuiltIn) }
-    #else
-    private static let runtimeBuiltIns = builtInDefinitions.filter { !$0.isLiquid }
-    #endif
-    #else
-    private static let runtimeBuiltIns = builtInDefinitions
-    #endif
     public private(set) static var registry: [GasDefinition] = GasSpecies.runtimeBuiltIns
     private static var definitionsByID: [String: GasDefinition] =
         Dictionary(uniqueKeysWithValues: GasSpecies.runtimeBuiltIns.map { ($0.id, $0) })
@@ -134,9 +126,7 @@ public struct GasSpecies: RawRepresentable, Hashable, Codable, Sendable {
     public static var molarMassOverride: [String: Double] {
         get { overrideStorage }
         set {
-            #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
             precondition(newValue.isEmpty, "Stable daily registry rejects molar mass overrides")
-            #endif
             overrideStorage = newValue
             refreshMolarMassCache()
         }
@@ -146,34 +136,8 @@ public struct GasSpecies: RawRepresentable, Hashable, Codable, Sendable {
     /// 返回真正被接受的那些；被丢掉的是：名字为空、与内置或前面的自定义重名、摩尔质量非正或非有限。
     @discardableResult
     public static func registerCustomGases(_ custom: [GasDefinition]) -> [GasDefinition] {
-        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
         precondition(custom.isEmpty, "Stable daily registry rejects custom gases")
         return []
-        #else
-        var accepted: [GasDefinition] = []
-        var seen = Set(builtInDefinitions.map { $0.id })
-        for var d in custom {
-            let id = d.id.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !id.isEmpty, !seen.contains(id), d.molarMass.isFinite, d.molarMass > 0 else { continue }
-            seen.insert(id)
-            d.id = id
-            d.isBuiltIn = false
-            // 自定义内容物一律按气体处理：液体是另一套记账（按体积），需求没有要求用户新增液体
-            d.isLiquid = false
-            if d.name.isEmpty { d.name = id }
-            accepted.append(d)
-        }
-        if accepted == currentCustom { return accepted }
-        currentCustom = accepted
-        registry = builtInDefinitions + accepted
-        definitionsByID = Dictionary(uniqueKeysWithValues: registry.map { ($0.id, $0) })
-        for d in accepted where slotIndexByID[d.id] == nil {
-            slotIndexByID[d.id] = gasSlots.count
-            gasSlots.append(GasSpecies(unchecked: d.id))
-        }
-        refreshMolarMassCache()
-        return accepted
-        #endif
     }
 
     private static func refreshMolarMassCache() {
@@ -195,14 +159,12 @@ public struct GasSpecies: RawRepresentable, Hashable, Codable, Sendable {
     /// 当前注册表里的全部内容物。语义与原枚举的`CaseIterable.allCases`一致，只是内容会随设置变。
     public static var allCases: [GasSpecies] { registry.map { GasSpecies(unchecked: $0.id) } }
 
-    #if BALLOON_SHARED_WET_REFERENCE_FUTURE
     /// Liquid can edit the masses of its four fixed gas slots, without changing registry identity.
     public static func admitsFixedSlotMolarMassOverrides(_ values: [String: Double]) -> Bool {
         values.allSatisfy { id, mass in
             builtInDefinitions.contains { !$0.isLiquid && $0.id == id } && mass.isFinite && mass > 0
         }
     }
-    #endif
 
     // MARK: 逐气体性质
 

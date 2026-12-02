@@ -1,4 +1,3 @@
-#if BALLOON_DONUT_PRODUCT_PREPARATION
 import Foundation
 
 /// Serialization of already authenticated immutable publications. This gate
@@ -187,4 +186,3 @@ final class NC7DonutPublicationGate: @unchecked Sendable {
         }
     }
 }
-#endif

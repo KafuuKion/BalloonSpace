@@ -1,7 +1,6 @@
 import Foundation
 import CryptoKit
 
-#if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
 /// Restricted CPU material recipe, selected explicitly by the ordinary fresh
 /// factory/World before the first seal. Default App routing remains unchanged;
 /// archive restore requires an exact versioned recipe; the exact constitutive values remain part of the material archive.
@@ -33,17 +32,12 @@ public struct LocalNeckMaterialRecipe {
 
     // The exact adapter hash gate is the only public constructor. In particular,
     // ordinary144 and approved-hole geometry cannot masquerade as these disks.
-    #if BALLOON_NC7_LEGACY_GEOMETRY_BACKPORT
     public static func prepare(indexData: Data, resourceData: Data, family: String,
                                policy: NC7LegacyGeometryAdapter.CompatibilityPolicy) throws -> Self {
         var asset = try NC7LegacyGeometryAdapter.makeAsset(indexData: indexData,
             resourceData: resourceData, family: family, policy: policy)
-        #if BALLOON_NC7_ORDINARY_APP_CANDIDATE
         if family == "round" { asset.nc7OrdinaryGeometryIdentity = NC7OrdinaryGeometry.identity }
-        #if BALLOON_NC7_ORDINARY_FAMILY_EXTENSION
         if family != "round" { asset.nc7OrdinaryGeometryIdentity = NC7OrdinaryFamilyGeometry.identity(for: policy) }
-        #endif
-        #endif
         let joins: (Int, Int)
         switch family {
         case "round": joins = (62, 62)
@@ -61,7 +55,6 @@ public struct LocalNeckMaterialRecipe {
         return Self(identity: identity, archiveIdentity: archived,
                     asset: asset, rightJoin: joins.0, leftJoin: joins.1)
     }
-    #endif
 
     /// General capability for a registered, single connected body with its authored nozzle.
     /// No NC7 family membership, fixed join indices, or new material rests are inferred.
@@ -279,4 +272,3 @@ public struct LocalNeckMaterialRecipe {
         try MeshInstantiation.makeBalloon(asset: asset, materialPolicy: .authenticatedLocalNeck(self))
     }
 }
-#endif

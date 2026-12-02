@@ -1,5 +1,4 @@
 import Foundation
-#if BALLOON_DONUT_PRODUCT_PREPARATION
 extension Region {
     func refreshPressureDepthVolume(points: [Vector2]) throws {
         guard let field = pressureDepthField, field.signedDepth != 0 else {
@@ -19,4 +18,3 @@ extension Region {
         pressureDepthDisplacedVolume = displaced
     }
 }
-#endif

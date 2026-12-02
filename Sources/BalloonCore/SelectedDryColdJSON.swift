@@ -1,4 +1,3 @@
-#if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
 import Foundation
 
 enum SelectedDryColdFailure: Error, CustomStringConvertible {
@@ -129,4 +128,3 @@ struct SelectedDryColdBits: Equatable {
     }
 }
 
-#endif

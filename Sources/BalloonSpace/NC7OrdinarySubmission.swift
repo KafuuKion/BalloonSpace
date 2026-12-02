@@ -1,4 +1,3 @@
-#if BALLOONSPACE_NC7_ORDINARY1X_DAILY
 import Foundation
 import BalloonCore
 
@@ -26,4 +25,3 @@ enum NC7OrdinarySubmission {
         return Prepared(commands: [.ordinaryBeginBirthBatch(batch)] + body + [.ordinaryCommandFence(revision: revision)], batch: batch)
     }
 }
-#endif

@@ -1,4 +1,3 @@
-#if BALLOON_DONUT_PRODUCT_PREPARATION
 import Foundation
 
 /// Public App-side constructor for the existing empty-birth dry-cycle configuration.
@@ -19,4 +18,3 @@ extension PhysicsWorld {
             gasGeometryPolicy: .dryZeroStockTerminalScalarV2)
     }
 }
-#endif

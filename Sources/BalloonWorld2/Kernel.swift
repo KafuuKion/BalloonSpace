@@ -2436,13 +2436,11 @@ public struct Kernel: Sendable {
     /// P3-D2b opt-in material input for a single body's local fill. The World will supply a compatible, area-matched
     /// raw reference at a piece boundary. Nil retains the existing scalar-fill path bitwise.
     private var localInflationReferencePositions: [Vec2]?
-    #if BALLOON_PRODUCT_LOCAL_FILL
     /// Per-element rest metrics allow regional growth without an impossible globally embedded intermediate reference.
     private var localInflationTriangleMetrics: [TriangleShapeMetric]?
     private var localInflationTriangleAreas: [Double]?
     /// Q82 comparison only. Ordinary and default local-fill paths keep the established frozen strain-rate rows.
     var objectiveLocalMaterialDamping = false
-    #endif
     /// P3-F input at the piece end. Defaults preserve the s=50 assembly bitwise.
     private var softnessMaterialScale = 1.0
     private var softnessAreaComplianceScale = 1.0
@@ -2638,14 +2636,10 @@ public struct Kernel: Sendable {
 
     public var areaGoal: Double {
         var base = 0.0
-        #if BALLOON_PRODUCT_LOCAL_FILL
         let usingLocal = localInflationTriangleAreas != nil
         if let localAreas = localInflationTriangleAreas {
             base = localAreas.reduce(0.0, +)
         }
-        #else
-        let usingLocal = false
-        #endif
         if !usingLocal {
             if let geometry = reference.inflationReferenceGeometry {
                 let positions = localInflationReferencePositions ?? geometry.positions(at: fill)
@@ -2675,10 +2669,8 @@ public struct Kernel: Sendable {
         let nextFill = min(max(amount, 0.0), 1.0)
         if nextFill != fill {
             localInflationReferencePositions = nil
-            #if BALLOON_PRODUCT_LOCAL_FILL
             localInflationTriangleMetrics = nil
             localInflationTriangleAreas = nil
-            #endif
         }
         fill = nextFill
     }
@@ -2711,14 +2703,11 @@ public struct Kernel: Sendable {
             }
         }
         localInflationReferencePositions = positions
-        #if BALLOON_PRODUCT_LOCAL_FILL
         localInflationTriangleMetrics = nil
         localInflationTriangleAreas = nil
-        #endif
         updateActiveInflationReference(mode: mode)
     }
 
-    #if BALLOON_PRODUCT_LOCAL_FILL
     /// Each triangle reads one uniform point on its authored three-state path. A shared physical mesh reconciles the
     /// neighboring rest metrics during the solve; no inverted stitched reference is passed to the material model.
     mutating func setLocalInflationTriangleFills(_ fills: [Double], mode: GlobalMaterialInflationReferenceMode = .sharedGeometry) throws {
@@ -2766,7 +2755,6 @@ public struct Kernel: Sendable {
         localInflationTriangleAreas = areas
         updateActiveInflationReference(mode: mode)
     }
-    #endif
 
     public mutating func setGrab(_ value: GrabConstraint?) {
         if let value {
@@ -3203,9 +3191,7 @@ public struct Kernel: Sendable {
     /// prepares a new value; the arrays are only shared read-only with this solve's full assemblies.
     func prepareFrozenDampingJacobians(substepStart: [Vec2], dofByParticle: [Int]) -> PreparedFrozenDampingJacobians? {
         guard parameters.materialRelaxationTime > 0.0 else { return nil }
-        #if BALLOON_PRODUCT_LOCAL_FILL
         guard !(objectiveLocalMaterialDamping && localInflationTriangleMetrics != nil) else { return nil }
-        #endif
         let triangles = reference.triangleConstraints.enumerated().map { index, constraint in
             let gradients = constraint.frozenStrainRateComponents(start: substepStart, positions: substepStart,
                                                                  metric: activeShapeMetrics[index])
@@ -3396,15 +3382,10 @@ public struct Kernel: Sendable {
                 }
             }
             if parameters.materialRelaxationTime > 0.0 {
-                #if BALLOON_PRODUCT_LOCAL_FILL
                 let usesObjectiveDamping = objectiveLocalMaterialDamping && localInflationTriangleMetrics != nil
                 let strainRate = usesObjectiveDamping
                     ? constraint.objectiveStrainRateComponents(start: substepStart, positions: positions, metric: metric)
                     : constraint.frozenStrainRateComponents(start: substepStart, positions: positions, metric: metric)
-                #else
-                let usesObjectiveDamping = false
-                let strainRate = constraint.frozenStrainRateComponents(start: substepStart, positions: positions, metric: metric)
-                #endif
                 let weight = constraint.shearModulusMu2D * softnessMaterialScale * parameters.materialRelaxationTime * metric.referenceArea / h
                 for component in 0..<3 {
                     let (residual, rowGradients) = strainRate.component(component)
@@ -4452,15 +4433,11 @@ public struct Kernel: Sendable {
     }
 
     mutating func updateActiveInflationReference(mode: GlobalMaterialInflationReferenceMode = .sharedGeometry) {
-        #if BALLOON_PRODUCT_LOCAL_FILL
         let usingLocal = localInflationTriangleMetrics != nil && localInflationTriangleAreas != nil
         if let metrics = localInflationTriangleMetrics, let areas = localInflationTriangleAreas {
             activeShapeMetrics = metrics
             activeAreaGoals = areas
         }
-        #else
-        let usingLocal = false
-        #endif
         if !usingLocal {
             if let geometry = reference.inflationReferenceGeometry {
                 let raw = localInflationReferencePositions ?? geometry.positions(at: fill)

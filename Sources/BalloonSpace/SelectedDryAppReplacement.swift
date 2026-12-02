@@ -1,4 +1,3 @@
-#if BALLOONSPACE_NC7_ORDINARY1X_DAILY && BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
 import Foundation
 import BalloonCore
 
@@ -6,9 +5,6 @@ import BalloonCore
 /// returned value under its lock only after joining the previous producer.
 /// No call here reads/writes a checkpoint, changes settings, or selects a backend.
 enum SelectedDryAppReplacement {
-    #if BALLOONSPACE_SELECTED_DRY_LIFECYCLE_FIXTURE
-    static var lifecycleConnectionPreflightInjection = false
-    #endif
     struct Prepared {
         let core: SelectedDryColdRestoration
         let settings: AppSettings
@@ -63,11 +59,6 @@ enum SelectedDryAppReplacement {
             emptyPolicy: emptyPolicy, onsetPolicy: onsetPolicy, expectedConnectionCount: promise.expectedCount, placementPolicy: .startup,
             connections: { ids in
                 var commands = try promise.bind(orderedBirthIDs: ids, windows: obstacles.windows)
-                #if BALLOONSPACE_SELECTED_DRY_LIFECYCLE_FIXTURE
-                if lifecycleConnectionPreflightInjection, !commands.isEmpty, let first = ids.first {
-                    commands[commands.count - 1] = .connect(idA: first, idB: first + 1000)
-                }
-                #endif
                 return commands
             })
 
@@ -99,4 +90,3 @@ enum SelectedDryAppReplacement {
         install(replacement)
     }
 }
-#endif

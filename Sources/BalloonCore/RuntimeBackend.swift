@@ -1,4 +1,3 @@
-#if BALLOON_DONUT_PRODUCT_PREPARATION
 /// Construction choice. No per-body hot switching or implicit fallback exists.
 public enum RuntimeBackend: Sendable, Equatable { case reference, ownedProduction }
 
@@ -65,15 +64,9 @@ package func preflightOwnedRuntimeCommands(_ commands: [WorldCommand], dryCycleP
             let catalog = allowsWorldGasCatalog && !settings.customGases.isEmpty
                 ? WorldGasCatalog(custom: settings.customGases) : nil
             var admitsMedium = GasSpecies.gasSlots.contains(settings.ambientMedium)
-            #if BALLOON_SHARED_WET_REFERENCE_FUTURE
             admitsMedium = admitsMedium || settings.ambientMedium == .liquidWater
                 || catalog?.index(of: settings.ambientMedium) != nil
-            #endif
-            #if BALLOON_SHARED_WET_REFERENCE_FUTURE
             let admitsMass = GasSpecies.admitsFixedSlotMolarMassOverrides(settings.gasMolarMass)
-            #else
-            let admitsMass = settings.gasMolarMass.isEmpty
-            #endif
             guard settings.softness.isFinite, settings.softness > 0, settings.softness <= 100,
                   settings.ambientPressure.isFinite, settings.ambientPressure > 0,
                   admitsMedium,
@@ -97,4 +90,3 @@ package func preflightOwnedRuntimeCommands(_ commands: [WorldCommand], dryCycleP
         }
     }
 }
-#endif

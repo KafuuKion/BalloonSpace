@@ -1,4 +1,3 @@
-#if (BALLOON_SELECTED_HOLE_WORLD_CYCLE_FIXTURE && BALLOON_SELECTED_HOLE_FINAL_CONSUMER_EXPERIMENT) || BALLOON_DONUT_PRODUCT_PREPARATION
 import Foundation
 
 /// EXPERIMENT ONLY. Construction slots remain immutable; this is final output indexing.
@@ -8,16 +7,8 @@ struct SelectedHoleGeneratedSlotProjection: Codable, Equatable {
  struct Work:Equatable {
   let maximum=2_000_000
   private(set) var used=0,charges=[String:Int]()
-#if HOLE_V5_LEAF
-  static let gateMaximum=16_000_000
-  private(set) static var gateUsed=0,gateCharges=[String:Int]()
-#endif
   mutating func charge(_ category:String,_ amount:Int)throws {
    guard amount>=0,amount<=maximum-used else {throw Failure.workBudget}
-#if HOLE_V5_LEAF
-   guard amount<=Self.gateMaximum-Self.gateUsed else {throw Failure.campaignWorkBudget}
-   Self.gateUsed += amount;Self.gateCharges[category,default:0] += amount
-#endif
    used += amount;charges[category,default:0] += amount
   }
  }
@@ -157,4 +148,3 @@ extension SelectedHoleGeneratedSlotProjection.Retirement:Codable {
   try c.encode(minimums.map{String(format:"%016llx",$0.bitPattern)},forKey:.minimumBits)
  }
 }
-#endif

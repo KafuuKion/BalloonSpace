@@ -1409,12 +1409,10 @@ struct WorldSegmentDiagnostic {
     var gasInputWork: Double = 0.0
     /// Q82 exact material-reference work from regional redistribution at fixed end moles and accepted positions.
     var localFillEventWork: Double = 0.0
-    #if BALLOON_PRODUCT_LOCAL_FILL
     /// Regional allocation diagnostics only; these are not additional World ledger dissipation rows.
     var localAllocationDissipation: Double = 0.0
     var localAllocationRelease: Double = 0.0
     var localTransportDissipation: Double = 0.0
-    #endif
     /// P3-F end-point potential change at fixed accepted positions and moles, new softness minus previous softness.
     var softnessChangeWork: Double = 0.0
     /// Work of the piece-start frozen uniform nozzle force and of the jet air field (P3-D3); zero without a jet.
@@ -1992,10 +1990,8 @@ struct World {
     private(set) var connections: WorldConnections
     /// Phase 3 D1 single-cell gas (WorldGas.swift): cells, rate channels, settings and events; written with the body state.
     private(set) var gas = WorldGas()
-    #if BALLOON_PRODUCT_LOCAL_FILL
     /// Default nil. Regional Q82 history and the associated material reference move only with a committed trial.
     var localFills: [WorldLocalFillCell?] = []
-    #endif
     /// P3-E1 environment channels (WorldGas.swift `WorldEnvironment`); nil keeps the step's gravity and the gas settings'
     /// ambient (every earlier gate). Written only through commands at the committed input time.
     private(set) var environment: WorldEnvironment?
@@ -2080,9 +2076,7 @@ struct World {
         self.bodies = bodies
         self.sleepingBodies = Array(repeating: false, count: bodies.count)
         self.sleepQuietSeconds = Array(repeating: 0.0, count: bodies.count)
-        #if BALLOON_PRODUCT_LOCAL_FILL
         self.localFills = Array(repeating: nil, count: bodies.count)
-        #endif
         self.pairAdmitted = Array(repeating: Array(repeating: true, count: configuration.obstacles.count + configuration.windows.count), count: bodies.count)
         self.obstacleOffsets = configuration.obstacles.map { $0.offset(at: 0.0) }
         self.windowIntervals = configuration.windows.map { $0.interval(at: 0.0) }
@@ -2257,9 +2251,7 @@ struct World {
         balloonSleepDiagnostics = []
         sleepQuietSeconds.append(0.0)
         requestSleepWake()
-        #if BALLOON_PRODUCT_LOCAL_FILL
         localFills.append(nil)
-        #endif
         for window in pendingWindowResampleByBody.indices { pendingWindowResampleByBody[window].append(0.0) }
         pendingWindowReleaseByBody.append(0.0)
         pendingWindowSeparationReleaseByBody.append(0.0)
@@ -2317,9 +2309,7 @@ struct World {
         sleepingBodies.remove(at: body)
         balloonSleepDiagnostics = []
         sleepQuietSeconds.remove(at: body)
-        #if BALLOON_PRODUCT_LOCAL_FILL
         localFills.remove(at: body)
-        #endif
         for window in pendingWindowResampleByBody.indices { pendingWindowResampleByBody[window].remove(at: body) }
         for window in pendingWindowResamples.indices {
             pendingWindowResamples[window] = pendingWindowResampleByBody[window].reduce(0.0, +)
@@ -2397,9 +2387,7 @@ struct World {
     mutating func replaceBodySize(at body: Int, kernel given: Kernel, registration: WorldGasRegistration) throws {
         guard bodies.indices.contains(body) else { throw WorldInputError.invalidBodyIndex(body) }
         let previous = bodies[body]
-        #if BALLOON_PRODUCT_LOCAL_FILL
         guard localFills[body] == nil else { throw WorldInputError.invalidSizeReplacement(body: body) }
-        #endif
         guard let priorCell = gas.cell(body), priorCell.liquidVolume == 0,
               priorCell.standardMoles > 0, registration.standardMoles > 0,
               given.state.positions.count == previous.kernel.state.positions.count,
@@ -2583,11 +2571,7 @@ struct World {
     private mutating func configureSoftnessKernel(body b: Int, moles: Double?) {
         let input = softness[b]
         let gasGoal: Double?
-        #if BALLOON_PRODUCT_LOCAL_FILL
         let regionalGasGoal = localFills[b] != nil
-        #else
-        let regionalGasGoal = false
-        #endif
         if let cell = gas.cell(b), let moles, input.value != 50.0 || input.frozenMix > 0.0 || regionalGasGoal {
             gasGoal = cell.state(moles: moles, frozenMix: 0.0, snapshotGasVolume: nil, snapshotArea: nil).targetArea
         } else {
@@ -5784,7 +5768,6 @@ struct World {
         // Gas bodies (phase 3 D1): prescribed input over the piece and the variable-mass update from the committed moles.
         let gasPiece = trial.prepareGasPiece(from: inputTime, to: t1, committedCells: gasAtStart)
         let gasMass = trial.applyGasMassUpdate()
-        #if BALLOON_PRODUCT_LOCAL_FILL
         var localAllocationDissipation = 0.0
         var localAllocationRelease = 0.0
         var localTransportDissipation = 0.0
@@ -5796,13 +5779,11 @@ struct World {
             record.splitDepth = splitDepth
             return .failed(record)
         }
-        #endif
         // Implicit Euler takes every input at the piece end t1 (design 0.3); the inflation reference follows the end fill.
         for b in trial.bodies.indices {
             let endFill = trial.gasPieceFill(body: b, input: gasPiece[b])
                 ?? inputs.fill(body: b, start: bodies[b].kernel.fill, from: inputTime, to: t1)
             trial.bodies[b].kernel.setFill(endFill)
-            #if BALLOON_PRODUCT_LOCAL_FILL
             if var regional = trial.localFills[b] {
                 guard let cell = trial.gas.cell(b) else { return localFillFailure("missing gas cell body=\(b)") }
                 let stages: [WorldLocalFillStage]
@@ -5903,7 +5884,6 @@ struct World {
                 regional.state = next
                 trial.localFills[b] = regional
             }
-            #endif
             if let grab = trial.bodies[b].kernel.grab, let target = inputs.grabTarget(body: b, at: t1) {
                 trial.bodies[b].kernel.setGrab(GrabConstraint(vertex: grab.vertex, target: target, compliance: grab.compliance))
             }
@@ -6030,10 +6010,8 @@ struct World {
                     || (trial.gas.channels.indices.contains(b) && trial.gas.channels[b].remaining(after: inputTime) != 0.0)
                     || trial.nozzlePinches[b].contains(where: { t1 < $0.startedAt + $0.duration })
                     || trial.nozzlePreforms[b].contains(where: { t1 < $0.startedAt + $0.duration })
-                #if BALLOON_PRODUCT_LOCAL_FILL
                 // Regional transport remains an active material history, even without a new gas command.
                 if trial.localFills[b] != nil { sleepBlocked[b] = true }
-                #endif
                 let reasons = [geometryChanged, environmentChanged, !transitions.transitions.isEmpty,
                     !trial.pieceDrives.isEmpty, !trial.pieceHolds.isEmpty, !airByBody.isEmpty,
                     trial.connections.bindNodes.contains(where: { !$0.joined }),
@@ -6049,9 +6027,7 @@ struct World {
                     trial.nozzlePinches[b].contains(where: { t1 < $0.startedAt + $0.duration }),
                     trial.nozzlePreforms[b].contains(where: { t1 < $0.startedAt + $0.duration })]
                 for bit in reasons.indices where reasons[bit] { sleepBlockedReasonMasks[b] |= UInt64(1) << bit }
-                #if BALLOON_PRODUCT_LOCAL_FILL
                 if trial.localFills[b] != nil { sleepBlockedReasonMasks[b] |= UInt64(1) << 18 }
-                #endif
             }
             trial.prepareSleep(blocked: sleepBlocked, gravity: gravity, x0: x0, y: y)
             for b in bodies.indices where trial.sleepingBodies[b] { y[b] = x0[b] }
@@ -6118,7 +6094,6 @@ struct World {
             seedTriangleScale = seed.triangleScale
             seedLimitingBody = seed.limitingBody
             seedLimitingTriangle = seed.limitingTriangle
-            #if BALLOON_PRODUCT_LOCAL_FILL
             let q82CommittedSeedRetry = trial.configuration.q82TriangleSeedRetryFromCommittedStart
                 && trial.localFills.contains(where: { $0 != nil })
                 && grouped == nil
@@ -6142,10 +6117,6 @@ struct World {
             if seed.z == nil && q82CommittedSeedRetry {
                 q82TriangleSeedRetriedFromCommittedStart = true
             }
-            #else
-            if seed.reason == .seedTriangleInfeasible { seedRetryBlock = "disabled" }
-            let selectedSeed = seed.z
-            #endif
             if let found = selectedSeed {
                 z = found
             } else if trial.configuration.productIslandCommit, let grouped {
@@ -6328,7 +6299,6 @@ struct World {
                 friction, x1: x, external: frames1, h: h, bodyIndices: group)
         }
         let ordinaryGasWork = diagnostics.ledger ? trial.gasInputWork(x1: x, h: h, inputs: gasPiece) : .nan
-        #if BALLOON_PRODUCT_LOCAL_FILL
         var regionalWork = WorldLocalFillWork()
         if diagnostics.ledger {
             do { regionalWork = try trial.localFillInputWork(from: self, x1: x, h: h, inputs: gasPiece) }
@@ -6336,21 +6306,16 @@ struct World {
         }
         let gasWork = diagnostics.ledger
             ? (regionalWork.gas == 0.0 ? ordinaryGasWork : ordinaryGasWork + regionalWork.gas) : .nan
-        #else
-        let gasWork = ordinaryGasWork
-        #endif
         for row in islandEnergy.indices {
             let group = islandEnergy[row].bodies
             islandEnergy[row].gasMoleWork = trial.gasInputWork(x1: x, h: h, inputs: gasPiece,
                                                                 bodyIndices: group)
-            #if BALLOON_PRODUCT_LOCAL_FILL
             do {
                 let part = try trial.localFillInputWork(from: self, x1: x, h: h, inputs: gasPiece,
                                                        bodyIndices: group)
                 if part.gas != 0.0 { islandEnergy[row].gasMoleWork += part.gas }
                 islandEnergy[row].localFillEventWork = part.event
             } catch { return localFillFailure("island material work bodies=\(group) error=\(error)") }
-            #endif
             islandEnergy[row].jetWork = islandEnergy[row].jetAirWork + jetTerms.reduce(0.0) {
                 $0 + (group.contains($1.body) ? $1.work(start: x0[$1.body], end: x[$1.body]) : 0.0)
             }
@@ -6555,14 +6520,12 @@ struct World {
         diagnostic.fills = inputStartFills
         diagnostic.grabTargets = inputStartGrabs.map { $0?.target }
         diagnostic.gasInputWork = inputWork.gas
-        #if BALLOON_PRODUCT_LOCAL_FILL
         if diagnostics.ledger {
             diagnostic.localFillEventWork = regionalWork.event
             diagnostic.localAllocationDissipation = localAllocationDissipation
             diagnostic.localAllocationRelease = localAllocationRelease
             diagnostic.localTransportDissipation = localTransportDissipation
         }
-        #endif
         diagnostic.softnessChangeWork = softnessWork
         diagnostic.handWork = inputWork.hand
         if let handRecord { handRecord.apply(to: &diagnostic) }
@@ -9160,13 +9123,11 @@ extension World {
         (body < gasPieceMaps.count ? gasPieceMaps[body] : nil) ?? gas.cell(body)!.map
     }
 
-    #if BALLOON_PRODUCT_LOCAL_FILL
     /// The local-fill opt-in installs its start reference at the registration boundary before any ledger step.
     mutating func setLocalFillInitialKernel(_ kernel: Kernel, body: Int) {
         bodies[body].kernel = kernel
         requestSleepWake()
     }
-    #endif
 
     /// Stored energy of one body at `positions` with the Kernel fill `fill` (the storedEnergy terms that move with the
     /// fill: shared-cavity row and material energy; start = target = positions, so inertia, drag and D_mat vanish).
@@ -9209,9 +9170,7 @@ extension World {
         var work = 0.0
         for b in bodyIndices ?? Array(bodies.indices) {
             guard let input = inputs[b], input.total != 0, let cell = gas.cell(b) else { continue }
-            #if BALLOON_PRODUCT_LOCAL_FILL
             if localFills[b] != nil { continue }
-            #endif
             let n0 = cell.moles, n1 = n0 + input.total
             let d = (n1 > n0 ? 1.0 : -1.0) * min(World.moleDerivativeStep * cell.standardMoles, 0.5 * abs(n1 - n0))
             let map = pieceMap(b)

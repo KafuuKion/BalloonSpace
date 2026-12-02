@@ -1,4 +1,3 @@
-#if BALLOONSPACE_NC7_ORDINARY1X_DAILY
 import Foundation
 import BalloonCore
 import Darwin
@@ -37,15 +36,6 @@ enum NC7StableCheckpoint {
     // without opening NSHomeDirectory or any user archive.
     static func makeContract(resources: URL, assets: [BalloonMeshAsset],
                              materialEnabled: Bool = NC7OrdinaryWorldConstruction.materialCompiled) throws -> (CandidateJSON, [String: NC7BodyBinding]) {
-        #if BALLOON_ORDINARY_LIQUID_DIAGNOSTIC
-        throw NC7StorageFailure(operation: "contract", reason: "Fluid profile is not accepted by this selected candidate")
-        #endif
-        #if BALLOONSPACE_SELECTED_DRY_LIFECYCLE_FIXTURE && (!BALLOONSPACE_SELECTED_DRY_APP_COLD_RESTORE || !BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT)
-        throw NC7StorageFailure(operation: "contract", reason: "Lifecycle fixture requires the explicit selected material profile")
-        #endif
-        #if BALLOONSPACE_SELECTED_DRY_APP_COLD_RESTORE && !BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
-        throw NC7StorageFailure(operation: "contract", reason: "Selected routing cannot claim a material-off identity")
-        #endif
         try NC7StableValidation.demand(materialEnabled == NC7OrdinaryWorldConstruction.materialCompiled,
             "Contract cannot override its actual material profile")
         try NC7Ordinary1xDailyEntry.validateResourceSet(at: resources)
@@ -112,7 +102,6 @@ enum NC7StableCheckpoint {
             "executionScope": .text(compiledExecutionScope),
             "mechanicalAcceptance": .bool(false)
         ])
-        #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
         if NC7OrdinaryGasProductFactory.compiled {
             guard case .object(var fields) = identity else {
                 throw NC7StorageFailure(operation: "contract", reason: "Invalid identity object")
@@ -126,17 +115,10 @@ enum NC7StableCheckpoint {
             fields[CandidateText("ordinaryGasOnsetPolicy")] = .text(NC7OrdinaryGasProductFactory.onsetPolicy.rawValue)
             identity = .object(fields)
         }
-        #endif
         return (identity, bindings)
     }
     private static var compiledExecutionScope: String {
-        #if BALLOON_GAS_PRODUCT_PROFILE
-        return "daily-gas-product-source/no-activation-authority;hole-owner-pending"
-        #elseif BALLOONSPACE_SELECTED_DRY_LIFECYCLE_FIXTURE
-        return "isolated-lifecycle-fixture-only/no-presentation"
-        #else
         return "source-candidate/no-activation-authority"
-        #endif
     }
     static func compatibilityNamespace(_ identity: CandidateJSON) throws -> String {
         "BalloonSpace-NC7-Ordinary1x/r141-optical-isolated-20261021/" + (try CandidateDigest.canonical(identity))
@@ -145,21 +127,7 @@ enum NC7StableCheckpoint {
         try NC7StableValidation.demand(context == nil, "Already prepared")
         let (identity, bindings) = try makeContract(resources: resources, assets: assets)
         let name = try compatibilityNamespace(identity)
-        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         let root: URL = LiquidReleaseBootstrap.stateRoot
-        #elseif BALLOONSPACE_SVG_FUTURE
-        let futureBase = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-        var root = futureBase.appendingPathComponent("BalloonSpace-SVG-Future/state", isDirectory: true)
-        #else
-        var root = URL(fileURLWithPath: "~/Documents/Dev/BalloonSpace/data/investigations/native-drawable-normal5-drive-20261020/results/r141-optical-isolated-live-run-20261021/app-state/r141-optical-isolated-20261021", isDirectory: true)
-        #endif
-        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE && !BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
-        if let path = ProcessInfo.processInfo.environment["BALLOON_R141_STATE_ROOT"] {
-            try NC7StableValidation.demand((path as NSString).isAbsolutePath,
-                "BALLOON_R141_STATE_ROOT must be an absolute path")
-            root = URL(fileURLWithPath: path, isDirectory: true)
-        }
-        #endif
         let frozenBindings = bindings
         let lease = try NC7StableLease(root: root, identity: identity) {
             try NC7StableValidation.payload($0, $1, bindings: frozenBindings)
@@ -183,7 +151,6 @@ enum NC7StableCheckpoint {
         try commit(required().lease.save("settings.json", kind: "settings", payload: NC7StableValidation.json(settings)))
         currentSettings = settings
     }
-    #if BALLOONSPACE_SVG_FUTURE
     /// Caller holds the owned world queue. The frame is a real accepted publication,
     /// not a synthesized legacy SavedWorld or a change to legacy pending state.
     static func prepareOwnedSettings(_ settings: AppSettings, frame: OwnedWorldFrame,
@@ -245,7 +212,6 @@ enum NC7StableCheckpoint {
             payload: NC7StableValidation.json(settings)))
         currentSettings = settings
     }
-    #endif
     static func readWorld() throws -> WorldPersistence.SavedWorld? {
         policyLock.lock(); defer { policyLock.unlock() }
         try registry()
@@ -324,13 +290,6 @@ enum NC7StableCheckpoint {
                                    provenance: OrdinaryReleaseCoordinator.Publication? = nil) throws -> Bool {
         policyLock.lock(); defer { policyLock.unlock() }
         runtimeMutationPending = true
-        #if BALLOONSPACE_SELECTED_DRY_LIFECYCLE_FIXTURE
-        switch lifecycleRetentionFault {
-        case .none: break
-        case .refuse: return false
-        case .throwing: throw NC7StorageFailure(operation: "fixture-retention", reason: "Explicit injected throw")
-        }
-        #endif
         guard admitted, let settings = currentSettings else { return false }
         // A newly persisted C setting is not evidence that this B publication
         // executed its applySettings command. The App supplies drain-time settings.
@@ -542,81 +501,4 @@ enum NC7StableCheckpoint {
         // Keep the immutable published context. Late workers see a closed lease,
         // avoiding an unsynchronized global-context write during shutdown.
     }
-    #if BALLOONSPACE_SELECTED_DRY_LIFECYCLE_FIXTURE
-    private static var lifecycleFixturePrepared = false
-    enum LifecycleRetentionFault { case none, refuse, throwing }
-    static var lifecycleRetentionFault = LifecycleRetentionFault.none
-    static func prepareLifecycleFixture(resources: URL, root: URL,
-        fault: ((String) throws -> Void)? = nil) throws {
-        policyLock.lock(); defer { policyLock.unlock() }
-        let exports = "~/Documents/Dev/BalloonSpace/exports/"
-        guard let allowed = ProcessInfo.processInfo.environment["BALLOON_LIFECYCLE_EXPORT_ROOT"] else {
-            throw NC7StorageFailure(operation: "fixture-root", reason: "Explicit owned exports root required")
-        }
-        let parent = URL(fileURLWithPath: allowed, isDirectory: true)
-        try NC7StableValidation.demand(parent.path.hasPrefix(exports)
-            && parent.standardizedFileURL == parent && parent.resolvingSymlinksInPath() == parent
-            && root.isFileURL && root.standardizedFileURL == root
-            && root.path.hasPrefix(parent.path + "/") && root.resolvingSymlinksInPath() == root
-            && !FileManager.default.fileExists(atPath: root.path)
-            && context == nil && !lifecycleFixturePrepared, "Fresh unaliased private fixture root required")
-        let selection = try NC7OrdinaryWorldConstruction.prepareDaily(resources: resources)
-        let (identity, bindings) = try makeContract(resources: resources, assets: selection.familyAssets)
-        let digest = try CandidateDigest.canonical(identity)
-        let lease = try NC7StableLease(root: root, identity: identity, fault: fault) {
-            try NC7StableValidation.payload($0, $1, bindings: bindings)
-        }
-        context = Context(lease: lease, bindings: bindings, supportName: "ISOLATED-LIFECYCLE/" + digest)
-        lifecycleFixturePrepared = true
-        do { try preflightReferences() } catch { try? lease.closeAfterDrain(); throw error }
-    }
-    static func requireLifecycleFixture(_ root: URL) throws {
-        try NC7StableValidation.demand(lifecycleFixturePrepared && context?.lease.rootURL == root,
-            "App fixture requires the already admitted isolated lease")
-    }
-    struct LifecycleRetentionSummary {
-        let payload: CandidateJSON?
-        let epoch: UUID?
-        let publication: UInt64?
-        let settings: AppSettings?
-        let currentSettings: AppSettings?
-        let digest: String?
-        let mutationPending: Bool
-    }
-    static func lifecycleRetentionSummary() throws -> LifecycleRetentionSummary {
-        policyLock.lock(); defer { policyLock.unlock() }
-        try NC7StableValidation.demand(lifecycleFixturePrepared, "Isolated lease not prepared")
-        return LifecycleRetentionSummary(payload: try runtimeWorld.map { try NC7StableValidation.json($0) },
-            epoch: runtimePublication?.epoch, publication: runtimePublication?.publication,
-            settings: runtimePublication?.settings, currentSettings: currentSettings,
-            digest: runtimePayloadDigest, mutationPending: runtimeMutationPending)
-    }
-    static func finishLifecycleFixture() throws {
-        policyLock.lock(); defer { policyLock.unlock() }
-        try NC7StableValidation.demand(lifecycleFixturePrepared, "Isolated lease not prepared")
-        try required().lease.closeAfterDrain()
-        // The context stays closed and immutable; another fixture requires a new process.
-    }
-    #endif
-    #if BALLOON_NC7_STABLE_ADAPTER_FIXTURE
-    // Linked only into the no-main fixture library. It cannot select AppSupport.
-    static func prepareFixture(resources: URL, root: URL, fault: ((String) throws -> Void)? = nil) throws {
-        let allowed = "~/Documents/Dev/BalloonSpace/exports/ordinary-r7-release-retention-candidate-20261008/native-adapter-runs/"
-        try NC7StableValidation.demand(root.path.hasPrefix(allowed) && root.standardizedFileURL == root && context == nil,
-            "Explicit fresh fixture root required")
-        let assets = try NC7OrdinaryAppCandidate.loadFamilyAssets(at: resources.appendingPathComponent("NC7"))
-        let (identity, bindings) = try makeContract(resources: resources, assets: assets)
-        let lease = try NC7StableLease(root: root, identity: identity, fault: fault) {
-            try NC7StableValidation.payload($0, $1, bindings: bindings)
-        }
-        context = Context(lease: lease, bindings: bindings, supportName: "FIXTURE_ONLY")
-        do { try preflightReferences() } catch { context = nil; throw error }
-    }
-    static func finishFixture() throws {
-        policyLock.lock(); defer { policyLock.unlock() }
-        try required().lease.closeAfterDrain(); context = nil; currentSettings = nil
-        runtimeWorld = nil; runtimePublication = nil; runtimePayloadDigest = nil; runtimeMutationPending = true
-    }
-    #endif
 }
-#endif

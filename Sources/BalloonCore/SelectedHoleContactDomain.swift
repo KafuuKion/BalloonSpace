@@ -1,7 +1,3 @@
-#if (BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT && BALLOON_SINGLE_INVENTORY_DOMAIN_EXPERIMENT && BALLOON_APPROVED_HOLE_GEOMETRY_PREPARATION_EXPERIMENT) || BALLOON_DONUT_PRODUCT_PREPARATION
-#if HOLE_CONTACT_LEAF
-@testable import BalloonCore
-#endif
 import Foundation
 /// Strict selected-hole physical topology. This derives finite pair membership;
 /// only the existing authenticated owner can certify/commit its motion.
@@ -81,4 +77,3 @@ struct SelectedHoleContactCapacity {
   self.minimumRing=minimumRing;policyBinding=domain.policyBinding+"|minRing=\(minimumRing)"
  }
 }
-#endif

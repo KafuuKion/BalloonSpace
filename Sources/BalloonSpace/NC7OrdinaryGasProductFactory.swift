@@ -4,35 +4,14 @@ import BalloonCore
 /// Independent DAILY product route. The package profile defaults off.
 /// Full native, interaction and seven-family shipping gates remain pending.
 enum NC7OrdinaryGasProductFactory {
-    #if BALLOONSPACE_ORDINARY_GAS_PRODUCT_ROUTING
-    static let requested = true
-    #else
     static let requested = false
-    #endif
-    #if BALLOON_GAS_PRODUCT_PROFILE && BALLOONSPACE_ORDINARY_GAS_PRODUCT_ROUTING && BALLOONSPACE_NC7_ORDINARY1X_DAILY && BALLOON_NC7_ORDINARY_FAMILY_EXTENSION && BALLOON_NC7_ORDINARY_APP_CANDIDATE && BALLOON_NC7_LEGACY_GEOMETRY_BACKPORT && BALLOONSPACE_LEGACY_RELEASE && BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT && BALLOONSPACE_SELECTED_DRY_APP_COLD_RESTORE && !BALLOON_ORDINARY_LIQUID_DIAGNOSTIC && !BALLOONSPACE_SELECTED_DRY_LIFECYCLE_FIXTURE && !BALLOON_SELECTED_HOLE_WORLD_CYCLE_FIXTURE
-    static let compiled = true
-    #else
     static let compiled = false
-    #endif
-    #if BALLOON_GAS_PRODUCT_PROFILE && (!( BALLOON_NC7_ORDINARY_FAMILY_EXTENSION && BALLOON_NC7_ORDINARY_APP_CANDIDATE && BALLOON_NC7_LEGACY_GEOMETRY_BACKPORT && BALLOONSPACE_LEGACY_RELEASE && BALLOONSPACE_NC7_ORDINARY1X_DAILY && BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT && BALLOON_GAS_PRODUCT_PROFILE && BALLOONSPACE_SELECTED_DRY_APP_COLD_RESTORE && BALLOONSPACE_ORDINARY_GAS_PRODUCT_ROUTING ) || (DEBUG || BALLOON_ORDINARY_LIQUID_DIAGNOSTIC || BALLOONSPACE_SELECTED_DRY_LIFECYCLE_FIXTURE || BALLOON_SELECTED_HOLE_WORLD_CYCLE_FIXTURE || BALLOON_DONUT_RUNTIME_CANDIDATE || BALLOON_SINGLE_INVENTORY_DOMAIN_EXPERIMENT || BALLOON_APPROVED_HOLE_GEOMETRY_PREPARATION_EXPERIMENT || BALLOON_SELECTED_HOLE_UNPUBLISHED_DYNAMICS_PROBE || BALLOON_SELECTED_HOLE_MAPPED_MESH_V3_DIAGNOSTIC || BALLOON_SELECTED_HOLE_RENDER_TRANSPORT_TESTS || BALLOON_SELECTED_HOLE_FINAL_CONSUMER_EXPERIMENT || BALLOON_SELECTED_HOLE_FINAL_CONSUMER_TESTS || BALLOON_SELECTED_HOLE_GENERATED_SLOT_PROJECTION_EXPERIMENT || BALLOON_SELECTED_HOLE_SIGNED_PREDICTOR || SELECTED_OWNER_REFINER_75M_EXPERIMENT || SELECTED_OWNER_REFINER_150M_EXPERIMENT || BALLOON_HOLE_V5_LEAF_EXPERIMENT || BALLOON_DONUT_RUNTIME_ROW_PARITY || WORLD_SMALL_QP_192_FALLBACK_EXPERIMENT || BALLOON_SELECTED_HOLE_PHYSICAL_SMOOTHING_RAW_FALLBACK || BALLOON_SELECTED_HOLE_MIXED_PHYSICAL_SMOOTHING_RAW_FALLBACK || BALLOON_HOLE_COUPLED_INPUT_CAPTURE || BALLOON_NC7_STABLE_ADAPTER_FIXTURE || HOLE_ADMISSION_LEAF || HOLE_CONTACT_LEAF || HOLE_V2_LEAF || HOLE_V5_LEAF || BALLOON_PRODUCT_LOCAL_FILL))
-    #error("DAILY gas product requires the complete Release App profile; fixture/hole capabilities are refused")
-    #endif
     static func validateCompilation() throws {
-        #if BALLOON_GAS_PRODUCT_PROFILE
-        guard NC7GasProductCapabilities.compiled,
-              NC7GasProductCapabilities.profileIdentifier == NC7StableBuildIdentity.profileIdentifier,
-              NC7GasProductCapabilities.sourceIdentity == NC7StableBuildIdentity.sourceIdentity,
-              !NC7GasProductCapabilities.liveHoleOwners,
-              !NC7GasProductCapabilities.generatedSlotProjection else {
-            throw NC7OrdinaryAppCandidate.Failure("Mixed Core/App gas product identity or unsupported owner capability")
-        }
-        #endif
         guard !requested || compiled else {
             throw NC7OrdinaryAppCandidate.Failure("Ordinary gas routing requires the exact DAILY selected gas profile; no partial or fixture activation")
         }
     }
 
-    #if BALLOONSPACE_NC7_ORDINARY1X_DAILY && BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
     static let emptyPolicy: SelectedDryEmptyExperimentPolicy = .completionInstantaneous
     static let onsetPolicy: SelectedDryPresetInflationExperimentPolicy = .quinticCompensatedFromEmpty
 
@@ -101,5 +80,4 @@ enum NC7OrdinaryGasProductFactory {
             }
         }
     }
-    #endif
 }

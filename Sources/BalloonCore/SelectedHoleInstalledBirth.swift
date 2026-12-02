@@ -1,5 +1,3 @@
-#if (BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT && BALLOON_SINGLE_INVENTORY_DOMAIN_EXPERIMENT && BALLOON_APPROVED_HOLE_GEOMETRY_PREPARATION_EXPERIMENT) || BALLOON_DONUT_PRODUCT_PREPARATION
-#if (BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT && BALLOON_SINGLE_INVENTORY_DOMAIN_EXPERIMENT && BALLOON_APPROVED_HOLE_GEOMETRY_PREPARATION_EXPERIMENT) || BALLOON_DONUT_PRODUCT_PREPARATION
 import Foundation
 struct SelectedHoleTerminalFinalizationWitness {
     let owner:ObjectIdentifier
@@ -16,11 +14,7 @@ extension SelectedHoleBirthPreparation {
     func makeInstalledUnpublishedBirth(policyExtensionSourceIdentity:String? = nil, initialSpecies:GasSpecies = .air, conductanceScale:Double = 1, law:LatexLaw = .calibrated) throws -> (SoftBalloon,GasNetwork) {
         guard law.admittedMaterialParameters, law == materialLaw, !initialSpecies.isLiquid, conductanceScale.isFinite, conductanceScale >= 0 else { throw DryBodyReferenceBindingFailure.invalidInstallation }
         if let identity=policyExtensionSourceIdentity {
-            #if BALLOON_SELECTED_HOLE_C1_POLICY_FIXTURE
-            guard identity==SelectedHoleRenderBuildIdentity.sourceIdentity else {throw DryBodyReferenceBindingFailure.invalidInstallation}
-            #else
             throw DryBodyReferenceBindingFailure.invalidInstallation
-            #endif
         }
         let c=geometry.content,regions=try makeUnpublishedRegions(),nozzle=try makeUnpublishedNozzle()
         let body=SoftBalloon(positions:c.frames.standard,regions:regions,law:law,latexMass:latexMass,materialReferenceLambdaStd:referenceLambdaStd,nozzle:nozzle,loops:c.loops.map{$0.count},initialProvenance:.unsealedMaterialBirth,runtimeBackend:.reference,gasGeometryPolicy:.legacyEmbeddedPartitions)
@@ -38,15 +32,9 @@ extension SelectedHoleBirthPreparation {
                 // Nil preserves legacy construction, including its untouched
                 // policy-installed bits. Explicit bound fixture pair only.
                 if policyExtensionSourceIdentity != nil {
-                    #if BALLOON_SELECTED_HOLE_C1_POLICY_FIXTURE
-                    try b.installSelectedEmptyExperimentPolicy(.completionInstantaneous)
-                    try b.installSelectedPresetInflationExperimentPolicy(.quinticCompensatedFromEmpty)
-                    #endif
                 }
                 return try b.selectedConstructionStocks()
             })
         return (body,gas)
     }
 }
-#endif
-#endif

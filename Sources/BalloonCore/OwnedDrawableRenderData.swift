@@ -1,4 +1,3 @@
-#if BALLOON_DONUT_PRODUCT_PREPARATION
 import Foundation
 
 public enum OwnedRenderDataExportFailure: Error { case indexOrFrameBinding }
@@ -145,4 +144,3 @@ public struct OwnedDrawableRenderData {
         patches = value.patches.map(Patch.init); conversionBounds = ConversionBounds(value.conversionBounds)
     }
 }
-#endif

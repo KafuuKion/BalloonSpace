@@ -24,11 +24,7 @@ enum MenuStructure {
     /// The verified future first-water path uses setNextGas + ordinary inflate.
     /// Replacing all existing contents via setGas is a different operation.
     static var nextContentSpecies: [GasSpecies] {
-        #if BALLOON_SHARED_WET_REFERENCE_FUTURE
         return GasSpecies.selectable
-        #else
-        return contentGasSpecies
-        #endif
     }
 
 

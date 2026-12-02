@@ -210,28 +210,14 @@ struct BalloonSettingsTab: View {
     @ObservedObject var model: SettingsModel
 
     private var surfaceControlsAvailable: Bool {
-        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
         true
-        #else
-        ProcessInfo.processInfo.arguments.contains(World2BackendCandidate.legacyWorld1LaunchArgument)
-        #endif
     }
 
     private var surfaceGestureDescription: String {
-        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
         if model.settings.surfaceGestureStyle == .cursorPull {
             return L("按住⌘点击固定整只气球，局部施力随指针移动。")
         }
         return L("按住⌘点击固定整只气球，在最初点击处沿法向按压；按住Shift向外拉。")
-        #else
-        if !surfaceControlsAvailable {
-            return L("当前按光标拉动球皮，法向按压与力度调整暂不可用。")
-        }
-        if model.settings.surfaceGestureStyle == .cursorPull {
-            return L("抓住按下时压住的那片球皮，之后鼠标移动就是把它拉向光标；往球里推是按压、往外拉是拉扯，不用再按shift。")
-        }
-        return L("力沿受力面法向，按住shift在向内按压与向外拉扯之间切换；受力面随光标移动重新选取。")
-        #endif
     }
 
     var body: some View {
@@ -373,11 +359,7 @@ struct BalloonSettingsTab: View {
                         .font(.callout).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 } else {
-                    #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
                     let explanation = L("当前模型不再用此设置限制换层后的整球位移；已保存的数值仍限制部分窗口遮盖时的自动恢复步长。")
-                    #else
-                    let explanation = L("当前物理模型不使用单帧位移上限，已有设置会保留")
-                    #endif
                     Text(explanation)
                         .font(.callout).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -540,11 +522,7 @@ struct PhysicsSettingsTab: View {
     }
 
     private var gravityRange: ClosedRange<Double> {
-        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
         return NC7StableValidation.gravityRange
-        #else
-        return -1000...1000
-        #endif
     }
 
     /// 米制字段在界面上用毫米（决策159）：平铺尺寸是几十毫米，用米填会是0.07这种数。
@@ -567,22 +545,18 @@ struct PhysicsSettingsTab: View {
                 }
                 Picker(L("环境气体类型"), selection: $model.settings.ambientMedium) {
                     ForEach(GasSpecies.allCases, id: \.self) { Text(L($0.displayName)).tag($0) }
-                    #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE && BALLOON_SHARED_WET_REFERENCE_FUTURE
                     let physics = NC7AppliedSettings(settings: model.settings).physics
                     ForEach(physics.customGases, id: \.id) { definition in
                         if let species = R141OwnedSession.productCustomGasSpecies(definition.id, in: physics) {
                             Text(definition.name).tag(species)
                         }
                     }
-                    #endif
                 }
                 SliderWithField(title: L("时间速度"), value: $model.settings.timeScalePercent, range: 0...1000, suffix: "%")
-                #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
                 if let scale = model.effectiveTimeScale {
                     Text(String(format: L("有效模拟速度：%@%%"), SettingsInput.formatNumber(scale * 100, format: "%.2f")))
                         .font(.caption).foregroundStyle(.secondary)
                 }
-                #endif
                 SliderWithField(title: L("气球间摩擦力"), value: $model.settings.balloonFriction, range: 0...100)
                 SliderWithField(title: L("窗口摩擦力"), value: $model.settings.windowFriction, range: 0...100)
                 SectionResetButton(model: model) { d, s in
@@ -1308,9 +1282,6 @@ struct PatternSettingsTab: View {
         model.settings = next
         guard !model.settings.patternImages.contains(where: { $0.id == image.id }) else { return }
         // 顺手把落盘的PNG也删掉，不然图像库目录只增不减（方案§2.1「图像原文件拷进App Support」）
-        #if !BALLOONSPACE_NC7_ORDINARY1X_DAILY
-        try? FileManager.default.removeItem(at: PatternImageLibrary.fileURL(for: image.id))
-        #endif
         OverlayPatternPreview.invalidateCache()
         if selectedImageID == image.id { selectedImageID = nil }
         if let id = selectedSlotID, removedSlotIDs.contains(id) { selectedSlotID = nil }

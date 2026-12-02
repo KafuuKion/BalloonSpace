@@ -1,4 +1,3 @@
-#if BALLOON_DONUT_PRODUCT_PREPARATION
 import Foundation
 
 // Exact donor coefficient-packing closure. Diagnostic counters and unrelated
@@ -116,4 +115,3 @@ final class OwnedPacketCoefficientIntervals {
         return Interval(lo: lo, hi: hi)
     }
 }
-#endif

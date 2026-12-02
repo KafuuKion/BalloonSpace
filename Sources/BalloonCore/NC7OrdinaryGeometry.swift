@@ -5,22 +5,13 @@ extension BalloonMeshAsset {
     /// The source digest and recipe marker travel with the SAME value registered
     /// in PhysicsWorld and BalloonRenderer. This is not a world-save identity.
     public var usesNC7OrdinaryExactBoundary: Bool {
-        #if BALLOON_NC7_ORDINARY_APP_CANDIDATE && BALLOON_NC7_LEGACY_GEOMETRY_BACKPORT
         let round = nc7OrdinaryGeometryIdentity == NC7OrdinaryGeometry.identity
             && sourceSHA256 == NC7OrdinaryGeometry.sourceSHA256
             && shape == "round" && vertexCount == 166
-        #if BALLOON_NC7_ORDINARY_FAMILY_EXTENSION
         return round || NC7OrdinaryFamilyGeometry.matchesExactBoundary(self) || NC7DonutExactBoundary.matches(self)
-        #else
-        return round || NC7DonutExactBoundary.matches(self)
-        #endif
-        #else
-        return false
-        #endif
     }
 }
 
-#if BALLOON_NC7_ORDINARY_APP_CANDIDATE && BALLOON_NC7_LEGACY_GEOMETRY_BACKPORT
 public enum NC7OrdinaryGeometry {
     public static let identity = "nc7-ordinary-round/current1x-single-body-v1/exact-boundary-v1"
     public static let sourceSHA256 = "77787f0a5698d1362bb39d6e70983a269cc1e7e4dadc169d2f97ffcd045e9a81"
@@ -32,9 +23,7 @@ public enum NC7OrdinaryGeometry {
         return asset
     }
 }
-#endif
 
-#if BALLOON_NC7_ORDINARY_APP_CANDIDATE && BALLOON_NC7_LEGACY_GEOMETRY_BACKPORT && BALLOON_NC7_ORDINARY_FAMILY_EXTENSION
 /// Closed additions only. ROUND retains its reviewed factory and marker above.
 public enum NC7OrdinaryFamilyGeometry {
     public typealias Policy = NC7LegacyGeometryAdapter.CompatibilityPolicy
@@ -65,7 +54,6 @@ public enum NC7OrdinaryFamilyGeometry {
         }
     }
 }
-#endif
 
 /// The Donut asset (R141Owned/donut.nc7geometry.json geometry payload) is drawn like the
 /// other exact-boundary reference assets: its 243-point physical boundary (outer 195, hole 48)

@@ -1,4 +1,3 @@
-#if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
 import Foundation
 import BalloonCore
 
@@ -137,4 +136,3 @@ final class R141ConsumedInputJournal {
         writeStatus(reason:reason)
     }
 }
-#endif

@@ -4,7 +4,6 @@ import Foundation
 /// The cavity owns immutable stock/reference/domain values. Any changed cavity,
 /// actual geometry or environment must use the complete evaluator again.
 struct PreparedWetPhysicalField {
-    #if BALLOON_SHARED_WET_REFERENCE_FUTURE
     private let cavity: SelectedWetCavity
     private let points: [Vector2]
     private let environment: GasEnvironment
@@ -27,10 +26,8 @@ struct PreparedWetPhysicalField {
         }
         return evaluation
     }
-    #endif
 }
 
-#if BALLOON_SHARED_WET_REFERENCE_FUTURE
 /// Frozen numerical inputs only. Evaluation never reads a cavity, calibrated
 /// reference, Region, body, owner, or World, so the next step may proceed.
 struct SelectedWetEvaluationRequest: Sendable {
@@ -77,11 +74,9 @@ final class SelectedWetCavity {
     // approximation does not simulate independent trapped-pool hydraulics.
     // No command-end context switch or second stock owner.
     let evaluationContext:HydrostaticEvaluationContext
-    #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
     // One exact memo of a pure inventory/material demand, not live geometry.
     // Replacing stock/reference creates a new cavity and an empty memo.
     var resolvedMaterialDemand: (key: [UInt64], target: SelectedDryTarget)?
-    #endif
     init(stock: LiquidInventory, reference: BodyGasReference, bodyIndices: [Int],
          outer: [Int], holes: [[Int]], knots: [Int], lips: [Int], nozzleVertices: Set<Int>,
          calibratedAreaCycles: [[Int]]? = nil,
@@ -159,9 +154,7 @@ final class SelectedWetCavity {
         region.moles == stock.gasSpeciesMoles.reduce(0){$0+$1.moles.value}
     }
 }
-#endif
 
-#if BALLOON_SHARED_WET_REFERENCE_FUTURE && BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
 /// The existing GasNetwork checkpoint already owns exact mixture/ramp values.
 /// This optional marker selects the matching material/cavity reconstruction; it
 /// is not a second inventory archive or an alternate gas-species registry.
@@ -170,4 +163,3 @@ struct SharedWetReferenceArchive: Codable {
     let material: DryBodyReferenceDescriptor
     let ledger: LiquidInventory?
 }
-#endif

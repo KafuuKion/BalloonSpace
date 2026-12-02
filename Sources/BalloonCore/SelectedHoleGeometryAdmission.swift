@@ -1,7 +1,3 @@
-#if (BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT && BALLOON_SINGLE_INVENTORY_DOMAIN_EXPERIMENT && BALLOON_APPROVED_HOLE_GEOMETRY_PREPARATION_EXPERIMENT) || BALLOON_DONUT_PRODUCT_PREPARATION
-#if HOLE_ADMISSION_LEAF
-@testable import BalloonCore
-#endif
 import Foundation
 
 /// Authenticated geometry verification, deliberately independent of contact acceptance.
@@ -46,4 +42,3 @@ struct SelectedHoleGeometryAdmission {
               receipt.poseBits == bits(pose) else { throw Failure.staleReceipt }
     }
 }
-#endif

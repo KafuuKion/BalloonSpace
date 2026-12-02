@@ -35,17 +35,12 @@ final class CustomShapeDraftLibraryModel: ObservableObject {
         reportSourceRecoveryError = false
     }
     static func recoverableSource(_ item: CustomShapeDraftInspection) -> CustomShapeRecord? {
-        #if BALLOONSPACE_SVG_FUTURE
         guard !item.isReadable, item.issues.contains(where: { $0.code == .missingSource }),
               !item.issues.contains(where: {
                   [.unsupportedSchema, .identityMismatch, .invalidOptions].contains($0.code)
               }) else { return nil }
         return item.record
-        #else
-        return nil
-        #endif
     }
-    #if BALLOONSPACE_SVG_FUTURE
     func recoverSource(_ record: CustomShapeRecord, from url: URL) async {
         guard !isClosing, !isRecoveringSource else { return }
         isRecoveringSource = true
@@ -67,7 +62,6 @@ final class CustomShapeDraftLibraryModel: ObservableObject {
             errorMessage = CustomShapeDraftWizardModel.message(for: error)
         }
     }
-    #endif
     static func status(_ item: CustomShapeDraftInspection) -> String {
         guard item.isReadable else { return L("无法读取的草稿") }
         guard let record = item.record else { return L("无法读取的草稿") }
@@ -271,7 +265,6 @@ final class CustomShapeDraftLibraryController: NSWindowController, NSWindowDeleg
     }
 
     private func chooseOriginalSource(for record: CustomShapeRecord) {
-        #if BALLOONSPACE_SVG_FUTURE
         guard !model.isClosing, !model.isRecoveringSource, let window, window.attachedSheet == nil else { return }
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.svg, CustomShapeDraftWizardModel.shapeDraftType, .json]
@@ -282,7 +275,6 @@ final class CustomShapeDraftLibraryController: NSWindowController, NSWindowDeleg
             guard response == .OK, let self, let url = panel.url else { return }
             Task { await self.model.recoverSource(record, from: url) }
         }
-        #endif
     }
 
     private func openNewDraft(_ choice: CustomShapeDraftWizardModel.FileChoice) {

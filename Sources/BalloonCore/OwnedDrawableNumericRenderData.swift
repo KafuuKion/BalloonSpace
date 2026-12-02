@@ -1,4 +1,3 @@
-#if BALLOON_DONUT_PRODUCT_PREPARATION
 import Foundation
 
 /// Versioned numeric layout and admission only, never presentation authority.
@@ -100,4 +99,3 @@ public struct OwnedDrawableNumericRenderData {
         patches = try drawable.patches.map { try OwnedPacketPacking.prepare($0) }
     }
 }
-#endif

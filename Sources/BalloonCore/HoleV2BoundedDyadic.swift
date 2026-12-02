@@ -1,8 +1,4 @@
-#if (BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT && BALLOON_SINGLE_INVENTORY_DOMAIN_EXPERIMENT && BALLOON_APPROVED_HOLE_GEOMETRY_PREPARATION_EXPERIMENT) || BALLOON_DONUT_PRODUCT_PREPARATION
 import Foundation
-#if HOLE_V2_LEAF
-@testable import BalloonCore
-#endif
 // Finite binary64 exact predicate arithmetic only. Fixed 160 UInt32 limbs; overflow refuses.
 struct HoleV2Dyadic {
  enum Failure:Error {case nonfinite,capacity}
@@ -59,11 +55,6 @@ struct HoleV2Dyadic {
   return try bx.subtracting(ax).multiplied(cy.subtracting(ay)).subtracting(by.subtracting(ay).multiplied(cx.subtracting(ax)))
  }
  static func sign(_ a:Vector2,_ b:Vector2,_ c:Vector2,minus:Double=0)throws->Int {
-  #if BALLOON_DONUT_PRODUCT_PREPARATION && BALLOON_ORIENTATION_SIGN_FILTER_EXPERIMENT
-  var trace:HoleV2OrientationSignFilter.Trace? = nil
-  if let certified=HoleV2OrientationSignFilter.certify(a,b,c,minus:minus,trace:&trace) {return certified}
-  #endif
   return try orientation(a,b,c).subtracting(Self(minus)).sign
  }
 }
-#endif

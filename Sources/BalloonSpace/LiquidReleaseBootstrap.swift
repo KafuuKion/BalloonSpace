@@ -1,19 +1,12 @@
-#if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
 import Foundation
 import Darwin
 
 /// Native release setup runs before candidate/settings/Core singletons. It does
 /// not need a launcher, Python, a checkout path, or a supplied process environment.
 enum LiquidReleaseBootstrap {
-    #if BALLOONSPACE_SELF_CONTAINED_SVG_RELEASE
     static let headlessArgument = "--svg-release-headless"
     private static let dataRootEnvironmentKey = "BALLOON_SVG_RELEASE_DATA_ROOT"
     private static let applicationSupportComponent = "BalloonSpace/SVGNextCandidate-SolutionA"
-    #else
-    static let headlessArgument = "--liquid-release-headless"
-    private static let dataRootEnvironmentKey = "BALLOON_LIQUID_RELEASE_DATA_ROOT"
-    private static let applicationSupportComponent = "BalloonSpace/LiquidCandidate"
-    #endif
     static let observationArgument = "--liquid-release-observe-loop"
     static let isHeadless = CommandLine.arguments.contains(headlessArgument)
     #if DEBUG || BALLOONSPACE_WINDOW_CAPTURE_QA
@@ -136,4 +129,3 @@ enum LiquidReleaseBootstrap {
     }
 
 }
-#endif

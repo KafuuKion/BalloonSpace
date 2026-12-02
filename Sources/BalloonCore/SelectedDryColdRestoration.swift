@@ -1,5 +1,4 @@
 import Foundation
-#if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
 /// Exact placement remains the Core default. App cold startup opts into the
 /// same geometry-aware placement policy as ordinary startup/restoration.
 public enum SelectedDryColdPlacementPolicy: Sendable {
@@ -35,4 +34,3 @@ public struct SelectedDryColdRestoration {
     public let orderedIDs: [BalloonID]
     public let connectionCommands: [WorldCommand]
 }
-#endif

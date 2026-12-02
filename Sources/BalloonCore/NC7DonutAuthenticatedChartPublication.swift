@@ -1,4 +1,3 @@
-#if BALLOON_DONUT_PRODUCT_PREPARATION
 import Foundation
 import CryptoKit
 
@@ -215,4 +214,3 @@ struct NC7DonutAuthenticatedChartPublication: Equatable, @unchecked Sendable {
         return .init(expected: expected, consumer: consumer)
     }
 }
-#endif

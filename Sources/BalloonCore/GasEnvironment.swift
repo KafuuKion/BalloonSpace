@@ -40,10 +40,8 @@ public struct GasEnvironment: Equatable, Sendable {
 
 /// 软体求解的运行参数（每子步不变的部分）。
 public struct SolverOptions: Equatable, Sendable {
-    #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
     /// Actual current global rigid mode, not a requested transition endpoint.
     var localNeckRigidMode: Bool = false
-    #endif
     /// 形状匹配每子步推进比例β。
     public var shapeMatchingBeta: Double = 0.05
     /// 重力开关（试验与调试用）。

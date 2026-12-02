@@ -1,4 +1,3 @@
-#if BALLOONSPACE_NC7_ORDINARY1X_DAILY
 import Foundation
 import BalloonCore
 import ImageIO
@@ -55,9 +54,6 @@ enum NC7StableValidation {
     static func defaults() -> AppSettings {
         var settings = AppSettings().clamped()
         settings.launchAtLogin = false
-        #if !BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
-        settings.resetCountOnLaunch = false
-        #endif
         return settings
     }
     /// Numeric/domain admission for the existing parameterized material law.
@@ -92,24 +88,15 @@ enum NC7StableValidation {
         try demand(s.schemaVersion == AppSettings.currentSchemaVersion, "Settings schema")
         _ = try s.materialCurves.savedData()
         try demand((0...200).contains(s.defaultBalloonCount), "Default balloon count")
-        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         try demand(s.customGases.indices.allSatisfy { s.customGasNameIssue(at: $0) == nil },
                    "Custom gas names must be nonempty and unique")
         try demand(GasSpecies.admitsFixedSlotMolarMassOverrides(
             s.gasMolarMassGramsPerMole.mapValues { $0 * 1e-3 })
             && s.gasMolarMassGramsPerMole.values.allSatisfy { (0.01...1000).contains($0) },
             "Molar mass must be an editable built-in gas, in g/mol")
-        #else
-        try demand(!s.launchAtLogin && s.customGases.isEmpty && s.gasMolarMassGramsPerMole.isEmpty,
-                   "Login launch, custom gases and molar-mass overrides are unsupported")
-        #endif
-        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE && BALLOON_SHARED_WET_REFERENCE_FUTURE
         try demand(s.ambientMedium == .liquidWater || gasIDs.contains(s.ambientMedium.rawValue)
                    || s.customGases.contains { $0.definition.id == s.ambientMedium.rawValue },
                    "Unsupported ambient species")
-        #else
-        try demand(gasIDs.contains(s.ambientMedium.rawValue), "Unsupported ambient species")
-        #endif
         try latexProperties(s.latex)
         // All displayed material reference inputs are captured per future birth.
         // Reference dimensions calibrate material; authored outlines are unchanged.
@@ -121,11 +108,7 @@ enum NC7StableValidation {
         try demand(s.enabledShapes.count == Set(s.enabledShapes.map(\.rawValue)).count, "Duplicate enabled shapes")
         let shapes = Set(BalloonShape.allCases.map(\.rawValue))
         func admitsShapeSetting(_ raw: String) -> Bool {
-            #if BALLOONSPACE_SVG_FUTURE
             return BalloonShape(rawValue: raw) != nil
-            #else
-            return shapes.contains(raw)
-            #endif
         }
         try demand(s.shapeSizeScale.keys.allSatisfy(admitsShapeSetting) && s.shapeNeckSoftnessDefault.keys.allSatisfy(admitsShapeSetting), "Unknown shape setting")
         try demand(s.patternImages.count <= PatternImageLibrary.maxImages && Set(s.patternImages.map(\.id)).count == s.patternImages.count, "Pattern registry")
@@ -194,9 +177,6 @@ enum NC7StableValidation {
                 }
                 try material.validate(shape: shape, sizeScale: b.sizeScale!, sizeMultiplier: b.sizeMultiplier!,
                     effectiveNeckSoftness: b.neckSoftnessOverride ?? b.neckSoftnessDefault!)
-                #if !BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
-                throw OrdinaryMaterialArchive.Failure.unsupportedBackend
-                #endif
             }
             try demand(b.gasComposition == nil && b.isRemoving != true,
                        "2.x mixture/removal state is not a 1.x restore record")
@@ -319,4 +299,3 @@ enum NC7StableValidation {
         }
     }
 }
-#endif

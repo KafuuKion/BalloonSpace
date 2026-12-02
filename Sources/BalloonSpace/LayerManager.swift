@@ -7,7 +7,6 @@ import BalloonCore
 /// 每张表面持有一个`CAMetalLayer`（渲染管线由模块开发agent接入）；按快照里每只气球的`layer`决定它画在哪张表面（归属切换在帧边界完成）。
 /// 渲染由`BalloonRenderer`（Metal）负责。CoreGraphics占位绘制已随Metal管线接入归档到`__deprecated/`。
 final class LayerManager {
-    #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
     var r141OffscreenTarget: (MTLTexture, Vector2, Vector2)?
     private(set) var r141LastRenderSucceeded = false
     private var r141PreviewWindow: OverlayWindow?
@@ -78,7 +77,6 @@ final class LayerManager {
             r141PreviewWindow?.ignoresMouseEvents = true
             return
         }
-        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         if nativeDesktopRequested {
             // The owned renderer does not run the legacy display-link input poll.
             // Reuse its normal hit/held-gesture policy, without exposing hidden windows.
@@ -90,7 +88,6 @@ final class LayerManager {
             } else { releaseClickCapture() }
             return
         }
-        #endif
         guard let window = r141PreviewWindow, window.isVisible else { return }
         window.ignoresMouseEvents = !(router?.shouldCapture(at: NSEvent.mouseLocation) ?? false)
     }
@@ -140,7 +137,6 @@ final class LayerManager {
         }
         return report
     }
-    #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
     private(set) var nativeDesktopVisible = false
     /// Presentation intent survives a temporarily empty display set; explicit teardown clears it.
     private(set) var nativeDesktopRequested = false
@@ -179,15 +175,9 @@ final class LayerManager {
             "pointerEvents": r141PointerEvents, "modifierEvents": r141ModifierEvents,
             "lastRenderSucceeded": r141LastRenderSucceeded]
     }
-    #endif
-    #endif
     private final class OverlayWindow: NSWindow {
-        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
         var r141AcceptsKey = false
         override var canBecomeKey: Bool { r141AcceptsKey }
-        #else
-        override var canBecomeKey: Bool { false }
-        #endif
         override var canBecomeMain: Bool { false }
     }
 
@@ -207,9 +197,7 @@ final class LayerManager {
             super.viewWillMove(toWindow: newWindow)
         }
         override var isFlipped: Bool { false }
-        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
         override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
-        #endif
         /// Use the delivered event's position even when the cursor has already advanced.
         private func screenPoint(for event: NSEvent) -> NSPoint {
             let point = event.locationInWindow
@@ -218,10 +206,8 @@ final class LayerManager {
 
         override func mouseDown(with event: NSEvent) {
             let point = screenPoint(for: event)
-            #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
             manager?.r141RecordPointer("mouseDown")
             if manager?.r141PreviewWindow === window { window?.makeKey() }
-            #endif
             manager?.retirePressureOutside(self)
             if let host = manager?.pressureHost(for: self), let router = manager?.router {
                 host.mouseDown(event, currentGesture: { router.pressureGestureIdentity }) { token in
@@ -235,9 +221,7 @@ final class LayerManager {
         }
         override func mouseDragged(with event: NSEvent) {
             let pressureDelivery = manager?.pressureHost(for: self)?.captureAuxiliary(event)
-            #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
             manager?.r141RecordPointer("mouseDragged")
-            #endif
             manager?.router?.mouseDragged(to: screenPoint(for: event), modifiers: event.modifierFlags,
                                           rightButton: false, timestamp: event.timestamp)
             pressureDelivery?()
@@ -245,25 +229,17 @@ final class LayerManager {
         override func mouseUp(with event: NSEvent) {
             let point = screenPoint(for: event)
             defer {
-                #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
                 manager?.r141UpdatePointerCapture()
-                #else
-                manager?.updateClickThrough(at: NSEvent.mouseLocation)
-                #endif
             }
             let pressureDelivery = manager?.pressureHost(for: self)?.captureAuxiliary(event)
-            #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
             manager?.r141RecordPointer("mouseUp")
-            #endif
             manager?.router?.mouseUp(at: point, modifiers: event.modifierFlags, rightButton: false)
             pressureDelivery?()
         }
         override func rightMouseDown(with event: NSEvent) {
             let point = screenPoint(for: event)
-            #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
             manager?.r141RecordPointer("rightMouseDown")
             if manager?.r141PreviewWindow === window { window?.makeKey() }
-            #endif
             manager?.retirePressureOutside(self)
             if let host = manager?.pressureHost(for: self), let router = manager?.router {
                 host.mouseDown(event, currentGesture: { router.pressureGestureIdentity }) { token in
@@ -276,23 +252,15 @@ final class LayerManager {
             }
         }
         override func rightMouseDragged(with event: NSEvent) {
-            #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
             manager?.r141RecordPointer("rightMouseDragged")
-            #endif
             manager?.router?.mouseDragged(to: screenPoint(for: event), modifiers: event.modifierFlags, rightButton: true)
         }
         override func rightMouseUp(with event: NSEvent) {
             let point = screenPoint(for: event)
             defer {
-                #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
                 manager?.r141UpdatePointerCapture()
-                #else
-                manager?.updateClickThrough(at: NSEvent.mouseLocation)
-                #endif
             }
-            #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
             manager?.r141RecordPointer("rightMouseUp")
-            #endif
             manager?.router?.mouseUp(at: point, modifiers: event.modifierFlags, rightButton: true)
         }
     }
@@ -466,9 +434,7 @@ final class LayerManager {
         precondition(Thread.isMainThread)
         let format: MTLPixelFormat = edrHighlightsEnabled ? .rgba16Float : .bgra8Unorm
         for surface in surfaces { Self.configureMetalFormat(surface.metalLayer, pixelFormat: format) }
-        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
         if let metal = r141PreviewMetal { Self.configureMetalFormat(metal, pixelFormat: format) }
-        #endif
     }
 
     /// A format change applies to subsequent drawables, not already acquired
@@ -502,9 +468,7 @@ final class LayerManager {
         // New presses are independently vetoed by newPressAllowed while stale.
         guard !(self?.router?.capturesRegardlessOfHit ?? false) else { return }
         self?.releaseClickCapture()
-        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
         self?.r141PreviewWindow?.ignoresMouseEvents = true
-        #endif
     }
     var pointerWindowSnapshot: PointerWindowSnapshot { pointerOcclusion.snapshot }
     @discardableResult
@@ -527,16 +491,13 @@ final class LayerManager {
 
     @MainActor
     func prepareFuturePressureHostForSettings() throws -> AppKitPressureHost<BalloonID> {
-        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
         var views: [InteractiveView] = []
-        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         if nativeDesktopRequested {
             views = surfaces.compactMap { surface in
                 guard surface.probeLayer != .behind, surface.window.isVisible else { return nil }
                 return surface.window.contentView as? InteractiveView
             }
         }
-        #endif
         if views.isEmpty, let window = r141PreviewWindow, window.isVisible,
            let view = window.contentView as? InteractiveView {
             views = [view]
@@ -557,9 +518,6 @@ final class LayerManager {
             MainActor.assumeIsolated { host?.observe(observation) }
         }
         return host
-        #else
-        throw IPCError("当前运行路径尚未接入压力消费。")
-        #endif
     }
 
     @MainActor
@@ -612,11 +570,9 @@ final class LayerManager {
                 guard let self, let router = self.router,
                       Self.layerIsVisible(balloon.layer, at: router.toWorld(point), windows: self.windows,
                                           screenPoint: point, pointerWindows: self.pointerWindowSnapshot) else { return false }
-                #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
                 if let preview = self.r141PreviewWindow, preview.isVisible {
                     return preview.frame.contains(point)
                 }
-                #endif
                 return Self.balloonSurfaceContains(balloon, screenPoint: point, pointsToMeters: router.pointsToMeters,
                                                    surfaces: self.surfaces)
             }
@@ -625,9 +581,7 @@ final class LayerManager {
             }
             router?.visibleMarqueeSurface = { [weak self] balloon in
                 guard let self, let router = self.router else { return nil }
-                #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
                 if let preview = self.r141PreviewWindow, preview.isVisible { return preview.frame }
-                #endif
                 return Self.balloonSurfaceFrame(balloon, pointsToMeters: router.pointsToMeters, surfaces: self.surfaces)
             }
             router?.allowsNewPress = { [weak self] point in
@@ -751,15 +705,6 @@ final class LayerManager {
     /// 注册新资产可能让此前因为「形状未注册」而画不出来的气球从此刻起可以画了（`render(_:displays:)`
     /// 按`renderer.registeredShapes`过滤）——即使`snapshot.balloons`本身没变，可画性变了，
     /// 要作废缓存（回归修复，决策184排期批二）。
-    #if BALLOON_SELECTED_HOLE_FINAL_CONSUMER_EXPERIMENT
-    /// Caller uses this returned authenticated asset for the matching WorldCommand.registerMesh.
-    func registerSelectedHole(prepared: PreparedApprovedHoleGeometry) throws -> BalloonMeshAsset {
-        guard let renderer else {throw SelectedHoleFinalRenderGeometry.Failure.allocation}
-        let asset=try renderer.registerSelectedHole(prepared:prepared)
-        invalidateFrameCache()
-        return asset
-    }
-    #endif
 
     func register(asset: BalloonMeshAsset) {
         renderer?.register(asset: asset)
@@ -800,12 +745,10 @@ final class LayerManager {
     /// 断屏时也走这条（§4「显示器断开时释放该屏的表面」，`AppDelegate.screensChanged()`）。
     func teardown() {
         windowSampler.invalidateSamplingTarget()
-        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         nativeDesktopVisible = false
         nativeDesktopRequested = false
         nativeDesktopSubmittedSurfaces = 0
         r141LastRenderSucceeded = false
-        #endif
         invalidateFuturePressure()
         diagnosticGeneration += 1
         surfaces.forEach { $0.presentationMetrics?.invalidate(); $0.window.orderOut(nil) }
@@ -818,11 +761,9 @@ final class LayerManager {
 
     func rebuild(displays: DisplayManager) {
         windowSampler.invalidateSamplingTarget()
-        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         // A headless initialization must never reach makeSurface/orderFront,
         // including through the ordinary render path's self-healing branch.
         guard !LiquidReleaseBootstrap.isHeadless else { return }
-        #endif
         invalidateFuturePressure()
         diagnosticGeneration += 1
         surfaces.forEach { $0.presentationMetrics?.invalidate(); $0.window.orderOut(nil) }
@@ -928,12 +869,8 @@ final class LayerManager {
         view.layer?.addSublayer(metal)
         view.layer?.addSublayer(marquee)
         window.contentView = view
-        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         // Reconfiguration must not expose a frozen-hidden desktop, even transiently.
         if !LayerManager.suppressesOrderFrontForTesting && powerLevel < .frozenHidden { window.orderFrontRegardless() }
-        #else
-        if !LayerManager.suppressesOrderFrontForTesting { window.orderFrontRegardless() }
-        #endif
         metal.drawableSize = CGSize(width: view.bounds.width * screen.backingScaleFactor,
                                     height: view.bounds.height * screen.backingScaleFactor)
         return Surface(window: window, metalLayer: metal, marquee: marquee, screenFrame: screen.frame,
@@ -1126,15 +1063,12 @@ final class LayerManager {
     }
 
     func render(_ snapshot: WorldSnapshot, displays: DisplayManager, requireOffscreen: Bool = true) {
-        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         r141LastRenderSucceeded = false
         nativeDesktopSubmittedSurfaces = 0
         // A visible release render always uses the normal product surfaces,
         // even if a prior diagnostic left a capture target installed.
         if nativeDesktopVisible && !requireOffscreen { r141OffscreenTarget = nil }
-        #endif
         guard let renderer else { return }
-        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
         if let (texture, origin, size) = r141OffscreenTarget {
             // Input and marquee follow the exact camera submitted this frame.
             r141PreviewCamera = (origin, size)
@@ -1155,13 +1089,10 @@ final class LayerManager {
             }
             return
         }
-        #endif
-        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         guard !LiquidReleaseBootstrap.isHeadless, nativeDesktopVisible else { return }
         // An unchanged successfully displayed frame and an empty transparent
         // scene are valid no-submit results. A failed draw invalidates below.
         r141LastRenderSucceeded = true
-        #endif
         // 窗口取色必须在「不提交相同帧」的早退**之前**（需求方1.0.0实机第11条后半「开启后看不出效果」）：
         // 世界静止时这一帧逐位相同、早退生效，`sampleIfNeeded`一次也不会被调到，于是`colors`永远空。
         // 而窗口配色恰恰是在气球不动的时候才变（用户在看网页、切标签页），采色跟画面变不变本来就无关。
@@ -1195,9 +1126,7 @@ final class LayerManager {
         if surfaces.isEmpty && !snapshot.balloons.isEmpty {
             rebuild(displays: displays)
             if surfaces.isEmpty {
-                #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
                 r141LastRenderSucceeded = false
-                #endif
                 missingSurfaceFrames += 1
                 if missingSurfaceFrames == 60 && !reportedMissingSurfaces {
                     reportedMissingSurfaces = true
@@ -1212,9 +1141,7 @@ final class LayerManager {
         if surfaces.contains(where: { $0.metalLayer.device == nil }) {
             rebuild(displays: displays)
         }
-        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         guard !surfaces.isEmpty else { r141LastRenderSucceeded = false; return }
-        #endif
         let byKey = LayerManager.balloonsBySurface(snapshot.balloons,
                                                    registeredShapes: renderer.registeredShapes) { b in
             let center = displays.toPoints(b.centroid)
@@ -1272,9 +1199,7 @@ final class LayerManager {
         let surfaceKeys = surfaces.map { "\($0.displayID)/\($0.layer.rawValue)" }
         let assignmentNow = byKey.mapValues { $0.map { $0.id } }
         let order = LayerManager.surfaceCommitOrder(keys: surfaceKeys, previous: lastFrameAssignment, current: assignmentNow)
-        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         var waitingForSurface = Set<BalloonID>()
-        #endif
         for index in order {
             let s = surfaces[index]
             let key = surfaceKeys[index]
@@ -1283,23 +1208,19 @@ final class LayerManager {
             let glows = glowsByKey[key] ?? []
             // 本帧与上帧都空时不提交（整屏透明层的提交也要花电）
             if list.isEmpty && lines.isEmpty && glows.isEmpty && !s.hadContent { continue }
-            #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
             if !waitingForSurface.isEmpty,
                (lastFrameAssignment[key] ?? []).contains(where: { waitingForSurface.contains($0) && !(assignmentNow[key] ?? []).contains($0) }) {
                 waitingForSurface.formUnion(assignmentNow[key] ?? [])
                 continue
             }
-            #endif
             let world = displays.toWorld(s.screenFrame)
             let drew = renderer.render(layer: s.metalLayer, balloons: list, windows: windows,
                                        origin: Vector2(x: world.minX, y: world.minY),
                                        sizeMeters: Vector2(x: world.width, y: world.height),
                                        connections: lines, connectionHalfWidth: halfWidth, glows: glows,
                                        presentationMetrics: s.presentationMetrics)
-            #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
             nativeDesktopSubmittedSurfaces += 1
             r141LastRenderSucceeded = r141LastRenderSucceeded && drew
-            #endif
             // 有东西要画却一直画不出来时出声：`nextDrawable()`返回nil这类问题本身没有任何可见反馈，
             // 屏幕上只是一片空（决策98）。只报一次，避免刷屏。
             if !list.isEmpty && !drew {
@@ -1312,22 +1233,15 @@ final class LayerManager {
             } else if drew {
                 consecutiveEmptyDraws = 0
             }
-            #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
             guard drew else {
                 waitingForSurface.formUnion(assignmentNow[key] ?? [])
                 continue
             }
             lastFrameAssignment[key] = assignmentNow[key]
-            #endif
             surfaces[index].hadContent = !list.isEmpty || !lines.isEmpty || !glows.isEmpty
         }
-        #if !BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
-        lastFrameAssignment = assignmentNow
-        #endif
         lastCommitOrder = order.map { surfaceKeys[$0] }
-        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         // Do not let the normal identical-frame cache hide a failed submission.
         if !r141LastRenderSucceeded { invalidateFrameCache() }
-        #endif
     }
 }

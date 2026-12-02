@@ -188,7 +188,6 @@ struct WorldLocalFillWork {
     var event = 0.0
 }
 
-#if BALLOON_PRODUCT_LOCAL_FILL
 extension World {
     /// A cheaper fixed-pose regional derivative probe. It omits terms independent of regional fill at fixed moles and
     /// total cavity area, so callers must compare differences, never treat the absolute value as World stored energy.
@@ -299,7 +298,6 @@ extension World {
         return result
     }
 }
-#endif
 
 extension World {
     /// Opt-in for the local-fill integration gate. Product scenes do not call this until regional flow, local reference

@@ -1,6 +1,5 @@
 import Foundation
 
-#if BALLOON_NC7_LEGACY_GEOMETRY_BACKPORT
 /// Source-only candidate for the ordinary 1.x asset factory. This is not the
 /// accepted-product bridge and does not change any WorldCommand or lifecycle.
 /// ROUND remains the original API. Four additional families require their own
@@ -34,12 +33,10 @@ public enum NC7LegacyGeometryAdapter {
     /// physical field or claim D/N/MAX equilibrium, appendage or chamber parity.
     public enum CompatibilityPolicy: String, Sendable, CaseIterable {
         case current1xSingleBodyV1 = "nc7-legacy-round-current1x-single-body/1"
-        #if BALLOON_NC7_ORDINARY_FAMILY_EXTENSION
         case heartCurrent1xSingleBodyV1 = "nc7-legacy-heart-current1x-single-body/1"
         case bunnyCurrent1xSingleBodyV1 = "nc7-legacy-bunny-current1x-single-body/1"
         case rabbitCookieCurrent1xSingleBodyV1 = "nc7-legacy-rabbit-cookie-current1x-single-body/1"
         case notesCurrent1xSingleBodyV1 = "nc7-legacy-notes-current1x-single-body/1"
-        #endif
         public var identity: String { rawValue }
         public var endpointMechanicsValidated: Bool { false }
         public var bodyLambdaStd: Double { BalloonCalibration.lambdaStd }
@@ -54,7 +51,6 @@ public enum NC7LegacyGeometryAdapter {
                     sourceSHA256: "77787f0a5698d1362bb39d6e70983a269cc1e7e4dadc169d2f97ffcd045e9a81",
                     revision: "selected-natural-A-L30-W2-20261004",
                     boundaryCount: 166, interiorCount: 578, triangleCount: 1320)
-            #if BALLOON_NC7_ORDINARY_FAMILY_EXTENSION
             case .heartCurrent1xSingleBodyV1:
                 return FamilyDescriptor(family: "heart",
                     sourceSHA256: "c467ebaf67a953dadc01f687af2de31f95a018abc662f67eabeca3f94143c91e",
@@ -75,7 +71,6 @@ public enum NC7LegacyGeometryAdapter {
                     sourceSHA256: "84bbf6696a93f645a4f11b499f70c4799494920f27f799fbcb4d7dd1c331781d",
                     revision: "notes-C1-flow-transition-20261013-design-only",
                     boundaryCount: 267, interiorCount: 1145, triangleCount: 2555)
-            #endif
             }
         }
     }
@@ -175,4 +170,3 @@ public enum NC7LegacyGeometryAdapter {
             areaTables: tables, interior: g.interior)
     }
 }
-#endif

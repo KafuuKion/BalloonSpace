@@ -1,5 +1,3 @@
-#if (BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT && BALLOON_SINGLE_INVENTORY_DOMAIN_EXPERIMENT && BALLOON_APPROVED_HOLE_GEOMETRY_PREPARATION_EXPERIMENT) || BALLOON_DONUT_PRODUCT_PREPARATION
-#if (BALLOON_SINGLE_INVENTORY_DOMAIN_EXPERIMENT && BALLOON_APPROVED_HOLE_GEOMETRY_PREPARATION_EXPERIMENT) || BALLOON_DONUT_PRODUCT_PREPARATION
 import Foundation
 import CryptoKit
 
@@ -37,11 +35,7 @@ struct SelectedHoleBirthPreparation {
         let t0=0.0028/930/(2*(Double.pi/4*0.075*0.070+(0.135-0.075)*0.024))
         let law=try BodyGasReference.Law(c1:materialLaw.c1,c2:materialLaw.c2,t0:materialLaw == .calibrated ? t0:materialLaw.t0,limit:materialLaw.lambdaMax,hardenExponent:materialLaw.hardenExponent)
         let environment=try BodyGasReference.Environment(pressure:101325,rt:8.314462618*293.15)
-        #if BALLOON_DONUT_PRODUCT_PREPARATION
         let stablePoseArea = geometry.sizeScale != 1
-        #else
-        let stablePoseArea = false
-        #endif
         let reference=try BodyGasReference(poses:poses,areaCycles:body.cycles,edges:material.edges,normalVolume:normalVolume,law:law,canonicalEnvironment:environment,stablePoseArea:stablePoseArea)
         let pN=try reference.canonical(endpoint:.normal).state.pressure.midpoint,pM=try reference.canonical(endpoint:.maximum).state.pressure.midpoint
         // Existing terminal geometry constructor requires exact scalar-area operation order.
@@ -72,5 +66,3 @@ struct SelectedHoleBirthPreparation {
         throw Failure.liveOwnerPending("terminal finalized mechanics; coupled multi-loop constraint/force dispatch; transactional final-boundary validation; archive/owner identity seals")
     }
 }
-#endif
-#endif

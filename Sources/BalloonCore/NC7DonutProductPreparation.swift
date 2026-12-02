@@ -4,23 +4,12 @@ import Foundation
 public enum NC7DonutProductPreparationCapabilities {
     public static let profileIdentifier = "donut-gas-product-preparation-v1"
     public static let sourceIdentity = NC7DonutProductPreparationBuildIdentity.sourceIdentity
-    #if BALLOON_DONUT_PRODUCT_PREPARATION
     public static let compiled = true
-    #else
-    public static let compiled = false
-    #endif
     public static let liveHoleOwners = compiled
     public static let coldRestoration = compiled
     public static let normalChartRendering = false
 }
 
-#if BALLOON_DONUT_PRODUCT_PREPARATION
-#if !(BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT && BALLOONSPACE_NC7_ORDINARY1X_DAILY && BALLOON_NC7_ORDINARY_FAMILY_EXTENSION && BALLOON_NC7_ORDINARY_APP_CANDIDATE && BALLOON_NC7_LEGACY_GEOMETRY_BACKPORT && BALLOONSPACE_LEGACY_RELEASE)
-#error("Donut preparation requires the complete ordinary material profile")
-#endif
-#if DEBUG || BALLOON_ORDINARY_LIQUID_DIAGNOSTIC || BALLOONSPACE_SELECTED_DRY_LIFECYCLE_FIXTURE || BALLOON_SELECTED_HOLE_WORLD_CYCLE_FIXTURE || BALLOON_DONUT_RUNTIME_CANDIDATE || BALLOON_SINGLE_INVENTORY_DOMAIN_EXPERIMENT || BALLOON_APPROVED_HOLE_GEOMETRY_PREPARATION_EXPERIMENT || BALLOON_SELECTED_HOLE_UNPUBLISHED_DYNAMICS_PROBE || BALLOON_SELECTED_HOLE_MAPPED_MESH_V3_DIAGNOSTIC || BALLOON_SELECTED_HOLE_RENDER_TRANSPORT_TESTS || BALLOON_SELECTED_HOLE_FINAL_CONSUMER_EXPERIMENT || BALLOON_SELECTED_HOLE_FINAL_CONSUMER_TESTS || BALLOON_SELECTED_HOLE_GENERATED_SLOT_PROJECTION_EXPERIMENT || BALLOON_SELECTED_HOLE_SIGNED_PREDICTOR || SELECTED_OWNER_REFINER_75M_EXPERIMENT || SELECTED_OWNER_REFINER_150M_EXPERIMENT || BALLOON_HOLE_V5_LEAF_EXPERIMENT || BALLOON_DONUT_RUNTIME_ROW_PARITY || WORLD_SMALL_QP_192_FALLBACK_EXPERIMENT || BALLOON_SELECTED_HOLE_PHYSICAL_SMOOTHING_RAW_FALLBACK || BALLOON_SELECTED_HOLE_MIXED_PHYSICAL_SMOOTHING_RAW_FALLBACK || BALLOON_HOLE_COUPLED_INPUT_CAPTURE || BALLOON_NC7_STABLE_ADAPTER_FIXTURE || HOLE_ADMISSION_LEAF || HOLE_CONTACT_LEAF || HOLE_V2_LEAF || HOLE_V5_LEAF || BALLOON_PRODUCT_LOCAL_FILL || BALLOON_SELECTED_HOLE_CHART_TRANSPORT_V1 || BALLOON_SELECTED_HOLE_CHART_DIAGNOSTIC_CPU_V2 || BALLOON_SELECTED_HOLE_CHART_METAL_APP_DIAGNOSTIC_V1 || BALLOON_GAS_PRODUCT_PROFILE || BALLOON_SELECTED_AGGREGATE_DIRECTION_EXPERIMENT || BALLOON_SELECTED_AGGREGATE_SWEEP_EXPERIMENT || BALLOON_SELECTED_CONTACT_MATERIAL_STEP_EXPERIMENT || BALLOON_SELECTED_HOLE_BATCHED_CAVITY_GROWTH_EXPERIMENT || BALLOON_SELECTED_HOLE_C1_POLICY_FIXTURE || BALLOON_SELECTED_HOLE_CERTIFIED_RAW_FIRST_EXPERIMENT || BALLOON_SELECTED_HOLE_OPTIONAL_GEOMETRY_RAW_FALLBACK || BALLOON_SELECTED_TERMINAL_RUN_SEPARATOR || BALLOON_SELECTED_TOPOLOGY_PREDICTOR_EXPERIMENT
-#error("Donut product preparation refuses diagnostic, fixture, partial-product and Debug profiles")
-#endif
 
 /// Exact existing resource/material preparation, without owner or restore powers.
 /// No public initializer and no Codable conformance. Saved bytes cannot mint a recipe.
@@ -75,9 +64,7 @@ public struct NC7DonutProductBirthRecipe {
         return pair
     }
 }
-#endif
 
-#if BALLOON_DONUT_PRODUCT_PREPARATION
 extension NC7DonutProductBirthRecipe {
     func withSupportedParameters(_ value: Parameters) throws -> Self {
         let geometry = try canonicalPreparation.geometry.scaled(to: value.sizeScale)
@@ -102,9 +89,7 @@ extension NC7DonutProductBirthRecipe {
         return pair
     }
 }
-#endif
 
-#if BALLOON_DONUT_PRODUCT_PREPARATION
 extension NC7DonutProductBirthRecipe {
     func makeChartInstalledUnpublishedPair(initialSpecies: GasSpecies, conductanceScale: Double = 1) throws -> (SoftBalloon, GasNetwork) {
         let pair = try makeInstalledUnpublishedPair(initialSpecies: initialSpecies, conductanceScale: conductanceScale)
@@ -112,4 +97,3 @@ extension NC7DonutProductBirthRecipe {
         return pair
     }
 }
-#endif

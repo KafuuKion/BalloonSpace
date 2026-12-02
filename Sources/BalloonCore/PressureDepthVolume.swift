@@ -69,7 +69,6 @@ package struct PressureDepthVolumeField: Sendable {
         }
         return signedDepth * min(wholeDisk,max(0,measure))
     }
-    #if BALLOON_SHARED_WET_REFERENCE_FUTURE
     /// Shape derivative of the same compact-support volume. For a straight
     /// oriented edge, the endpoint variation is its outward normal weighted
     /// by linear interpolation and the depth field. Four Gauss points integrate
@@ -108,7 +107,6 @@ package struct PressureDepthVolumeField: Sendable {
         }
         return result
     }
-    #endif
 
 }
 

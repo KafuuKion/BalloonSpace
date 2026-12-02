@@ -1,4 +1,3 @@
-#if BALLOON_DONUT_PRODUCT_PREPARATION
 import Foundation
 
 /// Numerical partition admissibility only. Virtual caps are not membrane edges,
@@ -184,9 +183,7 @@ struct SelectedHoleVirtualPartitionAdmissibility {
             }]
     }
 }
-#endif
 
-#if BALLOON_DONUT_PRODUCT_PREPARATION
 extension SelectedHoleVirtualPartitionAdmissibility {
     /// Numerical representation bound over a declared full-vertex candidate box.
     /// No geometry in the box is admitted, and degenerate members are allowed.
@@ -333,4 +330,3 @@ extension SelectedHoleVirtualPartitionAdmissibility {
         }
     }
 }
-#endif

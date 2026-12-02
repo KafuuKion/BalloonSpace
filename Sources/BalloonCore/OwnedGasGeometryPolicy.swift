@@ -1,4 +1,3 @@
-#if BALLOON_DONUT_PRODUCT_PREPARATION
 import Foundation
 
 /// Internal, immutable experiment selection. This changes geometric obligations,
@@ -156,4 +155,3 @@ final class OwnedTerminalScalarBinding: @unchecked Sendable, Equatable {
         }
     }
 }
-#endif

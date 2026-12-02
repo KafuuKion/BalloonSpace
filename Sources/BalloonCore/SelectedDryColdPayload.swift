@@ -1,6 +1,5 @@
 import Foundation
 
-#if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
 /// Selected-only wire payload. Deliberately not Codable: callers must use the
 /// strict byte decoder, before any JSON decoder can discard duplicate keys.
 /// This value carries cold inventory, never an owner certificate or q/v history.
@@ -9,7 +8,6 @@ public struct SelectedDryColdPayload: Equatable, Sendable {
     private let canonicalJSON: Data
 
     public static func decode(_ data: Data) throws -> Self {
-        #if BALLOON_DONUT_PRODUCT_PREPARATION
         let parsed = try SelectedDryColdParser.parse(data)
         if parsed.object?["kind"] == .string(Self.donutKind) {
             let fields = try SelectedDryColdFields(parsed,
@@ -23,7 +21,6 @@ public struct SelectedDryColdPayload: Equatable, Sendable {
                 "inventory": fields.value("inventory")]).encoded())
             return try Self(donutInventory: draft)
         }
-        #endif
         let fields = try SelectedDryColdFields(SelectedDryColdParser.parse(data),
             ["schemaVersion", "kind", "inventory"])
         _ = try fields.integer("schemaVersion", 1...1)
@@ -33,7 +30,6 @@ public struct SelectedDryColdPayload: Equatable, Sendable {
     }
 
     public func encoded() -> Data { canonicalJSON }
-    #if BALLOON_DONUT_PRODUCT_PREPARATION
     public static let donutKind = "donut-product-cold-source-envelope/v1"
     init(donutInventory: NC7DonutColdInventoryDraft) throws {
         let draft = try SelectedDryColdFields(SelectedDryColdParser.parse(donutInventory.encoded()),
@@ -72,7 +68,6 @@ public struct SelectedDryColdPayload: Equatable, Sendable {
             neckDefault: value.neckDefault.value, neckOverride: value.neckOverride?.value,
             tied: value.tied, autoInflating: value.autoInflateEnabled)
     }
-    #endif
 
 
     init(inventory: SelectedDryColdInventoryArchive) throws {
@@ -149,4 +144,3 @@ public struct SelectedDryColdPublication: Equatable, Sendable {
             && Set(inventoriesByBalloonID.keys) == Set(snapshot.balloons.map(\.id))
     }
 }
-#endif

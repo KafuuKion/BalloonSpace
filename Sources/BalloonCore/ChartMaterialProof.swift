@@ -1,4 +1,3 @@
-#if (BALLOON_SELECTED_HOLE_CHART_DIAGNOSTIC_CPU_V2) || BALLOON_DONUT_PRODUCT_PREPARATION
 import Foundation
 
 // SOURCE ONLY. CPU factorized successor; no clipped cells, source-atlas product,
@@ -1000,4 +999,3 @@ enum ChartMaterialProof {
         }
     }
 }
-#endif

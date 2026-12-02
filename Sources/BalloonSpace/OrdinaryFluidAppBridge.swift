@@ -1,24 +1,13 @@
-#if BALLOONSPACE_NC7_ORDINARY1X_DAILY
 import Foundation
 import BalloonCore
 
 /// Fresh-only App binding. Runtime capability never enters a command or disk record.
 enum OrdinaryFluidAppBridge {
-    #if BALLOON_ORDINARY_LIQUID_DIAGNOSTIC
-    static let compiled = true
-    static let profileIdentity = "diagnostic-water-only;exact-binary64-fluid-v2;fresh-capability;ordered-receipts;no-live-remap/1"
-    static let registryIDs = NC7StableValidation.gasIDs.union([Ordinary1xFluidArchive.fixedLiquidSpeciesID])
-    #elseif BALLOON_SHARED_WET_REFERENCE_FUTURE
     // This profile uses the owned World's existing opaque checkpoint/ledger,
     // not the unrelated legacy version-2 fluid-startup archive capability.
     static let compiled = false
     static let profileIdentity = "shared-wet-reference;owned-ledger-checkpoint;legacy-fluid-startup-disabled/1"
     static let registryIDs = NC7StableValidation.gasIDs.union([Ordinary1xFluidArchive.fixedLiquidSpeciesID])
-    #else
-    static let compiled = false
-    static let profileIdentity = "gas-only;fluid-refused/1"
-    static let registryIDs = NC7StableValidation.gasIDs
-    #endif
     static func contentIDs(version: Int) -> Set<String> {
         version == 2 && compiled ? registryIDs : NC7StableValidation.gasIDs
     }
@@ -53,7 +42,6 @@ enum OrdinaryFluidAppBridge {
             }
             let policy: OrdinaryBirthMaterialPolicy
             if let descriptor = body.ordinaryMaterialArchive {
-                #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
                 guard case let .authenticatedLocalNeck(recipe)? = selection.policies[shape],
                       descriptor == recipe.archiveIdentity, asset == recipe.sourceBoundAsset else {
                     throw OrdinaryMaterialArchive.Failure.unsupportedIdentity
@@ -62,9 +50,6 @@ enum OrdinaryFluidAppBridge {
                     && physics.softness.isFinite && (0...100).contains(physics.softness) && physics.latex.law == .calibrated,
                     "Unsupported local material constructor controls")
                 policy = .authenticatedLocalNeck(recipe)
-                #else
-                throw OrdinaryMaterialArchive.Failure.unsupportedBackend
-                #endif
             } else { policy = .ordinary }
             let (_, gas) = try MeshInstantiation.makeBalloon(asset: asset, law: .calibrated,
                 conductanceScale: physics.gasFlowConductanceScale, initialSpecies: .air,
@@ -129,4 +114,3 @@ enum OrdinaryFluidAppBridge {
         }
     }
 }
-#endif

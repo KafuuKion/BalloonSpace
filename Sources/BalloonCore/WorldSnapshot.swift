@@ -68,34 +68,17 @@ public struct LiquidSurfaceSnapshot: Equatable, Sendable {
 }
 
 /// 单只气球的渲染与UI快照。不可变值类型，米，世界坐标。
-#if BALLOON_SELECTED_HOLE_CHART_DIAGNOSTIC_CPU_V2
-enum SelectedHoleRequiredConsumer:Equatable,Sendable {case legacy,independentChartDiagnosticV2}
-#endif
 public struct BalloonSnapshot: Equatable, Sendable {
     /// This is a refusal/routing marker, not owner authority or GPU admission.
     /// Core owns the interpretation so mismatched App compilation flags cannot
     /// silently send a chart-only publication through legacy geometry.
-    #if BALLOON_DONUT_PRODUCT_PREPARATION
     internal var requiresDonutProductChart = false
     internal var donutChartPublication: NC7DonutAuthenticatedChartPublication? = nil
     internal var donutChartExpected: NC7DonutAuthenticatedChartPublication.Expected? = nil
-    #endif
     public var requiresIndependentChartConsumer: Bool {
-        #if BALLOON_DONUT_PRODUCT_PREPARATION
         if requiresDonutProductChart || donutChartPublication != nil || donutChartExpected != nil { return true }
-        #endif
-        #if BALLOON_SELECTED_HOLE_CHART_DIAGNOSTIC_CPU_V2
-        return selectedHoleRequiredConsumer != .legacy ||
-            selectedHoleChartPayloadV2 != nil || selectedHoleChartExpectedV2 != nil
-        #else
         return false
-        #endif
     }
-    #if BALLOON_SELECTED_HOLE_CHART_DIAGNOSTIC_CPU_V2
-    internal var selectedHoleRequiredConsumer:SelectedHoleRequiredConsumer = .legacy
-    internal var selectedHoleChartPayloadV2:SelectedHoleChartRenderPayloadV2? = nil
-    internal var selectedHoleChartExpectedV2:SelectedHoleChartRenderPayloadV2.Expected? = nil
-    #endif
     public var id: BalloonID
     public var shape: BalloonShape
     public var color: BalloonColor
@@ -159,15 +142,6 @@ public struct BalloonSnapshot: Equatable, Sendable {
     /// Nil preserves the existing legacy snapshot and persistence behavior.
     public var nonpersistablePhysicalReferenceIdentity: String? = nil
     public internal(set) var selectedHoleRenderPayload: SelectedHoleRenderPayload? = nil
-    #if BALLOON_SELECTED_HOLE_FINAL_CONSUMER_EXPERIMENT
-    /// Copied from the authorized committed publication, never supplied by the renderer.
-    public internal(set) var selectedHoleRenderExpectedBinding: SelectedHoleRenderPayload.Binding? = nil
-    public internal(set) var selectedHoleRenderExpectedPhysicalReference: String? = nil
-    #if BALLOON_SELECTED_HOLE_CHART_TRANSPORT_V1
-    public internal(set) var selectedHoleChartPayloadV1: SelectedHoleChartRenderPayloadV1? = nil
-    public internal(set) var selectedHoleChartExpectedV1: SelectedHoleChartRenderPayloadV1.ExpectedPublication? = nil
-    #endif
-    #endif
     /// 各腔的液面（水位可视化，**IF提案**）。`nil`＝没算（特性关着，`PhysicsWorld.liquidSurfacesEnabled`默认false）
     /// 或这只球里没有液体；空数组不会出现。默认`nil`让既有构造点与旧存档、旧快照逐字段不变。
     public var liquidSurfaces: [LiquidSurfaceSnapshot]?
@@ -338,17 +312,13 @@ public struct SharedNozzleNodeSnapshot: Equatable, Sendable {
 
 /// 世界快照：物理线程每tick产出一份，渲染与UI只读。
 public struct WorldSnapshot: Equatable, Sendable {
-    #if BALLOON_DONUT_PRODUCT_PREPARATION
     /// Fresh accepted World-frame token, present even with zero Donut owners.
     /// Nil on manually assembled or failed diagnostic snapshots; never persisted.
     internal var donutWorldPublication: NC7DonutPublicationGate.WorldPublication? = nil
-    #endif
-    #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
     /// Filled only by opt-in successful World.step publication, never by the
     /// generic snapshot builder used in failure diagnostics.
     public internal(set) var selectedDryColdPublication: SelectedDryColdPublication? = nil
     public internal(set) var selectedDryColdCaptureFailure: String? = nil
-    #endif
     public var ordinaryFluidStartupState: OrdinaryFluidStartupState = .notSelected
     public var ordinaryFluidCaptureFailure: OrdinaryFluidCaptureFailure? = nil
     public var ordinaryWorldEpoch: UUID? = nil
