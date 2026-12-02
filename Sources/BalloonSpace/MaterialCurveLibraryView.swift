@@ -304,17 +304,37 @@ final class MaterialCurveLibrarySession: ObservableObject {
         status = saved ? L("曲线已保存到库；气球物理未改变。") : ""
         presentExternalImportIfReady()
     }
+    /// Undo only lives while this sheet is open. Before a remove or a replace,
+    /// keep the previous library as an automatic .bscurve backup (newest 10) so
+    /// long-term curves are never lost for good. Returns the backup's file name.
+    private func backupLibrary(_ library: MaterialCurveLibrary) -> String? {
+        guard !library.configurations.isEmpty, let root = LiquidReleaseBootstrap.dataRoot else { return nil }
+        let folder = root.appendingPathComponent("curve-backups", isDirectory: true)
+        let formatter = DateFormatter(); formatter.dateFormat = "yyyyMMdd-HHmmss"
+        let url = folder.appendingPathComponent("material-curves-" + formatter.string(from: Date()) + ".bscurve")
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try library.savedData().write(to: url, options: .atomic)
+            let backups = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+            for old in backups.filter({ $0.pathExtension == "bscurve" && $0.lastPathComponent.hasPrefix("material-curves-") })
+                .sorted(by: { $0.lastPathComponent > $1.lastPathComponent }).dropFirst(10) {
+                try? FileManager.default.removeItem(at: old)
+            }
+            return url.lastPathComponent
+        } catch { return nil }
+    }
     func remove(_ curve: MaterialCurveConfiguration) {
         guard canReplayChange else { return }
         let current = model.settings.materialCurves
         guard current.configurations.contains(curve) else { return }
+        let backup = backupLibrary(current)
         do {
             let updated = try MaterialCurveLibrary(
                 configurations: current.configurations.filter { $0.id != curve.id },
                 selectedID: current.selectedID == curve.id ? nil : current.selectedID)
             try model.restoreMaterialCurveLibrary(updated, replacing: current)
             registerUndo(restoring: current, replacing: updated, change: .remove)
-            status = L("曲线已从库中移除，可撤销。")
+            status = L("曲线已从库中移除，可撤销。") + (backup.map { " " + L("原曲线库已自动备份：") + $0 } ?? "")
         } catch { status = materialCurveMessage(error) }
     }
 
@@ -393,11 +413,12 @@ final class MaterialCurveLibrarySession: ObservableObject {
                 registerUndo(restoring: pending.original, replacing: updated, change: .append)
                 status = L("曲线副本已添加；原曲线库保持不变。")
             } else {
+                let backup = pending.original != pending.imported ? backupLibrary(pending.original) : nil
                 try model.restoreMaterialCurveLibrary(pending.imported, replacing: pending.original)
                 if pending.original != pending.imported {
                     registerUndo(restoring: pending.original, replacing: pending.imported, change: .replace)
                 }
-                status = L("曲线库已导入；气球物理未改变。")
+                status = L("曲线库已导入；气球物理未改变。") + (backup.map { " " + L("原曲线库已自动备份：") + $0 } ?? "")
             }
             completeImport(requestID)
         } catch {
