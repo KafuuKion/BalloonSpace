@@ -53,8 +53,6 @@ final class R141OwnedAppRuntime {
         }
     }
     private var refusalRecoveries = 0
-    /// Frames dropped (rolled back) because no recovery applied; the world keeps running.
-    private var droppedRefusedFrames = 0
     private var lastRefusalRecovery: [String: Any]?
     /// Filter a dropped ball's repeated puff commands until its pointer lifetime ends or a new one begins.
     private var droppedHoldID: BalloonID?
@@ -2741,18 +2739,9 @@ final class R141OwnedAppRuntime {
             do {
                 frame = try world.stepOwned(realElapsed: physicsFrameInterval, obstacles: stepObstacles, commands: commands, substepsPerFrame: physicsSubstepsPerFrame)
             } catch {
-                // Workflow 5: roll back, retreat the refused ball, re-step.
-                if let recovered = recoverRefusal(commands: commands, obstacles: stepObstacles) {
-                    frame = recovered
-                } else if world.rollbackRefusedFrame() {
-                    // Last resort: drop this frame (and its commands) instead of pausing every
-                    // balloon until restart. The next tick steps from the restored state.
-                    droppedRefusedFrames += 1
-                    if droppedRefusedFrames == 1 || droppedRefusedFrames % 600 == 0 {
-                        log(["event": "refused-frame-dropped", "count": droppedRefusedFrames, "error": String(describing: error)])
-                    }
-                    return
-                } else { throw error }
+                // Workflow 5: roll back, retreat the refused ball, re-step. Nil = last resort, pause as before.
+                guard let recovered = recoverRefusal(commands: commands, obstacles: stepObstacles) else { throw error }
+                frame = recovered
             }
             if var births = deferredStartupBirths {
                 frame = try births.attempt(world: world, assets: ordinaryAssets, obstacles: stepObstacles, accepted: frame)
