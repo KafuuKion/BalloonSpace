@@ -339,7 +339,7 @@ public final class SoftBalloon {
 
     func validateSelectedReferenceGoals() throws {
         guard let installed = dryReferenceInstallation else { return }
-        try checkLocalMaterialState()
+        try checkLocalMaterialFailure()
         guard let nz = nozzle, let bodyGoal = try selectedGoal(installed.bodyIndex),
               let terminalGoal = try selectedGoal(nz.regionIndex),
               selectedBodyGoalMoles == regions[installed.bodyIndex].moles,
@@ -360,7 +360,7 @@ public final class SoftBalloon {
     }
     func checkSelectedGasReference() throws {
         try provenanceCheckThread()
-        try checkLocalMaterialState()
+        try checkLocalMaterialFailure()
     }
 
     private func refuseLocalMaterial(_ failure: LocalNeckMaterialRecipe.Failure) {
@@ -378,6 +378,11 @@ public final class SoftBalloon {
     private func invalidateLocalMaterialTargets() {
         localNeckTargetArea = nil
         localNeckTargetLengths.removeAll(keepingCapacity: true)
+    }
+    /// Hot-path check: material identity, rest lengths and references only change
+    /// at construction, rebuild and restore, which run the full check below.
+    private func checkLocalMaterialFailure() throws {
+        if let failure = localMaterialFailure { throw failure }
     }
     private func checkLocalMaterialState() throws {
         if let failure = localMaterialFailure { throw failure }
@@ -960,7 +965,7 @@ public final class SoftBalloon {
         }
     }
     public func prepareProvenanceFrame(frameID: UInt64) throws {
-        try checkLocalMaterialState()
+        try checkLocalMaterialFailure()
         provenanceLease.lock(); defer { provenanceLease.unlock() }
         try provenanceCheckLifecycleControl()
         guard provenanceFrameID == nil, provenancePhase == .ready, provenanceFailureReason == nil else {
@@ -1101,7 +1106,7 @@ public final class SoftBalloon {
               provenanceFailureReason == nil, let owner = provenanceOwner, let stage,
               stage === provenancePending else { throw provenanceFail("contact_provenance_commit_binding") }
         try provenanceValidateRoot(selfCCDStartPositions)
-        try checkLocalMaterialState()
+        try checkLocalMaterialFailure()
         ownedTerminalValueCapture?.record("precommit", ["target":Self.replayPoints(q),
             "expectedRevision":String(expectedRevision),"revision":String(provenanceRevision),
             "pendingStageMatches":stage === provenancePending,
@@ -1209,7 +1214,7 @@ public final class SoftBalloon {
                   provenanceFailureReason == nil else {
                 owner.discard(stage); throw provenanceFail(rejection ?? "contact_provenance_transform_callback_mutation")
             }
-        try checkLocalMaterialState()
+        try checkLocalMaterialFailure()
             let geometryReceipt = try selectedHoleVerifyPublication(target, advancesPose: true, site: "validated-transform")
             let publishedRoot = try owner.commit(stage,target:provenancePoints(target),otherGates:true)
             workingPositions = target; workingPreviousPositions = history
@@ -3659,7 +3664,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             try synchronizeDonutFrozenContour(rigid: options.localNeckRigidMode)
         }
         selectedDryEnvironment = env
-        try checkLocalMaterialState()
+        try checkLocalMaterialFailure()
         try prepareSelectedBodyTarget(env: env, options: options)
         try provenanceBeginEpoch()
         updateMasses(env: env, options: options)
@@ -16255,7 +16260,7 @@ extension SoftBalloon {
             if let scale=value.shapeStiffness {r.shapeMatchingStiffnessScale=scale}
         }
         try checkLocalMaterialState()
-        try validateSelectedReferenceGoals()
+        try checkLocalMaterialState(); try validateSelectedReferenceGoals()
     }
 }
 
