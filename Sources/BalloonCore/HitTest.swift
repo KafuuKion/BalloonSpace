@@ -70,7 +70,9 @@ public enum BalloonHitTest {
             minY = min(minY, y)
             maxY = max(maxY, y)
         }
-        guard rect.width > 0, rect.height > 0,
+        // A straight horizontal or vertical drag is a zero-width/height box; it still selects
+        // where it crosses an outline. Center and segment tests handle degenerate extents.
+        guard rect.width >= 0, rect.height >= 0,
               minX <= rect.maxX, maxX >= rect.minX,
               minY <= rect.maxY, maxY >= rect.minY else { return false }
 
