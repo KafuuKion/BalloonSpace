@@ -11,6 +11,7 @@
 import Foundation
 import CoreGraphics
 import ImageIO
+import CoreText
 import UniformTypeIdentifiers
 import BalloonCore
 import simd
@@ -314,6 +315,53 @@ let targetMaxX = display.maxX - gapFraction * combined
 print(String(format: "widths %@ combined %.3f m; window right edge %.3f -> %.3f (gap %.3f m)",
     widths.map { String(format: "%.3f", $0) }.joined(separator: ","), combined, windowX + windowWidth, targetMaxX, display.maxX - targetMaxX))
 
+// Video frames (BS_FRAMES=<dir>): the press region, filled outlines (holes via
+// even-odd), window and ceiling, with a label, time, overlap and recent jumps.
+let videoDir = ProcessInfo.processInfo.environment["BS_FRAMES"].map { URL(fileURLWithPath: $0, isDirectory: true) }
+let videoLabel = ProcessInfo.processInfo.environment["BS_LABEL"] ?? ""
+var videoFrame = 0, lastPop = (frames: 0, size: 0.0)
+func renderVideoFrame(_ f: OwnedWorldFrame, window: BoardRect, time: Double, overlapPt2: Double, jumpPt: Double) {
+    guard let dir = videoDir else { return }
+    let x0 = 2.2, y0 = 0.0, scale = 760.0, w = 852, h = 380, header = 44
+    guard let ctx = CGContext(data: nil, width: w, height: h + header, bitsPerComponent: 8, bytesPerRow: 0,
+        space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return }
+    ctx.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1)); ctx.fill(CGRect(x: 0, y: 0, width: w, height: h + header))
+    func pt(_ p: Vector2) -> CGPoint { CGPoint(x: (p.x - x0) * scale, y: (p.y - y0) * scale) }
+    func rect(_ r: BoardRect) -> CGRect { CGRect(x: (r.x - x0) * scale, y: (r.y - y0) * scale, width: r.width * scale, height: r.height * scale) }
+    ctx.saveGState(); ctx.clip(to: CGRect(x: 0, y: 0, width: w, height: h))
+    for c in ceiling { ctx.setFillColor(CGColor(red: 0.8, green: 0.8, blue: 0.8, alpha: 1)); ctx.fill(rect(c.frame)) }
+    ctx.setFillColor(CGColor(red: 0.62, green: 0.62, blue: 0.62, alpha: 1)); ctx.fill(rect(window))
+    for b in f.metadata.balloons {
+        ctx.beginPath()
+        var k = 0
+        for n in b.loopSizes {
+            for i in 0..<n { let v = b.vertices[k + i]; let q = pt(Vector2(x: Double(v.x), y: Double(v.y)))
+                if i == 0 { ctx.move(to: q) } else { ctx.addLine(to: q) } }
+            ctx.closePath(); k += n
+        }
+        let c: CGColor = b.shape == .round ? CGColor(red: 0.2, green: 0.35, blue: 0.95, alpha: 0.45) : CGColor(red: 0.95, green: 0.2, blue: 0.2, alpha: 0.45)
+        ctx.setFillColor(c); ctx.setStrokeColor(CGColor(red: 0, green: 0, blue: 0, alpha: 0.85)); ctx.setLineWidth(1.2)
+        ctx.drawPath(using: .eoFillStroke)
+    }
+    ctx.restoreGState()
+    ctx.setFillColor(CGColor(red: 0.12, green: 0.12, blue: 0.12, alpha: 1)); ctx.fill(CGRect(x: 0, y: h, width: w, height: header))
+    if jumpPt > 10 { lastPop = (30, jumpPt) } else if lastPop.frames > 0 { lastPop.frames -= 1 }
+    func text(_ s: String, _ x: Double, _ y: Double, _ size: Double, _ color: CGColor) {
+        let font = CTFontCreateWithName("PingFang SC" as CFString, size, nil)
+        let attr = NSAttributedString(string: s, attributes: [NSAttributedString.Key(kCTFontAttributeName as String): font,
+            NSAttributedString.Key(kCTForegroundColorAttributeName as String): color])
+        ctx.textPosition = CGPoint(x: x, y: y); CTLineDraw(CTLineCreateWithAttributedString(attr), ctx)
+    }
+    let white = CGColor(red: 1, green: 1, blue: 1, alpha: 1)
+    text(videoLabel, 10, Double(h) + 14, 17, white)
+    text(String(format: "t=%.2f s   重叠 %4.0f pt²", time, overlapPt2), Double(w) - 330, Double(h) + 14, 15,
+         overlapPt2 > 50 ? CGColor(red: 1, green: 0.75, blue: 0.3, alpha: 1) : white)
+    if lastPop.frames > 0 { text(String(format: "单帧跳动 %.0f pt", lastPop.size), Double(w) - 120, Double(h) + 14, 15, CGColor(red: 1, green: 0.3, blue: 0.3, alpha: 1)) }
+    videoFrame += 1
+    guard let img = ctx.makeImage(), let dest = CGImageDestinationCreateWithURL(dir.appendingPathComponent(String(format: "%04d.png", videoFrame)) as CFURL,
+        UTType.png.identifier as CFString, 1, nil) else { return }
+    CGImageDestinationAddImage(dest, img, nil); CGImageDestinationFinalize(dest)
+}
 var csv = "frame,t,phase,windowMaxX,overlap_m2,overlap_pt2,layers,centroids\n"
 var peak = (area: 0.0, frame: -1)
 var holdLeft = hold, retractLeft = 2.0, settleLeft = 1.0
@@ -321,6 +369,8 @@ var phase = "approach"
 var n = 0
 var lastCentroids: [Vector2] = []
 var maxJump = 0.0
+var bigJumps = 0
+var lastJump: Double? = nil
 var stepTotalMS = 0.0, stepMaxMS = 0.0, cpuTotalMS = 0.0, cpuMaxMS = 0.0
 let started = Date()
 while true {
@@ -353,14 +403,20 @@ while true {
     let area = o.count == 2 && sameLayer ? overlap(o[0].outline, o[1].outline) : 0
     let centroids = frame.metadata.balloons.filter { donutInPress || $0.shape != .donut }.map { Vector2(x: Double($0.centroid.x), y: Double($0.centroid.y)) }
     if lastCentroids.count == centroids.count {
-        for (a, b) in zip(lastCentroids, centroids) { maxJump = max(maxJump, (a - b).length) }
+        let jump = zip(lastCentroids, centroids).map { ($0 - $1).length }.max() ?? 0
+        lastJump = jump
+        maxJump = max(maxJump, jump)
+        if jump * pointsPerMeter > 10 { bigJumps += 1 }
     }
     lastCentroids = centroids
+    renderVideoFrame(frame, window: win, time: t, overlapPt2: area * pointsPerMeter * pointsPerMeter,
+        jumpPt: (lastJump ?? 0) * pointsPerMeter)
     if area > peak.area { peak = (area, n); renderPNG(frame, window: win, name: "peak.png") }
     if phase == "hold" && holdLeft < dt { renderPNG(frame, window: win, name: "hold-end.png") }
     csv += "\(n),\(String(format: "%.4f", t)),\(phase),\(String(format: "%.4f", windowX + windowWidth)),\(area),\(area * pointsPerMeter * pointsPerMeter),\(o.map { $0.layer.rawValue }.joined(separator: "/")),\(centroids.map { String(format: "%.4f:%.4f", $0.x, $0.y) }.joined(separator: " "))\n"
 }
 renderPNG(frame, window: nil, name: "final.png")
+print("frames with a centroid jump > 10 pt: \(bigJumps)")
 try csv.write(to: out.appendingPathComponent("frames.csv"), atomically: true, encoding: .utf8)
 let finalLayers = outlines(frame).map { $0.layer.rawValue }
 print(String(format: "frames %d in %.1f s; peak same-layer overlap %.6f m2 = %.0f pt2 at frame %d; max per-frame centroid jump %.4f m (%.1f pt); final layers %@",
