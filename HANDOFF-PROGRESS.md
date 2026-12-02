@@ -29,6 +29,13 @@
   - 保留的测试组全部只跑旧 reference `step()`（产品不用，且在现树里会因认证预算/拒绝移动窗口而失败），无一覆盖产品 stepOwned 路线；暂不复活，产品回归以 sidepress-probe 场景为准。
   - **1.2.2 对照**（tmp 下用 1.2.2 Core 编出同场景探针）：浅压 2 pt²、1.46 ms/帧；中压 11098 pt²、深压 13561 pt²（1.2.2 侧压互穿远比现行严重）。即 1.2.2 基准针对的是自由运动手感与速度，现行物理约慢 2.8×。下一步可做：同一套「自由下落/弹跳、拖拽跟随滞后、静置稳定」手感指标在 1.2.2 与现行之间量化对比。
   - 未改（风险需上屏验证）：暂停时零时长编辑仍使帧号 +1（帧号兼作发布计数）；打开世界文件采用文件里的暂停状态还是保留当前（文档冲突，待用户定）。
+- 2026-12-03 02:30–03:00 进展（已推送）：
+  - `f7042a5` 探针 feel 模式：现行 vs 1.2.2 —— 自由下落相近（落地 ~2.5 vs ~2.25 s，回弹 ~40 vs ~60 mm）；拖拽现行更紧更稳（滞后 6.8 vs 13.8 mm，停后稳定 0.28 vs 1.17 s，过冲 69 vs 54 mm）。贴住下垂 1.2.2 同样存在（4.9 cm vs 7.8 cm），非回归。
+  - `dc1de64` 自定义形状「另存为新形状」：已在用的形状改嘴后可分叉为新形状再生成添加（原来永远被拒）。`1e9bf8e` 无 viewBox 的草稿 SVG 帧轻微变化时按 SVG 坐标重映射选择，不再拒开。
+  - `4890f37` CLI（R19）恢复：应用与 balloonctl 统一用固定控制口 ~/Library/Application Support/BalloonSpace/control.sock（超 104 字节时退到 /private/tmp/balloonspace-<uid>/），不再每次随机 /private/tmp 目录、不再强制 --socket。
+  - `b6d4505` 数据目录祖先有符号链接（/var、/tmp、迁移过的 home）时启动不再被拒；build_app.sh 新增 BALLOON_SVG_AUTHORING_RUNTIME=none（无 SVG 生成的测试包）与 BALLOON_SWIFTPM_SCRATCH_PATH（中间产物放 tmp）。
+  - **无头冒烟测试通过**（打包的 dev app，tmp 数据根，--svg-release-headless --liquid-release-observe-loop）：启动、真实窗口快照建世界、默认出生、balloonctl ping/list/metrics、写 owned-session.json、add donut/heart、balloonctl quit 干净退出且套接字移除。测试包留在 build/BalloonSpaceNC7DailyDev.app（不含 SVG 生成运行时）。
+  - `77938fa` 性能警报（v1 4.1.4）在现行路线接线（暂停/减速＝同步长降频慢动作/退出）；「切到其他 Space 时暂停渲染」开关生效。静止降频、全屏暂停仍无现行探测器。
 - 1.2.2 基线源码：GitHub main `869ad59b11`（d9075a6 重写后）。经 API 取到源码（tmp）：Core 14.5k 行（现 ~98k）。现行路线是同一 1.x XPBD 族加了大量认证/端点/Donut 专用机制；简化方向＝逐层剥离这些机制、保留 1.2.2 之后用户确认的单腔/颈部/退避/视觉裁决。
 - 1.2.2 基线：用户确认 1.2.2 手感合理、为基准；整体目标为通用算法达标，移除 Donut 独立算法。项目记录：同输入 1/3/5 球 World 调用 1.2.2 为 0.7/1.9/3.3 ms，后续版本 46/140/233 ms。当前树里的 reference `step()` 也已被认证机制改造（第 37 帧 terminal_motion_certificate_budget_exhausted、拒绝移动窗口 unsupported_moving_window），不是 1.2.2。1.2.2 原提交 d9075a6 经历史重写后对应 GitHub main 上的 `869ad59b11`（单提交 fetch 因旧树含大数据失败，改用 API 取源码）。
   - 需求补件 zip 中的需求文件与仓库现有副本逐字节相同，仅新 START.md 索引；交接遗漏/不准审查待做。
