@@ -40,6 +40,8 @@ final class InputRouter {
         var fromRightButton: Bool = false
         var connection: ConnectionSnapshot?
         var connectionScope: AnyObject?
+        /// The presented World whose IDs this press hit-tested; set by `begin`.
+        var worldGeneration: UUID?
 
         /// Global flags can reach the router after a newer local event.
         mutating func acceptModifiers(at timestamp: TimeInterval?) -> Bool {
@@ -79,6 +81,8 @@ final class InputRouter {
     var visibleMarqueeSurface: ((BalloonSnapshot) -> NSRect?)?
     var allowsNewPress: (NSPoint) -> Bool = { _ in true }
     var isCurrentWorldPresented: () -> Bool = { true }
+    /// The World whose balloon IDs the desktop currently shows (nil: nothing to bind to).
+    var presentedWorldGeneration: () -> UUID? = { nil }
     var allowsNewPointerHold: () -> Bool = { true }
     /// 框选矩形变化（UI绘制用；nil表示结束）。
     var onMarquee: (BoardRect?) -> Void = { _ in }
@@ -130,6 +134,8 @@ final class InputRouter {
         // Compare a blank-start box with the currently accepted selection.
         // Its first empty rectangle should clear existing highlights immediately.
         lastMarqueeSelection = g.kind == .marquee ? inputSelectionIDs() : []
+        var g = g
+        g.worldGeneration = presentedWorldGeneration()
         gesture = g
         let identity = PressureRouterGestureID()
         pressureGestureIdentity = identity
@@ -672,6 +678,9 @@ final class InputRouter {
 
     /// 正在进行的手势（供UI判断是否要继续吃事件）。
     var isActive: Bool { gesture != nil || menuOpen }
+
+    /// The World the current gesture's IDs belong to. Its commands must not reach a replacement World.
+    var gestureWorldGeneration: UUID? { gesture?.worldGeneration }
 
     private func connectionDragIsCurrent(_ gesture: Gesture) -> Bool {
         let state = connectionState?() ?? .init(snapshot: snapshot(), scope: connectionScope())

@@ -207,6 +207,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var lastFrameInterval: Double = 1.0 / 60.0
     /// 「无选择时，对象为最后选择的气球」（需求4.1.4.5）。
     private var lastSelectedID: BalloonID?
+    /// The World the open balloon context menu's IDs belong to (set while it tracks).
+    private var contextMenuWorldGeneration: UUID?
     /// 渲染节流（需求4.1.4.1「最大渲染帧率」）：上一次实际绘制的时刻。
     private var lastRenderTime: Double = 0
     /// 「减速」性能警报后行为可多次触发，这里记累计的分频倍数。
@@ -845,6 +847,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         router.selectedIDsForInput = { [weak self] in self?.r141OwnedRuntime?.productBalloonIDs() }
         router.isCurrentWorldPresented = { [weak self] in self?.r141OwnedRuntime?.isCurrentWorldPresented() ?? false }
+        router.presentedWorldGeneration = { [weak self] in self?.r141OwnedRuntime?.presentedWorldGeneration() }
         router.allowsNewPointerHold = { [weak self] in self?.r141OwnedRuntime?.allowsNewPointerHold() ?? false }
         router.toWorld = { [displays] point in displays.toWorld(point) }
         router.pointsToMeters = 1 / displays.pointsPerMeter
@@ -855,6 +858,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 runtime.offerOrdinaryGrabMove(point, gesture: gesture)
                 return
             }
+            // IDs hit-tested in the World this gesture started in must not act on a replacement World.
+            // Hold moves and ends name no balloon and follow the admitted hold, so they always pass.
+            let namesBalloon = commands.contains { command in
+                switch command {
+                case .grabMove, .grabEnd, .inflateHoldSet, .inflateHoldEnd,
+                     .surfaceForceMove, .surfaceForceSet, .surfaceForceEnd: return false
+                default: return true
+                }
+            }
+            let result = self.enqueue(commands, startupGeneration: nil, pressureGesture: self.router.pressureGestureIdentity,
+                                      worldGeneration: namesBalloon ? self.router.gestureWorldGeneration : nil)
+            guard result != .unavailable else { return }
             for command in commands {
                 switch command {
                 case let .grabBegin(id, _): self.lastSelectedID = id
@@ -862,7 +877,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 default: break
                 }
             }
-            self.enqueue(commands, startupGeneration: nil, pressureGesture: self.router.pressureGestureIdentity)
         }
         // Reuse the existing clipped/occlusion-aware LayerManager rope hit route.
         // Hit testing follows the draw; menu actions and drag lifetime follow the accepted World.
@@ -896,12 +910,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             // Single-balloon items act on the representative. A box selection may use any survivor,
             // but a vanished clicked balloon must not hand its menu to a balloon the user did not click.
             guard let representative = id ?? surviving.first, surviving.contains(representative) else { done(); return }
+            // The press's IDs belong to the World it hit; a newer presented World may reuse them.
+            let generation = self.router.gestureWorldGeneration
+            guard generation == runtime.presentedWorldGeneration() else { done(); return }
+            // popUp tracks synchronously, so the menu's item actions run inside this scope.
+            let outer = self.contextMenuWorldGeneration
+            self.contextMenuWorldGeneration = generation
+            defer { self.contextMenuWorldGeneration = outer }
             self.contextMenu.show(for: representative, selection: surviving, at: point, onClose: done)
         }
         router.onMenuClosed = { [weak self] in self?.layers.r141UpdatePointerCapture() }
         contextMenu.send = { [weak self] commands in
             guard let self, self.r141InputVisible else { return }
-            self.enqueue(commands)
+            self.enqueue(commands, startupGeneration: nil, worldGeneration: self.contextMenuWorldGeneration)
         }
         contextMenu.openSettings = { [weak self] in
             DispatchQueue.main.async { [weak self] in self?.openSettings() }
@@ -2481,10 +2502,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func enqueue(_ commands: [WorldCommand], startupGeneration: Int?, ordinaryRestorationBatch: Bool = false,
                          ordinaryResetBatch: Bool = false, sourceGeneration: Int? = nil,
                          settingsEnvelope: NC7AppliedSettings? = nil,
-                         pressureGesture: PressureRouterGestureID? = nil) -> StartupCommandTransfer.SubmissionResult {
+                         pressureGesture: PressureRouterGestureID? = nil,
+                         worldGeneration: UUID? = nil) -> StartupCommandTransfer.SubmissionResult {
         if let runtime = r141OwnedRuntime {
             do {
-                try runtime.submit(commands, pressureGesture: pressureGesture, coalescingPairConnection: true)
+                try runtime.submit(commands, pressureGesture: pressureGesture, coalescingPairConnection: true,
+                                   worldGeneration: worldGeneration)
                 return commands.isEmpty ? .ignored : .accepted
             }
             catch { FileHandle.standardError.write(Data(("R141 product input refused: \(error)\n").utf8)); return .unavailable }
