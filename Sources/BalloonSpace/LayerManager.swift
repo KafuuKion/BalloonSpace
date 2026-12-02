@@ -587,8 +587,7 @@ final class LayerManager {
                 if let preview = self.r141PreviewWindow, preview.isVisible {
                     return preview.frame.contains(point)
                 }
-                return Self.balloonSurfaceContains(balloon, screenPoint: point, pointsToMeters: router.pointsToMeters,
-                                                   surfaces: self.surfaces)
+                return self.drawnSurfaceFrame(balloon, pointsToMeters: router.pointsToMeters)?.contains(point) ?? false
             }
             router?.visibleMarqueeRects = { [weak self] in
                 self?.pointerWindowSnapshot.uncoveredMarqueeRects($0) ?? []
@@ -596,7 +595,7 @@ final class LayerManager {
             router?.visibleMarqueeSurface = { [weak self] balloon in
                 guard let self, let router = self.router else { return nil }
                 if let preview = self.r141PreviewWindow, preview.isVisible { return preview.frame }
-                return Self.balloonSurfaceFrame(balloon, pointsToMeters: router.pointsToMeters, surfaces: self.surfaces)
+                return self.drawnSurfaceFrame(balloon, pointsToMeters: router.pointsToMeters)
             }
             router?.allowsNewPress = { [weak self] point in
                 guard let self else { return false }
@@ -639,6 +638,16 @@ final class LayerManager {
                              y: Double(balloon.centroid.y) / pointsToMeters)
         return DisplayDiagnostics.surfaceIndex(centerPoints: center, layer: balloon.layer, surfaces: surfaces)
             .index.map { surfaces[$0].probeScreenFrame }
+    }
+
+    /// Input follows the draw: a balloon whose new surface failed to draw is still shown on the
+    /// surface that last drew it (`render` holds the handover), so hit and box selection use that screen.
+    private func drawnSurfaceFrame(_ balloon: BalloonSnapshot, pointsToMeters: Double) -> NSRect? {
+        if let key = lastFrameAssignment.first(where: { $0.value.contains(balloon.id) })?.key,
+           let surface = surfaces.first(where: { "\($0.displayID)/\($0.layer.rawValue)" == key }) {
+            return surface.screenFrame
+        }
+        return Self.balloonSurfaceFrame(balloon, pointsToMeters: pointsToMeters, surfaces: surfaces)
     }
 
     static func balloonSurfaceContains(_ balloon: BalloonSnapshot, screenPoint: NSPoint,
