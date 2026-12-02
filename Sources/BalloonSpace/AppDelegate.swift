@@ -893,8 +893,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             // Removal can start between mouse-down and menu presentation.
             let available = Set(runtime.productBalloonIDs(selectedOnly: false))
             let surviving = selection.filter { available.contains($0) }
-            guard let first = surviving.first else { done(); return }
-            let representative = id.flatMap { surviving.contains($0) ? $0 : nil } ?? first
+            // Single-balloon items act on the representative. A box selection may use any survivor,
+            // but a vanished clicked balloon must not hand its menu to a balloon the user did not click.
+            guard let representative = id ?? surviving.first, surviving.contains(representative) else { done(); return }
             self.contextMenu.show(for: representative, selection: surviving, at: point, onClose: done)
         }
         router.onMenuClosed = { [weak self] in self?.layers.r141UpdatePointerCapture() }
@@ -1816,7 +1817,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         router.openContextMenu = { [weak self] id, selection, point, done in
             guard let self else { done(); return }
-            self.contextMenu.show(for: id, selection: selection, at: point, onClose: done)
+            self.contextMenu.show(for: id ?? selection.first, selection: selection, at: point, onClose: done)
         }
         contextMenu.send = { [weak self] commands in self?.enqueue(commands) }
         contextMenu.openSettings = { [weak self] in

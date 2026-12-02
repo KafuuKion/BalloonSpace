@@ -62,6 +62,7 @@ final class InputRouter {
     /// 屏幕点与世界坐标互换。
     var toWorld: (NSPoint) -> Vector2 = { _ in .zero }
     /// 打开右键菜单（返回菜单关闭的回调时机由调用方负责）。
+    /// The ID is the balloon the press hit; nil for a box selection, which has no clicked balloon.
     var openContextMenu: (BalloonID?, [BalloonID], NSPoint, @escaping () -> Void) -> Void = { _, _, _, done in done() }
     var openConnectionMenu: (ConnectionSnapshot, AnyObject?, NSPoint, @escaping () -> Void) -> Void = { _, _, _, done in done() }
     var connectionScope: () -> AnyObject? = { nil }
@@ -604,12 +605,12 @@ final class InputRouter {
             }
             lastMarqueeSelection = []
             // 松开右键立刻弹菜单（需求方2026-09-16）：框选完还要再点一次才有菜单太绕。
-            // 菜单作用于当前选中集合，传第一只作为代表（`ContextMenuController`按选中集合构建）。
+            // 菜单作用于当前选中集合，由打开方取第一只仍在的作为代表（`ContextMenuController`按选中集合构建）。
             // Only a context gesture creates a marquee, even when initiated by a modified left press.
             if !selected.isEmpty {
                 menuOpen = true
                 let generation = gestureGeneration
-                openContextMenu(selected[0], selected, screenPoint) { [weak self] in
+                openContextMenu(nil, selected, screenPoint) { [weak self] in
                     self?.finishMenu(generation: generation)
                 }
                 return
