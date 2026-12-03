@@ -202,6 +202,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var lastSelectedID: BalloonID?
     /// The World the open balloon context menu's IDs belong to (set while it tracks).
     private var contextMenuWorldGeneration: UUID?
+    /// Admission of asynchronously sent pointer input reports back after the send; a World
+    /// replacement in between makes that report stale.
+    private var restoredWorldInputEpoch = 0
     /// 渲染节流（需求4.1.4.1「最大渲染帧率」）：上一次实际绘制的时刻。
     private var lastRenderTime: Double = 0
     /// 「减速」性能警报后行为可多次触发，这里记累计的分频倍数。
@@ -602,7 +605,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         runtime.onPauseChanged = { [weak self, weak runtime] in
             guard let self, let runtime, self.r141OwnedRuntime === runtime,
                   let model = self.settingsWindow?.model else { return }
-            let paused = runtime.productMenuState().paused
+            let paused = runtime.productPublishedPaused()
             if model.isPaused != paused { model.isPaused = paused }
             self.refreshEffectiveTimeScaleReadout()
         }
@@ -804,6 +807,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func resetRestoredWorldInput() {
         // An ID remembered by the old World may later be assigned to a different balloon.
         lastSelectedID = nil
+        restoredWorldInputEpoch &+= 1
         colorTargetID = nil
         router.cancelCurrentInteraction(notifyWorld: false)
         contextMenu.endTrackingForWorldReplacement()
@@ -850,7 +854,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             guard let self else { return nil }
             return self.r141OwnedRuntime?.productInputSnapshot(self.currentSnapshot())
         }
-        router.selectedIDsForInput = { [weak self] in self?.r141OwnedRuntime?.productBalloonIDs() }
+        // Input reads are published with the accepted frame; a press never waits for a World step.
+        router.selectedIDsForInput = { [weak self] in self?.r141OwnedRuntime?.productInputTargets(selectedOnly: true) }
         router.isCurrentWorldPresented = { [weak self] in self?.r141OwnedRuntime?.isCurrentWorldPresented() ?? false }
         router.presentedWorldGeneration = { [weak self] in self?.r141OwnedRuntime?.presentedWorldGeneration() }
         router.allowsNewPointerHold = { [weak self] in self?.r141OwnedRuntime?.allowsNewPointerHold() ?? false }
@@ -858,11 +863,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         router.pointsToMeters = 1 / displays.pointsPerMeter
         router.send = { [weak self] commands in
             guard let self, self.r141InputVisible else { return }
-            if commands.count == 1, case let .grabMove(point) = commands[0],
-               let gesture = self.router.pressureGestureIdentity, let runtime = self.r141OwnedRuntime {
-                runtime.offerOrdinaryGrabMove(point, gesture: gesture)
-                return
-            }
             // IDs hit-tested in the World this gesture started in must not act on a replacement World.
             // Hold moves and ends name no balloon and follow the admitted hold, so they always pass.
             let namesBalloon = commands.contains { command in
@@ -872,16 +872,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 default: return true
                 }
             }
-            let result = self.enqueue(commands, startupGeneration: nil, pressureGesture: self.router.pressureGestureIdentity,
-                                      worldGeneration: namesBalloon ? self.router.gestureWorldGeneration : nil)
-            guard result != .unavailable else { return }
+            let worldGeneration = namesBalloon ? self.router.gestureWorldGeneration : nil
+            var selected: BalloonID?
             for command in commands {
                 switch command {
-                case let .grabBegin(id, _): self.lastSelectedID = id
-                case let .selectionChanged(ids): if let last = ids.last { self.lastSelectedID = last }
+                case let .grabBegin(id, _): selected = id
+                case let .selectionChanged(ids): if let last = ids.last { selected = last }
                 default: break
                 }
             }
+            guard let runtime = self.r141OwnedRuntime else {
+                let result = self.enqueue(commands, startupGeneration: nil, pressureGesture: self.router.pressureGestureIdentity,
+                                          worldGeneration: worldGeneration)
+                if result != .unavailable, let selected { self.lastSelectedID = selected }
+                return
+            }
+            // Never wait for a World step on the AppKit thread. Order is kept on the World queue;
+            // the fallback target is remembered only once its batch was admitted.
+            let epoch = self.restoredWorldInputEpoch
+            runtime.submitAsync(commands, pressureGesture: self.router.pressureGestureIdentity,
+                                coalescingPairConnection: true, worldGeneration: worldGeneration,
+                                accepted: selected.map { id in { [weak self] in
+                                    guard let self, self.restoredWorldInputEpoch == epoch else { return }
+                                    self.lastSelectedID = id
+                                } })
         }
         // Reuse the existing clipped/occlusion-aware LayerManager rope hit route.
         // Hit testing follows the draw; menu actions and drag lifetime follow the accepted World.
@@ -910,7 +924,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         router.openContextMenu = { [weak self] id, selection, point, done in
             guard let self, self.r141InputVisible, let runtime = self.r141OwnedRuntime else { done(); return }
             // Removal can start between mouse-down and menu presentation.
-            let available = Set(runtime.productBalloonIDs(selectedOnly: false))
+            let available = Set(runtime.productInputTargets(selectedOnly: false))
             let surviving = selection.filter { available.contains($0) }
             // Single-balloon items act on the representative. A box selection may use any survivor,
             // but a vanished clicked balloon must not hand its menu to a balloon the user did not click.
@@ -927,6 +941,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         router.onMenuClosed = { [weak self] in self?.layers.r141UpdatePointerCapture() }
         contextMenu.send = { [weak self] commands in
             guard let self, self.r141InputVisible else { return }
+            // A menu action needs no result: queue it in order without waiting for a World step.
+            if let runtime = self.r141OwnedRuntime {
+                runtime.submitAsync(commands, coalescingPairConnection: true,
+                                    worldGeneration: self.contextMenuWorldGeneration)
+                return
+            }
             self.enqueue(commands, startupGeneration: nil, worldGeneration: self.contextMenuWorldGeneration)
         }
         contextMenu.openSettings = { [weak self] in
@@ -959,7 +979,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             guard let self, self.r141InputVisible else { return false }
             return self.r141OwnedRuntime?.permitsProductMenuCommand(command) ?? false
         }
-        contextMenu.pauseState = { [weak self] in self?.r141OwnedRuntime?.productMenuState().paused ?? true }
+        contextMenu.pauseState = { [weak self] in self?.r141OwnedRuntime?.productPublishedPaused() ?? true }
         contextMenu.setPaused = { [weak self] value in
             guard let self, self.r141InputVisible else { return }
             guard let runtime = self.r141OwnedRuntime else { return }
@@ -3517,7 +3537,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func togglePause() {
         if let runtime = r141OwnedRuntime {
-            setNativeProductPaused(!runtime.productMenuState().paused, runtime: runtime)
+            setNativeProductPaused(!runtime.productPublishedPaused(), runtime: runtime)
         }
         return
         lock.lock(); let paused = latestSnapshot?.isPaused ?? false; lock.unlock()
@@ -3584,7 +3604,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 // 「释放所有资源」期间没有运行时：吞掉这次点击，不落到 R141 不消费的旧命令队列。
                 if self.worldReleased { return true }
                 guard let runtime = self.r141OwnedRuntime else { return false }
-                self.setNativeProductPaused(!runtime.productMenuState().paused, runtime: runtime)
+                self.setNativeProductPaused(!runtime.productPublishedPaused(), runtime: runtime)
                 return true
             }
             controller.model.resolveDecor = { [weak self] shape in self?.resolveOverlayDecor(shape: shape) ?? .none }
@@ -3617,7 +3637,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         lock.lock()
         settingsWindow?.model.isPaused = latestSnapshot?.isPaused ?? false
         lock.unlock()
-        if let runtime = r141OwnedRuntime { settingsWindow?.model.isPaused = runtime.productMenuState().paused }
+        if let runtime = r141OwnedRuntime { settingsWindow?.model.isPaused = runtime.productPublishedPaused() }
         settingsWindow?.model.conflicts = hotkeys.conflicts
         settingsWindow?.model.availableShapes = registeredShapes
         settingsWindow?.model.customShapeNames = registeredCustomShapeNames
@@ -5291,7 +5311,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// 顶层的三项运行时开关（需求方2026-09-18菜单变更第4项）。结构与启用条件都在
     /// `MenuStructure`里，这里只把三个动作接上——单元测试核对的是那一份，不需要造一个`AppDelegate`。
     private func topLevelRuntimeItems() -> [NSMenuItem] {
-        let paused = r141OwnedRuntime?.productMenuState().paused ?? false
+        let paused = r141OwnedRuntime?.productPublishedPaused() ?? false
         return MenuStructure.topLevelRuntimeItems(
             paused: paused, released: worldReleased,
             togglePause: { [weak self] in self?.togglePause() },
