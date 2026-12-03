@@ -12720,7 +12720,13 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         // that pair between the edge's two endpoint reductions below. This is
         // one preparation-local field, not a cross-frame material cache.
         var localEdgeMaterial = [(force: Double, stretch: Double)?](repeating: nil, count: vertexCount)
-        for edge in 0..<vertexCount {
+        // An edge without local neck material yields nil with no side effect, so
+        // only marked edges are queried; the failure check keeps its outcome (once
+        // up front, then after every query that could set it).
+        var localEdge = [Bool](repeating: false, count: vertexCount)
+        for edge in localNeckRestLengths.keys where edge >= 0 && edge < vertexCount { localEdge[edge] = true }
+        if vertexCount > 0 { guard provenanceFailureReason == nil else { return } }
+        for edge in 0..<vertexCount where localEdge[edge] {
             localEdgeMaterial[edge] = localNeckConstitutive(edge: edge, options: options)
             guard provenanceFailureReason == nil else { return }
         }
@@ -13800,9 +13806,10 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     /// Authored target-shape edge lengths, not a regional bulk strain. At exact N
     /// this is exactly N_e even when the selected reference is locally slack.
     func localNeckTargetLength(edge: Int) -> Double? {
-        if localNeckRestLengths[edge] != nil, let installed = dryReferenceInstallation {
+        // Only the body index is needed; reading it does not copy the installation.
+        if localNeckRestLengths[edge] != nil, let bodyIndex = dryReferenceInstallation?.bodyIndex {
             do {
-                guard let goal = try selectedGoal(installed.bodyIndex), let length = goal.edgeLengths[edge], length.isFinite, length > 0 else {
+                guard let goal = try selectedGoal(bodyIndex), let length = goal.edgeLengths[edge], length.isFinite, length > 0 else {
                     throw SelectedDryReferenceFailure.missingGeometry
                 }
                 return length
