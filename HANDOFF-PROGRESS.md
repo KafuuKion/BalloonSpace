@@ -71,6 +71,8 @@
   - 候选分支在当前主线（含 D2）上构建通过并复测：首次触地 0.150 s、压缩 28.0 mm、弹跳 15.4/3.4 mm（与 I 一致）；侧压对主线：Heart 浅/深 0/1 pt²（主线 0/0），接缝最大 9.7/18.8 mm（9.3/15.4）；Donut 中压峰值 17 pt²（0）、接缝均值 1.82 mm（3.23）；Donut 深压峰值 12 pt²（18）、接缝均值 4.76 mm（5.81）、孔边最大 0.92 mm；无 >10 pt 跳动。
   - 另一发现（未改）：立姿在地面被抓时质心落后光标 75–80 mm 且追不上（1.2.2 为 30–52 mm）；抓取刹车/穿透衰减/压力增益均为 1，是绕抓取点倾斜导致，不是刹车。
   - 已并入主线：I 的探针改动（feel 模式写帧、逐帧 CSV、同口径落地行、BS_DROP_FRAMES、BS_GRAB_TRACE）。
+- 2026-12-03 11:40：合并 K（f37e7ee9）：删除不可达的 owned-drawable 管线（Core 11 个文件、App 的 owned 渲染路径与 Donut 专用 capture-render-replay 命令、R140MouthEdgeRendererAdjustment；−4.8k 行）。K 验证：heart 0.85、gdonut-press 0.6 frames.csv 与 commands 输出逐字节相同；release 与 App 构建通过；无头冒烟正常。留存：Metal 着色器里已不可达的光学场分支（改动会变更编译后着色器，另做）；冻结的 source-pins 文件不动。
+  - **额度中断（约 11:35，5 小时额度，14:20 恢复）**：J（柔软度/颈部/充气符合性测量）在核心修复重建中途被终止，改动未提交，留在工作树 `.claude/worktrees/agent-a991394a808984b40`（Transition.swift、探针 main.swift），原始结果在 $TMPDIR/balloonspace-claude/scratch-J。恢复后：先读 J 的改动与结果，再决定续跑。用户重申子代理上限 2。
 - 1.2.2 基线源码：GitHub main `869ad59b11`（d9075a6 重写后）。经 API 取到源码（tmp）：Core 14.5k 行（现 ~98k）。现行路线是同一 1.x XPBD 族加了大量认证/端点/Donut 专用机制；简化方向＝逐层剥离这些机制、保留 1.2.2 之后用户确认的单腔/颈部/退避/视觉裁决。
 - 1.2.2 基线：用户确认 1.2.2 手感合理、为基准；整体目标为通用算法达标，移除 Donut 独立算法。项目记录：同输入 1/3/5 球 World 调用 1.2.2 为 0.7/1.9/3.3 ms，后续版本 46/140/233 ms。当前树里的 reference `step()` 也已被认证机制改造（第 37 帧 terminal_motion_certificate_budget_exhausted、拒绝移动窗口 unsupported_moving_window），不是 1.2.2。1.2.2 原提交 d9075a6 经历史重写后对应 GitHub main 上的 `869ad59b11`（单提交 fetch 因旧树含大数据失败，改用 API 取源码）。
   - 需求补件 zip 中的需求文件与仓库现有副本逐字节相同，仅新 START.md 索引；交接遗漏/不准审查待做。
