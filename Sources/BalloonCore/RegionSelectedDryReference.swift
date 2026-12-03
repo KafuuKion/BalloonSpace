@@ -74,6 +74,53 @@ extension Region {
             tolerance = next
         }
     }
+    /// Material limit (Q3/R12): the membrane is not inflated past its limit form,
+    /// the authored MAX keyframe, at any softness. The free equilibrium is the root
+    /// of the gas stock against the scaled membrane law; with zero tension that law
+    /// is ambient pressure alone and has no bound of its own, so the shape grew
+    /// without limit. Once the gas exceeds what the free membrane holds at the limit
+    /// area, the area stays there (shape coordinate 1) and the further gas raises
+    /// the pressure, as a limp membrane does once it is taut at its limit. Returns
+    /// nil while the stock fits below the limit; the free inverse then runs unchanged.
+    private func limitTarget(reference: BodyGasReference, moles n: Double,
+                             environment: BodyGasReference.Environment, tensionScale: Double,
+                             demand: BodyGasReference.BulkDemandSnapshot?,
+                             geometry: BodyGasReference.TrialSnapshot?,
+                             receiptBulk: BodyGasReference.BulkDemandSnapshot?,
+                             displacedVolume: Double = 0) throws -> SelectedDryTarget? {
+        let limit = reference.maximumArea
+        func state(_ area: Double) throws -> BodyGasReference.State? {
+            if let demand {
+                return try reference.evaluateBulkDemandState(demand, area: area, environment: environment,
+                    tensionScale: tensionScale, thicknessScale: thicknessScale)
+            }
+            if let geometry, area <= geometry.strictUpperArea {
+                return try reference.evaluateTrial(geometry, area: area, environment: environment,
+                    tensionScale: tensionScale, thicknessScale: thicknessScale)
+            }
+            return nil
+        }
+        guard n > 0, let free = try state(limit.hi) else { return nil }
+        // Gas the free membrane holds at the limit (upper bound): (Pambient + Plaw)(V - displaced)/RT.
+        let held = displacedVolume == 0 ? free.stock.hi
+            : (environment.pressure + free.pressure.hi) * (free.volume.hi - displacedVolume) / environment.rt
+        guard held.isFinite, n > held else { return nil }
+        let root = BodyGasReference.Root(lower: limit.lo, upper: limit.hi, iterations: 0)
+        let scalar = try BodyReferenceScalarBridge.areaRepresentative(root, authoredMaximumArea: limit)
+        guard let atLimit = try state(scalar.area) else { return nil }
+        let pressure = try BodyReferenceScalarBridge.limitPressureRepresentative(reference: reference, actualMoles: n,
+            area: scalar, membranePressureAtRepresentative: atLimit.pressure, displacedVolume: displacedVolume,
+            environment: environment)
+        let coordinate = try dryCoordinate(reference: reference, bracket: root, area: scalar.area)
+        let receipt: SelectedDryDemandConflictReceipt?
+        if let actual = receiptBulk {
+            let enclosed = try reference.encloseBulkDemand(actual, area: BodyInterval(lo: root.lower, hi: root.upper),
+                environment: environment, tensionScale: tensionScale, thicknessScale: thicknessScale)
+            receipt = SelectedDryDemandConflictReceipt(domainVersion: actual.domainVersion, capDiagnostics: enclosed.capDiagnostics)
+        } else { receipt = nil }
+        return SelectedDryTarget(area: scalar.area, pressure: pressure.gaugePressure, bodyLambda: atLimit.bodyLambda.midpoint,
+            shapeCoordinate: coordinate.0, bracket: root, shapeAreaError: coordinate.1, demandConflictReceipt: receipt)
+    }
     func resolveSelectedDryTarget(points: [Vector2], moles n: Double, env: GasEnvironment, tensionScale: Double,
                                   publishTarget: Bool = true) throws -> SelectedDryTarget {
         // An explicitly completed empty exchange reuses the existing dry
@@ -127,6 +174,11 @@ extension Region {
             // The existing authored material law remains the recovery law. Only its
             // gas capacity includes the same-step imposed height displacement.
             let demand = try reference.prepareAuthoredNormalBulkDemand()
+            if let limited = try limitTarget(reference: reference, moles: n, environment: environment,
+                    tensionScale: tensionScale, demand: demand, geometry: nil, receiptBulk: bulk,
+                    displacedVolume: pressureDepthDisplacedVolume) {
+                return limited
+            }
             let solved = try PressureDepthReference.resolve(reference: reference, demand: demand,
                 moles: n, environment: environment, tensionScale: tensionScale,
                 thicknessScale: thicknessScale, displacedVolume: pressureDepthDisplacedVolume)
@@ -186,6 +238,10 @@ extension Region {
             // Strict trial, rigid and empty-stock semantics stay unchanged.
             let recoveryBulk: BodyGasReference.BulkDemandSnapshot? = try bulk == nil
                 ? nil : reference.prepareAuthoredNormalBulkDemand()
+            if let limited = try limitTarget(reference: reference, moles: n, environment: environment,
+                    tensionScale: tensionScale, demand: recoveryBulk, geometry: geometry, receiptBulk: bulk) {
+                return limited
+            }
             var tolerance = reference.maximumArea.lo*0x1p-34
             var refinementsRemaining = 12 // aggregate inverse work is bounded
             while true {

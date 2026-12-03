@@ -593,6 +593,11 @@ public final class BodyGasReference: Sendable {
         }
         return BulkDemandEvaluation(state:result,capDiagnostics:diagnostics)
     }
+    /// The same state as `evaluateBulkDemand` without the per-edge cap diagnostics.
+    public func evaluateBulkDemandState(_ snapshot: BulkDemandSnapshot, area: Double, environment: Environment, tensionScale: Double, thicknessScale: Double = 1) throws -> State {
+        guard area.isFinite, area >= deflatedArea.hi else { throw BodyReferenceError.refused("invalid positive-stock demand area") }
+        return try bulkDemandState(snapshot,area:.point(area),environment:environment,tensionScale:tensionScale,thicknessScale:thicknessScale)
+    }
     public func evaluateBulkDemand(_ snapshot: BulkDemandSnapshot, area: Double, environment: Environment, tensionScale: Double, thicknessScale: Double = 1) throws -> BulkDemandEvaluation {
         guard area.isFinite, area >= deflatedArea.hi else { throw BodyReferenceError.refused("invalid positive-stock demand area") }
         return try encloseBulkDemand(snapshot,area:.point(area),environment:environment,tensionScale:tensionScale,thicknessScale:thicknessScale)
