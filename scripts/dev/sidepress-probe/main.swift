@@ -1221,15 +1221,49 @@ if args.count > 7 && args[7] == "reqj" {
                 // Leave rigid mode while the frozen form holds no gas (shape and gas differ).
                 run("empty0", 120, inflate(.toEmpty)); sample("empty0")
                 run("leave50", 120, [.applySettings(s0)]); sample("leave50")
+            case "soft0up":
+                // The opposite mismatch (not in the default list): five puffs while rigid,
+                // then softness back to the default; the body should grow to the gas
+                // equilibrium over the transition time.
+                var hard = s0; hard.softness = 0
+                run("settle", 60)
+                run("rigid", 60, [.applySettings(hard)]); sample("ref")
+                refO = f.metadata.balloons.first.map { rjLoops($0)[0] }
+                puffs(5, "puff")
+                run("leave50", 120, [.applySettings(s0)]); sample("leave50")
             case "soft100":
-                var limp = s0; limp.softness = 100
+                // BS_REQJ_SOFT=<s>: run the same sequence at another global softness (default 100).
+                var limp = s0; limp.softness = env["BS_REQJ_SOFT"].flatMap(Double.init) ?? 100
                 run("settle", 60); sample("std0")
                 run("limp", 120, [.applySettings(limp)]); sample("s100std")
                 run("toEmpty", 180, inflate(.toEmpty)); sample("def")
                 puffs(25, "puff")
                 run("toMax", 300, inflate(.toMax)); sample("max")
+                // Against the approved MAX keyframe: area ratio, gauge pressure, and the outline's
+                // largest distance from the keyframe after a rigid fit (devRigid) and after also
+                // scaling it to the keyframe's area (devShape: shape only, e.g. boxy heads).
+                func vsMax(_ label: String) {
+                    guard let b = f.metadata.balloons.first else { return }
+                    let ls = rjLoops(b), o = ls[0]
+                    let kl = asset.loops.map { l in (l.start..<(l.start + l.count)).map { P(asset.keyframes.max[$0].x, asset.keyframes.max[$0].y) } }
+                    let k = asset.keyframes.max.prefix(nOuter).map { P($0.x, $0.y) }
+                    let a = abs(shoelace(o)) - ls.dropFirst().map { abs(shoelace($0)) }.reduce(0, +)
+                    let ak = kl.isEmpty ? abs(shoelace(k)) : abs(shoelace(kl[0])) - kl.dropFirst().map { abs(shoelace($0)) }.reduce(0, +)
+                    guard o.count == k.count, a > 0, ak > 0 else { return }
+                    let rigid = zip(align(o, k), k).map { simd_distance($0, $1) }.max()!
+                    let c = o.reduce(P(0, 0), +) / Double(o.count), s = (ak / a).squareRoot()
+                    let d = zip(align(o.map { c + s * ($0 - c) }, k), k).map { simd_distance($0, $1) }
+                    let only = d.max()!
+                    // The same shape-only distances over the body alone (the neck and the tied
+                    // knot excluded, as in the fill groups): largest and RMS.
+                    let bd = d.indices.filter { body.contains($0) }.map { d[$0] }
+                    let bodyMax = bd.max() ?? .nan, bodyRMS = bd.isEmpty ? .nan : (bd.map { $0 * $0 }.reduce(0, +) / Double(bd.count)).squareRoot()
+                    print(String(format: "%@ soft100 %@: area/kfmax %.4f dP %.1f Pa devRigid %.1f mm devShape %.1f mm devBody %.1f mm rmsBody %.2f mm",
+                        shape.rawValue, label, a / ak, b.pressureDeltaPa, rigid * 1000, only * 1000, bodyMax * 1000, bodyRMS * 1000))
+                }
+                vsMax("max")
                 // Gas beyond the MAX amount: the zero-tension shape should stop at the limit.
-                puffs(6, "over")
+                for k in 0..<6 { run("over", 24, inflate(.once)); sample("over\(k + 1)"); vsMax("over\(k + 1)") }
             case "inject":
                 var atCursor = s0; atCursor.inflatePlacement = .cursor
                 run("settle", 60, [.applySettings(atCursor)])

@@ -14589,12 +14589,26 @@ extension SoftBalloon {
     var worldRegionInputs: [OwnedWorldRegionInput] {
         regions.map { OwnedWorldRegionInput($0,law:law) }
     }
-    func updateWorldFreeze(rigid:Bool) {
+    /// Rigid mode (softness 0, Q4) freezes each chamber's area. Leaving it (Q21)
+    /// releases a selected chamber's target area from the frozen value back to its
+    /// gas equilibrium over `releaseDuration` (the Q20 transition time) rather than
+    /// in one frame; the release clock advances once per frame by `frameDt`.
+    func updateWorldFreeze(rigid:Bool, frameDt: Double = 0, releaseDuration: Double = 0) {
         if runtimeBackend == .ownedProduction {
             return
         }
         for r in regions where !r.isThroat {
-            if rigid {if r.frozenArea==nil {r.frozenArea=r.area}} else {r.frozenArea=nil}
+            if rigid {
+                if r.frozenArea==nil {r.frozenArea=r.area}
+                r.frozenRelease=nil
+            } else if let fixed=r.frozenArea {
+                r.frozenArea=nil
+                r.frozenRelease = r.hasSelectedDryGasReference && releaseDuration > 0
+                    ? Region.FrozenRelease(from:fixed,elapsed:0,duration:releaseDuration) : nil
+            } else if var release=r.frozenRelease {
+                release.elapsed += frameDt
+                r.frozenRelease = release.elapsed < release.duration ? release : nil
+            }
         }
     }
     func worldLiquidSurfaces(env: GasEnvironment) -> [LiquidSurfaceSnapshot]? {
@@ -14652,6 +14666,8 @@ extension SoftBalloon {
         let tipLambda: [Int:Double]
         let target: OwnedSavedTarget?
         let frozenArea: Double?, shapeStiffness: Double?
+        /// Absent (nil) unless saved while leaving rigid mode; older saves decode as nil.
+        let frozenRelease: Region.FrozenRelease?
         init(_ r: Region) {
             moles=r.moles;meanMolarMass=r.meanMolarMass;area=r.area;perimeter=r.perimeter
             lambdaMean=r.lambdaMean;virialPressure=r.virialPressure;imposedPressure=r.imposedPressure
@@ -14659,6 +14675,7 @@ extension SoftBalloon {
             displayCoordinate=r.lastValidatedDryDisplayShapeCoordinate;tipLambda=r.tipLambdaScale
             target=r.selectedDryTarget.map(OwnedSavedTarget.init)
             frozenArea=r.frozenArea;shapeStiffness=r.shapeMatchingStiffnessScale
+            frozenRelease=r.frozenRelease
         }
     }
     private struct OwnedSavedBody: Codable {
@@ -14797,7 +14814,7 @@ extension SoftBalloon {
             r.selectedDryTarget=value.target?.target
             r.targetArea=value.targetArea;r.targetPressureReference=value.targetPressure
             r.tipLambdaScale=value.tipLambda;r.lastValidatedDryDisplayShapeCoordinate=value.displayCoordinate
-            r.frozenArea=value.frozenArea
+            r.frozenArea=value.frozenArea;r.frozenRelease=value.frozenRelease
             if let scale=value.shapeStiffness {r.shapeMatchingStiffnessScale=scale}
         }
         try checkLocalMaterialState()

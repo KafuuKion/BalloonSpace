@@ -90,4 +90,44 @@ enum BodyReferenceScalarBridge {
         return PressureRepresentative(absolutePressureEnclosure: enclosure, absolutePressure: absolute,
                                       gaugePressure: gauge, maximumRelativeAbsolutePressureError: relative)
     }
+
+    /// EOS pressure of the actual stock held at the membrane's limit area (Q3/R12).
+    /// There the membrane law alone no longer balances the gas: the limit carries
+    /// the rest as a reaction, which can only push inward. So the EOS pressure is
+    /// not expected to equal ambient plus the law pressure, as in
+    /// `pressureRepresentative`; instead it must not fall below it (a nonnegative
+    /// reaction, the complementarity condition of the constrained equilibrium).
+    /// Both that deficit and the EOS enclosure width share the same 1e-6 relative
+    /// budget. `displacedVolume` is the same imposed capacity loss as the
+    /// pressure-depth solve (0 elsewhere).
+    static func limitPressureRepresentative(reference: BodyGasReference, actualMoles: Double,
+                                            area: AreaRepresentative,
+                                            membranePressureAtRepresentative: BodyInterval,
+                                            displacedVolume: Double = 0,
+                                            environment: BodyGasReference.Environment) throws -> PressureRepresentative {
+        guard actualMoles.isFinite, actualMoles > 0, displacedVolume.isFinite else { throw Failure.unavailableEOS }
+        let volume = try reference.volume(area: BodyInterval(lo: area.bracket.lower, hi: area.bracket.upper))
+        let capacityLower = (volume.lo - displacedVolume).nextDown
+        let capacityUpper = (volume.hi - displacedVolume).nextUp
+        guard capacityLower > 0, capacityUpper.isFinite else { throw Failure.unavailableEOS }
+        let product = actualMoles * environment.rt
+        guard product.isFinite, product > 0 else { throw Failure.invalidScalar }
+        let lower = (product.nextDown / capacityUpper).nextDown
+        let upper = (product.nextUp / capacityLower).nextUp
+        let enclosure = try BodyInterval(lo: lower, hi: upper)
+        guard lower > 0 else { throw Failure.invalidScalar }
+        let pointCapacity = try reference.volume(area: BodyInterval(area.area)).midpoint - displacedVolume
+        guard pointCapacity > 0 else { throw Failure.unavailableEOS }
+        let absolute = product / pointCapacity
+        let bound = try error(value: absolute, lower: lower, upper: upper)
+        let membraneUpper = (environment.pressure + membranePressureAtRepresentative.hi).nextUp
+        guard membraneUpper.isFinite, membraneUpper > 0 else { throw Failure.invalidScalar }
+        let deficit = max(membraneUpper - lower, 0)
+        let relative = (max(bound, deficit) / lower).nextUp
+        guard relative.isFinite, relative <= 1e-6 else { throw Failure.exceedsBudget }
+        let gauge = absolute - environment.pressure
+        guard gauge.isFinite else { throw Failure.invalidScalar }
+        return PressureRepresentative(absolutePressureEnclosure: enclosure, absolutePressure: absolute,
+                                      gaugePressure: gauge, maximumRelativeAbsolutePressureError: relative)
+    }
 }

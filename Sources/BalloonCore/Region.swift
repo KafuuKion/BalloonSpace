@@ -58,6 +58,7 @@ func detachedOwnedConstructionClone() throws -> Region {
     copy.virialPressure = virialPressure
     copy.imposedPressure = imposedPressure
     copy.frozenArea = frozenArea
+    copy.frozenRelease = frozenRelease
     copy.shapeMatchingStiffnessScale = shapeMatchingStiffnessScale
     copy.targetGrowthLimitPerSubstep = targetGrowthLimitPerSubstep
     copy.surfaceTilt = surfaceTilt
@@ -189,6 +190,15 @@ func detachedOwnedConstructionClone() throws -> Region {
     public internal(set) var targetArea: Double?
     /// 刚体模式（柔软程度0）冻结的面积；非nil时A_eq恒等于它（Q4）。
     public var frozenArea: Double?
+    /// Leaving rigid mode (Q21): the target area that left `frozenArea`, and how far
+    /// through the settings transition time (Q20) it is on its way back to the gas
+    /// equilibrium. The gas is untouched; only the target area moves.
+    public struct FrozenRelease: Equatable, Codable, Sendable {
+        public var from: Double
+        public var elapsed: Double
+        public var duration: Double
+    }
+    public var frozenRelease: FrozenRelease?
     /// 形状匹配刚度倍率（默认1）。气嘴区等小而硬的结口部位可调高，使其不被接触与相邻腔的约束揉皱。
     public var shapeMatchingStiffnessScale: Double = 1.0
     /// 喉道区目标面积单子步最大变化倍率（默认无限大，即目标随施加压差瞬时跳变，与Python参考一致）。
@@ -632,7 +642,7 @@ func detachedOwnedConstructionClone() throws -> Region {
         let tx_edgeThicknessFactors=edgeThicknessFactors;let tx_lambdaCap=lambdaCap;let tx_lambdaCapRatio=lambdaCapRatio;let tx_branchLambda=branchLambda;let tx_derivesThicknessFromChamberPressure=derivesThicknessFromChamberPressure;let tx_tipLambdaScale=tipLambdaScale
         let tx_edgeIDs=edgeIDs;let tx_clusterIDs=clusterIDs;let tx_deflatedArea=deflatedArea;let tx_volumeCoefficient=volumeCoefficient;let tx_lambdaStd=lambdaStd;let tx_moles=moles
         let tx_meanMolarMass=meanMolarMass;let tx_liquidVolume=liquidVolume;let tx_area=area;let tx_perimeter=perimeter;let tx_perimeter0=perimeter0;let tx_lambdaMean=lambdaMean
-        let tx_virialPressure=virialPressure;let tx_imposedPressure=imposedPressure;let tx_targetArea=targetArea;let tx_frozenArea=frozenArea;let tx_shapeMatchingStiffnessScale=shapeMatchingStiffnessScale;let tx_targetGrowthLimitPerSubstep=targetGrowthLimitPerSubstep
+        let tx_virialPressure=virialPressure;let tx_imposedPressure=imposedPressure;let tx_targetArea=targetArea;let tx_frozenArea=frozenArea;let tx_frozenRelease=frozenRelease;let tx_shapeMatchingStiffnessScale=shapeMatchingStiffnessScale;let tx_targetGrowthLimitPerSubstep=targetGrowthLimitPerSubstep
         let tx_targetPressureReference=targetPressureReference;let tx_surfaceTilt=surfaceTilt;let tx_surfaceTiltRate=surfaceTiltRate;let tx_surfaceWave=surfaceWave;let tx_surfaceWaveRate=surfaceWaveRate;let tx_lastChamberVelocity=lastChamberVelocity
         let tx_hasChamberVelocity=hasChamberVelocity
         let tx_localMaterialReference=localMaterialReference;let tx_mechanicalPerimeter0=mechanicalPerimeter0;let tx_selectedFluidReference=selectedFluidReference;let tx_selectedDryGeometry=selectedDryGeometry;let tx_selectedDryBulkDemand=selectedDryBulkDemand;let tx_selectedDryEmptyMeasurement=selectedDryEmptyMeasurement
@@ -643,7 +653,7 @@ func detachedOwnedConstructionClone() throws -> Region {
             edgeThicknessFactors=tx_edgeThicknessFactors;lambdaCap=tx_lambdaCap;lambdaCapRatio=tx_lambdaCapRatio;branchLambda=tx_branchLambda;derivesThicknessFromChamberPressure=tx_derivesThicknessFromChamberPressure;tipLambdaScale=tx_tipLambdaScale
             edgeIDs=tx_edgeIDs;clusterIDs=tx_clusterIDs;deflatedArea=tx_deflatedArea;volumeCoefficient=tx_volumeCoefficient;lambdaStd=tx_lambdaStd;moles=tx_moles
             meanMolarMass=tx_meanMolarMass;liquidVolume=tx_liquidVolume;area=tx_area;perimeter=tx_perimeter;perimeter0=tx_perimeter0;lambdaMean=tx_lambdaMean
-            virialPressure=tx_virialPressure;imposedPressure=tx_imposedPressure;targetArea=tx_targetArea;frozenArea=tx_frozenArea;shapeMatchingStiffnessScale=tx_shapeMatchingStiffnessScale;targetGrowthLimitPerSubstep=tx_targetGrowthLimitPerSubstep
+            virialPressure=tx_virialPressure;imposedPressure=tx_imposedPressure;targetArea=tx_targetArea;frozenArea=tx_frozenArea;frozenRelease=tx_frozenRelease;shapeMatchingStiffnessScale=tx_shapeMatchingStiffnessScale;targetGrowthLimitPerSubstep=tx_targetGrowthLimitPerSubstep
             targetPressureReference=tx_targetPressureReference;surfaceTilt=tx_surfaceTilt;surfaceTiltRate=tx_surfaceTiltRate;surfaceWave=tx_surfaceWave;surfaceWaveRate=tx_surfaceWaveRate;lastChamberVelocity=tx_lastChamberVelocity
             hasChamberVelocity=tx_hasChamberVelocity
             localMaterialReference=tx_localMaterialReference;mechanicalPerimeter0=tx_mechanicalPerimeter0;selectedFluidReference=tx_selectedFluidReference;selectedDryGeometry=tx_selectedDryGeometry;selectedDryBulkDemand=tx_selectedDryBulkDemand;selectedDryEmptyMeasurement=tx_selectedDryEmptyMeasurement
