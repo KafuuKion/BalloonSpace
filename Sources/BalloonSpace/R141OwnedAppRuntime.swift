@@ -3893,18 +3893,6 @@ final class R141OwnedAppRuntime {
             DispatchQueue.main.sync { report.merge(self.timingFields()) { _, b in b } }
             return try values(report)
         }
-        if command == "capture-render-replay" {
-            guard queue.sync(execute: { paused }) else { throw IPCError("Render replay requires paused World") }
-            guard let path=args["mesh"]?.stringValue else { throw IPCError("Recorded mesh path required") }
-            let name=args["name"]?.stringValue ?? "render-replay",columns=args["columns"]?.intValue ?? 2
-            let diagnostic=args["diagnostic"]?.stringValue ?? "baseline"
-            guard !name.isEmpty,name.allSatisfy({$0.isLetter || $0.isNumber || $0=="-" || $0=="_"}),
-                  columns==1 || columns==2,["baseline","unlit","zero-normal"].contains(diagnostic)
-            else { throw IPCError("Invalid render replay selection") }
-            var result:Result<[String:IPCValue],Error>!
-            DispatchQueue.main.sync { result=Result {try self.captureRenderReplay(name,meshPath:path,columns:columns,diagnostic:diagnostic)} }
-            return try result.get()
-        }
         if command == "capture" {
             let name = args["name"]?.stringValue ?? "capture"
             guard !name.isEmpty, name.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" }) else { throw IPCError("Invalid capture name") }
@@ -4253,76 +4241,6 @@ final class R141OwnedAppRuntime {
         guard CGImageDestinationFinalize(destination) else { throw IPCError("PNG write failed") }
         return url
     }
-    /// Render a saved Donut physical/material frame through the native renderer.
-    /// This is a one-body drawing fixture, not a World restore or advancement.
-    private func captureRenderReplay(_ name:String,meshPath:String,columns:Int,diagnostic:String) throws -> [String:IPCValue] {
-        guard let renderer=layers.renderer,
-              let row=try JSONSerialization.jsonObject(with:Data(contentsOf:URL(fileURLWithPath:meshPath))) as? [String:Any],
-              row["shape"] as? String == "donut",let sourceTick=row["tick"] as? Int,
-              let rawBoundary=row["physicalPositions"] as? [[Double]],
-              let rawLambda=row["logicalMechanicalLambda"] as? [Double],
-              let rawOptical=row["logicalOpticalMembraneStretch"] as? [Double],
-              let rawShape=row["regionShape"] as? [Double],
-              let origin=row["cameraOrigin"] as? [Double],let size=row["cameraSize"] as? [Double],
-              origin.count==2,size.count==2,size.allSatisfy({$0.isFinite && $0>0}),
-              origin.allSatisfy({$0.isFinite}),rawBoundary.count==asset.vertexCount,
-              rawBoundary.allSatisfy({$0.count==2 && $0.allSatisfy(\.isFinite)}),
-              rawLambda.count>=rawBoundary.count,rawOptical.count>=rawBoundary.count,rawShape.count>=rawBoundary.count
-        else {throw IPCError("Recorded Donut render fields missing")}
-        let n=rawBoundary.count,boundary=rawBoundary.map {Vector2(x:$0[0],y:$0[1])}
-        let rebuilt=try CurrentContourRenderData.rebuildingRecordedBoundary(boundary:boundary,asset:asset,
-            boundaryLambda:rawLambda.prefix(n).map(Float.init),boundaryOptical:rawOptical.prefix(n).map(Float.init),
-            boundaryShape:rawShape.prefix(n).map(Float.init),horizontalSubdivisions:columns)
-        var vertices=rebuilt.renderVertices
-        if diagnostic=="zero-normal" {for i in vertices.indices {vertices[i].inPlaneNormal = .zero}}
-        let geometry=try R141OwnedRenderGeometry(replayVertices:vertices,triangles:rebuilt.triangles,
-            physicalBoundary:boundary.map {SIMD2(Float($0.x),Float($0.y))},loopSizes:asset.loops.map(\.count),device:renderer.device)
-        let center=boundary.reduce(Vector2.zero,+)/Double(n),id=(row["bodyID"] as? Int) ?? 1
-        let snapshot=BalloonSnapshot(id:id,shape:.donut,color:.ice,layer:.normal,
-            vertices:boundary.map {SIMD2(Float($0.x),Float($0.y))},loopSizes:asset.loops.map(\.count),
-            lambdaPerVertex:rawLambda.prefix(n).map(Float.init),regionShape:[],
-            nozzle:NozzleSnapshot(base:.zero,axis:SIMD2(0,1),isTied:false,lipWidth:0),contactNormals:[],
-            isSelected:false,isGrabbed:false,isPinned:false,isAutoInflating:false,
-            pressureDeltaPa:0,totalMoles:0,fillRatio:0,dominantSpecies:.air,
-            centroid:SIMD2(Float(center.x),Float(center.y)))
-        let savedGeometry=renderer.r141OwnedGeometry,savedLighting=renderer.lightingGain,savedSpecular=renderer.specularGain
-        defer {
-            renderer.r141OwnedGeometry=savedGeometry
-            renderer.lightingGain=savedLighting;renderer.specularGain=savedSpecular
-            lastRenderedTick = -1
-            try? renderLatest()
-        }
-        renderer.r141OwnedGeometry=[id:geometry]
-        if diagnostic=="unlit" {renderer.lightingGain=0;renderer.specularGain=0}
-        let before=queue.sync {state(event:"render-replay-before")}
-        let started=ProcessInfo.processInfo.systemUptime
-        guard renderer.render(texture:texture,balloons:[snapshot],windows:[],
-            origin:Vector2(x:origin[0],y:origin[1]),sizeMeters:Vector2(x:size[0],y:size[1]))
-        else {throw IPCError("Native render replay failed")}
-        let duration=(ProcessInfo.processInfo.systemUptime-started)*1000,url=try writeCaptureTexture(name)
-        var report=queue.sync {state(event:"capture-render-replay")}
-        report["image"]=url.path;report["sourceMesh"]=meshPath;report["sourceTick"]=sourceTick
-        report["renderOnlyReconstruction"]=true;report["horizontalSubdivisions"]=columns
-        report["sourceFields"]="recorded physical boundary and boundary material fields + accepted asset MVC/UV/distance; source atlas reconstructed"
-        report["scope"]="single Donut native drawing; ice material; no neighbor lights/nozzle decorations; not World restore"
-        report["worldTickBefore"]=before["tick"];report["worldStepSamplesBefore"]=before["worldStepSamples"]
-        report["diagnostic"]=diagnostic;report["replayNativeIncludingGPUWaitMS"]=duration
-        report["replayNativeGPUMS"]=renderer.lastGPUSeconds*1000
-        report["replayVertexCount"]=vertices.count;report["replayTriangleCount"]=rebuilt.triangles.count
-        report["cameraOrigin"]=origin;report["cameraSize"]=size
-        let mesh:[String:Any]=["sourceTick":sourceTick,"renderOnlyReconstruction":true,
-            "positions":vertices.map {[Double($0.position.x),Double($0.position.y)]},
-            "triangles":rebuilt.triangles,"uv":vertices.map {[Double($0.uv.x),Double($0.uv.y)]},
-            "optical":vertices.map {Double($0.lambda)},"boundaryDistance":vertices.map {Double($0.boundaryDistance)},
-            "inPlaneNormal":vertices.map {[Double($0.inPlaneNormal.x),Double($0.inPlaneNormal.y)]},
-            "loopSizes":asset.loops.map(\.count),"cameraOrigin":origin,"cameraSize":size]
-        let meshURL=Self.output.appendingPathComponent(name+"-mesh.json")
-        try JSONSerialization.data(withJSONObject:mesh,options:[.sortedKeys]).write(to:meshURL)
-        report["mesh"]=meshURL.path
-        try JSONSerialization.data(withJSONObject:report,options:[.prettyPrinted,.sortedKeys])
-            .write(to:Self.output.appendingPathComponent(name+".json"))
-        return try values(report)
-    }
 
     private func capture(_ name: String, diagnostic: String? = nil) throws -> [String: IPCValue] {
         queue.sync { drainWetPublicationsOnQueue() }
@@ -4466,14 +4384,6 @@ struct R141OwnedRenderGeometry {
     let geometry: BalloonRenderer.PreparedGeometry
     let indexBuffer: MTLBuffer
     let indexCount: Int
-    init(replayVertices:[BalloonMeshBuffers.Vertex],triangles:[[Int]],physicalBoundary:[SIMD2<Float>],loopSizes:[Int],device:MTLDevice) throws {
-        let indices=triangles.flatMap {$0.map(UInt32.init)}
-        guard let buffer=device.makeBuffer(bytes:indices,length:indices.count*MemoryLayout<UInt32>.stride,options:.storageModeShared)
-        else {throw IPCError("Replay index buffer allocation")}
-        indexBuffer=buffer;indexCount=indices.count
-        geometry = .init(vertices:replayVertices,physicalBoundary:physicalBoundary,
-            outlineVertices:physicalBoundary,outlineLoopSizes:loopSizes)
-    }
     init(data: OwnedDrawableRenderData, snapshot: BalloonSnapshot, asset: BalloonMeshAsset, device: MTLDevice, diagnostic: String = "baseline") throws {
         let positions = R140MouthEdgeRendererAdjustment.positions(shapeName: asset.shape, loopSizes: data.loopSizes,
             drawToLogical: data.drawToLogical, localVertices: data.localVertices, triangles: data.triangles, source: data.worldVertices)
