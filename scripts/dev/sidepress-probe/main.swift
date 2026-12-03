@@ -82,6 +82,7 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     case "ordb": SoftBalloon.contactOrderBridgesNearFace = value != 0   // flat-face order runs include vertices resting just off the face next to a contact
     case "ordl": SoftBalloon.contactOrderLaysBridgedOnFace = value != 0   // a resting vertex put back in order is laid on the face
     case "wload": SoftBalloon.windowContactFrictionFromLoad = value != 0   // late window contact keeps no velocity into the window; friction from its own load
+    case "cndleft": ContactSolver.contactNormalDampingOnLeftVelocity = value != 0   // contact normal damping on the velocity the substep leaves (0: start-of-substep velocity via history)
     default: print("unknown knob \(key)"); exit(2)
     }
 }
@@ -462,8 +463,10 @@ if args.count > 7 && args[7].hasPrefix("drag") {
     var tt = 0.0, f = try w.stepOwned(realElapsed: 0, obstacles: snapshot(0, []), commands: assets.map { .registerMesh($0) } + [.applySettings(s)], substepsPerFrame: substeps)
     let families: [BalloonShape] = [.round, .heart, .bunny, .notes, .rabbitCookie, .treble]
     let pileCount = ProcessInfo.processInfo.environment["BS_DRAG_SEPARATE"] == "1" ? count - 1 : count
+    // BS_DRAG_LAYOUT=<k>: rotate the family order by k and shift the pile k%3 * 40 mm (other pile configurations).
+    let layout = Int(ProcessInfo.processInfo.environment["BS_DRAG_LAYOUT"] ?? "") ?? 0
     f = try w.stepOwned(realElapsed: 0, obstacles: snapshot(0, []), commands: (0..<pileCount).map { k in
-        birth(families[k % families.count], Vector2(x: 0.3 + Double(k % 6) * 0.45, y: 0.5 + Double(k / 6) * 0.5)) }, substepsPerFrame: substeps)
+        birth(families[(k + layout) % families.count], Vector2(x: 0.3 + Double(k % 6) * 0.45 + Double(layout % 3) * 0.04, y: 0.5 + Double(k / 6) * 0.5)) }, substepsPerFrame: substeps)
     // BS_DRAG_SETTLE=<s> (default 15); the last second's per-balloon largest vertex speed is printed.
     let settleFrames = Int((Double(ProcessInfo.processInfo.environment["BS_DRAG_SETTLE"] ?? "") ?? 15) * 60)
     var lastV: [BalloonID: [SIMD2<Float>]] = [:], peakV: [BalloonID: Float] = [:]
@@ -515,6 +518,8 @@ if args.count > 7 && args[7].hasPrefix("drag") {
         let fastCount = (0..<n).filter { i in (1..<history.count).map { simd_distance(history[$0][i], history[$0 - 1][i]) }.max()! > 0.0005 }.count
         print("flutter: \(worst.shape.rawValue) id \(worst.id) vertex \(v)/\(n) (loopSizes \(worst.loopSizes)) at (\(String(format: "%.3f,%.3f", p.x, p.y))); per-frame moves mm: \(moves.joined(separator: " ")); nearest other outline \(others.0) \(String(format: "%.1f", others.1 * 1000)) mm; vertices moving >0.5 mm/frame: \(fastCount)")
     }
+    // BS_DRAG_SKIP=1: stop after the settle report (pile-sleep measurements).
+    if ProcessInfo.processInfo.environment["BS_DRAG_SKIP"] == "1" { print("drag skipped (BS_DRAG_SKIP)"); exit(0) }
     let settledAsleep = w.sleepingBalloonIDs.count
     // BS_DRAG_SEPARATE=1: the pile has N-1 balloons; the Nth is born above it after the settle and
     // dragged on a 0.2 m circle centred 1.75 m up, clear of the pile (most at rest, one dragged).

@@ -259,6 +259,21 @@ public struct ContactSolver {
     public var selfCollisionUntangle: Bool = false
     /// 接触的法向阻尼（决策141）：把正在分离的相对法向速度吃掉这个比例。0为关闭，参考试验保持0。
     public var contactNormalDamping: Double = 0
+    /// Decision 141's contact viscosity acts on the relative normal velocity each contact row
+    /// leaves at the end of the substep (`applyContactNormalDamping`, after the last contact
+    /// pass), not on the velocity the substep started from. Taking a share of the
+    /// start-of-substep velocity out through the history is a one-substep-late feedback: at a
+    /// resting contact, whose position projection has already removed that approach, it reverses
+    /// the next velocity instead of reducing it (v' = v_geometric - c * v_old), and the
+    /// simultaneous rows of a mutual pair could remove more than the whole relative velocity. A
+    /// settled 20-balloon pile kept a period-2-substep limit cycle that way (two Notes knots on
+    /// their neighbours at 12-20 mm/s, so the pile never slept; damping 1 made every balloon buzz
+    /// at 80-500 mm/s). Applied to the velocity the substep leaves, one row after the other, the
+    /// same share only ever removes relative normal motion.
+    /// false: the history shift with the start-of-substep velocity (as before).
+    public static var contactNormalDampingOnLeftVelocity = true
+    /// Rows of the last early (velocity) pass for `applyContactNormalDamping`; per substep.
+    private var normalDampingRows: [(a: Int, v: Int, b: Int, e0: Int, e1: Int, t: Double, n: Vector2)] = []
     /// 解缠每子步只走这个比例：一次推到位会让顶点途中穿过别的边、制造新交叉（实测bunny总自交0→7）。
     public var untangleRelaxation: Double = 0.25
     /// 解缠的最小环距（决策122）：低于它的交叉当作正常折叠，不解缠。
@@ -4796,6 +4811,7 @@ public struct ContactSolver {
         let seamRows = currentInteriors && normalPositionOnly
 
         guard balloons.allSatisfy({ $0.provenanceFailureReason == nil }) else { return }
+        if !normalPositionOnly { normalDampingRows.removeAll(keepingCapacity: true) }
         if balloonContactNormals.count != balloons.count {
             balloonContactNormals = Array(repeating: [], count: balloons.count)
         } else {
@@ -5299,7 +5315,10 @@ public struct ContactSolver {
             // （需求方2026-09-16）。这里把**正在分离**的那部分相对法向速度按比例吃掉，
             // 让接触接近完全非弹性；靠近的那部分不动，免得干扰上面的穿透处理。
             // PBD的速度是由位置差回算的，所以要改的是子步起点而不是velocities。
-            if !normalPositionOnly && contactNormalDamping > 0 {
+            if !normalPositionOnly && contactNormalDamping > 0 && ContactSolver.contactNormalDampingOnLeftVelocity {
+                // Applied to the velocity this substep leaves, see `contactNormalDampingOnLeftVelocity`.
+                normalDampingRows.append((c.vertexBalloon, c.vertex, c.edgeBalloon, e0, e1, t, n))
+            } else if !normalPositionOnly && contactNormalDamping > 0 {
                 // 不分方向都吃：只吃「正在分离」的那部分实测完全无效（持续接触时这个条件几乎不成立），
                 // 而堆在一起的球会一直抖——6只球实测最大顶点速度稳定在0.20 m/s、9秒不衰减，
                 // 柔软程度75时升到0.40（需求方2026-09-16「反复持续抖动」）。接触本身没有任何耗散，
@@ -5569,6 +5588,53 @@ public struct ContactSolver {
         }
         return nil
     }
+    /// Decision 141's contact viscosity on the relative normal velocity the substep leaves (see
+    /// `contactNormalDampingOnLeftVelocity`). Called once per substep with the bodies of the early
+    /// pass, after every contact pass and before any body's `endSubstep`, so the substep's own
+    /// velocity reconstruction (and its vibration filter memory) sees the result. Each row reads
+    /// the current velocity (final position minus history, including the rows before it) and moves
+    /// the history by the same share, mass weights and zero net momentum as the early-pass form:
+    /// an inelastic share of one contact impulse, so every row only removes kinetic energy, and two
+    /// rows on the same pair never remove more than the relative velocity there is (simultaneous
+    /// rows on a mutual pair did, reversing it). Positions untouched.
+    public mutating func applyContactNormalDamping(balloons: [SoftBalloon], dt: Double) {
+        defer { normalDampingRows.removeAll(keepingCapacity: true) }
+        guard contactNormalDamping > 0, dt > 0, !normalDampingRows.isEmpty else { return }
+        let c = Swift.min(contactNormalDamping, 1.0)
+        let positions = balloons.map { $0.solverPositions }, masses = balloons.map { $0.solverMasses }
+        var history = balloons.map { $0.solverPreviousPositions }
+        var shifted = balloons.map { [Bool](repeating: false, count: $0.vertexCount) }
+        var moved = false
+        for r in normalDampingRows {
+            guard r.a < balloons.count, r.b < balloons.count, r.v < positions[r.a].count,
+                  r.e0 < positions[r.b].count, r.e1 < positions[r.b].count,
+                  history[r.a].count == positions[r.a].count, history[r.b].count == positions[r.b].count else { continue }
+            let dP = positions[r.a][r.v] - history[r.a][r.v]
+            let dE = (positions[r.b][r.e0] - history[r.b][r.e0]) * (1.0 - r.t) + (positions[r.b][r.e1] - history[r.b][r.e1]) * r.t
+            let relative = (dP - dE).dot(r.n)          // relative normal displacement = vRel * dt
+            guard Swift.abs(relative) > 1e-9 * dt else { continue }
+            let wP = 1.0 / masses[r.a][r.v], wA = (1.0 - r.t) / masses[r.b][r.e0], wB = r.t / masses[r.b][r.e1]
+            let sum = wP + wA + wB
+            guard sum > 0 else { continue }
+            let kill = r.n * (relative * c)
+            history[r.a][r.v] += kill * (wP / sum)
+            history[r.b][r.e0] -= kill * (wA / sum)
+            history[r.b][r.e1] -= kill * (wB / sum)
+            shifted[r.a][r.v] = true; shifted[r.b][r.e0] = true; shifted[r.b][r.e1] = true
+            moved = true
+        }
+        guard moved else { return }
+        for (bi, b) in balloons.enumerated() {
+            let before = b.solverPreviousPositions
+            for v in 0..<b.vertexCount where shifted[bi][v] {
+                let d = history[bi][v] - before[v]
+                if d.x != 0 || d.y != 0 { b.shiftPrevious(vertex: v, by: d) }
+                guard b.provenanceFailureReason == nil else { return }
+            }
+        }
+    }
+    /// A refused or aborted substep leaves no rows for a later one.
+    public mutating func discardContactNormalDamping() { normalDampingRows.removeAll(keepingCapacity: true) }
     // BEGIN transactional memory (Workflow 5 rollback, see eval-txn/README.md section 1.2)
     /// Cross-frame memory for `PhysicsWorld.rollbackRefusedFrame`. A struct copy shares every buffer
     /// (copy-on-write). The grid scratch is dropped so the copy never pins it; `accum`, `accumShift` and

@@ -4928,6 +4928,7 @@ public final class PhysicsWorld {
             numericalWindowRecoveryRegions.removeAll(keepingCapacity: true)
             numericalWindowRecoveryNoExit.removeAll(keepingCapacity: true)
         }
+        contactSolver.discardContactNormalDamping()
         environment.advance(dt)
         let env = environment.environment
         let opts = currentOptions()
@@ -5672,6 +5673,10 @@ public final class PhysicsWorld {
         // Final numerical contact uses the geometry after every actual normal
         // projection, before any body's accepted pose is committed.
         for b in balloons {b.body.noteReferenceBendingStage("6.5.after-late-normal-contact")}
+        // Contact viscosity (decision 141) on the relative velocity this substep leaves, before
+        // each body reconstructs and filters its velocity in `endSubstep`.
+        contactSolver.applyContactNormalDamping(balloons: bodies, dt: dt)
+        try checkProvenanceBodyFailures(phase: "contact_normal_damping")
         for b in balloons {
             // 速度上限逐只给：气量低的气球收紧，避免松弛的球皮被墙顶得边缘乱跳（需求方2026-09-16）
             var o = opts
