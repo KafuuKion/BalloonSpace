@@ -7183,6 +7183,8 @@ public final class PhysicsWorld {
         public var droppedGrab: BalloonID?
         /// "recovered"; "not_recoverable" (nothing changed, handle the error as before); else the pause reason.
         public var outcome = ""
+        /// With a pause reason: the world was rolled back to the last accepted state and is not latched.
+        public var rolledBack = false
         public var failedAttemptMs = 0.0, rollbackMs = 0.0, reStepMs = 0.0, hitchMs = 0.0
         public var recovered: Bool { outcome == "recovered" }
         public var jsonLine: String {
@@ -7230,7 +7232,7 @@ public final class PhysicsWorld {
         let t0 = DispatchTime.now().uptimeNanoseconds
         do {
             try body()
-            txnRestore = nil
+            txnRestore = nil; txnRefusalDiagnostic = nil   // a dropped refused frame's kept JSON is stale now
             if PhysicsWorld.transactionalBackgroundDrop, PhysicsWorld.txnDropSlots.wait(timeout: .now()) == .success {
                 let box = TxnDropBox(restore); restore = nil
                 PhysicsWorld.txnDropQueue.async { box.restore = nil; PhysicsWorld.txnDropSlots.signal() }
@@ -7408,8 +7410,9 @@ public final class PhysicsWorld {
     private struct TxnForce { let id: BalloonID; var layer: BalloonLayer?; var how: String; let cause: BalloonID; let extra: Double }
     /// The recovery policy (README section 3), called after `stepOwned` threw with the flag on, with the refused
     /// frame's inputs. `frame` non-nil: use it as if `stepOwned` had returned it. nil and `event.outcome` a pause
-    /// reason: the world is latched as in HEAD but holds the last accepted state, and the full refusal JSON was
-    /// written. nil and "not_recoverable": nothing was changed; handle the error as before.
+    /// reason (`event.rolledBack`): the world holds the last accepted state, unlatched, and keeps the full refusal
+    /// JSON (`emitRefusalDiagnostic`); drop the frame or pause. nil and "not_recoverable": nothing was changed;
+    /// handle the error as before.
     public func recoverRefusedFrame(realElapsed: Double, obstacles: ObstacleSnapshot, commands: [WorldCommand],
                                     substepsPerFrame: Int? = nil) -> (frame: OwnedWorldFrame?, event: RefusalRecoveryEvent) {
         provenanceExecutionLock.lock(); defer { provenanceExecutionLock.unlock() }
@@ -7422,7 +7425,7 @@ public final class PhysicsWorld {
         }
         event.frame = first.frame; event.firstBodyID = first.bodyID; event.reason = first.reason; event.phase = first.phase
         event.refusals = [first]; event.failedAttemptMs = txnFailedAttemptMs
-        let firstDiagnostic = txnRefusalDiagnostic, firstObservations = ownedTerminalFailureObservations
+        let firstDiagnostic = txnRefusalDiagnostic
         txnRecovering = true; defer { txnRecovering = false }
         var forces: [TxnForce] = [], altTried = Set<BalloonID>()
         var dropID: BalloonID?, dropHeld = TxnHold()
@@ -7434,11 +7437,13 @@ public final class PhysicsWorld {
             event.outcome = outcome; event.hitchMs = event.failedAttemptMs + ms(t0)
             return (nil, event)
         }
+        // Not recovered, but rolled back: the world holds the last accepted state and nothing is latched, so the
+        // caller can drop this frame and step again, or pause. The full refusal JSON stays kept for the caller.
         func pause(_ why: String) -> (frame: OwnedWorldFrame?, event: RefusalRecoveryEvent) {
             rollback()
-            ownedFailure = first.reason; ownedFrameOutput = nil; ownedTerminalFailureObservations = firstObservations
             lastRefusal = first; txnRestore = nil
-            txnRefusalDiagnostic = firstDiagnostic; emitRefusalDiagnostic()
+            txnRefusalDiagnostic = firstDiagnostic
+            event.rolledBack = true
             return finish(why)
         }
         rollback()

@@ -249,6 +249,19 @@ public enum WorldCommand: Equatable, Codable, Sendable {
     case selectionChanged(ids: [BalloonID])
 }
 
+public extension WorldCommand {
+    /// Must still apply when its frame was refused and dropped (rolled back): hold ends, settings, pause/resume and
+    /// removals are re-submitted on the next frame, so no balloon stays held by a released pointer. Begins and moves
+    /// of the dropped frame are not.
+    var survivesDroppedFrame: Bool {
+        switch self {
+        case .grabEnd, .dragEnd, .inflateHoldEnd, .surfaceForceEnd, .applySettings, .pause, .resume, .removeBalloon:
+            return true
+        default: return false
+        }
+    }
+}
+
 /// 解除连接时要覆盖的连接种类（IF-4）。
 ///
 /// 原来的`disconnect(id:)`按气球一刀切，三个「解除所有…」热键只能靠在应用层挑气球来近似，
