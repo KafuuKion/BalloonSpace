@@ -18,6 +18,18 @@ enum LiquidReleaseBootstrap {
     // Explicit hidden natural-scheduler observation; ordinary headless restore
     // checks remain zero-step. This never enables windows or input monitors.
     static let observesProductLoop = isHeadless && CommandLine.arguments.contains(observationArgument)
+    /// Length of the one-shot hidden loop observation (World pause after resume).
+    /// Default 6.5 s; a headless observer may ask for a longer whole-App
+    /// measurement window with `--liquid-release-observe-seconds <6.5...600>`.
+    static let observationSecondsArgument = "--liquid-release-observe-seconds"
+    static let defaultObservationSeconds = 6.5
+    static let observationSeconds: Double = {
+        let arguments = CommandLine.arguments
+        guard observesProductLoop, let index = arguments.firstIndex(of: observationSecondsArgument),
+              index + 1 < arguments.count, let value = Double(arguments[index + 1]),
+              value.isFinite else { return defaultObservationSeconds }
+        return min(max(value, defaultObservationSeconds), 600)
+    }()
     private(set) static var dataRoot: URL!
     private(set) static var stateRoot: URL!
     private(set) static var runRoot: URL!
