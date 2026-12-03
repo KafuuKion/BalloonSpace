@@ -286,6 +286,17 @@ public final class SoftBalloon {
     /// saved then did not restore). With a half (or 0.3) the Notes order and the
     /// cursor/nozzle contrast stay as without it (sidepress-probe reqj inject/injectn).
     public static var localFillLeastShare = 0.5
+    /// Largest change of a goal edge, as a share of its uniform length, that the local
+    /// fill may make by putting the edge's two ends at different coordinates (public for
+    /// A/B diagnosis only; see `localFillLimited`). A fold needs the whole length; 0.25
+    /// still left junction teeth while filling from empty (sidepress-probe reqj cycle:
+    /// Round 18, Notes 17 frames over 150 degrees), 0.15 has them at the level without
+    /// the neck rule, and 0.1 delays the narrow left stem of Notes behind the beam
+    /// (nozzle order LH>BL>LS instead of LH>LS>BL).
+    public static var localFillEdgeChange = 0.15
+    /// How the neck tube takes the area-keeping shift (public for A/B diagnosis only; see
+    /// `localFillPoints`): 0 like the body, 1 never, 2 only up to the standard shape.
+    public static var localFillNeckShiftMode = 2
     /// The lag is dropped once every vertex is within this of the uniform coordinate
     /// (1e-4 of the deflated -> standard path, a few micrometres of outline).
     private static let localFillSettled = 1e-4
@@ -13243,7 +13254,12 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         guard uniformArea.isFinite, uniformArea > 0 else { return nil }
         let compliance = 1 / max(localNeckEffectiveGain(options: options), 1e-6)
         if compliance != 1, sLoad > s0, let neck {
-            let p0 = frame(s0), pMax = keyframes.max
+            // The neck's growth from the load alone: measured from the same local-fill
+            // coordinates at the free coordinate, so the compliance does not also scale
+            // a neck vertex's local-fill lead or lag (that folded the flare at neck
+            // softness 100 while gas arrived under a load).
+            let p0 = localOffsets.map { d in (0..<vertexCount).map { keyframes.position($0, s: min(max(s0 + d[$0], -1), 1)) } } ?? frame(s0)
+            let pMax = keyframes.max
             func axis(_ p: [Vector2]) -> (j: Vector2, u: Vector2, length: Double) {
                 let k = (p[neck.rootA] + p[neck.rootB]) * 0.5, j = (p[neck.endA] + p[neck.endB]) * 0.5
                 let d = k - j, l = d.length
@@ -13460,9 +13476,17 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
 
     /// The body goal with the local fill: every vertex at its own coordinate (its lag
     /// plus one common shift) so that the outline keeps the uniform path area at the
-    /// current coordinate. The neck takes part like any other part of the skin (keeping
-    /// it on the uniform path made a sharp step at its flare whenever the body next to it
-    /// lagged or led). nil when there is no lag (the uniform goal stays exact).
+    /// current coordinate. The neck lags like any other part of the skin (keeping it on
+    /// the uniform path made a sharp step at its flare whenever the body next to it
+    /// lagged), but it takes the shift only up to the standard shape: the shift carries
+    /// the volume the lagging parts miss, and the narrow neck tube holds almost none.
+    /// Below standard its authored path hardly moves, so there the shift only keeps it
+    /// with the flare; beyond standard the tube lengthens and widens fast, and taking the
+    /// shift there threw the knot ahead of the cavity (10-13 mm per frame at the start of
+    /// a MAX ramp, 2-3 mm more than without the local fill). Never taking it put the
+    /// flare out of step with the tube while filling from empty (more junction teeth).
+    /// The tube weight fades into the body over the flare, and the field is limited as
+    /// `localFillLimited` says. nil when there is no lag (the uniform goal stays exact).
     private func localFillPoints(region: Region, keyframes: KeyframeSet) -> (points: [Vector2], area: Double, offsets: [Double])? {
         guard Self.localFillEnabled, let lag = localFillLag, lag.count == vertexCount,
               keyframes.standard.count == vertexCount, localFillCoordinate.isFinite else { return nil }
@@ -13471,12 +13495,27 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         for i in 0..<n { localFillScratch[i] = keyframes.position(i, s: s0) }
         let want = region.signedBoundaryArea(in: localFillScratch)
         guard want.isFinite, want > 0 else { return nil }
-        func coordinate(_ i: Int, _ shift: Double) -> Double { min(max(lag[i] + shift, -1), 1) }
+        let limits = localFillEdgeLimits(uniform: localFillScratch, keyframes: keyframes)
+        let mode = Self.localFillNeckShiftMode
+        let tube = mode != 0 ? (gasLoadNeck(keyframes)?.weights ?? []) : []
+        let weight = (0..<n).map { i in i < tube.count ? min(max(tube[i], 0), 1) : 0 }
+        func field(_ shift: Double) -> [Double] {
+            localFillLimited((0..<n).map { i in
+                let free = lag[i] + shift
+                // The tube follows the shift only up to the standard shape (mode 2), where
+                // its authored path hardly moves; beyond it, it keeps its own coordinate.
+                let tubeCoordinate = mode == 1 ? lag[i] : (shift > 0 ? max(lag[i], min(free, 0)) : free)
+                return min(max(weight[i] * tubeCoordinate + (1 - weight[i]) * free, -1), 1)
+            }, limits: limits)
+        }
         func excess(_ shift: Double) -> Double {
-            for i in 0..<n { localFillScratch[i] = keyframes.position(i, s: coordinate(i, shift)) }
+            let c = field(shift)
+            for i in 0..<n { localFillScratch[i] = keyframes.position(i, s: c[i]) }
             return region.signedBoundaryArea(in: localFillScratch) - want
         }
-        var lo = min(0, s0 - (lag.max() ?? s0)), hi = max(0, s0 - (lag.min() ?? s0))
+        // The neck does not move with the shift, so the bracket reaches past the
+        // largest lag (coordinates are clamped to the path at 1).
+        var lo = min(0, s0 - (lag.max() ?? s0)), hi = max(0, s0 - (lag.min() ?? s0)) + 1
         var shift: Double
         if !(excess(lo) < 0) { shift = lo } else if !(excess(hi) > 0) { shift = hi } else {
             for _ in 0..<60 {
@@ -13486,11 +13525,59 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             }
             shift = 0.5 * (lo + hi)
         }
-        let offsets = (0..<n).map { coordinate($0, shift) - s0 }
+        let final = field(shift)
+        let offsets = (0..<n).map { final[$0] - s0 }
         let points = (0..<n).map { keyframes.position($0, s: s0 + offsets[$0]) }
         let area = region.signedBoundaryArea(in: points)
         guard area.isFinite, area > 0, shift.isFinite, points.allSatisfy({ $0.x.isFinite && $0.y.isFinite }) else { return nil }
         return (points, area, offsets)
+    }
+
+    /// Largest coordinate difference along each edge (edge i -> nextVertex[i]) of the
+    /// local-fill field: `localFillEdgeChange` of the edge's uniform goal length over the
+    /// faster of its two vertices' authored path displacements (per unit coordinate).
+    private func localFillEdgeLimits(uniform: [Vector2], keyframes: KeyframeSet) -> [Double] {
+        let n = vertexCount
+        var limit = [Double](repeating: .infinity, count: n)
+        guard uniform.count == n, Self.localFillEdgeChange > 0 else { return limit }
+        func pathSpeed(_ i: Int) -> Double {
+            max(keyframes.standard[i].distance(to: keyframes.deflated[i]), keyframes.max[i].distance(to: keyframes.standard[i]))
+        }
+        for i in 0..<n {
+            let j = nextVertex[i], speed = max(pathSpeed(i), pathSpeed(j))
+            if speed > 1e-12 { limit[i] = Self.localFillEdgeChange * uniform[i].distance(to: uniform[j]) / speed }
+        }
+        return limit
+    }
+
+    /// The coordinate field as the goal uses it: no goal edge changes by more than
+    /// `localFillEdgeChange` of its uniform length because its two ends sit at different
+    /// path coordinates. Along a narrow part (the neck, the flare into the body) the
+    /// delay rises steeply, and near the end of the path (MAX) the leading parts stop
+    /// while a lagging ear still moves, so neighbouring vertices got coordinates far
+    /// apart: the goal itself folded (sharp neck-junction vertices during puffs) or
+    /// bunched its vertices (an ear fluttering 10-16 mm per frame near MAX). The field is
+    /// the mean of its largest lower and smallest upper envelope with the edge slopes of
+    /// `localFillEdgeLimits`, so it stays between its own extremes, keeps their order
+    /// (monotone in the input) and is unchanged wherever it is already gentle.
+    private func localFillLimited(_ field: [Double], limits limit: [Double]) -> [Double] {
+        let n = vertexCount
+        guard field.count == n, limit.count == n, Self.localFillEdgeChange > 0 else { return field }
+        var lower = field, upper = field
+        for range in loopRanges where range.count >= 2 {
+            // Two turns each way settle the envelopes on a closed loop.
+            for _ in 0..<2 {
+                for k in 0..<range.count {
+                    let i = range.start + k, j = nextVertex[i]
+                    lower[j] = min(lower[j], lower[i] + limit[i]); upper[j] = max(upper[j], upper[i] - limit[i])
+                }
+                for k in stride(from: range.count - 1, through: 0, by: -1) {
+                    let i = range.start + k, j = nextVertex[i]
+                    lower[i] = min(lower[i], lower[j] + limit[i]); upper[i] = max(upper[i], upper[j] - limit[i])
+                }
+            }
+        }
+        return (0..<n).map { 0.5 * (lower[$0] + upper[$0]) }
     }
 
     /// Once per substep: while the uniform coordinate rises, every vertex follows the
