@@ -154,8 +154,24 @@ final class R141OwnedAppRuntime {
     // separately follows the matching frame whose wet values are ready.
     private var latestAccepted: OwnedWorldFrame?
     private var pending: [WorldCommand] = []
-    private let ordinaryGrabMoveLock = NSLock()
-    private var ordinaryGrabMoves: (gesture: PressureRouterGestureID, previous: Vector2?, latest: Vector2)?
+    /// Pointer and menu input sent without waiting for the World queue, in send order.
+    /// Guarded by frameLock so input reads can include it; only the queue admits it.
+    private enum InputBatch {
+        enum Move: Equatable { case grab, surfaceForce, puff(id: BalloonID, deflate: Bool) }
+        case commands([WorldCommand], gesture: PressureRouterGestureID?, worldGeneration: UUID?,
+                      coalescingPairConnection: Bool, accepted: [() -> Void])
+        /// Consecutive moves of one held gesture: the latest point wins, keeping the final delta.
+        case move(Move, gesture: PressureRouterGestureID, worldGeneration: UUID?, previous: Vector2?, latest: Vector2)
+    }
+    private var inputMailbox: [InputBatch] = []
+    /// The head is being admitted on the queue: a newer move must not coalesce into it.
+    private var inputMailboxHeadBusy = false
+    private var inputDrainScheduled = false
+    private var inputDrainActive = false
+    /// Published with the accepted frame for main-thread input reads (frameLock).
+    private var publishedPointerHoldAllowed = false
+    private var publishedPaused = true
+    private var publishedPendingSelection: [BalloonID]?
     private var admittedPointerHold: (identity: PressureRouterGestureID, target: BalloonID)?
     var onPointerHoldRetired: ((PressureRouterGestureID) -> Void)?
     private var pressureFixtureActive = false, pressureFixtureRan = false
@@ -335,6 +351,7 @@ final class R141OwnedAppRuntime {
     }
     private var paused = true {
         didSet {
+            publishPointerHoldAdmission()
             if paused != oldValue {
                 reschedulePhysicsTimerOnQueue()
                 DispatchQueue.main.async { [weak self] in
@@ -347,7 +364,21 @@ final class R141OwnedAppRuntime {
             }
         }
     }
-    private var systemSuspended = false
+    private var systemSuspended = false {
+        didSet { publishPointerHoldAdmission() }
+    }
+    /// The AppKit thread asks this before every press; it must not wait for a World step.
+    private func publishPointerHoldAdmission() {
+        frameLock.lock()
+        publishedPointerHoldAllowed = !paused && !systemSuspended
+        publishedPaused = paused
+        frameLock.unlock()
+    }
+    /// The scheduler's pause for menus and toggles, without waiting for a World step.
+    func productPublishedPaused() -> Bool {
+        frameLock.lock(); defer { frameLock.unlock() }
+        return publishedPaused
+    }
     private var terminationPending = false
     private var presentationSuspended = false
     private var waitingForTrackerSnapshot = false {
@@ -1004,7 +1035,10 @@ final class R141OwnedAppRuntime {
         }
     }
 
-    func allowsNewPointerHold() -> Bool { queue.sync { !paused && !systemSuspended } }
+    func allowsNewPointerHold() -> Bool {
+        frameLock.lock(); defer { frameLock.unlock() }
+        return publishedPointerHoldAllowed
+    }
 
     private func retireAdmittedPointerHoldOnQueue() {
         guard let retired = admittedPointerHold?.identity else { return }
@@ -1029,7 +1063,7 @@ final class R141OwnedAppRuntime {
 
     private func retirePointerHoldOnQueue() {
         retireAdmittedPointerHoldOnQueue()
-        _ = takeOrdinaryGrabMoves()
+        discardQueuedPointerMovesOnQueue()
         // End consumed lifetimes before the next advancing frame can use them.
         // Preserve discrete commands in their original order and leave scheduling alone.
         pending.removeAll(where: Self.isPointerHoldCommand)
@@ -1193,9 +1227,49 @@ final class R141OwnedAppRuntime {
             requestPausedOnQueue(false)
         }
     }
+    /// The window table the World queue last received, published without waiting for a step.
+    func productPublishedWindows() -> [WindowObstacle] {
+        frameLock.lock(); defer { frameLock.unlock() }
+        return pointerWindows
+    }
+
+    /// Everything a context menu reads when it opens, from one visit to the World queue.
+    struct ProductMenuReads {
+        var paused: Bool
+        var maxBalloonCount: Int
+        /// Accepted balloons and the admitted commands not yet stepped, for "submitted" values.
+        var balloons: [BalloonSnapshot]
+        var pending: [WorldCommand]
+        var gates: [(command: WorldCommand, permitted: Bool)]
+
+        func permits(_ command: WorldCommand) -> Bool? {
+            gates.first { $0.command == command }?.permitted
+        }
+        func autoInflate(_ id: BalloonID) -> Bool? { R141OwnedAppRuntime.submittedAutoInflate(id, balloons, pending) }
+        func sizeMultiplier(_ id: BalloonID) -> Double? { R141OwnedAppRuntime.submittedSizeMultiplier(id, balloons, pending) }
+        func decor(_ id: BalloonID) -> BalloonDecor? { R141OwnedAppRuntime.submittedDecor(id, balloons, pending) }
+        func retreatDisabled(_ ids: [BalloonID]) -> Bool? { R141OwnedAppRuntime.submittedRetreatDisabled(ids, balloons, pending) }
+    }
+
+    /// One queue.sync for a menu: it follows input sent before it (FIFO), and gates `commands`
+    /// exactly as `permitsProductMenuCommand` would.
+    func productMenuReads(gating commands: [WorldCommand]) -> ProductMenuReads {
+        queue.sync {
+            drainInputMailboxOnQueue()
+            let frame = current()
+            return ProductMenuReads(paused: paused, maxBalloonCount: submittedSettings().maxBalloonCount,
+                                    balloons: frame?.metadata.balloons ?? [], pending: pending,
+                                    gates: commands.map { ($0, permitsProductMenuCommandOnQueue($0)) })
+        }
+    }
+
     /// Consult the same command preflight and actual target backend as stepOwned.
     func permitsProductMenuCommand(_ command: WorldCommand) -> Bool {
-        queue.sync {
+        queue.sync { permitsProductMenuCommandOnQueue(command) }
+    }
+
+    private func permitsProductMenuCommandOnQueue(_ command: WorldCommand) -> Bool {
+        do {
             guard failure == nil, let frame = current() else { return false }
             if case .inflate(_, .toMax, _) = command, !submittedSettings().allowOverInflation { return false }
             do {
@@ -1376,7 +1450,8 @@ final class R141OwnedAppRuntime {
     }
 
     func endProductConnectionDrag(scope: AnyObject, cancelled: Bool) {
-        queue.sync {
+        // Mouse-up needs no result. A later begin is a queue.sync and stays ordered after this.
+        queue.async { [self] in
             guard scope === ropeInteractionScope else { return }
             // Mouse-up can carry the newest drag point. Use it in the next
             // scheduled step before letting the rope rebound. No extra step.
@@ -1413,30 +1488,138 @@ final class R141OwnedAppRuntime {
         }
         layers.r141HidePreview(); renderTimer?.invalidate(); renderTimer = nil; autosaveTimer?.invalidate(); autosaveTimer = nil; ipc.stop()
     }
-    /// Plain pointer motion never waits for a World solve on the AppKit thread.
-    func offerOrdinaryGrabMove(_ point: Vector2, gesture: PressureRouterGestureID) {
-        ordinaryGrabMoveLock.lock()
-        let previous = ordinaryGrabMoves.flatMap { $0.gesture == gesture ? $0.latest : nil }
-        ordinaryGrabMoves = (gesture, previous, point)
-        ordinaryGrabMoveLock.unlock()
+    /// Pointer and menu input whose sender needs no result. The AppKit thread never waits
+    /// for a World solve: batches keep their send order (begin before move before end) and
+    /// are admitted on the queue by the next step or sooner. A move of the held gesture
+    /// coalesces into an immediately preceding move of the same gesture (latest value wins);
+    /// discrete commands, including every end, are never coalesced or dropped here.
+    /// `accepted` runs on the main thread after the whole batch was admitted.
+    func submitAsync(_ commands: [WorldCommand], pressureGesture: PressureRouterGestureID? = nil,
+                     coalescingPairConnection: Bool = false, worldGeneration: UUID? = nil,
+                     accepted: (() -> Void)? = nil) {
+        guard !commands.isEmpty else { return }
+        var discrete = commands
+        var move: (kind: InputBatch.Move, point: Vector2)?
+        if pressureGesture != nil, let split = Self.trailingPointerMove(commands) {
+            discrete = Array(commands.dropLast(split.count))
+            move = (split.kind, split.point)
+        }
+        var schedule = false
+        frameLock.lock()
+        if !discrete.isEmpty {
+            // Core replaces the whole selected set: a newer box selection supersedes an unadmitted one.
+            if Self.isSelectionOnly(discrete), let last = inputMailbox.indices.last,
+               !(last == 0 && inputMailboxHeadBusy),
+               case let .commands(previous, gesture, generation, coalescing, callbacks) = inputMailbox[last],
+               Self.isSelectionOnly(previous), generation == worldGeneration {
+                inputMailbox[last] = .commands(discrete, gesture: gesture, worldGeneration: generation,
+                    coalescingPairConnection: coalescing, accepted: callbacks + (accepted.map { [$0] } ?? []))
+            } else {
+                inputMailbox.append(.commands(discrete, gesture: pressureGesture, worldGeneration: worldGeneration,
+                    coalescingPairConnection: coalescingPairConnection, accepted: accepted.map { [$0] } ?? []))
+            }
+            // Discrete input is admitted at once; moves alone wait for the next step's drain.
+            if !inputDrainScheduled { inputDrainScheduled = true; schedule = true }
+        }
+        if let move, let gesture = pressureGesture {
+            if let last = inputMailbox.indices.last, !(last == 0 && inputMailboxHeadBusy),
+               case let .move(kind, held, generation, _, latest) = inputMailbox[last],
+               held == gesture, generation == worldGeneration, Self.coalesces(kind, move.kind) {
+                inputMailbox[last] = .move(move.kind, gesture: gesture, worldGeneration: generation,
+                                           previous: latest, latest: move.point)
+            } else {
+                inputMailbox.append(.move(move.kind, gesture: gesture, worldGeneration: worldGeneration,
+                                          previous: nil, latest: move.point))
+            }
+        }
+        frameLock.unlock()
+        if schedule { queue.async { [weak self] in self?.drainInputMailboxOnQueue() } }
     }
 
-    private func takeOrdinaryGrabMoves()
-        -> (gesture: PressureRouterGestureID, previous: Vector2?, latest: Vector2)? {
-        ordinaryGrabMoveLock.lock()
-        defer { ordinaryGrabMoveLock.unlock() }
-        let moves = ordinaryGrabMoves
-        ordinaryGrabMoves = nil
-        return moves
+    /// The router's per-drag moves: a lone grab move, a pressed/pulled skin move, or a held puff.
+    private static func trailingPointerMove(_ commands: [WorldCommand])
+        -> (kind: InputBatch.Move, point: Vector2, count: Int)? {
+        if commands.count >= 2, case let .grabMove(point) = commands[commands.count - 2] {
+            switch commands[commands.count - 1] {
+            case let .surfaceForceMove(target) where target == point: return (.surfaceForce, point, 2)
+            case let .inflateHoldBegin(id, deflate, cursor) where cursor == point && commands.count == 2:
+                return (.puff(id: id, deflate: deflate), point, 2)
+            default: break
+            }
+        }
+        if commands.count == 1, case let .grabMove(point) = commands[0] { return (.grab, point, 1) }
+        return nil
     }
 
-    private func drainOrdinaryGrabMovesOnQueue() {
-        guard let moves = takeOrdinaryGrabMoves() else { return }
-        // Keep the final delta used by Core at release, within the same admitted gesture.
-        var commands: [WorldCommand] = []
-        if let previous = moves.previous { commands.append(.grabMove(worldPoint: previous)) }
-        commands.append(.grabMove(worldPoint: moves.latest))
-        pending += admittingPointerInput(commands, gesture: moves.gesture)
+    private static func coalesces(_ held: InputBatch.Move, _ next: InputBatch.Move) -> Bool {
+        switch (held, next) {
+        case (.grab, .grab), (.surfaceForce, .surfaceForce): return true
+        case let (.puff(a, _), .puff(b, _)): return a == b
+        default: return false
+        }
+    }
+
+    private static func isSelectionOnly(_ commands: [WorldCommand]) -> Bool {
+        guard commands.count == 1, case .selectionChanged = commands[0] else { return false }
+        return true
+    }
+
+    /// Admit everything sent so far, in order. Called by the drain block, before each step,
+    /// before a synchronous submit, and before a save.
+    private func drainInputMailboxOnQueue() {
+        guard !inputDrainActive else { return }
+        inputDrainActive = true
+        defer { inputDrainActive = false }
+        while true {
+            frameLock.lock()
+            inputDrainScheduled = false
+            guard let batch = inputMailbox.first else { frameLock.unlock(); return }
+            inputMailboxHeadBusy = true
+            frameLock.unlock()
+            admitInputBatchOnQueue(batch)
+            // Remove only after admission published its effect, so input reads never miss it.
+            frameLock.lock()
+            if inputMailboxHeadBusy, !inputMailbox.isEmpty { inputMailbox.removeFirst() }
+            inputMailboxHeadBusy = false
+            frameLock.unlock()
+        }
+    }
+
+    private func admitInputBatchOnQueue(_ batch: InputBatch) {
+        switch batch {
+        case let .move(kind, gesture, generation, previous, latest):
+            // Keep the final delta used by Core at release, within the same admitted gesture.
+            var commands: [WorldCommand] = []
+            if let previous { commands.append(.grabMove(worldPoint: previous)) }
+            commands.append(.grabMove(worldPoint: latest))
+            switch kind {
+            case .grab:
+                pending += admittingPointerInput(commands, gesture: gesture)
+                return
+            case .surfaceForce: commands.append(.surfaceForceMove(worldPoint: latest))
+            case let .puff(id, deflate): commands.append(.inflateHoldBegin(id: id, deflate: deflate, cursor: latest))
+            }
+            do { try submitOnQueue(commands, pressureGesture: gesture, worldGeneration: generation) }
+            catch { FileHandle.standardError.write(Data(("R141 product input refused: \(error)\n").utf8)) }
+        case let .commands(commands, gesture, generation, coalescing, accepted):
+            do {
+                try submitOnQueue(commands, pressureGesture: gesture, coalescingPairConnection: coalescing,
+                                  worldGeneration: generation)
+                if !accepted.isEmpty { DispatchQueue.main.async { accepted.forEach { $0() } } }
+            } catch { FileHandle.standardError.write(Data(("R141 product input refused: \(error)\n").utf8)) }
+        }
+    }
+
+    /// A retired hold or replaced World discards its unadmitted motion, never a discrete command.
+    private func discardQueuedPointerMovesOnQueue() {
+        frameLock.lock()
+        let keepHead = inputMailboxHeadBusy && !inputMailbox.isEmpty
+        let head = keepHead ? Array(inputMailbox.prefix(1)) : []
+        inputMailbox = head + inputMailbox.dropFirst(keepHead ? 1 : 0).filter {
+            if case .move = $0 { return false }
+            return true
+        }
+        frameLock.unlock()
     }
 
     private func hasPendingPairConnection(_ commands: [WorldCommand]) -> Bool {
@@ -1458,6 +1641,17 @@ final class R141OwnedAppRuntime {
                 connectionScope: AnyObject? = nil, coalescingPairConnection: Bool = false,
                 worldGeneration: UUID? = nil) throws {
         try queue.sync {
+            // Input sent earlier without waiting precedes this command.
+            drainInputMailboxOnQueue()
+            try submitOnQueue(commands, pressureGesture: pressureGesture, connectionScope: connectionScope,
+                              coalescingPairConnection: coalescingPairConnection, worldGeneration: worldGeneration)
+        }
+    }
+
+    private func submitOnQueue(_ commands: [WorldCommand], pressureGesture: PressureRouterGestureID? = nil,
+                               connectionScope: AnyObject? = nil, coalescingPairConnection: Bool = false,
+                               worldGeneration: UUID? = nil) throws {
+        do {
             if let worldGeneration, worldGeneration != publicationGeneration {
                 throw IPCError(L("当前世界已切换，请重试此命令。"))
             }
@@ -1481,8 +1675,6 @@ final class R141OwnedAppRuntime {
                     }
                 }
             }
-            // Earlier plain moves precede the next discrete or compound command.
-            drainOrdinaryGrabMovesOnQueue()
             // Match ordinary product placement using this queue's actual inputs.
             // Product menus/IPC already resolved decoration on the main thread.
             var acceptedSettings = world.settings
@@ -1539,7 +1731,10 @@ final class R141OwnedAppRuntime {
             }
             admittedWaterHold = waterAdmission.hold
             pending += queued
-            if queued.contains(where: { if case .removeBalloon = $0 { return true }; return false }) {
+            // Input reads follow admitted selections and removals without waiting for this queue.
+            if queued.contains(where: {
+                switch $0 { case .removeBalloon, .selectionChanged: return true; default: return false }
+            }) {
                 refreshInputBalloonIDs()
             }
             publishBalloonPowerTransitionOnQueue()
@@ -2036,7 +2231,7 @@ final class R141OwnedAppRuntime {
             throw IPCError("Mixed fixtures require an absolute independent BALLOON_R141_CHECKPOINT_PATH to save; the default checkpoint is protected")
         }
         guard failure == nil, let frame = current() else { throw IPCError("No accepted owned state to save") }
-        drainOrdinaryGrabMovesOnQueue()
+        drainInputMailboxOnQueue()
         var saved = R141OwnedSession(version: 3, resources: resourceIdentity, settings: submittedSettings(),
             steps: [], worldState: try world.captureOwnedCheckpoint(), pending: pending,
             frameDigest: try R141OwnedSession.frameDigest(frame), tick: frame.metadata.tick,
@@ -2220,7 +2415,7 @@ final class R141OwnedAppRuntime {
         if externalData != nil { publicationGeneration = UUID() }
         revokePressureOnQueue()
         cancelProductConnectionDragOnQueue(); ropeInteractionScope = NSObject(); syncProductConnectionStateOnQueue()
-        _ = takeOrdinaryGrabMoves()
+        discardQueuedPointerMovesOnQueue()
         world = replacement
         installRestoredRetirements(for: replacement)
         if externalData == nil {
@@ -2331,17 +2526,21 @@ final class R141OwnedAppRuntime {
     private func refreshInputBalloonIDs() {
         guard let frame = current() else { return }
         let interactive = interactiveBalloonIDs(in: frame)
+        let selection = Self.latestSelection(in: pending)
         frameLock.lock()
         inputBalloonIDs = interactive
+        publishedPendingSelection = selection
         frameLock.unlock()
     }
 
     private func retainAcceptedFrame(_ frame: OwnedWorldFrame) {
         let interactive = interactiveBalloonIDs(in: frame)
+        let selection = Self.latestSelection(in: pending)
         frameLock.lock()
         let scaleChanged = latestAccepted?.metadata.effectiveTimeScale != frame.metadata.effectiveTimeScale
         latestAccepted = frame
         inputBalloonIDs = interactive
+        publishedPendingSelection = selection
         frameLock.unlock()
         if scaleChanged {
             DispatchQueue.main.async { [weak self] in self?.onEffectiveTimeScaleChanged?() }
@@ -2602,23 +2801,11 @@ final class R141OwnedAppRuntime {
     func currentCommandMetadata() -> WorldSnapshot? { current()?.metadata }
 
     func productSubmittedAutoInflate(_ id: BalloonID) -> Bool? {
-        queue.sync {
-            guard let active = current()?.metadata.balloons.first(where: { $0.id == id })?.isAutoInflating else { return nil }
-            for command in pending.reversed() {
-                if case let .autoInflate(target, on) = command, target == id { return on }
-            }
-            return active
-        }
+        queue.sync { Self.submittedAutoInflate(id, current()?.metadata.balloons ?? [], pending) }
     }
 
     func productSubmittedBalloonSizeMultiplier(_ id: BalloonID) -> Double? {
-        queue.sync {
-            guard let size = current()?.metadata.balloons.first(where: { $0.id == id })?.sizeMultiplier else { return nil }
-            for case let .setSizeMultiplier(target, submitted) in pending.reversed() where target == id {
-                return submitted
-            }
-            return size
-        }
+        queue.sync { Self.submittedSizeMultiplier(id, current()?.metadata.balloons ?? [], pending) }
     }
 
     /// The picker follows edits already submitted for this balloon, including while paused.
@@ -2634,27 +2821,55 @@ final class R141OwnedAppRuntime {
 
     /// The print menu follows edits submitted for the target, even before its next accepted frame.
     func productSubmittedBalloonDecor(_ id: BalloonID) -> BalloonDecor? {
-        queue.sync {
-            guard let decor = current()?.metadata.balloons.first(where: { $0.id == id })?.decor else { return nil }
-            for command in pending.reversed() {
-                if case let .setDecor(target, submitted) = command, target == id { return submitted }
-            }
-            return decor
-        }
+        queue.sync { Self.submittedDecor(id, current()?.metadata.balloons ?? [], pending) }
     }
 
     func productSubmittedRetreatDisabled(_ ids: [BalloonID]) -> Bool? {
         queue.sync {
-            guard !ids.isEmpty, let balloons = current()?.metadata.balloons else { return nil }
-            let targets = Set(ids)
-            var flags = Dictionary(uniqueKeysWithValues: balloons.lazy.filter { targets.contains($0.id) }
-                .map { ($0.id, $0.retreatDisabled) })
-            guard flags.count == targets.count else { return nil }
-            for case let .setRetreatDisabled(id, disabled) in pending where flags[id] != nil {
-                flags[id] = disabled
-            }
-            return flags.values.allSatisfy { $0 }
+            guard let balloons = current()?.metadata.balloons else { return nil }
+            return Self.submittedRetreatDisabled(ids, balloons, pending)
         }
+    }
+
+    // Submitted values: the accepted balloon state with admitted, not yet stepped edits applied.
+    fileprivate static func submittedAutoInflate(_ id: BalloonID, _ balloons: [BalloonSnapshot],
+                                                 _ pending: [WorldCommand]) -> Bool? {
+        guard let active = balloons.first(where: { $0.id == id })?.isAutoInflating else { return nil }
+        for command in pending.reversed() {
+            if case let .autoInflate(target, on) = command, target == id { return on }
+        }
+        return active
+    }
+
+    fileprivate static func submittedSizeMultiplier(_ id: BalloonID, _ balloons: [BalloonSnapshot],
+                                                    _ pending: [WorldCommand]) -> Double? {
+        guard let size = balloons.first(where: { $0.id == id })?.sizeMultiplier else { return nil }
+        for case let .setSizeMultiplier(target, submitted) in pending.reversed() where target == id {
+            return submitted
+        }
+        return size
+    }
+
+    fileprivate static func submittedDecor(_ id: BalloonID, _ balloons: [BalloonSnapshot],
+                                           _ pending: [WorldCommand]) -> BalloonDecor? {
+        guard let decor = balloons.first(where: { $0.id == id })?.decor else { return nil }
+        for command in pending.reversed() {
+            if case let .setDecor(target, submitted) = command, target == id { return submitted }
+        }
+        return decor
+    }
+
+    fileprivate static func submittedRetreatDisabled(_ ids: [BalloonID], _ balloons: [BalloonSnapshot],
+                                                     _ pending: [WorldCommand]) -> Bool? {
+        guard !ids.isEmpty else { return nil }
+        let targets = Set(ids)
+        var flags = Dictionary(uniqueKeysWithValues: balloons.lazy.filter { targets.contains($0.id) }
+            .map { ($0.id, $0.retreatDisabled) })
+        guard flags.count == targets.count else { return nil }
+        for case let .setRetreatDisabled(id, disabled) in pending where flags[id] != nil {
+            flags[id] = disabled
+        }
+        return flags.values.allSatisfy { $0 }
     }
 
     /// Accepted simulation pace at its scheduled cadence, not measured FPS.
@@ -2689,36 +2904,59 @@ final class R141OwnedAppRuntime {
         guard var displayed else { return nil }
         frameLock.lock()
         let interactive = inputBalloonIDs
+        let unadmitted = unadmittedInputLocked()
         frameLock.unlock()
         if let interactive {
             displayed.balloons.removeAll { !interactive.contains($0.id) }
         }
+        if !unadmitted.removed.isEmpty {
+            displayed.balloons.removeAll { unadmitted.removed.contains($0.id) }
+        }
         return displayed
+    }
+
+    /// Selection and removals sent but not yet admitted by the World queue (frameLock held).
+    private func unadmittedInputLocked() -> (selection: [BalloonID]?, removed: Set<BalloonID>) {
+        var selection: [BalloonID]?
+        var removed = Set<BalloonID>()
+        for case let .commands(commands, _, _, _, _) in inputMailbox {
+            for command in commands {
+                switch command {
+                case let .selectionChanged(ids): selection = ids
+                case let .removeBalloon(id): removed.insert(id)
+                default: break
+                }
+            }
+        }
+        return (selection, removed)
+    }
+
+    /// `productBalloonIDs()` without waiting for a World step: the accepted frame, admitted
+    /// selection and removals, and input already sent ahead of this read.
+    func productInputTargets(selectedOnly: Bool) -> [BalloonID] {
+        frameLock.lock()
+        let balloons = latestAccepted?.metadata.balloons
+        let interactive = inputBalloonIDs
+        let admittedSelection = publishedPendingSelection
+        let unadmitted = unadmittedInputLocked()
+        frameLock.unlock()
+        guard let balloons else { return [] }
+        let available = balloons.filter {
+            (interactive?.contains($0.id) ?? true) && !unadmitted.removed.contains($0.id)
+        }
+        if !selectedOnly { return available.map(\.id) }
+        let selection = (unadmitted.selection ?? admittedSelection).map(Set.init)
+        return available.filter { selection?.contains($0.id) ?? $0.isSelected }.map(\.id)
     }
 
     /// Action targets follow input already admitted ahead of the next gesture or shortcut.
     func productBalloonIDs(selectedOnly: Bool = true, fallingBackTo lastSelectedID: BalloonID? = nil) -> [BalloonID] {
-        queue.sync {
-            guard let balloons = current()?.metadata.balloons else { return [] }
-            var pendingSelection: Set<BalloonID>?
-            var unavailable = world.retiringBalloonIDs
-            for command in pending {
-                switch command {
-                case let .selectionChanged(ids): pendingSelection = Set(ids)
-                case let .removeBalloon(id): unavailable.insert(id)
-                default: break
-                }
-            }
-
-            let available = balloons.filter { !unavailable.contains($0.id) }
-            if !selectedOnly { return available.map(\.id) }
-            let selected = available.filter { pendingSelection?.contains($0.id) ?? $0.isSelected }
-            if !selected.isEmpty { return selected.map(\.id) }
-            if let lastSelectedID, available.contains(where: { $0.id == lastSelectedID }) {
-                return [lastSelectedID]
-            }
-            return []
-        }
+        let available = productInputTargets(selectedOnly: false)
+        if !selectedOnly { return available }
+        let selected = productInputTargets(selectedOnly: true)
+        if !selected.isEmpty { return selected }
+        if let lastSelectedID, available.contains(lastSelectedID) { return [lastSelectedID] }
+        return []
     }
     private func fail(_ error: Error) {
         cancelProductConnectionDragOnQueue()
@@ -2762,6 +3000,8 @@ final class R141OwnedAppRuntime {
                                   pressureApplied: Bool) {
         droppedRefusedFrames += 1; droppedRefusedFramesTotal += 1
         pending.insert(contentsOf: commands.filter(\.survivesDroppedFrame), at: 0)
+        // A dropped selection is no longer the input target.
+        refreshInputBalloonIDs()
         if releaseRopeAfterStep { cancelProductConnectionDragOnQueue() }
         if pressureApplied { revokePressureOnQueue() }
         guard droppedRefusedFramesTotal == 1 || droppedRefusedFramesTotal % 600 == 0 else { return }
@@ -2814,7 +3054,10 @@ final class R141OwnedAppRuntime {
             return // Keep commands and fixed dt; no accepted step is invented.
         }
         ContactSolver.clearCapturedNumericalContactSystem()
-        drainOrdinaryGrabMovesOnQueue()
+        // Input sent without waiting is admitted in send order before this step consumes it.
+        drainInputMailboxOnQueue()
+        // An admitted batch can pause; the step must not run past that.
+        guard !paused, !systemSuspended, !terminationPending, failure == nil else { return }
         applyLatestRopeMoveOnQueue()
         var commands = pending; pending.removeAll(keepingCapacity: true)
         let pressureBegins = pendingPressureBegins; pendingPressureBegins.removeAll()
