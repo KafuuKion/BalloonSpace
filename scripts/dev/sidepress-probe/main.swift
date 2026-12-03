@@ -70,6 +70,16 @@ if generalDonut {
     let donutAsset = try BalloonMeshAsset.load(JSONSerialization.data(withJSONObject: raw["geometry_payload"]!))
     assets.append(donutAsset.singleCavity() ?? donutAsset)
 }
+// Treble as the app registers it (approved geometry, general single-cavity route).
+do {
+    let r141 = resources.appendingPathComponent("R141Owned")
+    let prepared = try PreparedApprovedHoleGeometry.prepare(indexData: Data(contentsOf: r141.appendingPathComponent("accepted-index.json")),
+        resourceData: Data(contentsOf: r141.appendingPathComponent("treble.nc7geometry.json")), family: .treble)
+    let raw = try JSONSerialization.jsonObject(with: prepared.content.rawResource) as! [String: Any]
+    assets.append(try BalloonMeshAsset.load(JSONSerialization.data(withJSONObject: raw["geometry_payload"]!)))
+}
+// BS_PRESS_SHAPE=<shape> replaces the Heart in the press (e.g. treble).
+let pressShape = ProcessInfo.processInfo.environment["BS_PRESS_SHAPE"].flatMap { BalloonShape(rawValue: $0) }
 // Typical 1512x982 pt display mapped to 3.32 m, backing scale 2.
 let display = BoardRect(x: 0, y: 0, width: 3.32, height: 2.16)
 let pointsPerMeter = 1512.0 / display.width
@@ -89,11 +99,13 @@ func birth(_ shape: BalloonShape, _ p: Vector2) -> WorldCommand {
 }
 
 var t = 0.0
+// With BS_PRESS_SHAPE and a ceiling, births start under the ceiling (inside the corridor).
+let birthY = pressShape != nil && channel > 0 ? channel * 0.5 : display.height * 0.5
 var frame = try world.stepOwned(realElapsed: 0, obstacles: snapshot(t, []),
     commands: assets.map { .registerMesh($0) }, substepsPerFrame: substeps)
 frame = try world.stepOwned(realElapsed: 0, obstacles: snapshot(t, []),
-    commands: [birth(donutInPress ? .donut : .heart, Vector2(x: display.maxX - 0.30, y: display.height * 0.5)),
-               birth(.round, Vector2(x: display.maxX - 0.85, y: display.height * 0.5))]
+    commands: [birth(pressShape ?? (donutInPress ? .donut : .heart), Vector2(x: display.maxX - 0.30, y: birthY)),
+               birth(.round, Vector2(x: display.maxX - 0.85, y: birthY))]
         + ((withDonut || generalDonut) && !donutInPress ? [birth(.donut, Vector2(x: 0.3, y: display.height * 0.5))] : []),
     substepsPerFrame: substeps)
 world.setMaterialTailRowCandidateEnabled(true)
@@ -124,7 +136,7 @@ func overlap(_ a: [Vector2], _ b: [Vector2]) -> Double {
 }
 
 func outlines(_ f: OwnedWorldFrame) -> [(shape: BalloonShape, layer: BalloonLayer, outline: [Vector2])] {
-    f.metadata.balloons.indices.filter { donutInPress || f.metadata.balloons[$0].shape != .donut }
+    f.metadata.balloons.indices.filter { donutInPress || pressShape != nil || f.metadata.balloons[$0].shape != .donut }
         .map { i in (f.metadata.balloons[i].shape, f.metadata.balloons[i].layer, f.physicalBoundary(i)) }
 }
 
@@ -224,7 +236,7 @@ if args.count > 7 && args[7] == "donutsave" {
 if args.count > 7 && args[7].hasPrefix("many") {
     // Physics cost with N mixed balloons resting on screen (no window).
     let count = Int(args[7].dropFirst(4)) ?? 5
-    let families: [BalloonShape] = [.round, .heart, .bunny, .notes, .rabbitCookie] + (generalDonut ? [.donut] : [])
+    let families: [BalloonShape] = [.round, .heart, .bunny, .notes, .rabbitCookie, .treble] + (generalDonut ? [.donut] : [])
     let extra = (0..<max(0, count - 2)).map { k in
         birth(families[(k + 2) % families.count], Vector2(x: 0.3 + Double(k % 6) * 0.45, y: 0.5 + Double(k / 6) * 0.5)) }
     frame = try world.stepOwned(realElapsed: 0, obstacles: snapshot(t, []), commands: extra, substepsPerFrame: substeps)
