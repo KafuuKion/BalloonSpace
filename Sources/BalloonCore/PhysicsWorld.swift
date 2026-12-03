@@ -4518,8 +4518,10 @@ public final class PhysicsWorld {
     // changing. Awake balloons therefore never touch a sleeping one: contact is always solved
     // with both awake, so overlap cannot grow against a frozen body. Not saved: a restored
     // balloon starts awake.
-    /// Frame-to-frame vertex speed (m/s) under which a balloon counts as still.
-    public static var sleepMaxSpeed = 0.001
+    /// Frame-to-frame vertex speed (m/s) under which a balloon counts as still: 0.17 mm per 60 Hz
+    /// frame, under 0.1 pt on screen (resting contact seams jiggle at 0.05-0.1 mm per frame; the
+    /// period-2 pile cycle and visible flutters move 1-1.5 mm per frame and stay awake).
+    public static var sleepMaxSpeed = 0.010
     /// Largest movement (m) since the still stretch began; slow creep beyond it restarts the clock.
     public static var sleepMaxDrift = 0.002
     /// Bounding-box gap (m) that joins balloons into one sleep group / wakes a sleeping one.
@@ -4577,20 +4579,21 @@ public final class PhysicsWorld {
     /// other or their centroids within deep-overlap reach (whole-body transport acts there at
     /// a distance, without outline contact), plus `extra`.
     private func sleepCoupled(_ a: BalloonInstance, _ b: BalloonInstance, boxA: BoardRect, boxB: BoardRect,
-                              radiusA: Double, radiusB: Double, extra: Double) -> Bool {
+                              radiusA: Double, radiusB: Double, centroidA: Vector2, centroidB: Vector2, extra: Double) -> Bool {
         guard a.layer == b.layer else { return false }
         if rectsIntersect(PhysicsWorld.expanded(boxA, extra), boxB) { return true }
         let reach = PhysicsWorld.deepOverlapRatio * (radiusA + radiusB) + PhysicsWorld.deepOverlapExitBand + extra
-        return a.body.solverCentroid.distance(to: b.body.solverCentroid) < reach
+        return centroidA.distance(to: centroidB) < reach
     }
 
     /// Same-layer proximity groups (indices into `list`).
     private func sleepGroups(_ list: [BalloonInstance]) -> [[Int]] {
         let boxes = list.map { $0.body.solverBoundingBox }, radii = list.map { PhysicsWorld.sleepRadius($0) }
+        let centroids = list.map { $0.body.solverCentroid }
         var parent = Array(list.indices)
         func root(_ i: Int) -> Int { var i = i; while parent[i] != i { parent[i] = parent[parent[i]]; i = parent[i] }; return i }
         for i in list.indices { for j in (i + 1)..<list.count where sleepCoupled(list[i], list[j], boxA: boxes[i], boxB: boxes[j],
-                radiusA: radii[i], radiusB: radii[j], extra: PhysicsWorld.sleepProximityMargin) {
+                radiusA: radii[i], radiusB: radii[j], centroidA: centroids[i], centroidB: centroids[j], extra: PhysicsWorld.sleepProximityMargin) {
             let a = root(i), b = root(j); if a != b { parent[a] = b }
         } }
         var groups: [Int: [Int]] = [:]
@@ -4650,6 +4653,7 @@ public final class PhysicsWorld {
         let present = Set(lastObstacles.windows.map { $0.id })
         for p in precedingWindows where !present.contains(p.id) { regions.append(PhysicsWorld.expanded(p.frame, m)) }
         let sleeperBoxes = sleepers.map { $0.body.solverBoundingBox }, sleeperRadii = sleepers.map { PhysicsWorld.sleepRadius($0) }
+        let sleeperCentroids = sleepers.map { $0.body.solverCentroid }
         for (k, b) in sleepers.enumerated() where regions.contains(where: { rectsIntersect($0, sleeperBoxes[k]) }) {
             wake.insert(b.id)
         }
@@ -4661,9 +4665,9 @@ public final class PhysicsWorld {
             }
             let held = grab?.balloonID == a.id || drag?.id == a.id || surfaceForce?.balloonID == a.id
             let moved = a.sleepLastDisplacement.isFinite ? a.sleepLastDisplacement : 0.05
-            let box = a.body.solverBoundingBox, radius = PhysicsWorld.sleepRadius(a)
+            let box = a.body.solverBoundingBox, radius = PhysicsWorld.sleepRadius(a), centroid = a.body.solverCentroid
             for (k, b) in sleepers.enumerated() where sleepCoupled(a, b, boxA: box, boxB: sleeperBoxes[k], radiusA: radius,
-                    radiusB: sleeperRadii[k], extra: m + 2 * moved + (held ? 10 * delta : 0)) {
+                    radiusB: sleeperRadii[k], centroidA: centroid, centroidB: sleeperCentroids[k], extra: m + 2 * moved + (held ? 10 * delta : 0)) {
                 wake.insert(b.id)
             }
         }
