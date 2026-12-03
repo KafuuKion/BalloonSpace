@@ -429,7 +429,11 @@ public final class SoftBalloon {
                   restEdgeLengths == installed.rests,
                   regions[installed.bodyIndex].vertexIDs == installed.bodyVertices,
                   regions[installed.bodyIndex].edgeIDs == installed.bodyEdges,
-                  localNeckRestLengths.keys.sorted() == installed.localEdges,
+                  // keys.sorted() == localEdges, without sorting: localEdges strictly
+                  // increasing, same count, and every entry a key.
+                  localNeckRestLengths.count == installed.localEdges.count,
+                  zip(installed.localEdges, installed.localEdges.dropFirst()).allSatisfy({ $0 < $1 }),
+                  installed.localEdges.allSatisfy({ localNeckRestLengths[$0] != nil }),
                   regions.allSatisfy({ $0.selectedFluidStockIsValid }) else {
                 throw LocalNeckMaterialRecipe.Failure.invalidMaterialState("selected dry reference binding changed")
             }
@@ -12831,10 +12835,19 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                 guard let composed = selectedContour else {
                     throw SelectedDryReferenceFailure.missingGeometry
                 }
-                let ids = Set(regions.flatMap { $0.clusterIDs }).sorted()
-                guard ids == Array(workingPositions.indices) else {
+                // The clusters must cover exactly the vertex indices (the sorted
+                // union equals 0..<n), checked with a coverage mask instead of a Set.
+                var covered = [Bool](repeating: false, count: workingPositions.count)
+                var clustersInRange = true
+                for region in regions {
+                    for i in region.clusterIDs {
+                        if i >= 0 && i < covered.count { covered[i] = true } else { clustersInRange = false }
+                    }
+                }
+                guard clustersInRange, !covered.contains(false) else {
                     throw SelectedDryReferenceFailure.missingGeometry
                 }
+                let ids = Array(workingPositions.indices)
                 goalSum = try Self.selectedUniqueRigidShapeGoal(positions: workingPositions,
                     goal: composed, masses: workingMasses, vertexIDs: ids)
                 goalCount = [Int](repeating: 1, count: vertexCount)
