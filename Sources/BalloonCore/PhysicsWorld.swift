@@ -6836,7 +6836,7 @@ public final class PhysicsWorld {
             // Screen walls keep plain per-vertex projection: the same rule there
             // changed the tuned floor drag (lag 19 -> 9 mm), see SoftBalloon.
             if flatFaceContacts.count > 1 {
-                body.preserveFlatContactOrder(flatFaceContacts)
+                body.preserveFlatContactOrder(flatFaceContacts, surface: sdf)
                 guard body.provenanceFailureReason == nil else { return }
             }
             // One local 2D bend spans actual contact and its free transition.

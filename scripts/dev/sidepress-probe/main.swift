@@ -79,6 +79,8 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     case "sleepv": PhysicsWorld.sleepMaxSpeed = value   // idle sleep still threshold, m/s (0: never still)
     case "ordc": SoftBalloon.contactOrderOnFlatFaces = value != 0   // flat-face contact keeps the outline's material order
     case "marea": SoftBalloon.chamberAreaFollowsMouthOutline = value != 0   // chamber area gradient at the mouth follows the outline, not the root chord
+    case "ordb": SoftBalloon.contactOrderBridgesNearFace = value != 0   // flat-face order runs include vertices resting just off the face next to a contact
+    case "ordl": SoftBalloon.contactOrderLaysBridgedOnFace = value != 0   // a resting vertex put back in order is laid on the face
     default: print("unknown knob \(key)"); exit(2)
     }
 }
