@@ -593,6 +593,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
             runtime?.updateObstacles(snapshot)
         }
+        // §3 power reason: the world queue reports only a flip of its quiet conclusion.
+        runtime.onQuietMotionChanged = { [weak self, weak runtime] in
+            guard let self, let runtime, self.r141OwnedRuntime === runtime else { return }
+            self.reevaluatePower()
+        }
         tracker.start(mode: trackerMode())
         r141OwnedRuntime = runtime
         runtime.nativeResetCountOnLaunch = !resumingEnergyRelease && settingsStore.settings.resetCountOnLaunch
@@ -948,6 +953,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             guard let self, self.r141InputVisible, let runtime = self.r141OwnedRuntime else { return }
             do { try runtime.submit([command], connectionScope: scope) }
             catch { NSLog("R16 connection command rejected: %@", String(describing: error)) }
+            self.r141WakeFromQuiet(runtime)
         }
         contextMenu.reconnectConnection = { [weak self] request in
             guard let self, let id = request.connection.id else { return }
@@ -2501,6 +2507,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// Owned submit can accept a subset then throw; propagate it without replay.
     func enqueueIPC(_ commands: [WorldCommand], worldGeneration: UUID? = nil) throws -> String {
         if let runtime = r141OwnedRuntime {
+            defer { if !commands.isEmpty { r141WakeFromQuiet(runtime) } }
             try runtime.submit(commands, worldGeneration: worldGeneration)
             return commands.isEmpty ? "ignored" : "queued"
         }
@@ -2528,6 +2535,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                          pressureGesture: PressureRouterGestureID? = nil,
                          worldGeneration: UUID? = nil) -> StartupCommandTransfer.SubmissionResult {
         if let runtime = r141OwnedRuntime {
+            defer { if !commands.isEmpty { r141WakeFromQuiet(runtime) } }
             do {
                 try runtime.submit(commands, pressureGesture: pressureGesture, coalescingPairConnection: true,
                                    worldGeneration: worldGeneration)
@@ -2720,6 +2728,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     /// A desktop click cancels quiet-motion saving; system lock and sleep state are owned by system notifications.
     func wakeFromQuiet() {
+        if let runtime = r141OwnedRuntime {
+            if Thread.isMainThread { r141WakeFromQuiet(runtime) }
+            else { DispatchQueue.main.async { [weak self] in self?.wakeFromQuiet() } }
+            return
+        }
         lock.lock()
         allQuietFlag = false
         let needsPhysicsWake = quietWakeLatch.request()
@@ -2782,6 +2795,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         state.manualRelease = manualReleaseRequested
         state.spaceHiddenSavingEnabled = s.idlePowerSavingEnabled && s.powerSavingSpaceHiddenEnabled
         state.spaceHidden = powerState.spaceHidden
+        // §3 quiet motion: under the global idle switch and its own switch.
+        state.quietMotionSavingEnabled = s.idlePowerSavingEnabled && s.powerSavingQuietMotionEnabled
+        if let runtime = r141OwnedRuntime {
+            runtime.configureQuietMotion(enabled: state.quietMotionSavingEnabled,
+                                         persistenceSeconds: s.quietMotionPersistenceSeconds)
+            state.allQuiet = state.quietMotionSavingEnabled && runtime.quietForPower()
+        }
         let decision = PowerGovernor.evaluate(state)
         lock.lock()
         let previousLevel = currentPowerLevel
@@ -2822,6 +2842,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if lightingChanged && !frozen && previousLevel < .frozen && layers.nativeDesktopVisible {
             try? runtime.refreshPresentation()
         }
+        // `idle` keeps the live capture rate: restarting the tracker would briefly drop the
+        // pointer window table exactly when an input wakes the world.
         let captureHz = Double(decision.level == .reduced ? min(s.captureHz, s.energySavingReducedCaptureHz) : s.captureHz)
         // Keep startup tracking alive until there is a checkpoint to suspend.
         if runtime.canWriteCheckpoint {
@@ -2852,6 +2874,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 }
             }
         }
+    }
+
+    /// Any R141 input leaves quiet-motion saving at once (§3 wake, `QuietWakeLatch`): the level
+    /// returns to full here, so the command does not wait for the next idle tick.
+    private func r141WakeFromQuiet(_ runtime: R141OwnedAppRuntime) {
+        if runtime.wakeFromQuiet() { reevaluatePower() }
     }
 
     private func r141ReleaseOwnedResources(_ runtime: R141OwnedAppRuntime) -> Bool {
