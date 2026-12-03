@@ -429,7 +429,11 @@ public final class SoftBalloon {
                   restEdgeLengths == installed.rests,
                   regions[installed.bodyIndex].vertexIDs == installed.bodyVertices,
                   regions[installed.bodyIndex].edgeIDs == installed.bodyEdges,
-                  localNeckRestLengths.keys.sorted() == installed.localEdges,
+                  // keys.sorted() == localEdges, without sorting: localEdges strictly
+                  // increasing, same count, and every entry a key.
+                  localNeckRestLengths.count == installed.localEdges.count,
+                  zip(installed.localEdges, installed.localEdges.dropFirst()).allSatisfy({ $0 < $1 }),
+                  installed.localEdges.allSatisfy({ localNeckRestLengths[$0] != nil }),
                   regions.allSatisfy({ $0.selectedFluidStockIsValid }) else {
                 throw LocalNeckMaterialRecipe.Failure.invalidMaterialState("selected dry reference binding changed")
             }
@@ -1975,29 +1979,39 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     /// 膜约束只该改变形状：不扣转动时，持续偏心的形变会逐子步注入角动量，按压20 N时气球7转每秒地自旋（本机实测45 rad/s）。
     /// 设计5.5原本就写明形状匹配「角动量不作修正、靠阻尼」，膜变硬之后这笔账必须还（决策88）。
     func removeRigidComponent(_ delta: inout [Vector2]) {
-        var mTotal = 0.0
-        var com = Vector2.zero
-        for i in 0..<vertexCount {
-            mTotal += workingMasses[i]
-            com += workingPositions[i] * workingMasses[i]
+        // Same sums in the same order as the four separate passes; the pose and
+        // masses are read through local buffers instead of the observed properties.
+        let n = vertexCount
+        let positions = workingPositions, masses = workingMasses
+        positions.withUnsafeBufferPointer { pos in
+        masses.withUnsafeBufferPointer { m in
+        delta.withUnsafeMutableBufferPointer { delta in
+            var mTotal = 0.0
+            var com = Vector2.zero
+            var linear = Vector2.zero
+            for i in 0..<n {
+                mTotal += m[i]
+                com += pos[i] * m[i]
+                linear += delta[i] * m[i]
+            }
+            guard mTotal > 1e-12 else { return }
+            com *= 1.0 / mTotal
+            linear *= 1.0 / mTotal
+            var torque = 0.0
+            var inertia = 0.0
+            for i in 0..<n {
+                let r = pos[i] - com
+                let d = delta[i] - linear
+                torque += m[i] * (r.x * d.y - r.y * d.x)
+                inertia += m[i] * r.lengthSquared
+            }
+            let omega = inertia > 1e-12 ? torque / inertia : 0
+            for i in 0..<n {
+                let r = pos[i] - com
+                delta[i] -= linear + Vector2(x: -r.y, y: r.x) * omega
+            }
         }
-        guard mTotal > 1e-12 else { return }
-        com *= 1.0 / mTotal
-        var linear = Vector2.zero
-        for i in 0..<vertexCount { linear += delta[i] * workingMasses[i] }
-        linear *= 1.0 / mTotal
-        var torque = 0.0
-        var inertia = 0.0
-        for i in 0..<vertexCount {
-            let r = workingPositions[i] - com
-            let d = delta[i] - linear
-            torque += workingMasses[i] * (r.x * d.y - r.y * d.x)
-            inertia += workingMasses[i] * r.lengthSquared
         }
-        let omega = inertia > 1e-12 ? torque / inertia : 0
-        for i in 0..<vertexCount {
-            let r = workingPositions[i] - com
-            delta[i] -= linear + Vector2(x: -r.y, y: r.x) * omega
         }
     }
 
@@ -10926,6 +10940,9 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         let implicitOwnsEdges = options.membraneSolver == .implicit && options.membraneBendingScale > 0
             && bendingLineStretch.count == vertexCount
         let dt2 = dt * dt
+        var localEdge = [Bool](repeating: false, count: vertexCount)
+        for edge in localNeckRestLengths.keys where edge >= 0 && edge < vertexCount { localEdge[edge] = true }
+        var slopeMemo: (lambda: Double, slope: Double)?
         for i in 0..<vertexCount {
             if let m = mask, !m[i] { continue }
             let j = nextVertex[i]
@@ -10964,7 +10981,8 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                     }
                 }
             }
-            let localTarget = localNeckTargetLength(edge: i)
+            // An edge without local neck material has no local target (nil, no side effect).
+            let localTarget = localEdge[i] ? localNeckTargetLength(edge: i) : nil
             guard provenanceFailureReason == nil else { return }
             var terminalTarget: Double?
             if selectedTerminalReference != nil, let nz = nozzle, owner == nz.regionIndex {
@@ -11026,8 +11044,12 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                 if runtimeBackend == .reference, geometryTarget == nil, len < l0 { continue }
                 let lamBase = geometryTarget == nil ? max(lamTarget, 1.0) : lamTarget
                 c = len - (geometryTarget ?? (l0 * lamBase))
-                let slope = (geometryTarget != nil && lamBase < 1 ? 0 : law.tensionSlope(at: lamBase))
-                    * options.tensionScale
+                // Edges of one region share lamBase; the law is fixed, so reuse its slope.
+                let lawSlope: Double
+                if geometryTarget != nil && lamBase < 1 { lawSlope = 0 }
+                else if let memo = slopeMemo, memo.lambda == lamBase { lawSlope = memo.slope }
+                else { lawSlope = law.tensionSlope(at: lamBase); slopeMemo = (lamBase, lawSlope) }
+                let slope = lawSlope * options.tensionScale
                 var k = max(2.0 * slope * depth / l0, 1e-3)
                 if localTarget != nil, owner >= 0 { k *= regions[owner].thicknessScale * localNeckEffectiveGain(options: options) }
                 if owner >= 0, let f = regions[owner].edgeThicknessFactors[i] { k *= f }
@@ -11132,40 +11154,71 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         // 同一跨度内Jacobi累加后一次施加，并按每个顶点参与的约束数欠松弛：逐个施加（Gauss-Seidel）时，
         // 修正顶点i要把两个邻点往外推，下一个约束再把邻点拉回来并把i往外推，扫掠顺序本身就在激励
         // 波长为2个顶点的锯齿模态（静置气球在2 s内抖到12 m/s、边λ到17，本机复现）。
+        // The accumulated corrections live in a local buffer for the whole solve
+        // (returned, all zero, on exit); line forces and loop owners are fixed here.
+        let relax = options.membraneRelax
+        let transport = options.membraneTransport
+        let lineForce = bendingLineForce
+        let loopOf = loopOfVertex
+        var delta: [Vector2] = []
+        swap(&delta, &bendingDelta)
+        defer { swap(&delta, &bendingDelta) }
         func applyBendingDelta() {
-            removeRigidComponent(&bendingDelta)
-            let relax = options.membraneRelax
-            let transport = options.membraneTransport
-            for i in 0..<vertexCount where bendingDelta[i] != .zero {
-                let d = bendingDelta[i] * relax
-                workingPositions[i] += d
-                // 一部分修正当作搬运（同步移动子步起点，不进入速度回算）：膜变硬之后凹坑模态约60 Hz、
-                // 阻尼极弱，一次扫掠的近似求解会把能量打进这个模态，按压2 N时顶点持续抖到2.8 m/s（本机实测）。
-                // 乳胶本身是有损材料，这里等价于给膜加模态阻尼。
-                if transport > 0 { workingPreviousPositions[i] += d * transport }
-                bendingDelta[i] = .zero
+            removeRigidComponent(&delta)
+            // The pose is written in one access instead of one observed write per
+            // moved vertex; the provenance revision still advances once per moved
+            // vertex, exactly as those writes did.
+            var movedVertices = 0
+            for i in 0..<vertexCount where delta[i] != .zero { movedVertices += 1 }
+            guard movedVertices > 0 else { return }
+            let n = vertexCount
+            delta.withUnsafeMutableBufferPointer { delta in
+            workingPositions.withUnsafeMutableBufferPointer { positions in
+            workingPreviousPositions.withUnsafeMutableBufferPointer { previous in
+                for i in 0..<n where delta[i] != .zero {
+                    let d = delta[i] * relax
+                    positions[i] += d
+                    // 一部分修正当作搬运（同步移动子步起点，不进入速度回算）：膜变硬之后凹坑模态约60 Hz、
+                    // 阻尼极弱，一次扫掠的近似求解会把能量打进这个模态，按压2 N时顶点持续抖到2.8 m/s（本机实测）。
+                    // 乳胶本身是有损材料，这里等价于给膜加模态阻尼。
+                    if transport > 0 { previous[i] += d * transport }
+                    delta[i] = .zero
+                }
+            }
+            }
+            }
+            // The single write above advanced the revision once.
+            let remaining = UInt64(movedVertices - 1)
+            if provenanceRevision <= UInt64.max - remaining { provenanceRevision += remaining }
+            else {
+                for _ in 0..<remaining {
+                    if provenanceRevision < UInt64.max { provenanceRevision += 1 }
+                    else { _ = provenanceFail("contact_provenance_revision_overflow") }
+                }
             }
         }
-        // 由粗到细：宽跨度先把大波长的偏离拉回来，再逐级细化。单尺度时局部算子是高通的，宽凹坑属于它的慢模态
-        // （每次扫掠只收敛不到两成，实测按压2 cm仍只需0.09 N），多尺度等价于一次V循环的粗网格修正。
-        for _ in 0..<iterations {
-            for rows in spans {
+        // One Jacobi pass over a span set: the pose is fixed while it accumulates.
+        func accumulateSpans(_ rows: [IterativeMembraneSpan]) -> Bool {
+            let pose = workingPositions
+            return pose.withUnsafeBufferPointer { pos in
+            inverseMasses.withUnsafeBufferPointer { inverseMasses in
+            delta.withUnsafeMutableBufferPointer { bendingDelta in
                 var moved = false
                 for row in rows {
                     let i = row.vertex, p = row.previous, q = row.next
-                    let l1 = workingPositions[i].distance(to: workingPositions[p])
-                    let l2 = workingPositions[q].distance(to: workingPositions[i])
+                    let l1 = pos[i].distance(to: pos[p])
+                    let l2 = pos[q].distance(to: pos[i])
                     if l1 < 1e-9 || l2 < 1e-9 { continue }
-                    let chord = workingPositions[q] - workingPositions[p]
+                    let chord = pos[q] - pos[p]
                     let lc = chord.length
                     if lc < 1e-9 { continue }
                     let t = chord * (1.0 / lc)
                     let nrm = Vector2(x: t.y, y: -t.x)
                     let wi = inverseMasses[i], wp = inverseMasses[p], wq = inverseMasses[q]
                     // 矢高：顶点相对两端弦的法向偏移。
-                    let mid = (workingPositions[p] + workingPositions[q]) * 0.5
-                    let c = deadBand((workingPositions[i] - mid).dot(nrm) - row.targetSagitta, row.band)
-                    let f = bendingLineForce[i] * loopPerScale[loopOfVertex[i]]
+                    let mid = (pos[p] + pos[q]) * 0.5
+                    let c = deadBand((pos[i] - mid).dot(nrm) - row.targetSagitta, row.band)
+                    let f = lineForce[i] * loopPerScale[loopOf[i]]
                     if c != 0 && f > 0 {
                         let alpha = 1.0 / (f * (1.0 / l1 + 1.0 / l2))
                         let denom = wi + 0.25 * (wp + wq) + alpha / dt2
@@ -11198,7 +11251,16 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                         moved = true
                     }
                 }
-                if !moved { continue }
+                return moved
+            }
+            }
+            }
+        }
+        // 由粗到细：宽跨度先把大波长的偏离拉回来，再逐级细化。单尺度时局部算子是高通的，宽凹坑属于它的慢模态
+        // （每次扫掠只收敛不到两成，实测按压2 cm仍只需0.09 N），多尺度等价于一次V循环的粗网格修正。
+        for _ in 0..<iterations {
+            for rows in spans {
+                if !accumulateSpans(rows) { continue }
                 applyBendingDelta()
             }
             if !crossRows.isEmpty {
@@ -11216,9 +11278,9 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                         if maxDisp > cap { dl *= cap / maxDisp }
                     }
                     let n = chord * (1.0 / lc)
-                    bendingDelta[o] += n * (inverseMasses[o] * dl)
-                    bendingDelta[a] -= n * ((1 - t) * inverseMasses[a] * dl)
-                    bendingDelta[b] -= n * (t * inverseMasses[b] * dl)
+                    delta[o] += n * (inverseMasses[o] * dl)
+                    delta[a] -= n * ((1 - t) * inverseMasses[a] * dl)
+                    delta[b] -= n * (t * inverseMasses[b] * dl)
                     moved = true
                 }
                 if moved { applyBendingDelta() }
@@ -12658,10 +12720,20 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         // that pair between the edge's two endpoint reductions below. This is
         // one preparation-local field, not a cross-frame material cache.
         var localEdgeMaterial = [(force: Double, stretch: Double)?](repeating: nil, count: vertexCount)
-        for edge in 0..<vertexCount {
+        // An edge without local neck material yields nil with no side effect, so
+        // only marked edges are queried; the failure check keeps its outcome (once
+        // up front, then after every query that could set it).
+        var localEdge = [Bool](repeating: false, count: vertexCount)
+        for edge in localNeckRestLengths.keys where edge >= 0 && edge < vertexCount { localEdge[edge] = true }
+        if vertexCount > 0 { guard provenanceFailureReason == nil else { return } }
+        for edge in 0..<vertexCount where localEdge[edge] {
             localEdgeMaterial[edge] = localNeckConstitutive(edge: edge, options: options)
             guard provenanceFailureReason == nil else { return }
         }
+        // Nothing in this loop can record a provenance failure or change the
+        // installation, so its per-vertex failure checks reduce to this one.
+        if vertexCount > 0 { guard provenanceFailureReason == nil else { return } }
+        let selectedReference = hasSelectedDryGasReference
         for i in 0..<vertexCount {
             let a = edgeOwner[prevVertex[i]]
             let b = edgeOwner[i]
@@ -12670,17 +12742,15 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             // 交界处取较弱的一侧（薄的一侧决定局部抗弯与抗拉）；交界淡出按跨度在投影时另乘
             if let value = localEdgeMaterial[prevVertex[i]] { fa = value.force }
             if let value = localEdgeMaterial[i] { fb = value.force }
-            guard provenanceFailureReason == nil else { return }
             bendingLineForce[i] = min(fa, fb)
             var sa = a >= 0 && !regions[a].isThroat ? bendingRegionStretch[a] : 0.0
             var sb = b >= 0 && !regions[b].isThroat ? bendingRegionStretch[b] : 0.0
             if let value = localEdgeMaterial[prevVertex[i]] { sa = value.stretch }
             if let value = localEdgeMaterial[i] { sb = value.stretch }
-            guard provenanceFailureReason == nil else { return }
             bendingLineStretch[i] = min(sa, sb)
             let ga = a >= 0 ? bendingRegionScale[a] : 1.0
             let gb = b >= 0 ? bendingRegionScale[b] : 1.0
-            if !hasSelectedDryGasReference,bendingGoalOwner[i]>=0 {
+            if !selectedReference,bendingGoalOwner[i]>=0 {
                 bendingScale[i]=bendingRegionScale[bendingGoalOwner[i]]
             } else {
                 bendingScale[i] = 0.5 * (ga + gb)
@@ -12800,10 +12870,19 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                 guard let composed = selectedContour else {
                     throw SelectedDryReferenceFailure.missingGeometry
                 }
-                let ids = Set(regions.flatMap { $0.clusterIDs }).sorted()
-                guard ids == Array(workingPositions.indices) else {
+                // The clusters must cover exactly the vertex indices (the sorted
+                // union equals 0..<n), checked with a coverage mask instead of a Set.
+                var covered = [Bool](repeating: false, count: workingPositions.count)
+                var clustersInRange = true
+                for region in regions {
+                    for i in region.clusterIDs {
+                        if i >= 0 && i < covered.count { covered[i] = true } else { clustersInRange = false }
+                    }
+                }
+                guard clustersInRange, !covered.contains(false) else {
                     throw SelectedDryReferenceFailure.missingGeometry
                 }
+                let ids = Array(workingPositions.indices)
                 goalSum = try Self.selectedUniqueRigidShapeGoal(positions: workingPositions,
                     goal: composed, masses: workingMasses, vertexIDs: ids)
                 goalCount = [Int](repeating: 1, count: vertexCount)
@@ -13133,9 +13212,17 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             region.perimeter = p
             if region.hasSelectedDryGasReference, let installed = dryReferenceInstallation,
                regions[installed.bodyIndex] === region {
-                let bodyEdges = installed.bodyEdges.filter { localNeckRestLengths[$0] == nil }
-                let rest = bodyEdges.reduce(0.0) { $0 + restEdgeLengths[$1] }
-                let current = bodyEdges.reduce(0.0) { $0 + workingPositions[$1].distance(to: workingPositions[nextVertex[$1]]) }
+                // One pass, same left-to-right sums as filtering then reducing twice.
+                var rest = 0.0, current = 0.0
+                let pose = workingPositions
+                // Local neck membership as a mask over the vertex range (any other
+                // index still asks the dictionary).
+                var localEdge = [Bool](repeating: false, count: vertexCount)
+                for edge in localNeckRestLengths.keys where edge >= 0 && edge < vertexCount { localEdge[edge] = true }
+                for edge in installed.bodyEdges where edge >= 0 && edge < vertexCount ? !localEdge[edge] : localNeckRestLengths[edge] == nil {
+                    rest += restEdgeLengths[edge]
+                    current += pose[edge].distance(to: pose[nextVertex[edge]])
+                }
                 guard rest > 0, current.isFinite, region.area.isFinite else { abortSelectedGasReference(SelectedDryReferenceFailure.missingGeometry); return }
                 let lam = current / rest
                 let d = selectedSlackMinimum(region)
@@ -13721,9 +13808,10 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     /// Authored target-shape edge lengths, not a regional bulk strain. At exact N
     /// this is exactly N_e even when the selected reference is locally slack.
     func localNeckTargetLength(edge: Int) -> Double? {
-        if localNeckRestLengths[edge] != nil, let installed = dryReferenceInstallation {
+        // Only the body index is needed; reading it does not copy the installation.
+        if localNeckRestLengths[edge] != nil, let bodyIndex = dryReferenceInstallation?.bodyIndex {
             do {
-                guard let goal = try selectedGoal(installed.bodyIndex), let length = goal.edgeLengths[edge], length.isFinite, length > 0 else {
+                guard let goal = try selectedGoal(bodyIndex), let length = goal.edgeLengths[edge], length.isFinite, length > 0 else {
                     throw SelectedDryReferenceFailure.missingGeometry
                 }
                 return length

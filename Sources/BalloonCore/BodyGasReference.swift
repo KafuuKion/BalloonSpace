@@ -35,9 +35,15 @@ public struct BodyInterval: Equatable, Sendable {
     fileprivate static func - (a: Self, b: Self) -> Self { a + (-b) }
     fileprivate static func * (a: Self, b: Self) -> Self {
         guard a.valid, b.valid else { return .invalid }
-        let v = [a.lo*b.lo, a.lo*b.hi, a.hi*b.lo, a.hi*b.hi]
-        guard v.allSatisfy({ $0.isFinite }) else { return .invalid }
-        return Self(rawLo: v.min()!.nextDown, rawHi: v.max()!.nextUp)
+        // The four products in a fixed order without a heap array; the scan keeps
+        // the first strictly smaller/larger value exactly like Sequence.min()/max().
+        let v0 = a.lo*b.lo, v1 = a.lo*b.hi, v2 = a.hi*b.lo, v3 = a.hi*b.hi
+        guard v0.isFinite, v1.isFinite, v2.isFinite, v3.isFinite else { return .invalid }
+        var low = v0, high = v0
+        if v1 < low { low = v1 }; if v1 > high { high = v1 }
+        if v2 < low { low = v2 }; if v2 > high { high = v2 }
+        if v3 < low { low = v3 }; if v3 > high { high = v3 }
+        return Self(rawLo: low.nextDown, rawHi: high.nextUp)
     }
     fileprivate static func / (a: Self, b: Self) -> Self {
         guard a.valid, b.valid, b.lo > 0 || b.hi < 0 else { return .invalid }
@@ -165,6 +171,33 @@ public final class BodyGasReference: Sendable {
     public let normalArea: Interval
     public let maximumArea: Interval
     public let monotonicityCertificates: [[Interval]]
+    /// Recent inverse roots. Every stored member above is immutable, so a root is
+    /// a pure function of the exact inputs in its key; the selected body asks for
+    /// the same roots for its pressure and its goal every substep while its stock
+    /// is unchanged. Only successful roots are kept; a refusal is recomputed and
+    /// rethrown.
+    private final class RecentRoots<Key: Equatable>: @unchecked Sendable {
+        private let lock = NSLock()
+        private var entries: [(key: Key, root: Root)] = []
+        func root(for key: Key) -> Root? {
+            lock.lock(); defer { lock.unlock() }
+            return entries.first(where: { $0.key == key })?.root
+        }
+        func store(_ root: Root, for key: Key) {
+            lock.lock(); defer { lock.unlock() }
+            if entries.count >= 4 { entries.removeFirst() }
+            entries.append((key, root))
+        }
+    }
+    private struct PathAreaKey: Equatable { let lo: UInt64, hi: UInt64, tolerance: UInt64, budget: Int }
+    /// Everything `inverseBulkDemandStock` reads from its arguments, as bit patterns.
+    private struct BulkDemandKey: Equatable {
+        let areaLo: UInt64, areaHi: UInt64, fullLo: UInt64, fullHi: UInt64, lambdaLo: UInt64, lambdaHi: UInt64
+        let targetLo: UInt64, targetHi: UInt64, pressure: UInt64, rt: UInt64
+        let tensionScale: UInt64, thicknessScale: UInt64, tolerance: UInt64, budget: Int
+    }
+    private let pathAreaRoots = RecentRoots<PathAreaKey>()
+    private let bulkDemandRoots = RecentRoots<BulkDemandKey>()
     public static let version = "dry-body-perimeter-v1-swift-prototype"
     public static let holeTopologyVersion = "signed-disjoint-body-cycles/1"
 
@@ -355,7 +388,33 @@ public final class BodyGasReference: Sendable {
         return try Self.invert({try self.evaluatePath(s:$0,environment:environment,tensionScale:tensionScale,thicknessScale:thicknessScale).stock},target,-1,1,tolerance,budget)
     }
     public func inversePathArea(target: Interval, tolerance: Double = 1e-9, budget: Int = 80) throws -> Root {
-        try Self.invert({Self.area(try self.pathPose($0),self.areaCycles)},target,-1,1,tolerance,budget)
+        let key = PathAreaKey(lo: target.lo.bitPattern, hi: target.hi.bitPattern,
+                              tolerance: tolerance.bitPattern, budget: budget)
+        if let root = pathAreaRoots.root(for: key) { return root }
+        let root = try Self.invert({try self.pathArea($0)},target,-1,1,tolerance,budget)
+        pathAreaRoots.store(root, for: key)
+        return root
+    }
+    /// `area(pathPose(s), areaCycles)` without materializing the interpolated pose:
+    /// each cycle point is interpolated once with the same interval operations and
+    /// the shoelace sum runs in the same order.
+    private func pathArea(_ s: Double) throws -> Interval {
+        guard s.isFinite, (-1...1).contains(s) else { throw BodyReferenceError.refused("outside authored path") }
+        if s == -1 || s == 0 || s == 1 { return Self.area(try pathPose(s),areaCycles) }
+        let k=s < 0 ? 0 : 1, t=s < 0 ? Interval.point(s) + .point(1) : .point(s)
+        let from=poses[k], to=poses[k+1]
+        func point(_ i: Int) -> IP { IP(x:from[i].x+(to[i].x-from[i].x)*t,y:from[i].y+(to[i].y-from[i].y)*t) }
+        var sum=Interval.point(0)
+        for ids in areaCycles where !ids.isEmpty {
+            let first=point(ids[0])
+            var a=first
+            for k in ids.indices {
+                let b=k+1 < ids.count ? point(ids[k+1]) : first
+                sum=sum+a.x*b.y-a.y*b.x
+                a=b
+            }
+        }
+        return sum / .point(2)
     }
     public func inverseVolume(target: Interval, upperArea: Double, tolerance: Double = 1e-9, budget: Int = 80) throws -> Root {
         try Self.validateInverse(target,deflatedArea.hi,upperArea,tolerance,budget)
@@ -542,6 +601,20 @@ public final class BodyGasReference: Sendable {
         guard snapshot.owner == owner, snapshot.domainVersion == Self.bulkDemandVersion,
               target.valid, target.lo > 0, tensionScale.isFinite, tensionScale >= 0,
               thicknessScale.isFinite, thicknessScale >= 0 else { throw BodyReferenceError.refused("invalid positive-stock bulk demand request") }
+        let key = BulkDemandKey(areaLo: snapshot.area.lo.bitPattern, areaHi: snapshot.area.hi.bitPattern,
+            fullLo: snapshot.fullPerimeter.lo.bitPattern, fullHi: snapshot.fullPerimeter.hi.bitPattern,
+            lambdaLo: snapshot.bodyLambda.lo.bitPattern, lambdaHi: snapshot.bodyLambda.hi.bitPattern,
+            targetLo: target.lo.bitPattern, targetHi: target.hi.bitPattern,
+            pressure: environment.pressure.bitPattern, rt: environment.rt.bitPattern,
+            tensionScale: tensionScale.bitPattern, thicknessScale: thicknessScale.bitPattern,
+            tolerance: tolerance.bitPattern, budget: budget)
+        if let root = bulkDemandRoots.root(for: key) { return root }
+        let root = try solveBulkDemandStock(snapshot, target: target, environment: environment,
+            tensionScale: tensionScale, thicknessScale: thicknessScale, tolerance: tolerance, budget: budget)
+        bulkDemandRoots.store(root, for: key)
+        return root
+    }
+    private func solveBulkDemandStock(_ snapshot: BulkDemandSnapshot, target: Interval, environment: Environment, tensionScale: Double, thicknessScale: Double, tolerance: Double, budget: Int) throws -> Root {
         let lower=deflatedArea.lo.nextDown
         // P_elastic >= 0, so ambient pressure alone gives an analytic upper
         // area for this stock: D + (An-D)*(N*RT/(Pambient*Vn))^(2/3).
