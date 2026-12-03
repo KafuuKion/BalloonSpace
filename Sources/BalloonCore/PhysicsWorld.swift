@@ -4959,9 +4959,12 @@ public final class PhysicsWorld {
                 b.body.currentNumericalEndpointWallPlanes=(substepWalls[b.id] ?? []).filter{$0.velocity.lengthSquared==0}.map{($0.normal,$0.offset)}
                 for wall in substepWalls[b.id] ?? [] {projectWallRecording(wall,on:b,dt:dt,normalOnly:true)}
                 try b.body.projectStaticWallMaterialOrder()
-                if ContactSolver.materialRunResponseEnabled {
-                    try b.body.prepareEndpointForSharedFinalContact()
-                }
+                // Every contact route chooses the terminal shape here, before the
+                // late window/wall/peer passes, so contact has the last word. The
+                // endpoint repairs (mouth rescue, hole arc, crossings) ran after
+                // the late peer closure on the default route: a knot pressed flat
+                // against another balloon was rescued back into it every substep.
+                try b.body.prepareEndpointForSharedFinalContact()
                 b.body.noteReferenceBendingStage("6.25.prepared-endpoint")
             }
             if ContactSolver.materialRunResponseEnabled {
