@@ -67,6 +67,7 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     case "sub": knobSubsteps = Int(value)
     case "soft": settings.softness = value
     case "tonp": SoftBalloon.transportOnlyNewPenetration = value != 0
+    case "gasload": SoftBalloon.gasLoadNeckResponse = value != 0
     default: print("unknown knob \(key)"); exit(2)
     }
 }
@@ -551,6 +552,9 @@ if args.count > 7 && args[7] == "reqj" {
     struct NeckM {
         var lenA = 0.0, lenB = 0.0, wMin = 0.0, wKnot = 0.0, wLip = 0.0, bodyW = 0.0, dip = 0.0, nearRatio = 0.0
         var matLen = 0.0, matMid = 0.0, matEnd = 0.0
+        /// Teeth at the neck/body junction: largest outline turning angle (deg) and the number
+        /// of vertices turning more than 45 deg, over vertices 4-90 mm from the knot on the body side.
+        var jag = 0.0, jagN = 0.0
         var at: [Double] = []
         var chord: [Double] = []
     }
@@ -582,6 +586,15 @@ if args.count > 7 && args[7] == "reqj" {
         let lo = pr.s.firstIndex { $0 >= 0.5 * m.lenA } ?? 0
         for i in lo...max(lo, L.ib) where pr.chord[i] > 0 {
             runMax = max(runMax, pr.chord[i]); m.dip = max(m.dip, (runMax - pr.chord[i]) / runMax)
+        }
+        for i in o.indices {
+            let p = o[i], d = simd_distance(p, base)
+            guard simd_dot(p - base, u) > 0.004, d < 0.09 else { continue }
+            let a = p - o[(i + o.count - 1) % o.count], b = o[(i + 1) % o.count] - p
+            let la = simd_length(a), lb = simd_length(b)
+            guard la > 1e-9, lb > 1e-9 else { continue }
+            let turn = acos(max(-1, min(1, simd_dot(a, b) / (la * lb)))) * 180 / .pi
+            m.jag = max(m.jag, turn); if turn > 45 { m.jagN += 1 }
         }
         m.at = fixedS.map { s in pr.chord[max(0, min(Int(((s - 0.001) / 0.002).rounded()), pr.s.count - 1))] }
         m.chord = Array(pr.chord.prefix(75))
@@ -670,7 +683,7 @@ if args.count > 7 && args[7] == "reqj" {
         guard let img = ctx.makeImage(), let dest = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil) else { return }
         CGImageDestinationAddImage(dest, img, nil); CGImageDestinationFinalize(dest)
     }
-    var samples = "family,scenario,label,t,fill,moles,dP,tied,area,lenA,lenB,wMin,wKnot,wLip,bodyW,dip,nearRatio,matLen,matMid,matEnd,"
+    var samples = "family,scenario,label,t,fill,moles,dP,tied,area,lenA,lenB,wMin,wKnot,wLip,bodyW,dip,nearRatio,matLen,matMid,matEnd,jag,jagN,"
         + fixedS.map { "w\(Int(($0 * 1000).rounded()))" }.joined(separator: ",") + ",rigiddev_mm,g,groups,chord2mm\n"
     for shape in families {
         let asset = catalog.first { $0.shape == shape.rawValue }!
@@ -698,7 +711,7 @@ if args.count > 7 && args[7] == "reqj" {
             let o = kf.prefix(nOuter).map { P($0.x, $0.y) }, m = neckOf(o, knot: knot, sides: sides)
             func fm(_ x: Double) -> String { String(format: "%.5g", x) }
             samples += "\(shape.rawValue),asset,\(label),0,0,0,0,0,"
-                + [abs(shoelace(o)), m.lenA, m.lenB, m.wMin, m.wKnot, m.wLip, m.bodyW, m.dip, m.nearRatio, m.matLen, m.matMid, m.matEnd].map(fm).joined(separator: ",")
+                + [abs(shoelace(o)), m.lenA, m.lenB, m.wMin, m.wKnot, m.wLip, m.bodyW, m.dip, m.nearRatio, m.matLen, m.matMid, m.matEnd, m.jag, m.jagN].map(fm).joined(separator: ",")
                 + "," + m.at.map(fm).joined(separator: ",") + ",nan,nan,," + m.chord.map { String(format: "%.4f", $0) }.joined(separator: " ") + "\n"
         }
         for scen in scenarios {
@@ -718,7 +731,7 @@ if args.count > 7 && args[7] == "reqj" {
             guard let id = f.metadata.balloons.first?.id else { print("\(shape.rawValue) \(scen): no balloon born"); continue }
             let frameDir = frameRoot.map { $0.appendingPathComponent("\(shape.rawValue)-\(scen)", isDirectory: true) }
             if let d = frameDir { try FileManager.default.createDirectory(at: d, withIntermediateDirectories: true) }
-            var csv = "frame,t,phase,fill,moles,dP,tied,layer,area,cx,cy,jump_mm,jumpabs_mm,rigiddev_mm,lenA,lenB,wMin,wKnot,wLip,bodyW,dip,nearRatio,matLen,matMid,matEnd,"
+            var csv = "frame,t,phase,fill,moles,dP,tied,layer,area,cx,cy,jump_mm,jumpabs_mm,rigiddev_mm,lenA,lenB,wMin,wKnot,wLip,bodyW,dip,nearRatio,matLen,matMid,matEnd,jag,jagN,"
                 + fixedS.map { "w\(Int(($0 * 1000).rounded()))" }.joined(separator: ",") + ",g," + groupNames.joined(separator: ",") + "\n"
             var prevO: [P]? = nil, prevC = P(0, 0), refO: [P]? = nil
             var last: (fill: Double, moles: Double, dP: Double, tied: Bool, area: Double, neck: NeckM, dev: Double, g: Double, groups: [Double])? = nil
@@ -740,7 +753,7 @@ if args.count > 7 && args[7] == "reqj" {
                 last = (b.fillRatio, b.totalMoles, b.pressureDeltaPa, b.nozzle.isTied, area, m, dev, pg.g, pg.means)
                 func fm(_ x: Double) -> String { String(format: "%.5g", x) }
                 csv += "\(n),\(String(format: "%.4f", t)),\(phase),\(fm(b.fillRatio)),\(fm(b.totalMoles)),\(fm(b.pressureDeltaPa)),\(b.nozzle.isTied ? 1 : 0),\(b.layer.rawValue),"
-                    + [area, c.x, c.y, jump * 1000, jumpAbs * 1000, dev, m.lenA, m.lenB, m.wMin, m.wKnot, m.wLip, m.bodyW, m.dip, m.nearRatio, m.matLen, m.matMid, m.matEnd].map(fm).joined(separator: ",")
+                    + [area, c.x, c.y, jump * 1000, jumpAbs * 1000, dev, m.lenA, m.lenB, m.wMin, m.wKnot, m.wLip, m.bodyW, m.dip, m.nearRatio, m.matLen, m.matMid, m.matEnd, m.jag, m.jagN].map(fm).joined(separator: ",")
                     + "," + m.at.map(fm).joined(separator: ",") + "," + fm(pg.g) + "," + pg.means.map(fm).joined(separator: ",") + "\n"
                 if let d = frameDir, n % 2 == 0 {
                     renderPanel(f, windows: windows, url: d.appendingPathComponent(String(format: "%05d.png", n / 2)),
@@ -752,7 +765,7 @@ if args.count > 7 && args[7] == "reqj" {
                 let m = s.neck
                 func fm(_ x: Double) -> String { String(format: "%.5g", x) }
                 samples += "\(shape.rawValue),\(scen),\(label),\(fm(t)),\(fm(s.fill)),\(fm(s.moles)),\(fm(s.dP)),\(s.tied ? 1 : 0),"
-                    + [s.area, m.lenA, m.lenB, m.wMin, m.wKnot, m.wLip, m.bodyW, m.dip, m.nearRatio, m.matLen, m.matMid, m.matEnd].map(fm).joined(separator: ",")
+                    + [s.area, m.lenA, m.lenB, m.wMin, m.wKnot, m.wLip, m.bodyW, m.dip, m.nearRatio, m.matLen, m.matMid, m.matEnd, m.jag, m.jagN].map(fm).joined(separator: ",")
                     + "," + m.at.map(fm).joined(separator: ",") + "," + fm(s.dev) + "," + fm(s.g) + ","
                     + zip(groupNames, s.groups).map { "\($0)=\(fm($1))" }.joined(separator: " ") + "," + m.chord.map { String(format: "%.4f", $0) }.joined(separator: " ") + "\n"
             }
