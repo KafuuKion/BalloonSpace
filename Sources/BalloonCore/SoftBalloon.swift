@@ -1975,29 +1975,39 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     /// 膜约束只该改变形状：不扣转动时，持续偏心的形变会逐子步注入角动量，按压20 N时气球7转每秒地自旋（本机实测45 rad/s）。
     /// 设计5.5原本就写明形状匹配「角动量不作修正、靠阻尼」，膜变硬之后这笔账必须还（决策88）。
     func removeRigidComponent(_ delta: inout [Vector2]) {
-        var mTotal = 0.0
-        var com = Vector2.zero
-        for i in 0..<vertexCount {
-            mTotal += workingMasses[i]
-            com += workingPositions[i] * workingMasses[i]
+        // Same sums in the same order as the four separate passes; the pose and
+        // masses are read through local buffers instead of the observed properties.
+        let n = vertexCount
+        let positions = workingPositions, masses = workingMasses
+        positions.withUnsafeBufferPointer { pos in
+        masses.withUnsafeBufferPointer { m in
+        delta.withUnsafeMutableBufferPointer { delta in
+            var mTotal = 0.0
+            var com = Vector2.zero
+            var linear = Vector2.zero
+            for i in 0..<n {
+                mTotal += m[i]
+                com += pos[i] * m[i]
+                linear += delta[i] * m[i]
+            }
+            guard mTotal > 1e-12 else { return }
+            com *= 1.0 / mTotal
+            linear *= 1.0 / mTotal
+            var torque = 0.0
+            var inertia = 0.0
+            for i in 0..<n {
+                let r = pos[i] - com
+                let d = delta[i] - linear
+                torque += m[i] * (r.x * d.y - r.y * d.x)
+                inertia += m[i] * r.lengthSquared
+            }
+            let omega = inertia > 1e-12 ? torque / inertia : 0
+            for i in 0..<n {
+                let r = pos[i] - com
+                delta[i] -= linear + Vector2(x: -r.y, y: r.x) * omega
+            }
         }
-        guard mTotal > 1e-12 else { return }
-        com *= 1.0 / mTotal
-        var linear = Vector2.zero
-        for i in 0..<vertexCount { linear += delta[i] * workingMasses[i] }
-        linear *= 1.0 / mTotal
-        var torque = 0.0
-        var inertia = 0.0
-        for i in 0..<vertexCount {
-            let r = workingPositions[i] - com
-            let d = delta[i] - linear
-            torque += workingMasses[i] * (r.x * d.y - r.y * d.x)
-            inertia += workingMasses[i] * r.lengthSquared
         }
-        let omega = inertia > 1e-12 ? torque / inertia : 0
-        for i in 0..<vertexCount {
-            let r = workingPositions[i] - com
-            delta[i] -= linear + Vector2(x: -r.y, y: r.x) * omega
         }
     }
 
@@ -11132,40 +11142,49 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         // 同一跨度内Jacobi累加后一次施加，并按每个顶点参与的约束数欠松弛：逐个施加（Gauss-Seidel）时，
         // 修正顶点i要把两个邻点往外推，下一个约束再把邻点拉回来并把i往外推，扫掠顺序本身就在激励
         // 波长为2个顶点的锯齿模态（静置气球在2 s内抖到12 m/s、边λ到17，本机复现）。
+        // The accumulated corrections live in a local buffer for the whole solve
+        // (returned, all zero, on exit); line forces and loop owners are fixed here.
+        let relax = options.membraneRelax
+        let transport = options.membraneTransport
+        let lineForce = bendingLineForce
+        let loopOf = loopOfVertex
+        var delta: [Vector2] = []
+        swap(&delta, &bendingDelta)
+        defer { swap(&delta, &bendingDelta) }
         func applyBendingDelta() {
-            removeRigidComponent(&bendingDelta)
-            let relax = options.membraneRelax
-            let transport = options.membraneTransport
-            for i in 0..<vertexCount where bendingDelta[i] != .zero {
-                let d = bendingDelta[i] * relax
+            removeRigidComponent(&delta)
+            for i in 0..<vertexCount where delta[i] != .zero {
+                let d = delta[i] * relax
                 workingPositions[i] += d
                 // 一部分修正当作搬运（同步移动子步起点，不进入速度回算）：膜变硬之后凹坑模态约60 Hz、
                 // 阻尼极弱，一次扫掠的近似求解会把能量打进这个模态，按压2 N时顶点持续抖到2.8 m/s（本机实测）。
                 // 乳胶本身是有损材料，这里等价于给膜加模态阻尼。
                 if transport > 0 { workingPreviousPositions[i] += d * transport }
-                bendingDelta[i] = .zero
+                delta[i] = .zero
             }
         }
-        // 由粗到细：宽跨度先把大波长的偏离拉回来，再逐级细化。单尺度时局部算子是高通的，宽凹坑属于它的慢模态
-        // （每次扫掠只收敛不到两成，实测按压2 cm仍只需0.09 N），多尺度等价于一次V循环的粗网格修正。
-        for _ in 0..<iterations {
-            for rows in spans {
+        // One Jacobi pass over a span set: the pose is fixed while it accumulates.
+        func accumulateSpans(_ rows: [IterativeMembraneSpan]) -> Bool {
+            let pose = workingPositions
+            return pose.withUnsafeBufferPointer { pos in
+            inverseMasses.withUnsafeBufferPointer { inverseMasses in
+            delta.withUnsafeMutableBufferPointer { bendingDelta in
                 var moved = false
                 for row in rows {
                     let i = row.vertex, p = row.previous, q = row.next
-                    let l1 = workingPositions[i].distance(to: workingPositions[p])
-                    let l2 = workingPositions[q].distance(to: workingPositions[i])
+                    let l1 = pos[i].distance(to: pos[p])
+                    let l2 = pos[q].distance(to: pos[i])
                     if l1 < 1e-9 || l2 < 1e-9 { continue }
-                    let chord = workingPositions[q] - workingPositions[p]
+                    let chord = pos[q] - pos[p]
                     let lc = chord.length
                     if lc < 1e-9 { continue }
                     let t = chord * (1.0 / lc)
                     let nrm = Vector2(x: t.y, y: -t.x)
                     let wi = inverseMasses[i], wp = inverseMasses[p], wq = inverseMasses[q]
                     // 矢高：顶点相对两端弦的法向偏移。
-                    let mid = (workingPositions[p] + workingPositions[q]) * 0.5
-                    let c = deadBand((workingPositions[i] - mid).dot(nrm) - row.targetSagitta, row.band)
-                    let f = bendingLineForce[i] * loopPerScale[loopOfVertex[i]]
+                    let mid = (pos[p] + pos[q]) * 0.5
+                    let c = deadBand((pos[i] - mid).dot(nrm) - row.targetSagitta, row.band)
+                    let f = lineForce[i] * loopPerScale[loopOf[i]]
                     if c != 0 && f > 0 {
                         let alpha = 1.0 / (f * (1.0 / l1 + 1.0 / l2))
                         let denom = wi + 0.25 * (wp + wq) + alpha / dt2
@@ -11198,7 +11217,16 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                         moved = true
                     }
                 }
-                if !moved { continue }
+                return moved
+            }
+            }
+            }
+        }
+        // 由粗到细：宽跨度先把大波长的偏离拉回来，再逐级细化。单尺度时局部算子是高通的，宽凹坑属于它的慢模态
+        // （每次扫掠只收敛不到两成，实测按压2 cm仍只需0.09 N），多尺度等价于一次V循环的粗网格修正。
+        for _ in 0..<iterations {
+            for rows in spans {
+                if !accumulateSpans(rows) { continue }
                 applyBendingDelta()
             }
             if !crossRows.isEmpty {
@@ -11216,9 +11244,9 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                         if maxDisp > cap { dl *= cap / maxDisp }
                     }
                     let n = chord * (1.0 / lc)
-                    bendingDelta[o] += n * (inverseMasses[o] * dl)
-                    bendingDelta[a] -= n * ((1 - t) * inverseMasses[a] * dl)
-                    bendingDelta[b] -= n * (t * inverseMasses[b] * dl)
+                    delta[o] += n * (inverseMasses[o] * dl)
+                    delta[a] -= n * ((1 - t) * inverseMasses[a] * dl)
+                    delta[b] -= n * (t * inverseMasses[b] * dl)
                     moved = true
                 }
                 if moved { applyBendingDelta() }
