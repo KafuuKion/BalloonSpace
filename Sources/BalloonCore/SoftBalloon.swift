@@ -1400,8 +1400,6 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
 
 
     private var ownedPrepared: PreparedApprovedHoleGeometry?
-    private var ownedDrawableBuilder: DirectDrawableBuilder?
-    private var ownedTerminalScalarBinding: OwnedTerminalScalarBinding?
     private var ownedAcceptedRegionSnapshots: [OwnedRegionSnapshot]?
     private var ownedAcceptedLambda:[Double]?
     private var ownedAcceptedOptical:[Double]?
@@ -13216,7 +13214,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         let tx_materialPassUsesPreparedSelectedTargets=materialPassUsesPreparedSelectedTargets;let tx_materialTailRowCandidateEnabled=materialTailRowCandidateEnabled;let tx_materialTailRowCandidateProfile=materialTailRowCandidateProfile;let tx_materialTailRowCandidateRevision=materialTailRowCandidateRevision;let tx_materialTailRowCandidateBodyIndex=materialTailRowCandidateBodyIndex;let tx_selectedPassiveFilterCalls=selectedPassiveFilterCalls
         let tx_selectedPassiveFilterCertified=selectedPassiveFilterCertified;let tx_selectedPassiveFilterIdentity=selectedPassiveFilterIdentity;let tx_selectedPassiveFilterFailures=selectedPassiveFilterFailures;let tx_selectedPassiveFilterLastReceipt=selectedPassiveFilterLastReceipt;let tx_keyframeSet=keyframeSet
         let tx_ownedTerminalFailureObservation=ownedTerminalFailureObservation;let tx_ownedTerminalPendingObservation=ownedTerminalPendingObservation;let tx_ownedDryCyclePolicy=ownedDryCyclePolicy;let tx_ownedDryCyclePolicyInstalled=ownedDryCyclePolicyInstalled
-        let tx_ownedPrepared=ownedPrepared;let tx_ownedDrawableBuilder=ownedDrawableBuilder;let tx_ownedTerminalScalarBinding=ownedTerminalScalarBinding;let tx_ownedAcceptedRegionSnapshots=ownedAcceptedRegionSnapshots;let tx_ownedAcceptedLambda=ownedAcceptedLambda
+        let tx_ownedPrepared=ownedPrepared;let tx_ownedAcceptedRegionSnapshots=ownedAcceptedRegionSnapshots;let tx_ownedAcceptedLambda=ownedAcceptedLambda
         let tx_ownedAcceptedOptical=ownedAcceptedOptical
         let tx_regions_c=regions.map{$0.transactionalCapture()}
         let tx_provenanceOwner_c=provenanceOwner?.transactionalCapture()
@@ -13255,7 +13253,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             materialPassUsesPreparedSelectedTargets=tx_materialPassUsesPreparedSelectedTargets;materialTailRowCandidateEnabled=tx_materialTailRowCandidateEnabled;materialTailRowCandidateProfile=tx_materialTailRowCandidateProfile;materialTailRowCandidateRevision=tx_materialTailRowCandidateRevision;materialTailRowCandidateBodyIndex=tx_materialTailRowCandidateBodyIndex;selectedPassiveFilterCalls=tx_selectedPassiveFilterCalls
             selectedPassiveFilterCertified=tx_selectedPassiveFilterCertified;selectedPassiveFilterIdentity=tx_selectedPassiveFilterIdentity;selectedPassiveFilterFailures=tx_selectedPassiveFilterFailures;selectedPassiveFilterLastReceipt=tx_selectedPassiveFilterLastReceipt;keyframeSet=tx_keyframeSet
             ownedTerminalFailureObservation=tx_ownedTerminalFailureObservation;ownedTerminalPendingObservation=tx_ownedTerminalPendingObservation;ownedDryCyclePolicy=tx_ownedDryCyclePolicy;ownedDryCyclePolicyInstalled=tx_ownedDryCyclePolicyInstalled
-            ownedPrepared=tx_ownedPrepared;ownedDrawableBuilder=tx_ownedDrawableBuilder;ownedTerminalScalarBinding=tx_ownedTerminalScalarBinding;ownedAcceptedRegionSnapshots=tx_ownedAcceptedRegionSnapshots;ownedAcceptedLambda=tx_ownedAcceptedLambda
+            ownedPrepared=tx_ownedPrepared;ownedAcceptedRegionSnapshots=tx_ownedAcceptedRegionSnapshots;ownedAcceptedLambda=tx_ownedAcceptedLambda
             ownedAcceptedOptical=tx_ownedAcceptedOptical
             
             for f in tx_regions_c {f()}

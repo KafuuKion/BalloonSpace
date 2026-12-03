@@ -1056,13 +1056,12 @@ public final class PhysicsWorld {
         // reference Donut is drawn from its asset mesh like every other reference body.
         var snapshot = makeSnapshot()
         if runtimeBackend == .ownedProduction {
-            let drawables = [DirectValidatedDrawable?](repeating: nil, count: balloons.count)
-            guard snapshot.balloons.map(\.id)==balloons.map(\.id),drawables.count==balloons.count else {
+            guard snapshot.balloons.map(\.id)==balloons.map(\.id) else {
                 throw OwnedRuntimeFailure.unsupportedTransition("frame_binding")
             }
             try checkProvenanceBodyFailures(phase:"direct_publication")
             snapshot.stepDuration=Double(DispatchTime.now().uptimeNanoseconds-t0)/1e9
-            ownedFrameOutput=OwnedWorldFrame(metadata:snapshot,mixedPayloads:drawables,physicalBoundaries:balloons.map{$0.publishedPositions})
+            ownedFrameOutput=OwnedWorldFrame(metadata:snapshot,physicalBoundaries:balloons.map{$0.publishedPositions})
             if diagnosticConsumedInputObserver != nil {diagnosticRecordGrabInput(.stepAccepted)}
             return snapshot // private driver only; stepOwned returns the direct frame.
         }
@@ -8510,8 +8509,7 @@ extension PhysicsWorld {
             try rehomeAfterDisplayRemoval(on: obstacles, from: oldDisplays)
         }
         let snapshot=makeSnapshot()
-        let drawables=[DirectValidatedDrawable?](repeating:nil,count:balloons.count)
-        let frame=OwnedWorldFrame(metadata:snapshot,mixedPayloads:drawables,
+        let frame=OwnedWorldFrame(metadata:snapshot,
             physicalBoundaries:balloons.map {$0.publishedPositions})
         ownedFrameOutput=frame
         if diagnosticConsumedInputObserver != nil {diagnosticRecordGrabInput(.freshRestore,obstacles:obstacles)}
