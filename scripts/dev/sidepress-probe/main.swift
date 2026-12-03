@@ -72,6 +72,8 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     case "lfsec": SoftBalloon.localFillSeconds = value
     case "lfnarrow": SoftBalloon.localFillNarrowExponent = value
     case "lfleast": SoftBalloon.localFillLeastShare = value
+    case "lfedge": SoftBalloon.localFillEdgeChange = value
+    case "lfneck": SoftBalloon.localFillNeckShiftMode = Int(value)
     default: print("unknown knob \(key)"); exit(2)
     }
 }
@@ -562,6 +564,8 @@ if args.count > 7 && args[7] == "reqj" {
         /// Teeth at the neck/body junction: largest outline turning angle (deg) and the number
         /// of vertices turning more than 45 deg, over vertices 4-90 mm from the knot on the body side.
         var jag = 0.0, jagN = 0.0
+        /// Vertex of the sharpest turn and its axial distance from the knot (m).
+        var jagI = -1, jagS = 0.0
         var at: [Double] = []
         var chord: [Double] = []
     }
@@ -601,6 +605,7 @@ if args.count > 7 && args[7] == "reqj" {
             let la = simd_length(a), lb = simd_length(b)
             guard la > 1e-9, lb > 1e-9 else { continue }
             let turn = acos(max(-1, min(1, simd_dot(a, b) / (la * lb)))) * 180 / .pi
+            if turn > m.jag { m.jagI = i; m.jagS = simd_dot(p - base, u) }
             m.jag = max(m.jag, turn); if turn > 45 { m.jagN += 1 }
         }
         m.at = fixedS.map { s in pr.chord[max(0, min(Int(((s - 0.001) / 0.002).rounded()), pr.s.count - 1))] }
@@ -739,7 +744,8 @@ if args.count > 7 && args[7] == "reqj" {
             let frameDir = frameRoot.map { $0.appendingPathComponent("\(shape.rawValue)-\(scen)", isDirectory: true) }
             if let d = frameDir { try FileManager.default.createDirectory(at: d, withIntermediateDirectories: true) }
             var csv = "frame,t,phase,fill,moles,dP,tied,layer,area,cx,cy,jump_mm,jumpabs_mm,rigiddev_mm,lenA,lenB,wMin,wKnot,wLip,bodyW,dip,nearRatio,matLen,matMid,matEnd,jag,jagN,"
-                + fixedS.map { "w\(Int(($0 * 1000).rounded()))" }.joined(separator: ",") + ",g," + groupNames.joined(separator: ",") + "\n"
+                + fixedS.map { "w\(Int(($0 * 1000).rounded()))" }.joined(separator: ",") + ",g," + groupNames.joined(separator: ",")
+                + ",jagI,jagS_mm,jumpI,shapejump_mm\n"
             var prevO: [P]? = nil, prevC = P(0, 0), refO: [P]? = nil
             var last: (fill: Double, moles: Double, dP: Double, tied: Bool, area: Double, neck: NeckM, dev: Double, g: Double, groups: [Double])? = nil
             var phase = "birth", failure: String? = nil
@@ -748,9 +754,12 @@ if args.count > 7 && args[7] == "reqj" {
                 let ls = rjLoops(b), o = ls[0]
                 let area = abs(shoelace(o)) - ls.dropFirst().map { abs(shoelace($0)) }.reduce(0, +)
                 let c = o.reduce(P(0, 0), +) / Double(o.count)
-                var jump = 0.0, jumpAbs = 0.0
+                var jump = 0.0, jumpAbs = 0.0, jumpI = -1, shapeJump = 0.0
                 if let p = prevO, p.count == o.count {
-                    for i in o.indices { let d = o[i] - p[i]; jumpAbs = max(jumpAbs, simd_length(d)); jump = max(jump, simd_length(d - (c - prevC))) }
+                    for i in o.indices { let d = o[i] - p[i]; jumpAbs = max(jumpAbs, simd_length(d)); let r = simd_length(d - (c - prevC)); if r > jump { jump = r; jumpI = i } }
+                    // Shape-only change: the largest move left after the best rigid fit.
+                    let al = align(o, p)
+                    for i in o.indices { shapeJump = max(shapeJump, simd_distance(al[i], p[i])) }
                 }
                 prevO = o; prevC = c
                 var dev = Double.nan
@@ -761,7 +770,11 @@ if args.count > 7 && args[7] == "reqj" {
                 func fm(_ x: Double) -> String { String(format: "%.5g", x) }
                 csv += "\(n),\(String(format: "%.4f", t)),\(phase),\(fm(b.fillRatio)),\(fm(b.totalMoles)),\(fm(b.pressureDeltaPa)),\(b.nozzle.isTied ? 1 : 0),\(b.layer.rawValue),"
                     + [area, c.x, c.y, jump * 1000, jumpAbs * 1000, dev, m.lenA, m.lenB, m.wMin, m.wKnot, m.wLip, m.bodyW, m.dip, m.nearRatio, m.matLen, m.matMid, m.matEnd, m.jag, m.jagN].map(fm).joined(separator: ",")
-                    + "," + m.at.map(fm).joined(separator: ",") + "," + fm(pg.g) + "," + pg.means.map(fm).joined(separator: ",") + "\n"
+                    + "," + m.at.map(fm).joined(separator: ",") + "," + fm(pg.g) + "," + pg.means.map(fm).joined(separator: ",")
+                // Sharpest junction vertex, its axial distance from the knot (mm), the vertex of the
+                // largest jump, and the largest move left after the best rigid fit (shape only).
+                csv += "," + [Double(m.jagI), m.jagS * 1000, Double(jumpI), shapeJump * 1000].map(fm).joined(separator: ",")
+                csv += "\n"
                 if let d = frameDir, n % 2 == 0 {
                     renderPanel(f, windows: windows, url: d.appendingPathComponent(String(format: "%05d.png", n / 2)),
                         label: String(format: "%@ %@ %@ t=%5.2f fill=%.2f", shape.rawValue, scen, phase, t, b.fillRatio), knot: knot, sides: sides)
