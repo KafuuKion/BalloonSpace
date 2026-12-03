@@ -68,6 +68,19 @@ final class BalloonInstance {
     /// 决策173 的斜坡只认**新出现的窗口**，而需求方那条复现里窗口早就在、新的是气球，
     /// 于是接触在第0帧全额施加（交接段第十节怀疑2，人为让斜坡生效后首交错帧 0→2或3）。
     let bornAt: Double
+    /// Per-balloon idle sleep (Q65/R22, see `PhysicsWorld.prepareIdleSleep`): while true the balloon
+    /// is left out of the frame's integration and keeps its exact state; frames still publish it.
+    var isSleeping = false
+    /// Simulated seconds this balloon's proximity group has been still (sleep entry at stillSeconds).
+    var sleepQuietSeconds = 0.0
+    /// Outline at the end of the last stepped frame, and where the current still stretch began.
+    var sleepLastPose: [Vector2] = []
+    var sleepQuietAnchor: [Vector2] = []
+    /// Largest vertex displacement over the last stepped frame (m); infinity when unknown.
+    var sleepLastDisplacement = Double.infinity
+    var sleepLastMoles = -1.0
+    /// Layer when it fell asleep; any later change (retreat, command, recovery) wakes it.
+    var sleepLayer: BalloonLayer = .normal
 
     init(id: BalloonID, shape: BalloonShape, color: BalloonColor, body: SoftBalloon, gas: GasNetwork,
          bornAt: Double = 0) {
@@ -86,6 +99,9 @@ final class BalloonInstance {
         let tx_neckSoftnessOverride=neckSoftnessOverride;let tx_neckSoftnessDefault=neckSoftnessDefault;let tx_sizeScale=sizeScale;let tx_sizeMultiplier=sizeMultiplier;let tx_isSelected=isSelected;let tx_isRemoving=isRemoving
         let tx_removalVelocity=removalVelocity;let tx_exitOffset=exitOffset;let tx_autoUntieArmed=autoUntieArmed;let tx_frameContacts=frameContacts;let tx_contactNormals=contactNormals;let tx_frameStartCentroid=frameStartCentroid;let tx_lastFrameEndLayer=lastFrameEndLayer
         let tx_normalLayerEntryRemaining=normalLayerEntryRemaining;let tx_spawnFitWatchFramesRemaining=spawnFitWatchFramesRemaining
+        // hand-added (idle sleep; not in gen.py's list)
+        let tx_isSleeping=isSleeping;let tx_sleepQuietSeconds=sleepQuietSeconds;let tx_sleepLastPose=sleepLastPose;let tx_sleepQuietAnchor=sleepQuietAnchor
+        let tx_sleepLastDisplacement=sleepLastDisplacement;let tx_sleepLastMoles=sleepLastMoles;let tx_sleepLayer=sleepLayer
         let tx_body_c=body.transactionalCapture()
         let tx_gas_c=gas.transactionalCapture()
         func transactionalRestore() {
@@ -94,6 +110,8 @@ final class BalloonInstance {
             neckSoftnessOverride=tx_neckSoftnessOverride;neckSoftnessDefault=tx_neckSoftnessDefault;sizeScale=tx_sizeScale;sizeMultiplier=tx_sizeMultiplier;isSelected=tx_isSelected;isRemoving=tx_isRemoving
             removalVelocity=tx_removalVelocity;exitOffset=tx_exitOffset;autoUntieArmed=tx_autoUntieArmed;frameContacts=tx_frameContacts;contactNormals=tx_contactNormals;frameStartCentroid=tx_frameStartCentroid;lastFrameEndLayer=tx_lastFrameEndLayer
             normalLayerEntryRemaining=tx_normalLayerEntryRemaining;spawnFitWatchFramesRemaining=tx_spawnFitWatchFramesRemaining
+            isSleeping=tx_isSleeping;sleepQuietSeconds=tx_sleepQuietSeconds;sleepLastPose=tx_sleepLastPose;sleepQuietAnchor=tx_sleepQuietAnchor
+            sleepLastDisplacement=tx_sleepLastDisplacement;sleepLastMoles=tx_sleepLastMoles;sleepLayer=tx_sleepLayer
             tx_body_c()
             tx_gas_c()
         }
@@ -206,6 +224,13 @@ public final class PhysicsWorld {
     /// 深度重叠整体分离的单子步最大位移（每对），m，与每只气球每子步的总位移上限。
     public static let deepOverlapStep = 0.002
     public static let deepOverlapTotalStep = 0.004
+    /// A pair that was deep last frame stays deep until its centroid distance exceeds the entry
+    /// distance by this much. Without it a loaded resting pile whose equilibrium lies just inside
+    /// the entry distance alternates every frame (deep: transported 2 mm apart; next frame not deep:
+    /// the load pushes it back), a period-2 jitter of about 1 mm that never comes to rest. The
+    /// separation target is unchanged, so inside the band nothing moves unless the pair sinks
+    /// back below the entry distance during the frame. Default 2 transport steps.
+    public static var deepOverlapExitBand = 0.004
     /// L3自动降级（技术架构7.2）：某层气球标准面积之和超过允许区域面积的该比例时，该层气球间碰撞退化为整体分离（包围圆），
     /// 因为顶点对胶囊接触与零柔度面积约束在无处可去时互相拉扯会撕开膜面；200只密排（5.7倍超容量）必然进入此档。
     public static let l3FillFraction = 0.7
@@ -880,6 +905,7 @@ public final class PhysicsWorld {
         let priorDisplayRegions = sharedWetReferenceBirths && didLoseDisplay(in: obstacles.displays)
             ? lastObstacles.displays : nil
         let precedingWindows = lastObstacles.windows
+        let precedingDisplays = lastObstacles.displays
         lastObstacles = obstacles
         // No rope projection ran while this window was out of the visible obstacle list.
         for band in rubberBands {
@@ -976,6 +1002,10 @@ public final class PhysicsWorld {
                 noteInflationSource(b, cursor: hold.cursor, cursorChamber: cursorChamber)
             }
         }
+        // Idle sleep: wake rules run on every call (zero-time edits included); the result is
+        // the set of balloons that stay asleep through this frame.
+        let dormant = prepareIdleSleep(commands: commands, precedingWindows: precedingWindows,
+                                       precedingDisplays: precedingDisplays, delta: isPaused ? 0 : delta)
         if !isPaused && delta > 0 {
             var n = Int((delta / PhysicsWorld.substepDuration).rounded(.up))
             n = max(1, min(n, maxSubsteps ?? PhysicsWorld.maxSubsteps))
@@ -1016,10 +1046,21 @@ public final class PhysicsWorld {
                 }
                 balloons.removeAll { $0.isRemoving }
             }
+            // Sleeping balloons sit this frame out the same way: no integration, no contact
+            // (every awake body or changed window near one has woken it), exact state kept.
+            let dormantIDs = Set(dormant.map { ObjectIdentifier($0) })
+            if !dormant.isEmpty {
+                balloons.removeAll { dormantIDs.contains(ObjectIdentifier($0)) }
+                sleepingDuringStep = dormant
+            }
             defer {
-                if !retiring.isEmpty {
-                    let alive = Set(balloons.map { $0.id })
+                if !retiring.isEmpty || !dormant.isEmpty {
+                    let alive = Set(balloons.map { $0.id }).union(dormant.map { $0.id })
+                    let known = dormant.isEmpty ? [] : Set(beforeRetirementStep.map { ObjectIdentifier($0) })
+                    let joined = dormant.isEmpty ? [] : balloons.filter { !known.contains(ObjectIdentifier($0)) }
+                    sleepingDuringStep = []
                     balloons = beforeRetirementStep.filter { b in
+                        if dormantIDs.contains(ObjectIdentifier(b)) { return true }
                         if !b.isRemoving { return alive.contains(b.id) }
                         // Released once wholly off every display. A zero-time step (an edit
                         // while paused) moves nothing, so the balloon waits where it is and
@@ -1029,8 +1070,24 @@ public final class PhysicsWorld {
                                                 width: box.width, height: box.height)
                         return lastObstacles.displays.contains { rectsIntersect($0.frame, shifted) }
                     }
+                    if !joined.isEmpty { balloons += joined }
                 }
             }
+            // The stepped body list changed because a group fell asleep or woke: move the
+            // contact solver's per-vertex memory with its bodies. No sleep: untouched.
+            let stepped = balloons.map { (id: ObjectIdentifier($0.body), count: $0.body.vertexCount) }
+            if !dormant.isEmpty || lastStepHadSleepers {
+                let changed = stepped.count != lastSteppedBodies.count
+                    || zip(stepped, lastSteppedBodies).contains { $0.id != $1.id || $0.count != $1.count }
+                if changed {
+                    var slices = sleepPairPenetration
+                    for (id, slice) in contactSolver.pairPenetrationSlices(lastSteppedBodies) { slices[id] = slice }
+                    contactSolver.setPairPenetration(slices, bodies: stepped)
+                    let asleep = Set(dormant.map { ObjectIdentifier($0.body) })
+                    sleepPairPenetration = slices.filter { asleep.contains($0.key) }
+                }
+            } else if !sleepPairPenetration.isEmpty { sleepPairPenetration = [:] }
+            lastSteppedBodies = stepped; lastStepHadSleepers = !dormant.isEmpty
             contactRampFrame = (delta, n)
             beginFrame(frameDt: delta)
             for _ in 0..<n {
@@ -1041,6 +1098,7 @@ public final class PhysicsWorld {
             try checkProvenanceBodyFailures(phase: "frame_completion")
             simTime += delta
         }
+        if !isPaused && delta > 0 { commitIdleSleep(delta: delta) }
         try checkProvenanceBodyFailures(phase: "snapshot_publication")
         for b in balloons where b.gas.hasSelectedDryGasReference {
             try b.body.validateSelectedReferenceGoals()
@@ -2099,7 +2157,7 @@ public final class PhysicsWorld {
     private func l3FillLayers() -> Set<BalloonLayer> {
         var fill: [BalloonLayer: Double] = [:]
         let regionArea = lastObstacles.displays.reduce(0.0) { $0 + $1.frame.width * $1.frame.height }
-        for b in balloons where !b.isRemoving {
+        for b in (sleepingDuringStep.isEmpty ? balloons : balloons + sleepingDuringStep) where !b.isRemoving {
             var std = 0.0
             for r in b.body.worldRegionInputs where !r.isThroat { std += r.standardArea }
             fill[b.layer, default: 0] += std
@@ -4290,6 +4348,10 @@ public final class PhysicsWorld {
     private var deepPairs: [(Int, Int)] = []
     /// n×n布尔矩阵（i*n+j），供候选生成的排除闭包无哈希查询。
     private var deepPairMatrix: [Bool] = []
+    /// Balloon-id pairs (smaller id first) that were deep in the last frame (see `deepOverlapExitBand`).
+    private var deepPairIDs: Set<DeepPairKey> = []
+    struct DeepPairKey: Hashable { let a: BalloonID, b: BalloonID
+        init(_ x: BalloonID, _ y: BalloonID) { a = Swift.min(x, y); b = Swift.max(x, y) } }
     private var frameWalls: [HalfPlaneWall] = []
     /// 逐显示器的边界墙（多显示器且非「广域」时用；单显示器时与`frameWalls`等价）。
     private var frameWallsPerDisplay: [[HalfPlaneWall]] = []
@@ -4453,6 +4515,235 @@ public final class PhysicsWorld {
         }
     }
 
+    // MARK: - Per-balloon idle sleep (Q65/R22 "idle sleep on by default", BalloonSleepOptions)
+    //
+    // Island rule (as World2's interaction groups): balloons whose bounding boxes come within
+    // `sleepProximityMargin` of each other, or whose centroids are within deep-overlap reach
+    // (the whole-body transport acts there without outline contact), same layer, form a
+    // group. A group falls asleep
+    // together once every member has been still for `stillSeconds`: no vertex moved faster than
+    // `sleepMaxSpeed` frame to frame, nothing drifted more than `sleepMaxDrift` since the still
+    // stretch began, gas amount unchanged, and nothing holds, attaches, retreats or inflates it.
+    // A sleeping balloon is left out of the frame entirely (like a retiring one) and keeps its
+    // exact state, so a wake resumes the same motion state, no pop. It wakes, with every sleeping
+    // balloon near it, on: a command naming it; any settings change or disabled sleep; a display
+    // change; a window appearing, disappearing, moving or changing near it; an awake balloon
+    // (or an active jet) coming near; its layer or eligibility changing; the gas environment
+    // changing. Awake balloons therefore never touch a sleeping one: contact is always solved
+    // with both awake, so overlap cannot grow against a frozen body. Not saved: a restored
+    // balloon starts awake.
+    /// Frame-to-frame vertex speed (m/s) under which a balloon counts as still: 0.17 mm per 60 Hz
+    /// frame, under 0.1 pt on screen (resting contact seams jiggle at 0.05-0.1 mm per frame; the
+    /// period-2 pile cycle and visible flutters move 1-1.5 mm per frame and stay awake).
+    public static var sleepMaxSpeed = 0.010
+    /// Largest movement (m) since the still stretch began; slow creep beyond it restarts the clock.
+    public static var sleepMaxDrift = 0.002
+    /// Bounding-box gap (m) that joins balloons into one sleep group / wakes a sleeping one.
+    public static var sleepProximityMargin = 0.015
+    /// Balloons asleep through the frame being stepped (counted by world aggregates).
+    private var sleepingDuringStep: [BalloonInstance] = []
+    private var sleepLastEnvironment: GasEnvironment?
+    /// Bodies (in order) of the last stepped frame, whether that frame had sleepers, and the
+    /// contact solver's per-vertex peer-penetration memory of the sleeping bodies (see
+    /// `ContactSolver.setPairPenetration`), so sleep and wake never shift it onto other bodies.
+    private var lastSteppedBodies: [(id: ObjectIdentifier, count: Int)] = []
+    private var lastStepHadSleepers = false
+    private var sleepPairPenetration: [ObjectIdentifier: [Double]] = [:]
+    /// Ids of the balloons currently asleep (diagnostics).
+    public var sleepingBalloonIDs: [BalloonID] { balloons.filter { $0.isSleeping }.map { $0.id } }
+
+    private func sleepEligible(_ b: BalloonInstance) -> Bool {
+        let id = b.id
+        guard !b.isRemoving, b.exitOffset.lengthSquared == 0 else { return false }
+        if grab?.balloonID == id || drag?.id == id || surfaceForce?.balloonID == id || inflateHold?.id == id { return false }
+        if pins[id] != nil { return false }
+        for band in rubberBands {
+            if band.balloonA == id { return false }
+            if case let .balloon(other) = band.endpoint, other == id { return false }
+        }
+        if sharedNodes.contains(where: { $0.members.contains(id) }) { return false }
+        if b.gas.jet.isActive || b.gas.hasSharedWetTimedCapacityPreset || b.gas.hasSharedWetPositiveCapacityPreset { return false }
+        if PhysicsWorld.liquidSurfacesEnabled && b.gas.totalLiquidVolume > 0 { return false }
+        let r = b.retreat
+        if r.isRetreated || r.speedLimitRemaining > 0 || r.compressionDuration > 0 || r.crowdDuration > 0
+            || r.topWindowRelease != nil { return false }
+        if b.normalLayerEntryRemaining > 0 || b.spawnFitWatchFramesRemaining > 0 { return false }
+        if l3ActiveLayers.contains(b.layer) { return false }
+        return true
+    }
+
+    private func wakeFromSleep(_ b: BalloonInstance) {
+        b.isSleeping = false
+        b.sleepQuietSeconds = 0
+        b.sleepQuietAnchor = []
+        b.sleepLastDisplacement = 0
+    }
+
+    private static func expanded(_ r: BoardRect, _ m: Double) -> BoardRect {
+        BoardRect(x: r.x - m, y: r.y - m, width: r.width + 2 * m, height: r.height + 2 * m)
+    }
+
+    /// Equal-area radius as the deep-overlap test uses it (`beginFrame`).
+    private static func sleepRadius(_ b: BalloonInstance) -> Double {
+        var a = 0.0
+        for r in b.body.worldRegionInputs where !r.isThroat { a += Swift.max(r.area, 0) }
+        return (a / Double.pi).squareRoot()
+    }
+    /// Two same-layer balloons interact when their outlines' boxes are within `extra` of each
+    /// other or their centroids within deep-overlap reach (whole-body transport acts there at
+    /// a distance, without outline contact), plus `extra`.
+    private func sleepCoupled(_ a: BalloonInstance, _ b: BalloonInstance, boxA: BoardRect, boxB: BoardRect,
+                              radiusA: Double, radiusB: Double, centroidA: Vector2, centroidB: Vector2, extra: Double) -> Bool {
+        guard a.layer == b.layer else { return false }
+        if rectsIntersect(PhysicsWorld.expanded(boxA, extra), boxB) { return true }
+        let reach = PhysicsWorld.deepOverlapRatio * (radiusA + radiusB) + PhysicsWorld.deepOverlapExitBand + extra
+        return centroidA.distance(to: centroidB) < reach
+    }
+
+    /// Same-layer proximity groups (indices into `list`).
+    private func sleepGroups(_ list: [BalloonInstance]) -> [[Int]] {
+        let boxes = list.map { $0.body.solverBoundingBox }, radii = list.map { PhysicsWorld.sleepRadius($0) }
+        let centroids = list.map { $0.body.solverCentroid }
+        var parent = Array(list.indices)
+        func root(_ i: Int) -> Int { var i = i; while parent[i] != i { parent[i] = parent[parent[i]]; i = parent[i] }; return i }
+        for i in list.indices { for j in (i + 1)..<list.count where sleepCoupled(list[i], list[j], boxA: boxes[i], boxB: boxes[j],
+                radiusA: radii[i], radiusB: radii[j], centroidA: centroids[i], centroidB: centroids[j], extra: PhysicsWorld.sleepProximityMargin) {
+            let a = root(i), b = root(j); if a != b { parent[a] = b }
+        } }
+        var groups: [Int: [Int]] = [:]
+        for i in list.indices { groups[root(i), default: []].append(i) }
+        return groups.keys.sorted().map { groups[$0]! }
+    }
+
+    /// Wake rules, before the frame's integration. Returns the balloons that stay asleep.
+    private func prepareIdleSleep(commands: [WorldCommand], precedingWindows: [WindowObstacle],
+                                  precedingDisplays: [DisplayRegion], delta: Double) -> [BalloonInstance] {
+        let sleepers = balloons.filter { $0.isSleeping }
+        guard !sleepers.isEmpty else { return [] }
+        var wakeAll = !settings.effectiveBalloonSleepOptions.enabled || precedingDisplays != lastObstacles.displays
+            || (canRetreat && windowLayerCrowding() > 1.0)
+        var wake = Set<BalloonID>()
+        for c in commands {
+            switch c {
+            case .applySettings, .ordinaryBeginConnectionBatch, .disconnectConnection, .reconnectConnectionToWindowEdge:
+                wakeAll = true
+            case let .removeBalloon(id), let .inflate(id, _, _), let .setGas(id, _), let .inflateHoldBegin(id, _, _),
+                 let .autoInflate(id, _), let .openNozzle(id), let .tieNozzle(id), let .surfaceForceBegin(id, _, _, _),
+                 let .grabBegin(id, _), let .dragBegin(id, _), let .pin(id, _), let .unpin(id),
+                 let .connectToWindow(id, _, _), let .connectToWindowEdge(id, _, _), let .setRetreatDisabled(id, _),
+                 let .setNeckSoftnessOverride(id, _), let .setSizeMultiplier(id, _), let .setColor(id, _), let .setDecor(id, _):
+                wake.insert(id)
+            case let .connect(a, b):
+                wake.insert(a); wake.insert(b)
+            case let .bindForever(ids), let .disconnect(ids, _), let .setLayer(ids, _, _), let .selectionChanged(ids):
+                wake.formUnion(ids)
+            default:
+                break
+            }
+        }
+        if wakeAll {
+            for b in sleepers { wakeFromSleep(b) }
+            return []
+        }
+        for b in sleepers where b.layer != b.sleepLayer || !sleepEligible(b) { wake.insert(b.id) }
+        // Windows that appeared, disappeared, moved or changed: their old and new extent.
+        let m = PhysicsWorld.sleepProximityMargin
+        let before = Dictionary(precedingWindows.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        var regions: [BoardRect] = []
+        func union(_ a: BoardRect, _ b: BoardRect) -> BoardRect {
+            let x0 = Swift.min(a.minX, b.minX), y0 = Swift.min(a.minY, b.minY)
+            return BoardRect(x: x0, y: y0, width: Swift.max(a.maxX, b.maxX) - x0, height: Swift.max(a.maxY, b.maxY) - y0)
+        }
+        for w in lastObstacles.windows {
+            let p = before[w.id]
+            let moving = w.velocity.lengthSquared > 0 || (w.previousFrame.map { $0 != w.frame } ?? false)
+            if let p, !moving, p.frame == w.frame, p.layer == w.layer, p.cornerRadius == w.cornerRadius,
+               p.blocksAllBalloonLayers == w.blocksAllBalloonLayers { continue }
+            var r = w.frame
+            if let p { r = union(r, p.frame) }
+            if let pf = w.previousFrame { r = union(r, pf) }
+            regions.append(PhysicsWorld.expanded(r, m + w.velocity.length * delta * 2))
+        }
+        let present = Set(lastObstacles.windows.map { $0.id })
+        for p in precedingWindows where !present.contains(p.id) { regions.append(PhysicsWorld.expanded(p.frame, m)) }
+        let sleeperBoxes = sleepers.map { $0.body.solverBoundingBox }, sleeperRadii = sleepers.map { PhysicsWorld.sleepRadius($0) }
+        let sleeperCentroids = sleepers.map { $0.body.solverCentroid }
+        for (k, b) in sleepers.enumerated() where regions.contains(where: { rectsIntersect($0, sleeperBoxes[k]) }) {
+            wake.insert(b.id)
+        }
+        // Awake balloons (newborns included) reaching a sleeping one; an active jet wakes its layer.
+        for a in balloons where !a.isSleeping && !a.isRemoving {
+            if a.gas.jet.isActive {
+                for b in sleepers where b.layer == a.layer { wake.insert(b.id) }
+                continue
+            }
+            let held = grab?.balloonID == a.id || drag?.id == a.id || surfaceForce?.balloonID == a.id
+            let moved = a.sleepLastDisplacement.isFinite ? a.sleepLastDisplacement : 0.05
+            let box = a.body.solverBoundingBox, radius = PhysicsWorld.sleepRadius(a), centroid = a.body.solverCentroid
+            for (k, b) in sleepers.enumerated() where sleepCoupled(a, b, boxA: box, boxB: sleeperBoxes[k], radiusA: radius,
+                    radiusB: sleeperRadii[k], centroidA: centroid, centroidB: sleeperCentroids[k], extra: m + 2 * moved + (held ? 10 * delta : 0)) {
+                wake.insert(b.id)
+            }
+        }
+        guard !wake.isEmpty else { return sleepers }
+        // A woken balloon wakes every sleeping balloon of its group.
+        for group in sleepGroups(sleepers) where group.contains(where: { wake.contains(sleepers[$0].id) }) {
+            for k in group { wake.insert(sleepers[k].id) }
+        }
+        for b in sleepers where wake.contains(b.id) { wakeFromSleep(b) }
+        return sleepers.filter { $0.isSleeping }
+    }
+
+    /// Stillness bookkeeping after a stepped frame; whole still groups fall asleep.
+    private func commitIdleSleep(delta: Double) {
+        let options = settings.effectiveBalloonSleepOptions
+        let env = environment.environment
+        let environmentChanged = sleepLastEnvironment.map { $0 != env } ?? false
+        sleepLastEnvironment = env
+        let live = balloons.filter { !$0.isRemoving }
+        var quiet = [Bool](repeating: false, count: live.count)
+        for (k, b) in live.enumerated() {
+            if b.isSleeping { quiet[k] = true; continue }
+            let pose = b.body.positions
+            var moved = Double.infinity
+            if pose.count == b.sleepLastPose.count {
+                moved = 0
+                for i in pose.indices { moved = Swift.max(moved, (pose[i] - b.sleepLastPose[i]).length) }
+            }
+            b.sleepLastDisplacement = moved
+            let moles = b.gas.totalMoles
+            var still = options.enabled && !environmentChanged && moved <= PhysicsWorld.sleepMaxSpeed * delta
+                && abs(moles - b.sleepLastMoles) <= 1e-9 * Swift.max(abs(moles), 1e-12) && sleepEligible(b)
+            if still {
+                if b.sleepQuietAnchor.count != pose.count { b.sleepQuietAnchor = pose }
+                else { for i in pose.indices where (pose[i] - b.sleepQuietAnchor[i]).length > PhysicsWorld.sleepMaxDrift { still = false; break } }
+            }
+            b.sleepLastPose = pose
+            b.sleepLastMoles = moles
+            quiet[k] = still
+        }
+        func restartStillness(_ b: BalloonInstance) {
+            if b.isSleeping { wakeFromSleep(b) } else { b.sleepQuietSeconds = 0; b.sleepQuietAnchor = [] }
+        }
+        if !options.enabled || environmentChanged {
+            for b in live { restartStillness(b) }
+            return
+        }
+        for group in sleepGroups(live) {
+            if group.allSatisfy({ live[$0].isSleeping }) { continue }
+            let mixed = group.contains { live[$0].isSleeping }
+            if !mixed && group.allSatisfy({ quiet[$0] }) {
+                let duration = group.map { live[$0].sleepQuietSeconds }.min()! + delta
+                for k in group { live[k].sleepQuietSeconds = duration }
+                if duration >= options.stillSeconds {
+                    for k in group { live[k].isSleeping = true; live[k].sleepLayer = live[k].layer }
+                }
+            } else {
+                for k in group { restartStillness(live[k]) }
+            }
+        }
+    }
+
     private func beginFrame(frameDt: Double) {
         // 单帧位移上限的基准（决策181）：必须在`applyCrowdingRetreat`换层与子步开跑之前登记，
         // 否则帧首那条退避路径造成的位移就落在基准之外、量不到。
@@ -4549,17 +4840,31 @@ public final class PhysicsWorld {
             provenanceGateContextParity.append(expected == actual)
         }
         #endif
+        var nextDeepPairIDs = Set<DeepPairKey>()
         for i in 0..<n {
             for j in (i + 1)..<n where layers[i] == layers[j] && !balloons[i].isRemoving && !balloons[j].isRemoving {
                 let d = centroids[i].distance(to: centroids[j])
                 let ratio = l3Layers.contains(layers[i]) ? 1.0 : PhysicsWorld.deepOverlapRatio
-                if d < ratio * (radii[i] + radii[j]) {
+                let key = DeepPairKey(balloons[i].id, balloons[j].id)
+                // Only where a deep pair keeps its contour contact (the default endpoint route);
+                // elsewhere deep pairs leave contour contact and the band would remove it early.
+                let keepsContour = !ContactSolver.materialRunResponseEnabled && runtimeBackend == .ownedProduction
+                    && (bodies[i].runtimeBackend == .reference || bodies[j].runtimeBackend == .reference)
+                let band = keepsContour && deepPairIDs.contains(key) ? PhysicsWorld.deepOverlapExitBand : 0
+                if d < ratio * (radii[i] + radii[j]) + band {
                     deepPairs.append((i, j))
                     deepPairMatrix[i * n + j] = true
                     deepPairMatrix[j * n + i] = true
+                    nextDeepPairIDs.insert(key)
                 }
             }
         }
+        if !sleepingDuringStep.isEmpty {
+            // A sleeping pair keeps its deep memory, so waking it does not restart the cycle.
+            let asleep = Set(sleepingDuringStep.map { $0.id })
+            for key in deepPairIDs where asleep.contains(key.a) || asleep.contains(key.b) { nextDeepPairIDs.insert(key) }
+        }
+        deepPairIDs = nextDeepPairIDs
         let count = n
         let matrix = deepPairMatrix
         contactSolver.capsuleRadius = PhysicsWorld.diagnosticsCapsuleRadius
@@ -5556,7 +5861,7 @@ public final class PhysicsWorld {
         // （需求方2026-09-16「退避后倾向于不回归窗口层」）。改为按最大的那只算，留一倍余量。
         // 仍然把已退避者算进候选集合：只看普通层的话它们一退走判据立刻解除、下一帧又退避，层级每帧来回跳（本机实测）。
         var largest = 0.0
-        for b in balloons where !b.isRemoving && pins[b.id] == nil
+        for b in (sleepingDuringStep.isEmpty ? balloons : balloons + sleepingDuringStep) where !b.isRemoving && pins[b.id] == nil
             && (b.layer == .normal || (b.retreat.isRetreated && b.retreat.isCrowded)) {
             var own = 0.0
             for r in b.body.worldRegionInputs where !r.isThroat { own += r.standardArea }
@@ -5720,7 +6025,7 @@ public final class PhysicsWorld {
             return !lastObstacles.displays.contains { rectsIntersect($0.frame, box) }
         }
         // 编号可以被新出生的气球复用，待归还的层级要跟着销毁
-        let alive = Set(balloons.map { $0.id })
+        let alive = Set(balloons.map { $0.id }).union(sleepingDuringStep.map { $0.id })
         layerBeforeGrabPromotion = layerBeforeGrabPromotion.filter { alive.contains($0.key) }
     }
 
@@ -7018,6 +7323,8 @@ public final class PhysicsWorld {
         let tx_newWindowRetreatTicks=newWindowRetreatTicks;let tx_windowFirstSeen=windowFirstSeen;let tx_previousBallResidualFramePeak=previousBallResidualFramePeak;let tx_txnReleases=txnReleases
         let tx_sharedWetReferenceBirths=sharedWetReferenceBirths
         let tx_selectedColdRestorePlan=selectedColdRestorePlan
+        let tx_deepPairIDs=deepPairIDs;let tx_sleepLastEnvironment=sleepLastEnvironment   // hand-added (not in gen.py's list)
+        let tx_lastSteppedBodies=lastSteppedBodies;let tx_lastStepHadSleepers=lastStepHadSleepers;let tx_sleepPairPenetration=sleepPairPenetration
         let tx_balloons_c=balloons.map{$0.transactionalCapture()}
         let tx_chains_c=chains.values.map{$0.transactionalCapture()}
         let tx_materialRopes_c=materialRopes.values.map{$0.transactionalCapture()}
@@ -7039,6 +7346,8 @@ public final class PhysicsWorld {
             newWindowRetreatTicks=tx_newWindowRetreatTicks;windowFirstSeen=tx_windowFirstSeen;previousBallResidualFramePeak=tx_previousBallResidualFramePeak;txnReleases=tx_txnReleases
             sharedWetReferenceBirths=tx_sharedWetReferenceBirths
             selectedColdRestorePlan=tx_selectedColdRestorePlan
+            deepPairIDs=tx_deepPairIDs;sleepLastEnvironment=tx_sleepLastEnvironment;sleepingDuringStep=[]
+            lastSteppedBodies=tx_lastSteppedBodies;lastStepHadSleepers=tx_lastStepHadSleepers;sleepPairPenetration=tx_sleepPairPenetration
             for f in tx_balloons_c {f()}
             for f in tx_chains_c {f()}
             for f in tx_materialRopes_c {f()}

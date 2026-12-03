@@ -76,6 +76,7 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     case "lfneck": SoftBalloon.localFillNeckShiftMode = Int(value)
     case "tensonly": SoftBalloon.chamberEdgesTensionOnly = value != 0
     case "orderguard": SoftBalloon.membraneOrderGuard = value != 0
+    case "sleepv": PhysicsWorld.sleepMaxSpeed = value   // idle sleep still threshold, m/s (0: never still)
     default: print("unknown knob \(key)"); exit(2)
     }
 }
@@ -320,6 +321,284 @@ if args.count > 7 && args[7] == "donutsave" {
         let n = try b.stepOwned(realElapsed: 0, obstacles: snapshot(2, []), commands: [birth(.donut, Vector2(x: 0.6, y: 1.0))], substepsPerFrame: substeps)
         print("general Donut: saved \(saved.count) bytes, restored \(g.metadata.balloons.map(\.shape.rawValue)), new Donut after restore ok (\(n.metadata.balloons.count) bodies)")
     } catch { print("general Donut: FAILED \(error)") }
+    exit(0)
+}
+if args.count > 7 && args[7] == "sleepwake" {
+    // Idle-sleep wake rules on the live route: Round, Heart, Bunny resting apart on the floor.
+    // Each stage waits until all three sleep, then wakes them in one way and reports which woke,
+    // the largest per-frame vertex move of a woken balloon that nothing touched (pop), and the
+    // Round/Heart outline overlap while the dragged Round is pushed into the sleeping Heart.
+    // BS_SLEEP_OFF=1: the same stages with sleep disabled (each wait is a fixed 10 s), for comparison.
+    let sleepOff = ProcessInfo.processInfo.environment["BS_SLEEP_OFF"] == "1"
+    var swSettings = settings; if sleepOff { swSettings.balloonSleepOptions = BalloonSleepOptions(enabled: false) }
+    let w = appLikeWorld(); w.setMaterialTailRowCandidateEnabled(true)
+    var tt = 0.0, f = try w.stepOwned(realElapsed: 0, obstacles: snapshot(0, []), commands: assets.map { .registerMesh($0) } + [.applySettings(swSettings)], substepsPerFrame: substeps)
+    f = try w.stepOwned(realElapsed: 0, obstacles: snapshot(0, []), commands: [birth(.round, Vector2(x: 0.7, y: 0.4)),
+        birth(.heart, Vector2(x: 1.35, y: 0.4)), birth(.bunny, Vector2(x: 2.4, y: 0.4))], substepsPerFrame: substeps)
+    var windows: [WindowObstacle] = []
+    var cost = (asleep: 0.0, nAsleep: 0, awake: 0.0, nAwake: 0)
+    func step(_ cmds: [WorldCommand] = []) throws {
+        tt += dt
+        let c0 = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
+        f = try w.stepOwned(realElapsed: dt, obstacles: snapshot(tt, windows), commands: cmds, substepsPerFrame: substeps)
+        let ms = Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - c0) / 1e6
+        if w.sleepingBalloonIDs.count == f.metadata.balloons.count { cost.asleep += ms; cost.nAsleep += 1 } else if w.sleepingBalloonIDs.isEmpty { cost.awake += ms; cost.nAwake += 1 }
+    }
+    func pose() -> [BalloonID: [SIMD2<Float>]] { Dictionary(uniqueKeysWithValues: f.metadata.balloons.map { ($0.id, $0.vertices) }) }
+    func shapeID(_ s: BalloonShape) -> BalloonID { f.metadata.balloons.first { $0.shape == s }!.id }
+    func waitAllAsleep(_ label: String) throws {
+        var k = 0
+        while (sleepOff ? k < 600 : w.sleepingBalloonIDs.count < f.metadata.balloons.count) && k < 60 * 40 { try step(); k += 1 }
+        print(String(format: "%@: all %d asleep after %.1f s", label, w.sleepingBalloonIDs.count, Double(k) * dt))
+        let p0 = pose(); for _ in 0..<30 { try step() }
+        let moved = zip(p0.keys.sorted(), p0.keys.sorted().map { id in zip(p0[id]!, pose()[id]!).map { simd_distance($0, $1) }.max()! }).map { $0.1 }
+        print("  asleep 30 frames: max vertex move \(moved.map { String(format: "%.6f", $0) }) m (exact pose kept if 0)")
+    }
+    // Woken balloons over `frames` frames after `cmds`: largest per-frame vertex move per balloon (mm).
+    func wakeReport(_ label: String, _ cmds: [WorldCommand], frames: Int = 60) throws {
+        let before = Set(w.sleepingBalloonIDs)
+        var last = pose(); try step(cmds)
+        let woke = before.subtracting(w.sleepingBalloonIDs).sorted()
+        var peak: [BalloonID: Float] = [:]
+        for k in 0..<frames {
+            let now = pose()
+            for id in now.keys { if let a = last[id], a.count == now[id]!.count { peak[id] = max(peak[id] ?? 0, zip(a, now[id]!).map { simd_distance($0, $1) }.max()!) } }
+            last = now; if k < frames - 1 { try step() }
+        }
+        let names = f.metadata.balloons.map { b in "\(b.shape.rawValue)\(woke.contains(b.id) ? "(woke)" : "") \(String(format: "%.3f", (peak[b.id] ?? 0) * 1000)) mm" }
+        print("\(label): woke \(woke.count)/\(before.count); per-frame max vertex move over \(frames) frames: \(names.joined(separator: ", "))")
+    }
+    for _ in 0..<60 { try step() }
+    try waitAllAsleep("settle")
+    print(String(format: "  cost all asleep %.3f ms/frame (%d frames), all awake %.3f ms/frame (%d frames)",
+        cost.asleep / Double(max(cost.nAsleep, 1)), cost.nAsleep, cost.awake / Double(max(cost.nAwake, 1)), cost.nAwake))
+    // 1. Settings re-applied unchanged: everyone wakes; nothing should move (no pop).
+    try wakeReport("applySettings (unchanged)", [.applySettings(swSettings)])
+    try waitAllAsleep("after settings")
+    // 2. Selection (a command naming the Heart only).
+    try wakeReport("selectionChanged(Heart)", [.selectionChanged(ids: [shapeID(.heart)])])
+    try waitAllAsleep("after selection")
+    // 3. Grab the Round and push it into the sleeping Heart (1 m/s), hold 1 s, release.
+    do {
+        let r = shapeID(.round), h = shapeID(.heart)
+        let rb = f.metadata.balloons.first { $0.id == r }!, c = rb.centroid
+        var x = Double(c.x); let y = Double(c.y) + 0.02
+        var peakOverlap = 0.0, heartWokeAt = -1, frames = 0
+        func ov() -> Double {
+            let o = outlines(f); guard let a = f.metadata.balloons.firstIndex(where: { $0.id == r }), let b = f.metadata.balloons.firstIndex(where: { $0.id == h }) else { return 0 }
+            return overlap(o[a].outline, o[b].outline)
+        }
+        try step([.grabBegin(id: r, worldPoint: Vector2(x: x, y: Double(c.y)))])
+        for k in 0..<120 {
+            if k < 60 { x += 1.0 * dt }
+            try step([.grabMove(worldPoint: Vector2(x: x, y: y))]); frames += 1
+            if heartWokeAt < 0 && !w.sleepingBalloonIDs.contains(h) { heartWokeAt = frames }
+            peakOverlap = max(peakOverlap, ov())
+        }
+        try step([.grabEnd])
+        for _ in 0..<60 { try step(); peakOverlap = max(peakOverlap, ov()) }
+        print(String(format: "grab Round into sleeping Heart: Heart woke at frame %d, Bunny asleep %@, peak Round/Heart overlap %.1f pt2", heartWokeAt,
+            w.sleepingBalloonIDs.contains(shapeID(.bunny)) ? "yes" : "no", peakOverlap * pointsPerMeter * pointsPerMeter))
+    }
+    try waitAllAsleep("after push")
+    // 4. A window appears over the Bunny's top half (it is pushed down), then leaves.
+    do {
+        let b = f.metadata.balloons.first { $0.shape == .bunny }!
+        let xs = b.vertices.map { Double($0.x) }, ys = b.vertices.map { Double($0.y) }
+        windows = [WindowObstacle(id: 21, frame: BoardRect(x: xs.min()! - 0.05, y: ys.max()! - 0.03, width: xs.max()! - xs.min()! + 0.1, height: 0.5), layer: .normal, cornerRadius: 10 / 455.4)]
+        try wakeReport("window appears on Bunny", [], frames: 30)
+        windows = []
+        try wakeReport("window gone", [], frames: 30)
+    }
+    try waitAllAsleep("after window")
+    // 5. Inflate the Heart once.
+    try wakeReport("inflate(Heart, once)", [.inflate(id: shapeID(.heart), mode: .once, cursor: nil)])
+    try waitAllAsleep("after inflate")
+    // 6. Save while asleep, restore into a fresh world: balloons start awake at the saved pose.
+    do {
+        let saved = try w.captureOwnedCheckpoint()
+        let c = appLikeWorld(); c.setMaterialTailRowCandidateEnabled(true)
+        var g = try c.restoreOwnedCheckpoint(saved, obstacles: snapshot(tt, []), assets: assets)
+        let p0 = Dictionary(uniqueKeysWithValues: g.metadata.balloons.map { ($0.centroid.x, $0.centroid.y) }.enumerated().map { ($0.offset, $0.element) })
+        var maxMove: Float = 0, last = g.metadata.balloons.map { $0.vertices }
+        for _ in 0..<60 { g = try c.stepOwned(realElapsed: dt, obstacles: snapshot(tt, []), commands: [], substepsPerFrame: substeps)
+            maxMove = max(maxMove, zip(last, g.metadata.balloons.map { $0.vertices }).map { zip($0, $1).map { simd_distance($0, $1) }.max()! }.max()!)
+            last = g.metadata.balloons.map { $0.vertices } }
+        print(String(format: "save while asleep (%d bytes) -> restore: %d balloons, asleep right after restore %d, max per-frame vertex move over 60 frames %.3f mm, centroids %@",
+            saved.count, g.metadata.balloons.count, c.sleepingBalloonIDs.count, maxMove * 1000, "\(p0.count)"))
+    }
+    // 7. A refused frame (fault hook on the awake Round) while the others sleep: rolled back and recovered.
+    do {
+        try step([.selectionChanged(ids: [shapeID(.round)])])
+        let asleepBefore = w.sleepingBalloonIDs.sorted()
+        w.txnFixtureRefusal = (bodyID: shapeID(.round), reason: "probe-refusal")
+        tt += dt
+        var outcome = "accepted"
+        do { f = try w.stepOwned(realElapsed: dt, obstacles: snapshot(tt, []), commands: [], substepsPerFrame: substeps) }
+        catch {
+            let r = w.recoverRefusedFrame(realElapsed: dt, obstacles: snapshot(tt, []), commands: [], substepsPerFrame: substeps)
+            outcome = r.event.outcome; if let g = r.frame { f = g }
+        }
+        for _ in 0..<30 { try step() }
+        print("refused frame with sleepers \(asleepBefore): \(outcome); asleep after recovery + 30 frames \(w.sleepingBalloonIDs.sorted()), tick \(f.metadata.tick)")
+    }
+    print(String(format: "cost: all asleep %.3f ms/frame (%d frames), all awake %.3f ms/frame (%d frames)",
+        cost.asleep / Double(max(cost.nAsleep, 1)), cost.nAsleep, cost.awake / Double(max(cost.nAwake, 1)), cost.nAwake))
+    exit(0)
+}
+if args.count > 7 && args[7].hasPrefix("drag") {
+    // Idle-sleep cost: N mixed balloons (as "many") settle BS_DRAG_SETTLE s (default 15), then the
+    // first is grabbed and dragged on a 0.3 m circle (6 s period) centred 1.5 m up for 20 s
+    // (BS_DRAG_SEPARATE=1: a separate Nth balloon above the settled pile instead). Physics thread
+    // CPU per frame (mean, median, p95, max) and the mean number asleep. BS_SLEEP_OFF=1 disables sleep.
+    let count = Int(args[7].dropFirst(4)) ?? 10
+    var s = settings; if ProcessInfo.processInfo.environment["BS_SLEEP_OFF"] == "1" { s.balloonSleepOptions = BalloonSleepOptions(enabled: false) }
+    let w = appLikeWorld(); w.setMaterialTailRowCandidateEnabled(true)
+    var tt = 0.0, f = try w.stepOwned(realElapsed: 0, obstacles: snapshot(0, []), commands: assets.map { .registerMesh($0) } + [.applySettings(s)], substepsPerFrame: substeps)
+    let families: [BalloonShape] = [.round, .heart, .bunny, .notes, .rabbitCookie, .treble]
+    let pileCount = ProcessInfo.processInfo.environment["BS_DRAG_SEPARATE"] == "1" ? count - 1 : count
+    f = try w.stepOwned(realElapsed: 0, obstacles: snapshot(0, []), commands: (0..<pileCount).map { k in
+        birth(families[k % families.count], Vector2(x: 0.3 + Double(k % 6) * 0.45, y: 0.5 + Double(k / 6) * 0.5)) }, substepsPerFrame: substeps)
+    // BS_DRAG_SETTLE=<s> (default 15); the last second's per-balloon largest vertex speed is printed.
+    let settleFrames = Int((Double(ProcessInfo.processInfo.environment["BS_DRAG_SETTLE"] ?? "") ?? 15) * 60)
+    var lastV: [BalloonID: [SIMD2<Float>]] = [:], peakV: [BalloonID: Float] = [:]
+    // BS_DRAG_TRACE=1: every 2 s of settle, the asleep ids and each balloon's peak vertex speed (mm/s).
+    let trace = ProcessInfo.processInfo.environment["BS_DRAG_TRACE"] == "1"
+    var traceLast: [BalloonID: [SIMD2<Float>]] = [:], tracePeak: [BalloonID: Float] = [:]
+    for k in 0..<settleFrames {
+        tt += dt; f = try w.stepOwned(realElapsed: dt, obstacles: snapshot(tt, []), commands: [], substepsPerFrame: substeps)
+        if trace {
+            for b in f.metadata.balloons {
+                if let a = traceLast[b.id], a.count == b.vertices.count { tracePeak[b.id] = max(tracePeak[b.id] ?? 0, zip(a, b.vertices).map { simd_distance($0, $1) }.max()! / Float(dt) * 1000) }
+                traceLast[b.id] = b.vertices
+            }
+            if k % 120 == 119 {
+                print(String(format: "t=%5.1f asleep %@ | ", tt, "\(w.sleepingBalloonIDs.sorted())") + f.metadata.balloons.map { String(format: "%d:%.1f", $0.id, tracePeak[$0.id] ?? -1) }.joined(separator: " "))
+                tracePeak = [:]
+                for s in f.metadata.balloons where w.sleepingBalloonIDs.contains(s.id) {
+                    func box(_ v: [SIMD2<Float>]) -> (Float, Float, Float, Float) { (v.map(\.x).min()!, v.map(\.y).min()!, v.map(\.x).max()!, v.map(\.y).max()!) }
+                    let a = box(s.vertices)
+                    let near = f.metadata.balloons.filter { $0.id != s.id }.map { o -> String in
+                        let b = box(o.vertices), gap = max(max(b.0 - a.2, a.0 - b.2), max(b.1 - a.3, a.1 - b.3))
+                        let dmin = s.vertices.map { p in o.vertices.map { simd_distance(p, $0) }.min()! }.min()!
+                        return String(format: "%d(%@) aabbGap %.1f mm vtx %.1f mm", o.id, o.layer.rawValue, gap * 1000, dmin * 1000) }
+                    print("   sleeper \(s.id) layer \(s.layer.rawValue): " + near.joined(separator: "; "))
+                }
+            }
+        }
+        if let path = ProcessInfo.processInfo.environment["BS_DRAG_CSV"], k >= settleFrames - 240 {
+            var rows = k == settleFrames - 240 ? "frame,balloon,shape,cx_mm,cy_mm,layer\n" : ""
+            for (bi, b) in f.metadata.balloons.enumerated() { rows += String(format: "%d,%d,%@,%.3f,%.3f,%@\n", k, bi, b.shape.rawValue, Double(b.centroid.x) * 1000, Double(b.centroid.y) * 1000, b.layer.rawValue) }
+            if let h = FileHandle(forWritingAtPath: path), k > settleFrames - 240 { h.seekToEndOfFile(); h.write(rows.data(using: .utf8)!); h.closeFile() }
+            else { try rows.write(toFile: path, atomically: true, encoding: .utf8) }
+        }
+        if k >= settleFrames - 60 { for b in f.metadata.balloons {
+            if let a = lastV[b.id], a.count == b.vertices.count { peakV[b.id] = max(peakV[b.id] ?? 0, zip(a, b.vertices).map { simd_distance($0, $1) }.max()! / Float(dt) * 1000) }
+            lastV[b.id] = b.vertices } }
+    }
+    print("last settle second, largest vertex speed mm/s: " + f.metadata.balloons.map { String(format: "%@%@ %.2f", $0.shape.rawValue, w.sleepingBalloonIDs.contains($0.id) ? "(z)" : "", peakV[$0.id] ?? -1) }.joined(separator: ", "))
+    if ProcessInfo.processInfo.environment["BS_DRAG_FLUTTER"] == "1", let worst = f.metadata.balloons.max(by: { (peakV[$0.id] ?? 0) < (peakV[$1.id] ?? 0) }) {
+        // 12 more frames: the fastest vertex of the fastest balloon, its per-frame moves and distance to other outlines.
+        var history: [[SIMD2<Float>]] = [worst.vertices]
+        for _ in 0..<12 { tt += dt; f = try w.stepOwned(realElapsed: dt, obstacles: snapshot(tt, []), commands: [], substepsPerFrame: substeps)
+            history.append(f.metadata.balloons.first { $0.id == worst.id }!.vertices) }
+        let n = worst.vertices.count
+        let v = (0..<n).max { i, j in (1..<history.count).map { simd_distance(history[$0][i], history[$0 - 1][i]) }.max()! < (1..<history.count).map { simd_distance(history[$0][j], history[$0 - 1][j]) }.max()! }!
+        let moves = (1..<history.count).map { String(format: "%+.2f,%+.2f", (history[$0][v].x - history[$0 - 1][v].x) * 1000, (history[$0][v].y - history[$0 - 1][v].y) * 1000) }
+        let p = history.last![v]
+        let others = f.metadata.balloons.filter { $0.id != worst.id }.map { o in (o.shape.rawValue, o.vertices.map { simd_distance($0, p) }.min()!) }.min { $0.1 < $1.1 }!
+        let fastCount = (0..<n).filter { i in (1..<history.count).map { simd_distance(history[$0][i], history[$0 - 1][i]) }.max()! > 0.0005 }.count
+        print("flutter: \(worst.shape.rawValue) id \(worst.id) vertex \(v)/\(n) (loopSizes \(worst.loopSizes)) at (\(String(format: "%.3f,%.3f", p.x, p.y))); per-frame moves mm: \(moves.joined(separator: " ")); nearest other outline \(others.0) \(String(format: "%.1f", others.1 * 1000)) mm; vertices moving >0.5 mm/frame: \(fastCount)")
+    }
+    let settledAsleep = w.sleepingBalloonIDs.count
+    // BS_DRAG_SEPARATE=1: the pile has N-1 balloons; the Nth is born above it after the settle and
+    // dragged on a 0.2 m circle centred 1.75 m up, clear of the pile (most at rest, one dragged).
+    let separate = ProcessInfo.processInfo.environment["BS_DRAG_SEPARATE"] == "1"
+    if separate {
+        f = try w.stepOwned(realElapsed: 0, obstacles: snapshot(tt, []), commands: [birth(.round, Vector2(x: 1.66, y: 1.75))], substepsPerFrame: substeps)
+    }
+    let dragged = separate ? f.metadata.balloons.max { $0.id < $1.id }! : f.metadata.balloons[0]
+    let id = dragged.id, c0 = dragged.centroid
+    let centre = separate ? Vector2(x: 1.66, y: 1.75) : Vector2(x: 1.66, y: 1.5), radius = separate ? 0.2 : 0.3
+    var costs: [Double] = [], asleep = 0, dragTrack = ""   // BS_DRAG_TRACK=<file>: dragged centroid per frame
+    let frames = 20 * 60
+    for k in 0...frames {
+        let tc = Double(k) * dt, a = 2 * Double.pi * tc / 6
+        var p = Vector2(x: centre.x + radius * cos(a), y: centre.y + radius * sin(a))
+        if tc < 1 { p = Vector2(x: Double(c0.x) + (p.x - Double(c0.x)) * tc, y: Double(c0.y) + (p.y - Double(c0.y)) * tc) }
+        let cmd: WorldCommand = k == 0 ? .grabBegin(id: id, worldPoint: Vector2(x: Double(c0.x), y: Double(c0.y))) : (k == frames ? .grabEnd : .grabMove(worldPoint: p))
+        tt += dt
+        let t0 = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
+        f = try w.stepOwned(realElapsed: dt, obstacles: snapshot(tt, []), commands: [cmd], substepsPerFrame: substeps)
+        costs.append(Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - t0) / 1e6)
+        asleep += w.sleepingBalloonIDs.count
+        if let path = ProcessInfo.processInfo.environment["BS_DRAG_TRACK"], let b = f.metadata.balloons.first(where: { $0.id == id }) {
+            dragTrack += String(format: "%d,%.9f,%.9f,%d\n", k, Double(b.centroid.x), Double(b.centroid.y), w.sleepingBalloonIDs.count)
+            if k == frames { try dragTrack.write(toFile: path, atomically: true, encoding: .utf8) }
+        }
+    }
+    let sorted = costs.sorted()
+    print(String(format: "drag%d: %d balloons, asleep after %.0f s settle %d; while dragging one for 20 s: physics CPU mean %.2f, median %.2f, p95 %.2f, max %.2f ms/frame; mean asleep %.1f",
+        count, f.metadata.balloons.count, Double(settleFrames) / 60, settledAsleep, costs.reduce(0, +) / Double(costs.count), sorted[sorted.count / 2], sorted[Int(Double(sorted.count) * 0.95)], sorted.last!,
+        Double(asleep) / Double(costs.count)))
+    exit(0)
+}
+if args.count > 7 && args[7].hasPrefix("stack") {
+    // Resting-pile motion (idle-sleep diagnosis): a fresh app-like world, BS_STACK_SHAPES
+    // (default round,round,round) born in one column so they land on each other, then
+    // per-balloon centroid and vertex speeds per second of simulated time.
+    // BS_STACK_SECONDS (default 20), BS_STACK_X (default 1.66), BS_STACK_CSV=<file>
+    // writes per-frame rows (frame, balloon, centroid speed, max vertex speed, rms vertex speed).
+    let env = ProcessInfo.processInfo.environment
+    let shapes = (env["BS_STACK_SHAPES"] ?? "round,round,round").split(separator: ",").compactMap { BalloonShape(rawValue: String($0)) }
+    let seconds = Double(env["BS_STACK_SECONDS"] ?? "") ?? 20
+    let x0 = Double(env["BS_STACK_X"] ?? "") ?? 1.66
+    // BS_STACK_CHANNEL=<width m>: two static full-height windows leave a channel of this width around x0.
+    let channelWidth = Double(env["BS_STACK_CHANNEL"] ?? "") ?? 0
+    let walls: [WindowObstacle] = channelWidth > 0 ? [
+        WindowObstacle(id: 11, frame: BoardRect(x: x0 - channelWidth / 2 - 1, y: -0.5, width: 1, height: display.height + 1), layer: .normal, cornerRadius: 10 / 455.4),
+        WindowObstacle(id: 12, frame: BoardRect(x: x0 + channelWidth / 2, y: -0.5, width: 1, height: display.height + 1), layer: .normal, cornerRadius: 10 / 455.4)] : []
+    func snapshot(_ t: Double, _ w: [WindowObstacle]) -> ObstacleSnapshot { ObstacleSnapshot(timestamp: t, displays: [DisplayRegion(id: 1, frame: display)], windows: w + walls) }
+    let w = appLikeWorld()
+    if env["BS_STACK_TAILROW"] != "0" { w.setMaterialTailRowCandidateEnabled(true) }   // as the app's world
+    var f = try w.stepOwned(realElapsed: 0, obstacles: snapshot(0, []), commands: assets.map { .registerMesh($0) }, substepsPerFrame: substeps)
+    f = try w.stepOwned(realElapsed: 0, obstacles: snapshot(0, []), commands: shapes.enumerated().map { k, s in
+        birth(s, Vector2(x: x0 + (k % 2 == 0 ? 0 : 0.02), y: 0.35 + Double(k) * 0.45)) }, substepsPerFrame: substeps)
+    var tt = 0.0, rows = "frame,balloon,shape,cspeed_mm_s,vmax_mm_s,vrms_mm_s,cy_mm,cx_mm,area_cm2\n"
+    var last = f.metadata.balloons.map { $0.vertices }, lastC = f.metadata.balloons.map(\.centroid)
+    var perSecond: [[(c: Double, vmax: Double)]] = Array(repeating: [], count: f.metadata.balloons.count)
+    let frames = Int(seconds / dt)
+    var stepMS = 0.0
+    for k in 1...frames {
+        tt += dt
+        let c0 = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
+        f = try w.stepOwned(realElapsed: dt, obstacles: snapshot(tt, []), commands: [], substepsPerFrame: substeps)
+        stepMS += Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - c0) / 1e6
+        while perSecond.count < f.metadata.balloons.count { perSecond.append([]) }
+        for (bi, b) in f.metadata.balloons.enumerated() where bi < last.count && bi < lastC.count && last[bi].count == b.vertices.count {
+            let d = zip(b.vertices, last[bi]).map { Double(simd_distance($0, $1)) / dt * 1000 }
+            let vmax = d.max() ?? 0, vrms = (d.map { $0 * $0 }.reduce(0, +) / Double(max(d.count, 1))).squareRoot()
+            let cs = Double(simd_distance(b.centroid, lastC[bi])) / dt * 1000
+            perSecond[bi].append((cs, vmax))
+            if env["BS_STACK_CSV"] != nil {
+                let o = Array(b.vertices.prefix(b.loopSizes.first ?? b.vertices.count))
+                var a = 0.0; for i in o.indices { let p = o[i], q = o[(i + 1) % o.count]; a += Double(p.x * q.y - q.x * p.y) }
+                rows += String(format: "%d,%d,%@,%.3f,%.3f,%.3f,%.3f,%.3f,%.4f\n", k, bi, b.shape.rawValue, cs, vmax, vrms, Double(b.centroid.y) * 1000, Double(b.centroid.x) * 1000, abs(a) / 2 * 1e4)
+            }
+        }
+        last = f.metadata.balloons.map { $0.vertices }; lastC = f.metadata.balloons.map(\.centroid)
+        if k % 60 == 0 {
+            let s = perSecond.enumerated().map { bi, v -> String in
+                let cm = v.map(\.c).max() ?? 0, vm = v.map(\.vmax).max() ?? 0
+                let y = f.metadata.balloons.indices.contains(bi) ? Double(f.metadata.balloons[bi].centroid.y) * 1000 : .nan
+                let x = f.metadata.balloons.indices.contains(bi) ? Double(f.metadata.balloons[bi].centroid.x) * 1000 : .nan
+                return String(format: "%@ (%.0f,%.0f) c%.2f v%.2f", f.metadata.balloons.indices.contains(bi) ? f.metadata.balloons[bi].shape.rawValue : "?", x, y, cm, vm) }
+            print(String(format: "t=%2.0f s asleep %d ", tt, w.sleepingBalloonIDs.count) + s.joined(separator: " | ")); fflush(stdout)
+            perSecond = Array(repeating: [], count: f.metadata.balloons.count)
+        }
+    }
+    if let path = env["BS_STACK_CSV"] { try rows.write(toFile: path, atomically: true, encoding: .utf8) }
+    print(String(format: "physics CPU %.2f ms/frame mean over %d frames (%d balloons)", stepMS / Double(frames), frames, f.metadata.balloons.count))
     exit(0)
 }
 if args.count > 7 && args[7].hasPrefix("many") {
