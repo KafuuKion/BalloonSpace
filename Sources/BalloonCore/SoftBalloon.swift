@@ -1772,6 +1772,13 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     public private(set) var bendingThroatDistance: [Int] = []
     /// 交界淡出的顶点数。
     static let bendingFadeVertices = 4
+    /// Chamber membrane edges carry tension only (never push a short edge back out
+    /// to its target); throat/mouth edges keep two-sided targets. Diagnosis A/B switch.
+    public static var chamberEdgesTensionOnly = true
+    /// Neighbour-span material-order guard in the iterative membrane pass: a vertex
+    /// that slid past a neighbour along their chord gets the along-chord part of its
+    /// similarity row. Diagnosis A/B switch.
+    public static var membraneOrderGuard = true
     /// 膜跨度与弯曲约束的每子步扫掠次数与Jacobi欠松弛系数（决策79；标定期间可由工具改写）。
     static var bendingIterations = 2
     static var bendingRelax = 0.3
@@ -10638,7 +10645,16 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                 // compression by pushing a short edge back out to L0.
                 if runtimeBackend == .reference, geometryTarget == nil, len < l0 { continue }
                 let lamBase = geometryTarget == nil ? max(lamTarget, 1.0) : lamTarget
-                c = len - (geometryTarget ?? (l0 * lamBase))
+                let restTarget = geometryTarget ?? (l0 * lamBase)
+                // A chamber membrane carries tension only. An edge shorter than its
+                // target (authored goal length or the region's balanced stretch) is
+                // slack; pushing it back out made a held squeeze, whose gas-loaded
+                // goal is longer than the space the windows leave, buckle the short
+                // neck-junction edges into sharp teeth. Throat/mouth edges keep
+                // their two-sided target (their own pressure geometry).
+                if SoftBalloon.chamberEdgesTensionOnly, owner >= 0, !regions[owner].isThroat,
+                   len < restTarget { continue }
+                c = len - restTarget
                 // Edges of one region share lamBase; the law is fixed, so reuse its slope.
                 let lawSlope: Double
                 if geometryTarget != nil && lamBase < 1 { lawSlope = 0 }
@@ -10675,6 +10691,8 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         let targetChord: Double
         let band: Double
         let stretchDenominator: Double
+        /// The goal's position of the vertex along its span chord (0 at p, 1 at q).
+        let targetAlong: Double
     }
 
     func projectMembraneBending(dt: Double, options: SolverOptions) {
@@ -10718,7 +10736,8 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                     ? inverseMasses[p] + inverseMasses[q] + (restArc / stretch) / dt2 : 0
                 rows.append(IterativeMembraneSpan(vertex: i, previous: p, next: q,
                     targetSagitta: (bendingGoal[i] - goalMidpoint).dot(goalNormal) * sigma,
-                    targetChord: goalLength * sigma, band: band, stretchDenominator: stretchDenominator))
+                    targetChord: goalLength * sigma, band: band, stretchDenominator: stretchDenominator,
+                    targetAlong: (bendingGoal[i] - bendingGoal[p]).dot(goalTangent) / goalLength))
             }
             return rows
         }
@@ -10793,7 +10812,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             }
         }
         // One Jacobi pass over a span set: the pose is fixed while it accumulates.
-        func accumulateSpans(_ rows: [IterativeMembraneSpan]) -> Bool {
+        func accumulateSpans(_ rows: [IterativeMembraneSpan], neighbourSpan: Bool) -> Bool {
             let pose = workingPositions
             return pose.withUnsafeBufferPointer { pos in
             inverseMasses.withUnsafeBufferPointer { inverseMasses in
@@ -10829,6 +10848,33 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                             moved = true
                         }
                     }
+                    // Material order: a vertex that has slid past one of its own
+                    // neighbours along their chord is a fold (a slack membrane edge
+                    // turned back on itself). The sagitta row above only sees the
+                    // normal offset, and with the chord reversed it holds the mirror
+                    // fold. Only then, the along-chord part of the same similarity row
+                    // (same compliance) returns the vertex to the goal's place between
+                    // its neighbours. An ordered contour is not touched.
+                    if neighbourSpan && f > 0 {
+                        let along = (pos[i] - pos[p]).dot(chord) / (lc * lc)
+                        if along < 0 || along > 1 {
+                            let ug = row.targetAlong
+                            let ct = (along - ug) * lc
+                            let alpha = 1.0 / (f * (1.0 / l1 + 1.0 / l2))
+                            let denom = wi + (1 - ug) * (1 - ug) * wp + ug * ug * wq + alpha / dt2
+                            if denom > 1e-18 {
+                                var dl = -ct / denom
+                                if cap.isFinite {
+                                    let maxDisp = max(wi, max(wp, wq)) * abs(dl)
+                                    if maxDisp > cap { dl *= cap / maxDisp }
+                                }
+                                bendingDelta[i] += t * (wi * dl)
+                                bendingDelta[p] -= t * ((1 - ug) * wp * dl)
+                                bendingDelta[q] -= t * (ug * wq * dl)
+                                moved = true
+                            }
+                        }
+                    }
                     // 2) 弦长：跨度两端的距离，目标是目标形状同跨度的弦长乘σ。
                     // 只有逐边均匀化时材料可以在环上长波长地重分配（按压处边λ +10%、对侧-12%，局部曲率却分毫不差，
                     // 于是弯曲项全部满足而气球照样被压扁）；逐边约束本身是硬的，慢的是这个长波长模态的收敛。
@@ -10853,9 +10899,10 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         }
         // 由粗到细：宽跨度先把大波长的偏离拉回来，再逐级细化。单尺度时局部算子是高通的，宽凹坑属于它的慢模态
         // （每次扫掠只收敛不到两成，实测按压2 cm仍只需0.09 N），多尺度等价于一次V循环的粗网格修正。
+        let orderGuard = SoftBalloon.membraneOrderGuard
         for _ in 0..<iterations {
-            for rows in spans {
-                if !accumulateSpans(rows) { continue }
+            for (k, rows) in spans.enumerated() {
+                if !accumulateSpans(rows, neighbourSpan: orderGuard && strides[k] == 1) { continue }
                 applyBendingDelta()
             }
             if !crossRows.isEmpty {

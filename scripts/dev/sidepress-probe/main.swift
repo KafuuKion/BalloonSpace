@@ -74,6 +74,8 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     case "lfleast": SoftBalloon.localFillLeastShare = value
     case "lfedge": SoftBalloon.localFillEdgeChange = value
     case "lfneck": SoftBalloon.localFillNeckShiftMode = Int(value)
+    case "tensonly": SoftBalloon.chamberEdgesTensionOnly = value != 0
+    case "orderguard": SoftBalloon.membraneOrderGuard = value != 0
     default: print("unknown knob \(key)"); exit(2)
     }
 }
