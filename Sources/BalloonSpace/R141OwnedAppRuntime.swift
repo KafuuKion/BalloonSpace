@@ -54,6 +54,8 @@ final class R141OwnedAppRuntime {
     }
     private var refusalRecoveries = 0
     private var lastRefusalRecovery: [String: Any]?
+    /// Refused frames dropped (rolled back, not recovered): consecutive (reset by an accepted frame) and total.
+    private var droppedRefusedFrames = 0, droppedRefusedFramesTotal = 0
     /// Filter a dropped ball's repeated puff commands until its pointer lifetime ends or a new one begins.
     private var droppedHoldID: BalloonID?
     // END refusal recovery
@@ -2630,25 +2632,44 @@ final class R141OwnedAppRuntime {
         log(["event": "world-error", "error": failure!])
     }
     // BEGIN refusal recovery (Workflow 5)
-    /// Calls the Core policy for the refused frame with the same inputs. Non-nil: the re-stepped accepted frame.
-    /// Nil: not recoverable or out of options; the world is back at the last accepted state with the failure latched
-    /// and the full refusal JSON already written, so the caller pauses through `fail()` as before.
-    private func recoverRefusal(commands: [WorldCommand], obstacles: ObstacleSnapshot) -> OwnedWorldFrame? {
+    /// Calls the Core policy for the refused frame with the same inputs. Non-nil frame: the re-stepped accepted frame.
+    /// Nil: not recoverable or out of options. With `event.rolledBack` the world is back at the last accepted state,
+    /// unlatched, so the caller can drop the frame; otherwise it pauses through `fail()` as before.
+    private func recoverRefusal(commands: [WorldCommand], obstacles: ObstacleSnapshot) -> (frame: OwnedWorldFrame?, event: PhysicsWorld.RefusalRecoveryEvent) {
         let result = world.recoverRefusedFrame(realElapsed: physicsFrameInterval, obstacles: obstacles,
                                                commands: commands, substepsPerFrame: physicsSubstepsPerFrame)
         let event = result.event
-        if event.outcome == "not_recoverable" { return nil }
+        if event.outcome == "not_recoverable" { return (nil, event) }
         var row = (try? JSONSerialization.jsonObject(with: Data(event.jsonLine.utf8))) as? [String: Any] ?? ["event": "r141-refusal-recovery"]
         row["pauseAvoided"] = result.frame != nil
-        FileHandle.standardError.write(Data((event.jsonLine + "\n").utf8))
-        guard let frame = result.frame else { return nil }
+        // A dropped frame is logged by `dropRefusedFrame` (first and occasionally), not every tick.
+        if result.frame != nil || !event.rolledBack { FileHandle.standardError.write(Data((event.jsonLine + "\n").utf8)) }
+        guard let frame = result.frame else { return (nil, event) }
         refusalRecoveries += 1
         lastRefusalRecovery = row
         // The forced retreat is a state change without a command: a numerical replay of the input journal cannot cover it.
         consumedInputJournal?.noteRefusalRecovery(frame: event.frame, tick: event.tick, bodyID: event.firstBodyID,
                                                   forced: event.forced.map { "\($0.id):\($0.layer.rawValue):\($0.how)" })
         if let dropped = event.droppedGrab { endHoldOnQueue(dropped) }
-        return frame
+        return (frame, event)
+    }
+    /// About 3 s of consecutive dropped frames: the refusal persists, so pause through `fail()` as before.
+    private var droppedRefusedFrameLimit: Int { max(1, Int((3 / physicsFrameInterval).rounded())) }
+    /// A refused frame that was rolled back but not recovered: drop it instead of pausing every balloon until
+    /// restart. Its hold ends, settings, pause/resume and removals go to the next tick (before newer input); an
+    /// ended rope drag and a pressure grab admitted by the refused attempt are released now.
+    private func dropRefusedFrame(_ commands: [WorldCommand], error: Error, event: PhysicsWorld.RefusalRecoveryEvent,
+                                  pressureApplied: Bool) {
+        droppedRefusedFrames += 1; droppedRefusedFramesTotal += 1
+        pending.insert(contentsOf: commands.filter(\.survivesDroppedFrame), at: 0)
+        if releaseRopeAfterStep { cancelProductConnectionDragOnQueue() }
+        if pressureApplied { revokePressureOnQueue() }
+        guard droppedRefusedFramesTotal == 1 || droppedRefusedFramesTotal % 600 == 0 else { return }
+        world.emitRefusalDiagnostic()
+        var row = (try? JSONSerialization.jsonObject(with: Data(event.jsonLine.utf8))) as? [String: Any] ?? [:]
+        row["event"] = "refused-frame-dropped"; row["error"] = String(describing: error)
+        row["consecutive"] = droppedRefusedFrames; row["total"] = droppedRefusedFramesTotal
+        log(row)
     }
     /// Retire this balloon's old hold after a successful re-step. A rope drag
     /// has its own lease and may already belong to a different interaction.
@@ -2697,8 +2718,10 @@ final class R141OwnedAppRuntime {
         applyLatestRopeMoveOnQueue()
         var commands = pending; pending.removeAll(keepingCapacity: true)
         let pressureBegins = pendingPressureBegins; pendingPressureBegins.removeAll()
+        var pressureApplied = false
         world.pressureGrabDidApply = { [weak self] index, target, lease in
             guard let self else { return }
+            pressureApplied = true
             self.consumedPressure = nil;self.gestureDepthMapping=nil
             if let identity = pressureBegins[index], let lease {
                 if self.depthMapping == nil,let tuning=self.depthTuning,
@@ -2739,10 +2762,20 @@ final class R141OwnedAppRuntime {
             do {
                 frame = try world.stepOwned(realElapsed: physicsFrameInterval, obstacles: stepObstacles, commands: commands, substepsPerFrame: physicsSubstepsPerFrame)
             } catch {
-                // Workflow 5: roll back, retreat the refused ball, re-step. Nil = last resort, pause as before.
-                guard let recovered = recoverRefusal(commands: commands, obstacles: stepObstacles) else { throw error }
+                // Workflow 5: roll back, retreat the refused ball, re-step. Not recovered but rolled back: drop this
+                // frame. No rollback, or ~3 s of consecutive drops (a persistent refusal): pause as before.
+                let recovery = recoverRefusal(commands: commands, obstacles: stepObstacles)
+                guard let recovered = recovery.frame else {
+                    guard recovery.event.rolledBack, droppedRefusedFrames < droppedRefusedFrameLimit else {
+                        if recovery.event.rolledBack { FileHandle.standardError.write(Data((recovery.event.jsonLine + "\n").utf8)) }
+                        throw error
+                    }
+                    dropRefusedFrame(commands, error: error, event: recovery.event, pressureApplied: pressureApplied)
+                    return
+                }
                 frame = recovered
             }
+            droppedRefusedFrames = 0
             if var births = deferredStartupBirths {
                 frame = try births.attempt(world: world, assets: ordinaryAssets, obstacles: stepObstacles, accepted: frame)
                 deferredStartupBirths = births.hasPendingRequests ? births : nil
@@ -2883,6 +2916,7 @@ final class R141OwnedAppRuntime {
         value["physicsSchedulingHz"] = systemSuspended ? 0 : 1 / scheduledPhysicsInterval
         value["restore"] = restoreReceipt as Any? ?? NSNull()
         value["refusalRecoveries"] = refusalRecoveries   // Workflow 5
+        value["droppedRefusedFrames"] = droppedRefusedFramesTotal
         value["lastRefusalRecovery"] = lastRefusalRecovery as Any? ?? NSNull()
         value["transactionalFrames"] = world.transactionalFrames
         value["wetPublication"] = wetPublicationReportOnQueue()
