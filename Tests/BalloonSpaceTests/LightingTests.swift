@@ -37,9 +37,12 @@ final class LightingTests: XCTestCase {
         let far = balloon(id: 4, at: SIMD2(3, 3), radius: 0.1, color: .rose)
         let lights = renderer.lights(for: me, among: [me, near, mid, far])
         XCTAssertEqual(lights.count, 2, "上限应生效")
-        XCTAssertEqual(lights[0].position, near.centroid, "最近的排在前面")
-        XCTAssertEqual(lights[1].position, mid.centroid)
-        XCTAssertFalse(lights.contains { $0.position == far.centroid }, "远处的应被剔除")
+        // Lights sit at each body's area centroid (the vertex mean drifts to a densely sampled neck).
+        XCTAssertEqual(lights[0].position, near.areaCentroid, "最近的排在前面")
+        XCTAssertEqual(lights[1].position, mid.areaCentroid)
+        XCTAssertFalse(lights.contains { $0.position == far.areaCentroid }, "远处的应被剔除")
+        XCTAssertEqual(near.areaCentroid.x, near.centroid.x, accuracy: 1e-6)
+        XCTAssertEqual(near.areaCentroid.y, near.centroid.y, accuracy: 1e-6)
     }
 
     func testLightingDisabledYieldsNoLights() throws {

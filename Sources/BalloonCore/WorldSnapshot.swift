@@ -106,8 +106,16 @@ public struct BalloonSnapshot: Equatable, Sendable {
     public var fillRatio: Double
     /// 主要内容物种（摩尔数最大者；只有液体时为液态水）。
     public var dominantSpecies: GasSpecies
-    /// 顶点算术中心。
+    /// 顶点算术中心。NOT the body's centre: outlines sample the neck densely, so on the
+    /// NC7 Round (166 vertices) this sits about 106 mm below the area centroid, next to
+    /// the knot. Kept as the vertex mean because persistence, restore placement and
+    /// relative-motion checks use it as a stable reference; use `areaCentroid` for the
+    /// body's centre (shading, lights, a default pin point).
     public var centroid: SIMD2<Float>
+    /// Centre of the outline's area (outer loop minus holes), computed from `vertices`
+    /// and `loopSizes` at construction; `centroid` when the outline is degenerate.
+    /// Code that moves `vertices` afterwards must move this too.
+    public var areaCentroid: SIMD2<Float>
     /// 图案叠加选择（需求1下半，图案批次4，IF-7）。世界只透传给渲染，与`color`并列。
     /// 默认`.none`：既有构造点（世界自己造快照、既有单元测试）不受影响。
     public var decor: BalloonDecor
@@ -170,7 +178,35 @@ public struct BalloonSnapshot: Equatable, Sendable {
         self.fillRatio = fillRatio
         self.dominantSpecies = dominantSpecies
         self.centroid = centroid
+        self.areaCentroid = BalloonSnapshot.areaCentroid(vertices: vertices, loopSizes: loopSizes) ?? centroid
         self.decor = decor
+    }
+
+    /// Area centroid of an outline: the outer loop (first) minus the hole loops after it,
+    /// independent of each loop's winding. Nil when the loops do not match `vertices` or the
+    /// net area is negligible.
+    public static func areaCentroid(vertices: [SIMD2<Float>], loopSizes: [Int]) -> SIMD2<Float>? {
+        let sizes = loopSizes.isEmpty ? [vertices.count] : loopSizes
+        guard let reference = vertices.first, sizes.reduce(0, +) == vertices.count else { return nil }
+        let rx = Double(reference.x), ry = Double(reference.y)
+        var area = 0.0, mx = 0.0, my = 0.0, start = 0
+        for (k, size) in sizes.enumerated() {
+            defer { start += size }
+            guard size >= 3 else { continue }
+            var a = 0.0, cx = 0.0, cy = 0.0
+            for i in 0..<size {
+                let p = vertices[start + i], q = vertices[start + (i + 1) % size]
+                let px = Double(p.x) - rx, py = Double(p.y) - ry
+                let qx = Double(q.x) - rx, qy = Double(q.y) - ry
+                let cross = px * qy - qx * py
+                a += cross; cx += (px + qx) * cross; cy += (py + qy) * cross
+            }
+            // Outer loop adds its area, holes remove theirs, whatever their winding.
+            let sign = (k == 0 ? 1.0 : -1.0) * (a < 0 ? -1.0 : 1.0)
+            area += sign * a / 2; mx += sign * cx / 6; my += sign * cy / 6
+        }
+        guard area.isFinite, abs(area) > 1e-12, mx.isFinite, my.isFinite else { return nil }
+        return SIMD2(Float(rx + mx / area), Float(ry + my / area))
     }
 }
 
