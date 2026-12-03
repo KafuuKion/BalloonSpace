@@ -2963,6 +2963,7 @@ public final class PhysicsWorld {
             let previous = try oldBody.legacyRegionReferences()[i]
             let current = try body.legacyRegionReferences()[i]
             current.frozenArea = previous.frozenArea.map { $0 * factor * factor }
+            current.frozenRelease = previous.frozenRelease.map { var r = $0; r.from *= factor * factor; return r }
             if !gas.hasSelectedDryGasReference { current.targetArea = previous.targetArea.map { $0 * factor * factor } }
             current.surfaceTilt = previous.surfaceTilt
             current.surfaceTiltRate = previous.surfaceTiltRate
@@ -4759,7 +4760,7 @@ public final class PhysicsWorld {
         // 刚体模式冻结/解冻
         let rigid = isRigid
         for b in balloons {
-            b.body.updateWorldFreeze(rigid:rigid)
+            b.body.updateWorldFreeze(rigid:rigid, frameDt:frameDt, releaseDuration:settings.effectiveTransitionDuration)
             b.frameContacts.removeAll(keepingCapacity: true)
             b.contactNormals.removeAll(keepingCapacity: true)
         }
@@ -9063,7 +9064,7 @@ extension PhysicsWorld {
         for i in 0..<body.vertexCount {body.setVertex(i,velocity:old.solverVelocities[i])}
         body.isTied=old.isTied;body.extraVertexMass=old.extraVertexMass
         for (previous,current) in zip(try old.legacyRegionReferences(),try body.legacyRegionReferences()) {
-            current.frozenArea=previous.frozenArea
+            current.frozenArea=previous.frozenArea;current.frozenRelease=previous.frozenRelease
             current.surfaceTilt=previous.surfaceTilt;current.surfaceTiltRate=previous.surfaceTiltRate
             current.surfaceWave=previous.surfaceWave;current.surfaceWaveRate=previous.surfaceWaveRate
             current.lastChamberVelocity=previous.lastChamberVelocity;current.hasChamberVelocity=previous.hasChamberVelocity

@@ -134,11 +134,45 @@ extension Region {
         var geometry=selectedDryGeometry, bulk=selectedDryBulkDemand
         // Preserve inherited measurement side effects even if a later guard throws.
         defer { selectedDryGeometry=geometry; selectedDryBulkDemand=bulk }
-        let result=try evaluateDryTarget(points:points,moles:n,env:env,tensionScale:tensionScale,
+        var result=try evaluateDryTarget(points:points,moles:n,env:env,tensionScale:tensionScale,
             fixedArea:frozenArea,geometry:&geometry,bulk:&bulk,measurementPoints:selectedDryGeometryPoints,
             provisional:selectedDryGeometryProvisional)
+        if frozenArea == nil, let release = frozenRelease {
+            result = try releasedDryTarget(result, release: release, moles: n, env: env)
+        }
         if publishTarget { selectedDryTarget=result;lastValidatedDryDisplayShapeCoordinate=result.shapeCoordinate }
         return result
+    }
+    /// Leaving rigid mode (Q21, Q4): the frozen area returns to the gas equilibrium
+    /// over the settings transition time (Q20) instead of in one frame. No gas is
+    /// added or removed: the target area moves linearly in time from the frozen value
+    /// to the equilibrium `free` of the actual stock, and the pressure is that stock's
+    /// EOS pressure at the current target area, as in rigid mode. The shape follows
+    /// the authored path at that area; the bulk strain scales with it.
+    private func releasedDryTarget(_ free: SelectedDryTarget, release: FrozenRelease, moles n: Double,
+                                   env: GasEnvironment) throws -> SelectedDryTarget {
+        guard let binding = selectedDryBinding, release.duration > 0 else { return free }
+        let f = min(max(release.elapsed / release.duration, 0), 1)
+        guard f < 1 else { return free }
+        let area = release.from + (free.area - release.from) * f
+        guard area.isFinite, area > 0, free.area > 0 else { throw SelectedDryReferenceFailure.unavailableEOS }
+        let reference = binding.evaluator
+        // A frozen area below the deflated anchor (a squeezed empty body) names the
+        // deflated shape; the goal is scaled to the target area by its owner.
+        let shapeArea = max(area, reference.deflatedArea.hi)
+        let coordinate = try dryCoordinate(reference: reference,
+            bracket: BodyGasReference.Root(lower: shapeArea, upper: shapeArea, iterations: 0), area: shapeArea)
+        let pressure: Double
+        if n == 0 { pressure = 0 }
+        else {
+            let capacity = try reference.volume(area: BodyInterval(area)).midpoint - pressureDepthDisplacedVolume
+            guard capacity > 0 else { throw SelectedDryReferenceFailure.unavailableEOS }
+            pressure = n*env.rt/capacity-env.pressure
+            guard pressure.isFinite else { throw SelectedDryReferenceFailure.unavailableEOS }
+        }
+        return SelectedDryTarget(area: area, pressure: pressure, bodyLambda: free.bodyLambda * (area / free.area).squareRoot(),
+            shapeCoordinate: coordinate.0, bracket: BodyGasReference.Root(lower: area, upper: area, iterations: 0),
+            shapeAreaError: coordinate.1, demandConflictReceipt: nil)
     }
     func evaluateDryTarget(points: [Vector2], moles n: Double, env: GasEnvironment, tensionScale: Double,
                                   fixedArea: Double?, geometry: inout BodyGasReference.TrialSnapshot?,
