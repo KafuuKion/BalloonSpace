@@ -10936,6 +10936,8 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         let implicitOwnsEdges = options.membraneSolver == .implicit && options.membraneBendingScale > 0
             && bendingLineStretch.count == vertexCount
         let dt2 = dt * dt
+        var localEdge = [Bool](repeating: false, count: vertexCount)
+        for edge in localNeckRestLengths.keys where edge >= 0 && edge < vertexCount { localEdge[edge] = true }
         for i in 0..<vertexCount {
             if let m = mask, !m[i] { continue }
             let j = nextVertex[i]
@@ -10974,7 +10976,8 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                     }
                 }
             }
-            let localTarget = localNeckTargetLength(edge: i)
+            // An edge without local neck material has no local target (nil, no side effect).
+            let localTarget = localEdge[i] ? localNeckTargetLength(edge: i) : nil
             guard provenanceFailureReason == nil else { return }
             var terminalTarget: Double?
             if selectedTerminalReference != nil, let nz = nozzle, owner == nz.regionIndex {
@@ -13161,9 +13164,13 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             region.perimeter = p
             if region.hasSelectedDryGasReference, let installed = dryReferenceInstallation,
                regions[installed.bodyIndex] === region {
-                let bodyEdges = installed.bodyEdges.filter { localNeckRestLengths[$0] == nil }
-                let rest = bodyEdges.reduce(0.0) { $0 + restEdgeLengths[$1] }
-                let current = bodyEdges.reduce(0.0) { $0 + workingPositions[$1].distance(to: workingPositions[nextVertex[$1]]) }
+                // One pass, same left-to-right sums as filtering then reducing twice.
+                var rest = 0.0, current = 0.0
+                let pose = workingPositions
+                for edge in installed.bodyEdges where localNeckRestLengths[edge] == nil {
+                    rest += restEdgeLengths[edge]
+                    current += pose[edge].distance(to: pose[nextVertex[edge]])
+                }
                 guard rest > 0, current.isFinite, region.area.isFinite else { abortSelectedGasReference(SelectedDryReferenceFailure.missingGeometry); return }
                 let lam = current / rest
                 let d = selectedSlackMinimum(region)
