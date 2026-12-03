@@ -438,15 +438,17 @@ if args.count > 7 && args[7] == "sleepwake" {
     exit(0)
 }
 if args.count > 7 && args[7].hasPrefix("drag") {
-    // Idle-sleep cost: N mixed balloons (as "many") settle 15 s, then the first is grabbed and
-    // dragged on a 0.3 m circle (6 s period) above the others for 20 s. Physics thread CPU per
-    // frame (mean, median, p95, max) and the mean number asleep. BS_SLEEP_OFF=1 disables sleep.
+    // Idle-sleep cost: N mixed balloons (as "many") settle BS_DRAG_SETTLE s (default 15), then the
+    // first is grabbed and dragged on a 0.3 m circle (6 s period) centred 1.5 m up for 20 s
+    // (BS_DRAG_SEPARATE=1: a separate Nth balloon above the settled pile instead). Physics thread
+    // CPU per frame (mean, median, p95, max) and the mean number asleep. BS_SLEEP_OFF=1 disables sleep.
     let count = Int(args[7].dropFirst(4)) ?? 10
     var s = settings; if ProcessInfo.processInfo.environment["BS_SLEEP_OFF"] == "1" { s.balloonSleepOptions = BalloonSleepOptions(enabled: false) }
     let w = appLikeWorld(); w.setMaterialTailRowCandidateEnabled(true)
     var tt = 0.0, f = try w.stepOwned(realElapsed: 0, obstacles: snapshot(0, []), commands: assets.map { .registerMesh($0) } + [.applySettings(s)], substepsPerFrame: substeps)
     let families: [BalloonShape] = [.round, .heart, .bunny, .notes, .rabbitCookie, .treble]
-    f = try w.stepOwned(realElapsed: 0, obstacles: snapshot(0, []), commands: (0..<count).map { k in
+    let pileCount = ProcessInfo.processInfo.environment["BS_DRAG_SEPARATE"] == "1" ? count - 1 : count
+    f = try w.stepOwned(realElapsed: 0, obstacles: snapshot(0, []), commands: (0..<pileCount).map { k in
         birth(families[k % families.count], Vector2(x: 0.3 + Double(k % 6) * 0.45, y: 0.5 + Double(k / 6) * 0.5)) }, substepsPerFrame: substeps)
     // BS_DRAG_SETTLE=<s> (default 15); the last second's per-balloon largest vertex speed is printed.
     let settleFrames = Int((Double(ProcessInfo.processInfo.environment["BS_DRAG_SETTLE"] ?? "") ?? 15) * 60)
@@ -486,9 +488,29 @@ if args.count > 7 && args[7].hasPrefix("drag") {
             lastV[b.id] = b.vertices } }
     }
     print("last settle second, largest vertex speed mm/s: " + f.metadata.balloons.map { String(format: "%@%@ %.2f", $0.shape.rawValue, w.sleepingBalloonIDs.contains($0.id) ? "(z)" : "", peakV[$0.id] ?? -1) }.joined(separator: ", "))
+    if ProcessInfo.processInfo.environment["BS_DRAG_FLUTTER"] == "1", let worst = f.metadata.balloons.max(by: { (peakV[$0.id] ?? 0) < (peakV[$1.id] ?? 0) }) {
+        // 12 more frames: the fastest vertex of the fastest balloon, its per-frame moves and distance to other outlines.
+        var history: [[SIMD2<Float>]] = [worst.vertices]
+        for _ in 0..<12 { tt += dt; f = try w.stepOwned(realElapsed: dt, obstacles: snapshot(tt, []), commands: [], substepsPerFrame: substeps)
+            history.append(f.metadata.balloons.first { $0.id == worst.id }!.vertices) }
+        let n = worst.vertices.count
+        let v = (0..<n).max { i, j in (1..<history.count).map { simd_distance(history[$0][i], history[$0 - 1][i]) }.max()! < (1..<history.count).map { simd_distance(history[$0][j], history[$0 - 1][j]) }.max()! }!
+        let moves = (1..<history.count).map { String(format: "%+.2f,%+.2f", (history[$0][v].x - history[$0 - 1][v].x) * 1000, (history[$0][v].y - history[$0 - 1][v].y) * 1000) }
+        let p = history.last![v]
+        let others = f.metadata.balloons.filter { $0.id != worst.id }.map { o in (o.shape.rawValue, o.vertices.map { simd_distance($0, p) }.min()!) }.min { $0.1 < $1.1 }!
+        let fastCount = (0..<n).filter { i in (1..<history.count).map { simd_distance(history[$0][i], history[$0 - 1][i]) }.max()! > 0.0005 }.count
+        print("flutter: \(worst.shape.rawValue) id \(worst.id) vertex \(v)/\(n) (loopSizes \(worst.loopSizes)) at (\(String(format: "%.3f,%.3f", p.x, p.y))); per-frame moves mm: \(moves.joined(separator: " ")); nearest other outline \(others.0) \(String(format: "%.1f", others.1 * 1000)) mm; vertices moving >0.5 mm/frame: \(fastCount)")
+    }
     let settledAsleep = w.sleepingBalloonIDs.count
-    let id = f.metadata.balloons[0].id, c0 = f.metadata.balloons[0].centroid
-    let centre = Vector2(x: 1.66, y: 1.5), radius = 0.3
+    // BS_DRAG_SEPARATE=1: the pile has N-1 balloons; the Nth is born above it after the settle and
+    // dragged on a 0.2 m circle centred 1.75 m up, clear of the pile (most at rest, one dragged).
+    let separate = ProcessInfo.processInfo.environment["BS_DRAG_SEPARATE"] == "1"
+    if separate {
+        f = try w.stepOwned(realElapsed: 0, obstacles: snapshot(tt, []), commands: [birth(.round, Vector2(x: 1.66, y: 1.75))], substepsPerFrame: substeps)
+    }
+    let dragged = separate ? f.metadata.balloons.max { $0.id < $1.id }! : f.metadata.balloons[0]
+    let id = dragged.id, c0 = dragged.centroid
+    let centre = separate ? Vector2(x: 1.66, y: 1.75) : Vector2(x: 1.66, y: 1.5), radius = separate ? 0.2 : 0.3
     var costs: [Double] = [], asleep = 0, dragTrack = ""   // BS_DRAG_TRACK=<file>: dragged centroid per frame
     let frames = 20 * 60
     for k in 0...frames {
@@ -507,8 +529,8 @@ if args.count > 7 && args[7].hasPrefix("drag") {
         }
     }
     let sorted = costs.sorted()
-    print(String(format: "drag%d: %d balloons, asleep after 15 s settle %d; while dragging one for 20 s: physics CPU mean %.2f, median %.2f, p95 %.2f, max %.2f ms/frame; mean asleep %.1f",
-        count, f.metadata.balloons.count, settledAsleep, costs.reduce(0, +) / Double(costs.count), sorted[sorted.count / 2], sorted[Int(Double(sorted.count) * 0.95)], sorted.last!,
+    print(String(format: "drag%d: %d balloons, asleep after %.0f s settle %d; while dragging one for 20 s: physics CPU mean %.2f, median %.2f, p95 %.2f, max %.2f ms/frame; mean asleep %.1f",
+        count, f.metadata.balloons.count, Double(settleFrames) / 60, settledAsleep, costs.reduce(0, +) / Double(costs.count), sorted[sorted.count / 2], sorted[Int(Double(sorted.count) * 0.95)], sorted.last!,
         Double(asleep) / Double(costs.count)))
     exit(0)
 }
