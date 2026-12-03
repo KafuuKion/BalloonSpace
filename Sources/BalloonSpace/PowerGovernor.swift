@@ -120,10 +120,10 @@ enum PowerGovernor {
         var quietMotionSavingEnabled = true
         /// 「切到其他Space时暂停渲染」子开关。
         var spaceHiddenSavingEnabled = true
-        /// 「有窗口铺满屏幕时暂停」子开关（§2，**骨架**：`fullscreenCovered`恒为false，见文件顶注）。
+        /// 「有窗口铺满屏幕时暂停」子开关（§2）。
         var fullscreenSavingEnabled = true
-        /// §2全屏覆盖判据的结论（**未接线**，恒为`false`——`FullscreenPauseEvaluator`只实现纯值判据，
-        /// 真实探测留给下一批）。
+        /// §2全屏覆盖判据的结论。R141路线由`AppDelegate.r141FullscreenCovered`按`WindowTracker`
+        /// 同一采样里的铺满窗口与`FullscreenPauseEvaluator`求值（2026-12-03接线）。
         var fullscreenCovered = false
 
         // MARK: 批三新增——§5节能模式的三个触发条件与「启用时」四选一
@@ -190,7 +190,7 @@ enum PowerGovernor {
         case spaceHidden
         case allQuiet
         case thermal
-        /// §2「全屏窗口时暂停」（骨架，`state.fullscreenCovered`恒为false，见文件顶注）。
+        /// §2「全屏窗口时暂停」。
         case fullscreenWindow
         /// §5节能模式的三个触发条件。
         case energySavingManual
@@ -227,8 +227,7 @@ enum PowerGovernor {
                 // 关闭时`state.thermalSustained`恒为false，这条理由天然不参与仲裁。
                 return state.thermalSustained ? .reduced : nil
             case .fullscreenWindow:
-                // §2骨架：`fullscreenCovered`目前恒为false（未接线），这条理由天然不参与仲裁；
-                // 子开关`fullscreenSavingEnabled`仍然写全，接线时不需要再碰这一段。
+                // §2：`fullscreenCovered`由R141路线按铺满窗口求值，见`AppDelegate.r141FullscreenCovered`。
                 return (state.fullscreenSavingEnabled && state.fullscreenCovered) ? .frozenHidden : nil
             case .energySavingManual:
                 return state.energySavingManual ? state.energySavingBehaviorLevel : nil
@@ -319,7 +318,7 @@ enum PowerGovernor {
     static let quietCatchUpInterval: Double = 2
 }
 
-// MARK: - §2 全屏窗口时暂停（批三骨架，未接线——见文件顶注第10条）
+// MARK: - §2 全屏窗口时暂停（批三判据；2026-12-03在R141路线接线）
 
 /// §2判据的纯值实现：给定一块屏幕的`frame`（含菜单栏/Dock）与`visibleFrame`（不含）、
 /// 该屏上`.normal`层窗口的矩形列表、以及该屏上全部气球的质心与层级，判断"这块屏此刻是否
@@ -341,6 +340,10 @@ enum PowerGovernor {
 /// 层的胶水代码；本次交付机器锁屏、无法开窗口肉眼验证渲染是否符合预期，为了不引入一段
 /// 无法核实的运行时路径，这里只保证判据本身正确（`FullscreenPauseEvaluatorTests`离屏单测），
 /// `PowerGovernor.State.fullscreenCovered`留给下一批接线时调用这个类型来求值。
+///
+/// 2026-12-03接线（R141路线）：`WindowTracker`在同一次采样里报出铺满某屏的普通层窗口
+/// （`windowCoversScreen`），`AppDelegate.r141FullscreenCovered`对世界所用的每块屏调用
+/// `screenQualifiesForPause`，全部成立才置`fullscreenCovered`。
 enum FullscreenPauseEvaluator {
     /// 一块屏幕的两种边界口径。
     struct Screen: Equatable {
@@ -362,14 +365,19 @@ enum FullscreenPauseEvaluator {
     static func screenQualifiesForPause(screen: Screen, normalWindowFrames: [BoardRect],
                                         balloons: [BalloonOnScreen]) -> Bool {
         guard screen.frame.width > 0, screen.frame.height > 0 else { return false }
-        guard normalWindowFrames.contains(where: { coverageRatio(window: $0, screen: screen.frame) >= coverageThreshold })
-        else { return false }
+        guard windowCoversScreen(normalWindowFrames, screenFrame: screen.frame) else { return false }
         guard !balloons.contains(where: { $0.layer == .front }) else { return false }
         // 兜底：质心落在frame里但visibleFrame外（菜单栏/Dock留白），说明这只球其实看得见
         for b in balloons where screen.frame.contains(b.centroid) && !screen.visibleFrame.contains(b.centroid) {
             return false
         }
         return true
+    }
+
+    /// The window half of the criterion: some window covers at least `coverageThreshold` of
+    /// `screenFrame`. `WindowTracker` uses it to report only covering windows (scale-free, any unit).
+    static func windowCoversScreen(_ windowFrames: [BoardRect], screenFrame: BoardRect) -> Bool {
+        windowFrames.contains { coverageRatio(window: $0, screen: screenFrame) >= coverageThreshold }
     }
 
     /// 窗口矩形覆盖屏幕`frame`面积的比例（交集面积 / 屏幕面积）。

@@ -13,11 +13,18 @@ struct R141OwnedPowerCadence {
     var renderOnPublication: Bool { renderInterval <= scheduledPhysicsInterval }
     /// `slowDown` (performance alert, Q65) stretches only the timer: the same
     /// step dt runs less often, i.e. slow motion.
+    /// `idle` (quiet world or another Space, power-saving-design §1.1/§3) calls the
+    /// step at the fixed idle rate with the same dt, as the legacy idle thread did.
     init(level: PowerLevel, physicsHz: Int, maxRenderFPS: Int,
          reducedPhysicsHz: Int, reducedRenderFPS: Int, slowDown: Int = 1) {
         physicsStepInterval = 1 / Double(max(1, physicsHz))
-        scheduledPhysicsInterval = Double(max(1, slowDown)) / Double(max(1, level == .reduced
-            ? min(physicsHz, reducedPhysicsHz) : physicsHz))
+        let scheduledHz: Int
+        switch level {
+        case .reduced: scheduledHz = min(physicsHz, reducedPhysicsHz)
+        case .idle: scheduledHz = min(physicsHz, Int(PowerGovernor.idlePhysicsHz))
+        default: scheduledHz = physicsHz
+        }
+        scheduledPhysicsInterval = Double(max(1, slowDown)) / Double(max(1, scheduledHz))
         renderInterval = 1 / Double(max(1, level == .reduced
             ? min(maxRenderFPS, reducedRenderFPS) : maxRenderFPS))
     }
@@ -1853,6 +1860,8 @@ final class R141OwnedAppRuntime {
             reducedRenderFPS: reducedRenderFPS, slowDown: slowDownFactor)
         let changes = queue.sync { () -> (physics: Bool, render: Bool) in
             if level >= .frozen { cancelProductConnectionDragOnQueue() }
+            // Frozen time is discarded; quiet is judged afresh after a thaw (§7).
+            if level < .frozen && previous >= .frozen { resetQuietMotionOnQueue() }
             setSystemSuspendedOnQueue(level >= .frozen)
             let changes = (physics: scheduledPhysicsInterval != cadence.scheduledPhysicsInterval,
                            render: renderFrameInterval != cadence.renderInterval)
@@ -2358,6 +2367,99 @@ final class R141OwnedAppRuntime {
         reportedNoBalloonsForPower = empty
         DispatchQueue.main.async { [weak self] in self?.onBalloonPowerTransition?() }
     }
+
+    // MARK: Quiet-motion power saving (R22; power-saving-design §3)
+    // The queue judges each accepted frame with the existing QuietMotionDetector criteria;
+    // main reads the result for PowerGovernor.State.allQuiet. Input wakes through
+    // QuietWakeLatch, so a new command is never judged against a quiet result computed
+    // before it arrived and the level returns to full before the next idle tick.
+    private var quietDetector = QuietMotionDetector()   // queue
+    private var quietPreviousWindows: [WindowObstacle]?   // queue
+    private var quietGestureActive = false                // queue
+    private var quietReported = false                     // queue
+    private let quietLock = NSLock()
+    private var quietWakeLatch = QuietWakeLatch()         // quietLock
+    private var quietConclusion = false                   // quietLock
+    private var quietObservationEnabled = false           // quietLock
+    private var quietPersistenceSeconds = 2.0             // quietLock
+    /// Main-thread notification that the quiet conclusion flipped.
+    var onQuietMotionChanged: (() -> Void)?
+
+    /// Main thread: global idle switch AND the quiet sub-switch, and the persistence setting.
+    func configureQuietMotion(enabled: Bool, persistenceSeconds: Double) {
+        quietLock.lock()
+        quietObservationEnabled = enabled
+        quietPersistenceSeconds = persistenceSeconds
+        if !enabled { quietConclusion = false }
+        quietLock.unlock()
+    }
+
+    /// `PowerGovernor.State.allQuiet`: false while an input wake is not yet consumed.
+    func quietForPower() -> Bool {
+        quietLock.lock(); defer { quietLock.unlock() }
+        return quietObservationEnabled && quietWakeLatch.effectiveQuiet(physicsThreadQuiet: quietConclusion)
+    }
+
+    /// Any pointer press or command leaves quiet at once. Returns true when the current
+    /// level may rest on quiet, so the caller re-evaluates power now instead of after a tick.
+    @discardableResult
+    func wakeFromQuiet() -> Bool {
+        quietLock.lock()
+        let wasQuiet = quietObservationEnabled && quietWakeLatch.effectiveQuiet(physicsThreadQuiet: quietConclusion)
+        quietConclusion = false
+        quietWakeLatch.request()
+        quietLock.unlock()
+        return wasQuiet
+    }
+
+    private func resetQuietMotionOnQueue() {
+        quietDetector.reset()
+        quietPreviousWindows = nil
+    }
+
+    private func observeQuietMotionOnQueue(_ snapshot: WorldSnapshot, commands: [WorldCommand]) {
+        quietLock.lock()
+        let enabled = quietObservationEnabled
+        let persistence = quietPersistenceSeconds
+        let forcedWake = quietWakeLatch.consume()
+        quietLock.unlock()
+        for command in commands {
+            if PowerGovernor.isInteractionBeginCommand(command) { quietGestureActive = true }
+            if PowerGovernor.isInteractionEndCommand(command) { quietGestureActive = false }
+        }
+        let quiet: Bool
+        if enabled {
+            // §3 wake: any command consumed by this step, or an input that arrived since the last one.
+            if forcedWake || !commands.isEmpty { quietDetector.wake() }
+            // Raw tracker table, before interpolation: changed rectangles or tracked velocity.
+            let windows = obstacles.windows
+            let windowsChanged = quietPreviousWindows.map { $0 != windows } ?? true
+                || WindowFrameInterpolator.anyWindowMoving(windows)
+            quietPreviousWindows = windows
+            let interactionActive = quietGestureActive || admittedPointerHold != nil
+                || admittedWaterHold != nil || consumedPressure != nil
+                || snapshot.balloons.contains { $0.isGrabbed }
+            quietDetector.persistenceSeconds = persistence
+            quiet = quietDetector.observe(balloons: snapshot.balloons, now: ProcessInfo.processInfo.systemUptime,
+                                          windowsChanged: windowsChanged, interactionActive: interactionActive)
+        } else {
+            resetQuietMotionOnQueue()
+            quiet = false
+        }
+        quietLock.lock(); quietConclusion = quiet; quietLock.unlock()
+        // Edge-triggered: no per-tick main-thread work while the result is unchanged.
+        guard quiet != quietReported else { return }
+        quietReported = quiet
+        DispatchQueue.main.async { [weak self] in self?.onQuietMotionChanged?() }
+    }
+
+    /// Balloon centroids and layers of the latest accepted frame, for the §2 fullscreen criterion.
+    func balloonsForFullscreenPower() -> [FullscreenPauseEvaluator.BalloonOnScreen] {
+        (current()?.metadata.balloons ?? []).map {
+            FullscreenPauseEvaluator.BalloonOnScreen(centroid: Vector2(x: Double($0.centroid.x), y: Double($0.centroid.y)),
+                                                     layer: $0.layer)
+        }
+    }
     private func applyReadyPublication(_ frame: OwnedWorldFrame, pipeline: PipelineWorldStamp?,
         pressure: [BalloonID: PressureVisualHeightRequest], pressureEpoch: UUID?,
         wetSurfaces: [BalloonID: [LiquidSurfaceSnapshot]], wetSeals: [BalloonID: [Int]],
@@ -2791,6 +2893,7 @@ final class R141OwnedAppRuntime {
             durations.append((ProcessInfo.processInfo.systemUptime - start) * 1000)
             if durations.count > 2048 { durations.removeFirst(1024) }
             retainAcceptedFrame(frame)
+            observeQuietMotionOnQueue(frame.metadata, commands: commands)
             let request = try world.captureSharedWetAcceptedFrame()
             guard request.tick == frame.metadata.tick, request.bodyIDs == frame.metadata.balloons.map(\.id) else {
                 throw IPCError("Wet capture differs from same-queue accepted frame")
