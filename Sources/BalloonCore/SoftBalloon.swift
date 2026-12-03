@@ -2282,7 +2282,41 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         }
         return (ids, polygons)
     }
+    /// Rubber mass where the rubber is (with `gasMassDistribution == 5`): the same total latex,
+    /// per edge in proportion to rest length times rest thickness (the region's thickness scale and
+    /// the edge's own factor: the knot edges 2x and the rolled lip 4x by default), half to each end.
+    /// Per rest length alone the thickened knot and lip weigh like body membrane. A/B switch.
+    public static var latexMassByThickness = false
+    private var rubberMassPerVertex: [Double] = []
+    private func prepareRubberMass() -> [Double] {
+        if rubberMassPerVertex.count == vertexCount { return rubberMassPerVertex }
+        var weight = [Double](repeating: 0, count: vertexCount)
+        var total = 0.0
+        for e in 0..<vertexCount {
+            let j = nextVertex[e]
+            guard j >= 0, j < vertexCount, e < restEdgeLengths.count else { continue }
+            var t = 1.0
+            let owner = e < edgeOwner.count ? edgeOwner[e] : -1
+            if owner >= 0, owner < regions.count {
+                t = regions[owner].thicknessScale * (regions[owner].edgeThicknessFactors[e] ?? 1)
+            }
+            let w = restEdgeLengths[e] * Swift.max(t, 0)
+            weight[e] += 0.5 * w; weight[j] += 0.5 * w; total += w
+        }
+        let latexTotal = latexMassPerVertex.reduce(0, +)
+        guard total > 0, latexTotal > 0 else { rubberMassPerVertex = latexMassPerVertex; return rubberMassPerVertex }
+        rubberMassPerVertex = weight.map { $0 * latexTotal / total }
+        return rubberMassPerVertex
+    }
+    /// Latex weight per vertex for the gravity pass (rubber where it is when that switch is on).
+    private var gravityLatexPerVertex: [Double] {
+        SoftBalloon.latexMassByThickness && rubberMassPerVertex.count == vertexCount ? rubberMassPerVertex : latexMassPerVertex
+    }
     private func addGasMassByNearestMembrane(env: GasEnvironment, options: SolverOptions) {
+        if SoftBalloon.latexMassByThickness {
+            let rubber = prepareRubberMass()
+            for i in 0..<vertexCount { workingMasses[i] += rubber[i] - latexMassPerVertex[i] }
+        }
         let reference = restPositions.count == vertexCount ? restPositions : workingPositions
         if gasWeightMassPerVertex.count != vertexCount {
             gasWeightMassPerVertex = [Double](repeating: 0, count: vertexCount)
@@ -3861,13 +3895,14 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             }
         } else if options.gravityEnabled { accumulateHydrostaticForces(env:env) }
         let loadByShare = gasLoadByShare && gasWeightMassPerVertex.count == vertexCount
+        let shareLatex = loadByShare ? gravityLatexPerVertex : []
         for i in 0..<vertexCount {
             let m = workingMasses[i]
             var f = workingExternalForces[i]
             let ri = regionOfVertex[i]
             if loadByShare {
                 // Gas weight and buoyancy where the gas is: the same shares as its mass.
-                if options.gravityEnabled { f += env.gravity * (latexMassPerVertex[i] + gasWeightMassPerVertex[i]) }
+                if options.gravityEnabled { f += env.gravity * (shareLatex[i] + gasWeightMassPerVertex[i]) }
                 if options.buoyancyEnabled { f -= env.gravity * (env.density * buoyancyVolumePerVertex[i]) }
             } else {
                 if options.gravityEnabled {
