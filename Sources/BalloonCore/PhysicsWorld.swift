@@ -3196,8 +3196,10 @@ public final class PhysicsWorld {
                 layer: restore.layer, layerIsExplicit: restore.layerIsExplicit, retreatDisabled: restore.retreatDisabled,
                 displays: lastObstacles.displays, windows: lastObstacles.windows,
                 occupied: occupied, index: balloons.count)
+            // No room for the actual prewarmed bounds: this birth is not born (nil, like the other rejected
+            // births; a batch birth fails through failOrdinaryBirth). Throwing here refused the whole frame.
             guard placed.fits else {
-                throw ContactLifecycleFailure(reason: "no_free_space_for_actual_prewarmed_birth")
+                NSLog("NC7 birth rejected: no_free_space_for_actual_prewarmed_birth"); return nil
             }
             birthLayer = placed.layer
             let delta = placed.position-origin

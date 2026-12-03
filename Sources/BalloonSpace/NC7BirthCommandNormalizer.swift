@@ -141,15 +141,14 @@ struct NC7DefaultStartupBirths {
         let births = try NC7BirthCommandNormalizer.normalize([request],
             assets: assets, settings: world.settings, obstacles: obstacles,
             existing: accepted.metadata.balloons, resolveDecor: { _ in .none }, preservingRawBirths: [.donut])
-        do {
-            let frame = try world.stepOwned(realElapsed: 0, obstacles: obstacles, commands: births)
-            requests.removeFirst()
-            blockedLayout = nil
-            return frame
-        } catch let refusal as ContactLifecycleFailure where refusal.reason == "no_free_space_for_actual_prewarmed_birth" {
-            guard world.rollbackRefusedFrame() else { throw refusal }
+        let frame = try world.stepOwned(realElapsed: 0, obstacles: obstacles, commands: births)
+        // Rejected without a throw (no free space for its actual prewarmed bounds): retry when the layout changes.
+        if !births.isEmpty, !world.hasPendingBirths, frame.metadata.balloons.count <= accepted.metadata.balloons.count {
             blockedLayout = layout
-            return accepted
+            return frame
         }
+        requests.removeFirst()
+        blockedLayout = nil
+        return frame
     }
 }
