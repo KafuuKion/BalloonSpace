@@ -1252,9 +1252,14 @@ if args.count > 7 && args[7] == "reqj" {
                     guard o.count == k.count, a > 0, ak > 0 else { return }
                     let rigid = zip(align(o, k), k).map { simd_distance($0, $1) }.max()!
                     let c = o.reduce(P(0, 0), +) / Double(o.count), s = (ak / a).squareRoot()
-                    let only = zip(align(o.map { c + s * ($0 - c) }, k), k).map { simd_distance($0, $1) }.max()!
-                    print(String(format: "%@ soft100 %@: area/kfmax %.4f dP %.1f Pa devRigid %.1f mm devShape %.1f mm",
-                        shape.rawValue, label, a / ak, b.pressureDeltaPa, rigid * 1000, only * 1000))
+                    let d = zip(align(o.map { c + s * ($0 - c) }, k), k).map { simd_distance($0, $1) }
+                    let only = d.max()!
+                    // The same shape-only distances over the body alone (the neck and the tied
+                    // knot excluded, as in the fill groups): largest and RMS.
+                    let bd = d.indices.filter { body.contains($0) }.map { d[$0] }
+                    let bodyMax = bd.max() ?? .nan, bodyRMS = bd.isEmpty ? .nan : (bd.map { $0 * $0 }.reduce(0, +) / Double(bd.count)).squareRoot()
+                    print(String(format: "%@ soft100 %@: area/kfmax %.4f dP %.1f Pa devRigid %.1f mm devShape %.1f mm devBody %.1f mm rmsBody %.2f mm",
+                        shape.rawValue, label, a / ak, b.pressureDeltaPa, rigid * 1000, only * 1000, bodyMax * 1000, bodyRMS * 1000))
                 }
                 vsMax("max")
                 // Gas beyond the MAX amount: the zero-tension shape should stop at the limit.
