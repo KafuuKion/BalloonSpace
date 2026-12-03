@@ -911,6 +911,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                                     guard let self, self.restoredWorldInputEpoch == epoch else { return }
                                     self.lastSelectedID = id
                                 } })
+            // Queued input skips `enqueue`, so leave quiet-motion saving here (§3 wake).
+            if !commands.isEmpty { self.r141WakeFromQuiet(runtime) }
         }
         // Reuse the existing clipped/occlusion-aware LayerManager rope hit route.
         // Hit testing follows the draw; menu actions and drag lifetime follow the accepted World.
@@ -960,6 +962,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             if let runtime = self.r141OwnedRuntime {
                 runtime.submitAsync(commands, coalescingPairConnection: true,
                                     worldGeneration: self.contextMenuWorldGeneration)
+                if !commands.isEmpty { self.r141WakeFromQuiet(runtime) }
                 return
             }
             self.enqueue(commands, startupGeneration: nil, worldGeneration: self.contextMenuWorldGeneration)
@@ -4393,6 +4396,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         func enqueue(_ commands: [WorldCommand]) {
             if let runtime = r141OwnedRuntime {
                 runtime.submitAsync(commands, coalescingPairConnection: true)
+                if !commands.isEmpty { r141WakeFromQuiet(runtime) }
             } else {
                 self.enqueue(commands)
             }
