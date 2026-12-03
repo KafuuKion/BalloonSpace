@@ -141,13 +141,14 @@ public final class PhysicsWorld {
     /// Outward acceleration of a removed balloon when gravity is off (m/s²).
     static let retirementDriftAcceleration = 1.5
 
-    /// Whether some vertex of one member lies inside another member's outer loop,
-    /// for member pairs where at least one body is `supported`. Each body's box
-    /// is computed once and a sweep along x visits only box-overlapping pairs,
-    /// so a large resting pile costs O(N log N) plus its touching pairs, not
-    /// O(N²) box scans.
-    static func anyPeerVertexInside(_ bodies: [SoftBalloon], among members: [Int], supported: [Bool]) -> Bool {
-        if members.count < 2 { return false }
+    /// The member pairs (i < j) where some vertex of one lies inside the other's
+    /// outer loop, among pairs where at least one body is `supported`. Each
+    /// body's box is computed once and a sweep along x visits only box-overlapping
+    /// pairs, so a large resting pile costs O(N log N) plus its touching pairs,
+    /// not O(N²) box scans.
+    static func peerVertexInsidePairs(_ bodies: [SoftBalloon], among members: [Int], supported: [Bool]) -> [(Int, Int)] {
+        var pairs: [(Int, Int)] = []
+        if members.count < 2 { return pairs }
         let boxes = members.map { bodies[$0].solverBoundingBox }
         let order = members.indices.sorted { boxes[$0].minX < boxes[$1].minX }
         for k in order.indices {
@@ -159,11 +160,11 @@ public final class PhysicsWorld {
                 let i = members[a], j = members[b]
                 if !(supported[i] || supported[j]) { continue }
                 if vertexInside(bodies[i], boxA, peer: bodies[j], boxB) || vertexInside(bodies[j], boxB, peer: bodies[i], boxA) {
-                    return true
+                    pairs.append((min(i, j), max(i, j)))
                 }
             }
         }
-        return false
+        return pairs
     }
 
     /// Whether any vertex of `a` lies inside `b`'s outer loop (holes count as
@@ -5366,15 +5367,28 @@ public final class PhysicsWorld {
                 }
                 for _ in 0..<PhysicsWorld.latePeerClosurePasses {
                     // Cheap even-odd pre-check; the full row rebuild runs only on real overlap.
-                    guard PhysicsWorld.anyPeerVertexInside(bodies, among: closureMembers, supported: supported) else { break }
-                    let rows = contactSolver.buildCandidates(balloons: bodies, layers: layersNow,
+                    let overlapping = PhysicsWorld.peerVertexInsidePairs(bodies, among: closureMembers, supported: supported)
+                    if overlapping.isEmpty { break }
+                    // Only overlapping pairs have interior rows, and the closure
+                    // skips every other peer row, so rows are built for those pairs
+                    // alone: bodies in no such pair stay out of the hash (an unused
+                    // layer, skipped), other pairs are excluded.
+                    let bodyCount = bodies.count
+                    var overlappingPair = [Bool](repeating: false, count: bodyCount * bodyCount)
+                    var closureLayers = layersNow.map { _ in BalloonLayer.behind }
+                    for (i, j) in overlapping {
+                        overlappingPair[i * bodyCount + j] = true; overlappingPair[j * bodyCount + i] = true
+                        closureLayers[i] = layersNow[i]; closureLayers[j] = layersNow[j]
+                    }
+                    let rows = contactSolver.buildCandidates(balloons: bodies, layers: closureLayers,
                         excluded: { i, j in
                             self.balloons[i].isRemoving || self.balloons[j].isRemoving
                                 || layersNow[i] != .normal || layersNow[j] != .normal
                                 || !(bodies[i].useCurrentNumericalEndpoint && bodies[j].useCurrentNumericalEndpoint)
                                 || !(supported[i] || supported[j])
+                                || !overlappingPair[i * bodyCount + j]
                         },
-                        excludedVertices: excludedNow, skipLayers: l3ActiveLayers,
+                        excludedVertices: excludedNow, skipLayers: l3ActiveLayers.union([.behind, .front]),
                         frameDt: dt, materialInteriors: true, includeSelf: false)
                     guard rows.contains(where: { $0.materialInterior }) else { break }
                     contactSolver.project(rows, balloons: bodies, friction: 0, dt: dt, normalPositionOnly: true,
