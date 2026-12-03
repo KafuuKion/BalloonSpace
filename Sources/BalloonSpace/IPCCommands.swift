@@ -207,12 +207,15 @@ extension AppDelegate {
                     // 图案叠加（需求1下半，图案批次4，IF-7）：新增字段，旧客户端不认识就忽略，
                     // 与既有字段同一种风格——按值列出，不额外暴露内部下标以外的语义。
                     "hasDecor": .bool(b.decor != BalloonDecor.none),
-                    "decorSlots": .array(b.decor.slots.map { .number(Double($0)) })
+                    "decorSlots": .array(b.decor.slots.map { .number(Double($0)) }),
+                    // Idle sleep (Q65/R22): left out of the physics step until woken.
+                    "asleep": .bool(b.isAsleep)
                 ])
             }
             return ["balloons": .array(balloons),
                     "paused": .bool(snap?.isPaused ?? false),
-                    "count": .number(Double(balloons.count))]
+                    "count": .number(Double(balloons.count)),
+                    "balloonsAsleep": .number(Double((snap?.balloons ?? []).filter(\.isAsleep).count))]
 
         case "add":
             let count = args["count"]?.intValue ?? 1
@@ -398,6 +401,9 @@ extension AppDelegate {
             let cadenceValue = try JSONDecoder().decode(IPCValue.self, from: JSONEncoder().encode(cadence))
             return ["frameCadence": cadenceValue,
                     "balloons": .number(Double(snap?.balloons.count ?? 0)),
+                    // Idle sleep (Q65/R22): how many are asleep, and which.
+                    "balloonsAsleep": .number(Double((snap?.balloons ?? []).filter(\.isAsleep).count)),
+                    "asleepBalloonIDs": .array((snap?.balloons ?? []).filter(\.isAsleep).map { .number(Double($0.id)) }),
                     "cpuPercent": .number(performanceCPUPercent),
                     "gpuPercent": .number(performanceGPUPercent),
                     "physicsStepMilliseconds": .number((snap?.stepDuration ?? 0) * 1000),
