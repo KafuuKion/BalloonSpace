@@ -480,6 +480,407 @@ if args.count > 7 && args[7] == "commands" {
     } catch { print("remove with gravity: FAILED \(error)") }
     exit(0)
 }
+if args.count > 7 && args[7] == "reqj" {
+    // User-requirement measurements (R12 softness extremes, P02 gas cycle, R13/R14 neck)
+    // per family on the live route: one balloon alone in an app-like world, gravity 0
+    // so floor/ceiling contact cannot confound the shape numbers. Scenarios:
+    //   cycle   standard -> squeeze (two windows over the body only, gap 0.6 of its width)
+    //           -> deflated -> standard -> MAX -> standard -> deflated -> 25 nozzle puffs
+    //   neck0 / neck100   standard -> squeeze -> MAX with neck softness 0 / 100
+    //   hsqz / hsqz0 / hsqz100   the same squeeze with the body held (grab, no spin), so
+    //           asymmetric shapes cannot rotate their neck into a window
+    //   soft0 / soft100   global softness 0 (puffs, MAX, deflates) / 100 (empty, puffs, MAX)
+    //   inject  cursor puffs at the vertex farthest from the nozzle (Notes: right head)
+    //   untie   deflate to 2 %, 1.2 %, 0.9 % and then below 0.1 % of standard (Q24)
+    // BS_REQJ_FAMILIES / BS_REQJ_SCEN select; BS_REQJ_GRAVITY keeps the default gravity
+    // (the display is 6 x 4 m, so balloons meet its edges). Writes <out>/reqj-<family>-<scen>.csv and
+    // reqj-samples.csv; BS_FRAMES=<dir> renders every 2nd frame to <dir>/<family>-<scen>/.
+    typealias P = SIMD2<Double>
+    let env = ProcessInfo.processInfo.environment
+    let families = (env["BS_REQJ_FAMILIES"] ?? "round,heart,donut,bunny,notes,rabbit-cookie,treble")
+        .split(separator: ",").compactMap { BalloonShape(rawValue: String($0)) }
+    let scenarios = (env["BS_REQJ_SCEN"] ?? "cycle,neck0,neck100,hsqz,hsqz0,hsqz100,soft0,soft100,inject,untie").split(separator: ",").map(String.init)
+    let frameRoot = env["BS_FRAMES"].map { URL(fileURLWithPath: $0, isDirectory: true) }
+    let catalog = assets.filter { $0.shape != "donut" } + [try generalDonutAsset()]
+    let stage = BoardRect(x: 0, y: 0, width: 6, height: 4)
+    let home = P(3, 2)
+    let fixedS: [Double] = [0.005, 0.010, 0.015, 0.020, 0.030, 0.040, 0.050, 0.060, 0.080, 0.100]
+    func stageSnap(_ t: Double, _ w: [WindowObstacle]) -> ObstacleSnapshot {
+        ObstacleSnapshot(timestamp: t, displays: [DisplayRegion(id: 1, frame: stage)], windows: w)
+    }
+    func shoelace(_ l: [P]) -> Double { var a = 0.0; for i in l.indices { let p = l[i], q = l[(i + 1) % l.count]; a += p.x * q.y - q.x * p.y }; return 0.5 * a }
+    func rjLoops(_ b: BalloonSnapshot) -> [[P]] {
+        var k = 0
+        return b.loopSizes.map { n in defer { k += n }; return (0..<n).map { P(Double(b.vertices[k + $0].x), Double(b.vertices[k + $0].y)) } }
+    }
+    /// Width of the outline across lines perpendicular to `u` at distance s from `base`
+    /// (2 mm steps): `chord` is the section through the axis (0 when the axis is outside
+    /// the outline there), `extent` the full span of all crossings.
+    func profile(_ o: [P], base: P, u: P) -> (s: [Double], chord: [Double], extent: [Double]) {
+        let v = P(-u.y, u.x)
+        let st = o.map { P(simd_dot($0 - base, u), simd_dot($0 - base, v)) }
+        let sMax = st.map(\.x).max() ?? 0
+        var ss: [Double] = [], cw: [Double] = [], ew: [Double] = []
+        var s = 0.001
+        while s < sMax {
+            var ts: [Double] = []
+            for i in st.indices {
+                let a = st[i], b = st[(i + 1) % st.count]
+                if (a.x - s) * (b.x - s) < 0 { ts.append(a.y + (s - a.x) / (b.x - a.x) * (b.y - a.y)) }
+            }
+            let neg = ts.filter { $0 <= 0 }, pos = ts.filter { $0 > 0 }
+            var c = 0.0
+            if neg.count % 2 == 1, let n = neg.max(), let p = pos.min() { c = p - n }
+            ss.append(s); cw.append(c); ew.append(ts.count >= 2 ? ts.max()! - ts.min()! : 0); s += 0.002
+        }
+        return (ss, cw, ew)
+    }
+    /// Neck lengths from a profile: lenA = knot to where the section first reaches twice the
+    /// narrowest neck section (tube end / flare start); lenB = knot to where it reaches 35 % of
+    /// the widest body span.
+    func neckLengths(_ pr: (s: [Double], chord: [Double], extent: [Double])) -> (lenA: Double, lenB: Double, wMin: Double, ib: Int) {
+        guard !pr.s.isEmpty else { return (0, 0, 0, 0) }
+        let ib = pr.extent.indices.max { pr.extent[$0] < pr.extent[$1] }!
+        let iB = pr.chord.indices.first { pr.chord[$0] >= 0.35 * pr.extent[ib] } ?? ib
+        let lo = pr.s.firstIndex { $0 >= 0.004 } ?? 0
+        guard let iMin = (lo...max(lo, iB)).filter({ pr.chord[$0] > 0 }).min(by: { pr.chord[$0] < pr.chord[$1] }) else { return (0, pr.s[iB], 0, ib) }
+        let wMin = pr.chord[iMin]
+        let iA = (iMin..<pr.s.count).first { pr.chord[$0] >= 2 * wMin } ?? iB
+        return (pr.s[iA], pr.s[iB], wMin, ib)
+    }
+    struct NeckM {
+        var lenA = 0.0, lenB = 0.0, wMin = 0.0, wKnot = 0.0, wLip = 0.0, bodyW = 0.0, dip = 0.0, nearRatio = 0.0
+        var matLen = 0.0, matMid = 0.0, matEnd = 0.0
+        var at: [Double] = []
+        var chord: [Double] = []
+    }
+    /// Neck frame from the outline itself: knot-vertex midpoint, axis toward the midpoint
+    /// of the last standard-keyframe neck vertices (the published nozzle axis is not used).
+    func neckFrame(_ o: [P], knot: [Int], sides: ([Int], [Int])) -> (base: P, u: P) {
+        let base = 0.5 * (o[knot[0]] + o[knot[1]])
+        let k = min(sides.0.count, sides.1.count) - 1
+        let d = 0.5 * (o[sides.0[k]] + o[sides.1[k]]) - base
+        return (base, simd_length(d) > 1e-9 ? d / simd_length(d) : P(0, 1))
+    }
+    func neckOf(_ o: [P], knot: [Int], sides: ([Int], [Int])) -> NeckM {
+        var m = NeckM()
+        let (base, u) = neckFrame(o, knot: knot, sides: sides)
+        let pr = profile(o, base: base, u: u)
+        guard !pr.s.isEmpty else { return m }
+        m.wKnot = simd_distance(o[knot[0]], o[knot[1]])
+        let L = neckLengths(pr)
+        m.lenA = L.lenA; m.lenB = L.lenB; m.wMin = L.wMin; m.bodyW = pr.extent[L.ib]
+        func meanW(_ f0: Double, _ f1: Double) -> Double {
+            let w = pr.s.indices.filter { pr.s[$0] >= f0 * m.lenA && pr.s[$0] <= f1 * m.lenA && pr.chord[$0] > 0 }.map { pr.chord[$0] }
+            return w.isEmpty ? 0 : w.reduce(0, +) / Double(w.count)
+        }
+        let upper = meanW(0.55, 0.8)
+        m.nearRatio = upper > 0 ? meanW(0.15, 0.35) / upper : 0
+        // Largest relative narrowing met going from mid-neck up to the widest body section
+        // (a "bulge then thinner tube/waist" segmentation shows as a large value).
+        var runMax = 0.0
+        let lo = pr.s.firstIndex { $0 >= 0.5 * m.lenA } ?? 0
+        for i in lo...max(lo, L.ib) where pr.chord[i] > 0 {
+            runMax = max(runMax, pr.chord[i]); m.dip = max(m.dip, (runMax - pr.chord[i]) / runMax)
+        }
+        m.at = fixedS.map { s in pr.chord[max(0, min(Int(((s - 0.001) / 0.002).rounded()), pr.s.count - 1))] }
+        m.chord = Array(pr.chord.prefix(75))
+        let (l, r) = sides
+        func arc(_ ids: [Int]) -> Double { zip(ids, ids.dropFirst()).map { simd_distance(o[$0], o[$1]) }.reduce(0, +) }
+        if l.count > 1, r.count > 1 {
+            m.matLen = 0.5 * (arc(l) + arc(r))
+            m.matMid = simd_distance(o[l[l.count / 2]], o[r[r.count / 2]])
+            m.matEnd = simd_distance(o[l.last!], o[r.last!])
+        }
+        return m
+    }
+    func neck(_ b: BalloonSnapshot, knot: [Int], sides: ([Int], [Int])) -> NeckM {
+        var m = neckOf(rjLoops(b)[0], knot: knot, sides: sides)
+        m.wLip = Double(b.nozzle.lipWidth)
+        return m
+    }
+    /// The outline vertices forming the neck in the approved standard keyframe (knot to lenA),
+    /// one list per side, so the same material can be followed through every state.
+    func neckSides(_ a: BalloonMeshAsset) -> ([Int], [Int]) {
+        let n = a.loops.first?.count ?? a.vertexCount
+        let o = a.keyframes.standard.prefix(n).map { P($0.x, $0.y) }
+        let kn = a.nozzle.knot
+        let base = 0.5 * (o[kn[0]] + o[kn[1]])
+        let u = -P(a.nozzle.axis.x, a.nozzle.axis.y)
+        let lenA = neckLengths(profile(o, base: base, u: u)).lenA
+        var l: [Int] = [], r: [Int] = []
+        var i = kn[1]; while simd_dot(o[i] - base, u) < lenA && l.count < n / 2 { l.append(i); i = (i + 1) % n }
+        var j = kn[0]; while simd_dot(o[j] - base, u) < lenA && r.count < n / 2 { r.append(j); j = (j - 1 + n) % n }
+        l.append(i); r.append(j)
+        return (l, r)
+    }
+    /// Kabsch rotation of `o` (about its mean) onto `target`; returns the aligned copy.
+    func align(_ o: [P], _ target: [P]) -> [P] {
+        let n = Double(o.count)
+        let co = o.reduce(P(0, 0), +) / n, ct = target.reduce(P(0, 0), +) / n
+        var sxy = 0.0, sdot = 0.0
+        for i in o.indices { let p = o[i] - co, q = target[i] - ct; sdot += simd_dot(p, q); sxy += p.x * q.y - p.y * q.x }
+        let th = atan2(sxy, sdot), c = cos(th), s = sin(th)
+        return o.map { let p = $0 - co; return P(c * p.x - s * p.y, s * p.x + c * p.y) + ct }
+    }
+    /// Local fill progress per vertex group: the outline is aligned onto the keyframe blend at
+    /// its own global area progress g; each vertex's progress is its projection between its
+    /// deflated and standard keyframe positions (0 deflated, 1 standard).
+    func progress(_ o: [P], _ a: BalloonMeshAsset, groups: [[Int]]) -> (g: Double, means: [Double]) {
+        let n = o.count
+        let D = a.keyframes.deflated.prefix(n).map { P($0.x, $0.y) }, S = a.keyframes.standard.prefix(n).map { P($0.x, $0.y) }
+        let Ad = abs(shoelace(D)), As = abs(shoelace(S))
+        let g = (abs(shoelace(o)) - Ad) / (As - Ad)
+        let al = align(o, zip(D, S).map { $0 + max(0, min(g, 1.5)) * ($1 - $0) })
+        let pi = (0..<n).map { i -> Double? in
+            let d = S[i] - D[i], l2 = simd_length_squared(d)
+            return l2 > 1e-6 ? simd_dot(al[i] - D[i], d) / l2 : nil
+        }
+        return (g, groups.map { gr in let v = gr.compactMap { pi[$0] }; return v.isEmpty ? .nan : v.reduce(0, +) / Double(v.count) })
+    }
+    func renderPanel(_ f: OwnedWorldFrame, windows: [WindowObstacle], url: URL, label: String, knot: [Int], sides: ([Int], [Int])) {
+        let pw = 300, header = 30
+        guard let ctx = CGContext(data: nil, width: 2 * pw, height: pw + header, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue), let b = f.metadata.balloons.first else { return }
+        ctx.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1)); ctx.fill(CGRect(x: 0, y: 0, width: 2 * pw, height: pw + header))
+        let (base, u) = neckFrame(rjLoops(b)[0], knot: knot, sides: sides)
+        for (x0, center, span) in [(0, home, 1.4), (pw, base + 0.07 * u, 0.22)] {
+            let sc = Double(pw) / span
+            func pt(_ p: P) -> CGPoint { CGPoint(x: Double(x0) + (p.x - center.x) * sc + Double(pw) / 2, y: (p.y - center.y) * sc + Double(pw) / 2) }
+            ctx.saveGState(); ctx.clip(to: CGRect(x: x0, y: 0, width: pw, height: pw))
+            for w in windows {
+                let r = w.frame, a = pt(P(r.x, r.y)), c = pt(P(r.x + r.width, r.y + r.height))
+                ctx.setFillColor(CGColor(red: 0.62, green: 0.62, blue: 0.62, alpha: 1)); ctx.fill(CGRect(x: a.x, y: a.y, width: c.x - a.x, height: c.y - a.y))
+            }
+            ctx.beginPath()
+            for l in rjLoops(b) { for (i, p) in l.enumerated() { if i == 0 { ctx.move(to: pt(p)) } else { ctx.addLine(to: pt(p)) } }; ctx.closePath() }
+            ctx.setFillColor(CGColor(red: 0.95, green: 0.25, blue: 0.25, alpha: 0.45)); ctx.setStrokeColor(CGColor(red: 0, green: 0, blue: 0, alpha: 0.9))
+            ctx.setLineWidth(x0 == 0 ? 1.2 : 1.6); ctx.drawPath(using: .eoFillStroke)
+            if x0 == pw {   // 1 cm scale bar
+                ctx.setFillColor(CGColor(red: 0, green: 0, blue: 0, alpha: 1)); ctx.fill(CGRect(x: Double(x0) + 10, y: 10, width: 0.01 * sc, height: 3))
+            }
+            ctx.restoreGState()
+        }
+        ctx.setFillColor(CGColor(red: 0.5, green: 0.5, blue: 0.5, alpha: 1)); ctx.fill(CGRect(x: pw - 1, y: 0, width: 2, height: pw))
+        ctx.setFillColor(CGColor(red: 0.12, green: 0.12, blue: 0.12, alpha: 1)); ctx.fill(CGRect(x: 0, y: pw, width: 2 * pw, height: header))
+        let font = CTFontCreateWithName("Menlo" as CFString, 13, nil)
+        let attr = NSAttributedString(string: label, attributes: [NSAttributedString.Key(kCTFontAttributeName as String): font,
+            NSAttributedString.Key(kCTForegroundColorAttributeName as String): CGColor(red: 1, green: 1, blue: 1, alpha: 1)])
+        ctx.textPosition = CGPoint(x: 8, y: Double(pw) + 10); CTLineDraw(CTLineCreateWithAttributedString(attr), ctx)
+        guard let img = ctx.makeImage(), let dest = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil) else { return }
+        CGImageDestinationAddImage(dest, img, nil); CGImageDestinationFinalize(dest)
+    }
+    var samples = "family,scenario,label,t,fill,moles,dP,tied,area,lenA,lenB,wMin,wKnot,wLip,bodyW,dip,nearRatio,matLen,matMid,matEnd,"
+        + fixedS.map { "w\(Int(($0 * 1000).rounded()))" }.joined(separator: ",") + ",rigiddev_mm,g,groups,chord2mm\n"
+    for shape in families {
+        let asset = catalog.first { $0.shape == shape.rawValue }!
+        let sides = neckSides(asset), knot = asset.nozzle.knot
+        let nOuter = asset.loops.first?.count ?? asset.vertexCount
+        let S = asset.keyframes.standard.prefix(nOuter).map { P($0.x, $0.y) }
+        let kBase = 0.5 * (S[knot[0]] + S[knot[1]])
+        let diag = simd_distance(P(S.map(\.x).min()!, S.map(\.y).min()!), P(S.map(\.x).max()!, S.map(\.y).max()!))
+        let inj = shape == .notes ? 115 : S.indices.max { simd_distance(S[$0], kBase) < simd_distance(S[$1], kBase) }!
+        // Groups exclude the neck (standard keyframe, within 1.3 lenB of the knot): it is
+        // meant to stay nearly unchanged from deflated to standard.
+        let lenBStd = neckLengths(profile(S, base: kBase, u: -P(asset.nozzle.axis.x, asset.nozzle.axis.y))).lenB
+        let body = Set(S.indices.filter { simd_distance(S[$0], kBase) > 1.3 * lenBStd })
+        var groupNames = ["nearInj", "nearNoz"]
+        var groups = [S.indices.filter { body.contains($0) && simd_distance(S[$0], S[inj]) < 0.25 * diag },
+                      S.indices.filter { body.contains($0) && simd_distance(S[$0], kBase) < 0.35 * diag }]
+        if shape == .notes {
+            // Lobes of the approved Notes outline by vertex index (standard keyframe).
+            let lobes: [(String, [ClosedRange<Int>])] = [("LH", [200...266, 0...49]), ("LS", [50...69, 180...199]), ("BL", [70...79, 165...179]),
+                ("BR", [80...89, 150...164]), ("RS", [90...99, 130...149]), ("RH", [100...129])]
+            for (name, ranges) in lobes { groupNames.append(name); groups.append(ranges.flatMap { Array($0) }.filter { body.contains($0) }) }
+        }
+        // Reference rows: the approved keyframes measured the same way.
+        for (label, kf) in [("kf-deflated", asset.keyframes.deflated), ("kf-standard", asset.keyframes.standard), ("kf-max", asset.keyframes.max)] {
+            let o = kf.prefix(nOuter).map { P($0.x, $0.y) }, m = neckOf(o, knot: knot, sides: sides)
+            func fm(_ x: Double) -> String { String(format: "%.5g", x) }
+            samples += "\(shape.rawValue),asset,\(label),0,0,0,0,0,"
+                + [abs(shoelace(o)), m.lenA, m.lenB, m.wMin, m.wKnot, m.wLip, m.bodyW, m.dip, m.nearRatio, m.matLen, m.matMid, m.matEnd].map(fm).joined(separator: ",")
+                + "," + m.at.map(fm).joined(separator: ",") + ",nan,nan,," + m.chord.map { String(format: "%.4f", $0) }.joined(separator: " ") + "\n"
+        }
+        for scen in scenarios {
+            var s0 = settings
+            if env["BS_REQJ_GRAVITY"] == nil { s0.gravity = 0 }
+            let w = PhysicsWorld.makeSharedWetReferenceFuture(settings: s0, rng: RandomSource(seed: 917),
+                birthMaterialPolicies: policies, selectedEmptyExperimentPolicy: .completionInstantaneous,
+                selectedPresetInflationExperimentPolicy: .quinticCompensatedFromEmpty)
+            w.transactionalFrames = true; w.numericalContactMetersPerPixel = world.numericalContactMetersPerPixel
+            var t = 0.0, n = 0
+            var f = try w.stepOwned(realElapsed: 0, obstacles: stageSnap(t, []), commands: catalog.map { .registerMesh($0) }, substepsPerFrame: substeps)
+            let neckSoft = ["neck0", "hsqz0"].contains(scen) ? 0.0 : ["neck100", "hsqz100"].contains(scen) ? 100.0 : s0.neckSoftnessDefault(for: shape.rawValue)
+            f = try w.stepOwned(realElapsed: 0, obstacles: stageSnap(t, []), commands: [.positionedBirth(shape: shape, color: .ice, decor: .none,
+                placement: .init(position: Vector2(x: home.x, y: home.y), layer: .normal, neckSoftnessDefault: neckSoft,
+                    sizeScale: s0.sizeScale(for: shape.rawValue), initialFill: 1))], substepsPerFrame: substeps)
+            w.setMaterialTailRowCandidateEnabled(true)
+            guard let id = f.metadata.balloons.first?.id else { print("\(shape.rawValue) \(scen): no balloon born"); continue }
+            let frameDir = frameRoot.map { $0.appendingPathComponent("\(shape.rawValue)-\(scen)", isDirectory: true) }
+            if let d = frameDir { try FileManager.default.createDirectory(at: d, withIntermediateDirectories: true) }
+            var csv = "frame,t,phase,fill,moles,dP,tied,layer,area,cx,cy,jump_mm,jumpabs_mm,rigiddev_mm,lenA,lenB,wMin,wKnot,wLip,bodyW,dip,nearRatio,matLen,matMid,matEnd,"
+                + fixedS.map { "w\(Int(($0 * 1000).rounded()))" }.joined(separator: ",") + ",g," + groupNames.joined(separator: ",") + "\n"
+            var prevO: [P]? = nil, prevC = P(0, 0), refO: [P]? = nil
+            var last: (fill: Double, moles: Double, dP: Double, tied: Bool, area: Double, neck: NeckM, dev: Double, g: Double, groups: [Double])? = nil
+            var phase = "birth", failure: String? = nil
+            func record(_ windows: [WindowObstacle]) {
+                guard let b = f.metadata.balloons.first(where: { $0.id == id }) else { return }
+                let ls = rjLoops(b), o = ls[0]
+                let area = abs(shoelace(o)) - ls.dropFirst().map { abs(shoelace($0)) }.reduce(0, +)
+                let c = o.reduce(P(0, 0), +) / Double(o.count)
+                var jump = 0.0, jumpAbs = 0.0
+                if let p = prevO, p.count == o.count {
+                    for i in o.indices { let d = o[i] - p[i]; jumpAbs = max(jumpAbs, simd_length(d)); jump = max(jump, simd_length(d - (c - prevC))) }
+                }
+                prevO = o; prevC = c
+                var dev = Double.nan
+                if let r = refO, r.count == o.count { let al = align(o, r); dev = zip(al, r).map { simd_distance($0, $1) }.max()! * 1000 }
+                let m = neck(b, knot: knot, sides: sides)
+                let pg = o.count == nOuter ? progress(o, asset, groups: groups) : (g: Double.nan, means: groups.map { _ in Double.nan })
+                last = (b.fillRatio, b.totalMoles, b.pressureDeltaPa, b.nozzle.isTied, area, m, dev, pg.g, pg.means)
+                func fm(_ x: Double) -> String { String(format: "%.5g", x) }
+                csv += "\(n),\(String(format: "%.4f", t)),\(phase),\(fm(b.fillRatio)),\(fm(b.totalMoles)),\(fm(b.pressureDeltaPa)),\(b.nozzle.isTied ? 1 : 0),\(b.layer.rawValue),"
+                    + [area, c.x, c.y, jump * 1000, jumpAbs * 1000, dev, m.lenA, m.lenB, m.wMin, m.wKnot, m.wLip, m.bodyW, m.dip, m.nearRatio, m.matLen, m.matMid, m.matEnd].map(fm).joined(separator: ",")
+                    + "," + m.at.map(fm).joined(separator: ",") + "," + fm(pg.g) + "," + pg.means.map(fm).joined(separator: ",") + "\n"
+                if let d = frameDir, n % 2 == 0 {
+                    renderPanel(f, windows: windows, url: d.appendingPathComponent(String(format: "%05d.png", n / 2)),
+                        label: String(format: "%@ %@ %@ t=%5.2f fill=%.2f", shape.rawValue, scen, phase, t, b.fillRatio), knot: knot, sides: sides)
+                }
+            }
+            func sample(_ label: String) {
+                guard let s = last else { return }
+                let m = s.neck
+                func fm(_ x: Double) -> String { String(format: "%.5g", x) }
+                samples += "\(shape.rawValue),\(scen),\(label),\(fm(t)),\(fm(s.fill)),\(fm(s.moles)),\(fm(s.dP)),\(s.tied ? 1 : 0),"
+                    + [s.area, m.lenA, m.lenB, m.wMin, m.wKnot, m.wLip, m.bodyW, m.dip, m.nearRatio, m.matLen, m.matMid, m.matEnd].map(fm).joined(separator: ",")
+                    + "," + m.at.map(fm).joined(separator: ",") + "," + fm(s.dev) + "," + fm(s.g) + ","
+                    + zip(groupNames, s.groups).map { "\($0)=\(fm($1))" }.joined(separator: " ") + "," + m.chord.map { String(format: "%.4f", $0) }.joined(separator: " ") + "\n"
+            }
+            func run(_ label: String, _ frames: Int, _ first: [WorldCommand] = [], windows: (Int) -> [WindowObstacle] = { _ in [] }) {
+                guard failure == nil else { return }
+                phase = label
+                for k in 0..<frames {
+                    t += dt; n += 1
+                    let ws = windows(k)
+                    do { f = try w.stepOwned(realElapsed: dt, obstacles: stageSnap(t, ws), commands: k == 0 ? first : [], substepsPerFrame: substeps) }
+                    catch { failure = "\(label) frame \(k): \(error)"; return }
+                    record(ws)
+                }
+            }
+            func inflate(_ mode: InflateMode, cursor: Vector2? = nil) -> [WorldCommand] { [.inflate(id: id, mode: mode, cursor: cursor)] }
+            func squeeze(held: Bool = false) {
+                // Two full-height windows close in from both sides to 0.6 of the outline's
+                // width around its bounding-box centre; the neck hangs free between them.
+                // Retreat is switched off for this balloon (the per-balloon option), or the
+                // default thresholds move it behind the windows before the neck is loaded.
+                // held: the body is grabbed (spin while grabbed off) so asymmetric shapes do
+                // not turn their neck into a window; released after the retract.
+                guard let b = f.metadata.balloons.first else { return }
+                run("noRetreat", 1, [.setRetreatDisabled(id: id, disabled: true)])
+                let o = rjLoops(b)[0]
+                if held {
+                    var noSpin = s0; noSpin.handRotationOptions = HandRotationOptions(allowRotationWhileMoving: false, allowSpinWhileGrabbed: false)
+                    let c = o.reduce(P(0, 0), +) / Double(o.count), g = o[inj] + 0.35 * (c - o[inj])
+                    run("grab", 1, [.applySettings(noSpin), .grabBegin(id: id, worldPoint: Vector2(x: g.x, y: g.y))])
+                }
+                defer { if held { run("release", 1, [.grabEnd]) } }
+                let x0 = o.map(\.x).min()!, x1 = o.map(\.x).max()!
+                let cx = 0.5 * (x0 + x1), half = 0.3 * (x1 - x0)
+                let l0 = x0 - 0.03, r0 = x1 + 0.03, vl = (cx - half - l0) / 1.5, vr = (cx + half - r0) / 1.5
+                func pair(_ l: Double, _ r: Double, _ ul: Double, _ ur: Double) -> [WindowObstacle] {
+                    [WindowObstacle(id: 1, frame: BoardRect(x: l - 1, y: -1, width: 1, height: 6), previousFrame: BoardRect(x: l - ul * dt - 1, y: -1, width: 1, height: 6),
+                        velocity: Vector2(x: ul, y: 0), layer: .normal, cornerRadius: 10 / pointsPerMeter),
+                     WindowObstacle(id: 3, frame: BoardRect(x: r, y: -1, width: 1, height: 6), previousFrame: BoardRect(x: r - ur * dt, y: -1, width: 1, height: 6),
+                        velocity: Vector2(x: ur, y: 0), layer: .normal, cornerRadius: 10 / pointsPerMeter)]
+                }
+                run("squeeze", 90, windows: { k in pair(l0 + vl * dt * Double(k + 1), r0 + vr * dt * Double(k + 1), vl, vr) })
+                let lh = l0 + vl * 1.5, rh = r0 + vr * 1.5
+                run("hold", 120, windows: { _ in pair(lh, rh, 0, 0) })
+                sample("sqz")
+                run("retract", 60, windows: { k in pair(lh - 0.3 * dt * Double(k + 1), rh + 0.3 * dt * Double(k + 1), -0.3, 0.3) })
+            }
+            func puffs(_ count: Int, _ label: String, cursor: (() -> Vector2?)? = nil) {
+                for k in 0..<count { run(label, 24, inflate(.once, cursor: cursor?())); sample("\(label)\(k + 1)") }
+            }
+            switch scen {
+            case "cycle":
+                run("settle", 90); sample("std0")
+                squeeze(); run("settle2", 90); sample("std0b")
+                run("toEmpty", 180, inflate(.toEmpty)); sample("def")
+                run("toStd", 180, inflate(.toStandard)); sample("std1")
+                run("toMax", 300, inflate(.toMax)); sample("max")
+                run("backStd", 240, inflate(.toStandard)); sample("std2")
+                run("backEmpty", 180, inflate(.toEmpty)); sample("def2")
+                puffs(25, "puff")
+            case "neck0", "neck100":
+                run("settle", 90); sample("std0")
+                squeeze(); run("settle2", 90)
+                run("toMax", 300, inflate(.toMax)); sample("max")
+            case "hsqz", "hsqz0", "hsqz100":
+                run("settle", 90); sample("std0")
+                squeeze(held: true); run("settle2", 90); sample("std0b")
+            case "soft0":
+                var hard = s0; hard.softness = 0
+                run("settle", 60)
+                run("rigid", 60, [.applySettings(hard)]); sample("ref")
+                refO = f.metadata.balloons.first.map { rjLoops($0)[0] }
+                puffs(3, "puff")
+                run("toMax", 120, inflate(.toMax)); sample("max")
+                for k in 0..<3 { run("deflate", 30, inflate(.deflateOnce)); sample("deflate\(k + 1)") }
+                run("toEmpty", 120, inflate(.toEmpty)); sample("empty")
+                // Leave rigid mode at the standard gas amount, then enter it again.
+                run("refill", 120, inflate(.toStandard)); sample("refilled")
+                run("back50", 120, [.applySettings(s0)]); sample("back50")
+                run("again0", 120, [.applySettings(hard)]); sample("again0")
+                // Leave rigid mode while the frozen form holds no gas (shape and gas differ).
+                run("empty0", 120, inflate(.toEmpty)); sample("empty0")
+                run("leave50", 120, [.applySettings(s0)]); sample("leave50")
+            case "soft100":
+                var limp = s0; limp.softness = 100
+                run("settle", 60); sample("std0")
+                run("limp", 120, [.applySettings(limp)]); sample("s100std")
+                run("toEmpty", 180, inflate(.toEmpty)); sample("def")
+                puffs(25, "puff")
+                run("toMax", 300, inflate(.toMax)); sample("max")
+                // Gas beyond the MAX amount: the zero-tension shape should stop at the limit.
+                puffs(6, "over")
+            case "inject":
+                var atCursor = s0; atCursor.inflatePlacement = .cursor
+                run("settle", 60, [.applySettings(atCursor)])
+                run("toEmpty", 180, inflate(.toEmpty)); sample("def")
+                puffs(25, "cpuff", cursor: {
+                    guard let b = f.metadata.balloons.first else { return nil }
+                    let o = rjLoops(b)[0], c = o.reduce(P(0, 0), +) / Double(o.count), p = o[inj] + 0.25 * (c - o[inj])
+                    return Vector2(x: p.x, y: p.y)
+                })
+            case "untie":
+                run("settle", 60)
+                run("deflate0", 30, inflate(.deflateOnce)); sample("d0")
+                let f1 = last?.fill ?? 1, vStd = s0.singleDeflateVolume / max(1 - f1, 1e-6)
+                var s1 = s0; s1.singleDeflateVolume = max(f1 - 0.02, 0) * vStd
+                run("set1", 1, [.applySettings(s1)])
+                run("to2pct", 90, inflate(.deflateOnce)); sample("at2pct")
+                var s12 = s0; s12.singleDeflateVolume = 0.008 * vStd
+                run("set12", 1, [.applySettings(s12)])
+                run("to12pct", 90, inflate(.deflateOnce)); sample("at12pct")
+                var s09 = s0; s09.singleDeflateVolume = 0.003 * vStd
+                run("set09", 1, [.applySettings(s09)])
+                run("to09pct", 90, inflate(.deflateOnce)); sample("at09pct")
+                var s2 = s0; s2.singleDeflateVolume = 0.012 * vStd
+                run("set2", 1, [.applySettings(s2)])
+                run("toNearEmpty", 90, inflate(.deflateOnce)); sample("nearEmpty")
+                run("set3", 1, [.applySettings(s0)])
+                run("reinflate", 60, inflate(.once)); sample("reinflated")
+            default:
+                print("unknown scenario \(scen)")
+            }
+            try csv.write(to: out.appendingPathComponent("reqj-\(shape.rawValue)-\(scen).csv"), atomically: true, encoding: .utf8)
+            print("\(shape.rawValue) \(scen): \(n) frames\(failure.map { ", FAILED " + $0 } ?? "")")
+        }
+    }
+    try samples.write(to: out.appendingPathComponent("reqj-samples.csv"), atomically: true, encoding: .utf8)
+    exit(0)
+}
 let settled = outlines(frame)
 let widths = settled.map { bounds($0.outline).width }
 let combined = widths.reduce(0, +)
