@@ -4884,6 +4884,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         var waitingWorldData: Data? = nil
         var confirmedWorld = false
         var waitingCurve: MaterialCurveLibrary? = nil
+        var toldWorldReleased = false
+    }
+
+    /// A world open parked because the world is released (energy saving or
+    /// 「释放所有资源」) would otherwise wait silently until rendering resumes.
+    /// Says so once per request; false when the user cancels the open.
+    private func keepParkedWorldOpen(at index: Int) -> Bool {
+        guard worldReleased, !documentOpens[index].toldWorldReleased else { return true }
+        documentOpens[index].toldWorldReleased = true
+        let alert = NSAlert()
+        alert.messageText = L("世界已释放，存档稍后打开")
+        alert.informativeText = documentOpens[index].url.path + "\n\n"
+            + L("当前世界已为节能释放。恢复渲染后会继续打开此存档；也可以取消这次打开。")
+        alert.addButton(withTitle: L("恢复后打开"))
+        alert.addButton(withTitle: L("取消打开"))
+        return alert.runModal() != .alertSecondButtonReturn
     }
 
     private var documentOpens: [DocumentOpen] = []
@@ -4951,6 +4967,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                         // need rendering. Older world requests still go first.
                         guard index == 0, !self.handlingCurveDocumentOpen, self.documentOpenWorld != nil else {
                             self.documentOpens[index].waitingWorldData = data
+                            if !self.keepParkedWorldOpen(at: index) { self.documentOpens.remove(at: index) }
                             continue
                         }
                         if !request.confirmedWorld {
@@ -4962,6 +4979,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                         }
                         guard let runtime = self.documentOpenWorld else {
                             self.documentOpens[index].waitingWorldData = data
+                            if !self.keepParkedWorldOpen(at: index) { self.documentOpens.remove(at: index) }
                             continue
                         }
                         try self.applyWorldFile(data, to: runtime)
@@ -4982,7 +5000,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                                 self.handlingCurveDocumentOpen = false
                                 self.drainDocumentOpens()
                             }
-                            await model.materialCurveLibrarySession.waitForExternalImportDecision(library)
+                            // Bounded: a sheet that never appears must not hold later opens.
+                            let shown = await model.materialCurveLibrarySession
+                                .waitForExternalImportDecision(library, activationSeconds: 15)
+                            if !shown {
+                                self.showWorldFileError(IPCError(L("材料曲线库窗口没有出现，此文件未导入。请再次打开该文件。")),
+                                                        title: url.lastPathComponent)
+                            }
                         }
                     case .shapeDraft(let draft):
                         if self.portableOpenSelection.isCurrent(request.sequence) {

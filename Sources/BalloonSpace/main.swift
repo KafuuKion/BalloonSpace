@@ -40,6 +40,9 @@ if !LiquidReleaseBootstrap.isHeadless, !NC7StableCheckpoint.startupNotices.isEmp
         NSWorkspace.shared.activateFileViewerSelecting([NC7StableCheckpoint.rootURL])
     }
 }
+// The user has been told (alert, or stderr when headless): store the repaired
+// settings once so the notice does not return on every launch.
+NC7StableCheckpoint.persistRepairedSettingsAfterNotice()
 
 // Acquire before constructing AppDelegate or any eager settings/world/IPC singleton.
 // Keep the descriptor open for the process lifetime. Never unlink the lock file.
