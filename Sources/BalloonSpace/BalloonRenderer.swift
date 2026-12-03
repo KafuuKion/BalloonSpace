@@ -2370,6 +2370,11 @@ private func r141CurrentReferenceDistances(positions: [Vector2], boundary: [SIMD
         start += count
     }
     var distances = [Double](repeating: 0, count: positions.count)
+    // Same values as the all-edge loop below, without testing every edge for every vertex.
+    if let index = R141ReferenceEdgeIndex(edges: edges, positions: positions, from: points.count) {
+        index.signedDistances(positions, from: points.count, into: &distances)
+        return distances
+    }
     for i in points.count..<positions.count {
         let p = positions[i]
         var minimumSquared = Double.infinity, winding = 0
@@ -2386,6 +2391,169 @@ private func r141CurrentReferenceDistances(positions: [Vector2], boundary: [SIMD
         distances[i] = minimumSquared.squareRoot() * (winding == 0 ? -1 : 1)
     }
     return distances
+}
+
+/// Exact acceleration of the all-edge signed distance in `r141CurrentReferenceDistances`
+/// (render main thread, every balloon, every frame). Per edge it evaluates the same
+/// IEEE operations in the same order as the all-edge loop, so each tested value is
+/// bit-identical. Only edges that cannot change the result are not tested:
+/// - Winding: an edge contributes only if `min(a.y, bY) <= p.y < max(a.y, bY)`. Edges are
+///   registered in every y bucket their span touches (monotone bucket index), so the
+///   query bucket holds every contributing edge. The integer sum is order-free.
+/// - Distance: a bounding-volume tree over runs of consecutive boundary edges. A node is
+///   skipped only if its box (grown by `margin`) is farther than `sqrt(best) + margin`.
+///   `margin` is about 1e5 times the rounding error of one edge evaluation, so every skipped
+///   edge would evaluate above the final minimum; `min` over the tested edges is the
+///   same Double as over all edges.
+/// `init` returns nil (the caller keeps the all-edge loop) for small or non-finite input.
+private struct R141ReferenceEdgeIndex {
+    private struct Edge { var ax, ay, ex, ey, lengthSquared, by: Double }
+    private struct Node { var minX, minY, maxX, maxY: Double; var left, right, low, high: Int }
+    private let edges: [Edge]
+    private let nodes: [Node]
+    // y buckets for the winding test (CSR layout).
+    private let bucketLow: Double, bucketHigh: Double, bucketScale: Double, bucketCount: Int
+    private let bucketStart: [Int], bucketEdges: [Int]
+    private let margin: Double
+    private static let leafSize = 12
+
+    init?(edges source: [(a: Vector2, e: Vector2, lengthSquared: Double)], positions: [Vector2], from first: Int) {
+        let count = source.count
+        guard count >= 32, first < positions.count else { return nil }
+        var edges = [Edge]()
+        edges.reserveCapacity(count)
+        var largest = 1.0, finite = true
+        for edge in source {
+            let bY = edge.a.y + edge.e.y, bX = edge.a.x + edge.e.x
+            edges.append(Edge(ax: edge.a.x, ay: edge.a.y, ex: edge.e.x, ey: edge.e.y,
+                              lengthSquared: edge.lengthSquared, by: bY))
+            if !(edge.a.x.isFinite && edge.a.y.isFinite && edge.e.x.isFinite && edge.e.y.isFinite
+                 && edge.lengthSquared.isFinite && bX.isFinite && bY.isFinite) { finite = false }
+            largest = max(largest, abs(edge.a.x), abs(edge.a.y), abs(edge.e.x), abs(edge.e.y), abs(bX), abs(bY))
+        }
+        for i in first..<positions.count {
+            let p = positions[i]
+            if !p.x.isFinite || !p.y.isFinite { finite = false }
+            largest = max(largest, abs(p.x), abs(p.y))
+        }
+        guard finite, largest < 1e12 else { return nil }
+        self.edges = edges
+        let margin = 1e-9 * largest
+        self.margin = margin
+
+        // Winding buckets over the edges' y spans.
+        var low = Double.infinity, high = -Double.infinity
+        for edge in edges { low = min(low, edge.ay, edge.by); high = max(high, edge.ay, edge.by) }
+        let buckets = max(8, min(256, count / 4))
+        let scale = high > low ? Double(buckets) / (high - low) : 0
+        bucketLow = low; bucketHigh = high; bucketCount = buckets; bucketScale = scale
+        func bucket(_ y: Double) -> Int {
+            min(buckets - 1, max(0, Int(((y - low) * scale).rounded(.down))))
+        }
+        var start = [Int](repeating: 0, count: buckets + 1)
+        if scale > 0 {
+            for edge in edges where edge.ay != edge.by {
+                for b in bucket(min(edge.ay, edge.by))...bucket(max(edge.ay, edge.by)) { start[b + 1] += 1 }
+            }
+        }
+        for b in 0..<buckets { start[b + 1] += start[b] }
+        var fill = start, flat = [Int](repeating: 0, count: start[buckets])
+        if scale > 0 {
+            for (k, edge) in edges.enumerated() where edge.ay != edge.by {
+                for b in bucket(min(edge.ay, edge.by))...bucket(max(edge.ay, edge.by)) { flat[fill[b]] = k; fill[b] += 1 }
+            }
+        }
+        bucketStart = start; bucketEdges = flat
+
+        // Tree over consecutive boundary edges (each loop is a connected chain).
+        var nodes = [Node]()
+        nodes.reserveCapacity(2 * (count / Self.leafSize + 1))
+        @discardableResult
+        func build(_ lo: Int, _ hi: Int) -> Int {
+            var x0 = Double.infinity, y0 = Double.infinity, x1 = -Double.infinity, y1 = -Double.infinity
+            for k in lo..<hi {
+                let edge = edges[k], bX = edge.ax + edge.ex
+                x0 = min(x0, edge.ax, bX); x1 = max(x1, edge.ax, bX)
+                y0 = min(y0, edge.ay, edge.by); y1 = max(y1, edge.ay, edge.by)
+            }
+            let node = nodes.count
+            nodes.append(Node(minX: x0 - margin, minY: y0 - margin, maxX: x1 + margin, maxY: y1 + margin,
+                              left: -1, right: -1, low: lo, high: hi))
+            if hi - lo > Self.leafSize {
+                let mid = (lo + hi) / 2
+                let l = build(lo, mid), r = build(mid, hi)
+                nodes[node].left = l; nodes[node].right = r
+            }
+            return node
+        }
+        build(0, count)
+        self.nodes = nodes
+    }
+
+    /// Writes the all-edge loop's `minimumSquared.squareRoot() * (winding == 0 ? -1 : 1)`
+    /// for `positions[first...]`.
+    func signedDistances(_ positions: [Vector2], from first: Int, into distances: inout [Double]) {
+        var stack = [Int](repeating: 0, count: nodes.count + 1)
+        edges.withUnsafeBufferPointer { edges in
+        nodes.withUnsafeBufferPointer { nodes in
+        bucketStart.withUnsafeBufferPointer { bucketStart in
+        bucketEdges.withUnsafeBufferPointer { bucketEdges in
+        stack.withUnsafeMutableBufferPointer { stack in
+            for i in first..<positions.count {
+                let px = positions[i].x, py = positions[i].y
+                var winding = 0
+                if bucketScale > 0, py >= bucketLow, py < bucketHigh {
+                    let b = min(bucketCount - 1, max(0, Int(((py - bucketLow) * bucketScale).rounded(.down))))
+                    for j in bucketStart[b]..<bucketStart[b + 1] {
+                        let edge = edges[bucketEdges[j]]
+                        // Same operations as `p - edge.a`, `edge.a.y + edge.e.y` and `edge.e.cross(delta)`.
+                        let dx = px - edge.ax, dy = py - edge.ay
+                        let side = edge.ex * dy - edge.ey * dx
+                        if edge.ay <= py && edge.by > py && side > 0 { winding += 1 }
+                        if edge.ay > py && edge.by <= py && side < 0 { winding -= 1 }
+                    }
+                }
+                var minimumSquared = Double.infinity, bound = Double.infinity
+                var top = 1
+                stack[0] = 0
+                while top > 0 {
+                    top -= 1
+                    let node = nodes[stack[top]]
+                    let bx = max(node.minX - px, 0, px - node.maxX), by = max(node.minY - py, 0, py - node.maxY)
+                    if bx * bx + by * by > bound { continue }
+                    if node.left >= 0 {
+                        let l = nodes[node.left], r = nodes[node.right]
+                        let lx = max(l.minX - px, 0, px - l.maxX), ly = max(l.minY - py, 0, py - l.maxY)
+                        let rx = max(r.minX - px, 0, px - r.maxX), ry = max(r.minY - py, 0, py - r.maxY)
+                        // Visit the nearer child first (pushed last).
+                        if lx * lx + ly * ly <= rx * rx + ry * ry {
+                            stack[top] = node.right; stack[top + 1] = node.left
+                        } else {
+                            stack[top] = node.left; stack[top + 1] = node.right
+                        }
+                        top += 2
+                        continue
+                    }
+                    for k in node.low..<node.high {
+                        let edge = edges[k]
+                        // Same operations as `p - edge.a`, the clamped `t`, `delta - edge.e * t`
+                        // and the squared length in the all-edge loop.
+                        let dx = px - edge.ax, dy = py - edge.ay
+                        let t = edge.lengthSquared > 0
+                            ? min(1, max(0, (dx * edge.ex + dy * edge.ey) / edge.lengthSquared)) : 0
+                        let rx = dx - edge.ex * t, ry = dy - edge.ey * t
+                        let value = rx * rx + ry * ry
+                        if value < minimumSquared {   // `min(minimumSquared, value)`
+                            minimumSquared = value
+                            let reach = value.squareRoot() + margin
+                            bound = reach * reach
+                        }
+                    }
+                }
+                distances[i] = minimumSquared.squareRoot() * (winding == 0 ? -1 : 1)
+            }
+        }}}}}
+    }
 }
 
 
