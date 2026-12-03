@@ -497,6 +497,7 @@ if args.count > 7 && args[7] == "reqj" {
     //   soft0 / soft100   global softness 0 (puffs, MAX, deflates) / 100 (empty, puffs, MAX)
     //   inject  cursor puffs at the vertex farthest from the nozzle (Notes: right head), then 2 s rest
     //   injectn the same puffs through the nozzle (cursor vs nozzle; Notes fill order)
+    //   injecthold  Option held 5 s at the inject point from empty, then the same with nozzle placement
     //   injectsave  save mid-puff, restore into a fresh world, compare the continuation
     //   untie   deflate to 2 %, 1.2 %, 0.9 % and then below 0.1 % of standard (Q24)
     // BS_REQJ_FAMILIES / BS_REQJ_SCEN select; BS_REQJ_GRAVITY keeps the default gravity
@@ -879,6 +880,24 @@ if args.count > 7 && args[7] == "reqj" {
                 run("toEmpty", 180, inflate(.toEmpty)); sample("def")
                 puffs(25, "npuff")
                 run("rest", 120); sample("rest2s")
+            case "injecthold":
+                // Option held at the cursor (inject point) for 5 s from empty, rest, then the
+                // same hold with nozzle placement (the app's hold path, re-sent every frame).
+                func holdAt(_ label: String, _ placement: GasPlacement) {
+                    var s = s0; s.inflatePlacement = placement
+                    run("place", 1, [.applySettings(s)])
+                    run("toEmpty", 180, inflate(.toEmpty)); sample("def")
+                    for k in 0..<300 {
+                        guard let b = f.metadata.balloons.first else { break }
+                        let o = rjLoops(b)[0], c = o.reduce(P(0, 0), +) / Double(o.count), p = o[inj] + 0.25 * (c - o[inj])
+                        run(label, 1, [.inflateHoldBegin(id: id, deflate: false, cursor: Vector2(x: p.x, y: p.y))])
+                        if k % 60 == 59 { sample("\(label)\(k / 60 + 1)s") }
+                    }
+                    run("holdEnd", 1, [.inflateHoldEnd])
+                    run("rest", 120); sample("\(label)rest2s")
+                }
+                holdAt("choldpuff", .cursor)
+                holdAt("nholdpuff", .nozzle)
             case "injectsave":
                 // Save in the middle of a nozzle puff (the local fill lagging), restore into a
                 // fresh world and step both: the continuation should match.
