@@ -3221,9 +3221,12 @@ final class R141OwnedAppRuntime {
                     "centroid":[Double(b.centroid.x),Double(b.centroid.y)],"boundaryCount":p.count,
                     "contactNormals":b.contactNormals.count]
                 report["tied"] = b.nozzle.isTied
+                // Idle sleep (Q65/R22): left out of the physics step until a wake rule fires.
+                report["asleep"] = b.isAsleep
                 return report
             }
-        } else {value["balloons"]=[]}
+            value["balloonsAsleep"] = f.metadata.balloons.filter(\.isAsleep).count
+        } else {value["balloons"]=[];value["balloonsAsleep"]=0}
         if let published=currentForRender(),published.0.metadata.tick == f?.metadata.tick {
             value["sharedWetSealVertexIndices"] = Dictionary(uniqueKeysWithValues:published.5.map{(String($0.key),$0.value)})
         }

@@ -135,6 +135,10 @@ public struct BalloonSnapshot: Equatable, Sendable {
     /// 各腔的液面（水位可视化，**IF提案**）。`nil`＝没算（特性关着，`PhysicsWorld.liquidSurfacesEnabled`默认false）
     /// 或这只球里没有液体；空数组不会出现。默认`nil`让既有构造点与旧存档、旧快照逐字段不变。
     public var liquidSurfaces: [LiquidSurfaceSnapshot]?
+    /// Idle sleep (Q65/R22): this balloon is asleep, left out of the physics step with its exact
+    /// state kept until a wake rule fires (`PhysicsWorld.prepareIdleSleep`). Diagnostics and the
+    /// control tool only; rendering ignores it. Default false keeps existing construction sites.
+    public var isAsleep: Bool = false
 
     /// 逐字段构造（IF-2）：世界自己构造快照不需要它，渲染与光照的单元测试要能造出可控的输入。
     public init(id: BalloonID, shape: BalloonShape, color: BalloonColor, layer: BalloonLayer,

@@ -164,11 +164,14 @@ func present(_ command: String, _ result: [String: Any]) -> String {
     }
     if command == "list", let balloons = result["balloons"] as? [[String: Any]] {
         if balloons.isEmpty { return "当前没有气球" }
-        var lines = ["编号\t类型\t颜色\t层级\t气量\t气体\t打结"]
+        var lines = ["编号\t类型\t颜色\t层级\t气量\t气体\t打结\t休眠"]
         for b in balloons {
             let fill = (b["fill"] as? Double).map { String(format: "%.0f%%", $0 * 100) } ?? "-"
-            lines.append("\(b["id"] ?? "-")\t\(b["shape"] ?? "-")\t\(b["color"] ?? "-")\t\(b["layer"] ?? "-")\t\(fill)\t\(b["gas"] ?? "-")\t\((b["tied"] as? Bool) == true ? "是" : "否")")
+            // Older apps do not report idle sleep: "-".
+            let asleep = (b["asleep"] as? Bool).map { $0 ? "是" : "否" } ?? "-"
+            lines.append("\(b["id"] ?? "-")\t\(b["shape"] ?? "-")\t\(b["color"] ?? "-")\t\(b["layer"] ?? "-")\t\(fill)\t\(b["gas"] ?? "-")\t\((b["tied"] as? Bool) == true ? "是" : "否")\t\(asleep)")
         }
+        if let asleep = result["balloonsAsleep"] as? Double, asleep > 0 { lines.append("（休眠 \(Int(asleep)) 只）") }
         if let paused = result["paused"] as? Bool, paused { lines.append("（已暂停）") }
         return lines.joined(separator: "\n")
     }

@@ -7068,6 +7068,7 @@ public final class PhysicsWorld {
             snapshot.opticalMembraneStretchPerVertex = body.opticalMembraneStretchPerVertex().map(Float.init)
             snapshot.opticalMembraneStretchPolicyIdentity = OpticalMembraneStretchPolicy.identity
             snapshot.layerIsExplicit = b.layerIsExplicit
+            snapshot.isAsleep = b.isSleeping
             if fluidStartupContext != nil && !b.gas.hasSelectedDryGasReference {
                 if fluidCaptureFailure == nil {
                     do {
