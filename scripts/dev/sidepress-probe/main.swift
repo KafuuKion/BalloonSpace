@@ -314,6 +314,64 @@ if args.count > 7 && args[7] == "donutsave" {
     } catch { print("general Donut: FAILED \(error)") }
     exit(0)
 }
+if args.count > 7 && args[7].hasPrefix("stack") {
+    // Resting-pile motion (idle-sleep diagnosis): a fresh app-like world, BS_STACK_SHAPES
+    // (default round,round,round) born in one column so they land on each other, then
+    // per-balloon centroid and vertex speeds per second of simulated time.
+    // BS_STACK_SECONDS (default 20), BS_STACK_X (default 1.66), BS_STACK_CSV=<file>
+    // writes per-frame rows (frame, balloon, centroid speed, max vertex speed, rms vertex speed).
+    let env = ProcessInfo.processInfo.environment
+    let shapes = (env["BS_STACK_SHAPES"] ?? "round,round,round").split(separator: ",").compactMap { BalloonShape(rawValue: String($0)) }
+    let seconds = Double(env["BS_STACK_SECONDS"] ?? "") ?? 20
+    let x0 = Double(env["BS_STACK_X"] ?? "") ?? 1.66
+    // BS_STACK_CHANNEL=<width m>: two static full-height windows leave a channel of this width around x0.
+    let channelWidth = Double(env["BS_STACK_CHANNEL"] ?? "") ?? 0
+    let walls: [WindowObstacle] = channelWidth > 0 ? [
+        WindowObstacle(id: 11, frame: BoardRect(x: x0 - channelWidth / 2 - 1, y: -0.5, width: 1, height: display.height + 1), layer: .normal, cornerRadius: 10 / 455.4),
+        WindowObstacle(id: 12, frame: BoardRect(x: x0 + channelWidth / 2, y: -0.5, width: 1, height: display.height + 1), layer: .normal, cornerRadius: 10 / 455.4)] : []
+    func snapshot(_ t: Double, _ w: [WindowObstacle]) -> ObstacleSnapshot { ObstacleSnapshot(timestamp: t, displays: [DisplayRegion(id: 1, frame: display)], windows: w + walls) }
+    let w = appLikeWorld()
+    if env["BS_STACK_TAILROW"] != "0" { w.setMaterialTailRowCandidateEnabled(true) }   // as the app's world
+    var f = try w.stepOwned(realElapsed: 0, obstacles: snapshot(0, []), commands: assets.map { .registerMesh($0) }, substepsPerFrame: substeps)
+    f = try w.stepOwned(realElapsed: 0, obstacles: snapshot(0, []), commands: shapes.enumerated().map { k, s in
+        birth(s, Vector2(x: x0 + (k % 2 == 0 ? 0 : 0.02), y: 0.35 + Double(k) * 0.45)) }, substepsPerFrame: substeps)
+    var tt = 0.0, rows = "frame,balloon,shape,cspeed_mm_s,vmax_mm_s,vrms_mm_s,cy_mm,cx_mm,area_cm2\n"
+    var last = f.metadata.balloons.map { $0.vertices }, lastC = f.metadata.balloons.map(\.centroid)
+    var perSecond: [[(c: Double, vmax: Double)]] = Array(repeating: [], count: f.metadata.balloons.count)
+    let frames = Int(seconds / dt)
+    var stepMS = 0.0
+    for k in 1...frames {
+        tt += dt
+        let c0 = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
+        f = try w.stepOwned(realElapsed: dt, obstacles: snapshot(tt, []), commands: [], substepsPerFrame: substeps)
+        stepMS += Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - c0) / 1e6
+        while perSecond.count < f.metadata.balloons.count { perSecond.append([]) }
+        for (bi, b) in f.metadata.balloons.enumerated() where bi < last.count && bi < lastC.count && last[bi].count == b.vertices.count {
+            let d = zip(b.vertices, last[bi]).map { Double(simd_distance($0, $1)) / dt * 1000 }
+            let vmax = d.max() ?? 0, vrms = (d.map { $0 * $0 }.reduce(0, +) / Double(max(d.count, 1))).squareRoot()
+            let cs = Double(simd_distance(b.centroid, lastC[bi])) / dt * 1000
+            perSecond[bi].append((cs, vmax))
+            if env["BS_STACK_CSV"] != nil {
+                let o = Array(b.vertices.prefix(b.loopSizes.first ?? b.vertices.count))
+                var a = 0.0; for i in o.indices { let p = o[i], q = o[(i + 1) % o.count]; a += Double(p.x * q.y - q.x * p.y) }
+                rows += String(format: "%d,%d,%@,%.3f,%.3f,%.3f,%.3f,%.3f,%.4f\n", k, bi, b.shape.rawValue, cs, vmax, vrms, Double(b.centroid.y) * 1000, Double(b.centroid.x) * 1000, abs(a) / 2 * 1e4)
+            }
+        }
+        last = f.metadata.balloons.map { $0.vertices }; lastC = f.metadata.balloons.map(\.centroid)
+        if k % 60 == 0 {
+            let s = perSecond.enumerated().map { bi, v -> String in
+                let cm = v.map(\.c).max() ?? 0, vm = v.map(\.vmax).max() ?? 0
+                let y = f.metadata.balloons.indices.contains(bi) ? Double(f.metadata.balloons[bi].centroid.y) * 1000 : .nan
+                let x = f.metadata.balloons.indices.contains(bi) ? Double(f.metadata.balloons[bi].centroid.x) * 1000 : .nan
+                return String(format: "%@ (%.0f,%.0f) c%.2f v%.2f", f.metadata.balloons.indices.contains(bi) ? f.metadata.balloons[bi].shape.rawValue : "?", x, y, cm, vm) }
+            print(String(format: "t=%2.0f s ", tt) + s.joined(separator: " | ")); fflush(stdout)
+            perSecond = Array(repeating: [], count: f.metadata.balloons.count)
+        }
+    }
+    if let path = env["BS_STACK_CSV"] { try rows.write(toFile: path, atomically: true, encoding: .utf8) }
+    print(String(format: "physics CPU %.2f ms/frame mean over %d frames (%d balloons)", stepMS / Double(frames), frames, f.metadata.balloons.count))
+    exit(0)
+}
 if args.count > 7 && args[7].hasPrefix("many") {
     // Physics cost with N mixed balloons resting on screen (no window).
     let count = Int(args[7].dropFirst(4)) ?? 5

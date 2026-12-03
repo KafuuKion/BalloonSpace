@@ -206,6 +206,13 @@ public final class PhysicsWorld {
     /// 深度重叠整体分离的单子步最大位移（每对），m，与每只气球每子步的总位移上限。
     public static let deepOverlapStep = 0.002
     public static let deepOverlapTotalStep = 0.004
+    /// A pair that was deep last frame stays deep until its centroid distance exceeds the entry
+    /// distance by this much. Without it a loaded resting pile whose equilibrium lies just inside
+    /// the entry distance alternates every frame (deep: transported 2 mm apart; next frame not deep:
+    /// the load pushes it back), a period-2 jitter of about 1 mm that never comes to rest. The
+    /// separation target is unchanged, so inside the band nothing moves unless the pair sinks
+    /// back below the entry distance during the frame. Default 2 transport steps.
+    public static var deepOverlapExitBand = 0.004
     /// L3自动降级（技术架构7.2）：某层气球标准面积之和超过允许区域面积的该比例时，该层气球间碰撞退化为整体分离（包围圆），
     /// 因为顶点对胶囊接触与零柔度面积约束在无处可去时互相拉扯会撕开膜面；200只密排（5.7倍超容量）必然进入此档。
     public static let l3FillFraction = 0.7
@@ -4276,6 +4283,10 @@ public final class PhysicsWorld {
     private var deepPairs: [(Int, Int)] = []
     /// n×n布尔矩阵（i*n+j），供候选生成的排除闭包无哈希查询。
     private var deepPairMatrix: [Bool] = []
+    /// Balloon-id pairs (smaller id first) that were deep in the last frame (see `deepOverlapExitBand`).
+    private var deepPairIDs: Set<DeepPairKey> = []
+    struct DeepPairKey: Hashable { let a: BalloonID, b: BalloonID
+        init(_ x: BalloonID, _ y: BalloonID) { a = Swift.min(x, y); b = Swift.max(x, y) } }
     private var frameWalls: [HalfPlaneWall] = []
     /// 逐显示器的边界墙（多显示器且非「广域」时用；单显示器时与`frameWalls`等价）。
     private var frameWallsPerDisplay: [[HalfPlaneWall]] = []
@@ -4535,17 +4546,26 @@ public final class PhysicsWorld {
             provenanceGateContextParity.append(expected == actual)
         }
         #endif
+        var nextDeepPairIDs = Set<DeepPairKey>()
         for i in 0..<n {
             for j in (i + 1)..<n where layers[i] == layers[j] && !balloons[i].isRemoving && !balloons[j].isRemoving {
                 let d = centroids[i].distance(to: centroids[j])
                 let ratio = l3Layers.contains(layers[i]) ? 1.0 : PhysicsWorld.deepOverlapRatio
-                if d < ratio * (radii[i] + radii[j]) {
+                let key = DeepPairKey(balloons[i].id, balloons[j].id)
+                // Only where a deep pair keeps its contour contact (the default endpoint route);
+                // elsewhere deep pairs leave contour contact and the band would remove it early.
+                let keepsContour = !ContactSolver.materialRunResponseEnabled && runtimeBackend == .ownedProduction
+                    && (bodies[i].runtimeBackend == .reference || bodies[j].runtimeBackend == .reference)
+                let band = keepsContour && deepPairIDs.contains(key) ? PhysicsWorld.deepOverlapExitBand : 0
+                if d < ratio * (radii[i] + radii[j]) + band {
                     deepPairs.append((i, j))
                     deepPairMatrix[i * n + j] = true
                     deepPairMatrix[j * n + i] = true
+                    nextDeepPairIDs.insert(key)
                 }
             }
         }
+        deepPairIDs = nextDeepPairIDs
         let count = n
         let matrix = deepPairMatrix
         contactSolver.capsuleRadius = PhysicsWorld.diagnosticsCapsuleRadius
@@ -7004,6 +7024,7 @@ public final class PhysicsWorld {
         let tx_newWindowRetreatTicks=newWindowRetreatTicks;let tx_windowFirstSeen=windowFirstSeen;let tx_previousBallResidualFramePeak=previousBallResidualFramePeak;let tx_txnReleases=txnReleases
         let tx_sharedWetReferenceBirths=sharedWetReferenceBirths
         let tx_selectedColdRestorePlan=selectedColdRestorePlan
+        let tx_deepPairIDs=deepPairIDs   // hand-added (not in gen.py's list)
         let tx_balloons_c=balloons.map{$0.transactionalCapture()}
         let tx_chains_c=chains.values.map{$0.transactionalCapture()}
         let tx_materialRopes_c=materialRopes.values.map{$0.transactionalCapture()}
@@ -7025,6 +7046,7 @@ public final class PhysicsWorld {
             newWindowRetreatTicks=tx_newWindowRetreatTicks;windowFirstSeen=tx_windowFirstSeen;previousBallResidualFramePeak=tx_previousBallResidualFramePeak;txnReleases=tx_txnReleases
             sharedWetReferenceBirths=tx_sharedWetReferenceBirths
             selectedColdRestorePlan=tx_selectedColdRestorePlan
+            deepPairIDs=tx_deepPairIDs
             for f in tx_balloons_c {f()}
             for f in tx_chains_c {f()}
             for f in tx_materialRopes_c {f()}
