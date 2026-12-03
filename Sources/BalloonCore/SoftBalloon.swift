@@ -12730,6 +12730,10 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             localEdgeMaterial[edge] = localNeckConstitutive(edge: edge, options: options)
             guard provenanceFailureReason == nil else { return }
         }
+        // Nothing in this loop can record a provenance failure or change the
+        // installation, so its per-vertex failure checks reduce to this one.
+        if vertexCount > 0 { guard provenanceFailureReason == nil else { return } }
+        let selectedReference = hasSelectedDryGasReference
         for i in 0..<vertexCount {
             let a = edgeOwner[prevVertex[i]]
             let b = edgeOwner[i]
@@ -12738,17 +12742,15 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             // 交界处取较弱的一侧（薄的一侧决定局部抗弯与抗拉）；交界淡出按跨度在投影时另乘
             if let value = localEdgeMaterial[prevVertex[i]] { fa = value.force }
             if let value = localEdgeMaterial[i] { fb = value.force }
-            guard provenanceFailureReason == nil else { return }
             bendingLineForce[i] = min(fa, fb)
             var sa = a >= 0 && !regions[a].isThroat ? bendingRegionStretch[a] : 0.0
             var sb = b >= 0 && !regions[b].isThroat ? bendingRegionStretch[b] : 0.0
             if let value = localEdgeMaterial[prevVertex[i]] { sa = value.stretch }
             if let value = localEdgeMaterial[i] { sb = value.stretch }
-            guard provenanceFailureReason == nil else { return }
             bendingLineStretch[i] = min(sa, sb)
             let ga = a >= 0 ? bendingRegionScale[a] : 1.0
             let gb = b >= 0 ? bendingRegionScale[b] : 1.0
-            if !hasSelectedDryGasReference,bendingGoalOwner[i]>=0 {
+            if !selectedReference,bendingGoalOwner[i]>=0 {
                 bendingScale[i]=bendingRegionScale[bendingGoalOwner[i]]
             } else {
                 bendingScale[i] = 0.5 * (ga + gb)
