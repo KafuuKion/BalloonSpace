@@ -56,6 +56,7 @@
   - E（`bdf3f01e`）：修复后的设置在启动提示后保存一次（不再每次启动提示）；不可读的曲线库原样保留在设置文件中，不再被空库覆盖（无头三次启动验证）；外部 .bscurve 打开 15 s 内曲线窗口未出现则报错并继续队列；节能释放期间打开世界会提示；同一路由器重设不再丢压感宿主。Force Touch 自动重绑跳过：校准从未持久化（只存 pressureModePreference），需要新增保存校准与设置外的宿主，属重新设计。
   - 新增 13 条界面文字的英/日译文。
   - A（`worktree-agent-af8a44a70c2ba68b1` 已合并）：旧配方 Donut 存档恢复时迁移为通用 Donut（id/颜色/层/尺寸/颈/气量/打结保留；顶点布局一致时保留原轮廓姿态）；删除 Donut 专用出生配方及运行时配置（−483 行）。用迁移前代码生成的真实旧档夹具验证恢复、再存、再恢复、再出生。无湿态夹具（旧配方路线本身拒绝加水）。其余已不可达的 Donut 专用机制（SoftBalloon donut* 分支、DonutZeroExit/FrozenPair/Chart 文件等）仍在编译，待删。
+- 2026-12-03 08:55 额度用尽：子代理 C（性能，分支 worktree-agent-a5fefd7b02d1f6df9）与 D（接缝，分支 worktree-agent-a6e0fe68d8bc6a6b4）被提前停止，其已提交的部分留在各自分支上，未审查、未合并。A+E+译文的合并只在本地并推送到 origin claude/2d-continuation-merge-pending；合并后的整体 release 构建在后台运行（结果见 $TMPDIR/balloonspace-claude/merge-build.log），尚未跑探针回归。下一步：① 看构建结果，跑 heart 0.85/0.6、gdonut-press 0.75、fixturerestore、refuse 探针；通过后快进 claude/2d-continuation；② 审查并合并 C、D 分支已完成部分；③ 删除剩余不可达的 Donut 专用代码。
 - 1.2.2 基线源码：GitHub main `869ad59b11`（d9075a6 重写后）。经 API 取到源码（tmp）：Core 14.5k 行（现 ~98k）。现行路线是同一 1.x XPBD 族加了大量认证/端点/Donut 专用机制；简化方向＝逐层剥离这些机制、保留 1.2.2 之后用户确认的单腔/颈部/退避/视觉裁决。
 - 1.2.2 基线：用户确认 1.2.2 手感合理、为基准；整体目标为通用算法达标，移除 Donut 独立算法。项目记录：同输入 1/3/5 球 World 调用 1.2.2 为 0.7/1.9/3.3 ms，后续版本 46/140/233 ms。当前树里的 reference `step()` 也已被认证机制改造（第 37 帧 terminal_motion_certificate_budget_exhausted、拒绝移动窗口 unsupported_moving_window），不是 1.2.2。1.2.2 原提交 d9075a6 经历史重写后对应 GitHub main 上的 `869ad59b11`（单提交 fetch 因旧树含大数据失败，改用 API 取源码）。
   - 需求补件 zip 中的需求文件与仓库现有副本逐字节相同，仅新 START.md 索引；交接遗漏/不准审查待做。
