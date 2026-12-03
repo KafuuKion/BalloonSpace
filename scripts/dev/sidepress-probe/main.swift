@@ -7,6 +7,9 @@
 // Usage: sidepress-probe <repo-root> <out-dir> [gapFraction=0.6] [speed=0.4] [hold=3] [channel=0] [mode]
 // "gdonut" also births a Donut far left, outside the press, so its per-frame cost
 // is in the physics step timing; overlap and jumps still cover only Round+Heart.
+// "feel" (mode 0 with gap/speed/hold/channel placeholders) drops a Round from 1.6 m and
+// drags it; BS_FRAMES=<dir> BS_LABEL=<text> writes its frames, BS_FEEL_CSV=<file> the
+// per-frame samples, BS_KNOBS="vib=0,..." overrides public solver statics (diagnosis).
 // Release build only. Writes nothing into the repository.
 import Foundation
 import CoreGraphics
@@ -49,7 +52,25 @@ for policy in [NC7LegacyGeometryAdapter.CompatibilityPolicy.current1xSingleBodyV
     assets.append(recipe.sourceBoundAsset)
 }
 
-let settings = PhysicsSettings()
+// BS_KNOBS="name=value,...": diagnostic overrides of public solver statics (feel investigation).
+var settings = PhysicsSettings()
+var knobSubsteps = 4
+for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separator: ",") {
+    let kv = item.split(separator: "="), key = String(kv[0]), value = Double(kv.count > 1 ? String(kv[1]) : "") ?? .nan
+    switch key {
+    case "vib": PhysicsWorld.vibrationDamping = value
+    case "vibtau": PhysicsWorld.vibrationDampingTau = value
+    case "vmax": PhysicsWorld.maxVertexSpeed = value
+    case "cnd": PhysicsWorld.contactNormalDamping = value
+    case "bend": PhysicsWorld.membraneBendingScale = value
+    case "iters": PhysicsWorld.membraneIterations = Int(value)
+    case "sub": knobSubsteps = Int(value)
+    case "soft": settings.softness = value
+    case "tonp": SoftBalloon.transportOnlyNewPenetration = value != 0
+    default: print("unknown knob \(key)"); exit(2)
+    }
+}
+if let k = ProcessInfo.processInfo.environment["BS_KNOBS"] { print("knobs:", k) }
 let world = PhysicsWorld.makeSharedWetReferenceFuture(settings: settings, rng: RandomSource(seed: 917),
     birthMaterialPolicies: policies, selectedEmptyExperimentPolicy: .completionInstantaneous,
     selectedPresetInflationExperimentPolicy: .quinticCompensatedFromEmpty)
@@ -78,7 +99,7 @@ let pressShape = ProcessInfo.processInfo.environment["BS_PRESS_SHAPE"].flatMap {
 let display = BoardRect(x: 0, y: 0, width: 3.32, height: 2.16)
 let pointsPerMeter = 1512.0 / display.width
 world.numericalContactMetersPerPixel = 1 / (pointsPerMeter * 2)
-let dt = 1.0 / 60, substeps = 4
+let dt = 1.0 / 60, substeps = knobSubsteps
 
 let ceiling: [WindowObstacle] = channel > 0
     ? [WindowObstacle(id: 2, frame: BoardRect(x: -0.5, y: channel, width: display.width + 1, height: 1), layer: .normal, cornerRadius: 10 / 455.4)] : []
@@ -174,10 +195,23 @@ if args.count > 7 && args[7] == "feel" {
     func sample() -> FeelSample {
         let b = frame.metadata.balloons[0], o = b.vertices.prefix(b.loopSizes.first ?? b.vertices.count)
         let xs = o.map { Double($0.x) }, ys = o.map { Double($0.y) }
-        return FeelSample(t: t, c: SIMD2(Double(b.centroid.x), Double(b.centroid.y)), h: ys.max()! - ys.min()!, w: xs.max()! - xs.min()!)
+        return FeelSample(t: t, c: SIMD2(Double(b.centroid.x), Double(b.centroid.y)), h: ys.max()! - ys.min()!, w: xs.max()! - xs.min()!, ymin: ys.min()!)
+    }
+    // BS_FRAMES=<dir> BS_LABEL=<text>: one PNG per frame of the drop and drag (same layout as probe122).
+    let env = ProcessInfo.processInfo.environment
+    let feelFrames = env["BS_FRAMES"].map { URL(fileURLWithPath: $0, isDirectory: true) }
+    var feelCSV = "t,phase,cx,cy,h,w,ymin,cursor\n", feelIndex = 0
+    func record(_ phase: String, _ cursorX: Double?, _ cursorY: Double) {
+        let s = sample(), b = frame.metadata.balloons[0], o = b.vertices.prefix(b.loopSizes.first ?? b.vertices.count)
+        feelCSV += String(format: "%.4f,%@,%.5f,%.5f,%.5f,%.5f,%.5f,%@\n", s.t, phase, s.c.x, s.c.y, s.h, s.w, o.map { Double($0.y) }.min()!, cursorX.map { String(format: "%.5f", $0) } ?? "")
+        guard let dir = feelFrames else { return }
+        feelIndex += 1
+        renderFeelFrame(dir: dir, index: feelIndex, label: env["BS_LABEL"] ?? "current", time: s.t, phase: phase, hw: s.h / s.w,
+            loops: frame.metadata.balloons.map { b in (b.vertices.map { SIMD2(Double($0.x), Double($0.y)) }, b.loopSizes) },
+            cursor: cursorX.map { SIMD2($0, cursorY) })
     }
     var drop: [FeelSample] = []
-    for _ in 0..<360 { t += dt; frame = try world.stepOwned(realElapsed: dt, obstacles: snapshot(t, []), commands: [], substepsPerFrame: substeps); drop.append(sample()) }
+    for _ in 0..<360 { t += dt; frame = try world.stepOwned(realElapsed: dt, obstacles: snapshot(t, []), commands: [], substepsPerFrame: substeps); drop.append(sample()); record("drop", nil, 0) }
     let id = frame.metadata.balloons[0].id, start = sample().c
     var drag: [FeelSample] = [], cursor: [Double] = []
     var x = start.x
@@ -187,8 +221,9 @@ if args.count > 7 && args[7] == "feel" {
         else if k < 36 { x += 1.0 * dt; cmds = [.grabMove(worldPoint: Vector2(x: x, y: start.y))] }
         else if k == 126 { cmds = [.grabEnd] }
         t += dt; frame = try world.stepOwned(realElapsed: dt, obstacles: snapshot(t, []), commands: cmds, substepsPerFrame: substeps)
-        drag.append(sample()); cursor.append(x)
+        drag.append(sample()); cursor.append(x); record(k < 126 ? "drag" : "release", k < 126 ? x : nil, start.y)
     }
+    if let path = env["BS_FEEL_CSV"] { try feelCSV.write(toFile: path, atomically: true, encoding: .utf8) }
     feelReport("current", drop: drop, drag: drag, cursor: cursor, moveEnd: 36, release: 126)
     exit(0)
 }
@@ -609,8 +644,53 @@ print(String(format: "frames %d in %.1f s; peak same-layer overlap %.6f m2 = %.0
 print(String(format: "physics step wall %.2f ms/frame mean, %.2f max; thread CPU %.2f ms/frame mean, %.2f max (%d balloons)",
     stepTotalMS / Double(max(n, 1)), stepMaxMS, cpuTotalMS / Double(max(n, 1)), cpuMaxMS, frame.metadata.balloons.count))
 
+// FEEL video frame (shared with probe122): region x 1.2..2.6 m, y 0..1.85 m, filled loops
+// (even-odd), floor line, drag cursor, header with label, time, phase and h/w.
+func renderFeelFrame(dir: URL, index: Int, label: String, time: Double, phase: String, hw: Double,
+                     loops: [([SIMD2<Double>], [Int])], cursor: SIMD2<Double>?) {
+    let x0 = 1.2, scale = 300.0, w = 420, h = 556, header = 40
+    guard let ctx = CGContext(data: nil, width: w, height: h + header, bitsPerComponent: 8, bytesPerRow: 0,
+        space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return }
+    ctx.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1)); ctx.fill(CGRect(x: 0, y: 0, width: w, height: h + header))
+    func pt(_ p: SIMD2<Double>) -> CGPoint { CGPoint(x: (p.x - x0) * scale, y: p.y * scale) }
+    ctx.saveGState(); ctx.clip(to: CGRect(x: 0, y: 0, width: w, height: h))
+    ctx.setStrokeColor(CGColor(red: 0.85, green: 0.85, blue: 0.85, alpha: 1)); ctx.setLineWidth(1)
+    for k in 1..<10 { let y = Double(k) * 0.2 * scale; ctx.move(to: CGPoint(x: 0, y: y)); ctx.addLine(to: CGPoint(x: Double(w), y: y)) }
+    ctx.strokePath()
+    for (vertices, sizes) in loops {
+        ctx.beginPath()
+        var k = 0
+        for n in sizes {
+            for i in 0..<n { let q = pt(vertices[k + i]); if i == 0 { ctx.move(to: q) } else { ctx.addLine(to: q) } }
+            ctx.closePath(); k += n
+        }
+        ctx.setFillColor(CGColor(red: 0.2, green: 0.35, blue: 0.95, alpha: 0.45)); ctx.setStrokeColor(CGColor(red: 0, green: 0, blue: 0, alpha: 0.85)); ctx.setLineWidth(1.2)
+        ctx.drawPath(using: .eoFillStroke)
+    }
+    if let c = cursor {
+        let q = pt(c)
+        ctx.setStrokeColor(CGColor(red: 0.9, green: 0.1, blue: 0.1, alpha: 1)); ctx.setLineWidth(2)
+        ctx.move(to: CGPoint(x: q.x - 8, y: q.y)); ctx.addLine(to: CGPoint(x: q.x + 8, y: q.y))
+        ctx.move(to: CGPoint(x: q.x, y: q.y - 8)); ctx.addLine(to: CGPoint(x: q.x, y: q.y + 8)); ctx.strokePath()
+    }
+    ctx.setFillColor(CGColor(red: 0.3, green: 0.3, blue: 0.3, alpha: 1)); ctx.fill(CGRect(x: 0, y: 0, width: w, height: 3))
+    ctx.restoreGState()
+    ctx.setFillColor(CGColor(red: 0.12, green: 0.12, blue: 0.12, alpha: 1)); ctx.fill(CGRect(x: 0, y: h, width: w, height: header))
+    func text(_ s: String, _ x: Double, _ y: Double, _ size: Double) {
+        let font = CTFontCreateWithName("PingFang SC" as CFString, size, nil)
+        let attr = NSAttributedString(string: s, attributes: [NSAttributedString.Key(kCTFontAttributeName as String): font,
+            NSAttributedString.Key(kCTForegroundColorAttributeName as String): CGColor(red: 1, green: 1, blue: 1, alpha: 1)])
+        ctx.textPosition = CGPoint(x: x, y: y); CTLineDraw(CTLineCreateWithAttributedString(attr), ctx)
+    }
+    text(label, 8, Double(h) + 13, 16)
+    text(String(format: "%@  t=%.2f s  h/w %.2f", phase, time, hw), Double(w) - 190, Double(h) + 13, 12)
+    guard let img = ctx.makeImage(), let dest = CGImageDestinationCreateWithURL(dir.appendingPathComponent(String(format: "%04d.png", index)) as CFURL,
+        UTType.png.identifier as CFString, 1, nil) else { return }
+    CGImageDestinationAddImage(dest, img, nil); CGImageDestinationFinalize(dest)
+}
+
 // FEEL: shared analysis, given per-frame samples (t, centroid, outline) and the drag cursor.
-struct FeelSample { let t: Double; let c: SIMD2<Double>; let h: Double; let w: Double }
+struct FeelSample { let t: Double; let c: SIMD2<Double>; let h: Double; let w: Double; let ymin: Double }
 func feelReport(_ name: String, drop: [FeelSample], drag: [FeelSample], cursor: [Double], moveEnd: Int, release: Int) {
     let ys = drop.map { $0.c.y }
     let rest = ys.suffix(30).reduce(0, +) / 30
@@ -635,4 +715,24 @@ func feelReport(_ name: String, drop: [FeelSample], drag: [FeelSample], cursor: 
         lags.reduce(0, +) / Double(max(lags.count, 1)) * 1000, (lags.max() ?? 0) * 1000, overshoot * 1000,
         drag[min(dragSettle, drag.count - 1)].t - drag[moveEnd].t,
         ((release..<drag.count).map { abs(drag[$0].c.x - holdRest) }.max() ?? 0) * 1000))
+    // Like-for-like landing: the values above are relative to the final rest, which is
+    // lying on its side once the balloon tips over (min h/w then reads the tip, not the
+    // impact). Floor contact = outline within 1 mm of the floor; hops = floor clearance.
+    let live = Array(drop.dropFirst(3))
+    guard let first = live.firstIndex(where: { $0.ymin < 0.001 }), first >= 6 else { return }
+    var end = first; while end < live.count && live[end].ymin < 0.001 { end += 1 }
+    var hops: [Double] = [], k = end
+    while k < live.count {
+        var j = k; while j < live.count && live[j].ymin >= 0.001 { j += 1 }
+        if j > k { hops.append(live[k..<j].map(\.ymin).max()!) }
+        while j < live.count && live[j].ymin < 0.001 { j += 1 }
+        k = j
+    }
+    let free = live[first - 6], dtf = live[1].t - live[0].t
+    let tip = live.firstIndex(where: { $0.h < $0.w }).map { String(format: "%.2f s after first contact", live[$0].t - live[first].t) } ?? "no"
+    print(String(format: "%@ landing: impact %.2f m/s, first contact %.3f s, height compression %.1f mm (h %.3f -> %.3f), width change %+.1f mm, floor-clearance hops %@ mm, lies on its side: %@",
+        name, (live[first - 2].c.y - live[first - 1].c.y) / dtf, Double(end - first) * dtf,
+        (free.h - live[first...min(end, live.count - 1)].map(\.h).min()!) * 1000, free.h, live[first...min(end, live.count - 1)].map(\.h).min()!,
+        (live[first...min(end, live.count - 1)].map(\.w).max()! - free.w) * 1000,
+        hops.prefix(4).map { String(format: "%.1f", $0 * 1000) }.joined(separator: ","), tip))
 }
