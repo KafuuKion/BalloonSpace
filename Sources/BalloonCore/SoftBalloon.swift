@@ -10942,6 +10942,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         let dt2 = dt * dt
         var localEdge = [Bool](repeating: false, count: vertexCount)
         for edge in localNeckRestLengths.keys where edge >= 0 && edge < vertexCount { localEdge[edge] = true }
+        var slopeMemo: (lambda: Double, slope: Double)?
         for i in 0..<vertexCount {
             if let m = mask, !m[i] { continue }
             let j = nextVertex[i]
@@ -11043,8 +11044,12 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                 if runtimeBackend == .reference, geometryTarget == nil, len < l0 { continue }
                 let lamBase = geometryTarget == nil ? max(lamTarget, 1.0) : lamTarget
                 c = len - (geometryTarget ?? (l0 * lamBase))
-                let slope = (geometryTarget != nil && lamBase < 1 ? 0 : law.tensionSlope(at: lamBase))
-                    * options.tensionScale
+                // Edges of one region share lamBase; the law is fixed, so reuse its slope.
+                let lawSlope: Double
+                if geometryTarget != nil && lamBase < 1 { lawSlope = 0 }
+                else if let memo = slopeMemo, memo.lambda == lamBase { lawSlope = memo.slope }
+                else { lawSlope = law.tensionSlope(at: lamBase); slopeMemo = (lamBase, lawSlope) }
+                let slope = lawSlope * options.tensionScale
                 var k = max(2.0 * slope * depth / l0, 1e-3)
                 if localTarget != nil, owner >= 0 { k *= regions[owner].thicknessScale * localNeckEffectiveGain(options: options) }
                 if owner >= 0, let f = regions[owner].edgeThicknessFactors[i] { k *= f }
@@ -13180,7 +13185,11 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                 // One pass, same left-to-right sums as filtering then reducing twice.
                 var rest = 0.0, current = 0.0
                 let pose = workingPositions
-                for edge in installed.bodyEdges where localNeckRestLengths[edge] == nil {
+                // Local neck membership as a mask over the vertex range (any other
+                // index still asks the dictionary).
+                var localEdge = [Bool](repeating: false, count: vertexCount)
+                for edge in localNeckRestLengths.keys where edge >= 0 && edge < vertexCount { localEdge[edge] = true }
+                for edge in installed.bodyEdges where edge >= 0 && edge < vertexCount ? !localEdge[edge] : localNeckRestLengths[edge] == nil {
                     rest += restEdgeLengths[edge]
                     current += pose[edge].distance(to: pose[nextVertex[edge]])
                 }
