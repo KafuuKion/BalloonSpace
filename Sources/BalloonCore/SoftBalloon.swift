@@ -677,6 +677,7 @@ public final class SoftBalloon {
         recordOwnedLocalPointStage(name)
         recordAuthoredDBirthStage(name)
         noteReferenceBendingStage(name)
+        if let hook = SoftBalloon.diagnosticAnyStageHook { hook(name, self) }
         if runtimeBackend == .ownedProduction { return }
         provenanceObserve { SoftBalloon.diagnosticStageHook?(name,self) }
     }
@@ -1780,8 +1781,9 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     /// Round's is ~100 mm below its area centroid). 1: per rest outline length (as the latex).
     /// 2: per share of the enclosed area (fan from the chamber's area centroid) of the current shape,
     /// so the gas mass centre is the area centroid; 3: the same share fixed from the reference
-    /// (standard) shape `restPositions`; 4: as 3 with a floor of half the equal share per vertex.
-    /// Diagnosis A/B switch.
+    /// (standard) shape `restPositions`; 4: as 3 with a floor of half the equal share per vertex;
+    /// 5: by the nearest-membrane partition of the reference shape, gas weight and buoyancy with
+    /// the same shares (`addGasMassByNearestMembrane`). A/B switch.
     public static var gasMassDistribution = 0
     /// Neighbour-span material-order guard in the iterative membrane pass: a vertex
     /// that slid past a neighbour along their chord gets the along-chord part of its
@@ -1806,6 +1808,9 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         get { withDonutPublicationPolicyLock { donutStored_diagnosticStageHook } }
         set { mutateDonutPublicationPolicy { donutStored_diagnosticStageHook = newValue } }
     }
+    /// Per-stage diagnosis hook that also runs on the owned production backend (probe only;
+    /// nil in the app, so each stage costs one nil check). Called with the stage name and body.
+    public static var diagnosticAnyStageHook: ((String, SoftBalloon) -> Void)?
     var debugMaxEdge = 0.0
     var debugMaxBend = 0.0
     var debugEdgeAt = -1
@@ -2185,6 +2190,11 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         }
         // Diagnosis switch (`gasMassDistribution`): gas and added mass not equally per vertex.
         let distribution = SoftBalloon.gasMassDistribution
+        if distribution == 5 {
+            addGasMassByNearestMembrane(env: env, options: options)
+            return
+        }
+        gasLoadByShare = false
         var skin: [Double] = []
         if distribution == 1 {
             var prev = [Int](repeating: -1, count: vertexCount)
@@ -2245,6 +2255,157 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                 for vid in region.vertexIDs { workingMasses[vid] += share }
             }
         }
+    }
+
+    /// Gas mass where the gas is (`gasMassDistribution == 5`): every point of a region's enclosed
+    /// area belongs to the nearest point of the region's membrane, and its gas (and added air
+    /// mass) goes to that membrane edge's two vertices in proportion to where along the edge the
+    /// nearest point lies. A vertex thus carries the gas of the area it bounds: a body vertex the
+    /// wedge reaching in towards the middle of the body, a neck wall the half-width of the thin
+    /// tube it encloses, the mouth the gas at the tube's end. Nothing is floored or tuned; the
+    /// latex stays per rest length. The partition is taken once from the reference (standard)
+    /// shape, as the gas fills a balloon from its own neck: a pressed-in arc keeps its share.
+    /// Gas weight and buoyancy use the same shares (`gasLoadByShare`), so the gas acceleration is
+    /// the same at every vertex and the centre of buoyancy is where the gas is.
+    private var nearestMembraneGasShares: [Int: [Double]] = [:]
+    private(set) var gasLoadByShare = false
+    private var gasWeightMassPerVertex: [Double] = []
+    private var buoyancyVolumePerVertex: [Double] = []
+    private func gasShareSet(_ ri: Int) -> (ids: [Int], polygons: [[Int]]) {
+        let region = regions[ri]
+        var ids = region.vertexIDs
+        var polygons = region.boundaryDomain?.cycles ?? [region.vertexIDs]
+        if let nz = nozzle, nz.chamberIndex == ri, regions.indices.contains(nz.regionIndex) {
+            let mouth = regions[nz.regionIndex].vertexIDs
+            ids += mouth.filter { !region.vertexIDs.contains($0) }
+            polygons.append(mouth)
+        }
+        return (ids, polygons)
+    }
+    private func addGasMassByNearestMembrane(env: GasEnvironment, options: SolverOptions) {
+        let reference = restPositions.count == vertexCount ? restPositions : workingPositions
+        if gasWeightMassPerVertex.count != vertexCount {
+            gasWeightMassPerVertex = [Double](repeating: 0, count: vertexCount)
+            buoyancyVolumePerVertex = [Double](repeating: 0, count: vertexCount)
+        } else {
+            for i in 0..<vertexCount { gasWeightMassPerVertex[i] = 0; buoyancyVolumePerVertex[i] = 0 }
+        }
+        for (ri, region) in regions.enumerated() {
+            let set = gasShareSet(ri)
+            let shares: [Double]
+            if let cached = nearestMembraneGasShares[ri], cached.count == set.ids.count { shares = cached }
+            else {
+                let start = DispatchTime.now().uptimeNanoseconds
+                shares = SoftBalloon.nearestMembraneShares(points: reference, ids: set.ids, nextVertex: nextVertex,
+                                                           polygons: set.polygons, samples: SoftBalloon.nearestMembraneSamples)
+                nearestMembraneGasShares[ri] = shares
+                SoftBalloon.diagnosticNearestMembraneSeconds += Double(DispatchTime.now().uptimeNanoseconds - start) * 1e-9
+            }
+            let volume = region.volume()
+            let inertial = region.gasMass + region.liquidMass + options.addedMassCoefficient * env.density * volume
+            let total = shares.reduce(0, +)
+            for (k, vid) in set.ids.enumerated() {
+                let f = total > 0 ? shares[k] / total : 1.0 / Double(set.ids.count)
+                workingMasses[vid] += inertial * f
+                gasWeightMassPerVertex[vid] += region.gasMass * f
+                buoyancyVolumePerVertex[vid] += volume * f
+            }
+        }
+        gasLoadByShare = true
+    }
+    /// Area samples per region for the nearest-membrane partition (once per body).
+    public static var nearestMembraneSamples = 6000
+    /// Total time spent computing nearest-membrane partitions (write-only diagnosis), s.
+    public static var diagnosticNearestMembraneSeconds = 0.0
+    /// Nearest-membrane partition of the area inside `polygons` (even-odd over their closed
+    /// cycles) onto `ids`: grid cell centres, each to the nearest membrane edge (i, nextVertex[i])
+    /// with both ends in `ids`, split between its ends by the nearest point's position.
+    static func nearestMembraneShares(points x: [Vector2], ids: [Int], nextVertex: [Int],
+                                      polygons: [[Int]], samples: Int) -> [Double] {
+        var share = [Double](repeating: 0, count: ids.count)
+        var slot = [Int: Int](minimumCapacity: ids.count)
+        for (k, v) in ids.enumerated() { slot[v] = k }
+        var ea: [Int] = [], eb: [Int] = []
+        var ax: [Double] = [], ay: [Double] = [], dx: [Double] = [], dy: [Double] = [], il2: [Double] = []
+        for (k, v) in ids.enumerated() {
+            guard v >= 0, v < x.count else { continue }
+            let j = nextVertex[v]
+            guard j >= 0, j < x.count, let kj = slot[j] else { continue }
+            let d = x[j] - x[v], l2 = d.lengthSquared
+            guard l2 > 1e-18 else { continue }
+            ea.append(k); eb.append(kj); ax.append(x[v].x); ay.append(x[v].y); dx.append(d.x); dy.append(d.y); il2.append(1 / l2)
+        }
+        guard !ea.isEmpty else { return share }
+        var segs: [(Vector2, Vector2)] = []
+        var area = 0.0, minX = Double.infinity, maxX = -Double.infinity, minY = Double.infinity, maxY = -Double.infinity
+        for poly in polygons where poly.count >= 3 {
+            var a2 = 0.0
+            for k in poly.indices {
+                let p = x[poly[k]], q = x[poly[(k + 1) % poly.count]]
+                segs.append((p, q)); a2 += p.cross(q)
+                minX = Swift.min(minX, p.x); maxX = Swift.max(maxX, p.x); minY = Swift.min(minY, p.y); maxY = Swift.max(maxY, p.y)
+            }
+            area += abs(0.5 * a2)
+        }
+        guard area > 1e-12, samples > 0 else { return share }
+        let h = (area / Double(samples)).squareRoot()
+        let rows = Int(((maxY - minY) / h).rounded(.up))
+        var crossings: [Double] = []
+        let m = ea.count
+        func nearest(_ px: Double, _ py: Double) -> (d2: Double, e: Int, t: Double) {
+            var best = Double.infinity, bk = 0, bt = 0.0
+            for e in 0..<m {
+                let rx = px - ax[e], ry = py - ay[e]
+                let t = Swift.min(Swift.max((rx * dx[e] + ry * dy[e]) * il2[e], 0), 1)
+                let ex = rx - t * dx[e], ey = ry - t * dy[e]
+                let d2 = ex * ex + ey * ey
+                if d2 < best { best = d2; bk = e; bt = t }
+            }
+            return (best, bk, bt)
+        }
+        func inside(_ px: Double, _ py: Double) -> Bool {
+            var odd = false
+            for (p, q) in segs where (p.y > py) != (q.y > py) {
+                if px < p.x + (py - p.y) * (q.x - p.x) / (q.y - p.y) { odd.toggle() }
+            }
+            return odd
+        }
+        // Near the membrane (and so everywhere in a thin neck) a sample cell is split into
+        // 2 x 2 and then 4 x 4 sub-cells, so each short neck edge gets its own samples.
+        func add(_ px: Double, _ py: Double, size: Double, weight: Double, level: Int) {
+            let n = nearest(px, py)
+            if level < 2, n.d2 < 4 * size * size {
+                let q = 0.25 * size
+                for (ox, oy) in [(-q, -q), (q, -q), (-q, q), (q, q)] where inside(px + ox, py + oy) {
+                    add(px + ox, py + oy, size: 0.5 * size, weight: 0.25 * weight, level: level + 1)
+                }
+                return
+            }
+            share[ea[n.e]] += (1 - n.t) * weight
+            share[eb[n.e]] += n.t * weight
+        }
+        for r in 0..<rows {
+            let y = minY + (Double(r) + 0.5) * h
+            crossings.removeAll(keepingCapacity: true)
+            for (p, q) in segs where (p.y > y) != (q.y > y) {
+                crossings.append(p.x + (y - p.y) * (q.x - p.x) / (q.y - p.y))
+            }
+            crossings.sort()
+            var c = 0
+            while c + 1 < crossings.count {
+                let x0 = crossings[c], x1 = crossings[c + 1]
+                c += 2
+                var px = minX + ((x0 - minX) / h).rounded(.down) * h + 0.5 * h
+                if px < x0 { px += h }
+                while px < x1 {
+                    add(px, y, size: h, weight: 1, level: 0)
+                    px += h
+                }
+            }
+        }
+        let sum = share.reduce(0, +)
+        guard sum > 0 else { return share }
+        return share.map { $0 * (area / sum) }
     }
 
     func edgeLength(_ i: Int) -> Double {
@@ -3669,6 +3830,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         try prepareSelectedBodyTarget(env: env, options: options)
         try provenanceBeginEpoch()
         updateMasses(env: env, options: options)
+        if let hook = SoftBalloon.diagnosticAnyStageHook { hook("0外力", self) }
         // 候选乙的系数每子步归1：`applyGrabSpring`在本方法**之前**执行，所以外力读到的
         // 永远是上一子步自碰撞求解写下的那份预测，归零点放这里既不跨帧留陈值也不会自己吃掉自己。
         selfPenetrationFade = 1.0
@@ -3698,21 +3860,28 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                 }
             }
         } else if options.gravityEnabled { accumulateHydrostaticForces(env:env) }
+        let loadByShare = gasLoadByShare && gasWeightMassPerVertex.count == vertexCount
         for i in 0..<vertexCount {
             let m = workingMasses[i]
             var f = workingExternalForces[i]
             let ri = regionOfVertex[i]
-            if options.gravityEnabled {
-                var mGrav = latexMassPerVertex[i]
-                if ri >= 0 {
-                    let region = regions[ri]
-                    mGrav += region.gasMass / Double(region.vertexIDs.count)
+            if loadByShare {
+                // Gas weight and buoyancy where the gas is: the same shares as its mass.
+                if options.gravityEnabled { f += env.gravity * (latexMassPerVertex[i] + gasWeightMassPerVertex[i]) }
+                if options.buoyancyEnabled { f -= env.gravity * (env.density * buoyancyVolumePerVertex[i]) }
+            } else {
+                if options.gravityEnabled {
+                    var mGrav = latexMassPerVertex[i]
+                    if ri >= 0 {
+                        let region = regions[ri]
+                        mGrav += region.gasMass / Double(region.vertexIDs.count)
+                    }
+                    f += env.gravity * mGrav
                 }
-                f += env.gravity * mGrav
-            }
-            if options.buoyancyEnabled && ri >= 0 {
-                let region = regions[ri]
-                f -= env.gravity * (env.density * region.volume() / Double(region.vertexIDs.count))
+                if options.buoyancyEnabled && ri >= 0 {
+                    let region = regions[ri]
+                    f -= env.gravity * (env.density * region.volume() / Double(region.vertexIDs.count))
+                }
             }
             workingVelocities[i] += f * (dt / m)
             workingExternalForces[i] = .zero
@@ -3729,6 +3898,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         if referenceNetVelocityBlendEnabled {referencePredictedVelocities=workingVelocities;referenceShapeSubstepDT=dt}
         for i in 0..<vertexCount { workingPositions[i] += workingVelocities[i] * dt }
         updateRegionGeometry()
+        if let hook = SoftBalloon.diagnosticAnyStageHook { hook("0.5预测", self) }
         // 膜跨度与弯曲（决策79、80）：放在接触之前，让接触与腔面积仍是最后的硬约束。
         // 放在接触之后时，膜会把接触的修正顶回去：0.20 m宽的窗口缝里气球停在0.259 m宽，窗口直接插进球皮3 cm
         // （设计允许的残余穿透只有约8 mm，靠渲染阶段外投影掩盖）。
@@ -10349,6 +10519,11 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                 for k in mouthIDs.indices { wsum += mouthGrads[k].lengthSquared / workingMasses[mouthIDs[k]] }
             }
             if wsum < 1e-18 { continue }
+            if SoftBalloon.gasAreaResponseUniform && !referenceNetVelocityBlendEnabled {
+                projectGasAreaUniform(ids: ids, grads: grads, mouthIDs: mouthIDs, mouthGrads: mouthGrads,
+                                      error: c, maxCorrection: options.maxAreaCorrection)
+                continue
+            }
             let response=referenceNetVelocityBlendEnabled ? referenceConstraintResponse(dt:dt):1.0
             var dl = -c / wsum * response
             if regionBendingStageEnabled,referenceNetVelocityBlendEnabled {
@@ -10369,6 +10544,59 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                 let vid = mouthIDs[k]
                 workingPositions[vid] += mouthGrads[k] * (dl / workingMasses[vid])
             }
+        }
+    }
+
+    /// The chamber area pass as the gas pressure acts: the same normal correction per unit of
+    /// membrane length everywhere on the chamber outline (the area gradient itself), not divided
+    /// by each vertex's lumped mass.
+    ///
+    /// The mass-weighted projection (dl * g_i / m_i) is a pressure-like response only while every
+    /// vertex weighs about the same. With the gas mass carried where the gas is, the walls of the
+    /// thin neck carry 20-40 times less than a body vertex, and the hard area pass put nearly the
+    /// whole chamber deficit into them: stage dumps of a held Heart squeeze moved neck vertices
+    /// ~100 mm outward per substep, the membrane pass pulled them ~90 mm back before the next one,
+    /// and the neck left every substep at ~7 m/s (held-squeeze jumps 4.7/11.2 -> 28.5/68.5 mm).
+    /// The lumped vertex masses stand for the gas's inertia in the body's motion; the gas that
+    /// fills an area deficit comes from the whole chamber, through the narrow neck, not from the
+    /// few milligrams behind a neck wall. The correction keeps the body's momentum and angular
+    /// momentum: its mass-weighted translation and rotation are removed (the pressure has no net
+    /// force or torque on the body), which leaves the area change unchanged to first order.
+    /// With equal vertex masses this is the mass-weighted projection. Diagnosis A/B switch.
+    public static var gasAreaResponseUniform = false
+    private func projectGasAreaUniform(ids: [Int], grads: [Vector2], mouthIDs: [Int], mouthGrads: [Vector2],
+                                       error c: Double, maxCorrection: Double) {
+        var g2 = 0.0
+        for g in grads { g2 += g.lengthSquared }
+        for g in mouthGrads { g2 += g.lengthSquared }
+        guard g2 > 1e-18 else { return }
+        var dl = -c / g2
+        if maxCorrection.isFinite {
+            var maxG = 0.0
+            for g in grads { maxG = Swift.max(maxG, g.length) }
+            for g in mouthGrads { maxG = Swift.max(maxG, g.length) }
+            if maxG * abs(dl) > maxCorrection { dl *= maxCorrection / (maxG * abs(dl)) }
+        }
+        var mass = 0.0, com = Vector2.zero
+        for i in 0..<vertexCount { mass += workingMasses[i]; com += workingPositions[i] * workingMasses[i] }
+        guard mass > 0 else { return }
+        com *= 1.0 / mass
+        var p = Vector2.zero, l = 0.0
+        func note(_ vid: Int, _ d: Vector2) {
+            let m = workingMasses[vid]
+            p += d * m
+            l += m * (workingPositions[vid] - com).cross(d)
+        }
+        for k in ids.indices { note(ids[k], grads[k] * dl) }
+        for k in mouthIDs.indices { note(mouthIDs[k], mouthGrads[k] * dl) }
+        var inertia = 0.0
+        for i in 0..<vertexCount { inertia += workingMasses[i] * (workingPositions[i] - com).lengthSquared }
+        let v = p * (1.0 / mass), omega = inertia > 1e-18 ? l / inertia : 0.0
+        for k in ids.indices { workingPositions[ids[k]] += grads[k] * dl }
+        for k in mouthIDs.indices { workingPositions[mouthIDs[k]] += mouthGrads[k] * dl }
+        for i in 0..<vertexCount {
+            let r = workingPositions[i] - com
+            workingPositions[i] -= v + Vector2(x: -omega * r.y, y: omega * r.x)
         }
     }
 
