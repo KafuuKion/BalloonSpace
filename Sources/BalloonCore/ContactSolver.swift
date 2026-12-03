@@ -3416,19 +3416,21 @@ public struct ContactSolver {
         return best
     }
 
-    /// Distance from `p` along unit `d` to the first crossing of `b`'s listed edges.
-    static func rayExitDistance(from p: Vector2, along d: Vector2, edges: [Int], on b: SoftBalloon) -> Double? {
+    /// First crossing of `b`'s listed edges along unit `d` from `p`: distance,
+    /// crossed edge and the crossing's fraction along it.
+    static func rayExit(from p: Vector2, along d: Vector2, edges: [Int], on b: SoftBalloon)
+        -> (distance: Double, edge: Int, fraction: Double)? {
         let q = b.solverPositions, next = b.nextVertex
-        var best = Double.infinity
+        var best = (distance: Double.infinity, edge: -1, fraction: 0.0)
         for e in edges {
             let a0 = q[e], s = q[next[e]] - a0, w = a0 - p
             let denom = d.x * s.y - d.y * s.x
             if abs(denom) < 1e-18 { continue }
             let t = (w.x * s.y - w.y * s.x) / denom
             let u = (w.x * d.y - w.y * d.x) / denom
-            if t > 0 && u >= 0 && u <= 1 && t < best { best = t }
+            if t > 0 && u >= 0 && u <= 1 && t < best.distance { best = (t, e, u) }
         }
-        return best.isFinite ? best : nil
+        return best.distance.isFinite ? best : nil
     }
 
     /// Flat part of the window face actually used by the late normal solve.
@@ -4752,7 +4754,12 @@ public struct ContactSolver {
     /// friction impulse or reconstructed velocity change.
     mutating func project(_ candidates:[ContactCandidate],balloons:[SoftBalloon],friction:Double,
                           dt:Double,normalPositionOnly:Bool,
-                          windowSupports:[[Int:[LateWindowSupport]]]?=nil) {
+                          windowSupports:[[Int:[LateWindowSupport]]]?=nil,
+                          currentInteriors:Bool=false) {
+        // Rows rebuilt from the current pose with every winding-inside point
+        // marked `materialInterior` (the late peer closure). See the seam notes
+        // at the two uses below.
+        let seamRows = currentInteriors && normalPositionOnly
 
         guard balloons.allSatisfy({ $0.provenanceFailureReason == nil }) else { return }
         if balloonContactNormals.count != balloons.count {
@@ -4824,6 +4831,12 @@ public struct ContactSolver {
             let legacyEdges = isSelf && a.mainCrossLoopContactEnabled
                 ? c.edges.filter{a.loopOfVertex[$0] == a.loopOfVertex[c.vertex]} : c.edges
             if legacyEdges.isEmpty {continue}
+            // Every point inside its peer is already a materialInterior row, so
+            // any other peer row is a point outside the peer. Its nearest-feature
+            // side test can still read "inside" next to a concave corner of the
+            // peer (a notch between two seam teeth), and pushing it there deepens
+            // the notch: one source of the zigzag seam. Outside points need no push.
+            if seamRows && !isSelf && !c.materialInterior { continue }
             let p = a.solverPositions[c.vertex]
             let nB = b.vertexCount
             _ = nB
@@ -4888,6 +4901,7 @@ public struct ContactSolver {
             let side = dvec.dot(featureNormal)
             var n: Vector2
             var dist: Double
+            var pushE0 = e0, pushT = bestT
             // 自碰撞原本没有内外判定（P1起就是如此，无注释说明），只取正距离、按「当前分开的方向」排斥。
             // 那只是个近距排斥：轮廓一旦穿过去超过胶囊半径，dist为正、pen = dist - r ≥ 0，直接continue，
             // 一点修正都不做；而在3 mm带子里时，「当前分开的方向」在穿过之后恰恰是继续往里穿。
@@ -5092,9 +5106,10 @@ public struct ContactSolver {
                 // push would; the closure passes repeat it. Nearest boundary point
                 // as fallback when that line does not leave the peer.
                 let separation = (a.solverCentroid - b.solverCentroid).normalized(or: .zero)
-                if separation != .zero, let exit = Self.rayExitDistance(from: p, along: separation, edges: legacyEdges, on: b) {
-                    dist = -min(exit, bestDist)
+                if separation != .zero, let exit = Self.rayExit(from: p, along: separation, edges: legacyEdges, on: b) {
+                    dist = -min(exit.distance, bestDist)
                     n = separation
+                    if seamRows { pushE0 = exit.edge; pushT = exit.fraction }
                 } else {
                     dist = -bestDist
                     n = bestDist > 1e-12 ? dvec * (-1.0 / bestDist) : featureNormal
@@ -5159,6 +5174,26 @@ public struct ContactSolver {
                     ContactSolver.diagnosticPairMaxPenetration=max(ContactSolver.diagnosticPairMaxPenetration,depth)
                 }
                 touched=true
+                continue
+            }
+            if seamRows && !isSelf {
+                // The point moves along the separation line and the peer edge that
+                // line actually crosses moves back along it, so both outlines close
+                // the gap along one line. Pushing the nearest edge instead moved
+                // an edge that may lie to the side of that line (another tooth).
+                let f0 = pushE0, f1 = b.nextVertex[pushE0], tt = pushT
+                let base = accumOffsets[c.vertexBalloon], bbase = accumOffsets[c.edgeBalloon]
+                let wPv = 1.0 / a.solverMasses[c.vertex]
+                let wa = (1 - tt) * (1 - tt) / b.solverMasses[f0], wb = tt * tt / b.solverMasses[f1]
+                let ws = wPv + wa + wb
+                if ws <= 0 { continue }
+                let lam = -pen / ws
+                accum[base + c.vertex] += n * (lam * wPv)
+                accum[bbase + f0] += n * (-lam * (1 - tt) / b.solverMasses[f0])
+                accum[bbase + f1] += n * (-lam * tt / b.solverMasses[f1])
+                if balloonContactNormals[c.vertexBalloon].count < 8 { balloonContactNormals[c.vertexBalloon].append(n) }
+                if balloonContactNormals[c.edgeBalloon].count < 8 { balloonContactNormals[c.edgeBalloon].append(n * -1.0) }
+                touched = true
                 continue
             }
             let wP = 1.0 / a.solverMasses[c.vertex]

@@ -5408,7 +5408,8 @@ public final class PhysicsWorld {
                         excludedVertices: excludedNow, skipLayers: l3ActiveLayers,
                         frameDt: dt, materialInteriors: true, includeSelf: false)
                     guard rows.contains(where: { $0.materialInterior }) else { break }
-                    contactSolver.project(rows, balloons: bodies, friction: 0, dt: dt, normalPositionOnly: true)
+                    contactSolver.project(rows, balloons: bodies, friction: 0, dt: dt, normalPositionOnly: true,
+                        currentInteriors: true)
                     try checkProvenanceBodyFailures(phase: "late_peer_closure")
                     for (bi, b) in balloons.enumerated() where bi < contactSolver.balloonContactNormals.count {
                         for n in contactSolver.balloonContactNormals[bi]
