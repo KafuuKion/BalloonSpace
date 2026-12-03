@@ -80,7 +80,16 @@ public struct EnvironmentTransition: Equatable, Codable, Sendable {
         let d = settings.effectiveTransitionDuration
         pressure.retarget(to: settings.ambientPressure, duration: d)
         gravity.retarget(to: settings.gravity, duration: d)
-        softness.retarget(to: settings.softness, duration: d)
+        // Softness 0 is the separate rigid mode (Q4: freeze the form, gas changes only
+        // mass and pressure), not the end of the tension scale k(s)=10^((50-s)/25).
+        // Interpolating into or out of it passes through up to ~100x tension, which
+        // shrinks the balloon to about half its area before rigid mode restores the
+        // frozen form in one frame. Switch to or from 0 at once; other changes stay smoothed.
+        if settings.softness <= 0 || softness.value <= 0 {
+            softness.snap(to: settings.softness)
+        } else {
+            softness.retarget(to: settings.softness, duration: d)
+        }
         density.retarget(to: EnvironmentTransition.mediumDensity(settings), duration: d)
     }
 
