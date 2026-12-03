@@ -261,6 +261,9 @@ public final class SoftBalloon {
     struct LocalFillGeometry { let width: [Double]; let neighbours: [[(Int, Double)]]; let size: Double }
     private var localFillGeometryCache: (key: Int, geometry: LocalFillGeometry?)?
     private var localFillScratch: [Vector2] = []
+    /// Last local-fill goal and the exact inputs it came from (a pure function of them).
+    private var localFillGoalCache: (s0: Double, lag: [Double], mode: Int, edge: Double, region: ObjectIdentifier,
+                                     keyframes: [[Vector2]], result: (points: [Vector2], area: Double, offsets: [Double]))?
     /// Time scale of the delay (public for A/B diagnosis only): the gas reaches a vertex
     /// one cavity size (sqrt of the standard area) away, through parts as wide as the
     /// widest part, this much later. It is the user's minimum time for a large gas change
@@ -286,6 +289,17 @@ public final class SoftBalloon {
     /// saved then did not restore). With a half (or 0.3) the Notes order and the
     /// cursor/nozzle contrast stay as without it (sidepress-probe reqj inject/injectn).
     public static var localFillLeastShare = 0.5
+    /// Largest change of a goal edge, as a share of its uniform length, that the local
+    /// fill may make by putting the edge's two ends at different coordinates (public for
+    /// A/B diagnosis only; see `localFillLimit`). A fold needs the whole length; 0.25
+    /// still left junction teeth while filling from empty (sidepress-probe reqj cycle:
+    /// Round 18, Notes 17 frames over 150 degrees), 0.15 has them at the level without
+    /// the neck rule, and 0.1 delays the narrow left stem of Notes behind the beam
+    /// (nozzle order LH>BL>LS instead of LH>LS>BL).
+    public static var localFillEdgeChange = 0.15
+    /// How the neck tube takes the area-keeping shift (public for A/B diagnosis only; see
+    /// `localFillPoints`): 0 like the body, 1 never, 2 only up to the standard shape.
+    public static var localFillNeckShiftMode = 2
     /// The lag is dropped once every vertex is within this of the uniform coordinate
     /// (1e-4 of the deflated -> standard path, a few micrometres of outline).
     private static let localFillSettled = 1e-4
@@ -13243,7 +13257,12 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         guard uniformArea.isFinite, uniformArea > 0 else { return nil }
         let compliance = 1 / max(localNeckEffectiveGain(options: options), 1e-6)
         if compliance != 1, sLoad > s0, let neck {
-            let p0 = frame(s0), pMax = keyframes.max
+            // The neck's growth from the load alone: measured from the same local-fill
+            // coordinates at the free coordinate, so the compliance does not also scale
+            // a neck vertex's local-fill lead or lag (that folded the flare at neck
+            // softness 100 while gas arrived under a load).
+            let p0 = localOffsets.map { d in (0..<vertexCount).map { keyframes.position($0, s: min(max(s0 + d[$0], -1), 1)) } } ?? frame(s0)
+            let pMax = keyframes.max
             func axis(_ p: [Vector2]) -> (j: Vector2, u: Vector2, length: Double) {
                 let k = (p[neck.rootA] + p[neck.rootB]) * 0.5, j = (p[neck.endA] + p[neck.endB]) * 0.5
                 let d = k - j, l = d.length
@@ -13460,37 +13479,138 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
 
     /// The body goal with the local fill: every vertex at its own coordinate (its lag
     /// plus one common shift) so that the outline keeps the uniform path area at the
-    /// current coordinate. The neck takes part like any other part of the skin (keeping
-    /// it on the uniform path made a sharp step at its flare whenever the body next to it
-    /// lagged or led). nil when there is no lag (the uniform goal stays exact).
+    /// current coordinate. The neck lags like any other part of the skin (keeping it on
+    /// the uniform path made a sharp step at its flare whenever the body next to it
+    /// lagged), but it takes the shift only up to the standard shape: the shift carries
+    /// the volume the lagging parts miss, and the narrow neck tube holds almost none.
+    /// Below standard its authored path hardly moves, so there the shift only keeps it
+    /// with the flare; beyond standard the tube lengthens and widens fast, and taking the
+    /// shift there threw the knot ahead of the cavity (10-13 mm per frame at the start of
+    /// a MAX ramp, 2-3 mm more than without the local fill). Never taking it put the
+    /// flare out of step with the tube while filling from empty (more junction teeth).
+    /// The tube weight fades into the body over the flare, and the field is limited as
+    /// `localFillLimit` says. nil when there is no lag (the uniform goal stays exact).
     private func localFillPoints(region: Region, keyframes: KeyframeSet) -> (points: [Vector2], area: Double, offsets: [Double])? {
         guard Self.localFillEnabled, let lag = localFillLag, lag.count == vertexCount,
               keyframes.standard.count == vertexCount, localFillCoordinate.isFinite else { return nil }
         let s0 = localFillCoordinate, n = vertexCount
+        let mode = Self.localFillNeckShiftMode
+        // The goal is rebuilt several times per substep from the same inputs.
+        let paths = [keyframes.deflated, keyframes.standard, keyframes.max]
+        if let cache = localFillGoalCache, cache.s0.bitPattern == s0.bitPattern, cache.mode == mode,
+           cache.edge.bitPattern == Self.localFillEdgeChange.bitPattern, cache.region == ObjectIdentifier(region),
+           cache.lag == lag, cache.keyframes == paths { return cache.result }
         if localFillScratch.count != n { localFillScratch = [Vector2](repeating: .zero, count: n) }
         for i in 0..<n { localFillScratch[i] = keyframes.position(i, s: s0) }
         let want = region.signedBoundaryArea(in: localFillScratch)
         guard want.isFinite, want > 0 else { return nil }
-        func coordinate(_ i: Int, _ shift: Double) -> Double { min(max(lag[i] + shift, -1), 1) }
+        let limits = localFillEdgeLimits(uniform: localFillScratch, keyframes: keyframes)
+        let tube = mode != 0 ? (gasLoadNeck(keyframes)?.weights ?? []) : []
+        let weight = (0..<n).map { i in i < tube.count ? min(max(tube[i], 0), 1) : 0 }
+        // One set of buffers for every evaluation of the bisection.
+        var c = [Double](repeating: 0, count: n), lower = c, upper = c
+        func field(_ shift: Double) {
+            for i in 0..<n {
+                let free = lag[i] + shift
+                // The tube follows the shift only up to the standard shape (mode 2), where
+                // its authored path hardly moves; beyond it, it keeps its own coordinate.
+                let tubeCoordinate = mode == 1 ? lag[i] : (shift > 0 ? max(lag[i], min(free, 0)) : free)
+                c[i] = min(max(weight[i] * tubeCoordinate + (1 - weight[i]) * free, -1), 1)
+            }
+            localFillLimit(&c, limits: limits, lower: &lower, upper: &upper)
+        }
         func excess(_ shift: Double) -> Double {
-            for i in 0..<n { localFillScratch[i] = keyframes.position(i, s: coordinate(i, shift)) }
+            field(shift)
+            for i in 0..<n { localFillScratch[i] = keyframes.position(i, s: c[i]) }
             return region.signedBoundaryArea(in: localFillScratch) - want
         }
-        var lo = min(0, s0 - (lag.max() ?? s0)), hi = max(0, s0 - (lag.min() ?? s0))
+        // The neck does not move with the shift, so the bracket reaches past the
+        // largest lag (coordinates are clamped to the path at 1).
+        var lo = min(0, s0 - (lag.max() ?? s0)), hi = max(0, s0 - (lag.min() ?? s0)) + 1
         var shift: Double
-        if !(excess(lo) < 0) { shift = lo } else if !(excess(hi) > 0) { shift = hi } else {
-            for _ in 0..<60 {
-                let mid = 0.5 * (lo + hi)
-                guard mid > lo, mid < hi else { break }
-                if excess(mid) < 0 { lo = mid } else { hi = mid }
-            }
+        var fLo = excess(lo), fHi = fLo < 0 ? excess(hi) : 0
+        if !(fLo < 0) { shift = lo } else if !(fHi > 0) { shift = hi } else {
+            // The area grows monotonically and smoothly with the shift: bracketed regula
+            // falsi (Illinois) needs a handful of evaluations where bisection needed ~35.
+            // 1e-10 of the path is far below a micrometre of outline.
             shift = 0.5 * (lo + hi)
+            var side = 0
+            for _ in 0..<60 where hi - lo > 1e-10 {
+                var next = (lo * fHi - hi * fLo) / (fHi - fLo)
+                if !(next > lo && next < hi) { next = 0.5 * (lo + hi) }
+                let f = excess(next)
+                shift = next
+                if f == 0 { break }
+                if f < 0 {
+                    lo = next; fLo = f
+                    if side == -1 { fHi *= 0.5 }
+                    side = -1
+                } else {
+                    hi = next; fHi = f
+                    if side == 1 { fLo *= 0.5 }
+                    side = 1
+                }
+                if abs(f) <= want * 1e-12 { break }
+            }
         }
-        let offsets = (0..<n).map { coordinate($0, shift) - s0 }
+        field(shift)
+        let offsets = (0..<n).map { c[$0] - s0 }
         let points = (0..<n).map { keyframes.position($0, s: s0 + offsets[$0]) }
         let area = region.signedBoundaryArea(in: points)
         guard area.isFinite, area > 0, shift.isFinite, points.allSatisfy({ $0.x.isFinite && $0.y.isFinite }) else { return nil }
+        localFillGoalCache = (s0, lag, mode, Self.localFillEdgeChange, ObjectIdentifier(region), paths, (points, area, offsets))
         return (points, area, offsets)
+    }
+
+    /// Largest coordinate difference along each edge (edge i -> nextVertex[i]) of the
+    /// local-fill field: `localFillEdgeChange` of the edge's uniform goal length over the
+    /// faster of its two vertices' authored path displacements (per unit coordinate).
+    private func localFillEdgeLimits(uniform: [Vector2], keyframes: KeyframeSet) -> [Double] {
+        let n = vertexCount
+        var limit = [Double](repeating: .infinity, count: n)
+        guard uniform.count == n, Self.localFillEdgeChange > 0 else { return limit }
+        func pathSpeed(_ i: Int) -> Double {
+            max(keyframes.standard[i].distance(to: keyframes.deflated[i]), keyframes.max[i].distance(to: keyframes.standard[i]))
+        }
+        for i in 0..<n {
+            let j = nextVertex[i], speed = max(pathSpeed(i), pathSpeed(j))
+            if speed > 1e-12 { limit[i] = Self.localFillEdgeChange * uniform[i].distance(to: uniform[j]) / speed }
+        }
+        return limit
+    }
+
+    /// The coordinate field as the goal uses it: no goal edge changes by more than
+    /// `localFillEdgeChange` of its uniform length because its two ends sit at different
+    /// path coordinates. Along a narrow part (the neck, the flare into the body) the
+    /// delay rises steeply, and near the end of the path (MAX) the leading parts stop
+    /// while a lagging ear still moves, so neighbouring vertices got coordinates far
+    /// apart: the goal itself folded (sharp neck-junction vertices during puffs) or
+    /// bunched its vertices (an ear fluttering 10-16 mm per frame near MAX). The field is
+    /// the mean of its largest lower and smallest upper envelope with the edge slopes of
+    /// `localFillEdgeLimits`, so it stays between its own extremes, keeps their order
+    /// (monotone in the input) and is unchanged wherever it is already gentle.
+    private func localFillLimit(_ field: inout [Double], limits limit: [Double], lower: inout [Double], upper: inout [Double]) {
+        let n = vertexCount
+        guard field.count == n, limit.count == n, lower.count == n, upper.count == n, Self.localFillEdgeChange > 0 else { return }
+        for i in 0..<n { lower[i] = field[i]; upper[i] = field[i] }
+        for range in loopRanges where range.count >= 2 {
+            // One turn each way from the loop's lowest (highest) value settles the lower
+            // (upper) envelope: that value never changes, so no shorter path wraps past it.
+            var low = range.start, high = range.start
+            for i in range.start..<(range.start + range.count) {
+                if field[i] < field[low] { low = i }
+                if field[i] > field[high] { high = i }
+            }
+            var i = low
+            for _ in 0..<range.count { let j = nextVertex[i]; lower[j] = min(lower[j], lower[i] + limit[i]); i = j }
+            i = low
+            for _ in 0..<range.count { let j = prevVertex[i]; lower[j] = min(lower[j], lower[i] + limit[j]); i = j }
+            i = high
+            for _ in 0..<range.count { let j = nextVertex[i]; upper[j] = max(upper[j], upper[i] - limit[i]); i = j }
+            i = high
+            for _ in 0..<range.count { let j = prevVertex[i]; upper[j] = max(upper[j], upper[i] - limit[j]); i = j }
+        }
+        for i in 0..<n { field[i] = 0.5 * (lower[i] + upper[i]) }
     }
 
     /// Once per substep: while the uniform coordinate rises, every vertex follows the
