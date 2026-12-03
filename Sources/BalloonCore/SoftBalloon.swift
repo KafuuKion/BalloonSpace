@@ -1780,7 +1780,8 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     /// Round's is ~100 mm below its area centroid). 1: per rest outline length (as the latex).
     /// 2: per share of the enclosed area (fan from the chamber's area centroid) of the current shape,
     /// so the gas mass centre is the area centroid; 3: the same share fixed from the reference
-    /// (standard) shape `restPositions`. Diagnosis A/B switch.
+    /// (standard) shape `restPositions`; 4: as 3 with a floor of half the equal share per vertex.
+    /// Diagnosis A/B switch.
     public static var gasMassDistribution = 0
     /// Neighbour-span material-order guard in the iterative membrane pass: a vertex
     /// that slid past a neighbour along their chord gets the along-chord part of its
@@ -2193,7 +2194,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         for (ri, region) in regions.enumerated() {
             let gasMass = region.gasMass + region.liquidMass
             let addedMass = options.addedMassCoefficient * env.density * region.volume()
-            if distribution >= 1 && distribution <= 3 {
+            if distribution >= 1 && distribution <= 4 {
                 var ids = region.vertexIDs
                 if let nz = nozzle, nz.chamberIndex == ri {
                     ids += regions[nz.regionIndex].vertexIDs.filter { !region.vertexIDs.contains($0) }
@@ -2206,7 +2207,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                     // half of each triangle's area to each end of its edge.
                     var slot = [Int: Int](minimumCapacity: ids.count)
                     for (k, vid) in ids.enumerated() { slot[vid] = k }
-                    let x = distribution == 3 && restPositions.count == vertexCount ? restPositions : workingPositions
+                    let x = distribution >= 3 && restPositions.count == vertexCount ? restPositions : workingPositions
                     var a2 = 0.0, c = Vector2.zero
                     for i in ids {
                         let j = nextVertex[i]
@@ -2222,6 +2223,11 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                             share[k] += 0.5 * t; share[kj] += 0.5 * t
                         }
                     }
+                }
+                if distribution == 4 {
+                    // Floor at half the equal share, so no vertex (the thin neck) ends up much lighter.
+                    let floor = 0.5 * share.reduce(0, +) / Double(Swift.max(share.count, 1))
+                    for k in share.indices { share[k] = Swift.max(share[k], floor) }
                 }
                 let total = share.reduce(0, +)
                 if total > 0 {

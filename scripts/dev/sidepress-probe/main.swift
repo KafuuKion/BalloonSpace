@@ -87,7 +87,7 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     case "pinhold": PhysicsWorld.pinHoldsTouchedMaterial = value != 0   // pin holds the touched membrane where it is
     case "grabhold": PhysicsWorld.grabHoldsTouchedPoint = Int(value)   // 0 grip mean onto cursor, 1 grip re-weighted to the click, 2 grip held where it is
     case "gripskin": PhysicsWorld.grabGripBySkinLength = value != 0   // grab grip prior per outline length
-    case "gasmass": SoftBalloon.gasMassDistribution = Int(value)   // gas and added mass: 0 per vertex, 1 per rest length, 2 per enclosed-area share, 3 the same fixed from the standard shape
+    case "gasmass": SoftBalloon.gasMassDistribution = Int(value)   // gas and added mass: 0 per vertex, 1 per rest length, 2 per enclosed-area share, 3 the same fixed from the standard shape, 4 as 3 with a floor of half the equal share
     default: print("unknown knob \(key)"); exit(2)
     }
 }
