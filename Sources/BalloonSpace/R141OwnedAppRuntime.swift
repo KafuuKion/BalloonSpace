@@ -524,14 +524,16 @@ final class R141OwnedAppRuntime {
             renderCallback: callback, renderBegin: begin, drawBegin: draw,
             gpuVerified: proof.hostTime, complete: completed,
             wetCaptured: stamp.wetCaptured, wetPrepared: stamp.wetPrepared, published: stamp.published))
-        if let first = pipelineFrames.first, completed - first.complete >= 6.0 { pipelineClosed = true }
+        if let first = pipelineFrames.first, completed - first.complete >= Self.pipelineWindowSeconds { pipelineClosed = true }
     }
+    /// Closed completion window inside the observation (6.0 s for the default 6.5 s).
+    private static var pipelineWindowSeconds: Double { LiquidReleaseBootstrap.observationSeconds - 0.5 }
     private func pipelineReport(full: Bool) throws -> [String: Any] {
         let first = pipelineFrames.first, last = pipelineFrames.last
         let seconds = (first != nil && last != nil) ? last!.complete - first!.complete : 0
         let intervals = max(0, pipelineFrames.count - 1)
         var report: [String: Any] = ["enabled": pipelineEnabled, "armed": pipelineArmed,
-            "closed": pipelineClosed, "targetWindowSeconds": 6.0,
+            "closed": pipelineClosed, "targetWindowSeconds": Self.pipelineWindowSeconds,
             "successfulCompletedFrames": pipelineFrames.count, "completedIntervals": intervals,
             "closedWindowSeconds": seconds, "completedRatePerSecond": seconds > 0 ? Double(intervals) / seconds : 0,
             "firstCompletedTick": first?.tick as Any? ?? NSNull(),
@@ -3144,7 +3146,8 @@ final class R141OwnedAppRuntime {
                     simTime: frame.metadata.simTime, completed: now))
                 // A bounded observation cannot leave the private test World
                 // running if its controller disappears. Fixed dt is unchanged.
-                if let began = nativeLoopObservationStarted, now - began >= 6.5 { setPausedOnQueue(true) }
+                if let began = nativeLoopObservationStarted,
+                   now - began >= LiquidReleaseBootstrap.observationSeconds { setPausedOnQueue(true) }
             }
             if var gesture=mixedGesture {
                 if gesture.releasedAt == nil {
