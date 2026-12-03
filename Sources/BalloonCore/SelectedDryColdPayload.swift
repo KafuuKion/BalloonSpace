@@ -8,19 +8,6 @@ public struct SelectedDryColdPayload: Equatable, Sendable {
     private let canonicalJSON: Data
 
     public static func decode(_ data: Data) throws -> Self {
-        let parsed = try SelectedDryColdParser.parse(data)
-        if parsed.object?["kind"] == .string(Self.donutKind) {
-            let fields = try SelectedDryColdFields(parsed,
-                ["schemaVersion", "kind", "profileIdentifier", "sourceIdentity", "inventory"])
-            _ = try fields.integer("schemaVersion", 2...2)
-            try selectedColdRequire(try fields.string("profileIdentifier") == NC7DonutProductPreparationCapabilities.profileIdentifier
-                && fields.string("sourceIdentity") == NC7DonutProductPreparationCapabilities.sourceIdentity,
-                "Donut cold source/profile mismatch")
-            let draft = try NC7DonutColdInventoryDraft.decode(SelectedDryColdJSON.object([
-                "schemaVersion": .number("2"), "kind": .string(NC7DonutColdInventoryDraft.kind),
-                "inventory": fields.value("inventory")]).encoded())
-            return try Self(donutInventory: draft)
-        }
         let fields = try SelectedDryColdFields(SelectedDryColdParser.parse(data),
             ["schemaVersion", "kind", "inventory"])
         _ = try fields.integer("schemaVersion", 1...1)
@@ -30,28 +17,8 @@ public struct SelectedDryColdPayload: Equatable, Sendable {
     }
 
     public func encoded() -> Data { canonicalJSON }
-    public static let donutKind = "donut-product-cold-source-envelope/v1"
-    init(donutInventory: NC7DonutColdInventoryDraft) throws {
-        let draft = try SelectedDryColdFields(SelectedDryColdParser.parse(donutInventory.encoded()),
-            ["schemaVersion", "kind", "inventory"])
-        canonicalJSON = try SelectedDryColdJSON.object([
-            "schemaVersion": .number("2"), "kind": .string(Self.donutKind),
-            "profileIdentifier": .string(NC7DonutProductPreparationCapabilities.profileIdentifier),
-            "sourceIdentity": .string(NC7DonutProductPreparationCapabilities.sourceIdentity),
-            "inventory": draft.value("inventory")]).encoded()
-    }
     func decodedConstructionInventory() throws -> SelectedColdConstructionInventory {
-        let parsed = try SelectedDryColdParser.parse(canonicalJSON)
-        if parsed.object?["kind"] == .string(Self.donutKind) {
-            // Re-run strict envelope/source checks before reconstructing data.
-            _ = try Self.decode(canonicalJSON)
-            let fields = try SelectedDryColdFields(parsed,
-                ["schemaVersion", "kind", "profileIdentifier", "sourceIdentity", "inventory"])
-            return .donut(try NC7DonutColdInventoryDraft.decode(SelectedDryColdJSON.object([
-                "schemaVersion": .number("2"), "kind": .string(NC7DonutColdInventoryDraft.kind),
-                "inventory": fields.value("inventory")]).encoded()))
-        }
-        return .ordinary(try decodedInventory())
+        .ordinary(try decodedInventory())
     }
     /// Validated metadata only. This never supplies owner authority or permits.
     public struct PreparationMetadata: Equatable, Sendable {
