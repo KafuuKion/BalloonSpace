@@ -160,6 +160,61 @@ final class DockAXFrameSampler: @unchecked Sendable {
 
 }
 
+/// Rows of `CGWindowListCopyWindowInfo` with the fields the tracker reads, under native
+/// Swift string keys. Bridging the whole list (`as? [[String: Any]]`) converted every key
+/// of every window and then hashed and compared CF-backed key strings on each lookup; at
+/// the 60 Hz capture rate that was most of the tracker thread's CPU. The values are the
+/// same CF objects, so every cast downstream reads the same data; a row only omits keys the
+/// tracker never reads. Native and CF-backed keys with the same text are equal `String`s,
+/// so test rows built with `kCGWindow… as String` keys are read the same way.
+enum CGWindowRow {
+    static let layer = native(kCGWindowLayer), ownerPID = native(kCGWindowOwnerPID)
+    static let number = native(kCGWindowNumber), bounds = native(kCGWindowBounds)
+    static let alpha = native(kCGWindowAlpha), name = native(kCGWindowName)
+    static let ownerName = native(kCGWindowOwnerName)
+    private static let fields: [(CFString, String)] = [(kCGWindowLayer, layer), (kCGWindowOwnerPID, ownerPID),
+        (kCGWindowNumber, number), (kCGWindowBounds, bounds), (kCGWindowAlpha, alpha),
+        (kCGWindowName, name), (kCGWindowOwnerName, ownerName)]
+    private static func native(_ key: CFString) -> String {
+        String(decoding: Array((key as String).utf8), as: UTF8.self)
+    }
+
+    /// `(value as? [String: Any]).flatMap { CGRect(dictionaryRepresentation: $0 as CFDictionary) }`
+    /// without converting the window's bounds dictionary to Swift and back for every window.
+    /// The same dictionaries are accepted (string keys only) and parsed by the same function.
+    static func rect(_ value: Any?) -> CGRect? {
+        guard let value else { return nil }
+        if let dictionary = value as? NSDictionary {
+            for key in dictionary.allKeys where !(key is NSString) { return nil }
+            return CGRect(dictionaryRepresentation: dictionary as CFDictionary)
+        }
+        guard let bounds = value as? [String: Any] else { return nil }
+        return CGRect(dictionaryRepresentation: bounds as CFDictionary)
+    }
+
+    /// nil where `list as? [[String: Any]]` is nil: no list, or an element that is not a dictionary.
+    static func rows(_ list: CFArray?) -> [[String: Any]]? {
+        guard let list else { return nil }
+        let count = CFArrayGetCount(list)
+        var rows: [[String: Any]] = []
+        rows.reserveCapacity(count)
+        for index in 0..<count {
+            guard let element = CFArrayGetValueAtIndex(list, index) else { return nil }
+            let object = Unmanaged<AnyObject>.fromOpaque(element).takeUnretainedValue()
+            guard CFGetTypeID(object) == CFDictionaryGetTypeID() else { return nil }
+            let dictionary = unsafeBitCast(object, to: CFDictionary.self)
+            var row = [String: Any](minimumCapacity: fields.count)
+            for (cfKey, key) in fields {
+                if let value = CFDictionaryGetValue(dictionary, Unmanaged.passUnretained(cfKey).toOpaque()) {
+                    row[key] = Unmanaged<AnyObject>.fromOpaque(value).takeUnretainedValue()
+                }
+            }
+            rows.append(row)
+        }
+        return rows
+    }
+}
+
 /// 窗口追踪（P6核心）：在独立线程上把`CGWindowListCopyWindowInfo`的结果换算成米制`ObstacleSnapshot`。
 /// 两种实现：轮询（30 Hz，Spike A验证过）与事件（辅助功能事件触发查询 + 2 Hz校准，Q31）。
 /// 过滤：普通窗口层（`kCGWindowLayer == 0`）、可见、非本进程、尺寸≥48 pt、alpha>0.01；按类别的设置项过滤属P5。
@@ -577,16 +632,15 @@ final class WindowTracker {
                                      mainScreenTop: CGFloat, dockPIDs: Set<pid_t>) -> [NSRect] {
         let normalWindowLevel = Int(CGWindowLevelForKey(.normalWindow))
         return rawWindows.compactMap { info in
-            guard let pid = (info[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value,
+            guard let pid = (info[CGWindowRow.ownerPID] as? NSNumber)?.int32Value,
                   !dockPIDs.contains(pid),
-                  info[kCGWindowOwnerName as String] as? String != "Dock",
-                  let layer = (info[kCGWindowLayer as String] as? NSNumber)?.intValue, layer >= 0,
+                  info[CGWindowRow.ownerName] as? String != "Dock",
+                  let layer = (info[CGWindowRow.layer] as? NSNumber)?.intValue, layer >= 0,
                   // Our Settings window can cover a behind balloon, just like
                   // another app's window. Our balloon surfaces use other levels.
                   pid != ownPID || layer == normalWindowLevel,
-                  (info[kCGWindowAlpha as String] as? NSNumber)?.doubleValue ?? 1 > 0.01,
-                  let bounds = info[kCGWindowBounds as String] as? [String: Any],
-                  let rect = CGRect(dictionaryRepresentation: bounds as CFDictionary),
+                  (info[CGWindowRow.alpha] as? NSNumber)?.doubleValue ?? 1 > 0.01,
+                  let rect = CGWindowRow.rect(info[CGWindowRow.bounds]),
                   rect.minX.isFinite, rect.minY.isFinite, rect.width.isFinite, rect.height.isFinite,
                   rect.width > 0, rect.height > 0 else { return nil }
             // No 48 pt threshold, category/fullscreen filter, inset or world conversion.
@@ -605,11 +659,10 @@ final class WindowTracker {
             BoardRect(x: Double(r.minX), y: Double(r.minY), width: Double(r.width), height: Double(r.height))
         }
         return rawWindows.compactMap { info in
-            guard let pid = (info[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value, pid != ownPID,
-                  (info[kCGWindowLayer as String] as? NSNumber)?.intValue == normalWindowLevel,
-                  (info[kCGWindowAlpha as String] as? NSNumber)?.doubleValue ?? 1 > 0.01,
-                  let bounds = info[kCGWindowBounds as String] as? [String: Any],
-                  let rect = CGRect(dictionaryRepresentation: bounds as CFDictionary),
+            guard let pid = (info[CGWindowRow.ownerPID] as? NSNumber)?.int32Value, pid != ownPID,
+                  (info[CGWindowRow.layer] as? NSNumber)?.intValue == normalWindowLevel,
+                  (info[CGWindowRow.alpha] as? NSNumber)?.doubleValue ?? 1 > 0.01,
+                  let rect = CGWindowRow.rect(info[CGWindowRow.bounds]),
                   rect.minX.isFinite, rect.minY.isFinite, rect.width.isFinite, rect.height.isFinite,
                   rect.width > 0, rect.height > 0 else { return nil }
             let frame = pointsFrame(cgBounds: rect, mainScreenTop: mainScreenTop, insetPoints: 0)
@@ -702,21 +755,20 @@ final class WindowTracker {
         }
         let rawAll = fullWindowsProviderForTesting?()
             ?? (fullWindowsProviderForTesting == nil
-                ? CGWindowListCopyWindowInfo([.optionAll, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]]
+                ? CGWindowRow.rows(CGWindowListCopyWindowInfo([.optionAll, .excludeDesktopElements], kCGNullWindowID))
                 : nil)
         guard let rawAll, !rawAll.isEmpty else {
             lastFullListIDs = nil
             lastFullWindows = []
             return nil
         }
-        let ids = Set(rawAll.compactMap { ($0[kCGWindowNumber as String] as? NSNumber)?.intValue })
+        let ids = Set(rawAll.compactMap { ($0[CGWindowRow.number] as? NSNumber)?.intValue })
         lastFullListIDs = ids
         lastFullWindows = rawAll.compactMap { info in
-            guard let id = (info[kCGWindowNumber as String] as? NSNumber)?.intValue,
-                  let pid = (info[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value,
-                  let bounds = info[kCGWindowBounds as String] as? [String: Any],
-                  let frame = CGRect(dictionaryRepresentation: bounds as CFDictionary) else { return nil }
-            return TrackedWindowIdentity(id: id, pid: pid, title: info[kCGWindowName as String] as? String,
+            guard let id = (info[CGWindowRow.number] as? NSNumber)?.intValue,
+                  let pid = (info[CGWindowRow.ownerPID] as? NSNumber)?.int32Value,
+                  let frame = CGWindowRow.rect(info[CGWindowRow.bounds]) else { return nil }
+            return TrackedWindowIdentity(id: id, pid: pid, title: info[CGWindowRow.name] as? String,
                                          frame: frame)
         }
         return ids
@@ -840,7 +892,7 @@ final class WindowTracker {
 
         let raw: [[String: Any]]?
         if let provider = rawWindowsProviderForTesting { raw = provider() }
-        else { raw = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] }
+        else { raw = CGWindowRow.rows(CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)) }
         guard let rawWindows = raw else {
             publishPointerWindows(.unavailable(at: queryStart), generation: generation)
             return
@@ -868,12 +920,11 @@ final class WindowTracker {
         var dockIdentityByPID: [pid_t: Bool] = [:]
         for info in rawWindows {
             // The process service is not needed for an ordinary window.
-            guard let layer = (info[kCGWindowLayer as String] as? NSNumber)?.intValue, layer > 0,
-                  let pid = (info[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value,
-                  let id = (info[kCGWindowNumber as String] as? NSNumber)?.intValue,
-                  let bounds = info[kCGWindowBounds as String] as? [String: Any],
-                  let rect = CGRect(dictionaryRepresentation: bounds as CFDictionary),
-                  (info[kCGWindowAlpha as String] as? NSNumber)?.doubleValue ?? 1 > 0.01 else { continue }
+            guard let layer = (info[CGWindowRow.layer] as? NSNumber)?.intValue, layer > 0,
+                  let pid = (info[CGWindowRow.ownerPID] as? NSNumber)?.int32Value,
+                  let id = (info[CGWindowRow.number] as? NSNumber)?.intValue,
+                  let rect = CGWindowRow.rect(info[CGWindowRow.bounds]),
+                  (info[CGWindowRow.alpha] as? NSNumber)?.doubleValue ?? 1 > 0.01 else { continue }
             let isDock: Bool
             if let resolved = dockIdentityByPID[pid] {
                 isDock = resolved
@@ -885,7 +936,7 @@ final class WindowTracker {
             guard isDock else { continue }
             dockPIDs.insert(pid)
             dockWindows.append(DockWindowDescriptor(id: id, pid: pid,
-                name: info[kCGWindowName as String] as? String, cgBounds: rect, onScreen: true))
+                name: info[CGWindowRow.name] as? String, cgBounds: rect, onScreen: true))
         }
         lifecycleLock.lock()
         guard dockRefreshGeneration == generation, let sampleRunLoop = runLoop else {
@@ -919,15 +970,14 @@ final class WindowTracker {
         let axBackgrounds = Self.dockAXBackgrounds(windows: dockWindows, frames: axSample.frames,
             mainScreenTop: mainScreenTop, screens: screenFrames, edge: dockEdge)
         for info in rawWindows {
-            let ownerName = info[kCGWindowOwnerName as String] as? String
+            let ownerName = info[CGWindowRow.ownerName] as? String
             guard
-                let layer = (info[kCGWindowLayer as String] as? NSNumber)?.intValue,
-                let ownerPID = (info[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value,
+                let layer = (info[CGWindowRow.layer] as? NSNumber)?.intValue,
+                let ownerPID = (info[CGWindowRow.ownerPID] as? NSNumber)?.int32Value,
                 ownerPID != ownPID,
-                let windowID = (info[kCGWindowNumber as String] as? NSNumber)?.intValue,
-                let boundsDictionary = info[kCGWindowBounds as String] as? [String: Any],
-                let cgBounds = CGRect(dictionaryRepresentation: boundsDictionary as CFDictionary),
-                (info[kCGWindowAlpha as String] as? NSNumber)?.doubleValue ?? 1 > 0.01
+                let windowID = (info[CGWindowRow.number] as? NSNumber)?.intValue,
+                let cgBounds = CGWindowRow.rect(info[CGWindowRow.bounds]),
+                (info[CGWindowRow.alpha] as? NSNumber)?.doubleValue ?? 1 > 0.01
             else { continue }
             let dockRect: NSRect?
             if ownerName == "Dock" || dockPIDs.contains(ownerPID) {
