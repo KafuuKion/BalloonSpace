@@ -11165,14 +11165,36 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         defer { swap(&delta, &bendingDelta) }
         func applyBendingDelta() {
             removeRigidComponent(&delta)
-            for i in 0..<vertexCount where delta[i] != .zero {
-                let d = delta[i] * relax
-                workingPositions[i] += d
-                // 一部分修正当作搬运（同步移动子步起点，不进入速度回算）：膜变硬之后凹坑模态约60 Hz、
-                // 阻尼极弱，一次扫掠的近似求解会把能量打进这个模态，按压2 N时顶点持续抖到2.8 m/s（本机实测）。
-                // 乳胶本身是有损材料，这里等价于给膜加模态阻尼。
-                if transport > 0 { workingPreviousPositions[i] += d * transport }
-                delta[i] = .zero
+            // The pose is written in one access instead of one observed write per
+            // moved vertex; the provenance revision still advances once per moved
+            // vertex, exactly as those writes did.
+            var movedVertices = 0
+            for i in 0..<vertexCount where delta[i] != .zero { movedVertices += 1 }
+            guard movedVertices > 0 else { return }
+            let n = vertexCount
+            delta.withUnsafeMutableBufferPointer { delta in
+            workingPositions.withUnsafeMutableBufferPointer { positions in
+            workingPreviousPositions.withUnsafeMutableBufferPointer { previous in
+                for i in 0..<n where delta[i] != .zero {
+                    let d = delta[i] * relax
+                    positions[i] += d
+                    // 一部分修正当作搬运（同步移动子步起点，不进入速度回算）：膜变硬之后凹坑模态约60 Hz、
+                    // 阻尼极弱，一次扫掠的近似求解会把能量打进这个模态，按压2 N时顶点持续抖到2.8 m/s（本机实测）。
+                    // 乳胶本身是有损材料，这里等价于给膜加模态阻尼。
+                    if transport > 0 { previous[i] += d * transport }
+                    delta[i] = .zero
+                }
+            }
+            }
+            }
+            // The single write above advanced the revision once.
+            let remaining = UInt64(movedVertices - 1)
+            if provenanceRevision <= UInt64.max - remaining { provenanceRevision += remaining }
+            else {
+                for _ in 0..<remaining {
+                    if provenanceRevision < UInt64.max { provenanceRevision += 1 }
+                    else { _ = provenanceFail("contact_provenance_revision_overflow") }
+                }
             }
         }
         // One Jacobi pass over a span set: the pose is fixed while it accumulates.
