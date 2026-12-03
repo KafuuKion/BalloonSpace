@@ -719,34 +719,3 @@ extension OrientedBoundaryDomain {
         return (affected.indices.filter { affected[$0] }, checks)
     }
 }
-
-extension OrientedBoundaryDomain {
-    enum FiniteConstructionConflict {
-        case adjacent(previous:Int,current:Int,next:Int)
-        case edges(Edge,Edge)
-    }
-    enum FiniteConstructionFailure: Error {case capacity}
-    /// Same finite predicates as validate; this value is construction feedback,
-    /// never a physical edge identity or domain acceptance certificate.
-    func constructionFiniteConflicts(in q:[Vector2],lengthTolerance:Double,maximum:Int)
-        throws -> (conflicts:[FiniteConstructionConflict],predicateChecks:Int) {
-        try check(q)
-        guard q.count<=512,edges.count<=512,maximum>0,maximum<=64 else {throw FiniteConstructionFailure.capacity}
-        guard lengthTolerance.isFinite,lengthTolerance>=0 else {throw Failure.badTolerance}
-        var found:[FiniteConstructionConflict]=[],checks=0
-        func append(_ c:FiniteConstructionConflict)throws {
-            guard found.count<maximum else {throw FiniteConstructionFailure.capacity};found.append(c)
-        }
-        for cycle in cycles {let ids=cycle.vertexIDs;for k in ids.indices {
-            let p=ids[(k+ids.count-1)%ids.count],c=ids[k],n=ids[(k+1)%ids.count]
-            checks+=1;var bad=Self.onSegment(q[n],q[p],q[c],tolerance:lengthTolerance)
-            if !bad {checks+=1;bad=Self.onSegment(q[p],q[c],q[n],tolerance:lengthTolerance)}
-            if bad {try append(.adjacent(previous:p,current:c,next:n))}
-        }}
-        try forEachEndpointPair(in:q,tolerance:lengthTolerance) {a,b in
-            checks += 1
-            if Self.intersects(q[a.a],q[a.b],q[b.a],q[b.b],tolerance:lengthTolerance) {try append(.edges(a,b))}
-        }
-        return(found,checks)
-    }
-}

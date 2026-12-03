@@ -17,7 +17,6 @@ final class BalloonRenderer {
     var sharedWetSealVertexIndices: [BalloonID: [Int]] = [:]
     // Shared wet slots label one accepted world plane, not legacy asset chambers.
     var sharedWetPlaneEnabled = true
-    var r141OwnedGeometry: [BalloonID: R141OwnedRenderGeometry] = [:]
     private var r141ReferenceContourIndices: [BalloonID: (buffer: MTLBuffer, count: Int)] = [:]
     /// 与着色器里的`Uniforms`逐字节对应。
     private struct Uniforms {
@@ -125,8 +124,6 @@ final class BalloonRenderer {
     /// 建`CAMetalLayer`的表面要用同一个设备（不设`device`时`nextDrawable()`直接返回nil，一帧都画不出来）。
     let device: MTLDevice
     private let queue: MTLCommandQueue
-    private var r141OpticalPipeline: MTLComputePipelineState?
-    private var r141OpticalNormalizePipeline: MTLComputePipelineState?
     private var r141OpticalFallback: MTLTexture?
     /// 两条管线只有颜色附件的像素格式不同（其余描述符逐字段相同）。
     /// **像素格式的唯一事实来源是渲染目标本身**：`draw(texture:...)`按`texture.pixelFormat`
@@ -876,12 +873,6 @@ final class BalloonRenderer {
         self.queue = queue
         do {
             let library = try device.makeLibrary(source: BalloonRenderer.shaderSource, options: nil)
-            if R141ContinuousOptics.enabled {
-                guard let function = library.makeFunction(name: "r141PrepareOpticalField") else { return nil }
-                r141OpticalPipeline = try device.makeComputePipelineState(function: function)
-                guard let normalize = library.makeFunction(name: "r141NormalizeOpticalField") else { return nil }
-                r141OpticalNormalizePipeline = try device.makeComputePipelineState(function: normalize)
-            }
             let fieldPlaceholder = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .r32Float,
                 width: 1, height: 1, mipmapped: false)
             fieldPlaceholder.usage = .shaderRead
@@ -1030,12 +1021,6 @@ final class BalloonRenderer {
     }
 
     var registeredShapes: Set<String> { Set(assets.keys) }
-    private func r141OwnedIndexBuffer(_ id: BalloonID) -> MTLBuffer? {
-        return r141OwnedGeometry[id]?.indexBuffer ?? r141ReferenceContourIndices[id]?.buffer
-    }
-    private func r141OwnedIndexCount(_ id: BalloonID) -> Int? {
-        return r141OwnedGeometry[id]?.indexCount ?? r141ReferenceContourIndices[id]?.count
-    }
 
     /// 节能模式「降低速率」附带降级之一：轮廓细分级别由2降到1（`docs/power-saving-design.md`§5，
     /// 决策定案默认关，用户手动开启）。**重建全部已注册资产的网格**——细分是"建一次"的产物
@@ -1063,7 +1048,6 @@ final class BalloonRenderer {
     func prepareGeometry(snapshot: BalloonSnapshot, asset: BalloonMeshAsset,
                          mesh: BalloonRenderMesh, windows: [WindowObstacle]) -> PreparedGeometry {
         r141ReferenceContourIndices.removeValue(forKey: snapshot.id)
-        if let owned = r141OwnedGeometry[snapshot.id] { return owned.geometry }
         var appearanceSnapshot = snapshot
         if (asset.shape == "donut" || asset.usesNC7OrdinaryExactBoundary),
            snapshot.opticalMembraneStretchPolicyIdentity == OpticalMembraneStretchPolicy.identity,
@@ -1769,7 +1753,6 @@ final class BalloonRenderer {
         pass.colorAttachments[0].loadAction = .clear
         pass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
         guard let commands = queue.makeCommandBuffer(),
-              let opticalFields = prepareR141OpticalFields(balloons: balloons, commands: commands),
               let initialEncoder = commands.makeRenderCommandEncoder(descriptor: pass) else { return false }
         var emptyWetOutlet=SIMD2<Float>.zero
         initialEncoder.setFragmentBytes(&emptyWetOutlet,length:MemoryLayout<SIMD2<Float>>.stride,index:2)
@@ -1979,15 +1962,9 @@ final class BalloonRenderer {
                     uniforms.extra = SIMD4(d.surface.opacity.x * specularGain * d.surface.specularScale,
                                            BalloonRenderer.keyLightDirection.x,
                                            BalloonRenderer.keyLightDirection.y, d.selected ? 1 : 0)
-                    // w bit0 keeps selection; bit1 selects owned field response.
-                    if r141OwnedGeometry[d.id] != nil { uniforms.extra.w += 2 }
                     uniforms.opticalGrid = .zero; uniforms.opticalFrame = .zero
                     uniforms.pressureVisualHeight = pressureVisualHeightRequests[d.id]?.uniform(now: ProcessInfo.processInfo.systemUptime) ?? .zero
-                    if let optical = opticalFields[d.id] {
-                        uniforms.opticalGrid = optical.parameters.grid
-                        uniforms.opticalFrame = optical.parameters.frame
-                        encoder.setFragmentTexture(optical.texture, index: 3)
-                    } else { encoder.setFragmentTexture(r141OpticalFallback, index: 3) }
+                    encoder.setFragmentTexture(r141OpticalFallback, index: 3)
                     var positions = BalloonRenderer.emptyLightSlots
                     var colors = BalloonRenderer.emptyLightSlots
                     withUnsafeMutableBytes(of: &positions) { rawP in
@@ -2005,8 +1982,9 @@ final class BalloonRenderer {
                     encoder.setVertexBufferOffset(d.offset * stride, index: 0)
                     encoder.setVertexBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 1)
                     encoder.setFragmentBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 1)
-                    encoder.drawIndexedPrimitives(type: .triangle, indexCount: r141OwnedIndexCount(d.id) ?? resources.indexCount,
-                                                  indexType: .uint32, indexBuffer: r141OwnedIndexBuffer(d.id) ?? resources.indexBuffer, indexBufferOffset: 0)
+                    let contour = r141ReferenceContourIndices[d.id]
+                    encoder.drawIndexedPrimitives(type: .triangle, indexCount: contour?.count ?? resources.indexCount,
+                                                  indexType: .uint32, indexBuffer: contour?.buffer ?? resources.indexBuffer, indexBufferOffset: 0)
                 }
                 drew = true
             }
@@ -2411,24 +2389,10 @@ private func r141CurrentReferenceDistances(positions: [Vector2], boundary: [SIMD
 }
 
 
-// Render-only candidate: a current-snapshot signed optical-height field.
-// No pose cache and no changes to physical or coverage geometry.
-private struct R141OpticalParameters {
-    var grid: SIMD4<Float> = .zero // local min.xy, grid step.zw
-    var frame: SIMD4<Float> = .zero // world anchor.xy, depth scale.z, epsilon.w
-}
-private struct R141OpticalEdge {
-    var endpoints: SIMD4<Float>
-    var optical: SIMD4<Float> // endpoint optical lambdas; remaining lanes reserved
-}
-private struct R141OpticalField {
-    let texture: MTLTexture
-    let parameters: R141OpticalParameters
-}
+// The optical-field kernels below were only dispatched for owned drawables. The
+// CPU never dispatches them now: every draw binds the fallback texture with
+// opticalFrame.z == 0, so the fragment's continuous-optics branch is not taken.
 private enum R141ContinuousOptics {
-    // Approved product optical path. Clean launches must retain it;
-    // explicit 0 is the legacy diagnostic opt-out only.
-    static let enabled = ProcessInfo.processInfo.environment["BALLOON_R141_CONTINUOUS_OPTICAL_FIELD"] != "0"
     static let shader = """
     #include <metal_stdlib>
     using namespace metal;
@@ -2540,73 +2504,4 @@ private enum R141ContinuousOptics {
         return result;
     }
     """
-}
-
-extension BalloonRenderer {
-    private func prepareR141OpticalFields(balloons: [BalloonSnapshot],
-                                          commands: MTLCommandBuffer) -> [BalloonID: R141OpticalField]? {
-        guard R141ContinuousOptics.enabled else { return [:] }
-        let selected = balloons.filter { $0.shape == .donut && r141OwnedGeometry[$0.id] != nil }
-        guard !selected.isEmpty else { return [:] }
-        guard let pipeline = r141OpticalPipeline, let normalize = r141OpticalNormalizePipeline,
-              let encoder = commands.makeComputeCommandEncoder() else { return nil }
-        encoder.label = "R141 fixed 64x64 optical field"
-        encoder.setComputePipelineState(pipeline)
-        defer { encoder.endEncoding() }
-        var result: [BalloonID: R141OpticalField] = [:]
-        for b in selected {
-            guard let geometry = r141OwnedGeometry[b.id]?.geometry else { return nil }
-            let points = geometry.physicalBoundary
-            guard !points.isEmpty, b.loopSizes.allSatisfy({ $0 >= 3 }),
-                  b.loopSizes.reduce(0,+) == points.count,
-                  points.allSatisfy({ $0.x.isFinite && $0.y.isFinite }),
-                  geometry.vertices.count >= points.count else { return nil }
-            // Owned geometry places the physical contour first. Read the same
-            // optical lambda lane uploaded to the vertex shader, not mechanical lambda.
-            let lambdas = geometry.vertices.prefix(points.count).map { $0.lambda }
-            guard lambdas.allSatisfy({ $0.isFinite }) else { return nil }
-            var low = points[0], high = points[0]
-            for p in points { low = simd_min(low,p); high = simd_max(high,p) }
-            let span = high-low, maximum = Swift.max(span.x,span.y)
-            guard span.x > 0, span.y > 0, maximum.isFinite else { return nil }
-            // Body AABB lies at grid nodes 2...61, leaving two guard nodes.
-            let step = span / Float(59)
-            var parameters = R141OpticalParameters(
-                grid: SIMD4(-2*step.x,-2*step.y,step.x,step.y),
-                frame: SIMD4(low.x,low.y,0.69*sqrt(maximum),maximum/640))
-            var edges: [R141OpticalEdge] = []
-            edges.reserveCapacity(points.count)
-            var offset = 0
-            for count in b.loopSizes {
-                for i in 0..<count {
-                    let a = points[offset+i]-low, c = points[offset+(i+1)%count]-low
-                    edges.append(R141OpticalEdge(endpoints: SIMD4(a.x,a.y,c.x,c.y),
-                        optical: SIMD4(lambdas[offset+i],lambdas[offset+(i+1)%count],0,0)))
-                }
-                offset += count
-            }
-            guard let buffer = device.makeBuffer(bytes: edges,
-                length: edges.count*MemoryLayout<R141OpticalEdge>.stride, options: .storageModeShared) else { return nil }
-            let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba32Float,
-                width: 64, height: 64, mipmapped: false)
-            descriptor.storageMode = .private
-            descriptor.usage = [.shaderRead,.shaderWrite]
-            guard let texture = device.makeTexture(descriptor: descriptor) else { return nil }
-            texture.label = "R141 current optical q lambda normalization"
-            encoder.setComputePipelineState(pipeline)
-            var edgeCount = UInt32(edges.count)
-            encoder.setBuffer(buffer, offset: 0, index: 0)
-            encoder.setBytes(&parameters, length: MemoryLayout<R141OpticalParameters>.stride, index: 1)
-            encoder.setBytes(&edgeCount, length: MemoryLayout<UInt32>.stride, index: 2)
-            encoder.setTexture(texture, index: 0)
-            encoder.dispatchThreadgroups(MTLSize(width: 8,height: 8,depth: 1),
-                threadsPerThreadgroup: MTLSize(width: 8,height: 8,depth: 1))
-            encoder.memoryBarrier(scope: .textures)
-            encoder.setComputePipelineState(normalize)
-            encoder.dispatchThreadgroups(MTLSize(width: 1,height: 1,depth: 1),
-                threadsPerThreadgroup: MTLSize(width: 64,height: 1,depth: 1))
-            result[b.id] = R141OpticalField(texture: texture, parameters: parameters)
-        }
-        return result
-    }
 }

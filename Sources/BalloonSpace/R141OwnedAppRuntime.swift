@@ -398,10 +398,8 @@ final class R141OwnedAppRuntime {
     private var durations: [Double] = []
     private var camera: (Vector2, Vector2)?
     private var fixedScreenViewport: R141FixedScreenViewport?
-    private var renderDiagnostic = "baseline"
     private var lastRenderedPressureUniforms: [BalloonID: SIMD4<Float>] = [:]
     private var lastRenderedTick = -1
-    private var lastRenderedFrame: OwnedWorldFrame?
     private var lastRenderedPublicationGeneration: UUID?
     private var drawnConnectionState = ConnectionInteractionState()
     private var lastDesktopPublication: RenderPublication?
@@ -1270,15 +1268,13 @@ final class R141OwnedAppRuntime {
 
     private func permitsProductMenuCommandOnQueue(_ command: WorldCommand) -> Bool {
         do {
-            guard failure == nil, let frame = current() else { return false }
+            guard failure == nil, current() != nil else { return false }
             if case .inflate(_, .toMax, _) = command, !submittedSettings().allowOverInflation { return false }
             do {
+                // Every published body is drawn by the reference path; none is an owned drawable.
                 try preflightOwnedRuntimeCommands([command], dryCyclePolicy: world.ownedDryCyclePolicy,
                     allowsReferenceBirth: { shape in self.ordinaryAssets.contains { $0.shape == shape.rawValue } },
-                    isOwnedBody: { id in
-                        guard let index = frame.metadata.balloons.firstIndex(where: { $0.id == id }) else { return false }
-                        return frame.isOwnedDrawable(index)
-                    }, allowsReferenceNeckSoftness: world.canAdjustReferenceNeckSoftness,
+                    isOwnedBody: { _ in false }, allowsReferenceNeckSoftness: world.canAdjustReferenceNeckSoftness,
                     allowsWorldGasCatalog: R141OwnedSession.admitsWorldGasCatalog)
                 guard try admitWaterCommands([command], commitHold:false).refusals.isEmpty else { return false }
                 return true
@@ -1700,10 +1696,7 @@ final class R141OwnedAppRuntime {
             }) {
                 try preflightOwnedRuntimeCommands(effective, dryCyclePolicy: world.ownedDryCyclePolicy,
                     allowsReferenceBirth: { shape in self.ordinaryAssets.contains { $0.shape == shape.rawValue } },
-                    isOwnedBody: { id in
-                        guard let frame = self.current(), let i = frame.metadata.balloons.firstIndex(where: { $0.id == id }) else { return false }
-                        return frame.isOwnedDrawable(i)
-                    }, allowsReferenceNeckSoftness: world.canAdjustReferenceNeckSoftness,
+                    isOwnedBody: { _ in false }, allowsReferenceNeckSoftness: world.canAdjustReferenceNeckSoftness,
                     allowsWorldGasCatalog: R141OwnedSession.admitsWorldGasCatalog)
                 _ = try OrdinaryMaterialCommandAdmission.project(pending + effective,
                     from: world.ordinaryMaterialCommandState)
@@ -3220,7 +3213,7 @@ final class R141OwnedAppRuntime {
             value["balloons"] = f.metadata.balloons.enumerated().map { i,b -> [String:Any] in
                 let p=f.physicalBoundary(i),xs=p.map(\.x),ys=p.map(\.y)
                 var report: [String: Any] = ["id":b.id,"shape":b.shape.rawValue,"fill":b.fillRatio,"moles":b.totalMoles,
-                    "backend":f.isOwnedDrawable(i) ? "ownedProduction" : "reference",
+                    "backend":"reference", // every body uses the reference render path
                     "widthM":(xs.max() ?? 0)-(xs.min() ?? 0),"heightM":(ys.max() ?? 0)-(ys.min() ?? 0),
                     "centroid":[Double(b.centroid.x),Double(b.centroid.y)],"boundaryCount":p.count,
                     "contactNormals":b.contactNormals.count]
@@ -3893,18 +3886,6 @@ final class R141OwnedAppRuntime {
             DispatchQueue.main.sync { report.merge(self.timingFields()) { _, b in b } }
             return try values(report)
         }
-        if command == "capture-render-replay" {
-            guard queue.sync(execute: { paused }) else { throw IPCError("Render replay requires paused World") }
-            guard let path=args["mesh"]?.stringValue else { throw IPCError("Recorded mesh path required") }
-            let name=args["name"]?.stringValue ?? "render-replay",columns=args["columns"]?.intValue ?? 2
-            let diagnostic=args["diagnostic"]?.stringValue ?? "baseline"
-            guard !name.isEmpty,name.allSatisfy({$0.isLetter || $0.isNumber || $0=="-" || $0=="_"}),
-                  columns==1 || columns==2,["baseline","unlit","zero-normal"].contains(diagnostic)
-            else { throw IPCError("Invalid render replay selection") }
-            var result:Result<[String:IPCValue],Error>!
-            DispatchQueue.main.sync { result=Result {try self.captureRenderReplay(name,meshPath:path,columns:columns,diagnostic:diagnostic)} }
-            return try result.get()
-        }
         if command == "capture" {
             let name = args["name"]?.stringValue ?? "capture"
             guard !name.isEmpty, name.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" }) else { throw IPCError("Invalid capture name") }
@@ -4077,7 +4058,7 @@ final class R141OwnedAppRuntime {
     }
     private static func presentationIndices(_ frame: OwnedWorldFrame,
                                             hiding restoredRetirements: Set<BalloonID>) -> [Int] {
-        (0..<frame.drawableCount).filter { !restoredRetirements.contains(frame.metadata.balloons[$0].id) }
+        frame.metadata.balloons.indices.filter { !restoredRetirements.contains(frame.metadata.balloons[$0].id) }
     }
 
     private func renderLatest(requireOffscreen: Bool = R141OwnedAppRuntime.defaultRenderRequiresOffscreen,
@@ -4122,24 +4103,13 @@ final class R141OwnedAppRuntime {
         let pipelineBegin = pipelineEnabled ? CACurrentMediaTime() : 0
         let preparationStarted = ProcessInfo.processInfo.systemUptime
         let visibleIndices = Self.presentationIndices(frame, hiding: pair.hiddenRetirements)
-        var balloons: [BalloonSnapshot] = [], geometry: [BalloonID: R141OwnedRenderGeometry] = [:]
+        var balloons: [BalloonSnapshot] = []
         for i in visibleIndices {
             var raw = frame.metadata.balloons[i]
             // The dictionary was captured under the same publication lock as frame.
             // Missing rows clear the future wet surface, never infer regional stock.
             raw.liquidSurfaces = pair.4[raw.id]
-            if !frame.isOwnedDrawable(i) { balloons.append(raw); continue }
-            let data = try frame.renderData(at: i)
-            let boundary = data.physicalBoundary.map { SIMD2(Float($0.x), Float($0.y)) }
-            var b = BalloonSnapshot(id: raw.id, shape: raw.shape, color: raw.color, layer: raw.layer,
-                vertices: boundary, loopSizes: data.loopSizes, lambdaPerVertex: Array(data.logicalLambda.prefix(boundary.count)), regionShape: raw.regionShape,
-                nozzle: raw.nozzle, contactNormals: raw.contactNormals, isSelected: raw.isSelected, isGrabbed: raw.isGrabbed,
-                isPinned: raw.isPinned, isAutoInflating: raw.isAutoInflating, pressureDeltaPa: raw.pressureDeltaPa,
-                totalMoles: raw.totalMoles, fillRatio: raw.fillRatio, dominantSpecies: raw.dominantSpecies, centroid: raw.centroid, decor: raw.decor)
-            b.layerIsExplicit = raw.layerIsExplicit
-            b.liquidSurfaces = raw.liquidSurfaces
-            geometry[b.id] = try R141OwnedRenderGeometry(data: data, snapshot: b, asset: asset, device: renderer.device, diagnostic: renderDiagnostic)
-            balloons.append(b)
+            balloons.append(raw)
         }
         if !nativeDesktopRendering {
         if let locked=fixedCaptureCamera { camera=locked }
@@ -4178,7 +4148,6 @@ final class R141OwnedAppRuntime {
         guard let camera else { return }
         layers.r141OffscreenTarget = (texture, camera.0, camera.1)
         } else { layers.r141OffscreenTarget = nil }
-        renderer.r141OwnedGeometry = geometry
         let m = frame.metadata
         let snapshot = WorldSnapshot(tick: m.tick, simTime: m.simTime, balloons: balloons, connections: m.connections, sharedNozzleNodes: m.sharedNozzleNodes,
             isPaused: m.isPaused, effectiveTimeScale: m.effectiveTimeScale, stepDuration: m.stepDuration)
@@ -4201,7 +4170,7 @@ final class R141OwnedAppRuntime {
             drawnConnectionState = .init(snapshot: snapshot, scope: pair.connectionScope)
         }
         lastRenderedTick = m.tick; lastRenderedPressureUniforms=pressureUniforms; renderedFrames += 1
-        lastRenderedFrame = frame; lastRenderedPublicationGeneration = pair.7
+        lastRenderedPublicationGeneration = pair.7
         if nativeDesktopRendering {
             let becameEmpty = frame.metadata.balloons.isEmpty && lastDesktopPublication?.0.metadata.balloons.isEmpty != true
             lastDesktopPublication = pair
@@ -4253,76 +4222,6 @@ final class R141OwnedAppRuntime {
         guard CGImageDestinationFinalize(destination) else { throw IPCError("PNG write failed") }
         return url
     }
-    /// Render a saved Donut physical/material frame through the native renderer.
-    /// This is a one-body drawing fixture, not a World restore or advancement.
-    private func captureRenderReplay(_ name:String,meshPath:String,columns:Int,diagnostic:String) throws -> [String:IPCValue] {
-        guard let renderer=layers.renderer,
-              let row=try JSONSerialization.jsonObject(with:Data(contentsOf:URL(fileURLWithPath:meshPath))) as? [String:Any],
-              row["shape"] as? String == "donut",let sourceTick=row["tick"] as? Int,
-              let rawBoundary=row["physicalPositions"] as? [[Double]],
-              let rawLambda=row["logicalMechanicalLambda"] as? [Double],
-              let rawOptical=row["logicalOpticalMembraneStretch"] as? [Double],
-              let rawShape=row["regionShape"] as? [Double],
-              let origin=row["cameraOrigin"] as? [Double],let size=row["cameraSize"] as? [Double],
-              origin.count==2,size.count==2,size.allSatisfy({$0.isFinite && $0>0}),
-              origin.allSatisfy({$0.isFinite}),rawBoundary.count==asset.vertexCount,
-              rawBoundary.allSatisfy({$0.count==2 && $0.allSatisfy(\.isFinite)}),
-              rawLambda.count>=rawBoundary.count,rawOptical.count>=rawBoundary.count,rawShape.count>=rawBoundary.count
-        else {throw IPCError("Recorded Donut render fields missing")}
-        let n=rawBoundary.count,boundary=rawBoundary.map {Vector2(x:$0[0],y:$0[1])}
-        let rebuilt=try CurrentContourRenderData.rebuildingRecordedBoundary(boundary:boundary,asset:asset,
-            boundaryLambda:rawLambda.prefix(n).map(Float.init),boundaryOptical:rawOptical.prefix(n).map(Float.init),
-            boundaryShape:rawShape.prefix(n).map(Float.init),horizontalSubdivisions:columns)
-        var vertices=rebuilt.renderVertices
-        if diagnostic=="zero-normal" {for i in vertices.indices {vertices[i].inPlaneNormal = .zero}}
-        let geometry=try R141OwnedRenderGeometry(replayVertices:vertices,triangles:rebuilt.triangles,
-            physicalBoundary:boundary.map {SIMD2(Float($0.x),Float($0.y))},loopSizes:asset.loops.map(\.count),device:renderer.device)
-        let center=boundary.reduce(Vector2.zero,+)/Double(n),id=(row["bodyID"] as? Int) ?? 1
-        let snapshot=BalloonSnapshot(id:id,shape:.donut,color:.ice,layer:.normal,
-            vertices:boundary.map {SIMD2(Float($0.x),Float($0.y))},loopSizes:asset.loops.map(\.count),
-            lambdaPerVertex:rawLambda.prefix(n).map(Float.init),regionShape:[],
-            nozzle:NozzleSnapshot(base:.zero,axis:SIMD2(0,1),isTied:false,lipWidth:0),contactNormals:[],
-            isSelected:false,isGrabbed:false,isPinned:false,isAutoInflating:false,
-            pressureDeltaPa:0,totalMoles:0,fillRatio:0,dominantSpecies:.air,
-            centroid:SIMD2(Float(center.x),Float(center.y)))
-        let savedGeometry=renderer.r141OwnedGeometry,savedLighting=renderer.lightingGain,savedSpecular=renderer.specularGain
-        defer {
-            renderer.r141OwnedGeometry=savedGeometry
-            renderer.lightingGain=savedLighting;renderer.specularGain=savedSpecular
-            lastRenderedTick = -1
-            try? renderLatest()
-        }
-        renderer.r141OwnedGeometry=[id:geometry]
-        if diagnostic=="unlit" {renderer.lightingGain=0;renderer.specularGain=0}
-        let before=queue.sync {state(event:"render-replay-before")}
-        let started=ProcessInfo.processInfo.systemUptime
-        guard renderer.render(texture:texture,balloons:[snapshot],windows:[],
-            origin:Vector2(x:origin[0],y:origin[1]),sizeMeters:Vector2(x:size[0],y:size[1]))
-        else {throw IPCError("Native render replay failed")}
-        let duration=(ProcessInfo.processInfo.systemUptime-started)*1000,url=try writeCaptureTexture(name)
-        var report=queue.sync {state(event:"capture-render-replay")}
-        report["image"]=url.path;report["sourceMesh"]=meshPath;report["sourceTick"]=sourceTick
-        report["renderOnlyReconstruction"]=true;report["horizontalSubdivisions"]=columns
-        report["sourceFields"]="recorded physical boundary and boundary material fields + accepted asset MVC/UV/distance; source atlas reconstructed"
-        report["scope"]="single Donut native drawing; ice material; no neighbor lights/nozzle decorations; not World restore"
-        report["worldTickBefore"]=before["tick"];report["worldStepSamplesBefore"]=before["worldStepSamples"]
-        report["diagnostic"]=diagnostic;report["replayNativeIncludingGPUWaitMS"]=duration
-        report["replayNativeGPUMS"]=renderer.lastGPUSeconds*1000
-        report["replayVertexCount"]=vertices.count;report["replayTriangleCount"]=rebuilt.triangles.count
-        report["cameraOrigin"]=origin;report["cameraSize"]=size
-        let mesh:[String:Any]=["sourceTick":sourceTick,"renderOnlyReconstruction":true,
-            "positions":vertices.map {[Double($0.position.x),Double($0.position.y)]},
-            "triangles":rebuilt.triangles,"uv":vertices.map {[Double($0.uv.x),Double($0.uv.y)]},
-            "optical":vertices.map {Double($0.lambda)},"boundaryDistance":vertices.map {Double($0.boundaryDistance)},
-            "inPlaneNormal":vertices.map {[Double($0.inPlaneNormal.x),Double($0.inPlaneNormal.y)]},
-            "loopSizes":asset.loops.map(\.count),"cameraOrigin":origin,"cameraSize":size]
-        let meshURL=Self.output.appendingPathComponent(name+"-mesh.json")
-        try JSONSerialization.data(withJSONObject:mesh,options:[.sortedKeys]).write(to:meshURL)
-        report["mesh"]=meshURL.path
-        try JSONSerialization.data(withJSONObject:report,options:[.prettyPrinted,.sortedKeys])
-            .write(to:Self.output.appendingPathComponent(name+".json"))
-        return try values(report)
-    }
 
     private func capture(_ name: String, diagnostic: String? = nil) throws -> [String: IPCValue] {
         queue.sync { drainWetPublicationsOnQueue() }
@@ -4331,12 +4230,10 @@ final class R141OwnedAppRuntime {
         let savedSharedWetPlane = renderer.sharedWetPlaneEnabled
         if diagnostic == "legacy-wet-regions" { renderer.sharedWetPlaneEnabled = false }
         if let diagnostic {
-            renderDiagnostic = diagnostic
             if diagnostic == "unlit" { renderer.lightingGain = 0; renderer.specularGain = 0 }
             lastRenderedTick = -1
         }
         defer {
-            renderDiagnostic = "baseline"
             renderer.lightingGain = savedLighting; renderer.specularGain = savedSpecular
             renderer.sharedWetPlaneEnabled = savedSharedWetPlane
             // Diagnostic capture is offscreen/paused. Restore production buffers;
@@ -4355,43 +4252,12 @@ final class R141OwnedAppRuntime {
         report["image"] = url.path; report["renderedTick"] = lastRenderedTick; report["renderedFrames"] = renderedFrames
         if let diagnostic {
             report["diagnostic"] = diagnostic
-            if diagnostic == "baseline", let frame = lastRenderedFrame {
-                // Export the actual owned GPU fields in a mixed frame too.
-                // Reference bodies keep their own renderer; never claim their
-                // physical boundary alone is a complete rendered mesh.
-                var meshReports: [[String: Any]] = []
-                for i in 0..<frame.drawableCount where frame.isOwnedDrawable(i) {
-                    let data = try frame.renderData(at: i), body = frame.metadata.balloons[i], id = body.id
-                    guard let vertices = renderer.r141OwnedGeometry[id]?.geometry.vertices else { throw IPCError("Current renderer data unavailable") }
-                    let mesh: [String: Any] = ["tick": frame.metadata.tick, "bodyID": id,
-                        "shape": body.shape.rawValue, "backend": "ownedProduction", "diagnostic": "baseline",
-                        "triangles": data.triangles, "drawToLogical": data.drawToLogical, "loopSizes": data.loopSizes,
-                        "physicalPositions": frame.physicalBoundary(i).map { [$0.x, $0.y] },
-                        "rawPositions": data.worldVertices.map { [$0.x, $0.y] },
-                        "positions": vertices.map { [Double($0.position.x), Double($0.position.y)] },
-                        "uv": vertices.map { [Double($0.uv.x), Double($0.uv.y)] },
-                        "optical": vertices.map { Double($0.lambda) },
-                        "boundaryDistance": vertices.map { Double($0.boundaryDistance) },
-                        "inPlaneNormal": vertices.map { [Double($0.inPlaneNormal.x), Double($0.inPlaneNormal.y)] },
-                        "regionShape": vertices.map { Double($0.regionShape) },
-                        "logicalMechanicalLambda": data.logicalLambda,
-                        "logicalOpticalMembraneStretch": data.logicalOpticalMembraneStretch,
-                        "cameraOrigin": camera.map { [$0.0.x, $0.0.y] } ?? [],
-                        "cameraSize": camera.map { [$0.1.x, $0.1.y] } ?? []]
-                    let suffix = frame.drawableCount == 1 ? "-mesh.json" : "-body-" + String(id) + "-mesh.json"
-                    let meshURL = Self.output.appendingPathComponent(name + suffix)
-                    try JSONSerialization.data(withJSONObject: mesh, options: [.sortedKeys]).write(to: meshURL)
-                    meshReports.append(["bodyID": id, "shape": body.shape.rawValue, "mesh": meshURL.path])
-                    if frame.drawableCount == 1 { report["mesh"] = meshURL.path }
-                }
-                if !meshReports.isEmpty { report["meshes"] = meshReports }
-            }
         }
         if let frame=current(), usesMixedScene {
             report["obstacles"] = queue.sync {obstacleValues()}
             let bodies=frame.metadata.balloons.indices.map { i -> [String:Any] in
                 ["id":frame.metadata.balloons[i].id,"shape":frame.metadata.balloons[i].shape.rawValue,
-                 "backend":frame.isOwnedDrawable(i) ? "ownedProduction" : "reference",
+                 "backend":"reference",
                  "positions":frame.physicalBoundary(i).map{[$0.x,$0.y]},
                  "contactNormals":frame.metadata.balloons[i].contactNormals.map { c in
                      ["vertex":c.vertex,"normal":[Double(c.normal.x),Double(c.normal.y)],"windowID":c.windowID as Any? ?? NSNull()] as [String:Any]
@@ -4462,82 +4328,6 @@ struct R141FixedScreenViewport {
 }
 // END R141_FIXED_SCREEN_VIEWPORT
 
-struct R141OwnedRenderGeometry {
-    let geometry: BalloonRenderer.PreparedGeometry
-    let indexBuffer: MTLBuffer
-    let indexCount: Int
-    init(replayVertices:[BalloonMeshBuffers.Vertex],triangles:[[Int]],physicalBoundary:[SIMD2<Float>],loopSizes:[Int],device:MTLDevice) throws {
-        let indices=triangles.flatMap {$0.map(UInt32.init)}
-        guard let buffer=device.makeBuffer(bytes:indices,length:indices.count*MemoryLayout<UInt32>.stride,options:.storageModeShared)
-        else {throw IPCError("Replay index buffer allocation")}
-        indexBuffer=buffer;indexCount=indices.count
-        geometry = .init(vertices:replayVertices,physicalBoundary:physicalBoundary,
-            outlineVertices:physicalBoundary,outlineLoopSizes:loopSizes)
-    }
-    init(data: OwnedDrawableRenderData, snapshot: BalloonSnapshot, asset: BalloonMeshAsset, device: MTLDevice, diagnostic: String = "baseline") throws {
-        let positions = R140MouthEdgeRendererAdjustment.positions(shapeName: asset.shape, loopSizes: data.loopSizes,
-            drawToLogical: data.drawToLogical, localVertices: data.localVertices, triangles: data.triangles, source: data.worldVertices)
-        let constantOptical: Float = diagnostic == "uniform-optical"
-            ? data.logicalOpticalMembraneStretch.sorted()[data.logicalOpticalMembraneStretch.count / 2] : 1
-        // A distance-field medial axis has opposing incident gradients. Do not
-        // amplify their nearly-cancelled sum into an arbitrary unit vector.
-        // This optional render-only candidate keeps magnitude as coherence.
-        // Field diagnostics retain production normals; only the explicit
-        // legacy mode changes their source. zero-normal is applied below.
-        let usesCoherentNormals = diagnostic != "legacy-normal"
-        let transportedNormals: [SIMD2<Float>]? = data.logicalInPlaneNormals?.count == data.logicalUV.count
-            ? data.logicalInPlaneNormals : nil
-        // The transported baseline field makes the old asset buffer unnecessary.
-        // Keep the original buffer and estimator for legacy/diagnostic payloads.
-        let baseline: [BalloonMeshBuffers.Vertex] = usesCoherentNormals && transportedNormals != nil
-            ? [] : BalloonMeshBuffers.build(snapshot: snapshot, asset: asset, windows: [], indices: []).vertices
-        var coherentNormals: [SIMD2<Float>]? = nil
-        if transportedNormals == nil && (usesCoherentNormals || data.drawToLogical.contains(where: { !baseline.indices.contains($0) })) {
-            var sum = [Vector2](repeating: .zero, count: positions.count)
-            var magnitude = [Double](repeating: 0, count: positions.count)
-            for t in data.triangles {
-                let a = t[0], b = t[1], c = t[2]
-                let e1 = positions[b] - positions[a], e2 = positions[c] - positions[a]
-                let det = e1.cross(e2)
-                guard abs(det) >= 1e-12 else { continue }
-                let d1 = Double(data.logicalBoundaryDistance[data.drawToLogical[b]] - data.logicalBoundaryDistance[data.drawToLogical[a]])
-                let d2 = Double(data.logicalBoundaryDistance[data.drawToLogical[c]] - data.logicalBoundaryDistance[data.drawToLogical[a]])
-                let weight = abs(det) * 0.5
-                let contribution = Vector2(x: (d1 * e2.y - d2 * e1.y) / det * weight,
-                                           y: (d2 * e1.x - d1 * e2.x) / det * weight)
-                for i in t { sum[i] += contribution; magnitude[i] += contribution.length }
-            }
-            coherentNormals = positions.indices.map { i in
-                guard magnitude[i] > 0 else { return .zero }
-                return SIMD2(Float(-sum[i].x / magnitude[i]), Float(-sum[i].y / magnitude[i]))
-            }
-        }
-        let vertices = positions.indices.map { i -> BalloonMeshBuffers.Vertex in
-            let logical = data.drawToLogical[i], uv = data.logicalUV[logical]
-            // Rebuilt owned materials can add logical vertices beyond the old
-            // asset buffer. Keep legal legacy reads; new vertices use the same
-            // current-geometry normal as baseline instead of indexing past it.
-            let legacyNormal = baseline.indices.contains(logical)
-                ? baseline[logical].inPlaneNormal : (transportedNormals?[logical] ?? coherentNormals?[i] ?? .zero)
-            let normal = usesCoherentNormals
-                ? (transportedNormals?[logical] ?? coherentNormals?[i] ?? legacyNormal) : legacyNormal
-            return .init(position: SIMD2(Float(positions[i].x), Float(positions[i].y)), uv: SIMD2(Float(uv.x), Float(uv.y)),
-                lambda: min(diagnostic == "uniform-optical" ? constantOptical : data.logicalOpticalMembraneStretch[logical], Float(asset.lambdaMax)),
-                boundaryDistance: diagnostic == "uniform-distance" ? 0.5 : data.logicalBoundaryDistance[logical],
-                regionShape: data.logicalShape[logical], inPlaneNormal: diagnostic == "zero-normal" ? .zero : normal)
-        }
-        var indices: [UInt32] = []
-        indices.reserveCapacity(data.triangles.count * 3)
-        for triangle in data.triangles {
-            for index in triangle {
-                indices.append(UInt32(index))
-            }
-        }
-        guard let buffer = device.makeBuffer(bytes: indices, length: indices.count * MemoryLayout<UInt32>.stride, options: .storageModeShared) else { throw IPCError("Owned index buffer allocation") }
-        indexBuffer = buffer; indexCount = indices.count
-        geometry = .init(vertices: vertices, physicalBoundary: snapshot.vertices, outlineVertices: snapshot.vertices, outlineLoopSizes: data.loopSizes)
-    }
-}
 private func r141Physics(_ s:[String:Any])throws -> PhysicsSettings {
  func d(_ k:String)->Double{(s[k] as! NSNumber).doubleValue};func b(_ k:String)->Bool{s[k] as! Bool}
  var p=PhysicsSettings()

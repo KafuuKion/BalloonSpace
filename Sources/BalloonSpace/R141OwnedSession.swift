@@ -252,18 +252,11 @@ struct R141OwnedSession: Codable {
         // Exclude newly allocated epoch/owner identities; compare actual physical,
         // gas and renderer state reconstructed from the persisted inputs.
         var words: [UInt64] = [UInt64(frame.metadata.tick), frame.metadata.simTime.bitPattern]
-        for i in 0..<frame.drawableCount {
+        for i in frame.metadata.balloons.indices {
             let balloon = frame.metadata.balloons[i]
             words += [UInt64(balloon.id), balloon.totalMoles.bitPattern, balloon.pressureDeltaPa.bitPattern, balloon.fillRatio.bitPattern]
             for point in frame.physicalBoundary(i) { words += [point.x.bitPattern, point.y.bitPattern] }
-            guard frame.isOwnedDrawable(i) else {
-                words += balloon.lambdaPerVertex.map { UInt64($0.bitPattern) }
-                continue
-            }
-            let draw = try frame.renderData(at: i)
-            for point in draw.worldVertices { words += [point.x.bitPattern, point.y.bitPattern] }
-            for triangle in draw.triangles { words += triangle.map(UInt64.init) }
-            words += draw.logicalOpticalMembraneStretch.map { UInt64($0.bitPattern) }
+            words += balloon.lambdaPerVertex.map { UInt64($0.bitPattern) }
         }
         return digest(try JSONEncoder().encode(words))
     }
