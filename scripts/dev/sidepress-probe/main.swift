@@ -85,6 +85,10 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     case "ordl": SoftBalloon.contactOrderLaysBridgedOnFace = value != 0   // a resting vertex put back in order is laid on the face
     case "wload": SoftBalloon.windowContactFrictionFromLoad = value != 0   // late window contact keeps no velocity into the window; friction from its own load
     case "pinhold": PhysicsWorld.pinHoldsTouchedMaterial = value != 0   // pin holds the touched membrane where it is
+    case "handgrip": PhysicsWorld.handOrientationGrip = Int(value)   // hand-orientation hold: 0 P-D on the velocity field (old), 1 grip (achieved rotation, strength-bounded slip)
+    case "gripfreq": PhysicsWorld.handGripFrequencyScale = value   // grip stiffness as a multiple of the grab frequency
+    case "gripint": PhysicsWorld.handGripIntegralSeconds = value   // grip integral time, s (0 off)
+    case "gripstrength": PhysicsWorld.handGripStrengthScale = value   // grip strength (torque cap) as a multiple of the grab force limit at the lever
     case "grabhold": PhysicsWorld.grabHoldsTouchedPoint = Int(value)   // 0 grip mean onto cursor, 1 grip re-weighted to the click, 2 grip held where it is
     case "gripskin": PhysicsWorld.grabGripBySkinLength = value != 0   // grab grip prior per outline length
     case "gasmass": SoftBalloon.gasMassDistribution = Int(value)   // gas and added mass: 0 per vertex, 1 per rest length, 2 per enclosed-area share, 3 the same fixed from the standard shape, 4 as 3 with a floor of half the equal share
@@ -361,7 +365,11 @@ if args.count > 7 && args[7] == "feel" {
     var x = start.x
     for k in 0..<(36 + 90 + 120) {
         var cmds: [WorldCommand] = []
-        if k == 0 { cmds = [.grabBegin(id: id, worldPoint: Vector2(x: x, y: start.y))] }
+        // BS_FEEL_NOSPIN=1: grab with "no spin while grabbed" (the hand-orientation hold acts during the drag).
+        if k == 0 {
+            var noSpin = settings; noSpin.handRotationOptions = HandRotationOptions(allowRotationWhileMoving: false, allowSpinWhileGrabbed: false)
+            cmds = (env["BS_FEEL_NOSPIN"] == "1" ? [.applySettings(noSpin)] : []) + [.grabBegin(id: id, worldPoint: Vector2(x: x, y: start.y))]
+        }
         else if k < 36 { x += 1.0 * dt; cmds = [.grabMove(worldPoint: Vector2(x: x, y: start.y))] }
         else if k == 126 { cmds = [.grabEnd] }
         t += dt; frame = try world.stepOwned(realElapsed: dt, obstacles: snapshot(t, []), commands: cmds, substepsPerFrame: substeps)
@@ -1448,7 +1456,7 @@ if args.count > 7 && args[7] == "reqj" {
         }
         for scen in scenarios {
             var s0 = settings
-            if env["BS_REQJ_GRAVITY"] == nil && scen != "wrest" { s0.gravity = 0 }
+            if env["BS_REQJ_GRAVITY"] == nil && scen != "wrest" && scen != "wrestn" { s0.gravity = 0 }
             let w = PhysicsWorld.makeSharedWetReferenceFuture(settings: s0, rng: RandomSource(seed: 917),
                 birthMaterialPolicies: policies, selectedEmptyExperimentPolicy: .completionInstantaneous,
                 selectedPresetInflationExperimentPolicy: .quinticCompensatedFromEmpty)
@@ -1500,7 +1508,7 @@ if args.count > 7 && args[7] == "reqj" {
                         var vb = 0.0, vi = -1
                         for i in v.indices where v[i].length > vb { vb = v[i].length; vi = i }
                         let ho = PhysicsWorld.diagnosticHandOrientation
-                        print(String(format: "stagedump f%d %@ maxacc %.1f m/s2 @v%d (m %.1f mg) maxv %.3f m/s @v%d hand angle %.2f deg rate %.2f rad/s load %.1f rad/s2 torque %.2e cap %.2e grab %.3f N", stageFrameNow, name, best, bi, bi >= 0 ? m[bi] * 1e6 : 0, vb, vi, ho.angle * 180 / .pi, ho.rate, ho.load, ho.torque, ho.cap, PhysicsWorld.diagnosticGrabForce))
+                        print(String(format: "stagedump f%d %@ maxacc %.1f m/s2 @v%d (m %.1f mg) maxv %.3f m/s @v%d hand angle %.2f deg rate %.2f rad/s load %.1f rad/s2 torque %.2e cap %.2e grab %.3f N fitted %.2f deg", stageFrameNow, name, best, bi, bi >= 0 ? m[bi] * 1e6 : 0, vb, vi, ho.angle * 180 / .pi, ho.rate, ho.load, ho.torque, ho.cap, PhysicsWorld.diagnosticGrabForce, ho.fitted * 180 / .pi))
                         stagePrev = x; return
                     }
                     guard stagePrev.count == x.count else { stagePrev = x; return }
@@ -1786,7 +1794,7 @@ if args.count > 7 && args[7] == "reqj" {
                     }
                     print("\(shape.rawValue) injectsave: saved \(saved.count) bytes mid-puff; restored outline vs continued: first frame \(String(format: "%.4f", firstDiff * 1000)) mm, max over 90 frames \(String(format: "%.4f", maxDiff * 1000)) mm")
                 } catch { print("\(shape.rawValue) injectsave: FAILED \(error)") }
-            case "wrest":
+            case "wrest", "wrestn":
                 // Gravity on (BS_REQJ_GRAVITY not needed): the balloon falls 0.15 m onto a static
                 // window top and rests there 4 s, is grabbed and dragged right against a tall static
                 // window standing on that one (0.6 m/s for 1 s, 0.1 m past contact), held 1 s,
@@ -1830,7 +1838,9 @@ if args.count > 7 && args[7] == "reqj" {
                 let c = env["BS_REQJ_GRABAT"] == "area"
                     ? f.metadata.balloons.first.map { b in let a = areaCentroid(rjLoops(b)[0].map { SIMD2(Double($0.x), Double($0.y)) }); return P(a.x, a.y) } ?? centroid()
                     : centroid()
-                phaseRun("grab", 1) { _ in [.grabBegin(id: id, worldPoint: Vector2(x: c.x, y: c.y))] }
+                // wrestn: the same with "no spin while grabbed" / "no rotation while moving" (hand-orientation hold).
+                var noSpinW = s0; noSpinW.handRotationOptions = HandRotationOptions(allowRotationWhileMoving: false, allowSpinWhileGrabbed: false)
+                phaseRun("grab", 1) { _ in (scen == "wrestn" ? [.applySettings(noSpinW)] : []) + [.grabBegin(id: id, worldPoint: Vector2(x: c.x, y: c.y))] }
                 gx = c.x
                 phaseRun("drag", 60) { _ in gx += 0.6 * dt; return [.grabMove(worldPoint: Vector2(x: gx, y: c.y))] }
                 phaseRun("press", 60) { _ in [.grabMove(worldPoint: Vector2(x: gx, y: c.y))] }

@@ -250,6 +250,10 @@ public final class PhysicsWorld {
     private var isPaused = false { didSet { if isPaused { pressureForce.end() } } }
     private var nextGas: GasSpecies = .air
     private var grabSpinReference: [Vector2]?
+    /// Hand-orientation grip state of the grab hold and of the whole-body move hold; reset
+    /// whenever their reference pose is captured anew (`applyHandOrientation`).
+    private var grabSpinGrip = HandOrientationGrip()
+    private var dragSpinGrip = HandOrientationGrip()
     private var grab: PointAttachment? {
         didSet { if grab == nil { pressureForce.end(); grabSpinReference = nil } }
     }
@@ -3599,9 +3603,10 @@ public final class PhysicsWorld {
     public static var diagnosticGrabDeformBrake = 1.0
     public static var diagnosticGrabPenFade = 1.0
     public static var diagnosticGrabForce = 0.0
-    /// Last hand-orientation hold (write-only diagnosis): measured angle (rad), angular velocity
-    /// (rad/s) and the applied angular acceleration (rad/s^2).
-    public static var diagnosticHandOrientation = (angle: 0.0, rate: 0.0, load: 0.0, torque: 0.0, cap: 0.0)
+    /// Last hand-orientation hold (write-only diagnosis): held-angle error (rad), the angular velocity
+    /// it damps (rad/s), the applied angular acceleration (rad/s^2), the demanded torque and its cap
+    /// (N m), and the fitted angle from the grab pose (rad; error + grip slip).
+    public static var diagnosticHandOrientation = (angle: 0.0, rate: 0.0, load: 0.0, torque: 0.0, cap: 0.0, fitted: 0.0)
 
     /// 抓取的有限刚度弹簧（决策131）。
     ///
@@ -3708,10 +3713,10 @@ public final class PhysicsWorld {
         }
         let dampingRatio = PhysicsWorld.grabDampingRatio
         if !settings.effectiveHandRotationOptions.allowSpinWhileGrabbed {
-            if grabSpinReference == nil { grabSpinReference = body.solverPositions }
+            if grabSpinReference == nil { grabSpinReference = body.solverPositions; grabSpinGrip = HandOrientationGrip() }
             if let reference = grabSpinReference {
                 applyHandOrientation(to: body, reference: reference, anchor: p, mass: mass,
-                                     torqueForceLimit: limit, dt: dt)
+                                     torqueForceLimit: limit, dt: dt, grip: &grabSpinGrip)
             }
         }
         let responseSpeed = omega * (g.target - p).length + 2 * dampingRatio * v.length
@@ -3741,20 +3746,51 @@ public final class PhysicsWorld {
         // An off-center grab with its own orientation hold already owns this torque.
         if !options.allowSpinWhileGrabbed, PhysicsWorld.grabSpringEnabled,
            grab?.balloonID == id, surfaceForce?.balloonID != id { return }
-        if drag?.orientationReference == nil { drag?.orientationReference = body.solverPositions }
+        if drag?.orientationReference == nil { drag?.orientationReference = body.solverPositions; dragSpinGrip = HandOrientationGrip() }
         guard let reference = drag?.orientationReference else { return }
         let mass = body.solverMasses.reduce(0, +)
         let limit = Swift.max(PhysicsWorld.grabMaxForce, PhysicsWorld.grabMaxForceWeightMultiple * mass * gravityMagnitude)
         applyHandOrientation(to: body, reference: reference, anchor: nil, mass: mass,
-                             torqueForceLimit: limit, dt: dt)
+                             torqueForceLimit: limit, dt: dt, grip: &dragSpinGrip)
+    }
+
+    /// Hand-orientation hold rule (Q62 "no spin while grabbed" / "no rotation while moving"). A/B switch,
+    /// default 1 (held squeeze: Heart -31 deg / +71 deg with gasmass 5 -> under 1 deg, no spring-back).
+    /// 0: bounded implicit P-D torque on the fitted angle, damped by the angular momentum of the stored
+    ///    velocity field (the original hold).
+    /// 1: grip. The hold damps the rotation the body actually made (the change of the fitted angle over
+    ///    the last substep): in contact the stored velocity field is not the motion (window, area and
+    ///    history-transport passes leave a field that is never realised; in a held squeeze it reads
+    ///    +1.2 rad/s on a static body and a third of a real runaway). It holds with
+    ///    `handGripFrequencyScale` x the grab frequency, and its torque is the grip's strength at most:
+    ///    when the hold would need more, the grip slips, the held angle follows the body, so the hold
+    ///    never stores more twist than its strength and cannot spring the balloon back afterwards.
+    public static var handOrientationGrip = 1
+    /// Grip stiffness (rule 1) as a multiple of the grab spring's angular frequency.
+    public static var handGripFrequencyScale = 4.0
+    /// Grip strength (rule 1): multiple of the grab's force bound (mass x grab frequency x vertex speed
+    /// limit) applied at the lever.
+    public static var handGripStrengthScale = 1.0
+
+    /// Grip integral time (rule 1, s; 0 = off): a held torque that builds up while the held angle
+    /// error persists (a hand tightening against a steady twist), bounded by the grip's strength.
+    public static var handGripIntegralSeconds = 0.0
+
+    /// Rule 1 state: the fitted angle of the previous substep, the accumulated slip (rad) and the
+    /// built-up holding torque (N m).
+    struct HandOrientationGrip {
+        var previousAngle: Double? = nil
+        var slip = 0.0
+        var held = 0.0
     }
 
     /// Q62: hold orientation with a bounded torque, not a fixed pose or a net force.
     /// A whole-body move applies it at the center, without an off-center grab lever.
     private func applyHandOrientation(to body: SoftBalloon, reference: [Vector2],
-                                      anchor: Vector2?, mass: Double, torqueForceLimit: Double, dt: Double) {
+                                      anchor: Vector2?, mass: Double, torqueForceLimit: Double, dt: Double,
+                                      grip: inout HandOrientationGrip) {
         let points = body.solverPositions, masses = body.solverMasses
-        guard let angle = Self.commandBodyRotation(reference: reference, current: points, weights: masses) else { return }
+        guard let fitted = Self.commandBodyRotation(reference: reference, current: points, weights: masses) else { return }
         var center = Vector2.zero
         for i in points.indices { center += points[i] * masses[i] }
         center *= 1 / mass
@@ -3767,14 +3803,51 @@ public final class PhysicsWorld {
         guard inertia > 0 else { return }
         let lever = anchor?.distance(to: center) ?? 0
         let effectiveInertia = inertia + mass * lever * lever
-        let frequency = PhysicsWorld.grabAngularFrequency
+        let gripRule = PhysicsWorld.handOrientationGrip == 1
+        // Rule 1: the grip's strength is the grab's own force bound at the lever, the bound
+        // `applyGrabSpring` puts on the grab force (mass x grab frequency x the global vertex speed
+        // limit), not its 2 N configuration fallback; never below that fallback.
+        var forceBound = torqueForceLimit
+        if gripRule {
+            let response = mass * PhysicsWorld.grabAngularFrequency * PhysicsWorld.maxVertexSpeed
+            if response.isFinite { forceBound = max(forceBound, response) }
+            forceBound *= PhysicsWorld.handGripStrengthScale
+        }
+        let cap = forceBound * max(lever, (inertia / mass).squareRoot())
+        let frequency = PhysicsWorld.grabAngularFrequency * (gripRule ? PhysicsWorld.handGripFrequencyScale : 1)
         let stiffness = frequency * frequency * effectiveInertia
         let damping = 2 * PhysicsWorld.grabDampingRatio * frequency * effectiveInertia
         let compliance = (damping + stiffness * dt) / inertia
-        let torque = -(stiffness * sin(angle) + angularMomentum * compliance) / (1 + dt * compliance)
-        let cap = torqueForceLimit * max(lever, (inertia / mass).squareRoot())
+        var angle = fitted, angularMomentumRead = angularMomentum
+        var torque: Double
+        if gripRule {
+            // Rotation actually made over the last substep, not the stored velocity field.
+            if let previous = grip.previousAngle, dt > 0 {
+                angularMomentumRead = inertia * remainder(fitted - previous, 2 * .pi) / dt
+            }
+            grip.previousAngle = fitted
+            angle = remainder(fitted - grip.slip, 2 * .pi)
+            let holding = stiffness / (1 + dt * compliance)
+            let integral = PhysicsWorld.handGripIntegralSeconds
+            if integral > 0 {
+                grip.held = max(-cap, min(cap, grip.held - holding * angle * dt / integral))
+            }
+            torque = -(stiffness * angle + angularMomentumRead * compliance) / (1 + dt * compliance) + grip.held
+            // Beyond its strength the grip slips: the held angle follows the body so the hold's
+            // static demand stays at the strength (no stored twist beyond it, nothing to spring back).
+            if abs(torque) > cap, holding > 0 {
+                let limit = angle > 0 ? (grip.held + cap) / holding : (grip.held - cap) / holding
+                if angle > 0 ? angle > limit : angle < limit {
+                    let excess = angle - limit
+                    grip.slip = remainder(grip.slip + excess, 2 * .pi)
+                    angle -= excess
+                }
+            }
+        } else {
+            torque = -(stiffness * sin(angle) + angularMomentum * compliance) / (1 + dt * compliance)
+        }
         let angularLoad = max(-cap, min(cap, torque)) / inertia
-        PhysicsWorld.diagnosticHandOrientation = (angle, angularMomentum / inertia, angularLoad, torque, cap)
+        PhysicsWorld.diagnosticHandOrientation = (angle, angularMomentumRead / inertia, angularLoad, torque, cap, fitted)
         for i in points.indices {
             let arm = points[i] - center
             body.externalForces[i] += Vector2(x: -arm.y, y: arm.x) * (masses[i] * angularLoad)
