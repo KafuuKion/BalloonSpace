@@ -211,7 +211,9 @@ if args.count > 7 && args[7] == "feel" {
             cursor: cursorX.map { SIMD2($0, cursorY) })
     }
     var drop: [FeelSample] = []
-    for _ in 0..<360 { t += dt; frame = try world.stepOwned(realElapsed: dt, obstacles: snapshot(t, []), commands: [], substepsPerFrame: substeps); drop.append(sample()); record("drop", nil, 0) }
+    // BS_DROP_FRAMES: frames between the drop and the grab (default 360).
+    let dropFrames = Int(ProcessInfo.processInfo.environment["BS_DROP_FRAMES"] ?? "") ?? 360
+    for _ in 0..<dropFrames { t += dt; frame = try world.stepOwned(realElapsed: dt, obstacles: snapshot(t, []), commands: [], substepsPerFrame: substeps); drop.append(sample()); record("drop", nil, 0) }
     let id = frame.metadata.balloons[0].id, start = sample().c
     var drag: [FeelSample] = [], cursor: [Double] = []
     var x = start.x
@@ -222,6 +224,11 @@ if args.count > 7 && args[7] == "feel" {
         else if k == 126 { cmds = [.grabEnd] }
         t += dt; frame = try world.stepOwned(realElapsed: dt, obstacles: snapshot(t, []), commands: cmds, substepsPerFrame: substeps)
         drag.append(sample()); cursor.append(x); record(k < 126 ? "drag" : "release", k < 126 ? x : nil, start.y)
+        if env["BS_GRAB_TRACE"] != nil, k < 60, k % 3 == 0 {
+            print(String(format: "grab k=%d lag %.1f mm ymin %.1f mm deformBrake %.3f penFade %.3f pressureGain %.3f force %.3f N",
+                k, (x - drag.last!.c.x) * 1000, drag.last!.ymin * 1000, PhysicsWorld.diagnosticGrabDeformBrake,
+                PhysicsWorld.diagnosticGrabPenFade, world.diagnosticPressureGrabGain, PhysicsWorld.diagnosticGrabForce))
+        }
     }
     if let path = env["BS_FEEL_CSV"] { try feelCSV.write(toFile: path, atomically: true, encoding: .utf8) }
     feelReport("current", drop: drop, drag: drag, cursor: cursor, moveEnd: 36, release: 126)
