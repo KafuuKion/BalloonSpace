@@ -141,17 +141,52 @@ public final class PhysicsWorld {
     /// Outward acceleration of a removed balloon when gravity is off (m/s²).
     static let retirementDriftAcceleration = 1.5
 
+    /// Whether some vertex of one member lies inside another member's outer loop,
+    /// for member pairs where at least one body is `supported`. Each body's box
+    /// is computed once and a sweep along x visits only box-overlapping pairs,
+    /// so a large resting pile costs O(N log N) plus its touching pairs, not
+    /// O(N²) box scans.
+    static func anyPeerVertexInside(_ bodies: [SoftBalloon], among members: [Int], supported: [Bool]) -> Bool {
+        if members.count < 2 { return false }
+        let boxes = members.map { bodies[$0].solverBoundingBox }
+        let order = members.indices.sorted { boxes[$0].minX < boxes[$1].minX }
+        for k in order.indices {
+            let a = order[k], boxA = boxes[a]
+            for b in order[(k + 1)...] {
+                let boxB = boxes[b]
+                if boxB.minX > boxA.maxX { break }
+                if boxB.maxY < boxA.minY || boxB.minY > boxA.maxY { continue }
+                let i = members[a], j = members[b]
+                if !(supported[i] || supported[j]) { continue }
+                if vertexInside(bodies[i], boxA, peer: bodies[j], boxB) || vertexInside(bodies[j], boxB, peer: bodies[i], boxA) {
+                    return true
+                }
+            }
+        }
+        return false
+    }
+
     /// Whether any vertex of `a` lies inside `b`'s outer loop (holes count as
     /// solid: another balloon can only reach one by tunnelling through the
-    /// material). Bounding boxes reject most calls.
-    static func anyVertexInside(_ a: SoftBalloon, _ b: SoftBalloon) -> Bool {
-        let box = b.solverBoundingBox, other = a.solverBoundingBox
-        if other.maxX < box.minX || other.minX > box.maxX || other.maxY < box.minY || other.minY > box.maxY { return false }
+    /// material). Only `a`'s vertices inside `b`'s box are tested, so only `b`'s
+    /// edges that reach the boxes' common y range and the right of its left side
+    /// can toggle their +x rays; the others are skipped (same parity).
+    static func vertexInside(_ a: SoftBalloon, _ boxA: BoardRect, peer b: SoftBalloon, _ box: BoardRect) -> Bool {
         let host = b.solverPositions, next = b.nextVertex
         let outer = b.loopRanges.first.map { $0.start..<($0.start + $0.count) } ?? 0..<host.count
+        let loY = max(boxA.minY, box.minY), hiY = min(boxA.maxY, box.maxY)
+        let loX = max(boxA.minX, box.minX) - 1e-9
+        var edges: [Int] = []
+        edges.reserveCapacity(outer.count)
+        for e in outer {
+            let q0 = host[e], q1 = host[next[e]]
+            if max(q0.y, q1.y) < loY || min(q0.y, q1.y) > hiY || max(q0.x, q1.x) < loX { continue }
+            edges.append(e)
+        }
+        if edges.isEmpty { return false }
         for p in a.solverPositions where p.x >= box.minX && p.x <= box.maxX && p.y >= box.minY && p.y <= box.maxY {
             var inside = false
-            for e in outer {
+            for e in edges {
                 let q0 = host[e], q1 = host[next[e]]
                 if (q0.y > p.y) != (q1.y > p.y), p.x < (q1.x - q0.x) * (p.y - q0.y) / (q1.y - q0.y) + q0.x { inside.toggle() }
             }
@@ -5326,16 +5361,12 @@ public final class PhysicsWorld {
                 // ending on the environment, until no point is inside its peer.
                 let layersNow = balloons.map { $0.layer }
                 let excludedNow = excludedVertexSets.contains { !$0.isEmpty } ? excludedVertexSets : nil
-                let closurePairs = bodies.indices.flatMap { i in ((i + 1)..<bodies.count).map { (i, $0) } }.filter { i, j in
-                    !balloons[i].isRemoving && !balloons[j].isRemoving && layersNow[i] == .normal && layersNow[j] == .normal
-                        && bodies[i].useCurrentNumericalEndpoint && bodies[j].useCurrentNumericalEndpoint
-                        && (supported[i] || supported[j])
+                let closureMembers = bodies.indices.filter { i in
+                    !balloons[i].isRemoving && layersNow[i] == .normal && bodies[i].useCurrentNumericalEndpoint
                 }
                 for _ in 0..<PhysicsWorld.latePeerClosurePasses {
                     // Cheap even-odd pre-check; the full row rebuild runs only on real overlap.
-                    guard closurePairs.contains(where: { i, j in
-                        PhysicsWorld.anyVertexInside(bodies[i], bodies[j]) || PhysicsWorld.anyVertexInside(bodies[j], bodies[i])
-                    }) else { break }
+                    guard PhysicsWorld.anyPeerVertexInside(bodies, among: closureMembers, supported: supported) else { break }
                     let rows = contactSolver.buildCandidates(balloons: bodies, layers: layersNow,
                         excluded: { i, j in
                             self.balloons[i].isRemoving || self.balloons[j].isRemoving
@@ -5346,7 +5377,8 @@ public final class PhysicsWorld {
                         excludedVertices: excludedNow, skipLayers: l3ActiveLayers,
                         frameDt: dt, materialInteriors: true, includeSelf: false)
                     guard rows.contains(where: { $0.materialInterior }) else { break }
-                    contactSolver.project(rows, balloons: bodies, friction: 0, dt: dt, normalPositionOnly: true)
+                    contactSolver.project(rows, balloons: bodies, friction: 0, dt: dt, normalPositionOnly: true,
+                        currentInteriors: true)
                     try checkProvenanceBodyFailures(phase: "late_peer_closure")
                     for (bi, b) in balloons.enumerated() where bi < contactSolver.balloonContactNormals.count {
                         for n in contactSolver.balloonContactNormals[bi]
