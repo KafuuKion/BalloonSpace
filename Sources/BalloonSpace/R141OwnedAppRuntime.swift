@@ -58,7 +58,6 @@ final class R141OwnedAppRuntime {
     private var droppedHoldID: BalloonID?
     // END refusal recovery
     private let initialSettings: PhysicsSettings
-    private let recipe: NC7DonutProductBirthRecipe
     private let resourceIdentity: [String: String]
     private var ordinaryResourceIdentity: [String:String]
     private var customAssetReferences: [String: CustomShapeWorldAssetReference]
@@ -594,23 +593,24 @@ final class R141OwnedAppRuntime {
             throw IPCError("R141 renderer unavailable (Metal device required)")
         }
         let settings = userSettings
-        let recipe = try NC7DonutProductBirthRecipe.prepare(indexData: Data(contentsOf: resources.appendingPathComponent("accepted-index.json")), resourceData: Data(contentsOf: resources.appendingPathComponent("donut.nc7geometry.json")))
-        initialSettings = settings; self.recipe = recipe
-        resourceIdentity = try Dictionary(uniqueKeysWithValues: ["settings.json", "accepted-index.json", "donut.nc7geometry.json"].map {
+        let preparedDonut = try PreparedApprovedHoleGeometry.prepare(
+            indexData: Data(contentsOf: resources.appendingPathComponent("accepted-index.json")),
+            resourceData: Data(contentsOf: resources.appendingPathComponent("donut.nc7geometry.json")),
+            family: .donut)
+        initialSettings = settings
+        resourceIdentity = try Dictionary(uniqueKeysWithValues: ["settings.json", "accepted-index.json"].map {
             ($0, R141OwnedSession.digest(try Data(contentsOf: resources.appendingPathComponent($0))))
         })
         world = try Self.makeRuntimeWorld(settings: settings, rng: RandomSource(seed: 917))
         world.transactionalFrames = true   // Workflow 5
-        try world.configureDonutProductPreparation(recipe: recipe)
         let backing=displays.selectedScreens.map{Double($0.backingScaleFactor)}.max() ?? 1
         let pixelSize=1/(displays.pointsPerMeter*backing)
         world.numericalContactMetersPerPixel=pixelSize
-        let raw = try JSONSerialization.jsonObject(with: recipe.geometry.content.rawResource) as! [String: Any]
+        let raw = try JSONSerialization.jsonObject(with: preparedDonut.content.rawResource) as! [String: Any]
         asset = try BalloonMeshAsset.load(JSONSerialization.data(withJSONObject: raw["geometry_payload"]!))
         layers.register(asset: asset)
-        // New Donuts take the same general single-cavity route as every other
-        // family. The recipe configured above now only restores Donuts already
-        // saved through it.
+        // Every Donut takes the same general single-cavity route as every other
+        // family; one saved on the retired dedicated recipe restores as a general Donut.
         if let general = asset.singleCavity() {
             ordinaryAssets.append(general)
             ordinaryResourceIdentity["donut"] = R141OwnedSession.digest(try assetEncoder.encode(general))
@@ -2102,7 +2102,6 @@ final class R141OwnedAppRuntime {
             }
         }
         let replacement = try Self.makeRuntimeWorld(settings: saved.settings, rng: RandomSource(seed: 917))
-        try replacement.configureDonutProductPreparation(recipe: recipe)
         replacement.numericalContactMetersPerPixel=world.numericalContactMetersPerPixel
         if let journal=consumedInputJournal {
             if saved.version==3,let state=saved.worldState {
@@ -2142,10 +2141,9 @@ final class R141OwnedAppRuntime {
             final=try replacement.restoreOwnedCheckpoint(state,obstacles:obstacles,assets:restoreAssets,
                 fileBinding: fileBinding, remapDecor: remapDecor, pausedSelection: pausedSelection)
         } else if saved.version == 2, let state = saved.worldState {
-            // Rebuild the fixed current candidate recipe once, then install its
-            // saved numerical state. Runtime scales with current geometry, not age.
-            // v2 saves hold a recipe-route Donut: keep the general Donut mesh out.
-            let commands = restoreAssets.filter { $0.shape != "donut" }.map { WorldCommand.registerMesh($0) }
+            // v2 saves hold one Donut of the retired dedicated recipe: build a
+            // general Donut, then Core installs its saved pose and gas.
+            let commands = restoreAssets.map { WorldCommand.registerMesh($0) }
                 + [.addBalloon(shape: .donut, color: .ice, decor: .none, count: 1)]
             _ = try replacement.stepOwned(realElapsed: 0, obstacles: obstacles, commands: commands)
             replacement.setMaterialTailRowCandidateEnabled(true)
@@ -2933,7 +2931,6 @@ final class R141OwnedAppRuntime {
         func restore() throws {
             try queue.sync {
                 let next = try Self.makeRuntimeWorld(settings: initialSettings,rng:RandomSource(seed:917))
-                try next.configureDonutProductPreparation(recipe:recipe)
                 next.numericalContactMetersPerPixel=world.numericalContactMetersPerPixel
                 if let journal=consumedInputJournal {
                     try journal.bindFreshRestore(to:next,state:baseline.0,settings:initialSettings,
@@ -3161,7 +3158,6 @@ final class R141OwnedAppRuntime {
             }
             sharedWetFixtureRan = true
             let fresh = try Self.makeRuntimeWorld(settings: initialSettings, rng: RandomSource(seed:19))
-            try fresh.configureDonutProductPreparation(recipe:recipe)
             _ = try fresh.stepOwned(realElapsed:0,obstacles:obstacles,
                 commands:ordinaryAssets.map { .registerMesh($0) },substepsPerFrame:1)
             let born = try fresh.stepOwned(realElapsed:1.0/60,obstacles:obstacles,
@@ -3271,7 +3267,6 @@ final class R141OwnedAppRuntime {
             }
             sharedWetFixtureRan=true;pressureFixtureActive=true
             let fresh=try Self.makeRuntimeWorld(settings:initialSettings,rng:RandomSource(seed:19))
-            try fresh.configureDonutProductPreparation(recipe:recipe)
             _ = try fresh.stepOwned(realElapsed:0,obstacles:obstacles,
                 commands:ordinaryAssets.map{.registerMesh($0)},substepsPerFrame:1)
             let born=try fresh.stepOwned(realElapsed:1.0/60,obstacles:obstacles,

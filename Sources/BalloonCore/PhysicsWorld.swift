@@ -174,7 +174,6 @@ public final class PhysicsWorld {
     private var law = LatexLaw.calibrated
     private var balloons: [BalloonInstance] = []
     private var sharedWetReferenceBirths=false
-    private var sharedWetDonutRestoreReference=false
 
     private var nextID: BalloonID = 1
     private var tick = 0
@@ -1141,14 +1140,6 @@ public final class PhysicsWorld {
     // A failed World is deliberately not resumable by ordinary step/commands.
     public private(set) var firstProvenanceFrameFailure: WorldStepFailure?
     private let donutPublicationGate = NC7DonutPublicationGate()
-    private var donutProductRecipe: NC7DonutProductBirthRecipe?
-    /// New Donuts use the general single-cavity route once a Donut mesh is
-    /// registered; the dedicated recipe then only restores Donuts already saved with it.
-    private var donutBirthsUseProductRecipe: Bool {
-        donutRouteOverride ?? (donutProductRecipe != nil && meshes[.donut] == nil)
-    }
-    /// Set only while a checkpoint restores one saved Donut: its own recorded route.
-    private var donutRouteOverride: Bool? = nil
     /// Set only while a checkpoint restores: recipe-era Donuts rebuilt as general Donuts.
     private var migratedRecipeDonuts: Set<BalloonID> = []
     private func isDonutProductBalloon(_ id: BalloonID) -> Bool {
@@ -1379,22 +1370,12 @@ public final class PhysicsWorld {
         let required = batch.replaceAll ? requests.count : balloons.count + spawnQueue.count + requests.count
         guard required <= settings.maxBalloonCount else { reject(.rejectedCapacity); return }
         for (shape, _, _, state) in requests {
-            // Product Donut topology is admitted by its immutable authenticated
-            // recipe, never by a synthetic legacy render mesh. Material/control
-            // validation below still precedes retirement and queue mutation.
-            let hasTopologySource = shape == .donut && donutBirthsUseProductRecipe ? true : meshes[shape] != nil
-            guard hasTopologySource, let state,
+            guard meshes[shape] != nil, let state,
                   state.position.x.isFinite, state.position.y.isFinite,
                   let scale = state.sizeScale, let multiplier = state.sizeMultiplier,
                   Ordinary1xSizeContract.admits(scale: scale, multiplier: multiplier),
                   let softness = state.neckSoftnessDefault, softness.isFinite, (0...100).contains(softness),
                   (batch.purpose == .archive) == (state.origin == .archive) else { reject(.rejectedInvalidRequest); return }
-            if shape == .donut && donutBirthsUseProductRecipe {
-                guard state.origin != .archive, state.ordinaryMaterialArchive == nil,
-                      state.ordinaryFluidArchive == nil, state.ordinaryGasArchive == nil else {
-                    reject(.rejectedInvalidRequest); return
-                }
-            }
             if state.ordinaryMaterialArchive != nil {
                 provenancePhase = "birth_preflight_material"; provenanceBodyID = nil; provenanceBody = nil
             }
@@ -2794,18 +2775,6 @@ public final class PhysicsWorld {
                 LocalNeckMaterialRecipe.supportsPreservedRegisteredAsset(asset) {wetReferenceAvailable=true}
         else {wetReferenceAvailable=false}
         selectDry = selectDryReference ?? (wetReferenceAvailable || (selectedDryReferenceBirths && (runtimeBackend != .ownedProduction || shape == .donut)))
-        if shape == .donut, donutBirthsUseProductRecipe {
-            guard let recipe = donutProductRecipe, selectDry,
-                  law.admittedMaterialParameters else { throw NC7DonutWorldExecutionPermit.Failure.binding }
-            let prepared = try recipe.withSupportedParameters(.init(sizeScale: sizeScale, sizeMultiplier: sizeMultiplier, neckDefault: localNeckSoftness, law: law, latexMass:latexMass,referenceLambdaStd:referenceLambdaStd))
-            // Dry and wet Donuts are reference bodies on the current numerical
-            // endpoint route, the same construction the first-water migration used.
-            let pair=try prepared.makeChartInstalledUnpublishedPair(initialSpecies:birthSpecies,
-                conductanceScale:settings.gasFlowConductanceScale)
-            try configure(pair.1)
-            try pair.0.prepareSelectedGasReferenceBirth(env: currentEnvironment, options: currentOptions())
-            return pair
-        }
         let soft: SoftBalloon
         let gas: GasNetwork
         if let asset = meshes[shape] {
@@ -2911,35 +2880,15 @@ public final class PhysicsWorld {
         let oldGas = b.gas
         // A mixed/reference body must not silently rebuild as the legacy owned
         // dry constructor merely because its containing World is ownedProduction.
-        let previousDonutRestoreReference = sharedWetDonutRestoreReference
-        sharedWetDonutRestoreReference = sharedWetReferenceBirths && b.shape == .donut && oldBody.runtimeBackend == .reference
-        defer { sharedWetDonutRestoreReference = previousDonutRestoreReference }
-        let exitReplacement:DonutZeroExitReplacementContext?
-        if oldBody.donutExitOwnsFreezeBoundary {
-            donutExitLastReplacementAttempt=["stage":"export", "frame":provenanceAttemptedFrame]
-            exitReplacement=try oldBody.exportDonutExitReplacement(frame:provenanceAttemptedFrame,
-                gas:oldGas,requestedScale:sizeScale,factor:sizeScale/b.sizeScale,center:oldBody.solverCentroid,
-                env:currentEnvironment,ordinaryOptions:currentOptions())
-        } else {exitReplacement=nil}
-        defer {if let context=exitReplacement {donutExitLastReplacementAttempt=context.auditValue}}
         provenancePhase = "resize_build"; provenanceBodyID = b.id; provenanceBody = nil
         let descriptor = oldBody.ordinaryMaterialArchive
         let materialPolicy = try restoredMaterialPolicy(shape: b.shape, descriptor: descriptor,
             sizeScale: sizeScale, multiplier: multiplier, softness: b.neckSoftnessOverride ?? b.neckSoftnessDefault, law: oldBody.law)
-        let body:SoftBalloon
-        let gas:GasNetwork
-        if let context=exitReplacement {
-            (body,gas)=try makeDonutExitReplacementPair(shape:b.shape,sizeScale:sizeScale,
-                sizeMultiplier:multiplier,law:oldBody.law,
-                initialSpecies:oldGas.dominantSpecies.isLiquid ? .air : oldGas.dominantSpecies,
-                localNeckSoftness:b.neckSoftnessOverride ?? b.neckSoftnessDefault,context:context)
-        } else {
-            (body, gas) = try makeBodyGas(shape: b.shape, sizeScale: sizeScale, law: oldBody.law, latexMass:oldBody.latexMass,referenceLambdaStd:oldBody.materialReferenceLambdaStd,
+        let (body, gas) = try makeBodyGas(shape: b.shape, sizeScale: sizeScale, law: oldBody.law, latexMass:oldBody.latexMass,referenceLambdaStd:oldBody.materialReferenceLambdaStd,
                                      initialSpecies: oldGas.dominantSpecies.isLiquid ? .air : oldGas.dominantSpecies, materialPolicy: materialPolicy,
                                      localNeckSoftness: b.neckSoftnessOverride ?? b.neckSoftnessDefault, sizeMultiplier: multiplier,
                                      selectDryReference: oldGas.hasSelectedDryGasReference,
                                      preserveOrdinaryPresetCalibration:oldGas.preservesOrdinaryPresetCalibration)
-        }
         if sharedWetReferenceBirths && !settings.gasMolarMass.isEmpty {
             try gas.setFixedSlotMolarMassOverrides(settings.gasMolarMass)
         }
@@ -2970,19 +2919,14 @@ public final class PhysicsWorld {
             current.hasChamberVelocity = previous.hasChamberVelocity
         }
         let env = currentEnvironment
-        let opts=exitReplacement?.constructionOptions ?? currentOptions()
-        if let context=exitReplacement {
-            try gas.adoptSizeScaledDonutExitContentsChecked(from:oldGas,context:context)
-        } else {
-            try gas.adoptSizeScaledContentsChecked(from:oldGas,env:env,tensionScale:opts.tensionScale)
-            if gas.hasSelectedDryGasReference {
-                try body.prepareSelectedGasReferenceBirth(env:env,options:opts)
-            }
+        let opts=currentOptions()
+        try gas.adoptSizeScaledContentsChecked(from:oldGas,env:env,tensionScale:opts.tensionScale)
+        if gas.hasSelectedDryGasReference {
+            try body.prepareSelectedGasReferenceBirth(env:env,options:opts)
         }
         body.updateMasses(env: env, options: opts)
         try body.sealColdProvenance(reason: "world_resize_replacement")
         try installDonutWorldOwnerIfNeeded(body)
-        if let context=exitReplacement {try body.stageDonutExitReplacementOwner(context)}
         body.useCurrentNumericalEndpoint = oldBody.useCurrentNumericalEndpoint
         b.body = body
         b.gas = gas
@@ -3022,16 +2966,6 @@ public final class PhysicsWorld {
             guard let archived=LatexLaw.materialIdentity(descriptor.constitutiveLawIdentity) else {throw OrdinaryMaterialArchive.Failure.unsupportedIdentity}
             law=archived
         } else {law=birthDefaultLaw}
-        if shape == .donut, donutBirthsUseProductRecipe {
-            guard let recipe = donutProductRecipe, restore?.origin != .archive, selectedDryReferenceBirths,
-                  law.admittedMaterialParameters, settings.latex.law.admittedMaterialParameters,
-                  settings.softness.isFinite, (0...100).contains(settings.softness),
-                  environment.softness.value.isFinite, (0...100).contains(environment.softness.value) else { throw NC7DonutWorldExecutionPermit.Failure.binding }
-            let raw = try NC7DonutProductBirthRecipe.Parameters(sizeScale: sizeScale, sizeMultiplier: restore?.sizeMultiplier ?? 1,
-                neckDefault: restore?.neckSoftnessDefault ?? settings.neckSoftnessDefault(for: shape.rawValue), neckOverride: restore?.neckSoftnessOverride, law:law,latexMass:latexMass,referenceLambdaStd:referenceLambdaStd)
-            _ = try recipe.withSupportedParameters(raw)
-            return .ordinary
-        }
         let softness = restore?.neckSoftnessOverride ?? restore?.neckSoftnessDefault ?? settings.neckSoftnessDefault(for: shape.rawValue)
         let policy: OrdinaryBirthMaterialPolicy
         if restore?.origin == .archive {
@@ -6997,14 +6931,6 @@ public final class PhysicsWorld {
     public var balloonCount: Int { balloons.count }
     var registeredMeshShapes: [BalloonShape] { meshes.keys.sorted { $0.rawValue < $1.rawValue } }
     /// Diagnostic descendant only: immutable bounded values, never a live body.
-    func virtualPartitionDiagnosticValues(of id: BalloonID) throws -> [String:Any] {
-        if runtimeBackend == .reference {try NC7DonutPublicationGate.requireWorldOrMainEntryAllowed()}
-        provenanceExecutionLock.lock();defer {provenanceExecutionLock.unlock()}
-        guard donutProductRecipe != nil,let body=instance(id)?.body else {
-            throw SelectedHoleVirtualPartitionAdmissibility.Failure.staleOwner
-        }
-        return try body.copyVirtualPartitionDiagnosticValues()
-    }
     package func body(of id: BalloonID) -> SoftBalloon? {
         if isDonutProductBalloon(id) { return nil }
         return instance(id)?.body
@@ -7098,9 +7024,9 @@ public final class PhysicsWorld {
         let tx_ballResidualFramePeak=ballResidualFramePeak;let tx_ballResidualGrowthFrames=ballResidualGrowthFrames;let tx_firstProvenanceFrameFailure=firstProvenanceFrameFailure;let tx_provenanceReentryFailure=provenanceReentryFailure;let tx_numericalMergedWindowRegions=numericalMergedWindowRegions
         let tx_layerBeforeGrabPromotion=layerBeforeGrabPromotion;let tx_frameDisplacementClampLog=frameDisplacementClampLog;let tx_frameDisplacementClampCount=frameDisplacementClampCount;let tx_frameCandidates=frameCandidates;let tx_l3ActiveLayers=l3ActiveLayers;let tx_frameWindows=frameWindows
         let tx_newWindowRetreatTicks=newWindowRetreatTicks;let tx_windowFirstSeen=windowFirstSeen;let tx_previousBallResidualFramePeak=previousBallResidualFramePeak;let tx_txnReleases=txnReleases
-        let tx_sharedWetReferenceBirths=sharedWetReferenceBirths;let tx_sharedWetDonutRestoreReference=sharedWetDonutRestoreReference
+        let tx_sharedWetReferenceBirths=sharedWetReferenceBirths
         let tx_selectedColdRestorePlan=selectedColdRestorePlan
-        let tx_donutProductRecipe=donutProductRecipe;let tx_donutProductPermits=donutProductPermits
+        let tx_donutProductPermits=donutProductPermits
         let tx_donutExitLastReplacementAttempt=donutExitLastReplacementAttempt
         let tx_balloons_c=balloons.map{$0.transactionalCapture()}
         let tx_chains_c=chains.values.map{$0.transactionalCapture()}
@@ -7121,9 +7047,9 @@ public final class PhysicsWorld {
             ballResidualFramePeak=tx_ballResidualFramePeak;ballResidualGrowthFrames=tx_ballResidualGrowthFrames;firstProvenanceFrameFailure=tx_firstProvenanceFrameFailure;provenanceReentryFailure=tx_provenanceReentryFailure;numericalMergedWindowRegions=tx_numericalMergedWindowRegions
             layerBeforeGrabPromotion=tx_layerBeforeGrabPromotion;frameDisplacementClampLog=tx_frameDisplacementClampLog;frameDisplacementClampCount=tx_frameDisplacementClampCount;frameCandidates=tx_frameCandidates;l3ActiveLayers=tx_l3ActiveLayers;frameWindows=tx_frameWindows
             newWindowRetreatTicks=tx_newWindowRetreatTicks;windowFirstSeen=tx_windowFirstSeen;previousBallResidualFramePeak=tx_previousBallResidualFramePeak;txnReleases=tx_txnReleases
-            sharedWetReferenceBirths=tx_sharedWetReferenceBirths;sharedWetDonutRestoreReference=tx_sharedWetDonutRestoreReference
+            sharedWetReferenceBirths=tx_sharedWetReferenceBirths
             selectedColdRestorePlan=tx_selectedColdRestorePlan
-            donutProductRecipe=tx_donutProductRecipe;donutProductPermits=tx_donutProductPermits
+            donutProductPermits=tx_donutProductPermits
             donutExitLastReplacementAttempt=tx_donutExitLastReplacementAttempt
             for f in tx_balloons_c {f()}
             for f in tx_chains_c {f()}
@@ -7591,7 +7517,6 @@ extension PhysicsWorld {
         for (shape, policy) in birthMaterialPolicies {
             if case let .authenticatedLocalNeck(recipe) = policy { selected.insert(shape); descriptors[shape] = recipe.archiveIdentity }
         }
-        if donutBirthsUseProductRecipe { selected.insert(.donut) }
         let targets = balloons.map { b in OrdinaryMaterialCommandAdmission.Target(id: b.id, shape: b.shape,
             material: {
                 return b.body.localNeckMaterialIdentity != nil
@@ -7606,7 +7531,6 @@ extension PhysicsWorld {
             descriptor: request.3.map { $0.origin == .archive ? $0.ordinaryMaterialArchive : descriptors[request.0] } ?? descriptors[request.0]) }
         var state = OrdinaryMaterialCommandAdmission.State(settings: settings, targets: targets,
             pending: spawnQueue.map(projectBirth), materialShapes: selected, currentSoftness: environment.softness.value, materialDescriptors: descriptors)
-        if donutBirthsUseProductRecipe, let recipe = donutProductRecipe { try? state.admitDonutParameterPolicy(recipe: recipe) }
         state.staged=ordinaryStagingRequests.map(projectBirth); state.stagingBatch=ordinaryStagingBatch
         state.stagingConnectionRevision=ordinaryStagingConnections?.revision; state.stagingInvalid=ordinaryStagingInvalid
         state.appliedRevision=ordinaryAppliedCommandRevision; state.discardedRevision=ordinaryDiscardedBatchRevision
@@ -8081,7 +8005,6 @@ extension PhysicsWorld {
         onsetPolicy: SelectedDryPresetInflationExperimentPolicy,
         expectedConnectionCount: Int,
         placementPolicy: SelectedDryColdPlacementPolicy = .exact,
-        donutRecipe: NC7DonutProductBirthRecipe? = nil,
         connections: ([BalloonID]) throws -> [WorldCommand]
     ) throws -> SelectedDryColdRestoration {
         try selectedColdRequire(bodies.count <= settings.maxBalloonCount && bodies.count <= 200
@@ -8095,16 +8018,8 @@ extension PhysicsWorld {
         // Decode every body before allocating a World or a physical owner.
         let inventories = try bodies.map { try $0.payload.decodedConstructionInventory() }
         for (request, archive) in zip(bodies, inventories) {
-            if case .donut(let draft) = archive {
-                guard request.shape == .donut, request.position.x.isFinite, request.position.y.isFinite,
-                      archive.emptyPolicy == emptyPolicy.rawValue, archive.onsetPolicy == onsetPolicy.rawValue, let donutRecipe,
-                      donutRecipe.sourceIdentity == NC7DonutProductPreparationCapabilities.sourceIdentity,
-                      (try NC7DonutProductBirthRecipe.Parameters(
-                        sizeScale: draft.descriptor.sizeScale, sizeMultiplier: draft.sizeMultiplier,
-                        neckDefault: draft.neckDefault, neckOverride: draft.neckOverride, law:draft.materialLaw)).sizeScale == draft.descriptor.sizeScale else {
-                    throw SelectedDryColdFailure.refused("Donut replacement authenticated recipe/parameters")
-                }
-                continue
+            if case .donut = archive {
+                throw SelectedDryColdFailure.refused("Donut cold source of the retired dedicated recipe")
             }
 
             guard archive.descriptor.schemaVersion == 1, archive.descriptor.holeMaterialIdentity == nil,
@@ -8129,7 +8044,6 @@ extension PhysicsWorld {
         let world = PhysicsWorld(settings: settings, rng: rng, birthMaterialPolicies: policies,
             selectedDryReferenceBirths: true, selectedEmptyExperimentPolicy: emptyPolicy,
             selectedPresetInflationExperimentPolicy: onsetPolicy)
-        if let donutRecipe { try world.configureDonutProductPreparation(recipe: donutRecipe) }
         world.selectedColdRestorePlan = SelectedColdRestorePlan(bodies: bodies, inventories: inventories, placementPolicy: placementPolicy)
         let batch = Ordinary1xBirthBatch(revision: 1, purpose: .archive, requestedCount: bodies.count, replaceAll: false)
         let registrations = assets.keys.sorted { $0.rawValue < $1.rawValue }.map { WorldCommand.registerMesh(assets[$0]!) }
@@ -8189,19 +8103,8 @@ extension PhysicsWorld {
         for (ordinal, request) in plan.bodies.enumerated() {
             let archive = plan.inventories[ordinal]
             let body: SoftBalloon, gas: GasNetwork
-            if case .donut(let draft) = archive {
-                guard request.shape == .donut, let recipe = donutProductRecipe else {
-                    throw SelectedDryColdFailure.refused("Donut restoration missing recipe")
-                }
-                provenancePhase = "donut_cold_build"; provenanceBodyID = nextID
-                let restoredRecipe = try recipe.withSupportedParameters(.init(
-                    sizeScale: draft.descriptor.sizeScale, sizeMultiplier: draft.sizeMultiplier,
-                    neckDefault: draft.neckDefault, neckOverride: draft.neckOverride, law:draft.materialLaw))
-                let session = try NC7DonutColdSettlingSession(recipe: restoredRecipe, archive: draft,
-                    environment: currentEnvironment, options: currentOptions(), installChart: true,
-                    conductanceScale: settings.gasFlowConductanceScale)
-                for _ in 0..<4 { try session.advance(expectedGeneration: session.observation().generation) }
-                (body, gas) = try session.finish()
+            if case .donut = archive {
+                throw SelectedDryColdFailure.refused("Donut cold source of the retired dedicated recipe")
             } else {
                 guard case .ordinary(let ordinaryArchive) = archive else { throw SelectedDryColdFailure.refused("cold inventory variant") }
             guard let asset = meshes[request.shape], case let .authenticatedLocalNeck(recipe)? = birthMaterialPolicies[request.shape] else {
@@ -8327,17 +8230,6 @@ extension PhysicsWorld {
     package func setMaterialTailRowCandidateEnabled(_ enabled: Bool) {
         for balloon in balloons { balloon.body.setMaterialTailRowCandidateEnabled(enabled) }
     }
-    public func configureDonutProductPreparation(recipe: NC7DonutProductBirthRecipe) throws {
-        if runtimeBackend == .reference {try NC7DonutPublicationGate.requireWorldOrMainEntryAllowed()}
-        provenanceExecutionLock.lock(); defer { provenanceExecutionLock.unlock() }
-        guard !provenanceStepInProgress, provenanceAttemptedFrame == 0, balloons.isEmpty,
-              donutProductRecipe == nil, selectedDryReferenceBirths,
-              recipe.sourceIdentity == NC7DonutProductPreparationCapabilities.sourceIdentity,
-              selectedEmptyExperimentPolicy == .completionInstantaneous,
-              selectedPresetInflationExperimentPolicy == .quinticCompensatedFromEmpty else { throw NC7DonutWorldExecutionPermit.Failure.binding }
-        try requireDonutPhysicalGuards()
-        donutProductRecipe = recipe
-    }
     private func requireDonutPhysicalGuards() throws {
         guard ContactSolver.selfCCDEnabled, SoftBalloon.neckWidthClampEnabled, SoftBalloon.knotBeyondClampEnabled,
               SoftBalloon.nozzleTargetSqueezeCapEnabled, SoftBalloon.foldSelfIntersectionMinRing == 3,
@@ -8349,7 +8241,7 @@ extension PhysicsWorld {
         guard owner.selectedHoleMaterialIdentity != nil else { return }
         let active = Set(balloons.map { ObjectIdentifier($0.body) })
         donutProductPermits = donutProductPermits.filter { active.contains($0.key) }
-        guard donutProductRecipe != nil, donutProductPermits[ObjectIdentifier(owner)] == nil else { throw NC7DonutWorldExecutionPermit.Failure.binding }
+        guard donutProductPermits[ObjectIdentifier(owner)] == nil else { throw NC7DonutWorldExecutionPermit.Failure.binding }
         try requireDonutPhysicalGuards()
         let executor: (() -> Bool)?
         if sharedWetReferenceBirths && runtimeBackend == .ownedProduction {
@@ -8410,7 +8302,7 @@ extension PhysicsWorld {
               admitsCatalog, admitsMass else { throw NC7DonutWorldExecutionPermit.Failure.binding }
     }
     private func validateDonutProductCommands(_ commands: [WorldCommand]) throws {
-        guard donutProductRecipe != nil else { return }
+        guard balloons.contains(where: { $0.body.isDonutProductBody }) else { return }
         try validateDonutSettings(settings)
         var activeSettings = settings
         for command in commands {
@@ -8445,26 +8337,6 @@ extension PhysicsWorld {
 extension PhysicsWorld {
 }
 extension PhysicsWorld {
-}
-// SOURCE-ONLY: private World helper, same canonical Donut construction as the
-// inherited makeBodyGas branch, with one authenticated owner-local option value.
-extension PhysicsWorld {
-    private func makeDonutExitReplacementPair(shape:BalloonShape,sizeScale:Double,
-        sizeMultiplier:Double,law:LatexLaw,initialSpecies:GasSpecies,
-        localNeckSoftness:Double,context:DonutZeroExitReplacementContext) throws
-        -> (SoftBalloon,GasNetwork) {
-        guard shape == .donut,law.admittedMaterialParameters,
-              sizeScale.bitPattern==context.constructionSizeScale.bitPattern,
-              let recipe=donutProductRecipe else {throw DonutZeroExitFailure.binding}
-        let prepared=try recipe.withSupportedParameters(.init(sizeScale:sizeScale,
-            sizeMultiplier:sizeMultiplier,neckDefault:localNeckSoftness, law:law))
-        let pair=try prepared.makeChartInstalledUnpublishedPair(initialSpecies:initialSpecies,
-            conductanceScale:settings.gasFlowConductanceScale)
-        try pair.0.prepareSelectedGasReferenceBirth(env:context.constructionEnvironment,
-            options:context.constructionOptions)
-        try pair.0.bindDonutExitCanonicalReplacement(context,recipe:prepared)
-        return pair
-    }
 }
 
 extension PhysicsWorld {
@@ -8925,6 +8797,9 @@ extension PhysicsWorld {
                   zip(saved.bodies,balloons).allSatisfy({$0.id==$1.id && $0.shape==$1.shape}) else {
                 throw OwnedRuntimeFailure.unsupportedTransition("checkpoint_legacy_body_binding")
             }
+            // Its single Donut was born on the retired dedicated recipe; the caller
+            // built a general Donut in its place.
+            migratedRecipeDonuts=Set(saved.bodies.filter { $0.shape == .donut && $0.construction?.donutRoute != "general" }.map(\.id))
         } else {
             guard balloons.isEmpty,spawnQueue.isEmpty,provenanceAttemptedFrame==0,
                   let state=saved.state,saved.bodies.allSatisfy({$0.construction != nil}) else {
@@ -8972,8 +8847,6 @@ extension PhysicsWorld {
                     selectedConstruction = nil; preserveCalibration = nil
                     migratedRecipeDonuts.insert(value.id)
                 }
-                donutRouteOverride = value.shape == .donut ? false : nil
-                defer {donutRouteOverride=nil}
                 guard try spawn(shape:value.shape,color:value.color,decor:value.decor,restore:request,
                                 selectedReferenceConstruction:selectedConstruction,
                                 preserveOrdinaryPresetCalibration:preserveCalibration)==value.id,
@@ -9298,20 +9171,6 @@ extension PhysicsWorld {
         }
         let regions=try b.body.legacyRegionReferences()
         if regions.contains(where:{$0.selectedWetCavity != nil}) {return}
-        // A Donut's cavity loops and mouth come from its recipe geometry (no registered mesh).
-        if b.shape == .donut,b.body.isDonutProductBody,b.gas.hasSelectedDryGasReference,let recipe=donutProductRecipe {
-            let c=recipe.geometry.content,n=c.nozzle,outer=c.family.descriptor.outerCount
-            try b.gas.installSharedWetReference(water:0,outer:Array(0..<outer),holes:[Array(outer..<c.family.descriptor.boundaryCount)],
-                knots:n.knot,lips:n.lips,nozzleVertices:Set(n.vertices),env:currentEnvironment)
-            // Installing the wet cavity re-seals the body under a new incarnation, which voids
-            // a Donut's world permit (as the actual-bounds birth placement does): issue it again.
-            if b.body.selectedHoleMaterialIdentity != nil {
-                donutProductPermits[ObjectIdentifier(b.body)] = nil
-                b.body.discardDonutWorldExecutionPermit()
-                try installDonutWorldOwnerIfNeeded(b.body, constructionPrewarm: true)
-            }
-            return
-        }
         guard let asset=meshes[b.shape] else {
             throw OwnedRuntimeFailure.unsupportedTransition("water_input_body_scope")
         }
@@ -9337,12 +9196,6 @@ extension PhysicsWorld {
         let regions=try b.body.legacyRegionReferences()
         if let wet=regions.lazy.compactMap(\.selectedWetCavity).first {
             try b.gas.validateSharedWaterInput(wet,env:currentEnvironment)
-            return
-        }
-        if b.shape == .donut,b.body.isDonutProductBody,b.gas.hasSelectedDryGasReference,let recipe=donutProductRecipe {
-            let c=recipe.geometry.content,n=c.nozzle,outer=c.family.descriptor.outerCount
-            try b.gas.validateSharedWaterInput(outer:Array(0..<outer),holes:[Array(outer..<c.family.descriptor.boundaryCount)],
-                knots:n.knot,lips:n.lips,nozzleVertices:Set(n.vertices),env:currentEnvironment)
             return
         }
         guard let asset=meshes[b.shape] else {
