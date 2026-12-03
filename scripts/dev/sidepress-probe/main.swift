@@ -413,6 +413,29 @@ if args.count > 7 && args[7] == "commands" {
     var frozen = settings; frozen.softness = 0
     run("softness 0", [.applySettings(frozen)], frames: 120)
     run("softness back", [.applySettings(settings)], frames: 120)
+    // Natural exit with gravity: a removal sent in a zero-time step (an edit while
+    // paused) keeps the balloon where it is; once time runs it leaves the display
+    // without jumps, and the published outline matches the snapshot.
+    do {
+        guard let target = frame.metadata.balloons.last?.id else { throw NSError(domain: "probe", code: 1) }
+        func centroid() -> SIMD2<Float>? { frame.metadata.balloons.first { $0.id == target }?.centroid }
+        let c0 = centroid()!
+        frame = try world.stepOwned(realElapsed: 0, obstacles: snapshot(t, []), commands: [.removeBalloon(id: target)], substepsPerFrame: substeps)
+        for _ in 0..<3 { frame = try world.stepOwned(realElapsed: 0, obstacles: snapshot(t, []), commands: [], substepsPerFrame: substeps) }
+        let held = centroid().map { simd_distance($0, c0) }
+        print("remove in zero-time steps: still shown \(held != nil), moved \(held.map { String(format: "%.4f", $0) } ?? "-") m")
+        var visible = 0, maxJump: Float = 0, mismatch: Float = 0, last = centroid() ?? c0
+        while let c = centroid(), visible < 900 {
+            maxJump = max(maxJump, simd_distance(c, last)); last = c
+            if let i = frame.metadata.balloons.firstIndex(where: { $0.id == target }), let v = frame.metadata.balloons[i].vertices.first {
+                let p = frame.physicalBoundary(i)[0]
+                mismatch = max(mismatch, simd_distance(v, SIMD2(Float(p.x), Float(p.y))))
+            }
+            visible += 1; t += dt
+            frame = try world.stepOwned(realElapsed: dt, obstacles: snapshot(t, []), commands: [], substepsPerFrame: substeps)
+        }
+        print("remove with gravity: visible while exiting for \(visible) frames, last centroid y \(String(format: "%.3f", last.y)) m, max per-frame move \(String(format: "%.4f", maxJump)) m, outline/snapshot mismatch \(mismatch) m, gone \(centroid() == nil)")
+    } catch { print("remove with gravity: FAILED \(error)") }
     exit(0)
 }
 let settled = outlines(frame)

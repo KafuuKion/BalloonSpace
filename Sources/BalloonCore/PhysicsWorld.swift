@@ -36,6 +36,14 @@ final class BalloonInstance {
     var isSelected = false
     var isRemoving = false
     var removalVelocity: Vector2? = nil
+    /// Rigid exit translation of a removed balloon. Its body keeps the last accepted
+    /// outline (no ledger move that could refuse and make it vanish on screen); frames
+    /// publish the outline shifted by this until it is off every display.
+    var exitOffset = Vector2(x: 0, y: 0)
+    /// The outline frames publish: the body's, shifted by the exit translation while leaving.
+    var publishedPositions: [Vector2] {
+        exitOffset.lengthSquared == 0 ? body.positions : body.positions.map { $0 + exitOffset }
+    }
     /// 自动解结的触发臂：气量≥1%标准量时上膛，降到1%以下时解结一次并放下；用户可在未充气状态重新打结（Q24）。
     var autoUntieArmed = true
     /// 本帧窗口与边界接触观测（按窗口去重）。
@@ -76,7 +84,7 @@ final class BalloonInstance {
         let tx_shape=shape;let tx_color=color;let tx_decor=decor;let tx_layer=layer;let tx_layerIsExplicit=layerIsExplicit;let tx_body=body
         let tx_gas=gas;let tx_retreat=retreat;let tx_retreatEnteredTick=retreatEnteredTick;let tx_frameAreaDeficit=frameAreaDeficit;let tx_frameWorstSqueeze=frameWorstSqueeze;let tx_retreatDisabled=retreatDisabled
         let tx_neckSoftnessOverride=neckSoftnessOverride;let tx_neckSoftnessDefault=neckSoftnessDefault;let tx_sizeScale=sizeScale;let tx_sizeMultiplier=sizeMultiplier;let tx_isSelected=isSelected;let tx_isRemoving=isRemoving
-        let tx_removalVelocity=removalVelocity;let tx_autoUntieArmed=autoUntieArmed;let tx_frameContacts=frameContacts;let tx_contactNormals=contactNormals;let tx_frameStartCentroid=frameStartCentroid;let tx_lastFrameEndLayer=lastFrameEndLayer
+        let tx_removalVelocity=removalVelocity;let tx_exitOffset=exitOffset;let tx_autoUntieArmed=autoUntieArmed;let tx_frameContacts=frameContacts;let tx_contactNormals=contactNormals;let tx_frameStartCentroid=frameStartCentroid;let tx_lastFrameEndLayer=lastFrameEndLayer
         let tx_normalLayerEntryRemaining=normalLayerEntryRemaining;let tx_spawnFitWatchFramesRemaining=spawnFitWatchFramesRemaining
         let tx_body_c=body.transactionalCapture()
         let tx_gas_c=gas.transactionalCapture()
@@ -84,7 +92,7 @@ final class BalloonInstance {
             shape=tx_shape;color=tx_color;decor=tx_decor;layer=tx_layer;layerIsExplicit=tx_layerIsExplicit;body=tx_body
             gas=tx_gas;retreat=tx_retreat;retreatEnteredTick=tx_retreatEnteredTick;frameAreaDeficit=tx_frameAreaDeficit;frameWorstSqueeze=tx_frameWorstSqueeze;retreatDisabled=tx_retreatDisabled
             neckSoftnessOverride=tx_neckSoftnessOverride;neckSoftnessDefault=tx_neckSoftnessDefault;sizeScale=tx_sizeScale;sizeMultiplier=tx_sizeMultiplier;isSelected=tx_isSelected;isRemoving=tx_isRemoving
-            removalVelocity=tx_removalVelocity;autoUntieArmed=tx_autoUntieArmed;frameContacts=tx_frameContacts;contactNormals=tx_contactNormals;frameStartCentroid=tx_frameStartCentroid;lastFrameEndLayer=tx_lastFrameEndLayer
+            removalVelocity=tx_removalVelocity;exitOffset=tx_exitOffset;autoUntieArmed=tx_autoUntieArmed;frameContacts=tx_frameContacts;contactNormals=tx_contactNormals;frameStartCentroid=tx_frameStartCentroid;lastFrameEndLayer=tx_lastFrameEndLayer
             normalLayerEntryRemaining=tx_normalLayerEntryRemaining;spawnFitWatchFramesRemaining=tx_spawnFitWatchFramesRemaining
             tx_body_c()
             tx_gas_c()
@@ -983,37 +991,26 @@ public final class PhysicsWorld {
             // integration that can fold an otherwise deleted body and stop live ones.
             let beforeRetirementStep = balloons
             let retiring = balloons.filter { $0.isRemoving }
-            // 退出动画的整体平移仍过来源账本；已提交状态本身不合格（例如轮廓自交、外环自折）时这一下过不去。
-            // 删除照样完成：这只球不再参加动画，本帧就从世界里拿掉，不让它的失败停住整个 World
-            // （`interaction-audit-20261129/algo-audit/ALGO-AUDIT.md` 第 2.7 节）。
-            var exitRefused = Set<BalloonID>()
+            // The exit is a published offset, not a ledger move of the body: a ledger move of
+            // an already-invalid committed outline (self-crossing, folded ring) used to be
+            // refused, and the balloon was then dropped on screen (user Sentinel_9cbc20ea:
+            // a removed balloon leaves naturally, never vanishes on screen).
             if !retiring.isEmpty {
                 let retirementGravity = currentOptions().gravityEnabled ? currentEnvironment.gravity : .zero
                 for b in retiring {
-                    provenanceBodyID = b.id; provenanceBody = b.body
                     let old = b.removalVelocity ?? b.body.solverCenterVelocity
                     var velocity = old + retirementGravity * delta
                     if retirementGravity.lengthSquared == 0 {
-                        // Without gravity nothing would carry it off screen (user: a removed
-                        // balloon leaves naturally, never vanishes on screen). Drift outward
+                        // Without gravity nothing would carry it off screen. Drift outward
                         // from its display's centre with a gentle acceleration.
-                        let c = b.body.solverCentroid
+                        let c = b.body.solverCentroid + b.exitOffset
                         let host = lastObstacles.displays.first { c.x >= $0.frame.minX && c.x <= $0.frame.maxX && c.y >= $0.frame.minY && c.y <= $0.frame.maxY }
                         let centre = host.map { Vector2(x: $0.frame.minX + $0.frame.width / 2, y: $0.frame.minY + $0.frame.height / 2) } ?? c
                         let out = (c - centre).normalized(or: Vector2(x: 0, y: -1))
                         velocity = velocity + out * (PhysicsWorld.retirementDriftAcceleration * delta)
                     }
                     b.removalVelocity = velocity
-                    do {
-                        if b.body.runtimeBackend == .reference {
-                            try b.body.translateRetiringReference(by: velocity * delta)
-                        } else {
-                            try b.body.translateCommitted(by: velocity * delta, shiftPrevious: true,
-                                frameID: provenanceAttemptedFrame, hardContactValidator: nil)
-                        }
-                    } catch {
-                        exitRefused.insert(b.id)
-                    }
+                    b.exitOffset = b.exitOffset + velocity * delta
                 }
                 balloons.removeAll { $0.isRemoving }
             }
@@ -1022,11 +1019,13 @@ public final class PhysicsWorld {
                     let alive = Set(balloons.map { $0.id })
                     balloons = beforeRetirementStep.filter { b in
                         if !b.isRemoving { return alive.contains(b.id) }
-                        if exitRefused.contains(b.id) { return false }
-                        // In a motionless zero-gravity environment no exit animation
-                        // can make progress; a completed delete must still disappear.
-                        guard (b.removalVelocity?.lengthSquared ?? 0) > 0 else { return false }
-                        return lastObstacles.displays.contains { rectsIntersect($0.frame,b.body.solverBoundingBox) }
+                        // Released once wholly off every display. A zero-time step (an edit
+                        // while paused) moves nothing, so the balloon waits where it is and
+                        // leaves when time runs again; gravity or the drift always carries it.
+                        let box = b.body.solverBoundingBox
+                        let shifted = BoardRect(x: box.x + b.exitOffset.x, y: box.y + b.exitOffset.y,
+                                                width: box.width, height: box.height)
+                        return lastObstacles.displays.contains { rectsIntersect($0.frame, shifted) }
                     }
                 }
             }
@@ -1062,7 +1061,7 @@ public final class PhysicsWorld {
             }
             try checkProvenanceBodyFailures(phase:"direct_publication")
             snapshot.stepDuration=Double(DispatchTime.now().uptimeNanoseconds-t0)/1e9
-            ownedFrameOutput=OwnedWorldFrame(metadata:snapshot,mixedPayloads:drawables,physicalBoundaries:balloons.map{$0.body.positions})
+            ownedFrameOutput=OwnedWorldFrame(metadata:snapshot,mixedPayloads:drawables,physicalBoundaries:balloons.map{$0.publishedPositions})
             if diagnosticConsumedInputObserver != nil {diagnosticRecordGrabInput(.stepAccepted)}
             return snapshot // private driver only; stepOwned returns the direct frame.
         }
@@ -6679,20 +6678,21 @@ public final class PhysicsWorld {
             } else { regionShapes = body.worldRegionInputs.map { Float($0.shapeParameter) } }
             let lams = body.lambdaPerVertex()
             let nz = body.nozzle
+            let positions = b.publishedPositions   // shifted while a removed balloon leaves
             var nozzleSnap = NozzleSnapshot(base: .zero, axis: SIMD2(0, -1), isTied: body.isTied, lipWidth: 0)
             if let nz {
-                let knotMid = (body.positions[nz.knotA] + body.positions[nz.knotB]) * 0.5
-                let lipMid = (body.positions[nz.lipA] + body.positions[nz.lipB]) * 0.5
+                let knotMid = (positions[nz.knotA] + positions[nz.knotB]) * 0.5
+                let lipMid = (positions[nz.lipA] + positions[nz.lipB]) * 0.5
                 let axis = (lipMid - knotMid).normalized(or: Vector2(x: 0, y: -1))
                 nozzleSnap = NozzleSnapshot(base: SIMD2(Float(knotMid.x), Float(knotMid.y)),
                                             axis: SIMD2(Float(axis.x), Float(axis.y)), isTied: body.isTied,
-                                            lipWidth: Float(body.positions[nz.lipA].distance(to: body.positions[nz.lipB])))
+                                            lipWidth: Float(positions[nz.lipA].distance(to: positions[nz.lipB])))
             }
             let pressure = b.gas.chamberPressures[b.gas.nozzleChamber]
-            let c = body.centroid
+            let c = body.centroid + b.exitOffset
             var snapshot = BalloonSnapshot(
                 id: b.id, shape: b.shape, color: b.color, layer: b.layer,
-                vertices: body.positions.map { SIMD2(Float($0.x), Float($0.y)) },
+                vertices: positions.map { SIMD2(Float($0.x), Float($0.y)) },
                 loopSizes: body.loopRanges.map { $0.count },
                 lambdaPerVertex: lams.map { Float($0) },
                 regionShape: regionShapes,
@@ -6734,7 +6734,8 @@ public final class PhysicsWorld {
             } else if !b.gas.hasSelectedDryGasReference { snapshot.ordinaryGasArchive = b.gas.ordinaryArchive }
             if !b.gas.hasSelectedDryGasReference { snapshot.ordinaryMaterialArchive = body.ordinaryMaterialArchive }
             if PhysicsWorld.liquidSurfacesEnabled, b.gas.totalLiquidVolume > 0 {
-                snapshot.liquidSurfaces = liquidSurfaces(of: body, env: env)
+                let shift = SIMD2(Float(b.exitOffset.x), Float(b.exitOffset.y))
+                snapshot.liquidSurfaces = liquidSurfaces(of: body, env: env)?.map { var l = $0; l.origin += shift; return l }
             }
             out.append(snapshot)
         }
@@ -8497,7 +8498,7 @@ extension PhysicsWorld {
         let snapshot=makeSnapshot()
         let drawables=[DirectValidatedDrawable?](repeating:nil,count:balloons.count)
         let frame=OwnedWorldFrame(metadata:snapshot,mixedPayloads:drawables,
-            physicalBoundaries:balloons.map {$0.body.positions})
+            physicalBoundaries:balloons.map {$0.publishedPositions})
         ownedFrameOutput=frame
         if diagnosticConsumedInputObserver != nil {diagnosticRecordGrabInput(.freshRestore,obstacles:obstacles)}
         return frame

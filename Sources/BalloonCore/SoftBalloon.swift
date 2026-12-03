@@ -1033,11 +1033,6 @@ public final class SoftBalloon {
 
     // A removed body leaves the contact solve and its rigid exit animation
     // moves through the old floor. Keep the pose proof for that animation.
-    func translateRetiringReference(by delta: Vector2) throws {
-        try translateBetweenFrames(by: delta, shiftPrevious: true,
-            hardContactValidator: nil, usesRecordedPlanes: false)
-    }
-
     private func translateBetweenFrames(by delta: Vector2, shiftPrevious: Bool,
         hardContactValidator: (([Vector2],[Int])->String?)?, usesRecordedPlanes: Bool) throws {
         provenanceLease.lock()
