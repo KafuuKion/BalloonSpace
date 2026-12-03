@@ -451,8 +451,30 @@ if args.count > 7 && args[7].hasPrefix("drag") {
     // BS_DRAG_SETTLE=<s> (default 15); the last second's per-balloon largest vertex speed is printed.
     let settleFrames = Int((Double(ProcessInfo.processInfo.environment["BS_DRAG_SETTLE"] ?? "") ?? 15) * 60)
     var lastV: [BalloonID: [SIMD2<Float>]] = [:], peakV: [BalloonID: Float] = [:]
+    // BS_DRAG_TRACE=1: every 2 s of settle, the asleep ids and each balloon's peak vertex speed (mm/s).
+    let trace = ProcessInfo.processInfo.environment["BS_DRAG_TRACE"] == "1"
+    var traceLast: [BalloonID: [SIMD2<Float>]] = [:], tracePeak: [BalloonID: Float] = [:]
     for k in 0..<settleFrames {
         tt += dt; f = try w.stepOwned(realElapsed: dt, obstacles: snapshot(tt, []), commands: [], substepsPerFrame: substeps)
+        if trace {
+            for b in f.metadata.balloons {
+                if let a = traceLast[b.id], a.count == b.vertices.count { tracePeak[b.id] = max(tracePeak[b.id] ?? 0, zip(a, b.vertices).map { simd_distance($0, $1) }.max()! / Float(dt) * 1000) }
+                traceLast[b.id] = b.vertices
+            }
+            if k % 120 == 119 {
+                print(String(format: "t=%5.1f asleep %@ | ", tt, "\(w.sleepingBalloonIDs.sorted())") + f.metadata.balloons.map { String(format: "%d:%.1f", $0.id, tracePeak[$0.id] ?? -1) }.joined(separator: " "))
+                tracePeak = [:]
+                for s in f.metadata.balloons where w.sleepingBalloonIDs.contains(s.id) {
+                    func box(_ v: [SIMD2<Float>]) -> (Float, Float, Float, Float) { (v.map(\.x).min()!, v.map(\.y).min()!, v.map(\.x).max()!, v.map(\.y).max()!) }
+                    let a = box(s.vertices)
+                    let near = f.metadata.balloons.filter { $0.id != s.id }.map { o -> String in
+                        let b = box(o.vertices), gap = max(max(b.0 - a.2, a.0 - b.2), max(b.1 - a.3, a.1 - b.3))
+                        let dmin = s.vertices.map { p in o.vertices.map { simd_distance(p, $0) }.min()! }.min()!
+                        return String(format: "%d(%@) aabbGap %.1f mm vtx %.1f mm", o.id, o.layer.rawValue, gap * 1000, dmin * 1000) }
+                    print("   sleeper \(s.id) layer \(s.layer.rawValue): " + near.joined(separator: "; "))
+                }
+            }
+        }
         if let path = ProcessInfo.processInfo.environment["BS_DRAG_CSV"], k >= settleFrames - 240 {
             var rows = k == settleFrames - 240 ? "frame,balloon,shape,cx_mm,cy_mm,layer\n" : ""
             for (bi, b) in f.metadata.balloons.enumerated() { rows += String(format: "%d,%d,%@,%.3f,%.3f,%@\n", k, bi, b.shape.rawValue, Double(b.centroid.x) * 1000, Double(b.centroid.y) * 1000, b.layer.rawValue) }
@@ -467,7 +489,7 @@ if args.count > 7 && args[7].hasPrefix("drag") {
     let settledAsleep = w.sleepingBalloonIDs.count
     let id = f.metadata.balloons[0].id, c0 = f.metadata.balloons[0].centroid
     let centre = Vector2(x: 1.66, y: 1.5), radius = 0.3
-    var costs: [Double] = [], asleep = 0
+    var costs: [Double] = [], asleep = 0, dragTrack = ""   // BS_DRAG_TRACK=<file>: dragged centroid per frame
     let frames = 20 * 60
     for k in 0...frames {
         let tc = Double(k) * dt, a = 2 * Double.pi * tc / 6
@@ -479,6 +501,10 @@ if args.count > 7 && args[7].hasPrefix("drag") {
         f = try w.stepOwned(realElapsed: dt, obstacles: snapshot(tt, []), commands: [cmd], substepsPerFrame: substeps)
         costs.append(Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - t0) / 1e6)
         asleep += w.sleepingBalloonIDs.count
+        if let path = ProcessInfo.processInfo.environment["BS_DRAG_TRACK"], let b = f.metadata.balloons.first(where: { $0.id == id }) {
+            dragTrack += String(format: "%d,%.9f,%.9f,%d\n", k, Double(b.centroid.x), Double(b.centroid.y), w.sleepingBalloonIDs.count)
+            if k == frames { try dragTrack.write(toFile: path, atomically: true, encoding: .utf8) }
+        }
     }
     let sorted = costs.sorted()
     print(String(format: "drag%d: %d balloons, asleep after 15 s settle %d; while dragging one for 20 s: physics CPU mean %.2f, median %.2f, p95 %.2f, max %.2f ms/frame; mean asleep %.1f",

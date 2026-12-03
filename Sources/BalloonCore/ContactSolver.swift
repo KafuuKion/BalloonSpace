@@ -4497,6 +4497,31 @@ public struct ContactSolver {
     private var lastPairPenetration: [Double] = []
     private var pairPenetrationNow: [Double] = []
     private var accumOffsets: [Int] = []
+    /// Idle sleep (PhysicsWorld): `lastPairPenetration` is laid out in the order of the bodies of
+    /// the last solve. When a sleeping group leaves or rejoins that list, the memory must follow
+    /// its bodies; shifted onto other bodies it reads as new penetration and kicks them.
+    func pairPenetrationSlices(_ bodies: [(id: ObjectIdentifier, count: Int)]) -> [ObjectIdentifier: [Double]] {
+        var slices: [ObjectIdentifier: [Double]] = [:], offset = 0
+        for b in bodies {
+            if offset + b.count <= lastPairPenetration.count { slices[b.id] = Array(lastPairPenetration[offset..<(offset + b.count)]) }
+            offset += b.count
+        }
+        return slices
+    }
+    mutating func setPairPenetration(_ slices: [ObjectIdentifier: [Double]], bodies: [(id: ObjectIdentifier, count: Int)]) {
+        let total = bodies.reduce(0) { $0 + $1.count }
+        if accum.count < total {
+            accum = [Vector2](repeating: .zero, count: total)
+            accumShift = [Vector2](repeating: .zero, count: total)
+            pairPenetrationNow = [Double](repeating: 0, count: total)
+        }
+        var next = [Double](repeating: 0, count: Swift.max(total, accum.count)), offset = 0
+        for b in bodies {
+            if let s = slices[b.id], s.count == b.count { next.replaceSubrange(offset..<(offset + b.count), with: s) }
+            offset += b.count
+        }
+        lastPairPenetration = next
+    }
     /// 本子步解缠注入的净动量与净角动量（角动量对**原点**取矩，施加前再换算到质心），逐球。
     private var untangleNetP: [Vector2] = []
     private var untangleNetL: [Double] = []
