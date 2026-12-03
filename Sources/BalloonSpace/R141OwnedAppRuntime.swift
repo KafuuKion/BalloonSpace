@@ -54,11 +54,12 @@ final class R141OwnedAppRuntime {
     }
     private var refusalRecoveries = 0
     private var lastRefusalRecovery: [String: Any]?
+    /// Refused frames dropped (rolled back, not recovered): consecutive (reset by an accepted frame) and total.
+    private var droppedRefusedFrames = 0, droppedRefusedFramesTotal = 0
     /// Filter a dropped ball's repeated puff commands until its pointer lifetime ends or a new one begins.
     private var droppedHoldID: BalloonID?
     // END refusal recovery
     private let initialSettings: PhysicsSettings
-    private let recipe: NC7DonutProductBirthRecipe
     private let resourceIdentity: [String: String]
     private var ordinaryResourceIdentity: [String:String]
     private var customAssetReferences: [String: CustomShapeWorldAssetReference]
@@ -594,23 +595,24 @@ final class R141OwnedAppRuntime {
             throw IPCError("R141 renderer unavailable (Metal device required)")
         }
         let settings = userSettings
-        let recipe = try NC7DonutProductBirthRecipe.prepare(indexData: Data(contentsOf: resources.appendingPathComponent("accepted-index.json")), resourceData: Data(contentsOf: resources.appendingPathComponent("donut.nc7geometry.json")))
-        initialSettings = settings; self.recipe = recipe
-        resourceIdentity = try Dictionary(uniqueKeysWithValues: ["settings.json", "accepted-index.json", "donut.nc7geometry.json"].map {
+        let preparedDonut = try PreparedApprovedHoleGeometry.prepare(
+            indexData: Data(contentsOf: resources.appendingPathComponent("accepted-index.json")),
+            resourceData: Data(contentsOf: resources.appendingPathComponent("donut.nc7geometry.json")),
+            family: .donut)
+        initialSettings = settings
+        resourceIdentity = try Dictionary(uniqueKeysWithValues: ["settings.json", "accepted-index.json"].map {
             ($0, R141OwnedSession.digest(try Data(contentsOf: resources.appendingPathComponent($0))))
         })
         world = try Self.makeRuntimeWorld(settings: settings, rng: RandomSource(seed: 917))
         world.transactionalFrames = true   // Workflow 5
-        try world.configureDonutProductPreparation(recipe: recipe)
         let backing=displays.selectedScreens.map{Double($0.backingScaleFactor)}.max() ?? 1
         let pixelSize=1/(displays.pointsPerMeter*backing)
         world.numericalContactMetersPerPixel=pixelSize
-        let raw = try JSONSerialization.jsonObject(with: recipe.geometry.content.rawResource) as! [String: Any]
+        let raw = try JSONSerialization.jsonObject(with: preparedDonut.content.rawResource) as! [String: Any]
         asset = try BalloonMeshAsset.load(JSONSerialization.data(withJSONObject: raw["geometry_payload"]!))
         layers.register(asset: asset)
-        // New Donuts take the same general single-cavity route as every other
-        // family. The recipe configured above now only restores Donuts already
-        // saved through it.
+        // Every Donut takes the same general single-cavity route as every other
+        // family; one saved on the retired dedicated recipe restores as a general Donut.
         if let general = asset.singleCavity() {
             ordinaryAssets.append(general)
             ordinaryResourceIdentity["donut"] = R141OwnedSession.digest(try assetEncoder.encode(general))
@@ -2102,7 +2104,6 @@ final class R141OwnedAppRuntime {
             }
         }
         let replacement = try Self.makeRuntimeWorld(settings: saved.settings, rng: RandomSource(seed: 917))
-        try replacement.configureDonutProductPreparation(recipe: recipe)
         replacement.numericalContactMetersPerPixel=world.numericalContactMetersPerPixel
         if let journal=consumedInputJournal {
             if saved.version==3,let state=saved.worldState {
@@ -2142,10 +2143,9 @@ final class R141OwnedAppRuntime {
             final=try replacement.restoreOwnedCheckpoint(state,obstacles:obstacles,assets:restoreAssets,
                 fileBinding: fileBinding, remapDecor: remapDecor, pausedSelection: pausedSelection)
         } else if saved.version == 2, let state = saved.worldState {
-            // Rebuild the fixed current candidate recipe once, then install its
-            // saved numerical state. Runtime scales with current geometry, not age.
-            // v2 saves hold a recipe-route Donut: keep the general Donut mesh out.
-            let commands = restoreAssets.filter { $0.shape != "donut" }.map { WorldCommand.registerMesh($0) }
+            // v2 saves hold one Donut of the retired dedicated recipe: build a
+            // general Donut, then Core installs its saved pose and gas.
+            let commands = restoreAssets.map { WorldCommand.registerMesh($0) }
                 + [.addBalloon(shape: .donut, color: .ice, decor: .none, count: 1)]
             _ = try replacement.stepOwned(realElapsed: 0, obstacles: obstacles, commands: commands)
             replacement.setMaterialTailRowCandidateEnabled(true)
@@ -2630,25 +2630,44 @@ final class R141OwnedAppRuntime {
         log(["event": "world-error", "error": failure!])
     }
     // BEGIN refusal recovery (Workflow 5)
-    /// Calls the Core policy for the refused frame with the same inputs. Non-nil: the re-stepped accepted frame.
-    /// Nil: not recoverable or out of options; the world is back at the last accepted state with the failure latched
-    /// and the full refusal JSON already written, so the caller pauses through `fail()` as before.
-    private func recoverRefusal(commands: [WorldCommand], obstacles: ObstacleSnapshot) -> OwnedWorldFrame? {
+    /// Calls the Core policy for the refused frame with the same inputs. Non-nil frame: the re-stepped accepted frame.
+    /// Nil: not recoverable or out of options. With `event.rolledBack` the world is back at the last accepted state,
+    /// unlatched, so the caller can drop the frame; otherwise it pauses through `fail()` as before.
+    private func recoverRefusal(commands: [WorldCommand], obstacles: ObstacleSnapshot) -> (frame: OwnedWorldFrame?, event: PhysicsWorld.RefusalRecoveryEvent) {
         let result = world.recoverRefusedFrame(realElapsed: physicsFrameInterval, obstacles: obstacles,
                                                commands: commands, substepsPerFrame: physicsSubstepsPerFrame)
         let event = result.event
-        if event.outcome == "not_recoverable" { return nil }
+        if event.outcome == "not_recoverable" { return (nil, event) }
         var row = (try? JSONSerialization.jsonObject(with: Data(event.jsonLine.utf8))) as? [String: Any] ?? ["event": "r141-refusal-recovery"]
         row["pauseAvoided"] = result.frame != nil
-        FileHandle.standardError.write(Data((event.jsonLine + "\n").utf8))
-        guard let frame = result.frame else { return nil }
+        // A dropped frame is logged by `dropRefusedFrame` (first and occasionally), not every tick.
+        if result.frame != nil || !event.rolledBack { FileHandle.standardError.write(Data((event.jsonLine + "\n").utf8)) }
+        guard let frame = result.frame else { return (nil, event) }
         refusalRecoveries += 1
         lastRefusalRecovery = row
         // The forced retreat is a state change without a command: a numerical replay of the input journal cannot cover it.
         consumedInputJournal?.noteRefusalRecovery(frame: event.frame, tick: event.tick, bodyID: event.firstBodyID,
                                                   forced: event.forced.map { "\($0.id):\($0.layer.rawValue):\($0.how)" })
         if let dropped = event.droppedGrab { endHoldOnQueue(dropped) }
-        return frame
+        return (frame, event)
+    }
+    /// About 3 s of consecutive dropped frames: the refusal persists, so pause through `fail()` as before.
+    private var droppedRefusedFrameLimit: Int { max(1, Int((3 / physicsFrameInterval).rounded())) }
+    /// A refused frame that was rolled back but not recovered: drop it instead of pausing every balloon until
+    /// restart. Its hold ends, settings, pause/resume and removals go to the next tick (before newer input); an
+    /// ended rope drag and a pressure grab admitted by the refused attempt are released now.
+    private func dropRefusedFrame(_ commands: [WorldCommand], error: Error, event: PhysicsWorld.RefusalRecoveryEvent,
+                                  pressureApplied: Bool) {
+        droppedRefusedFrames += 1; droppedRefusedFramesTotal += 1
+        pending.insert(contentsOf: commands.filter(\.survivesDroppedFrame), at: 0)
+        if releaseRopeAfterStep { cancelProductConnectionDragOnQueue() }
+        if pressureApplied { revokePressureOnQueue() }
+        guard droppedRefusedFramesTotal == 1 || droppedRefusedFramesTotal % 600 == 0 else { return }
+        world.emitRefusalDiagnostic()
+        var row = (try? JSONSerialization.jsonObject(with: Data(event.jsonLine.utf8))) as? [String: Any] ?? [:]
+        row["event"] = "refused-frame-dropped"; row["error"] = String(describing: error)
+        row["consecutive"] = droppedRefusedFrames; row["total"] = droppedRefusedFramesTotal
+        log(row)
     }
     /// Retire this balloon's old hold after a successful re-step. A rope drag
     /// has its own lease and may already belong to a different interaction.
@@ -2697,8 +2716,10 @@ final class R141OwnedAppRuntime {
         applyLatestRopeMoveOnQueue()
         var commands = pending; pending.removeAll(keepingCapacity: true)
         let pressureBegins = pendingPressureBegins; pendingPressureBegins.removeAll()
+        var pressureApplied = false
         world.pressureGrabDidApply = { [weak self] index, target, lease in
             guard let self else { return }
+            pressureApplied = true
             self.consumedPressure = nil;self.gestureDepthMapping=nil
             if let identity = pressureBegins[index], let lease {
                 if self.depthMapping == nil,let tuning=self.depthTuning,
@@ -2739,10 +2760,20 @@ final class R141OwnedAppRuntime {
             do {
                 frame = try world.stepOwned(realElapsed: physicsFrameInterval, obstacles: stepObstacles, commands: commands, substepsPerFrame: physicsSubstepsPerFrame)
             } catch {
-                // Workflow 5: roll back, retreat the refused ball, re-step. Nil = last resort, pause as before.
-                guard let recovered = recoverRefusal(commands: commands, obstacles: stepObstacles) else { throw error }
+                // Workflow 5: roll back, retreat the refused ball, re-step. Not recovered but rolled back: drop this
+                // frame. No rollback, or ~3 s of consecutive drops (a persistent refusal): pause as before.
+                let recovery = recoverRefusal(commands: commands, obstacles: stepObstacles)
+                guard let recovered = recovery.frame else {
+                    guard recovery.event.rolledBack, droppedRefusedFrames < droppedRefusedFrameLimit else {
+                        if recovery.event.rolledBack { FileHandle.standardError.write(Data((recovery.event.jsonLine + "\n").utf8)) }
+                        throw error
+                    }
+                    dropRefusedFrame(commands, error: error, event: recovery.event, pressureApplied: pressureApplied)
+                    return
+                }
                 frame = recovered
             }
+            droppedRefusedFrames = 0
             if var births = deferredStartupBirths {
                 frame = try births.attempt(world: world, assets: ordinaryAssets, obstacles: stepObstacles, accepted: frame)
                 deferredStartupBirths = births.hasPendingRequests ? births : nil
@@ -2883,6 +2914,7 @@ final class R141OwnedAppRuntime {
         value["physicsSchedulingHz"] = systemSuspended ? 0 : 1 / scheduledPhysicsInterval
         value["restore"] = restoreReceipt as Any? ?? NSNull()
         value["refusalRecoveries"] = refusalRecoveries   // Workflow 5
+        value["droppedRefusedFrames"] = droppedRefusedFramesTotal
         value["lastRefusalRecovery"] = lastRefusalRecovery as Any? ?? NSNull()
         value["transactionalFrames"] = world.transactionalFrames
         value["wetPublication"] = wetPublicationReportOnQueue()
@@ -2933,7 +2965,6 @@ final class R141OwnedAppRuntime {
         func restore() throws {
             try queue.sync {
                 let next = try Self.makeRuntimeWorld(settings: initialSettings,rng:RandomSource(seed:917))
-                try next.configureDonutProductPreparation(recipe:recipe)
                 next.numericalContactMetersPerPixel=world.numericalContactMetersPerPixel
                 if let journal=consumedInputJournal {
                     try journal.bindFreshRestore(to:next,state:baseline.0,settings:initialSettings,
@@ -3161,7 +3192,6 @@ final class R141OwnedAppRuntime {
             }
             sharedWetFixtureRan = true
             let fresh = try Self.makeRuntimeWorld(settings: initialSettings, rng: RandomSource(seed:19))
-            try fresh.configureDonutProductPreparation(recipe:recipe)
             _ = try fresh.stepOwned(realElapsed:0,obstacles:obstacles,
                 commands:ordinaryAssets.map { .registerMesh($0) },substepsPerFrame:1)
             let born = try fresh.stepOwned(realElapsed:1.0/60,obstacles:obstacles,
@@ -3271,7 +3301,6 @@ final class R141OwnedAppRuntime {
             }
             sharedWetFixtureRan=true;pressureFixtureActive=true
             let fresh=try Self.makeRuntimeWorld(settings:initialSettings,rng:RandomSource(seed:19))
-            try fresh.configureDonutProductPreparation(recipe:recipe)
             _ = try fresh.stepOwned(realElapsed:0,obstacles:obstacles,
                 commands:ordinaryAssets.map{.registerMesh($0)},substepsPerFrame:1)
             let born=try fresh.stepOwned(realElapsed:1.0/60,obstacles:obstacles,

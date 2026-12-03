@@ -577,7 +577,9 @@ final class LayerManager {
 
     weak var router: InputRouter? {
         didSet {
-            invalidateFuturePressure()
+            // The App reassigns its one router whenever the desktop becomes
+            // visible; only a different router owns a different gesture stream.
+            if router !== oldValue { invalidateFuturePressure() }
             router?.visibleConnectionAt = { [weak self] in self?.connection(at: $0) }
             router?.visibleScopedConnectionAt = { [weak self] in self?.scopedConnection(at: $0) }
             router?.isBalloonVisibleAt = { [weak self] point, balloon in
