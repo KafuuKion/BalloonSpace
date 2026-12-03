@@ -6646,6 +6646,7 @@ public final class PhysicsWorld {
             var touchedNormal: Vector2? = nil
             var flatContactNormals:[Vector2]=[]
             var flatFrictionOrigins: [Int: (point: Vector2, normal: Vector2)] = [:]
+            var flatFaceContacts: [(vertex: Int, normal: Vector2)] = []
             let trackFrictionOrder = !normalOnly && mu > 0 && ramp >= 1 &&
                 movement == .zero && w.velocity == .zero && !SoftBalloon.contactLambdaFalloff
             let sweepMovement: Vector2
@@ -6789,6 +6790,9 @@ public final class PhysicsWorld {
                         }
                     }
                     guard body.provenanceFailureReason == nil else {return}
+                    if ramp >= 1, (abs(n.x) == 1 && n.y == 0) || (n.x == 0 && abs(n.y) == 1) {
+                        flatFaceContacts.append((i, n))
+                    }
                 }
                 // A resting point need not penetrate again to receive material
                 // response. Use the actual post-contact flat-plane gap and the
@@ -6826,6 +6830,14 @@ public final class PhysicsWorld {
                     body.setVertex(j, position: pj + tangent * (sharedSlide - slideJ))
                     guard body.provenanceFailureReason == nil else { return }
                 }
+            }
+            // Runs of consecutive vertices projected onto one flat window face keep
+            // the outline's material order along it (no fold back along the plane).
+            // Screen walls keep plain per-vertex projection: the same rule there
+            // changed the tuned floor drag (lag 19 -> 9 mm), see SoftBalloon.
+            if flatFaceContacts.count > 1 {
+                body.preserveFlatContactOrder(flatFaceContacts)
+                guard body.provenanceFailureReason == nil else { return }
             }
             // One local 2D bend spans actual contact and its free transition.
             // The real rounded SDF projects the result; no tangent PAV or extra
