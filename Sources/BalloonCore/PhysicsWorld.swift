@@ -552,6 +552,18 @@ public final class PhysicsWorld {
     /// Pin holds the touched membrane where it is instead of pulling its anchor onto the pin
     /// point (see `.pin`). Switch for A/B diagnosis only.
     public static var pinHoldsTouchedMaterial = true
+    /// Grab holds the touched material where it is and moves it with the cursor (see `.grabBegin`).
+    /// 0: the Gaussian grip's mean is pulled onto the cursor (old; it lies tens of mm from the click
+    /// for a click inside the body, so grabbing jerked the balloon). 1: the grip is re-weighted so its
+    /// mean is the clicked point (`SoftAnchor.makeHolding`). 2: the Gaussian grip is held where it is
+    /// (diagnosis: same start, force at the grip instead of the touch point). Switch for A/B.
+    /// Mode 1 removes the grab-start jerk, but it is not the default yet: with gas and added mass
+    /// split equally per vertex (`SoftBalloon.updateMasses`) the mass centre of an NC7 Round sits
+    /// near its densely sampled neck, ~100 mm below the area centroid, so a sweep held at the true
+    /// touch point tips the balloon over (knot trailing) where 1.2.2 stays upright.
+    public static var grabHoldsTouchedPoint = 0
+    /// Grip prior per outline length instead of per vertex (`SoftAnchor.makeHolding`), modes 1 and 2.
+    public static var grabGripBySkinLength = false
     public static var grabAngularFrequency = 26.0
     public static var grabDampingRatio = 0.9
     public static var grabMaxForce = 2.0
@@ -1698,7 +1710,19 @@ public final class PhysicsWorld {
                     layerBeforeGrabPromotion[id] = b.layer
                     b.layer = .front
                 }
-                grab = PointAttachment(balloonID: id, kind: .grab, anchor: SoftAnchor.make(balloon: b.body, worldPoint: point), target: point)
+                // Modes 1 and 2: the hand holds the material it touched where it is (as `.pin` does)
+                // and moves it with the cursor; it does not first pull the grip onto the click.
+                switch PhysicsWorld.grabHoldsTouchedPoint {
+                case 1:
+                    let anchor = SoftAnchor.makeHolding(balloon: b.body, worldPoint: point,
+                        bySkinLength: PhysicsWorld.grabGripBySkinLength).anchor
+                    grab = PointAttachment(balloonID: id, kind: .grab, anchor: anchor, target: anchor.position(in: b.body))
+                case 2:
+                    let anchor = SoftAnchor.make(balloon: b.body, worldPoint: point, bySkinLength: PhysicsWorld.grabGripBySkinLength)
+                    grab = PointAttachment(balloonID: id, kind: .grab, anchor: anchor, target: anchor.position(in: b.body))
+                default:
+                    grab = PointAttachment(balloonID: id, kind: .grab, anchor: SoftAnchor.make(balloon: b.body, worldPoint: point), target: point)
+                }
                 grabTargetVelocity = .zero
                 lastGrabTarget = point
                 b.body.grabBrakeState = 1.0
@@ -1709,8 +1733,13 @@ public final class PhysicsWorld {
             if let last = lastGrabTarget, lastFrameDuration > 0 {
                 grabTargetVelocity = (point - last) * (1.0 / lastFrameDuration)
             }
+            if PhysicsWorld.grabHoldsTouchedPoint != 0, let last = lastGrabTarget, let g = grab {
+                // Move the held material by the cursor's motion (it started where it was).
+                grab?.target = g.target + (point - last)
+            } else {
+                grab?.target = point
+            }
             lastGrabTarget = point
-            grab?.target = point
         case .grabEnd:
             // 松手要把动量交还给气球（需求方2026-09-16「让用户可以把气球丢出去，然后让空气阻力do the work」）：
             // 抓取是位置约束，快速拖动时超过单步上限的部分按搬运处理、不进速度回算，

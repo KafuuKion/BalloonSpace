@@ -1775,6 +1775,14 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     /// Chamber membrane edges carry tension only (never push a short edge back out
     /// to its target); throat/mouth edges keep two-sided targets. Diagnosis A/B switch.
     public static var chamberEdgesTensionOnly = true
+    /// How `updateMasses` spreads a chamber's gas and added mass over its vertices. 0: equally per
+    /// vertex (a densely sampled stretch such as the NC7 neck then carries the mass centre: an upright
+    /// Round's is ~100 mm below its area centroid). 1: per rest outline length (as the latex).
+    /// 2: per share of the enclosed area (fan from the chamber's area centroid) of the current shape,
+    /// so the gas mass centre is the area centroid; 3: the same share fixed from the reference
+    /// (standard) shape `restPositions`; 4: as 3 with a floor of half the equal share per vertex.
+    /// Diagnosis A/B switch.
+    public static var gasMassDistribution = 0
     /// Neighbour-span material-order guard in the iterative membrane pass: a vertex
     /// that slid past a neighbour along their chord gets the along-chord part of its
     /// similarity row. Diagnosis A/B switch.
@@ -2175,9 +2183,58 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         if !workingExtraVertexMass.isEmpty {
             for i in 0..<vertexCount { workingMasses[i] += workingExtraVertexMass[i] }
         }
+        // Diagnosis switch (`gasMassDistribution`): gas and added mass not equally per vertex.
+        let distribution = SoftBalloon.gasMassDistribution
+        var skin: [Double] = []
+        if distribution == 1 {
+            var prev = [Int](repeating: -1, count: vertexCount)
+            for i in 0..<vertexCount where nextVertex[i] >= 0 && nextVertex[i] < vertexCount { prev[nextVertex[i]] = i }
+            skin = (0..<vertexCount).map { i in 0.5 * (restEdgeLengths[i] + (prev[i] >= 0 ? restEdgeLengths[prev[i]] : restEdgeLengths[i])) }
+        }
         for (ri, region) in regions.enumerated() {
             let gasMass = region.gasMass + region.liquidMass
             let addedMass = options.addedMassCoefficient * env.density * region.volume()
+            if distribution >= 1 && distribution <= 4 {
+                var ids = region.vertexIDs
+                if let nz = nozzle, nz.chamberIndex == ri {
+                    ids += regions[nz.regionIndex].vertexIDs.filter { !region.vertexIDs.contains($0) }
+                }
+                var share = [Double](repeating: 0, count: ids.count)
+                if distribution == 1 {
+                    for (k, vid) in ids.enumerated() { share[k] = skin[vid] }
+                } else {
+                    // Fan triangles of the outline edges inside this set, from their polygon's area centroid;
+                    // half of each triangle's area to each end of its edge.
+                    var slot = [Int: Int](minimumCapacity: ids.count)
+                    for (k, vid) in ids.enumerated() { slot[vid] = k }
+                    let x = distribution >= 3 && restPositions.count == vertexCount ? restPositions : workingPositions
+                    var a2 = 0.0, c = Vector2.zero
+                    for i in ids {
+                        let j = nextVertex[i]
+                        guard j >= 0, j < vertexCount, slot[j] != nil else { continue }
+                        let cr = x[i].cross(x[j]); a2 += cr; c += (x[i] + x[j]) * cr
+                    }
+                    if abs(a2) > 1e-12 {
+                        c *= 1.0 / (3.0 * a2)
+                        for (k, i) in ids.enumerated() {
+                            let j = nextVertex[i]
+                            guard j >= 0, j < vertexCount, let kj = slot[j] else { continue }
+                            let t = Swift.max(0.5 * (x[i] - c).cross(x[j] - c) * (a2 > 0 ? 1 : -1), 0)
+                            share[k] += 0.5 * t; share[kj] += 0.5 * t
+                        }
+                    }
+                }
+                if distribution == 4 {
+                    // Floor at half the equal share, so no vertex (the thin neck) ends up much lighter.
+                    let floor = 0.5 * share.reduce(0, +) / Double(Swift.max(share.count, 1))
+                    for k in share.indices { share[k] = Swift.max(share[k], floor) }
+                }
+                let total = share.reduce(0, +)
+                if total > 0 {
+                    for (k, vid) in ids.enumerated() { workingMasses[vid] += (gasMass + addedMass) * share[k] / total }
+                    continue
+                }
+            }
             if let nz = nozzle, nz.chamberIndex == ri {
                 let extra = regions[nz.regionIndex].vertexIDs.filter { !region.vertexIDs.contains($0) }
                 let share = (gasMass + addedMass) / Double(region.vertexIDs.count + extra.count)
