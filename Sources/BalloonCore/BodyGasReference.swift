@@ -35,9 +35,15 @@ public struct BodyInterval: Equatable, Sendable {
     fileprivate static func - (a: Self, b: Self) -> Self { a + (-b) }
     fileprivate static func * (a: Self, b: Self) -> Self {
         guard a.valid, b.valid else { return .invalid }
-        let v = [a.lo*b.lo, a.lo*b.hi, a.hi*b.lo, a.hi*b.hi]
-        guard v.allSatisfy({ $0.isFinite }) else { return .invalid }
-        return Self(rawLo: v.min()!.nextDown, rawHi: v.max()!.nextUp)
+        // The four products in a fixed order without a heap array; the scan keeps
+        // the first strictly smaller/larger value exactly like Sequence.min()/max().
+        let v0 = a.lo*b.lo, v1 = a.lo*b.hi, v2 = a.hi*b.lo, v3 = a.hi*b.hi
+        guard v0.isFinite, v1.isFinite, v2.isFinite, v3.isFinite else { return .invalid }
+        var low = v0, high = v0
+        if v1 < low { low = v1 }; if v1 > high { high = v1 }
+        if v2 < low { low = v2 }; if v2 > high { high = v2 }
+        if v3 < low { low = v3 }; if v3 > high { high = v3 }
+        return Self(rawLo: low.nextDown, rawHi: high.nextUp)
     }
     fileprivate static func / (a: Self, b: Self) -> Self {
         guard a.valid, b.valid, b.lo > 0 || b.hi < 0 else { return .invalid }
