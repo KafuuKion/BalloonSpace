@@ -85,6 +85,9 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     case "ordl": SoftBalloon.contactOrderLaysBridgedOnFace = value != 0   // a resting vertex put back in order is laid on the face
     case "wload": SoftBalloon.windowContactFrictionFromLoad = value != 0   // late window contact keeps no velocity into the window; friction from its own load
     case "pinhold": PhysicsWorld.pinHoldsTouchedMaterial = value != 0   // pin holds the touched membrane where it is
+    case "grabhold": PhysicsWorld.grabHoldsTouchedPoint = Int(value)   // 0 grip mean onto cursor, 1 grip re-weighted to the click, 2 grip held where it is
+    case "gripskin": PhysicsWorld.grabGripBySkinLength = value != 0   // grab grip prior per outline length
+    case "gasmass": SoftBalloon.gasMassDistribution = Int(value)   // gas and added mass: 0 per vertex, 1 per rest length, 2 per enclosed-area share, 3 the same fixed from the standard shape
     default: print("unknown knob \(key)"); exit(2)
     }
 }
@@ -265,6 +268,81 @@ if args.count > 7 && args[7] == "feel" {
     func areaSample() -> FeelSample { let s = sample(); let b = frame.metadata.balloons[0]
         let o = b.vertices.prefix(b.loopSizes.first ?? b.vertices.count).map { SIMD2(Double($0.x), Double($0.y)) }
         return FeelSample(t: s.t, c: areaCentroid(o), h: s.h, w: s.w, ymin: s.ymin) }
+    if env["BS_GRABJUMP"] != nil {
+        // Grab-start jump: from one checkpoint, grab with a still cursor at several points, per grab
+        // rule (BS_GRABJUMP_MODES, e.g. "0,1,1s,2"; "s" = grip per outline length). Reported: the held
+        // point's offset from the click, grip spread and lower-third share, then area-centroid travel
+        // and body-axis turn (vertex mean to area centroid) after the given frames.
+        let saved = try world.captureOwnedCheckpoint()
+        func v(_ p: SIMD2<Float>) -> Vector2 { Vector2(x: Double(p.x), y: Double(p.y)) }
+        let r = frame.metadata.balloons[0], id = r.id
+        // "Up" points from the knot side to the body: from the vertex mean (dense neck) through the area centroid.
+        let ac = v(r.areaCentroid), upRaw = ac - v(r.centroid), up = upRaw * (1 / max(upRaw.length, 1e-9)), side = Vector2(x: -up.y, y: up.x)
+        let outline = r.vertices.prefix(r.loopSizes.first ?? r.vertices.count).map(v)
+        let proj = outline.map { ($0 - ac).dot(up) }, wid = outline.map { abs(($0 - ac).dot(side)) }
+        let ymin = outline.map(\.y).min()!, hgt = outline.map(\.y).max()! - ymin
+        let points: [(String, Vector2)] = [("vertex mean", v(r.centroid)), ("area centroid", ac),
+            ("h 27%", Vector2(x: ac.x, y: ymin + 0.27 * hgt)), ("upper 60%", ac + up * (0.6 * proj.max()!)),
+            ("side 60%", ac + side * (0.6 * wid.max()!))]
+        let lowCut = proj.min()! + (proj.max()! - proj.min()!) / 3
+        print(String(format: "grabjump: vertices %d, area centroid (%.4f, %.4f), vertex mean %.1f mm away, h/w %.3f",
+            outline.count, ac.x, ac.y, (v(r.centroid) - ac).length * 1000, hgt / (outline.map(\.x).max()! - outline.map(\.x).min()!)))
+        if let body = world.body(of: id) {
+            let m = body.masses, latex = body.latexMassPerVertex, x = body.positions
+            let mt = m.reduce(0, +), lt = latex.reduce(0, +)
+            let com = zip(m, x).reduce(Vector2.zero) { $0 + $1.1 * $1.0 } * (1 / mt)
+            let lcom = zip(latex, x).reduce(Vector2.zero) { $0 + $1.1 * $1.0 } * (1 / lt)
+            print(String(format: "grabjump: mass %.2f g (latex %.2f g), mass centre %.1f mm from the area centroid (%.1f mm along the body axis), latex centre %.1f mm along the axis",
+                mt * 1000, lt * 1000, (com - ac).length * 1000, (com - ac).dot(up) * 1000, (lcom - ac).dot(up) * 1000))
+            var prev = [Int](repeating: -1, count: x.count)
+            for i in x.indices where body.nextVertex[i] >= 0 && body.nextVertex[i] < x.count { prev[body.nextVertex[i]] = i }
+            func centre(_ s: [Double]) -> Double { (zip(s, x).reduce(Vector2.zero) { $0 + $1.1 * $1.0 } * (1 / s.reduce(0, +)) - ac).dot(up) * 1000 }
+            let restSkin = x.indices.map { 0.5 * (body.restEdgeLengths[$0] + (prev[$0] >= 0 ? body.restEdgeLengths[prev[$0]] : 0)) }
+            let curSkin = x.indices.map { 0.5 * (x[$0].distance(to: x[body.nextVertex[$0]]) + (prev[$0] >= 0 ? x[$0].distance(to: x[prev[$0]]) : 0)) }
+            print(String(format: "grabjump: centre along the axis from the area centroid, mm: per vertex %.1f, per rest length %.1f, per outline length %.1f, masses %.1f",
+                centre(x.map { _ in 1 }), centre(restSkin), centre(curSkin), centre(m)))
+        }
+        let frames = [1, 3, 10, 60, 120], axis0 = up
+        for token in (env["BS_GRABJUMP_MODES"] ?? "0,1,2").split(separator: ",") {
+            PhysicsWorld.grabHoldsTouchedPoint = Int(token.prefix(1)) ?? 0
+            PhysicsWorld.grabGripBySkinLength = token.hasSuffix("s")
+            for (name, p) in points {
+                let w = PhysicsWorld.makeSharedWetReferenceFuture(settings: settings, rng: RandomSource(seed: 917),
+                    birthMaterialPolicies: policies, selectedEmptyExperimentPolicy: .completionInstantaneous,
+                    selectedPresetInflationExperimentPolicy: .quinticCompensatedFromEmpty)
+                w.numericalContactMetersPerPixel = world.numericalContactMetersPerPixel
+                var f = try w.restoreOwnedCheckpoint(saved, obstacles: snapshot(t, []), assets: assets)
+                w.setMaterialTailRowCandidateEnabled(true)
+                guard let body = w.body(of: id) else { print("no body"); exit(1) }
+                let t0 = DispatchTime.now().uptimeNanoseconds
+                let grip: SoftAnchor = PhysicsWorld.grabHoldsTouchedPoint == 1
+                    ? SoftAnchor.makeHolding(balloon: body, worldPoint: p, bySkinLength: PhysicsWorld.grabGripBySkinLength).anchor
+                    : SoftAnchor.make(balloon: body, worldPoint: p,
+                        bySkinLength: PhysicsWorld.grabHoldsTouchedPoint == 2 && PhysicsWorld.grabGripBySkinLength)
+                let micros = Double(DispatchTime.now().uptimeNanoseconds - t0) / 1000
+                let held = grip.position(in: body)
+                let ws = grip.weights.prefix(outline.count)
+                let spread = 1 / ws.reduce(0) { $0 + $1 * $1 }
+                let low = zip(ws, proj).reduce(0) { $0 + ($1.1 < lowCut ? $1.0 : 0) }
+                var tt = t, travel: [Double] = [], turn: [Double] = [], offset1 = Double.nan
+                for k in 1...frames.max()! {
+                    tt += dt
+                    f = try w.stepOwned(realElapsed: dt, obstacles: snapshot(tt, []),
+                        commands: k == 1 ? [.grabBegin(id: id, worldPoint: p)] : [], substepsPerFrame: substeps)
+                    if k == 1, let g = w.grabDiagnostics() { offset1 = (g.anchor - p).length * 1000 }
+                    if frames.contains(k), let b = f.metadata.balloons.first(where: { $0.id == id }) {
+                        travel.append((v(b.areaCentroid) - ac).length * 1000)
+                        let a = v(b.areaCentroid) - v(b.centroid)
+                        turn.append(atan2(axis0.x * a.y - axis0.y * a.x, axis0.x * a.x + axis0.y * a.y) * 180 / .pi)
+                    }
+                }
+                print(String(format: "grabjump mode %@ at %@: held point %.1f mm from click (%.1f after 1 frame), grip spread %.1f vertices, lower-third share %.2f, %.0f us | after %@ frames area centroid moved %@ mm, axis turned %@ deg",
+                    String(token), name, (held - p).length * 1000, offset1, spread, low, micros, frames.description,
+                    travel.map { String(format: "%.1f", $0) }.joined(separator: ","), turn.map { String(format: "%.1f", $0) }.joined(separator: ",")))
+            }
+        }
+        exit(0)
+    }
     let id = frame.metadata.balloons[0].id, vmeanStart = sample().c, areaStart = areaSample().c
     // BS_GRAB_AT=area: grab at the outline's area centroid instead of the vertex mean;
     // BS_GRAB_AT=h:<f>: at the area centroid's x, a fraction f of the outline height above its lowest point.
@@ -1462,7 +1540,11 @@ if args.count > 7 && args[7] == "reqj" {
                 phaseRun("fall", 120) { _ in [] }
                 phaseRun("rest", 120) { _ in [] }
                 sample("rest")
-                let c = centroid()
+                // BS_REQJ_GRABAT=area: grab at the outline's area centroid instead of the vertex mean
+                // (near the knot on the densely sampled NC7 necks); the lag is still from the vertex mean.
+                let c = env["BS_REQJ_GRABAT"] == "area"
+                    ? f.metadata.balloons.first.map { b in let a = areaCentroid(rjLoops(b)[0].map { SIMD2(Double($0.x), Double($0.y)) }); return P(a.x, a.y) } ?? centroid()
+                    : centroid()
                 phaseRun("grab", 1) { _ in [.grabBegin(id: id, worldPoint: Vector2(x: c.x, y: c.y))] }
                 gx = c.x
                 phaseRun("drag", 60) { _ in gx += 0.6 * dt; return [.grabMove(worldPoint: Vector2(x: gx, y: c.y))] }
