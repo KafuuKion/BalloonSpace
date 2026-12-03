@@ -9782,8 +9782,32 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     /// 默认 false，墙那个调用点不传，逐位不变。
     /// Late normal geometry transport, without another friction/velocity impulse.
     /// Record the same actual normal contact, then move position and history together.
+    ///
+    /// Window contact friction from the contact's own load (`windowContactFrictionFromLoad`,
+    /// probe knob `wload=1`; OFF by default, see below). The transport above leaves every
+    /// substep's internal push into a window (the area pass, 4-8 mm per held-squeeze
+    /// substep) stored as 0.8-2.3 m/s into it; the next prediction carries the vertex
+    /// back in and the early contact flattens it there (the Heart knot lying flat on a
+    /// window), and that stored velocity is also what gives the early contact its
+    /// penetration and so its friction budget (friction x depth). With the switch on, a
+    /// window (obstacle velocity given) keeps no velocity into it, relative to its own
+    /// velocity, and applies Coulomb friction bounded by this correction's own normal
+    /// load (friction x depth, the position-level normal impulse of this contact) to
+    /// the vertex's slide over the substep, on its POSITION (static friction holds the
+    /// material; correcting only the history, or no friction, lets a held body crumple
+    /// along the face: Heart held squeeze hold jump 11 -> 18-20 mm, release 14 -> 28 mm).
+    /// Measured against it on (reqj, 7 families): the Heart knot leaves the window
+    /// (knot length lying on it 15.5 -> 3.1 mm held, 15.0 -> 4.9 at neck softness 0),
+    /// held-squeeze jumps halve (Heart 11.2 -> 6.2 mm, no frame > 10 mm; unheld Heart
+    /// 25.6 -> 14.6 mm), floor feel identical, rescues 0. It is OFF because the squeezed
+    /// neck then extrudes further and shape matching leaves 2-4 mm teeth at the
+    /// neck/body junction (Heart held 23 -> 109 frames, Donut unheld 26 -> 110), and a
+    /// moving window now pushes at its full speed, so a deep side press overlaps more
+    /// (Donut gap 0.55: 35 -> 113 pt2).
+    public static var windowContactFrictionFromLoad = false
     func resolveContactPositionOnly(vertex i:Int,penetration d:Double,normal n:Vector2,
-                                    fromWindow:Bool=false,hardContactOffset:Double?=nil) {
+                                    fromWindow:Bool=false,hardContactOffset:Double?=nil,
+                                    obstacleVelocity:Vector2?=nil,friction:Double=0,dt:Double=0) {
         guard provenancePoseMutationAllowed(),d<0 else {return}
         if let offset=hardContactOffset,!SoftBalloon.contactLambdaFalloff {
             recordHardContact(vertex:i,normal:n,offset:offset)
@@ -9791,6 +9815,19 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         let depth = -d
         let shift=n*depth
         workingPositions[i] += shift;workingPreviousPositions[i] += shift
+        if SoftBalloon.windowContactFrictionFromLoad, let w=obstacleVelocity, dt>0 {
+            // No velocity into the obstacle remains (relative to its own velocity).
+            let approach=(workingPositions[i]-workingPreviousPositions[i]).dot(n)-w.dot(n)*dt
+            if approach<0 {workingPreviousPositions[i] += n*approach}
+            if friction>0 {
+                // Coulomb friction bounded by this correction's own normal load.
+                let t=Vector2(x: -n.y, y: n.x)
+                let slide=(workingPositions[i]-workingPreviousPositions[i]).dot(t)-w.dot(t)*dt
+                let limit=friction*depth
+                let corr=friction.isInfinite || abs(slide)<=limit ? -slide:(slide>0 ? -limit:limit)
+                workingPositions[i] += t*corr
+            }
+        }
         penetrationNow[i]=max(penetrationNow[i],depth)
         if fromWindow,windowPenetrationNow.count==vertexCount {
             windowPenetrationNow[i]=max(windowPenetrationNow[i],depth)

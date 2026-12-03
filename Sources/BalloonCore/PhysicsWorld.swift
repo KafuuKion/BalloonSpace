@@ -6761,7 +6761,8 @@ public final class PhysicsWorld {
                                     if clean {
                                         if normalOnly {
                                             body.resolveContactPositionOnly(vertex: i, penetration: shallowest.0 * ramp, normal: shallowest.1,
-                                                fromWindow: true, hardContactOffset: nil)
+                                                fromWindow: true, hardContactOffset: nil, obstacleVelocity: w.velocity,
+                                                friction: settings.windowFriction, dt: dt)
                                         } else {
                                             body.resolveContact(vertex: i, penetration: shallowest.0 * ramp, normal: shallowest.1, bodyVelocity: w.velocity,
                                                 friction: mu, dt: dt, fromWindow: true, hardContactOffset: nil)
@@ -6777,7 +6778,8 @@ public final class PhysicsWorld {
                         && movement.lengthSquared==0 && w.velocity.lengthSquared==0 ? p.dot(n)-d:nil
                     if normalOnly {
                         body.resolveContactPositionOnly(vertex:i,penetration:d*ramp,normal:n,
-                            fromWindow:true,hardContactOffset:offset)
+                            fromWindow:true,hardContactOffset:offset,obstacleVelocity:w.velocity,
+                            friction:settings.windowFriction,dt:dt)
                         if let recordWindowSupport, ramp>=1, !SoftBalloon.contactLambdaFalloff,
                            let face=ContactSolver.LateWindowSupport(surface:sdf,normal:n) {
                             recordWindowSupport(i,face)
