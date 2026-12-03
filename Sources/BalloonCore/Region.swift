@@ -27,9 +27,6 @@ public final class Region {
 // If this helper must be cross-file, internal is acceptable ONLY as a cloning
 // operation on a construction Region; never return the authoritative clone.
 func detachedOwnedConstructionClone() throws -> Region {
-    guard donutZeroExitOwner == nil, selectedDryTarget?.donutExitSupport == nil else {
-        throw OwnedRegionOperationFailure.unsupportedZeroExitClone
-    }
     let copy=Region(name:name,kind:kind,vertexIDs:vertexIDs,
         deflatedArea:deflatedArea,standardArea:standardArea,lambdaStd:lambdaStd,
         moles:moles,boundaryDomain:boundaryDomain)
@@ -192,7 +189,6 @@ func detachedOwnedConstructionClone() throws -> Region {
     public internal(set) var targetArea: Double?
     /// 刚体模式（柔软程度0）冻结的面积；非nil时A_eq恒等于它（Q4）。
     public var frozenArea: Double?
-    weak var donutZeroExitOwner: SoftBalloon?
     /// 形状匹配刚度倍率（默认1）。气嘴区等小而硬的结口部位可调高，使其不被接触与相邻腔的约束揉皱。
     public var shapeMatchingStiffnessScale: Double = 1.0
     /// 喉道区目标面积单子步最大变化倍率（默认无限大，即目标随施加压差瞬时跳变，与Python参考一致）。

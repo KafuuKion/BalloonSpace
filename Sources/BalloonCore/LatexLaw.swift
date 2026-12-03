@@ -165,3 +165,22 @@ extension LatexProperties {
             && law.admittedMaterialParameters
     }
 }
+
+/// Global softness applied to the solver options of every body.
+/// Every unrelated SolverOptions field is preserved bit-for-bit.
+enum SoftnessSolverOptions {
+    static func applying(softness s:Double,to original:SolverOptions) -> SolverOptions {
+        var o=original
+        o.localNeckRigidMode=s<=0
+        if s<=0 {
+            o.shapeMatchingBeta=1.0;o.tensionScale=1.0
+        } else if s>=100 {
+            o.shapeMatchingBeta=SoftnessMapping.shapeMatchingBeta(100)
+            o.tensionScale=0.0
+        } else {
+            o.shapeMatchingBeta=SoftnessMapping.shapeMatchingBeta(s)
+            o.tensionScale=SoftnessMapping.tensionScale(s)
+        }
+        return o
+    }
+}

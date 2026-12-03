@@ -196,27 +196,6 @@ public final class SoftBalloon {
     public private(set) var selectedInstantaneousEmptyFilterCalls = 0
 
 
-    private(set) var selectedHoleMaterialIdentity: SelectedHoleMaterialIdentity?
-    private var selectedHoleContactDomain: SelectedHoleContactDomain?
-    // Pure memoized validation, not mutable physics state. Replacing the
-    // immutable prepared geometry invalidates both success and failure entries.
-    private var retainedScalarGoalValidationCache: (goal: [Vector2], result: Result<Void, Error>)?
-    private var selectedHoleGeometryAdmission: SelectedHoleGeometryAdmission? {
-        didSet { retainedScalarGoalValidationCache = nil }
-    }
-    private var donutProductChartAdmission: NC7DonutProductChartAdmission?
-    /// Born through the dedicated Donut product recipe (kept only so existing saves restore).
-    var isDonutProductBody: Bool { donutProductChartAdmission != nil }
-    private var runtimePhysicalEpoch: RuntimePhysicalEpoch?
-    private var runtimeDrawableEpoch: RuntimeDrawableEpoch?
-    private enum SelectedHolePublicationProof {
-        case physicalPose(RuntimePhysicalPoseReceipt)
-        case productChart(NC7DonutProductChartAdmission.GeometryReceipt)
-        case original(SelectedHoleGeometryAdmission.Receipt)
-    }
-    private var selectedHoleCommittedGeometry: (receipt: SelectedHolePublicationProof, revision: UInt64, root: ObjectIdentifier)?
-    private var selectedHoleGeometryReferenceIdentity: String?
-    private var selectedHoleResourceSHA256: String?
     public private(set) var ordinaryMaterialArchive: OrdinaryMaterialArchive?
     public private(set) var localNeckMaterialIdentity: String?
     public private(set) var localNeckMaterialSizeScale: Double?
@@ -324,7 +303,6 @@ public final class SoftBalloon {
         return installed.descriptor.semanticIdentity + "/" + terminal.identity + "/" + Self.selectedCompositionVersion
             + "/" + SelectedPassiveVibrationFilter.version + "/" + Self.selectedShapeFitVersion
             + "/" + Self.selectedScratchVersion
-            + (selectedHoleMaterialIdentity == nil ? "" : "/" + SelectedHoleGeometryAdmission.version + "/" + SelectedHoleContactDomain.version + "/" + SelectedPassiveVibrationFilter.cycleVersion)
             + (selectedEmptyExperimentPolicy == .current ? "" : "/" + selectedEmptyExperimentPolicy.identity)
             + (selectedPresetInflationExperimentPolicy == .current ? "" : "/" + selectedPresetInflationExperimentPolicy.identity)
     }
@@ -395,13 +373,12 @@ public final class SoftBalloon {
         }
         guard let scale = localNeckMaterialSizeScale, scale.isFinite, (0.0625...16).contains(scale),
               localNeckReservePolicy == LocalNeckMaterialRecipe.scalePolicyIdentity,
-              (selectedHoleMaterialIdentity != nil ? validSelectedHoleMaterialIdentity() :
-                (ordinaryMaterialArchive?.recipeIdentity == localNeckMaterialIdentity &&
+              (ordinaryMaterialArchive?.recipeIdentity == localNeckMaterialIdentity &&
                  ordinaryMaterialArchive?.scalePolicyIdentity == localNeckReservePolicy &&
                  ordinaryMaterialArchive?.constitutiveLawIdentity == law.materialIdentity &&
                  ordinaryMaterialArchive?.effectiveLatexMass == latexMass && ordinaryMaterialArchive?.effectiveReferenceLambdaStd == materialReferenceLambdaStd &&
                  (ordinaryMaterialArchive?.schemaVersion == 2 || ordinaryMaterialArchive?.preservesRegisteredAssetMaterial == true) &&
-                 ordinaryMaterialArchive?.softnessPolicyIdentity == OrdinaryLocalNeckSoftness.identity)),
+                 ordinaryMaterialArchive?.softnessPolicyIdentity == OrdinaryLocalNeckSoftness.identity),
               let softness = localNeckComplianceSoftness,
               localNeckComplianceScale == (try? OrdinaryLocalNeckSoftness.stiffnessGain(softness)),
               keyframeSet == localNeckKeyframes,
@@ -419,12 +396,12 @@ public final class SoftBalloon {
         if let installed = dryReferenceInstallation {
             guard selected == [installed.bodyIndex], regions.indices.contains(installed.bodyIndex),
                   let terminal = selectedTerminalReference,
-                  terminal.identity == installed.descriptor.terminalPressureVersion + "/" + installed.descriptor.terminalGeometryVersion + (selectedHoleMaterialIdentity.map { "/" + $0.recipeIdentity } ?? ""),
+                  terminal.identity == installed.descriptor.terminalPressureVersion + "/" + installed.descriptor.terminalGeometryVersion,
                   case let .dryBody(binding) = regions[installed.bodyIndex].selectedFluidReference,
                   binding.evaluator === installed.evaluator,
                   binding.descriptor == installed.descriptor,
                   binding.descriptor.mechanicalMaterialArchive == ordinaryMaterialArchive,
-                  binding.descriptor.holeMaterialIdentity == selectedHoleMaterialIdentity,
+                  binding.descriptor.holeMaterialIdentity == nil,
                   binding.descriptor.sizeScale == localNeckMaterialSizeScale,
                   restEdgeLengths == installed.rests,
                   regions[installed.bodyIndex].vertexIDs == installed.bodyVertices,
@@ -605,8 +582,6 @@ public final class SoftBalloon {
         recordAuthoredDBirthStage(name)
         noteReferenceBendingStage(name)
         if runtimeBackend == .ownedProduction { return }
-        // Construction authority never exports an unpublished owner to diagnostic callbacks.
-        if donutColdSettlingPermit != nil || donutWorldExecutionPermit != nil { return }
         provenanceObserve { SoftBalloon.diagnosticStageHook?(name,self) }
     }
     private func provenancePoints(_ q: [Vector2]) -> [CoveragePoint] { q.map { CoveragePoint($0.x,$0.y) } }
@@ -751,23 +726,9 @@ public final class SoftBalloon {
         // Exact policy serialization, including all current eligibility inputs.
         let text = "v2-shared-endpoint-exclusion|\(vertexCount)|\(SoftBalloon.foldSelfIntersectionMinRing)|\(SoftBalloon.provenancePolicyRevision)|\(nextVertex)|\(regionOfVertex)|" +
             regions.map { "\($0.name.utf8.count):\($0.name)" }.joined(separator:"|")
-        if selectedHoleMaterialIdentity != nil {
-            return Array((text+"|"+(selectedHoleContactDomain.map { $0.policyBinding+"|minRing=\(Self.foldSelfIntersectionMinRing)" } ?? "missing-hole-contact-domain")).utf8)
-        }
         return Array(text.utf8)
     }
     private func provenancePairs() throws -> [CoveragePair] {
-        if selectedHoleMaterialIdentity != nil {
-            guard let domain=selectedHoleContactDomain, domain.next == nextVertex,
-                  domain.geometryIdentity == selectedHoleGeometryReferenceIdentity,
-                  domain.sourceSHA256 == selectedHoleResourceSHA256,
-                  domain.bodyEdgeStarts == regions[0].edgeIDs.sorted(),validSelectedHoleMaterialIdentity() else {
-                throw provenanceFail("selected_hole_contact_domain_identity")
-            }
-            let result=try domain.pairs(minimumRing:Self.foldSelfIntersectionMinRing)
-            guard result.count <= domain.finitePairEnvelope else { throw CoverageFailure.overflow }
-            return result
-        }
         guard vertexCount >= 2 else { return [] }
         let pairLimit = (ordinaryMaterialArchive?.preservesRegisteredAssetMaterial == true && regions.contains(where: { $0.boundaryDomain != nil }))
             ? max(SparseContactCoverage.maximumPairCount, SelectedHoleContactDomain.hardPairEnvelope)
@@ -779,73 +740,12 @@ public final class SoftBalloon {
         } }
         return result
     }
-    private func selectedHoleVerifyPublication(_ candidate: [Vector2], advancesPose: Bool, site: String) throws -> SelectedHolePublicationProof? {
+    private func verifyRegisteredHolePublication(_ candidate: [Vector2]) throws {
         if ordinaryMaterialArchive?.preservesRegisteredAssetMaterial == true,
-           regions.contains(where:{$0.boundaryDomain != nil}) {
-            if !(useCurrentNumericalEndpoint && provenanceFrameID != nil && currentNumericalPhysicalDomain != nil) {
-                try validateRegisteredHoleBoundary(candidate)
-            }
-            return nil
+           regions.contains(where:{$0.boundaryDomain != nil}),
+           !(useCurrentNumericalEndpoint && provenanceFrameID != nil && currentNumericalPhysicalDomain != nil) {
+            try validateRegisteredHoleBoundary(candidate)
         }
-
-        guard selectedHoleMaterialIdentity != nil else { return nil }
-        guard let verifier = selectedHoleGeometryAdmission, let material = selectedHoleMaterialIdentity,
-              verifier.materialIdentity == material.recipeIdentity, validSelectedHoleMaterialIdentity(),
-              !advancesPose || provenanceRevision < UInt64.max else {
-            throw provenanceFail("selected_hole_geometry_identity")
-        }
-        let destination = advancesPose ? provenanceRevision + 1 : provenanceRevision
-        do {
-            if let chart = donutProductChartAdmission {
-                // R1 does not map a chart. A substep's pose has already been through the
-                // runtime endpoint check before commit; an explicit rebuild (birth seal,
-                // resize, first water) has no substep, so the same check admits it here:
-                // boundary contact (a mouth flattened on the floor) passes, a real crossing
-                // does not.
-                // A wet cavity's substep commit is admitted by the same check.
-                let wet=regions.compactMap({$0.selectedWetCavity}).first
-                if provenanceFrameID == nil || wet != nil {_ = try prepareReferenceEndpointGeometry(candidate,repair:false)}
-                if let wet {
-                    // The root chord closes the capacity integral. Only the
-                    // actual membrane forms the connected cavity boundary.
-                    let body = try OrientedBoundaryDomain(outer: wet.calibratedAreaCycles[0],
-                                                         holes: Array(wet.calibratedAreaCycles.dropFirst()))
-                    try OwnedGasGeometryPolicy.dryRetainedBodyScalarV1.validateScalarCycles(body, in: candidate)
-                }
-                // A dry reference Donut commits its current endpoint like every other
-                // reference body; the fold is left to contact, never held or stopped.
-                return .physicalPose(.init(owner: ObjectIdentifier(self), incarnation: provenanceBuildingID,
-                    revision: destination, material: material.recipeIdentity, boundary: candidate))
-            }
-            let receipt = try verifier.verify(candidate, owner: self, incarnation: provenanceBuildingID,
-                fromRevision: provenanceRevision, toRevision: destination)
-            try verifier.authorize(receipt, pose: candidate, owner: self, incarnation: provenanceBuildingID,
-                revision: provenanceRevision, committed: false)
-            return .original(receipt)
-        } catch { throw provenanceFail("selected_hole_final_geometry_\(error)") }
-    }
-    private func selectedHoleValidateCommitted(_ expected: [Vector2], root: CoverageRoot) throws {
-        guard selectedHoleMaterialIdentity != nil else { return }
-        guard let verifier = selectedHoleGeometryAdmission, let committed = selectedHoleCommittedGeometry,
-              committed.root == ObjectIdentifier(root) else { throw provenanceFail("selected_hole_missing_geometry_root") }
-        do {
-            switch committed.receipt {
-            case .physicalPose(let receipt):
-                guard let material = selectedHoleMaterialIdentity, validSelectedHoleMaterialIdentity() else {
-                    throw RuntimeEpochFailure.stalePhysical
-                }
-                try receipt.authorize(owner: self, incarnation: provenanceBuildingID,
-                    revision: committed.revision, material: material.recipeIdentity, boundary: expected)
-            case .productChart(let receipt):
-                guard let chart = donutProductChartAdmission else { throw NC7DonutProductChartAdmission.Failure.identity }
-                try chart.authorize(receipt, pose: expected, owner: self, incarnation: provenanceBuildingID,
-                    revision: committed.revision, committed: true)
-            case .original(let receipt):
-                try verifier.authorize(receipt, pose: expected, owner: self,
-                    incarnation: provenanceBuildingID, revision: committed.revision, committed: true)
-            }
-        }
-        catch { throw provenanceFail("selected_hole_stale_geometry_root") }
     }
     private func provenanceValidateRoot(_ expected: [Vector2]) throws {
         // Match existing commit lock order. Derived metadata never substitutes
@@ -868,7 +768,6 @@ public final class SoftBalloon {
         guard root.eligibilityPolicy == policy else {
             throw provenanceFail("contact_provenance_stale_root")
         }
-        try selectedHoleValidateCommitted(expected, root: root)
         let pairs: [CoveragePair]
         do { pairs = try cached?.pairs ?? provenancePairs() }
         catch { throw provenanceFail("contact_provenance_topology_capacity_\(error)") }
@@ -887,9 +786,6 @@ public final class SoftBalloon {
         guard !reason.isEmpty else { throw provenanceFail("contact_provenance_missing_reset_reason") }
         provenanceThread = Thread.current
         if localNeckMaterialIdentity != nil { invalidateLocalMaterialTargets() }
-        selectedHoleCommittedGeometry = nil
-        runtimePhysicalEpoch = nil; runtimeDrawableEpoch = nil
-        donutFrozenContour = nil
         provenancePhase = .building; provenanceOwner = nil; provenancePending = nil
         provenanceDomainMetadata = nil
         provenanceBudget = nil; provenanceFailureReason = nil; provenanceBuildingID = UUID()
@@ -898,13 +794,6 @@ public final class SoftBalloon {
     }
     private func selectedProvenanceCoverage(pose:[CoveragePoint],pairs:[CoveragePair],policy:[UInt8],
         chargeExternalAttempt:(() -> Bool)?,chargeExternalNodes:((Int)->Bool)?) throws -> SparseContactCoverage {
-        if selectedHoleMaterialIdentity != nil {
-            guard let domain=selectedHoleContactDomain else { throw CoverageFailure.invalidTopology }
-            let capacity=try domain.capacity(minimumRing:Self.foldSelfIntersectionMinRing)
-            return try SparseContactCoverage(pose:pose,pairs:pairs,topologyVersion:0,
-                eligibilityPolicy:policy,bodyIncarnation:provenanceBuildingID,holeCapacity:capacity,
-                chargeExternalAttempt:chargeExternalAttempt,chargeExternalNodes:chargeExternalNodes)
-        }
         if ordinaryMaterialArchive?.preservesRegisteredAssetMaterial == true,
            regions.contains(where: { $0.boundaryDomain != nil }) {
             let cap = max(SparseContactCoverage.maximumPairCount, SelectedHoleContactDomain.hardPairEnvelope)
@@ -959,9 +848,8 @@ public final class SoftBalloon {
                 owner.discard(stage); throw provenanceFail("contact_provenance_policy_changed")
             }
         try checkLocalMaterialState()
-            let geometryReceipt = try selectedHoleVerifyPublication(workingPositions, advancesPose: false, site: "cold-seal")
+            try verifyRegisteredHolePublication(workingPositions)
             let publishedRoot = try owner.commit(stage,target:provenancePoints(workingPositions),otherGates:true)
-            if let geometryReceipt { selectedHoleCommittedGeometry = (geometryReceipt, provenanceRevision, ObjectIdentifier(publishedRoot)) }
             provenanceOwner = owner; provenancePhase = .ready; provenanceBudget = nil
         } catch {
             provenancePhase = .quarantined; provenanceBudget = nil
@@ -1116,11 +1004,10 @@ public final class SoftBalloon {
             "pendingStageMatches":stage === provenancePending,
             "usedOuterPasses":provenanceBudget?.nonlinearPasses as Any? ?? NSNull(),
             "usedMotionCalls":provenanceBudget?.motionCalls as Any? ?? NSNull()])
-        let geometryReceipt = try selectedHoleVerifyPublication(q, advancesPose: true, site: "provenance-commit")
+        try verifyRegisteredHolePublication(q)
         let publishedRoot = try owner.commit(stage,target:provenancePoints(q),otherGates:true)
         // No callback or later failure between root and physical-pose installation.
         workingPositions = q; provenancePending = nil; provenancePhase = .ready
-        if let geometryReceipt { selectedHoleCommittedGeometry = (geometryReceipt, provenanceRevision, ObjectIdentifier(publishedRoot)) }
     }
     public func translateCommitted(by delta: Vector2, shiftPrevious: Bool, frameID: UInt64,
         hardContactValidator: (([Vector2],[Int])->String?)?) throws {
@@ -1219,10 +1106,9 @@ public final class SoftBalloon {
                 owner.discard(stage); throw provenanceFail(rejection ?? "contact_provenance_transform_callback_mutation")
             }
         try checkLocalMaterialFailure()
-            let geometryReceipt = try selectedHoleVerifyPublication(target, advancesPose: true, site: "validated-transform")
+            try verifyRegisteredHolePublication(target)
             let publishedRoot = try owner.commit(stage,target:provenancePoints(target),otherGates:true)
             workingPositions = target; workingPreviousPositions = history
-            if let geometryReceipt { selectedHoleCommittedGeometry = (geometryReceipt, provenanceRevision, ObjectIdentifier(publishedRoot)) }
             updateRegionGeometry()
         } catch {
             throw provenanceFail("contact_provenance_frame_transition_\(error)")
@@ -1342,13 +1228,9 @@ func evaluateOwnedRegionPressure(index: Int, moles: Double? = nil,
     env: GasEnvironment, tensionScale: Double) throws -> Double {
     try requireOwnedRegionAccess(mutating:true)
     guard regions.indices.contains(index) else { throw OwnedRegionOperationFailure.invalidIndex }
-    // Initial discriminator refuses the entire exit transition before stock,
-    // geometry, or target mutation. Never silently select the ordinary branch.
-    guard !donutZeroExitSupportActive else { throw OwnedRegionOperationFailure.unsupportedZeroExitClone }
     return try regions[index].checkedEquilibriumPressure(points:workingPositions,moles:moles,
         env:env,law:law,tensionScale:tensionScale)
 }
-
 
 
 func refreshOwnedRegionGeometry(indices: [Int], kind: OwnedRegionGeometryRefresh) throws {
@@ -1582,10 +1464,6 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         set {
             provenanceLease.lock(); defer { provenanceLease.unlock() }
             do { try provenanceCheckThread() } catch { return }
-            if donutWorldExecutionPermit != nil {
-                do { try setDonutWorldTied(newValue) } catch { _ = provenanceFail("donut_world_tie_transition_\(error)") }
-                return
-            }
             guard provenanceRevision < UInt64.max else { _ = provenanceFail("contact_provenance_revision_overflow"); return }
             provenanceTied = newValue; provenanceRevision += 1
         }
@@ -1661,10 +1539,6 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     var numericalConstraintResponseEnabled:Bool {
         guard Self.numericalConstraintResponseDefault else { return false }
         if referenceNetVelocityBlendEnabled {return true}
-        // A same-material wet Donut migration retains the current material
-        // response; selecting a fluid reference must not revive legacy repairs.
-        if runtimeBackend == .reference,useCurrentNumericalEndpoint,
-           selectedHoleMaterialIdentity != nil,regions.contains(where:{$0.selectedWetCavity != nil}) {return true}
         return runtimeBackend == .ownedProduction
     }
 
@@ -3630,33 +3504,6 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         return effective
     }
 
-    private var donutColdSettlingPermit: NC7DonutColdSettlingPermit?
-    private var donutExitLifecycle=DonutZeroExitLifecycle()
-    private var donutExitPrepared:DonutZeroExitPreparedEntry?
-    private var donutExitBudget:DonutZeroExitWorkBudget?
-    private var donutExitAcceptedFrameCapture:DonutZeroExitAcceptedFrameCapture?
-    private(set) var donutExitLastWorkReport:[String:Any]=[:]
-    private var donutExitWorkingAnchor:DonutZeroExitAnchor? {donutExitLifecycle.working?.next.anchor}
-    var donutZeroExitNeedsFreeDestination:Bool {
-        donutExitLifecycle.working?.next.mode == .supportedExit
-            && donutExitPrepared.map {$0.progress<1} == true
-    }
-    var donutZeroExitSupportActive:Bool {
-        donutZeroExitNeedsFreeDestination ||
-            (donutExitLifecycle.working?.next.mode == .refrozen && donutExitPrepared != nil)
-    }
-    private var donutWorldExecutionPermit: NC7DonutWorldExecutionPermit?
-    private struct DonutFrozenContour {
-        let points: [Vector2], successors: [Int], areas: [Double]
-        let incarnation: UUID, reference: String, source: String, identity: String
-    }
-    private var donutFrozenContour: DonutFrozenContour?
-    private var donutLastComposedTargetRefusal: PreparedApprovedHoleGeometry.Refusal?
-    private(set) var donutCoherentKnotGoalAttempts = 0
-    private(set) var donutCoherentKnotGoalAccepted = 0
-    private(set) var donutCoherentKnotGoalValidations = 0
-    private(set) var donutCoherentKnotLegacyFailure: String?
-    private(set) var donutCoherentKnotRetryFailure: String?
     public func beginSubstep(dt: Double, env: GasEnvironment, options: SolverOptions) throws {
         try beginSubstep(dt:dt,env:env,options:options,preparedWetField:nil)
     }
@@ -3664,19 +3511,6 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                       preparedWetField: PreparedWetPhysicalField?) throws {
         authoredMouthMaterialModeApplied=false
 
-        var prepareDonutFrozenContour = false
-        if selectedHoleMaterialIdentity != nil {
-            if let permit = donutWorldExecutionPermit {
-                if try !verifyDonutExitBeginSubstep(dt:dt,env:env,options:options) {
-                prepareDonutFrozenContour = try permit.consume(owner: self, epoch: donutColdSettlingEpoch(), dt: dt)
-                }
-            } else if let permit = donutColdSettlingPermit {
-                try permit.consume(owner: self, epoch: donutColdSettlingEpoch(), dt: dt)
-            } else { throw ContactLifecycleFailure(reason: "selected_hole_runtime_not_admitted") }
-        }
-        if prepareDonutFrozenContour {
-            try synchronizeDonutFrozenContour(rigid: options.localNeckRigidMode)
-        }
         selectedDryEnvironment = env
         try checkLocalMaterialFailure()
         try prepareSelectedBodyTarget(env: env, options: options)
@@ -3898,11 +3732,6 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         return reference.allSatisfy { $0.x.isFinite && $0.y.isFinite } ? reference : nil
     }
 
-    private(set) var donutPhysicalConstructionScans = 0
-    private(set) var donutPhysicalConstructionChecks = 0
-    private(set) var donutPhysicalConstructionFeedbackPasses = 0
-    private(set) var donutPhysicalConstructionLastConflictVertices: [Int] = []
-
     func freshCrossingProposal(from input: [Vector2], workBudget: RestorationWorkBudget? = nil) -> FreshCrossingProposal {
         freshCrossingProposal(from: input, workBudget: workBudget, numericalContractionReference: nil)
     }
@@ -3913,31 +3742,9 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         let budget = workBudget ?? RestorationWorkBudget()
         var candidate = input
         var flags = [Bool](repeating: false, count: vertexCount), passes = 0
-        var physicalDomain: OrientedBoundaryDomain?
-        var physicalConflicts: [Int] = []
-        var physicalScans = 0
-        let physicalScanLimit = ContactSolver.selfCCDPasses
-        var physicalChecksPerScanLimit = 0
 
         guard input.count == vertexCount, input.allSatisfy({ $0.x.isFinite && $0.y.isFinite }) else {
             return FreshCrossingProposal(points: input, reason: "ccd_nonfinite_input", passes: 0)
-        }
-        // The full finite domain is the source of completeness. The existing
-        // watch remains a broadphase acceleration subset, never its activation gate.
-        func scanPhysicalCandidate() -> String? {
-            guard let domain = physicalDomain else { return nil }
-            guard physicalScans < physicalScanLimit else { return "ccd_full_physical_scan_envelope" }
-            do {
-                let scan = try domain.constructionSimplicityConflicts(in: candidate,
-                    lengthTolerance: PreparedApprovedHoleGeometry.lengthTolerance)
-                guard scan.predicateChecks <= physicalChecksPerScanLimit else { return "ccd_full_physical_predicate_envelope" }
-                physicalScans += 1
-                donutPhysicalConstructionScans += 1
-                donutPhysicalConstructionChecks += scan.predicateChecks
-                physicalConflicts = scan.vertices
-                donutPhysicalConstructionLastConflictVertices = scan.vertices
-            } catch { return "ccd_full_physical_scan/\(error)" }
-            return nil
         }
         func finalize() -> FreshCrossingProposal {
             guard candidate.allSatisfy({ $0.x.isFinite && $0.y.isFinite }) else {
@@ -3946,9 +3753,6 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
 
             guard countedPairs(in: candidate).isEmpty else {
                 return FreshCrossingProposal(points: candidate, reason: "ccd_residual_body_self_intersection", passes: passes)
-            }
-            if !physicalConflicts.isEmpty {
-                return FreshCrossingProposal(points: candidate, reason: "ccd_full_physical_simplicity_unresolved", passes: passes)
             }
             if passes > 0, countedPairs(in: input).isEmpty {
                 let motion = budget.certify(from: input, to: candidate, successors: nextVertex, eligible: isTrueSelfIntersectionPair)
@@ -3959,24 +3763,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             return FreshCrossingProposal(points: candidate, reason: nil, passes: passes)
         }
 
-        do {
-            physicalDomain = try donutPhysicalConstructionDomain(budget: budget)
-            if let domain = physicalDomain {
-                guard (1...6).contains(physicalScanLimit) else {
-                    return FreshCrossingProposal(points: candidate, reason: "ccd_full_physical_pass_policy", passes: passes)
-                }
-                let n = domain.edges.count
-                physicalChecksPerScanLimit = 2 * n + n * (n - 3) / 2
-                // This initial scan consumes one of the existing six scans;
-                // no added pass, node or motion-certificate allowance is created.
-                if let failure = scanPhysicalCandidate() {
-                    return FreshCrossingProposal(points: candidate, reason: failure, passes: passes)
-                }
-            }
-        } catch {
-            return FreshCrossingProposal(points: candidate, reason: "ccd_full_physical_domain_binding/\(error)", passes: passes)
-        }
-        if selfCCDWatch.isEmpty && physicalConflicts.isEmpty { return finalize() }
+        if selfCCDWatch.isEmpty { return finalize() }
         for _ in 0..<ContactSolver.selfCCDPasses {
             var any = false
             for k in 0..<vertexCount { flags[k] = false }
@@ -3996,18 +3783,8 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                     any = true
                 }
             }
-            if !physicalConflicts.isEmpty {
-                for v in physicalConflicts { flags[v] = true }
-                any = true
-            }
 
             if !any { return finalize() }
-            // Do not compute an uncheckable sixth contraction after the initial
-            // scan has consumed one slot of the unchanged finite scan envelope.
-            if physicalDomain != nil && physicalScans >= physicalScanLimit {
-                return finalize()
-            }
-            if !physicalConflicts.isEmpty { donutPhysicalConstructionFeedbackPasses += 1 }
             var netP = Vector2.zero
             var netL = 0.0
             for v in 0..<vertexCount where flags[v] {
@@ -4036,9 +3813,6 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                 }
             }
             passes += 1
-            if let failure = scanPhysicalCandidate() {
-                return FreshCrossingProposal(points: candidate, reason: failure, passes: passes)
-            }
         }
         return finalize()
     }
@@ -4078,9 +3852,6 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     /// pair. Ordinary non-selected bodies retain their existing ring/nozzle
     /// approximation below. Virtual fluid caps never become physical edges.
     func isTrueSelfIntersectionPair(_ i: Int, _ j: Int) -> Bool {
-        if let domain = selectedHoleContactDomain {
-            return (try? domain.eligible(i, j, minimumRing: Self.foldSelfIntersectionMinRing)) == true
-        }
         let n = vertexCount
         guard n > 5 else { return false }
         let nextI = nextVertex[i], nextJ = nextVertex[j]
@@ -4118,7 +3889,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         let n = vertexCount
         guard n > 5 else { return false }
         let minRing = SoftBalloon.foldSelfIntersectionMinRing
-        let pairStart = selectedHoleMaterialIdentity != nil ? 1 : minRing
+        let pairStart = minRing
         for i in 0..<n {
             let a1 = workingPositions[i], a2 = workingPositions[nextVertex[i]]
             var j = i + pairStart
@@ -6076,18 +5847,11 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             "outerPassLimit":12,"motionCallLimit":provenanceBudget?.motionCallLimit as Any? ?? NSNull(),
             "overflow":[vertexCount,workingPositions.count,workingPreviousPositions.count,workingVelocities.count,restPositions.count,workingMasses.count,restEdgeLengths.count,smoothedDeformation.count].contains(where:{$0 > 256})
                 || regions.count > 8 || hardContactPlanes.values.reduce(0,{$0+$1.count}) > 512]
-        value["sourceIdentity"] = NC7DonutProductPreparationBuildIdentity.sourceIdentity
         value["selectedDryEnvironment"] = ["pressure":Self.replayBits(selectedDryEnvironment.pressure),"rt":Self.replayBits(selectedDryEnvironment.rt),
             "temperature":Self.replayBits(selectedDryEnvironment.temperature),"density":Self.replayBits(selectedDryEnvironment.density),
             "gravity":Self.replayPoints([selectedDryEnvironment.gravity])]
-        value["materialIdentity"] = selectedHoleMaterialIdentity?.recipeIdentity as Any? ?? NSNull()
         value["gasReferenceIdentity"] = selectedGasReferenceIdentity as Any? ?? NSNull()
-        value["geometryReferenceIdentity"] = selectedHoleGeometryReferenceIdentity as Any? ?? NSNull()
-        value["resourceSHA256"] = selectedHoleResourceSHA256 as Any? ?? NSNull()
-        if let prepared = selectedHoleGeometryAdmission?.prepared {
-            value["preparedDomains"] = ["bodyOuter":Array(prepared.content.bodyOuter.prefix(256)),"bodyHole":Array(prepared.content.bodyHole.prefix(256)),"nozzleMembers":Array(prepared.content.nozzleMembers.prefix(256)),
-                "overflow":prepared.content.bodyOuter.count > 256 || prepared.content.bodyHole.count > 256 || prepared.content.nozzleMembers.count > 256] as [String:Any]
-        }
+
         if let nz = nozzle { value["nozzle"] = ["regionIndex":nz.regionIndex,"rootA":nz.rootA,"rootB":nz.rootB,"knotA":nz.knotA,"knotB":nz.knotB,"lipA":nz.lipA,"lipB":nz.lipB] }
         return value
     }
@@ -6130,8 +5894,6 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         if Self.runtimeRetainedValueCaptureEnabled, let capture = ownedTerminalValueCapture {
             capture.record(phase, values())
         }
-        // Construction authority never exports an unpublished owner to diagnostic callbacks.
-        if donutColdSettlingPermit != nil || donutWorldExecutionPermit != nil { return }
         guard let hook = SoftBalloon.diagnosticTerminalReplayHook else { return }
         var record = values()
         if record["terminalCall"] == nil { record["terminalCall"] = terminalConstraintCalls }
@@ -7529,151 +7291,6 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
 
     /// Fixed-anchor mass-metric inequality restoration. Nothing in this method
     /// writes positions, velocity history, CCD reference, watch or material data.
-    /// Transaction-local construction binding. No CoverageStage or publication
-    /// grant is created or consumed by a virtual partition witness.
-    private final class OwnedVirtualPartition {
-        let ownerDomain: TerminalEndpointDomain
-        let materialIdentity: String, geometryIdentity: String, resourceSHA256: String
-        var construction: SelectedHoleVirtualPartitionAdmissibility
-        var passes = 0, relinearizations = 0
-        var lastCandidate: [Vector2]
-        var refreshCounts: [Int] = []
-        var passValues: [[String:Any]] = []
-        init(ownerDomain: TerminalEndpointDomain, materialIdentity: String,
-             geometryIdentity: String, resourceSHA256: String,
-             construction: SelectedHoleVirtualPartitionAdmissibility, anchor: [Vector2]) {
-            self.ownerDomain=ownerDomain;self.materialIdentity=materialIdentity
-            self.geometryIdentity=geometryIdentity;self.resourceSHA256=resourceSHA256
-            self.construction=construction;self.lastCandidate=anchor
-        }
-    }
-    private func captureOwnedVirtualPartition(anchor: [Vector2], budget: RestorationWorkBudget) throws -> OwnedVirtualPartition? {
-        guard selectedHoleMaterialIdentity != nil else {return nil}
-        provenanceLease.lock();defer{provenanceLease.unlock()}
-        Self.provenancePolicyLock.lock();defer{Self.provenancePolicyLock.unlock()}
-        try provenanceCheckThread()
-        guard provenancePhase == .open, provenanceFailureReason == nil,
-              let ownedBudget=provenanceBudget,ownedBudget === budget,
-              let admission=selectedHoleGeometryAdmission,let material=selectedHoleMaterialIdentity,
-              validSelectedHoleMaterialIdentity(),admission.materialIdentity==material.recipeIdentity,
-              selectedHoleGeometryReferenceIdentity==admission.prepared.referenceIdentity,
-              selectedHoleResourceSHA256==admission.prepared.preparationReceipt.resourceSHA256,
-              let contact=selectedHoleContactDomain,contact.next==nextVertex,
-              contact.geometryIdentity==admission.prepared.referenceIdentity,
-              contact.sourceSHA256==admission.prepared.preparationReceipt.resourceSHA256 else {
-            throw SelectedHoleVirtualPartitionAdmissibility.Failure.staleOwner
-        }
-        // Reuse the current authenticated terminal epoch without another owner.begin.
-        guard let owner=provenanceOwner,let root=owner.committed,
-              provenancePoseBitsEqual(root.poseBits, selfCCDStartPositions),
-              let metadata=provenanceDomainMetadata,let executor=provenanceThread,
-              metadata.key.body==ObjectIdentifier(self),metadata.key.owner==ObjectIdentifier(owner),
-              metadata.key.incarnation==root.bodyIncarnation,metadata.key.topologyVersion==root.topologyVersion,
-              metadata.key.schema=="v2-shared-endpoint-exclusion",metadata.key.vertexCount==vertexCount,
-              metadata.key.successors==nextVertex,metadata.key.regionOwners==regionOfVertex,
-              metadata.key.regionNames==regions.map({$0.name}),
-              metadata.key.maximumPairCount==SparseContactCoverage.maximumPairCount,
-              metadata.pairs==root.pairs,metadata.policy==root.eligibilityPolicy else {
-            throw SelectedHoleVirtualPartitionAdmissibility.Failure.staleOwner
-        }
-        try selectedHoleValidateCommitted(selfCCDStartPositions,root:root)
-        let domain=TerminalEndpointDomain(body:ObjectIdentifier(self),owner:owner,root:root,
-            metadata:metadata,revision:provenanceRevision,frameID:provenanceFrameID,executor:executor,budget:budget)
-        if let failure=terminalEndpointDomainFailure(domain) {throw failure}
-        let construction=try SelectedHoleVirtualPartitionAdmissibility(prepared:admission.prepared,
-            reference:selfCCDStartPositions,successors:nextVertex)
-        return OwnedVirtualPartition(ownerDomain:domain,materialIdentity:material.recipeIdentity,
-            geometryIdentity:admission.prepared.referenceIdentity,
-            resourceSHA256:admission.prepared.preparationReceipt.resourceSHA256,
-            construction:construction,anchor:anchor)
-    }
-    private func validateOwnedVirtualPartition(_ v: OwnedVirtualPartition) throws {
-        guard terminalEndpointDomainFailure(v.ownerDomain)==nil,
-              selectedHoleMaterialIdentity?.recipeIdentity==v.materialIdentity,
-              selectedHoleGeometryReferenceIdentity==v.geometryIdentity,
-              selectedHoleResourceSHA256==v.resourceSHA256,
-              selectedHoleGeometryAdmission?.materialIdentity==v.materialIdentity,
-              selectedHoleGeometryAdmission?.prepared.referenceIdentity==v.geometryIdentity else {
-            throw SelectedHoleVirtualPartitionAdmissibility.Failure.staleOwner
-        }
-    }
-
-    // Diagnostic descendant only: bounded value records, never callbacks/owners.
-    private var virtualPartitionProposalValues: [[String:Any]] = []
-    private var virtualPartitionSuccessValues: [[String:Any]] = []
-    private var virtualPartitionDiagnosticOverflow = false
-    private var virtualPartitionClampActivated = false
-    private func virtualPartitionPoints(_ q:[Vector2])->[[String]] {
-        q.prefix(512).map{[Self.replayBits($0.x),Self.replayBits($0.y)]}
-    }
-    private func recordVirtualPartitionProposal(_ v: OwnedVirtualPartition?, anchor:[Vector2], mode:String) {
-        guard Self.runtimeRetainedValueCaptureEnabled, donutWorldExecutionPermit != nil,let v else{return}
-        guard virtualPartitionProposalValues.count<2 else {virtualPartitionDiagnosticOverflow=true;return}
-        var row=(try? v.construction.diagnostic(v.lastCandidate)) ?? ["diagnosticGeometryUnavailable":true]
-        row["mode"]=mode;row["passes"]=v.passes;row["relinearizations"]=v.relinearizations
-        row["freshQueryMovedVertexCounts"]=v.refreshCounts;row["passGates"]=v.passValues
-        row["active"] = !v.construction.triangles.isEmpty
-        row["anchorBits"]=virtualPartitionPoints(anchor)
-        row["referenceBits"]=virtualPartitionPoints(v.construction.reference)
-        row["lastCandidateBits"]=virtualPartitionPoints(v.lastCandidate)
-        row["referenceGeneration"]=String(v.ownerDomain.root.generation)
-        row["referenceRevision"]=String(v.ownerDomain.revision)
-        virtualPartitionProposalValues.append(row)
-    }
-    private func virtualPartitionRegionValues()->[[String:Any]] {
-        regions.prefix(8).map{r in ["name":r.name,"cachedArea":Self.replayBits(r.area),
-            "moles":Self.replayBits(r.moles),"targetArea":r.targetArea.map{Self.replayBits($0) as Any} ?? NSNull(),
-            "selectedPressure":r.selectedDryTarget.map{Self.replayBits($0.pressure) as Any} ?? NSNull(),
-            "selectedArea":r.selectedDryTarget.map{Self.replayBits($0.area) as Any} ?? NSNull(),
-            "standardArea":Self.replayBits(r.standardArea),"standardVolume":Self.replayBits(r.standardVolume),
-            "volumeCoefficient":Self.replayBits(r.volumeCoefficient)]}
-    }
-    private func recordVirtualPartitionSuccess(entry:[Vector2],history:[Vector2],dt:Double,
-        regionsBefore:[[String:Any]],filterCallsBefore:Int) {
-        guard Self.runtimeRetainedValueCaptureEnabled, donutWorldExecutionPermit != nil else{return}
-        var row:[String:Any]=["frameID":provenanceFrameID.map{String($0) as Any} ?? NSNull(),
-            "terminalCall":terminalConstraintCalls,"generation":String(provenanceOwner?.committed?.generation ?? 0),
-            "revision":String(provenanceRevision),"dt":Self.replayBits(dt),
-            "proposals":virtualPartitionProposalValues,"entryBits":virtualPartitionPoints(entry),
-            "historyBits":virtualPartitionPoints(history),"finalPositionBits":virtualPartitionPoints(workingPositions),
-            "finalVelocityBits":virtualPartitionPoints(workingVelocities),"massBits":workingMasses.prefix(512).map(Self.replayBits),
-            "regionsBefore":regionsBefore,"regionsAfter":virtualPartitionRegionValues(),
-            "filterCalls":selectedPassiveFilterCalls-filterCallsBefore,
-            "filterReason":selectedPassiveFilterCalls>filterCallsBefore ? (selectedPassiveFilterLastReceipt?.reason ?? "missing") : "not_called",
-            "speedClampActivated":virtualPartitionClampActivated,
-            "outerPasses":terminalLastSharedNonlinearPasses,"motionCalls":terminalLastMotionCertificates,
-            "terminalReason":terminalLastReason,"epochReason":terminalLastEpochMotionReason,
-            "overflow":virtualPartitionDiagnosticOverflow || vertexCount>512 || regions.count>8]
-        row["physicalCoveragePairCount"] = provenanceOwner?.committed?.pairs.count as Any? ?? NSNull()
-        row["physicalConstructionScansTotal"] = donutPhysicalConstructionScans
-        row["physicalConstructionChecksTotal"] = donutPhysicalConstructionChecks
-        row["physicalConstructionFeedbackPassesTotal"] = donutPhysicalConstructionFeedbackPasses
-        virtualPartitionSuccessValues.append(row)
-        if virtualPartitionSuccessValues.count>8 {virtualPartitionSuccessValues.removeFirst()}
-    }
-    func copyVirtualPartitionDiagnosticValues() throws -> [String:Any] {
-        provenanceLease.lock();defer{provenanceLease.unlock()}
-        Self.provenancePolicyLock.lock();defer{Self.provenancePolicyLock.unlock()}
-        try provenanceCheckLifecycleControl()
-        guard donutWorldExecutionPermit != nil,provenancePhase == .ready,
-              provenanceFailureReason==nil,let root=provenanceOwner?.committed,
-              provenancePoseBitsEqual(root.poseBits, workingPositions),let committed=selectedHoleCommittedGeometry,
-              committed.root==ObjectIdentifier(root),committed.revision==provenanceRevision else {
-            throw SelectedHoleVirtualPartitionAdmissibility.Failure.staleOwner
-        }
-        // Authorize the existing committed receipt; no root begin/query or solve.
-        try selectedHoleValidateCommitted(workingPositions,root:root)
-        let value:[String:Any]=["sourceIdentity":NC7DonutProductPreparationCapabilities.sourceIdentity,
-            "schema":"virtual-partition-live-values/1","records":virtualPartitionSuccessValues,
-            "retainedValueCaptureEnabled":Self.runtimeRetainedValueCaptureEnabled,
-            "retainedValueCaptureUnavailableReason":Self.runtimeRetainedValueCaptureEnabled ? "none" : Self.runtimeRetainedValueCaptureDisabledReason,
-            "recordLimit":8,"byteLimit":2*1024*1024,"ownerExported":false]
-        guard let data=try? JSONSerialization.data(withJSONObject:value,options:[.sortedKeys]),data.count<=2*1024*1024 else {
-            return ["complete":false,"overflow":true,"reason":"virtual_partition_value_limit"]
-        }
-        return value
-    }
-
     func coupledRestorationProposal(anchor: [Vector2], combinedOrigin: [Vector2],
         correctionLimit: Double, featureQuery: HardContactFeatureQuery?,
         validate: (([Vector2], [Int]) -> String?)?, invalidSeedReference: [Vector2]? = nil,
@@ -7729,17 +7346,6 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         }
         let ids = regions[nz.regionIndex].vertexIDs
         let initial = SoftBalloon.nozzleOrientationMeasure(anchor, ids: ids)
-        var virtualPartition: OwnedVirtualPartition?
-        var virtualPartitionError: String?
-        var initialPartitionFeasible = true
-        do {
-            virtualPartition = try captureOwnedVirtualPartition(anchor:anchor,budget:budget)
-            if let v=virtualPartition {
-                _ = try v.construction.observe(anchor)
-                initialPartitionFeasible = try v.construction.domainsValid(anchor) && v.construction.branchValid(anchor)
-            }
-        } catch {virtualPartitionError=String(describing:error);initialPartitionFeasible=false}
-        defer {recordVirtualPartitionProposal(virtualPartition,anchor:anchor,mode:diagnosticMode)}
         var planes = hardContactPlanes, invalid = invalidHardContactFeature
         func merge(_ features: [(vertex: Int, normal: Vector2, offset: Double)]) -> Bool {
             var changed = false
@@ -7775,7 +7381,6 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         // Primary support is geometric provenance, not every nonzero QP component.
         // Supporting no-worsening rows never promote an unrelated old defect.
         var primaryVertices = initialPrimaryVertices
-        if let v=virtualPartition {primaryVertices.formUnion(v.construction.support)}
         if let a = initial, a.area <= 0 || a.floatArea <= 0 { primaryVertices.formUnion(ids) }
         for (i, ps) in planes where ps.contains(where: { !$0.contains(anchor[i]) }) { primaryVertices.insert(i) }
         let ccdCapNeedsRepair = anchor.indices.contains { i in
@@ -7787,7 +7392,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         // Positive representable already-valid states keep their exact coordinates,
         // even when below the repair-only numerical construction margin.
         if !invalidSeedMode, !acceptedMotionMode, queryResult?.rejection == nil, let a = initial, a.area > 0, a.floatArea > 0,
-           hardFeasible, !invalid, !ccdCapNeedsRepair, initialPartitionFeasible {
+           hardFeasible, !invalid, !ccdCapNeedsRepair {
             return CoupledRestorationProposal(points: anchor, attempted: false, reason: "already_valid",
                                                primaryCapVertices: [], retainedHardFeatures: retainedFeatures())
         }
@@ -7795,7 +7400,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         // counted body crossing or hard-contact feature. Route that invalid
         // orientation through the same bounded, fully certified restoration.
         let nozzleNeedsRepair = initial.map { $0.area <= 0 || $0.floatArea <= 0 } ?? false
-        guard invalidSeedMode || acceptedMotionMode || nozzleNeedsRepair || !planes.isEmpty || invalid || queryResult?.rejection != nil || ccdCapNeedsRepair || !initialPartitionFeasible else {
+        guard invalidSeedMode || acceptedMotionMode || nozzleNeedsRepair || !planes.isEmpty || invalid || queryResult?.rejection != nil || ccdCapNeedsRepair else {
             return CoupledRestorationProposal(points: anchor, attempted: false, reason: "free_nozzle_outside_scope")
         }
         contactOrientationAttempts += 1
@@ -7808,7 +7413,6 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             contactOrientationLastReason = reason
             return CoupledRestorationProposal(points: nil, attempted: true, reason: reason)
         }
-        if let reason=virtualPartitionError {return reject("virtual_partition_"+reason)}
         if let reason = queryResult?.rejection { return reject(reason) }
         guard initial != nil, !invalid, anchor.allSatisfy({ $0.x.isFinite && $0.y.isFinite }),
               workingMasses.allSatisfy({ $0.isFinite && $0 > 0 }) else { return reject("nonfinite_or_invalid_input") }
@@ -7931,11 +7535,6 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             return any
         }
         while budget.consumeNonlinearPass() {
-            if let v=virtualPartition {
-                do {try validateOwnedVirtualPartition(v)} catch {return reject("virtual_partition_\(error)")}
-                v.passes += 1
-                primaryVertices.formUnion(v.construction.support)
-            }
             contactOrientationLastOuterPasses = budget.nonlinearPasses
             _ = closeCaps(linearization)
             let capsAtPassStart = caps
@@ -8167,13 +7766,6 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                 // Existing pass_rows captures every new row name/coefficient.
                 // Do not introduce unrecognized phases into the frozen collector.
             }
-            if let v=virtualPartition,!v.construction.triangles.isEmpty {
-                do {
-                    let virtualRows=try v.construction.rows(linearization:linearization,anchor:anchor,correctionLimit:correctionLimit)
-                    guard rows.count<=128-virtualRows.count else {return reject("virtual_partition_row_capacity")}
-                    rows.append(contentsOf:virtualRows)
-                } catch {return reject("virtual_partition_\(error)")}
-            }
             diagnosticPassStage = "rows_built"
             emitTerminalReplay("pass_rows", ["mode": diagnosticMode, "pass": budget.nonlinearPasses,
                 "linearization": SoftBalloon.replayPoints(linearization), "rows": SoftBalloon.replayRows(rows), "rowCount": rows.count,
@@ -8240,7 +7832,6 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                 if let vertices = physicalRowVertices[r] { primaryVertices.formUnion(vertices) }
             }
             let q = anchor.indices.map { anchor[$0] + delta[$0] }
-            virtualPartition?.lastCandidate=q
             guard orderedChartConstructions.allSatisfy({ $0.contains(delta: delta, candidate: q) }) else {
                 return reject("ordered_chart_reconstruction_box_exceeded")
             }
@@ -8280,7 +7871,6 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             var featureChanged = false
             if let query = featureQuery {
                 let refreshed = provenanceObserve { query(q,moved) }
-                virtualPartition?.refreshCounts.append(moved.count)
                 emitTerminalReplay("query_result", ["mode": diagnosticMode, "queryKind": "refresh", "pass": budget.nonlinearPasses,
                     "features": SoftBalloon.replayFeatures(refreshed.features), "featureCount": refreshed.features.count,
                     "queriedVertices": Array(moved.prefix(256)), "rejection": refreshed.rejection.map { $0 as Any } ?? NSNull(),
@@ -8289,21 +7879,6 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                 featureChanged = merge(refreshed.features)
                 if invalid { return reject("invalid_refreshed_hard_feature") }
                 for (i, ps) in planes where ps.contains(where: { !$0.contains(q[i]) }) { primaryVertices.insert(i) }
-            }
-            var partitionFeasible = true
-            var partitionDomainsFeasible = true
-            var partitionBranchFeasible: Bool? = true
-            if let v=virtualPartition {
-                do {
-                    try validateOwnedVirtualPartition(v)
-                    try v.construction.validateEndpointBox(q)
-                    _ = try v.construction.observe(q)
-                    primaryVertices.formUnion(v.construction.support)
-                    partitionDomainsFeasible = v.construction.domainsValid(q)
-                    partitionBranchFeasible = try partitionDomainsFeasible ? v.construction.branchValid(q) : nil
-                    partitionFeasible = partitionDomainsFeasible && partitionBranchFeasible == true
-                    if !partitionFeasible {v.relinearizations += 1}
-                } catch {return reject("virtual_partition_\(error)")}
             }
             var bad = countedPairs(in: q)
             let endpointPairCount = bad.count
@@ -8321,8 +7896,8 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                 }
             }
             var passCoverageStage: CoverageStage?
-            var motionSummary = partitionFeasible ? "not_checked_endpoint_crossings" : "not_checked_virtual_partition"
-            if bad.isEmpty && partitionFeasible {
+            var motionSummary = "not_checked_endpoint_crossings"
+            if bad.isEmpty {
                 let motion: RestorationMotionResult
                 var diagnosticFixedAxisProofs: [[String: Any]] = []
                 var diagnosticFixedAxisRescanNodes = 0
@@ -8418,7 +7993,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                 newCaps: newCaps, featureChanged: featureChanged, capsFeasible: capsFeasible,
                 capDomainsFeasible: capCurvatureDomainsFeasible && historicalDomainsFeasible,
                 planesFeasible: planesFeasible, historicalSidesFeasible: historicalSidesFeasible,
-                nozzleFeasible: qa.area >= qa.safeArea && qa.floatArea > 0 && partitionFeasible) {
+                nozzleFeasible: qa.area >= qa.safeArea && qa.floatArea > 0) {
                 if let reference = targetEpochAdmissionReference, reference.count == vertexCount,
                    reference.allSatisfy({ $0.x.isFinite && $0.y.isFinite }),
                    countedPairs(in: reference).isEmpty {
@@ -8445,24 +8020,6 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                         "reason": "invalid_target_epoch_admission_reference", "motionCalls": budget.motionCalls]
                 }
             }
-            if Self.runtimeRetainedValueCaptureEnabled, donutWorldExecutionPermit != nil,let v=virtualPartition {
-                if v.passValues.count<12 {
-                    v.passValues.append(["pass":budget.nonlinearPasses,"partitionFeasible":partitionFeasible,
-                        "domainsFeasible":partitionDomainsFeasible,"branchFeasible":partitionBranchFeasible.map{$0 as Any} ?? NSNull(),
-                        "endpointBoxContained":v.construction.endpointBoxContained.map{$0 as Any} ?? NSNull(),
-                        "maximumRepresentationBound":v.construction.maximumRepresentationBound,
-                        "maximumStrictTarget":v.construction.maximumStrictTarget,
-                        "newCaps":newCaps,"featureChanged":featureChanged,"capsFeasible":capsFeasible,
-                        "planesFeasible":planesFeasible,"historicalSidesFeasible":historicalSidesFeasible,
-                        "capDomainsFeasible":capCurvatureDomainsFeasible && historicalDomainsFeasible,
-                        "nozzleFeasible":qa.area>=qa.safeArea && qa.floatArea>0,"badPairCount":bad.count,
-                        "capCount":caps.count,"planeCount":planes.values.reduce(0){$0+$1.count},
-                        "motionStatus":motionSummary,"motionCalls":budget.motionCalls,
-                        "anchorCorrection":Self.replayBits(maximum),"combinedCorrection":Self.replayBits(combined),
-                        "originalAnchorCorrection":originalRestorationDiagnostic.map{Self.replayBits($0) as Any} ?? NSNull(),
-                        "correctionLimit":Self.replayBits(correctionLimit)])
-                } else {virtualPartitionDiagnosticOverflow=true}
-            }
             diagnosticPassStage = "gates_evaluated"
             emitTerminalReplay("pass_decision", ["mode": diagnosticMode, "pass": budget.nonlinearPasses,
                 "badPairs": bad.prefix(128).map { [$0.0, $0.1] }, "badPairCount": bad.count,
@@ -8485,7 +8042,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                 "pairs": SoftBalloon.replayPairs(pairRows), "pairCount": pairRows.count,
                 "overflow": bad.count > 128 || pairRows.count > 128 || planes.values.reduce(0, { $0 + $1.count }) > 512])
             if bad.isEmpty, !newCaps, !featureChanged, capsFeasible, capCurvatureDomainsFeasible, historicalDomainsFeasible, planesFeasible, historicalSidesFeasible,
-               qa.area >= qa.safeArea, qa.floatArea > 0, partitionFeasible {
+               qa.area >= qa.safeArea, qa.floatArea > 0 {
                 if let reason = provenanceObserve({ validate(q,moved) }) { return reject(reason) }
                 for i in q.indices {
                     let check = checkCap(i, q)
@@ -8517,8 +8074,6 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                 lastBudgetPassSummary = ["attempt": contactOrientationAttempts,
                     "terminalCall":terminalConstraintCalls, "outerPass": contactOrientationLastOuterPasses, "reason": "terminal_nonlinear_budget_exhausted",
                     "capsFeasible": capsFeasible, "planesFeasible": planesFeasible,
-                    "partitionDomainsFeasible":partitionDomainsFeasible,
-                    "partitionBranchFeasible":partitionBranchFeasible.map{$0 as Any} ?? NSNull(),
                     "invalidSeedMode": invalidSeedMode, "acceptedMotionMode": acceptedMotionMode,
                     "historicalSidesFeasible": historicalSidesFeasible,
                     "nozzleArea": qa.area, "nozzleSafeArea": qa.safeArea, "nozzleFloatArea": qa.floatArea,
@@ -9418,16 +8973,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             }
             numericalContractionReference = reference
         }
-        let donutRigidCandidate: [Vector2]?
-        do {
-            donutRigidCandidate = try donutFrozenShapeGoalIfActive().map {
-                let fitted = try Self.selectedUniqueRigidShapeGoal(positions: entry, goal: $0,
-                    masses: workingMasses, vertexIDs: Array(entry.indices))
-                return try donutOwnedRigidContactCandidate(fitted, budget: budget,
-                    expectedRevision: commitRevision)
-            }
-        } catch { reject("donut_frozen_candidate_binding_\(error)"); return }
-        let terminalInput = donutRigidCandidate ?? entry
+        let terminalInput = entry
         let ccd = ContactSolver.selfCCDEnabled ? freshCrossingProposal(from: terminalInput, workBudget: budget,
             numericalContractionReference: numericalContractionReference)
             : FreshCrossingProposal(points: terminalInput, reason: nil, passes: 0)
@@ -9648,10 +9194,6 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                 "motionCalls": budget.motionCalls])
         }
         do {
-        // A closure may refuse a rigid candidate, but may never silently deform it.
-        if let frozen = donutRigidCandidate, provenanceBits(q) != provenanceBits(frozen) {
-            reject("donut_frozen_terminal_deformation"); return
-        }
             try provenanceCommit(q, stage: proposal.coverageStage ?? epochMotion.coverageStage,
                                  expectedRevision:commitRevision)
         } catch { reject("contact_provenance_final_commit_\(error)"); return }
@@ -9680,7 +9222,6 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     var windowPenetrationNow: [Double] = []
 
 
-
     public func endSubstep(dt: Double, options: SolverOptions, contactCorrectionLimit: Double? = nil,
                            hardContactValidator: (([Vector2], [Int]) -> String?)? = nil,
                            hardContactFeatureQuery: HardContactFeatureQuery? = nil) throws {
@@ -9700,15 +9241,8 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         defer { if let frame = standaloneFrame { retireFrameLedger(frameID:frame) } }
         provenanceStageHook("7附着+再兜底后")
         if let reason = provenanceFailureReason { abortOpenSubstep(cause:reason); throw provenanceFail(reason) }
-        // One invocation owns this buffer; successful calls discard it without serialization.
-        virtualPartitionProposalValues=[];virtualPartitionDiagnosticOverflow=false;virtualPartitionClampActivated=false
-        let partitionEntry=Self.runtimeRetainedValueCaptureEnabled && donutWorldExecutionPermit != nil ? positions : []
-        let partitionHistory=Self.runtimeRetainedValueCaptureEnabled && donutWorldExecutionPermit != nil ? previousPositions : []
-        let partitionRegions=Self.runtimeRetainedValueCaptureEnabled && donutWorldExecutionPermit != nil ? virtualPartitionRegionValues() : []
-        let partitionFilterCalls=selectedPassiveFilterCalls
         let previousOwnedCapture = ownedTerminalValueCapture
         let effectiveTerminalCorrectionLimit = contactCorrectionLimit ?? ContactSolver().maxCorrectionEffective
-        if Self.runtimeRetainedValueCaptureEnabled, donutWorldExecutionPermit != nil { ownedTerminalValueCapture = OwnedTerminalValueCapture(terminalCallOrdinal:terminalConstraintCalls+1) }
         defer { ownedTerminalValueCapture = previousOwnedCapture }
         ownedTerminalValueCapture?.record("model", ownedTerminalModelValues(dt:dt, options:options,
             correctionLimit:effectiveTerminalCorrectionLimit))
@@ -9760,8 +9294,6 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         preserveConstrainedRigidVelocity(acceptedConstraintVelocity, dt: dt, options: options)
         updateRegionGeometry()
         updateVirialPressure(options: options)
-        recordVirtualPartitionSuccess(entry:partitionEntry,history:partitionHistory,dt:dt,
-            regionsBefore:partitionRegions,filterCallsBefore:partitionFilterCalls)
     }
 
     /// 只夹**形变**速度，刚体平移与转动另按`rigidMax`兜底（决策120的口径）。
@@ -9783,7 +9315,6 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         var vcClamped = vc
         let cap = Swift.max(rigidMax, vMax)
         if rigidSpeed > cap {
-            if donutWorldExecutionPermit != nil {virtualPartitionClampActivated=true}
             vcClamped = vc * (cap / rigidSpeed)
         }
         for i in 0..<vertexCount {
@@ -9792,7 +9323,6 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             var def = workingVelocities[i] - rigid
             let speed = def.length
             if speed > vMax {
-                if donutWorldExecutionPermit != nil {virtualPartitionClampActivated=true}
                 def *= vMax / speed
             }
             workingVelocities[i] = vcClamped + Vector2(x: -omega * r.y, y: omega * r.x) + def
@@ -10377,44 +9907,12 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             let p = regionPerimeter(region)
             region.perimeter = p
             if region.isThroat {
-                if donutZeroExitSupportActive {
-                    do {
-                        guard let nz=nozzle,regions[nz.regionIndex] === region,
-                              let payload=try donutExitStoredPayload() else {throw DonutZeroExitFailure.binding}
-                        region.targetArea=payload.throatArea
-                        try donutExitLifecycle.proposeFilterState(payload.destinationFilterState)
-                        region.tipLambdaScale.removeAll(keepingCapacity:true)
-                    } catch {abortSelectedGasReference(error);return}
-                    continue
-                }
                 // 压差死区（决策114）：喉道的λ(dp)在λ≈1.5到3.5之间近乎平坦，dλ/dp极大——实测腔压1.8%的
                 // 纹波被放大成目标λ 56%的摆动（增益约30倍）。读瞬时压差必然与「目标变→喉道动→腔压变」
                 // 构成极限环（rabbit-cookie耳朵一收一放，静置3 s后仍有1.1 m/s）。压差相对上次求解时
                 // 变化不超过死区就沿用旧目标，纹波直接被挡在环外；真实的压差变化照样穿过死区。
                 var solvePressure:Double
                 var target:Double
-                if selectedHoleMaterialIdentity != nil {
-                let filterInput=DonutTerminalFilterInput(imposedPressure:region.imposedPressure,
-                    previousPressureReference:region.targetPressureReference,
-                    previousArea:region.targetArea,dt:dt,pressureDeadband:options.throatPressureDeadband,
-                    followsChamberInflation:options.throatFollowsChamberInflation,
-                    deflatedArea:region.deflatedArea,branchLambda:region.branchLambda,
-                    chamberInflation:chamberInflation,smoothing:options.throatTargetSmoothing,
-                    squeezedSelectedNozzle:squeezedBelowStandard && nozzle.map {
-                        $0.regionIndex >= 0 && $0.regionIndex < regions.count && regions[$0.regionIndex] === region
-                    } == true,standardArea:region.standardArea,
-                    growthLimit:region.targetGrowthLimitPerSubstep)
-                let pressureProposal=DonutTerminalFilter.pressure(filterInput)
-                solvePressure=pressureProposal.value
-                // Preserve the inherited write-before-raw-solve behavior.
-                region.targetPressureReference=pressureProposal.reference
-                if selectedTerminalReference != nil, let nz = nozzle, regions[nz.regionIndex] === region {
-                    do { target = try selectedTerminalArea(pressure: solvePressure, options: options) }
-                    catch { abortSelectedGasReference(error); return }
-                } else { target = region.area(atPressure: solvePressure, law: law, tensionScale: options.tensionScale) }
-                target=DonutTerminalFilter.finish(filterInput,solvePressure:solvePressure,
-                    pressureReference:pressureProposal.reference,raw:target).area
-                } else {
                 solvePressure = region.imposedPressure
                 if options.throatPressureDeadband > 0, let ref = region.targetPressureReference,
                    abs(solvePressure - ref) <= options.throatPressureDeadband * Swift.max(abs(ref), 1.0) {
@@ -10453,12 +9951,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                     let limit = region.targetGrowthLimitPerSubstep
                     target = min(max(target, previous / limit), previous * limit)
                 }
-                }
                 region.targetArea = target
-                if donutExitPrepared?.progress == 1,donutExitOwnsFreezeBoundary {
-                    do {try donutExitLifecycle.proposeFilterState(pressureReference:region.targetPressureReference,terminalArea:target)}
-                    catch {abortSelectedGasReference(error);return}
-                }
                 if selectedTerminalReference != nil, let nz = nozzle, regions[nz.regionIndex] === region {
                     do { try storeSelectedTerminalGoal(target) }
                     catch { abortSelectedGasReference(error); return }
@@ -10625,7 +10118,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             authoredMouthMaterialModeApplied=false
             if options.membraneBendingScale>0,options.tensionScale>0,options.shapeMatchingBeta>0,options.maxBendingCorrection>0 {
                 let goal=numericalYieldedCurvatureGoal(bendingGoal)
-                let baseline=DonutZeroExitMaterialOptions.applying(softness:50,to:SolverOptions()).shapeMatchingBeta
+                let baseline=SoftnessSolverOptions.applying(softness:50,to:SolverOptions()).shapeMatchingBeta
                 let rate = -Foundation.log(max(1-min(options.shapeMatchingBeta,1),1e-12)) /
                     max(-Foundation.log(max(1-baseline,1e-12)),1e-12) * dt/(1.0/120.0)
                 var mouthRun:[Int]=[],mouthOwner = -1
@@ -11795,7 +11288,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         // Existing implicit inertia and whole-step relaxation keep these soft.
         var dryBendRate = 0.0
         if numericalConstraintResponseEnabled, options.shapeMatchingBeta > 0 {
-            let baseline=DonutZeroExitMaterialOptions.applying(softness:50,to:SolverOptions()).shapeMatchingBeta
+            let baseline=SoftnessSolverOptions.applying(softness:50,to:SolverOptions()).shapeMatchingBeta
             dryBendRate = -Foundation.log(max(1-min(options.shapeMatchingBeta,1),1e-12))
                 / max(-Foundation.log(max(1-baseline,1e-12)),1e-12)
         }
@@ -12846,7 +12339,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         // remain slower and beta==0 remains disabled. Rigid beta==1 stays rigid.
         var shapeResponse=beta
         if referenceChamberMouthTargetEnabled && nozzle != nil,beta>0,beta<1 {
-            let baseline=DonutZeroExitMaterialOptions.applying(softness:50,to:SolverOptions()).shapeMatchingBeta
+            let baseline=SoftnessSolverOptions.applying(softness:50,to:SolverOptions()).shapeMatchingBeta
             let baseRate = -Foundation.log(max(1-baseline,1e-12))
             let rate = -Foundation.log(max(1-beta,1e-12))/max(baseRate,1e-12)
             shapeResponse=1-Foundation.exp(-max(referenceShapeSubstepDT,0)*rate/referenceConstraintResponseSeconds)
@@ -12866,7 +12359,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         if hasSelectedDryGasReference {
             do {
                 try validateSelectedReferenceGoals()
-                let selectedContour = try donutFrozenShapeGoalIfActive() ?? selectedComposedGoal()
+                let selectedContour = try selectedComposedGoal()
                 guard let composed = selectedContour else {
                     throw SelectedDryReferenceFailure.missingGeometry
                 }
@@ -13016,9 +12509,6 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         }
         } // One per-region fitted target; no secondary neck-frame mixture.
         // Preserve the already validated composed goal after its proper rigid fit.
-        // Only selected Donut owners may offer it for a rejected post-knot goal.
-        let donutCoherentKnotSource = usedSelectedGoal && selectedHoleMaterialIdentity != nil ? goalSum : nil
-        if !donutZeroExitSupportActive {
         // 打结时两个结顶点的目标取平均：参考形状里它们相距12 mm，各自的目标会把被钉在一起的结顶点往两边拉，
         // 再由打结约束合回来，在共享角点上形成每子步的拉锯（0.2 atm下角点抖到约4 m/s，本机复现）
         if isTied, let nz = nozzle, goalCount[nz.knotA] > 0, goalCount[nz.knotB] > 0 {
@@ -13057,42 +12547,9 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             goalCount[nz.lipA] = 1
             goalCount[nz.lipB] = 1
         }
-        }
-        if usedSelectedGoal,donutZeroExitSupportActive {
-            do {
-                guard let budget=donutExitBudget else {throw DonutZeroExitFailure.binding}
-                try budget.chargeInheritedPostFitValidation()
-                try validateSelectedHoleComposedGeometry(goalSum)
-            } catch {abortSelectedGasReference(error);return nil}
-        } else {
         if usedSelectedGoal {
             do { try validateSelectedHoleComposedGeometry(goalSum) }
-            catch SelectedDryReferenceFailure.shapeOutsideDomain {
-                guard isTied, let coherentSource = donutCoherentKnotSource,
-                      let refusal = donutLastComposedTargetRefusal,
-                      donutCoherentKnotApplicable(source: coherentSource, rewritten: goalSum, refusal: refusal) else {
-                    abortSelectedGasReference(SelectedDryReferenceFailure.shapeOutsideDomain); return nil}
-                donutCoherentKnotGoalAttempts += 1
-                donutCoherentKnotLegacyFailure = String(reflecting: refusal)
-                donutCoherentKnotRetryFailure = nil
-                donutLastComposedTargetRefusal = nil
-                do {
-                    var candidate = try donutCoherentTiedTarget(coherentSource)
-                    donutLastComposedTargetRefusal = nil
-                    donutCoherentKnotGoalValidations += 1
-                    try validateSelectedHoleComposedGeometry(candidate)
-                    goalSum = candidate
-                    donutCoherentKnotGoalAccepted += 1
-                } catch {
-                    if let alternative = donutLastComposedTargetRefusal {
-                        donutCoherentKnotRetryFailure = String(reflecting: alternative)
-                    } else {
-                        donutCoherentKnotRetryFailure = String(describing: error)
-                    }
-                    abortSelectedGasReference(error); return nil}
-            }
             catch { abortSelectedGasReference(error); return nil}
-        }
         }
         return PreparedMaterialShape(goalSum:goalSum, goalCount:goalCount, goalWeight:goalWeight,
             response:materialShapeResponse(beta:beta, usedSelectedGoal:usedSelectedGoal))
@@ -13363,97 +12820,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         }
     }
 
-    private func validSelectedHoleMaterialIdentity() -> Bool {
-        guard let h=selectedHoleMaterialIdentity,ordinaryMaterialArchive==nil,
-              h.recipeIdentity==localNeckMaterialIdentity,!h.persistable,
-              h.geometryReferenceIdentity==selectedHoleGeometryReferenceIdentity,h.sourceSHA256==selectedHoleResourceSHA256,
-              h.sizeScaleBits==localNeckMaterialSizeScale?.bitPattern,
-              h.softnessBits==50.0.bitPattern,
-              h.restBits==restEdgeLengths.map({$0.bitPattern}),
-              h.capBits==restEdgeLengths.map({(law.lambdaMax*$0*0.999).bitPattern}),
-              h.nextVertex==nextVertex,regions.count==2,
-              regions[0].boundaryDomain?.cycles==h.bodyCycles,
-              regions[0].edgeIDs==h.bodyEdges,regions[1].vertexIDs==h.terminalVertices,
-              regions[0].boundaryDomain?.membraneEdges.map({$0.start})==h.bodyEdges,
-              regions[0].boundaryDomain?.membraneEdges.map({$0.end})==h.bodyEdges.map({nextVertex[$0]}),
-              let nz=nozzle,nz.chamberIndex==0,nz.regionIndex==1,h.terminalVertices.count==6,
-              nz.rootA==h.terminalVertices[0],nz.rootB==h.terminalVertices[5],
-              nz.knotA==h.terminalVertices[1],nz.knotB==h.terminalVertices[4],
-              nz.lipA==h.terminalVertices[2],nz.lipB==h.terminalVertices[3],
-              regions[0].thicknessScale.bitPattern==h.bodyThicknessBits,
-              regions[1].thicknessScale.bitPattern==h.terminalThicknessBits,
-              regions[0].standardVolume.bitPattern==h.normalVolumeBits,
-              h.constitutiveLawBits==[law.c1,law.c2,law.t0,law.lambdaMax,law.hardenExponent].map({$0.bitPattern}),
-              localNeckRestLengths.keys.sorted()==h.localEdges else {return false}
-        return h.matchesInstalled(terminalMechanics:.capture(region:regions[1],nozzle:nz),geometry:selectedHoleGeometryReferenceIdentity ?? "",source:selectedHoleResourceSHA256 ?? "",bodyCycles:regions[0].boundaryDomain?.cycles ?? [],bodyEdges:regions[0].edgeIDs,terminal:regions[1].vertexIDs,local:localNeckRestLengths.keys.sorted(),next:nextVertex,rests:restEdgeLengths,caps:restEdgeLengths.map{law.lambdaMax*$0*0.999},bodyThickness:regions[0].thicknessScale,terminalThickness:regions[1].thicknessScale,normalVolume:regions[0].standardVolume,softness:Double(bitPattern:h.softnessBits),scale:localNeckMaterialSizeScale ?? .nan,law:[law.c1,law.c2,law.t0,law.lambdaMax,law.hardenExponent],latexMass:latexMass,referenceLambdaStd:materialReferenceLambdaStd)
-    }
 
-    /// Birth window only, after GasNetwork's ordinary terminal calibration.
-    /// Failure discards the unpublished owner; no partial owner may be published.
-    func installSelectedHoleMaterial(_ packet:SelectedHoleBirthPreparation, terminalWitness:SelectedHoleTerminalFinalizationWitness) throws {
-        try provenanceCheckLifecycleControl()
-        let c=packet.geometry.content
-        guard terminalWitness.owner==ObjectIdentifier(self),terminalWitness.restBits==restEdgeLengths.map({$0.bitPattern}),
-              regions.count==2,let witnessedNozzle=nozzle,
-              terminalWitness.mechanics==SelectedTerminalMechanicalIdentity.capture(region:regions[1],nozzle:witnessedNozzle),
-              regions[1].lambdaCap.isFinite,regions[1].lambdaCap>0 else {throw LocalNeckMaterialRecipe.Failure.ownerMismatch}
-        guard localMaterialBirthWindowOpen,provenancePhase == .building,provenanceOwner==nil,
-              localNeckMaterialIdentity==nil,ordinaryMaterialArchive==nil,selectedHoleMaterialIdentity==nil,
-              workingPositions==c.frames.standard,restPositions==workingPositions,law==packet.materialLaw,latexMass==packet.latexMass,materialReferenceLambdaStd==packet.referenceLambdaStd,
-              regions.count==2,!regions[0].isThroat,regions[1].isThroat,regions.allSatisfy({$0.liquidVolume==0}),
-              regions[0].boundaryDomain==packet.bodyDomain,regions[0].vertexIDs==c.bodyMembers,
-              regions[0].edgeIDs==c.bodyMembrane.map({$0.a}),regions[1].vertexIDs==c.nozzleMembers,
-              regions[1].edgeIDs==c.nozzleMembrane.map({$0.a}),regions[0].lambdaStd==packet.referenceLambdaStd,
-              regions[0].thicknessScale==1,regions[0].standardVolume==packet.reference.normalVolume,
-              let frames=keyframeSet,frames.deflated==c.frames.deflated,frames.standard==c.frames.standard,frames.max==c.frames.max,
-              frames.areaTables==c.areaTables.map({$0.values}),let nz=nozzle,nz.chamberIndex==0,nz.regionIndex==1,
-              nz.rootA==c.nozzleMembers[0],nz.rootB==c.nozzleMembers[5],nz.knotA==c.nozzle.knot[0],nz.knotB==c.nozzle.knot[1],
-              nz.lipA==c.nozzle.lips[0],nz.lipB==c.nozzle.lips[1] else {throw LocalNeckMaterialRecipe.Failure.ownerMismatch}
-        _=try packet.validateActualFinalBoundary(workingPositions)
-        try packet.bodyDomain.validateSuccessors(nextVertex);try packet.terminalDomain.validateSuccessors(nextVertex)
-        let local=Set(packet.material.local)
-        var rest=restEdgeLengths
-        for edge in packet.material.edges {
-            guard nextVertex[edge.start]==edge.end,edgeOwner[edge.start]==0,
-                  edge.isBody == !local.contains(edge.start) else {throw LocalNeckMaterialRecipe.Failure.ownerMismatch}
-            if edge.isBody {guard rest[edge.start]==edge.rest else {throw LocalNeckMaterialRecipe.Failure.ownerMismatch}}
-            else {rest[edge.start]=edge.rest}
-        }
-        let standard=(0..<vertexCount).map{workingPositions[$0].distance(to:workingPositions[nextVertex[$0]])}
-        // Actual installed caps use precisely the existing owner operation order.
-        let caps=rest.map{law.lambdaMax*$0*0.999}
-        for i in 0..<vertexCount {
-            var endpoint=0.0
-            for frame in [frames.deflated,frames.standard,frames.max] {
-                let j=nextVertex[i],length=frame[i].distance(to:frame[j])
-                let a=Vector2(x:Double(Float(frame[i].x)),y:Double(Float(frame[i].y))),b=Vector2(x:Double(Float(frame[j].x)),y:Double(Float(frame[j].y)))
-                endpoint=max(endpoint,max(length,a.distance(to:b)))
-                guard length.isFinite,length>0,endpoint<caps[i] else {throw LocalNeckMaterialRecipe.Failure.reserveFailure}
-            }
-            if local.contains(i) {guard caps[i]-endpoint>=max(0.00005*packet.geometry.sizeScale,0.05*caps[i]) else {throw LocalNeckMaterialRecipe.Failure.reserveFailure}}
-        }
-        let identity=try SelectedHoleMaterialIdentity.make(terminalMechanics:terminalWitness.mechanics,geometry:packet.geometry.referenceIdentity,
-            source:c.family.descriptor.resourceSHA256,policy:SelectedHoleBirthPreparation.policyVersion,
-            bodyCycles:packet.bodyDomain.cycles,bodyEdges:regions[0].edgeIDs,terminal:regions[1].vertexIDs,
-            local:packet.material.local.sorted(),next:nextVertex,rests:rest,caps:caps,
-            bodyThickness:regions[0].thicknessScale,terminalThickness:regions[1].thicknessScale,
-            normalVolume:regions[0].standardVolume,softness:50,scale:packet.geometry.sizeScale,
-            law:[law.c1,law.c2,law.t0,law.lambdaMax,law.hardenExponent],latexMass:latexMass,referenceLambdaStd:materialReferenceLambdaStd)
-        let total=rest.reduce(0,+),mass=(0..<vertexCount).map{latexMass*(rest[prevVertex[$0]]+rest[$0])/(2*total)}
-        guard total.isFinite,total>0,mass.allSatisfy({$0.isFinite && $0>0}),abs(mass.reduce(0,+)-latexMass)<=latexMass*1e-12 else {throw LocalNeckMaterialRecipe.Failure.invalidReference}
-        try regions[0].installLocalMaterialReference(LocalNeckThermodynamicReference(regions[0]),mechanicalPerimeter:regions[0].edgeIDs.reduce(0){$0+rest[$1]})
-        localNeckKeyframes=frames;restEdgeLengths=rest
-        for i in packet.material.local {localNeckRestLengths[i]=rest[i];localNeckStandardStrain[i]=standard[i]/rest[i]}
-        selectedHoleContactDomain = try SelectedHoleContactDomain(prepared:packet.geometry,next:nextVertex)
-        selectedHoleGeometryAdmission = try SelectedHoleGeometryAdmission(prepared: packet.geometry, materialIdentity: identity.recipeIdentity)
-        selectedHoleMaterialIdentity=identity;selectedHoleGeometryReferenceIdentity=packet.geometry.referenceIdentity;selectedHoleResourceSHA256=c.family.descriptor.resourceSHA256;localNeckMaterialIdentity=identity.recipeIdentity
-        localNeckMaterialSizeScale=packet.geometry.sizeScale;localNeckReservePolicy=LocalNeckMaterialRecipe.scalePolicyIdentity
-        localNeckComplianceSoftness=50;localNeckComplianceScale=try OrdinaryLocalNeckSoftness.stiffnessGain(50)
-        latexMassPerVertex=mass;workingMasses=mass
-        bendingGoal=[];bendingLineForce=[];bendingLineStretch=[];bendingRegionForce=[];bendingRegionStretch=[];restArcPrefix=[];loopRestLength=[]
-        invalidateLocalMaterialTargets();prepareBending(options:SolverOptions());updateMasses(env:.standardAir,options:SolverOptions())
-        try checkLocalMaterialState()
-    }
 
     /// Dormant birth-only adapter. MeshAsset must not call this until every
     /// selected-reference pressure/volume/target consumer has checked dispatch.
@@ -13464,7 +12831,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         try checkLocalMaterialState()
         guard localMaterialBirthWindowOpen, provenancePhase == .building,
               provenanceOwner == nil, dryReferenceInstallation == nil,
-              localNeckMaterialIdentity != nil, (ordinaryMaterialArchive != nil || selectedHoleMaterialIdentity != nil),
+              localNeckMaterialIdentity != nil, ordinaryMaterialArchive != nil,
               let scale = localNeckMaterialSizeScale, let keyframes = localNeckKeyframes,
               keyframeSet == keyframes, workingPositions == restPositions,
               regions.filter({ !$0.isThroat }).count == 1,
@@ -13482,8 +12849,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             throw LocalNeckMaterialRecipe.Failure.invalidMaterialState("dry reference edge ownership")
         }
         let descriptor:DryBodyReferenceDescriptor
-        if let hole=selectedHoleMaterialIdentity {descriptor=try DryBodyReferenceDescriptor(holeMaterialIdentity:hole)}
-        else if let material=ordinaryMaterialArchive {descriptor=try DryBodyReferenceDescriptor(mechanicalMaterialArchive:material,sizeScale:scale)}
+        if let material=ordinaryMaterialArchive {descriptor=try DryBodyReferenceDescriptor(mechanicalMaterialArchive:material,sizeScale:scale)}
         else {throw DryBodyReferenceBindingFailure.invalidDescriptor}
         let local = Set(localNeckRestLengths.keys)
         let edges = body.edgeIDs.map { edge in
@@ -13494,11 +12860,10 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             points.map { BodyGasReference.Point(x: $0.x, y: $0.y) }
         }
         let environment = GasEnvironment.standardAir
-        let stablePoseArea = selectedHoleMaterialIdentity != nil && scale != 1
         let evaluator = try BodyGasReference(poses: poses, areaCycles: body.boundaryDomain?.cycles ?? [body.vertexIDs], edges: edges,
             normalVolume: body.standardVolume,
             law: .init(c1: law.c1, c2: law.c2, t0: law.t0, limit: law.lambdaMax, hardenExponent:law.hardenExponent),
-            canonicalEnvironment: .init(pressure: environment.pressure, rt: environment.rt), stablePoseArea: stablePoseArea,
+            canonicalEnvironment: .init(pressure: environment.pressure, rt: environment.rt), stablePoseArea: false,
             requireAuthoredCaps: ordinaryMaterialArchive?.preservesRegisteredAssetMaterial != true)
         guard let nz = nozzle, regions.indices.contains(nz.regionIndex), nz.chamberIndex == bodyIndex else {
             throw LocalNeckMaterialRecipe.Failure.invalidMaterialState("selected terminal ownership")
@@ -13517,7 +12882,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         let terminalM = terminalPoints(keyframes.max)
         let normalPressure = try evaluator.canonical(endpoint: .normal).state.pressure.midpoint
         let maximumPressure = try evaluator.canonical(endpoint: .maximum).state.pressure.midpoint
-        let terminalIdentity = ShortTerminalPressureReference.version + "/" + ShortTerminalGeometryReference.version + (selectedHoleMaterialIdentity.map { "/" + $0.recipeIdentity } ?? "")
+        let terminalIdentity = ShortTerminalPressureReference.version + "/" + ShortTerminalGeometryReference.version
         let pressureReference = try ShortTerminalPressureReference(identity: terminalIdentity,
             deflated: .init(area: ShortTerminalGeometryReference.area(terminalD), pressure: 0),
             normal: .init(area: ShortTerminalGeometryReference.area(terminalN), pressure: normalPressure),
@@ -13598,43 +12963,10 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         }
 
         if regions.contains(where: { $0.boundaryDomain != nil }) {
-            donutLastComposedTargetRefusal = nil
-            guard let verifier = selectedHoleGeometryAdmission else {
-                throw SelectedDryReferenceFailure.shapeOutsideDomain
-            }
-            switch gasGeometryPolicy {
-            case .legacyEmbeddedPartitions:
-                switch verifier.prepared.validateFinalBoundary(goal) {
-                case .geometry: break
-                case .refused(let refusal):
-                    donutLastComposedTargetRefusal = refusal
-                    throw SelectedDryReferenceFailure.shapeOutsideDomain
-                }
-            case .dryRetainedBodyScalarV1, .dryZeroStockTerminalScalarV2:
-                do {
-                    // A substep alone is not a cache key: pressure/area targets
-                    // can change between calls. Compare all coordinate bits.
-                    if let cached = retainedScalarGoalValidationCache,
-                       cached.goal.count == goal.count,
-                       zip(cached.goal, goal).allSatisfy({
-                           $0.x.bitPattern == $1.x.bitPattern && $0.y.bitPattern == $1.y.bitPattern
-                       }) {
-                        try cached.result.get()
-                    } else {
-                        let result = Result { try verifier.prepared.validateRetainedScalarPhysicalGoal(goal) }
-                        retainedScalarGoalValidationCache = (goal, result)
-                        try result.get()
-                    }
-                }
-                catch let refusal as PreparedApprovedHoleGeometry.Refusal {
-                    donutLastComposedTargetRefusal=refusal
-                    throw SelectedDryReferenceFailure.shapeOutsideDomain
-                }
-            }
+            throw SelectedDryReferenceFailure.shapeOutsideDomain
         }
     }
     private func selectedComposedGoal() throws -> [Vector2]? {
-        if let payload=try donutExitStoredPayload() {return payload.points}
         guard let installed = dryReferenceInstallation else { return nil }
         guard let nz = nozzle, let body = try selectedGoal(installed.bodyIndex),
               let terminal = try selectedGoal(nz.regionIndex),
@@ -13667,16 +12999,6 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             return result
     }
     private func storeSelectedBodyGoal(_ ci: Int, target: SelectedDryTarget) throws {
-        if selectedHoleMaterialIdentity != nil {
-            if let payload=target.donutExitSupport {
-                try storeDonutExitSupportedGoals(bodyIndex:ci,target:target,payload:payload)
-                return
-            }
-            let goal=try makeDonutExitBodyGoal(ci,target:target)
-            if try installDonutExitEndpointGoals(bodyIndex:ci,bodyGoal:goal) {return}
-            selectedReferenceGoals[ci]=goal;regions[ci].targetArea=target.area
-            invalidateLocalMaterialTargets();return
-        }
         guard let keyframes = localNeckKeyframes else { throw SelectedDryReferenceFailure.missingGeometry }
         let region = regions[ci], ids = region.vertexIDs
         var points = (0..<vertexCount).map { keyframes.position($0, s: target.shapeCoordinate) }
@@ -13791,10 +13113,6 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                 throw LocalNeckMaterialRecipe.Failure.invalidMaterialState("local softness target")
             }
         }
-        if selectedHoleMaterialIdentity != nil {
-            try setDonutWorldNeckSoftness(value, gain: gain, options: options)
-            return
-        }
         let previousThread = provenanceThread
         provenanceThread = commandThread
         defer { provenanceThread = previousThread }
@@ -13897,21 +13215,14 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         let tx_restorationDependentDecisions=restorationDependentDecisions;let tx_restorationDependentDecisionsDropped=restorationDependentDecisionsDropped;let tx_restorationBudgetRejectionWitnesses=restorationBudgetRejectionWitnesses;let tx_restorationBudgetWitnessesDropped=restorationBudgetWitnessesDropped;let tx_terminalConstraintCalls=terminalConstraintCalls;let tx_terminalResidualCCDSeeds=terminalResidualCCDSeeds
         let tx_terminalFirstResidualCCDWitness=terminalFirstResidualCCDWitness;let tx_terminalResidualCCDWitnessesSkipped=terminalResidualCCDWitnessesSkipped;let tx_lastPenetration=lastPenetration;let tx_penetrationNow=penetrationNow;let tx_windowPenetrationNow=windowPenetrationNow;let tx_implicitMembraneScratch=implicitMembraneScratch
         let tx_implicitMaterialCaches=implicitMaterialCaches;let tx_numericalCurvatureYieldObservation=numericalCurvatureYieldObservation
-        let tx_selectedHoleMaterialIdentity=selectedHoleMaterialIdentity;let tx_selectedHoleContactDomain=selectedHoleContactDomain;let tx_selectedHoleGeometryAdmission=selectedHoleGeometryAdmission;let tx_selectedHoleCommittedGeometry=selectedHoleCommittedGeometry;let tx_selectedHoleGeometryReferenceIdentity=selectedHoleGeometryReferenceIdentity;let tx_selectedHoleResourceSHA256=selectedHoleResourceSHA256
         let tx_ordinaryMaterialArchive=ordinaryMaterialArchive;let tx_localNeckMaterialIdentity=localNeckMaterialIdentity;let tx_localNeckMaterialSizeScale=localNeckMaterialSizeScale;let tx_localNeckReservePolicy=localNeckReservePolicy;let tx_localNeckComplianceSoftness=localNeckComplianceSoftness;let tx_localNeckComplianceScale=localNeckComplianceScale
         let tx_localNeckStandardStrain=localNeckStandardStrain;let tx_localNeckRestLengths=localNeckRestLengths;let tx_localNeckKeyframes=localNeckKeyframes;let tx_localNeckTargetArea=localNeckTargetArea;let tx_localNeckTargetLengths=localNeckTargetLengths;let tx_localMaterialBirthWindowOpen=localMaterialBirthWindowOpen
         let tx_localMaterialFailure=localMaterialFailure;let tx_dryReferenceInstallation=dryReferenceInstallation;let tx_selectedTerminalReference=selectedTerminalReference;let tx_selectedReferenceGoals=selectedReferenceGoals;let tx_selectedDryEnvironment=selectedDryEnvironment;let tx_selectedBodyGoalMoles=selectedBodyGoalMoles
         let tx_materialPassUsesPreparedSelectedTargets=materialPassUsesPreparedSelectedTargets;let tx_materialTailRowCandidateEnabled=materialTailRowCandidateEnabled;let tx_materialTailRowCandidateProfile=materialTailRowCandidateProfile;let tx_materialTailRowCandidateRevision=materialTailRowCandidateRevision;let tx_materialTailRowCandidateBodyIndex=materialTailRowCandidateBodyIndex;let tx_selectedPassiveFilterCalls=selectedPassiveFilterCalls
         let tx_selectedPassiveFilterCertified=selectedPassiveFilterCertified;let tx_selectedPassiveFilterIdentity=selectedPassiveFilterIdentity;let tx_selectedPassiveFilterFailures=selectedPassiveFilterFailures;let tx_selectedPassiveFilterLastReceipt=selectedPassiveFilterLastReceipt;let tx_keyframeSet=keyframeSet
-        let tx_donutProductChartAdmission=donutProductChartAdmission
-        let tx_runtimePhysicalEpoch=runtimePhysicalEpoch;let tx_runtimeDrawableEpoch=runtimeDrawableEpoch
         let tx_ownedTerminalFailureObservation=ownedTerminalFailureObservation;let tx_ownedTerminalPendingObservation=ownedTerminalPendingObservation;let tx_ownedDryCyclePolicy=ownedDryCyclePolicy;let tx_ownedDryCyclePolicyInstalled=ownedDryCyclePolicyInstalled
         let tx_ownedPrepared=ownedPrepared;let tx_ownedDrawableBuilder=ownedDrawableBuilder;let tx_ownedTerminalScalarBinding=ownedTerminalScalarBinding;let tx_ownedAcceptedRegionSnapshots=ownedAcceptedRegionSnapshots;let tx_ownedAcceptedLambda=ownedAcceptedLambda
-        let tx_ownedAcceptedOptical=ownedAcceptedOptical;let tx_donutColdSettlingPermit=donutColdSettlingPermit;let tx_donutWorldExecutionPermit=donutWorldExecutionPermit;let tx_donutFrozenContour=donutFrozenContour;let tx_virtualPartitionProposalValues=virtualPartitionProposalValues;let tx_virtualPartitionSuccessValues=virtualPartitionSuccessValues
-        let tx_virtualPartitionDiagnosticOverflow=virtualPartitionDiagnosticOverflow;let tx_virtualPartitionClampActivated=virtualPartitionClampActivated
-        let tx_donutExitLifecycle=donutExitLifecycle;let tx_donutExitPrepared=donutExitPrepared;let tx_donutExitBudget=donutExitBudget;let tx_donutExitAcceptedFrameCapture=donutExitAcceptedFrameCapture;let tx_donutExitLastWorkReport=donutExitLastWorkReport
-        let tx_donutLastComposedTargetRefusal=donutLastComposedTargetRefusal;let tx_donutCoherentKnotGoalAttempts=donutCoherentKnotGoalAttempts;let tx_donutCoherentKnotGoalAccepted=donutCoherentKnotGoalAccepted;let tx_donutCoherentKnotGoalValidations=donutCoherentKnotGoalValidations;let tx_donutCoherentKnotLegacyFailure=donutCoherentKnotLegacyFailure;let tx_donutCoherentKnotRetryFailure=donutCoherentKnotRetryFailure
-        let tx_donutPhysicalConstructionScans=donutPhysicalConstructionScans;let tx_donutPhysicalConstructionChecks=donutPhysicalConstructionChecks;let tx_donutPhysicalConstructionFeedbackPasses=donutPhysicalConstructionFeedbackPasses;let tx_donutPhysicalConstructionLastConflictVertices=donutPhysicalConstructionLastConflictVertices
+        let tx_ownedAcceptedOptical=ownedAcceptedOptical
         let tx_regions_c=regions.map{$0.transactionalCapture()}
         let tx_provenanceOwner_c=provenanceOwner?.transactionalCapture()
         let tx_provenanceRevision=provenanceRevision
@@ -13943,21 +13254,15 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             restorationDependentDecisions=tx_restorationDependentDecisions;restorationDependentDecisionsDropped=tx_restorationDependentDecisionsDropped;restorationBudgetRejectionWitnesses=tx_restorationBudgetRejectionWitnesses;restorationBudgetWitnessesDropped=tx_restorationBudgetWitnessesDropped;terminalConstraintCalls=tx_terminalConstraintCalls;terminalResidualCCDSeeds=tx_terminalResidualCCDSeeds
             terminalFirstResidualCCDWitness=tx_terminalFirstResidualCCDWitness;terminalResidualCCDWitnessesSkipped=tx_terminalResidualCCDWitnessesSkipped;lastPenetration=tx_lastPenetration;penetrationNow=tx_penetrationNow;windowPenetrationNow=tx_windowPenetrationNow;implicitMembraneScratch=tx_implicitMembraneScratch
             implicitMaterialCaches=tx_implicitMaterialCaches;numericalCurvatureYieldObservation=tx_numericalCurvatureYieldObservation
-            selectedHoleMaterialIdentity=tx_selectedHoleMaterialIdentity;selectedHoleContactDomain=tx_selectedHoleContactDomain;selectedHoleGeometryAdmission=tx_selectedHoleGeometryAdmission;selectedHoleCommittedGeometry=tx_selectedHoleCommittedGeometry;selectedHoleGeometryReferenceIdentity=tx_selectedHoleGeometryReferenceIdentity;selectedHoleResourceSHA256=tx_selectedHoleResourceSHA256
             ordinaryMaterialArchive=tx_ordinaryMaterialArchive;localNeckMaterialIdentity=tx_localNeckMaterialIdentity;localNeckMaterialSizeScale=tx_localNeckMaterialSizeScale;localNeckReservePolicy=tx_localNeckReservePolicy;localNeckComplianceSoftness=tx_localNeckComplianceSoftness;localNeckComplianceScale=tx_localNeckComplianceScale
             localNeckStandardStrain=tx_localNeckStandardStrain;localNeckRestLengths=tx_localNeckRestLengths;localNeckKeyframes=tx_localNeckKeyframes;localNeckTargetArea=tx_localNeckTargetArea;localNeckTargetLengths=tx_localNeckTargetLengths;localMaterialBirthWindowOpen=tx_localMaterialBirthWindowOpen
             localMaterialFailure=tx_localMaterialFailure;dryReferenceInstallation=tx_dryReferenceInstallation;selectedTerminalReference=tx_selectedTerminalReference;selectedReferenceGoals=tx_selectedReferenceGoals;selectedDryEnvironment=tx_selectedDryEnvironment;selectedBodyGoalMoles=tx_selectedBodyGoalMoles
             materialPassUsesPreparedSelectedTargets=tx_materialPassUsesPreparedSelectedTargets;materialTailRowCandidateEnabled=tx_materialTailRowCandidateEnabled;materialTailRowCandidateProfile=tx_materialTailRowCandidateProfile;materialTailRowCandidateRevision=tx_materialTailRowCandidateRevision;materialTailRowCandidateBodyIndex=tx_materialTailRowCandidateBodyIndex;selectedPassiveFilterCalls=tx_selectedPassiveFilterCalls
             selectedPassiveFilterCertified=tx_selectedPassiveFilterCertified;selectedPassiveFilterIdentity=tx_selectedPassiveFilterIdentity;selectedPassiveFilterFailures=tx_selectedPassiveFilterFailures;selectedPassiveFilterLastReceipt=tx_selectedPassiveFilterLastReceipt;keyframeSet=tx_keyframeSet
-            donutProductChartAdmission=tx_donutProductChartAdmission
-            runtimePhysicalEpoch=tx_runtimePhysicalEpoch;runtimeDrawableEpoch=tx_runtimeDrawableEpoch
             ownedTerminalFailureObservation=tx_ownedTerminalFailureObservation;ownedTerminalPendingObservation=tx_ownedTerminalPendingObservation;ownedDryCyclePolicy=tx_ownedDryCyclePolicy;ownedDryCyclePolicyInstalled=tx_ownedDryCyclePolicyInstalled
             ownedPrepared=tx_ownedPrepared;ownedDrawableBuilder=tx_ownedDrawableBuilder;ownedTerminalScalarBinding=tx_ownedTerminalScalarBinding;ownedAcceptedRegionSnapshots=tx_ownedAcceptedRegionSnapshots;ownedAcceptedLambda=tx_ownedAcceptedLambda
-            ownedAcceptedOptical=tx_ownedAcceptedOptical;donutColdSettlingPermit=tx_donutColdSettlingPermit;donutWorldExecutionPermit=tx_donutWorldExecutionPermit;donutFrozenContour=tx_donutFrozenContour;virtualPartitionProposalValues=tx_virtualPartitionProposalValues;virtualPartitionSuccessValues=tx_virtualPartitionSuccessValues
-            virtualPartitionDiagnosticOverflow=tx_virtualPartitionDiagnosticOverflow;virtualPartitionClampActivated=tx_virtualPartitionClampActivated
-            donutExitLifecycle=tx_donutExitLifecycle;donutExitPrepared=tx_donutExitPrepared;donutExitBudget=tx_donutExitBudget;donutExitAcceptedFrameCapture=tx_donutExitAcceptedFrameCapture;donutExitLastWorkReport=tx_donutExitLastWorkReport
-            donutLastComposedTargetRefusal=tx_donutLastComposedTargetRefusal;donutCoherentKnotGoalAttempts=tx_donutCoherentKnotGoalAttempts;donutCoherentKnotGoalAccepted=tx_donutCoherentKnotGoalAccepted;donutCoherentKnotGoalValidations=tx_donutCoherentKnotGoalValidations;donutCoherentKnotLegacyFailure=tx_donutCoherentKnotLegacyFailure;donutCoherentKnotRetryFailure=tx_donutCoherentKnotRetryFailure
-            donutPhysicalConstructionScans=tx_donutPhysicalConstructionScans;donutPhysicalConstructionChecks=tx_donutPhysicalConstructionChecks;donutPhysicalConstructionFeedbackPasses=tx_donutPhysicalConstructionFeedbackPasses;donutPhysicalConstructionLastConflictVertices=tx_donutPhysicalConstructionLastConflictVertices
+            ownedAcceptedOptical=tx_ownedAcceptedOptical
+            
             for f in tx_regions_c {f()}
             tx_provenanceOwner_c?()
             provenanceRevision=tx_provenanceRevision
@@ -14249,203 +13554,7 @@ extension SoftBalloon {
 }
 
 
-
 extension SoftBalloon {
-    /// Private owner state is compared here, before any inventory mutation.
-    /// A decoded descriptor or a caller's expected digest never authorizes installation.
-    func demandDonutColdConstruction(_ archive: NC7DonutColdInventoryDraft) throws {
-        try provenanceCheckLifecycleControl()
-        try selectedColdRequire(provenancePhase == .building && provenanceOwner == nil
-            && provenancePending == nil && provenanceFailureReason == nil && localMaterialBirthWindowOpen,
-            "Donut cold install requires unpublished construction")
-        try checkLocalMaterialState()
-        guard let installed = dryReferenceInstallation, let identity = selectedGasReferenceIdentity,
-              let material = selectedHoleMaterialIdentity,
-              material.sourceSHA256 == PreparedApprovedHoleGeometry.Family.donut.descriptor.resourceSHA256,
-              installed.descriptor.holeMaterialIdentity == material else {
-            throw SelectedDryColdFailure.refused("Donut fresh installed owner identity")
-        }
-        try archive.requireFreshDescriptor(installed.descriptor, selectedIdentity: identity)
-        try selectedColdRequire(selectedEmptyExperimentPolicy.rawValue == archive.emptyPolicy
-            && selectedPresetInflationExperimentPolicy.rawValue == archive.onsetPolicy
-            && localNeckComplianceSoftness?.bitPattern == archive.effectiveSoftness.bitPattern,
-            "Donut cold policy or effective material mismatch")
-    }
-}
-
-extension SoftBalloon {
-    func donutColdSettlingEpoch() throws -> NC7DonutColdSettlingPermit.Epoch {
-        try provenanceCheckLifecycleControl()
-        guard provenancePhase == .ready, provenanceFailureReason == nil,
-              provenancePending == nil, let root = provenanceOwner?.committed,
-              let reference = selectedGasReferenceIdentity,
-              let material = selectedHoleMaterialIdentity,
-              material.sourceSHA256 == PreparedApprovedHoleGeometry.Family.donut.descriptor.resourceSHA256,
-              dryReferenceInstallation?.descriptor.holeMaterialIdentity == material else {
-            throw NC7DonutColdSettlingPermit.Failure.binding
-        }
-        try checkSelectedGasReference(); try provenanceValidateRoot(workingPositions)
-        return .init(root: ObjectIdentifier(root), generation: root.generation,
-            revision: provenanceRevision, incarnation: provenanceBuildingID, reference: reference)
-    }
-    func installDonutColdSettlingPermit(_ permit: NC7DonutColdSettlingPermit) throws {
-        guard donutColdSettlingPermit == nil else { throw NC7DonutColdSettlingPermit.Failure.binding }
-        try permit.validate(owner: self, epoch: donutColdSettlingEpoch())
-        donutColdSettlingPermit = permit
-    }
-    func revokeDonutColdSettlingPermit(_ permit: NC7DonutColdSettlingPermit) throws {
-        guard donutColdSettlingPermit === permit else { throw NC7DonutColdSettlingPermit.Failure.binding }
-        donutColdSettlingPermit = nil
-    }
-}
-
-extension SoftBalloon {
-    func installDonutProductChart(prepared: PreparedApprovedHoleGeometry) throws {
-        try provenanceCheckLifecycleControl()
-        guard donutProductChartAdmission == nil, donutColdSettlingPermit == nil,
-              provenancePhase == .building, provenanceOwner == nil, provenancePending == nil,
-              provenanceFailureReason == nil, localMaterialBirthWindowOpen,
-              selectedHoleCommittedGeometry == nil, let original = selectedHoleGeometryAdmission,
-              let material = selectedHoleMaterialIdentity, validSelectedHoleMaterialIdentity(),
-              original.materialIdentity == material.recipeIdentity,
-              original.prepared.referenceIdentity == prepared.referenceIdentity,
-              selectedHoleGeometryReferenceIdentity == prepared.referenceIdentity,
-              selectedHoleResourceSHA256 == prepared.preparationReceipt.resourceSHA256,
-              prepared.content.family.rawValue == "donut", let frames = keyframeSet,
-              provenanceBits(workingPositions) == provenanceBits(prepared.content.frames.standard),
-              provenanceBits(frames.deflated) == provenanceBits(prepared.content.frames.deflated),
-              provenanceBits(frames.standard) == provenanceBits(prepared.content.frames.standard),
-              provenanceBits(frames.max) == provenanceBits(prepared.content.frames.max),
-              frames.areaTables == prepared.content.areaTables.map({ $0.values }) else {
-            throw NC7DonutProductChartAdmission.Failure.identity
-        }
-        donutProductChartAdmission = try .init(prepared: prepared, material: material.recipeIdentity)
-    }
-    private func runtimeRequirePhysicalCurrent() throws {
-        try provenanceCheckLifecycleControl()
-        try checkSelectedGasReference(); try validateSelectedReferenceGoals(); try checkLocalMaterialState()
-        guard provenancePhase == .ready, provenanceFailureReason == nil else { throw RuntimeEpochFailure.stalePhysical }
-        try provenanceValidateRoot(workingPositions)
-    }
-    private func runtimeRegionState() -> [Double] {
-        regions.flatMap { [$0.moles, $0.meanMolarMass, $0.imposedPressure, $0.area, $0.liquidVolume,
-            $0.targetArea ?? .nan, $0.targetPressureReference ?? .nan] }
-    }
-    private func runtimeRenderState() -> [Float] {
-        workingLambdaPerVertex().map(Float.init) + workingOpticalMembraneStretchPerVertex().map(Float.init) +
-            regions.indices.compactMap { lastValidatedSelectedDisplayShapeCoordinate(regionIndex: $0).map(Float.init) } + [Float(law.lambdaMax)]
-    }
-    private func runtimeValidateCompleteEpoch(_ epoch: RuntimePhysicalEpoch) throws {
-        guard let material = selectedHoleMaterialIdentity,
-              (provenanceFrameID == nil || epoch.worldFrame == provenanceFrameID),
-              epoch.reference == selectedGasReferenceIdentity,
-              RuntimePhysicalEpoch.samePoints(epoch.velocities, workingVelocities),
-              RuntimePhysicalEpoch.samePoints(epoch.previousPositions, workingPreviousPositions),
-              RuntimePhysicalEpoch.sameScalars(epoch.masses, workingMasses),
-              epoch.renderState.map(\.bitPattern) == runtimeRenderState().map(\.bitPattern),
-              RuntimePhysicalEpoch.sameScalars(epoch.regionState, runtimeRegionState()),
-              epoch.softness.bitPattern == localNeckComplianceSoftness?.bitPattern,
-              epoch.gain.bitPattern == localNeckComplianceScale.bitPattern else {
-            throw RuntimeEpochFailure.stalePhysical
-        }
-        try epoch.pose.authorize(owner: self, incarnation: provenanceBuildingID,
-            revision: provenanceRevision, material: material.recipeIdentity, boundary: workingPositions)
-    }
-    func copyDonutChartReadback() throws -> NC7DonutChartReadback {
-        provenanceLease.lock(); defer { provenanceLease.unlock() }
-        Self.provenancePolicyLock.lock(); defer { Self.provenancePolicyLock.unlock() }
-        let policyToken = try Self.captureDonutPublicationPolicy()
-        try provenanceCheckLifecycleControl()
-        try checkSelectedGasReference(); try validateSelectedReferenceGoals(); try checkLocalMaterialState()
-        guard provenancePhase == .ready, provenanceFailureReason == nil,
-              let root = provenanceOwner?.committed, let committed = selectedHoleCommittedGeometry,
-              committed.root == ObjectIdentifier(root), committed.revision == provenanceRevision,
-              let material = selectedHoleMaterialIdentity, validSelectedHoleMaterialIdentity(),
-              donutProductChartAdmission != nil, let physicalReference = selectedGasReferenceIdentity, case .productChart(let receipt) = committed.receipt else {
-            throw NC7DonutProductChartAdmission.Failure.stale
-        }
-        try provenanceValidateRoot(workingPositions)
-        let shapes = regions.indices.compactMap { lastValidatedSelectedDisplayShapeCoordinate(regionIndex: $0).map(Float.init) }
-        return .init(incarnation: provenanceBuildingID, revision: provenanceRevision, root: ObjectIdentifier(root),
-            policyToken: policyToken, liveNeckSoftness: localNeckComplianceSoftness!, liveNeckGain: localNeckComplianceScale,
-            frozenContourIdentity: donutFrozenContour?.identity, material: material.recipeIdentity, committedMeshDigest: receipt.geometry.digest,
-            physicalReference: physicalReference, loopSizes: loopRanges.map { $0.count },
-            positions: workingPositions, boundaryLambda: workingLambdaPerVertex().map(Float.init),
-            boundaryOpticalMembraneStretch: workingOpticalMembraneStretchPerVertex().map(Float.init),
-            opticalMembraneStretchPolicyIdentity: OpticalMembraneStretchPolicy.identity,
-            displayShapes: shapes, lambdaMax: Float(law.lambdaMax))
-    }
-    func donutProductPublication(balloonID: BalloonID) throws -> NC7DonutAuthenticatedChartPublication {
-        guard let chart = donutProductChartAdmission, let committed = selectedHoleCommittedGeometry,
-              case .productChart(let receipt) = committed.receipt, selectedGasReferenceIdentity != nil else {
-            throw NC7DonutProductChartAdmission.Failure.incomplete
-        }
-        let snapshot = try chart.finalize(receipt, source: self)
-        return try chart.publication(snapshot, source: self, balloonID: balloonID)
-    }
-    func attachDonutProductPublication(to snapshot: BalloonSnapshot,
-        worldPublication: NC7DonutPublicationGate.WorldPublication? = nil) throws -> BalloonSnapshot {
-        guard selectedHoleMaterialIdentity != nil else { return snapshot }
-        guard snapshot.shape.rawValue == "donut", snapshot.nonpersistablePhysicalReferenceIdentity == selectedGasReferenceIdentity else {
-            throw NC7DonutProductChartAdmission.Failure.identity
-        }
-        let unbound = try donutProductPublication(balloonID: snapshot.id)
-        let publication = try worldPublication.map { try unbound.bound(to: $0) } ?? unbound
-        let expected = publication.expected
-        _ = try publication.consume(expected: expected, balloonID: snapshot.id, shape: snapshot.shape, physicalReference: snapshot.nonpersistablePhysicalReferenceIdentity, physicalBoundary: snapshot.vertices,
-            loopSizes: snapshot.loopSizes, consumer: .productNormalAppearanceV1)
-        if let epoch = runtimePhysicalEpoch {
-            try runtimeValidateCompleteEpoch(epoch)
-            runtimeDrawableEpoch = try RuntimeDrawableEpoch(physical: epoch, publication: publication)
-            runtimePhysicalEpoch = nil // Consume the one synchronous pending capture; external snapshots cannot reuse it.
-        } else if provenanceFrameID != nil { throw RuntimeEpochFailure.incompleteFrame }
-        var result = snapshot; result.requiresDonutProductChart = true
-        result.donutChartPublication = publication; result.donutChartExpected = expected
-        return result
-    }
-}
-
-extension SoftBalloon {
-    func discardDonutWorldExecutionPermit() { donutWorldExecutionPermit = nil }
-    func installDonutWorldExecutionPermit(_ permit: NC7DonutWorldExecutionPermit) throws {
-        guard donutWorldExecutionPermit == nil, donutColdSettlingPermit == nil, donutProductChartAdmission != nil else {
-            throw NC7DonutWorldExecutionPermit.Failure.binding
-        }
-        try permit.validate(owner: self, epoch: donutColdSettlingEpoch())
-
-        try runtimeRequirePhysicalCurrent()
-        donutWorldExecutionPermit = permit
-    }
-}
-
-extension SoftBalloon {
-    private func setDonutWorldTied(_ value: Bool) throws {
-        provenanceLease.lock(); defer { provenanceLease.unlock() }
-        Self.provenancePolicyLock.lock(); defer { Self.provenancePolicyLock.unlock() }
-        guard let permit = donutWorldExecutionPermit, provenanceRevision < UInt64.max,
-              let owner = provenanceOwner, let root = owner.committed else { throw NC7DonutWorldExecutionPermit.Failure.binding }
-        let epoch = try donutColdSettlingEpoch(); try permit.validate(owner: self, epoch: epoch)
-
-        try runtimeRequirePhysicalCurrent()
-        let revision = provenanceRevision, poseBits = provenanceBits(workingPositions)
-        guard let proof = try selectedHoleVerifyPublication(workingPositions, advancesPose: true, site: "donut-world-tie-metadata"),
-              provenanceRevision == revision, owner.committed === root, provenanceBits(workingPositions) == poseBits else {
-            throw NC7DonutWorldExecutionPermit.Failure.binding
-        }
-        provenanceTied = value; provenanceRevision = revision + 1
-        selectedHoleCommittedGeometry = (proof, provenanceRevision, ObjectIdentifier(root))
-    }
-}
-
-extension SoftBalloon {
-    /// Immutable observation of the protected, supported global policy. Only
-    /// same-file owner readback may capture it; it grants no execution authority.
-    struct DonutPublicationPolicy: Equatable, Sendable {
-        fileprivate let revision: UInt64
-        fileprivate init(revision: UInt64) { self.revision = revision }
-        var transportIdentity: String { "donut-publication-physical-policy/1/\(revision)" }
-    }
-
     /// Shared with ContactSolver's guarded self-CCD property. Getter-only work
     /// must not call World/main/gate entry points while this lock is held.
     static func withDonutPublicationPolicyLock<T>(_ read: () throws -> T) rethrows -> T {
@@ -14453,11 +13562,8 @@ extension SoftBalloon {
         return try read()
     }
 
-    /// A setter takes only the policy lock. A same-thread setter inside a held
-    /// final copy is refused before locking and poisons the outer gate action;
-    /// GPU completion must perform resource release only and cannot mutate it.
+    /// A setter takes only the policy lock.
     static func mutateDonutPublicationPolicy(advancesPhysicalProvenance: Bool = false, _ mutation: () -> Void) {
-        do { try NC7DonutPublicationGate.requireWorldOrMainEntryAllowed() } catch { return }
         provenancePolicyLock.lock(); defer { provenancePolicyLock.unlock() }
         guard donutStoredPublicationPolicyRevision < UInt64.max,
               !advancesPhysicalProvenance || provenanceStoredPolicyRevision < UInt64.max else { return }
@@ -14466,1562 +13572,7 @@ extension SoftBalloon {
         if advancesPhysicalProvenance { provenanceStoredPolicyRevision += 1 }
     }
 
-    fileprivate static func captureDonutPublicationPolicy() throws -> DonutPublicationPolicy {
-        try withDonutPublicationPolicyLock {
-            guard provenanceStoredMinRing == 3, neckWidthClampEnabled, knotBeyondClampEnabled,
-                  nozzleTargetSqueezeCapEnabled, ContactSolver.selfCCDEnabled,
-                  diagnosticStageHook == nil, diagnosticTerminalReplayHook == nil else {
-                throw NC7DonutWorldExecutionPermit.Failure.physicalGuards
-            }
-            return DonutPublicationPolicy(revision: donutStoredPublicationPolicyRevision)
-        }
-    }
-
-    /// Gate -> policy on render; no owner, producer lock, or main-executor reads.
-    /// The global policy stays frozen through command submission and synchronous
-    /// final-copy completion. Completion must not acquire this policy lock.
-    static func withCurrentDonutPublicationPolicy(_ expected: DonutPublicationPolicy,
-        publish: () throws -> Void) throws {
-        try withDonutPublicationPolicyLock {
-            guard try captureDonutPublicationPolicy() == expected else {
-                throw NC7DonutPublicationGate.Failure.stalePolicy
-            }
-            try publish()
-        }
-    }
 }
-
-extension SoftBalloon {
-    /// Reference identity retains canonical material calibration. This separate
-    /// physical control changes compliance, never geometry targets or stock.
-    func configureDonutBuildingNeckSoftness(_ value: Double) throws {
-        provenanceLease.lock(); defer { provenanceLease.unlock() }
-        try provenanceCheckLifecycleControl()
-        let gain = try OrdinaryLocalNeckSoftness.stiffnessGain(value)
-        guard provenancePhase == .building, provenanceOwner == nil,
-              selectedHoleMaterialIdentity != nil, localMaterialBirthWindowOpen else {
-            throw NC7DonutWorldExecutionPermit.Failure.binding
-        }
-        try checkLocalMaterialState()
-        localNeckComplianceSoftness = value; localNeckComplianceScale = gain
-        prepareBending(options: SolverOptions())
-        try checkLocalMaterialState()
-    }
-    private func setDonutWorldNeckSoftness(_ value: Double, gain: Double, options: SolverOptions) throws {
-        Self.provenancePolicyLock.lock(); defer { Self.provenancePolicyLock.unlock() }
-        guard let permit = donutWorldExecutionPermit, provenanceRevision < UInt64.max,
-              let owner = provenanceOwner, let root = owner.committed else { throw NC7DonutWorldExecutionPermit.Failure.binding }
-        try permit.validate(owner: self, epoch: donutColdSettlingEpoch())
-
-        try runtimeRequirePhysicalCurrent()
-        let revision = provenanceRevision, poseBits = provenanceBits(workingPositions)
-        guard let proof = try selectedHoleVerifyPublication(workingPositions, advancesPose: true, site: "donut-world-neck-control"),
-              provenanceRevision == revision, owner.committed === root, provenanceBits(workingPositions) == poseBits else {
-            throw NC7DonutWorldExecutionPermit.Failure.binding
-        }
-        localNeckComplianceSoftness = value; localNeckComplianceScale = gain
-        prepareBending(options: options, preservingSelectedTargets: true)
-        provenanceRevision = revision + 1
-        selectedHoleCommittedGeometry = (proof, provenanceRevision, ObjectIdentifier(root))
-    }
-}
-
-extension SoftBalloon {
-    /// Construction may settle only while unpublished. The actual construction
-    /// owner invokes this after its final accepted prewarm and before publication.
-    func completeDonutFrozenConstruction(rigid: Bool) throws {
-        try synchronizeDonutFrozenContour(rigid: rigid)
-    }
-    /// Runtime entry follows real permit consumption; construction completion
-    /// independently validates the actual private permit and accepted ready root.
-    /// No archive or caller supplies a contour.
-    private func synchronizeDonutFrozenContour(rigid: Bool) throws {
-        provenanceLease.lock(); defer { provenanceLease.unlock() }
-        Self.provenancePolicyLock.lock(); defer { Self.provenancePolicyLock.unlock() }
-        let epoch = try donutColdSettlingEpoch()
-        if let permit = donutWorldExecutionPermit { try permit.validate(owner: self, epoch: epoch) }
-        else if let permit = donutColdSettlingPermit { try permit.validate(owner: self, epoch: epoch) }
-        else { throw NC7DonutWorldExecutionPermit.Failure.binding }
-        if rigid == (donutFrozenContour != nil),
-           rigid || regions.filter({ $0.isThroat }).allSatisfy({ $0.frozenArea == nil }) {
-            _ = try donutFrozenShapeGoalIfActive()
-            return
-        }
-        guard provenanceRevision < UInt64.max, let owner = provenanceOwner,
-              let root = owner.committed else { throw NC7DonutWorldExecutionPermit.Failure.binding }
-        let revision = provenanceRevision, poseBits = provenanceBits(workingPositions)
-        var capture: DonutFrozenContour?
-        if rigid {
-            let areas = regions.map { $0.signedBoundaryArea(in: workingPositions) }
-            guard workingPositions.count == vertexCount, nextVertex.count == vertexCount,
-                  areas.allSatisfy({ $0.isFinite && $0 > 0 }) else {
-                throw NC7DonutWorldExecutionPermit.Failure.binding
-            }
-            var encoding = SelectedHoleMappedMeshV5.Encoding()
-            encoding.string("donut-frozen-contour/1"); encoding.string(epoch.incarnation.uuidString)
-            encoding.string(epoch.reference); encoding.string(NC7DonutProductPreparationCapabilities.sourceIdentity)
-            encoding.u(revision); encoding.points(workingPositions); encoding.ints(nextVertex)
-            for area in areas { encoding.u(area.bitPattern) }
-            capture = .init(points: workingPositions, successors: nextVertex, areas: areas,
-                incarnation: epoch.incarnation, reference: epoch.reference,
-                source: NC7DonutProductPreparationCapabilities.sourceIdentity, identity: encoding.hash)
-        }
-        // Prepare everything before mutating the mode, areas or revision.
-        guard let proof = try selectedHoleVerifyPublication(workingPositions, advancesPose: true,
-                site: "donut-frozen-contour-transition"),
-              provenanceRevision == revision, owner.committed === root,
-              provenanceBits(workingPositions) == poseBits else { throw NC7DonutWorldExecutionPermit.Failure.binding }
-        donutFrozenContour = capture
-        // Body frozenArea remains owned by World's inherited frame boundary.
-        // Only the throat freeze is new to this contour lifecycle on exit.
-        for i in regions.indices {
-            if let capture { regions[i].frozenArea = capture.areas[i] }
-            else if regions[i].isThroat { regions[i].frozenArea = nil }
-        }
-        provenanceRevision = revision + 1
-        selectedHoleCommittedGeometry = (proof, provenanceRevision, ObjectIdentifier(root))
-    }
-    /// Pure goal data. This is neither a root, an admission, nor execution authority.
-    private func donutFrozenShapeGoalIfActive() throws -> [Vector2]? {
-        guard let capture = donutFrozenContour else { return nil }
-        guard capture.incarnation == provenanceBuildingID,
-              capture.reference == selectedGasReferenceIdentity,
-              capture.source == NC7DonutProductPreparationCapabilities.sourceIdentity,
-              capture.successors == nextVertex, capture.points.count == vertexCount,
-              capture.areas.count == regions.count else { throw NC7DonutWorldExecutionPermit.Failure.binding }
-        return capture.points
-    }
-}
-extension SoftBalloon {
-    /// Restrict the offer to an actual knot/lip rewrite inversion in the nozzle's
-    /// source-numbered boundary triangles. Unrelated/mapped-interior/domain or
-    /// merely near-zero predicate failures retain their original refusal.
-    private func donutCoherentKnotApplicable(source: [Vector2], rewritten: [Vector2],
-            refusal: PreparedApprovedHoleGeometry.Refusal) -> Bool {
-        Self.donutCoherentKnotPredicate(source: source, rewritten: rewritten, refusal: refusal,
-            selected: selectedHoleMaterialIdentity != nil, family: selectedHoleGeometryAdmission?.prepared.content.family, prepared: selectedHoleGeometryAdmission?.prepared,
-            nozzle: nozzle, isTied: isTied, positions: workingPositions, vertexCount: vertexCount)
-    }
-    private static func donutCoherentKnotPredicate(source: [Vector2], rewritten: [Vector2],
-            refusal: PreparedApprovedHoleGeometry.Refusal, selected: Bool, family: PreparedApprovedHoleGeometry.Family?,
-            prepared: PreparedApprovedHoleGeometry?, nozzle: NozzleDescriptor?, isTied: Bool,
-            positions workingPositions: [Vector2], vertexCount: Int) -> Bool {
-        guard selected,
-              let prepared = prepared, family == .donut,
-              let nz = nozzle, isTied, source.count == vertexCount, rewritten.count == vertexCount,
-              refusal.reason == .nonpositiveMappedTriangle, !refusal.triangles.isEmpty,
-              refusal.referenceIdentity == prepared.referenceIdentity, refusal.parameters == nil,
-              prepared.content.nozzleMembers.count == 6, prepared.content.nozzle.knot.count == 2, prepared.content.nozzle.lips.count == 2,
-              nz.rootA == prepared.content.nozzleMembers[0], nz.rootB == prepared.content.nozzleMembers[5],
-              nz.knotA == prepared.content.nozzle.knot[0], nz.knotB == prepared.content.nozzle.knot[1],
-              nz.lipA == prepared.content.nozzle.lips[0], nz.lipB == prepared.content.nozzle.lips[1],
-              source.allSatisfy({ $0.x.isFinite && $0.y.isFinite }),
-              rewritten.allSatisfy({ $0.x.isFinite && $0.y.isFinite }),
-              workingPositions.count == vertexCount, workingPositions.allSatisfy({ $0.x.isFinite && $0.y.isFinite }),
-              nz.knotWidthRatio.isFinite, nz.knotWidthRatio > 0,
-              nz.tipWidthRatio.isFinite, nz.tipWidthRatio >= 0,
-              nz.referenceRootWidth.isFinite, nz.referenceRootWidth >= 0,
-              Set([nz.rootA,nz.rootB,nz.knotA,nz.knotB,nz.lipA,nz.lipB]).count == 6,
-              [nz.rootA,nz.rootB,nz.knotA,nz.knotB,nz.lipA,nz.lipB].allSatisfy({ source.indices.contains($0) }),
-              nz.knotWidth(workingPositions).isFinite, nz.knotWidth(source).isFinite,
-              nz.tipWidth(workingPositions).isFinite, nz.tipWidth(source).isFinite,
-              nz.knotWidth(workingPositions) != nz.knotWidth(source),
-              Set(refusal.triangles.map { $0.triangleIndex }).count == refusal.triangles.count else { return false }
-        let changed = Set([nz.knotA,nz.knotB] + (nz.tipWidthRatio > 0 ? [nz.lipA,nz.lipB] : []))
-        let nozzleIDs = Set([nz.rootA,nz.rootB,nz.knotA,nz.knotB,nz.lipA,nz.lipB])
-        guard source.indices.allSatisfy({ changed.contains($0) ||
-            (source[$0].x.bitPattern == rewritten[$0].x.bitPattern && source[$0].y.bitPattern == rewritten[$0].y.bitPattern) }) else { return false }
-        let floatSource = source.map { Vector2(x: Double(Float($0.x)), y: Double(Float($0.y))) }
-        return refusal.triangles.allSatisfy { triangle in
-            let ids = triangle.vertexIDs
-            guard ids.count == 3, Set(ids).count == 3, Set(ids).isSubset(of: nozzleIDs),
-                  prepared.content.mapping.triangles.indices.contains(triangle.triangleIndex),
-                  prepared.content.mapping.triangles[triangle.triangleIndex] == ids,
-                  ids.contains(where: { changed.contains($0) }),
-                  triangle.doubleArea.isFinite, triangle.floatMappedArea.isFinite,
-                  triangle.doubleArea < -PreparedApprovedHoleGeometry.areaTolerance,
-                  triangle.floatMappedArea < -PreparedApprovedHoleGeometry.areaTolerance else { return false }
-            let before = HoleGeometryKernel.determinant(source, ids)
-            let beforeFloat = HoleGeometryKernel.determinant(floatSource, ids)
-            return before.isFinite && beforeFloat.isFinite &&
-                before > PreparedApprovedHoleGeometry.areaTolerance && beforeFloat > PreparedApprovedHoleGeometry.areaTolerance
-        }
-    }
-    /// One alternate goal construction, never physical admission. Both width
-    /// demands use the same immutable target-space root basis, ratios and cap.
-    private func donutCoherentTiedTarget(_ source: [Vector2]) throws -> [Vector2] {
-        guard selectedHoleMaterialIdentity != nil, isTied, let nz = nozzle,
-              source.count == vertexCount,
-              [nz.rootA,nz.rootB,nz.knotA,nz.knotB,nz.lipA,nz.lipB].allSatisfy({ source.indices.contains($0) }),
-              source.allSatisfy({ $0.x.isFinite && $0.y.isFinite }) else {
-            throw SelectedDryReferenceFailure.shapeOutsideDomain
-        }
-        let knotWidth = nz.knotWidth(source)
-        let tipWidth = nz.tipWidth(source)
-        guard knotWidth.isFinite, knotWidth >= 0, tipWidth.isFinite, tipWidth >= 0 else {
-            throw SelectedDryReferenceFailure.shapeOutsideDomain
-        }
-        var candidate = source
-        func place(_ a: Int, _ b: Int, width: Double) throws {
-            let ga = source[a], gb = source[b], d = gb - ga, length = d.length
-            guard length.isFinite, length > 0 else { throw SelectedDryReferenceFailure.shapeOutsideDomain }
-            let center = (ga + gb) * 0.5
-            let half = d * (1.0 / length) * (width * 0.5)
-            candidate[a] = center - half; candidate[b] = center + half
-        }
-        try place(nz.knotA, nz.knotB, width: knotWidth)
-        if nz.tipWidthRatio > 0 { try place(nz.lipA, nz.lipB, width: tipWidth) }
-        guard candidate.allSatisfy({ $0.x.isFinite && $0.y.isFinite }) else {
-            throw SelectedDryReferenceFailure.shapeOutsideDomain
-        }
-        return candidate
-    }
-}
-extension SoftBalloon {
-    /// Derived locally from the immutable prepared loops and the active accepted epoch.
-    /// This is construction topology, not a new contact domain or publication authority.
-    private func donutPhysicalConstructionDomain(budget: RestorationWorkBudget) throws -> OrientedBoundaryDomain? {
-        guard selectedHoleMaterialIdentity != nil else { return nil }
-        guard let admission = selectedHoleGeometryAdmission else { throw NC7DonutWorldExecutionPermit.Failure.binding }
-        let prepared = admission.prepared
-        guard prepared.content.family == .donut else { return nil }
-        try provenanceCheckThread()
-        guard provenancePhase == .open, provenanceFailureReason == nil,
-              let ownedBudget = provenanceBudget, ownedBudget === budget,
-              validSelectedHoleMaterialIdentity(),
-              admission.materialIdentity == selectedHoleMaterialIdentity?.recipeIdentity,
-              selectedHoleGeometryReferenceIdentity == prepared.referenceIdentity,
-              selectedHoleResourceSHA256 == prepared.preparationReceipt.resourceSHA256,
-              let contact = selectedHoleContactDomain, contact.next == nextVertex,
-              contact.geometryIdentity == prepared.referenceIdentity,
-              contact.sourceSHA256 == prepared.preparationReceipt.resourceSHA256,
-              prepared.content.frames.standard.count == vertexCount,
-              vertexCount == prepared.content.family.descriptor.boundaryCount else {
-            throw NC7DonutWorldExecutionPermit.Failure.binding
-        }
-        try provenanceValidateRoot(selfCCDStartPositions)
-        let loops = prepared.content.loops.map { Array($0.start..<($0.start + $0.count)) }
-        guard let outer = loops.first, !outer.isEmpty,
-              loops.flatMap({ $0 }).sorted() == Array(0..<vertexCount),
-              loops.allSatisfy({ ids in ids.indices.allSatisfy { nextVertex[ids[$0]] == ids[($0 + 1) % ids.count] } }) else {
-            throw NC7DonutWorldExecutionPermit.Failure.binding
-        }
-        return try OrientedBoundaryDomain(outer: outer, holes: Array(loops.dropFirst()))
-    }
-}
-extension SoftBalloon {
-    // Raw target algebra only. The sole production caller must validate and
-    // measure this same full boundary before exposing a supported EOS payload.
-    static func donutZeroExitRawIntermediate(anchor: DonutZeroExitAnchor,
-        destination: [Vector2], progress: Double) throws -> [Vector2] {
-        guard progress.isFinite, progress > 0, progress < 1,
-              destination.count == anchor.points.count,
-              destination.count == anchor.masses.count, !destination.isEmpty else {
-            throw DonutZeroExitFailure.invalidProgress
-        }
-        var total=0.0, cp=Vector2.zero, cq=Vector2.zero
-        for i in destination.indices {
-            let m=anchor.masses[i],p=anchor.points[i],q=destination[i]
-            guard m.isFinite,m>0,p.x.isFinite,p.y.isFinite,q.x.isFinite,q.y.isFinite else { throw DonutZeroExitFailure.binding }
-            total += m;cp += p*m;cq += q*m
-        }
-        guard total.isFinite,total>0 else { throw DonutZeroExitFailure.binding }
-        cp *= 1/total;cq *= 1/total
-        var a11=0.0,a12=0.0,a21=0.0,a22=0.0
-        for i in destination.indices {
-            let p=anchor.points[i]-cp,q=destination[i]-cq,m=anchor.masses[i]
-            a11 += m*p.x*q.x;a12 += m*p.x*q.y
-            a21 += m*p.y*q.x;a22 += m*p.y*q.y
-        }
-        let numerator=a21-a12,denominator=a11+a22
-        guard numerator.isFinite,denominator.isFinite else { throw DonutZeroExitFailure.binding }
-        guard numerator != 0 || denominator != 0 else { throw DonutZeroExitFailure.nonuniqueRigidFrame }
-        let aligned=try selectedUniqueRigidShapeGoal(positions:anchor.points,goal:destination,
-            masses:anchor.masses,vertexIDs:Array(destination.indices))
-        let result=zip(anchor.points,aligned).map { c,d in c*(1-progress)+d*progress }
-        guard result.allSatisfy({$0.x.isFinite && $0.y.isFinite}) else { throw DonutZeroExitFailure.invalidHomotopy }
-        return result
-    }
-    private func makeDonutExitBodyGoal(_ ci: Int, target: SelectedDryTarget) throws -> SelectedReferenceGoal {
-        guard let keyframes = localNeckKeyframes else { throw SelectedDryReferenceFailure.missingGeometry }
-        let region = regions[ci], ids = region.vertexIDs
-        var points = (0..<vertexCount).map { keyframes.position($0, s: target.shapeCoordinate) }
-        let area = region.signedBoundaryArea(in: points)
-        guard area.isFinite, area > 0, target.area.isFinite, target.area > 0 else {
-            throw SelectedDryReferenceFailure.shapeOutsideDomain
-        }
-        // Exact authored inverse inside the path; homothetic MAX continuation
-        // outside it. The same resolved points serve every selected consumer.
-        let scale = (target.area / area).squareRoot()
-        let center = ids.reduce(Vector2.zero) { $0 + points[$1] } / Double(ids.count)
-        points = points.map { center + ($0 - center) * scale }
-        guard points.allSatisfy({ $0.x.isFinite && $0.y.isFinite }) else { throw SelectedDryReferenceFailure.shapeOutsideDomain }
-        let lengths = Dictionary(uniqueKeysWithValues: region.edgeIDs.map { ($0, points[$0].distance(to: points[nextVertex[$0]])) })
-        return SelectedReferenceGoal(area: target.area, coordinate: target.shapeCoordinate, points: points, edgeLengths: lengths)
-    }
-    private func makeDonutExitTerminalGoal(_ area: Double) throws -> SelectedReferenceGoal {
-        guard let nz = nozzle, let reference = selectedTerminalReference else { throw SelectedDryReferenceFailure.missingGeometry }
-        let goal = try reference.geometry(atFilteredTerminalArea: area)
-        var points = restPositions
-        for (i, point) in goal.positionsByVertex { points[i] = Vector2(x: point.x, y: point.y) }
-        return SelectedReferenceGoal(area: area, coordinate: goal.coordinate,
-            points: points, edgeLengths: goal.lengthsByBoundaryEdge)
-    }
-    private func makeDonutExitComposedGoal(body: SelectedReferenceGoal, terminal: SelectedReferenceGoal,
-        budget: DonutZeroExitWorkBudget) throws -> [Vector2] {
-        guard let nz = nozzle,
-              let first = regions[nz.regionIndex].vertexIDs.first,
-              let last = regions[nz.regionIndex].vertexIDs.last else {
-            throw SelectedDryReferenceFailure.missingGeometry
-        }
-        var result = body.points
-        let ids = regions[nz.regionIndex].vertexIDs
-        if terminal.points[first] == body.points[first], terminal.points[last] == body.points[last] {
-            for i in ids { result[i] = terminal.points[i] }
-            try donutExitValidateGoal(result,budget:budget)
-            return result
-        }
-        let from = terminal.points[last] - terminal.points[first]
-        let to = body.points[last] - body.points[first]
-        let product = from.length * to.length
-        guard product.isFinite, product > 0 else { throw SelectedDryReferenceFailure.shapeOutsideDomain }
-        let cosine = from.dot(to) / product
-        let sine = (from.x * to.y - from.y * to.x) / product
-        let sourceCenter = (terminal.points[first] + terminal.points[last]) * 0.5
-        let targetCenter = (body.points[first] + body.points[last]) * 0.5
-        for i in ids {
-            let d = terminal.points[i] - sourceCenter
-            result[i] = targetCenter + Vector2(x: cosine * d.x - sine * d.y,
-                                               y: sine * d.x + cosine * d.y)
-        }
-        guard result.allSatisfy({ $0.x.isFinite && $0.y.isFinite }) else { throw SelectedDryReferenceFailure.shapeOutsideDomain }
-        try donutExitValidateGoal(result,budget:budget)
-            return result
-    }
-    private func donutExitFreeTerminalArea(pressure: Double, options: SolverOptions) throws -> Double {
-        guard let nz = nozzle, let reference = selectedTerminalReference else { throw SelectedDryReferenceFailure.wrongReference }
-        let terminal = regions[nz.regionIndex]
-        let cap = terminal.deflatedArea * terminal.lambdaCap * terminal.lambdaCap
-        if options.tensionScale == 0 {
-            // Existing zero-tension mode: no positive membrane resistance.
-            // A positive imposed pressure is bounded only by the existing cap.
-            return pressure > 0 ? cap : reference.shapeDomainMinimumArea
-        }
-        return try reference.pressureReference.evaluate(pressure: pressure, mode: .elastic,
-            tensionScale: options.tensionScale, terminalThickness: terminal.thicknessScale,
-            existingRegionAreaCap: cap).cappedArea
-    }
-    private func donutExitValidateGoal(_ points:[Vector2],budget:DonutZeroExitWorkBudget) throws {
-        try budget.chargeValidation()
-        try validateSelectedHoleComposedGeometry(points)
-    }
-    private func donutExitFilteredFreeTerminalArea(body: SelectedDryTarget, imposedPressure:Double, dt:Double,
-        options:SolverOptions) throws -> DonutTerminalFilterResult {
-        guard let nz=nozzle else {throw DonutZeroExitFailure.binding}
-        let region=regions[nz.regionIndex]
-        // Match the ordinary all-body accumulation order, replacing only this
-        // owner's free body target with the value being queried.
-        var squeezedBelowStandard=false
-        if Self.nozzleTargetSqueezeCapEnabled,isTied {
-            var aNow=0.0,aStd=0.0
-            for r in regions where !r.isThroat {
-                aNow += r.signedBoundaryArea(in:workingPositions)
-                aStd += r.standardArea
-            }
-            squeezedBelowStandard=aStd>1e-12 && aNow<aStd
-        }
-        var chamberInflation=1.0
-        if options.throatFollowsChamberInflation {
-            var aNow=0.0,aDefl=0.0,aStd=0.0
-            for r in regions where !r.isThroat {
-                let area=regions[nz.chamberIndex] === r ? body.area : (r.targetArea ?? r.area)
-                aNow += Swift.max(area,selectedShapeMinimum(r))
-                aDefl += r.deflatedArea;aStd += r.standardArea
-            }
-            if aDefl>1e-12,aStd>aDefl {
-                let lamNow=(aNow/aDefl).squareRoot(),lamStd=(aStd/aDefl).squareRoot()
-                chamberInflation=lamStd>1.0 ? Swift.max((lamNow-1.0)/(lamStd-1.0),0.0) : 1.0
-            }
-        }
-        let input=DonutTerminalFilterInput(imposedPressure:imposedPressure,
-            previousPressureReference:donutExitPrepared?.previousTerminalPressureReference,
-            previousArea:donutExitPrepared?.previousTerminalArea,dt:dt,pressureDeadband:options.throatPressureDeadband,
-            followsChamberInflation:options.throatFollowsChamberInflation,
-            deflatedArea:region.deflatedArea,branchLambda:region.branchLambda,
-            chamberInflation:chamberInflation,smoothing:options.throatTargetSmoothing,
-            squeezedSelectedNozzle:squeezedBelowStandard,standardArea:region.standardArea,
-            growthLimit:region.targetGrowthLimitPerSubstep)
-        return try DonutTerminalFilter.resolve(input) { pressure in
-            try donutExitFreeTerminalArea(pressure:pressure,options:options)
-        }
-    }
-    private func donutExitFreeFinalTarget(body:SelectedDryTarget,imposedPressure:Double,dt:Double,
-        options:SolverOptions,budget:DonutZeroExitWorkBudget) throws -> DonutZeroExitFreeDestination {
-        guard let nz=nozzle,let installed=dryReferenceInstallation else {throw DonutZeroExitFailure.binding}
-        let b=try makeDonutExitBodyGoal(installed.bodyIndex,target:body)
-        let t=try donutExitFilteredFreeTerminalArea(body:body,imposedPressure:imposedPressure,dt:dt,options:options)
-        try budget.chargeTerminalGeometry()
-        let throat=try makeDonutExitTerminalGoal(t.area)
-        let composed=try makeDonutExitComposedGoal(body:b,terminal:throat,budget:budget)
-        let source=try Self.selectedUniqueRigidShapeGoal(positions:workingPositions,goal:composed,
-            masses:workingMasses,vertexIDs:Array(workingPositions.indices))
-        var result=source
-        if isTied {
-            let ga=result[nz.knotA],gb=result[nz.knotB],g=(ga+gb)*0.5
-            var half=Vector2.zero
-            let width=nz.knotWidth(workingPositions)
-            if width>0 {
-                let d=gb-ga,len=d.length
-                let dir=len>1e-9 ? d*(1/len) : knotFallbackDirection(nz)
-                half=dir*(width*0.5)
-            }
-            result[nz.knotA]=g-half;result[nz.knotB]=g+half
-        }
-        if isTied,nz.tipWidthRatio>0 {
-            let ga=result[nz.lipA],gb=result[nz.lipB],g=(ga+gb)*0.5,d=gb-ga,len=d.length
-            let dir=len>1e-9 ? d*(1/len) : knotFallbackDirection(nz)
-            let half=dir*(nz.tipWidth(workingPositions)*0.5)
-            result[nz.lipA]=g-half;result[nz.lipB]=g+half
-        }
-        do {try donutExitValidateGoal(result,budget:budget)}
-        catch SelectedDryReferenceFailure.shapeOutsideDomain {
-            guard isTied,let refusal=donutLastComposedTargetRefusal,
-                  donutCoherentKnotApplicable(source:source,rewritten:result,refusal:refusal) else {throw SelectedDryReferenceFailure.shapeOutsideDomain}
-            donutCoherentKnotGoalAttempts += 1
-            donutCoherentKnotLegacyFailure=String(reflecting:refusal)
-            donutCoherentKnotRetryFailure=nil;donutLastComposedTargetRefusal=nil
-            do {
-                var alternative=try donutCoherentTiedTarget(source)
-                donutCoherentKnotGoalValidations += 1
-                try donutExitValidateGoal(alternative,budget:budget)
-                result=alternative;donutCoherentKnotGoalAccepted += 1
-            } catch {
-                if let alternative=donutLastComposedTargetRefusal {
-                    donutCoherentKnotRetryFailure=String(reflecting:alternative)
-                } else {donutCoherentKnotRetryFailure=String(describing:error)}
-                throw error
-            }
-        }
-        return DonutZeroExitFreeDestination(points:result,
-            guides:try DonutZeroExitAuthoredGuides(body:b.coordinate,terminal:throat.coordinate),
-            filterState:try DonutZeroExitDestinationFilterState(pressureReference:t.proposedPressureReference,
-                authoredTerminalArea:t.area))
-    }
-    func resolveDonutZeroExitTarget(region:Region,points:[Vector2],moles n:Double,
-        env:GasEnvironment,tensionScale:Double,publishTarget:Bool) throws -> SelectedDryTarget {
-        guard let context=donutExitPrepared,let anchor=donutExitWorkingAnchor,
-              let budget=donutExitBudget,let installed=dryReferenceInstallation,let nz=nozzle,
-              let neckSoftness=localNeckComplianceSoftness,
-              regions[installed.bodyIndex] === region, installed.bodyIndex == nz.chamberIndex,
-              budget.owner == ObjectIdentifier(self),context.options.tensionScale.bitPattern == tensionScale.bitPattern,
-              context.env == env,points == workingPositions,context.nozzle == nozzle,context.isTied == isTied,
-              context.materialIdentity == localNeckMaterialIdentity,
-              context.localMaterialBits == [neckSoftness.bitPattern,localNeckComplianceScale.bitPattern],
-              context.phase == .gasReadout || context.phase == .constraints,
-              context.anchorGeneration == anchor.generation,
-              anchor.incarnation == provenanceBuildingID,anchor.reference == selectedGasReferenceIdentity,
-              anchor.source == NC7DonutProductPreparationCapabilities.sourceIdentity else {
-            throw DonutZeroExitFailure.binding
-        }
-        try budget.chargeRequest()
-        var geometry=region.selectedDryGeometry,bulk=region.selectedDryBulkDemand
-        let progress=context.progress
-        let targetPoints:[Vector2]
-        var guides=anchor.guides
-        var destinationFilterState=try DonutZeroExitDestinationFilterState(
-            pressureReference:context.previousTerminalPressureReference,authoredTerminalArea:context.previousTerminalArea)
-        var freeDestinationPressure:Double?=nil
-        if donutZeroExitNeedsFreeDestination {
-            let free=try region.evaluateDonutExitDryTarget(points:points,moles:n,env:env,tensionScale:tensionScale,
-                fixedArea:nil,geometry:&geometry,bulk:&bulk,measurementPoints:region.selectedDryGeometryPoints,
-                provisional:region.selectedDryGeometryProvisional,budget:budget)
-            freeDestinationPressure=free.pressure
-            if progress == 0 {
-                targetPoints=try Self.selectedUniqueRigidShapeGoal(positions:workingPositions,goal:anchor.points,
-                    masses:workingMasses,vertexIDs:Array(workingPositions.indices))
-            } else {
-                let imposedPressure:Double
-                if context.phase == .gasReadout {imposedPressure=Swift.max(free.pressure,0)}
-                else {
-                    guard let readout=context.freeGasReadoutPressure else {throw DonutZeroExitFailure.binding}
-                    imposedPressure=Swift.max(readout,0)
-                }
-                let destination=try donutExitFreeFinalTarget(body:free,imposedPressure:imposedPressure,
-                    dt:context.dt,options:context.options,budget:budget)
-                destinationFilterState=destination.filterState
-                guides=try anchor.guides.continuing(to:destination.guides,progress:progress)
-                let raw=try Self.donutZeroExitRawIntermediate(anchor:anchor,destination:destination.points,progress:progress)
-                targetPoints=try Self.selectedUniqueRigidShapeGoal(positions:workingPositions,goal:raw,
-                    masses:workingMasses,vertexIDs:Array(workingPositions.indices))
-            }
-        } else {
-            guard donutExitLifecycle.working?.next.mode == .refrozen,progress==0 else {
-                throw DonutZeroExitFailure.binding
-            }
-            targetPoints=try Self.selectedUniqueRigidShapeGoal(positions:workingPositions,goal:anchor.points,
-                masses:workingMasses,vertexIDs:Array(workingPositions.indices))
-        }
-        try donutExitValidateGoal(targetPoints,budget:budget)
-        let supported=try makeDonutExitSupportedValue(region:region,nozzle:nz,
-            targetPoints:targetPoints,moles:n,env:env,tensionScale:tensionScale,budget:budget)
-        let bodyArea=supported.bodyArea,throatArea=supported.throatArea,material=supported.material
-        var result=supported.target
-        let binding=DonutZeroExitQueryBinding(owner:ObjectIdentifier(self),incarnation:provenanceBuildingID,
-            reference:anchor.reference,source:NC7DonutProductPreparationCapabilities.sourceIdentity,
-            ownerRevision:provenanceRevision,transitionGeneration:anchor.generation,materialIdentity:material,
-            poseBits:workingPositions.flatMap {[$0.x.bitPattern,$0.y.bitPattern]},molesBits:n.bitPattern,
-            ambientBits:[env.pressure.bitPattern,env.rt.bitPattern,env.density.bitPattern,env.gravity.x.bitPattern,env.gravity.y.bitPattern],
-            destinationSoftnessBits:anchor.destinationSoftness.bitPattern,progressBits:progress.bitPattern)
-        result.donutExitSupport=DonutZeroExitSupportedGeometry(binding:binding,points:targetPoints,
-            bodyArea:bodyArea,throatArea:throatArea,guides:guides,destinationFilterState:destinationFilterState,
-            freeDestinationPressure:freeDestinationPressure)
-        if publishTarget {
-            region.selectedDryTarget=result;region.lastValidatedDryDisplayShapeCoordinate=result.shapeCoordinate
-        }
-        return result
-    }
-    // Pure supported value factor; caller authenticates its own actual runtime
-    // or constructor context and validates G before entry. No publication here.
-    private func makeDonutExitSupportedValue(region:Region,nozzle nz:NozzleDescriptor,
-        targetPoints:[Vector2],moles n:Double,env:GasEnvironment,tensionScale:Double,
-        budget:DonutZeroExitWorkBudget) throws
-        -> (target:SelectedDryTarget,bodyArea:Double,throatArea:Double,material:String) {
-        let bodyArea=region.signedBoundaryArea(in:targetPoints)
-        let throatArea=regions[nz.regionIndex].signedBoundaryArea(in:targetPoints)
-        guard bodyArea.isFinite,bodyArea>0,throatArea.isFinite,throatArea>0,
-              let reference=region.selectedDryBinding?.evaluator,
-              let material=localNeckMaterialIdentity else {throw DonutZeroExitFailure.invalidHomotopy}
-        // Authored cap/display guides accompany G; G is not assumed to lie
-        // in the one-dimensional authored terminal-area family.
-        // Support EOS is evaluated on the SAME target geometry, not on a separate
-        // authored reconstruction or an old actual-width nozzle target.
-        try budget.chargeSupportedEOS()
-        var supportedTrial:BodyGasReference.TrialSnapshot?=try reference.prepareTrial(
-            points:targetPoints.map {BodyGasReference.Point(x:$0.x,y:$0.y)})
-        var supportedBulk:BodyGasReference.BulkDemandSnapshot?=nil
-        let result=try region.evaluateDonutExitDryTarget(points:targetPoints,moles:n,env:env,tensionScale:tensionScale,
-            fixedArea:bodyArea,geometry:&supportedTrial,bulk:&supportedBulk,
-            measurementPoints:targetPoints,provisional:false,budget:budget)
-        return (result,bodyArea,throatArea,material)
-    }
-    // Plain values avoid synthesizing a runtime QueryBinding for construction.
-    private func makeDonutExitGoalStoreValues(bodyIndex:Int,nozzle nz:NozzleDescriptor,
-        points:[Vector2],bodyArea:Double,throatArea:Double,guides:DonutZeroExitAuthoredGuides)
-        throws -> (body:SelectedReferenceGoal,terminal:SelectedReferenceGoal) {
-        let body=regions[bodyIndex],terminal=regions[nz.regionIndex]
-        let bodyLengths=Dictionary(uniqueKeysWithValues:body.edgeIDs.map {
-            ($0,points[$0].distance(to:points[nextVertex[$0]]))
-        })
-        let terminalLengths=Dictionary(uniqueKeysWithValues:terminal.edgeIDs.map {
-            ($0,points[$0].distance(to:points[nextVertex[$0]]))
-        })
-        guard bodyLengths.values.allSatisfy({$0.isFinite && $0>0}),
-              terminalLengths.values.allSatisfy({$0.isFinite && $0>0}) else {
-            throw DonutZeroExitFailure.invalidHomotopy
-        }
-        // Both region stores and all membrane edge lengths share the SAME G.
-        // Explicit authored guide coordinates feed inherited cap/display
-        // consumers. Physical EOS metadata remains on SelectedDryTarget.
-        let b=SelectedReferenceGoal(area:bodyArea,coordinate:guides.body,
-            points:points,edgeLengths:bodyLengths)
-        let t=SelectedReferenceGoal(area:throatArea,coordinate:guides.terminal,
-            points:points,edgeLengths:terminalLengths)
-        return (b,t)
-    }
-    private func storeDonutExitSupportedGoals(bodyIndex:Int,target:SelectedDryTarget,
-        payload:DonutZeroExitSupportedGeometry) throws {
-        guard let context=donutExitPrepared,let anchor=donutExitWorkingAnchor,
-              let nz=nozzle,let installed=dryReferenceInstallation,
-              installed.bodyIndex==bodyIndex,nz.chamberIndex==bodyIndex,
-              payload.binding.owner==ObjectIdentifier(self),
-              payload.binding.incarnation==provenanceBuildingID,
-              payload.binding.reference==selectedGasReferenceIdentity,
-              payload.binding.source==NC7DonutProductPreparationCapabilities.sourceIdentity,
-              payload.binding.transitionGeneration==anchor.generation,
-              payload.binding.progressBits==context.progress.bitPattern,
-              payload.binding.ownerRevision==provenanceRevision,
-              payload.binding.poseBits==workingPositions.flatMap({[$0.x.bitPattern,$0.y.bitPattern]}),
-              payload.binding.molesBits==regions[bodyIndex].moles.bitPattern,
-              payload.points.count==vertexCount,
-              target.area==payload.bodyArea, payload.guides.body.isFinite,payload.guides.terminal.isFinite else {
-            throw DonutZeroExitFailure.binding
-        }
-        let body=regions[bodyIndex],terminal=regions[nz.regionIndex]
-        let values=try makeDonutExitGoalStoreValues(bodyIndex:bodyIndex,nozzle:nz,
-            points:payload.points,bodyArea:payload.bodyArea,throatArea:payload.throatArea,guides:payload.guides)
-        let b=values.body,t=values.terminal
-        try donutExitLifecycle.proposeSupport(.init(origin:.installedRuntimeTarget,
-            transitionGeneration:anchor.generation,points:payload.points,guides:payload.guides))
-        selectedReferenceGoals[bodyIndex]=b
-        selectedReferenceGoals[nz.regionIndex]=t
-        body.targetArea=payload.bodyArea;terminal.targetArea=payload.throatArea
-        invalidateLocalMaterialTargets()
-    }
-    private func donutExitStoredPayload() throws -> DonutZeroExitSupportedGeometry? {
-        guard donutZeroExitSupportActive,let context=donutExitPrepared,
-              let anchor=donutExitWorkingAnchor else {return nil}
-        guard let installed=dryReferenceInstallation,let nz=nozzle,
-              let target=regions[installed.bodyIndex].selectedDryTarget,
-              let payload=target.donutExitSupport,
-              payload.binding.owner==ObjectIdentifier(self),
-              payload.binding.incarnation==provenanceBuildingID,
-              payload.binding.reference==selectedGasReferenceIdentity,
-              payload.binding.source==NC7DonutProductPreparationCapabilities.sourceIdentity,
-              payload.binding.transitionGeneration==anchor.generation,
-              payload.binding.progressBits==context.progress.bitPattern,
-              payload.binding.molesBits==regions[installed.bodyIndex].moles.bitPattern,
-              selectedReferenceGoals[installed.bodyIndex]?.points==payload.points,
-              selectedReferenceGoals[nz.regionIndex]?.points==payload.points else {
-            throw DonutZeroExitFailure.binding
-        }
-        // Pose/revision may advance after target preparation during constraints.
-        // This is the same installed target, not a cache hit for a new EOS query.
-        return payload
-    }
-    // Called only from the two existing ACTUAL GasNetwork readout sites. The
-    // generic checkedEquilibriumPressure hypothetical query remains value-only.
-    func donutExitActualGasPressure(region:Region,env:GasEnvironment,tensionScale:Double) throws -> Double {
-        guard let context=donutExitPrepared,context.phase == .gasReadout,
-              let installed=dryReferenceInstallation,regions[installed.bodyIndex] === region,
-              context.options.tensionScale.bitPattern==tensionScale.bitPattern,
-              context.env==env else {throw DonutZeroExitFailure.binding}
-        let result=try region.resolveSelectedDryTarget(points:workingPositions,moles:region.moles,
-            env:env,tensionScale:tensionScale,publishTarget:false)
-        guard let payload=result.donutExitSupport,
-              payload.binding.owner==ObjectIdentifier(self),
-              payload.binding.molesBits==region.moles.bitPattern,
-              payload.binding.ownerRevision==provenanceRevision else {
-            throw DonutZeroExitFailure.binding
-        }
-        if donutZeroExitNeedsFreeDestination {
-            guard let pressure=payload.freeDestinationPressure,pressure.isFinite else {throw DonutZeroExitFailure.binding}
-            donutExitPrepared?.freeGasReadoutPressure=pressure
-        } else {
-            guard donutExitLifecycle.working?.next.mode == .refrozen,
-                  payload.freeDestinationPressure == nil else {throw DonutZeroExitFailure.binding}
-        }
-        // Attempt-local readout only. No filter update, geometry target store,
-        // accepted continuation progress, or publication is committed here.
-        return result.pressure
-    }
-    func donutExitFinishGasReadout() throws {
-        guard var context=donutExitPrepared else {return}
-        guard context.phase == .gasReadout,
-              !donutZeroExitNeedsFreeDestination || context.freeGasReadoutPressure != nil else {throw DonutZeroExitFailure.binding}
-        context.phase = .solver
-        donutExitPrepared=context
-    }
-    // World calls before its command batch while holding the existing producer
-    // discipline. This snapshot is the last accepted realized pose, never q.
-    func beginDonutExitFrame(frame:UInt64,hasSettingsCommand:Bool) throws {
-        guard let permit=donutWorldExecutionPermit else {return}
-        guard donutExitLifecycle.accepted.mode != .ordinary || (hasSettingsCommand && donutFrozenContour != nil) else {return}
-        let epoch=try donutColdSettlingEpoch()
-        try permit.validate(owner:self,epoch:epoch)
-        guard let nz=nozzle,let installed=dryReferenceInstallation,
-              let bodyGoal=try selectedGoal(installed.bodyIndex),
-              let throatGoal=try selectedGoal(nz.regionIndex) else {throw DonutZeroExitFailure.binding}
-        let guides=try DonutZeroExitAuthoredGuides(body:bodyGoal.coordinate,terminal:throatGoal.coordinate)
-        try donutExitLifecycle.begin(frame:frame,
-            currentPressureReference:regions[nz.regionIndex].targetPressureReference,
-            currentTerminalArea:regions[nz.regionIndex].targetArea)
-        donutExitAcceptedFrameCapture = .init(epoch:epoch,points:workingPositions,masses:workingMasses,guides:guides)
-        donutExitPrepared=nil;donutExitBudget=nil
-    }
-    // Called in the existing applySettings command order only when its actual
-    // softness transition target changed. No numerical target query occurs.
-    func stageDonutExitRetarget(_ transition:LinearTransition) throws {
-        guard let permit=donutWorldExecutionPermit,donutExitLifecycle.working != nil else {return}
-        let epoch=try donutColdSettlingEpoch()
-        try permit.validate(owner:self,epoch:epoch)
-        guard let capture=donutExitAcceptedFrameCapture,
-              let w=donutExitLifecycle.working,
-              capture.epoch.root==epoch.root,capture.epoch.generation==epoch.generation,
-              capture.epoch.incarnation==epoch.incarnation,capture.epoch.reference==epoch.reference,
-              transition.to.isFinite,(0...100).contains(transition.to),
-              transition.duration.isFinite,transition.duration>=0,
-              w.next.generation<UInt64.max else {throw DonutZeroExitFailure.binding}
-        guard donutFrozenContour != nil || w.next.mode != .ordinary else {return}
-        let anchor=DonutZeroExitAnchor(source:NC7DonutProductPreparationCapabilities.sourceIdentity,
-            captureRoot:capture.acceptedOrigin.root,captureGeneration:capture.acceptedOrigin.generation,
-            captureRevision:capture.acceptedOrigin.revision,incarnation:epoch.incarnation,reference:epoch.reference,
-            generation:w.next.generation+1,points:capture.points,masses:capture.masses,guides:capture.guides,
-            startTime:0,duration:transition.duration,destinationSoftness:transition.to,
-            captureIncarnation:capture.acceptedOrigin.incarnation,
-            captureReference:capture.acceptedOrigin.reference,captureTransported:capture.transported)
-        try donutExitLifecycle.retarget(anchor:anchor,wasFrozen:donutFrozenContour != nil)
-        // Epoch/revision binding is rebuilt at real runtime entry. In particular,
-        // the selected neck command preserves arrays and may increment revision.
-        donutExitPrepared=nil;donutExitBudget=nil
-    }
-    func prepareDonutExitPublication(frame:UInt64) throws -> DonutZeroExitLifecycle.Accepted? {
-        guard donutWorldExecutionPermit != nil,donutExitLifecycle.working != nil else {return nil}
-        if try donutExitLifecycle.discardIfUnactivated(frame:frame) {
-            donutExitPrepared=nil;donutExitBudget=nil;donutExitAcceptedFrameCapture=nil
-            return nil
-        }
-        guard let nz=nozzle,regions.indices.contains(nz.regionIndex) else {throw DonutZeroExitFailure.binding}
-        if let context=donutExitPrepared,context.progress==1 {
-            guard context.endpointGoalsInstalled else {throw DonutZeroExitFailure.binding}
-            // No query or new admission: preserve the exact existing goal guard.
-            guard let installed=dryReferenceInstallation,
-                  try selectedGoal(installed.bodyIndex) != nil,
-                  try selectedGoal(nz.regionIndex) != nil else {throw DonutZeroExitFailure.binding}
-        }
-        return try donutExitLifecycle.prepareCommit(frame:frame)
-    }
-    func commitDonutExitPublication(_ prepared:DonutZeroExitLifecycle.Accepted) {
-        // No throwing work follows registration; nozzle index was checked by
-        // prepareDonutExitPublication under the same World producer lock.
-        if let nz=nozzle {regions[nz.regionIndex].targetPressureReference=prepared.pressureReference}
-        retainDonutExitWorkReport(outcome:"accepted_publication")
-        donutExitLifecycle.commit(prepared)
-        donutExitPrepared=nil;donutExitBudget=nil;donutExitAcceptedFrameCapture=nil
-    }
-    func discardDonutExitFrame() {
-        retainDonutExitWorkReport(outcome:"discarded_failed_frame")
-        donutExitLifecycle.discard()
-        donutExitPrepared=nil;donutExitBudget=nil;donutExitAcceptedFrameCapture=nil
-    }
-    private func retainDonutExitWorkReport(outcome:String) {
-        guard let context=donutExitPrepared,let budget=donutExitBudget else {return}
-        donutExitLastWorkReport=["frame":context.frame,"progressBits":String(context.progress.bitPattern,radix:16),
-            "transitionGeneration":context.anchorGeneration,"entryRevision":context.entryRevision,
-            "outcome":outcome,"counters":budget.report]
-        donutExitLastWorkReport["endpointGoalsInstalled"]=context.endpointGoalsInstalled
-    }
-    var donutExitOwnsFreezeBoundary:Bool {
-        donutExitLifecycle.working.map {$0.next.mode != .ordinary} ?? false
-    }
-    func prepareDonutExitRuntimeEntry(frame:UInt64,dt:Double,env:GasEnvironment,
-        ordinaryOptions:SolverOptions,transition:LinearTransition,gas:GasNetwork) throws {
-        guard donutExitOwnsFreezeBoundary else {return}
-        retainDonutExitWorkReport(outcome:"completed_private_substep_unpublished")
-        guard let permit=donutWorldExecutionPermit,
-              let w=donutExitLifecycle.working,w.frame==frame,
-              let anchor=w.next.anchor,let installed=dryReferenceInstallation,let nz=nozzle,
-              gas.balloon === self,gas.chamberIndices==[installed.bodyIndex],gas.links.isEmpty,
-              nz.chamberIndex==installed.bodyIndex,regions.count==2,
-              regions.filter({!$0.isThroat}).count==1,
-              anchor.incarnation==provenanceBuildingID,anchor.reference==selectedGasReferenceIdentity,
-              anchor.source==NC7DonutProductPreparationCapabilities.sourceIdentity,
-              transition.to.bitPattern==anchor.destinationSoftness.bitPattern,
-              transition.duration.bitPattern==anchor.duration.bitPattern,
-              let material=localNeckMaterialIdentity,let neck=localNeckComplianceSoftness else {
-            throw DonutZeroExitFailure.binding
-        }
-        let before=try donutColdSettlingEpoch()
-        guard try permit.consume(owner:self,epoch:before,dt:dt) else {throw DonutZeroExitFailure.binding}
-        let options=DonutZeroExitMaterialOptions.applying(softness:anchor.destinationSoftness,to:ordinaryOptions)
-        if w.next.mode == .refrozen {
-            try installDonutExitRefreeze(anchor)
-        } else {
-            try synchronizeDonutFrozenContour(rigid:false)
-            for region in regions where !region.isThroat {region.frozenArea=nil}
-        }
-        let epoch=try donutColdSettlingEpoch()
-        try donutExitLifecycle.prepare(revision:epoch.revision,options:options,elapsed:transition.elapsed)
-        guard let next=donutExitLifecycle.working else {throw DonutZeroExitFailure.binding}
-        donutExitPrepared=DonutZeroExitPreparedEntry(owner:ObjectIdentifier(self),
-            incarnation:epoch.incarnation,reference:epoch.reference,
-            source:NC7DonutProductPreparationCapabilities.sourceIdentity,
-            acceptedRoot:epoch.root,acceptedGeneration:epoch.generation,entryRevision:epoch.revision,
-            frame:frame,anchorGeneration:anchor.generation,materialIdentity:material,nozzle:nz,isTied:isTied,
-            localMaterialBits:[neck.bitPattern,localNeckComplianceScale.bitPattern],
-            options:options,env:env,dt:dt,progress:next.next.progress,
-            previousTerminalArea:next.pendingTerminalArea,
-            previousTerminalPressureReference:next.pendingPressureReference)
-        donutExitBudget=DonutZeroExitWorkBudget(owner:self,phase:.runtimeSubstep)
-        regions[installed.bodyIndex].donutZeroExitOwner=self
-        // At the exact ordinary endpoint the original pressure filter resumes
-        // from the last authoritative private-substep state, not last frame's
-        // committed reference. A later failed frame still discards accepted B2.
-        if w.next.mode == .supportedExit,next.next.progress==1 {
-            regions[nz.regionIndex].targetPressureReference=next.pendingPressureReference
-        }
-    }
-    func donutExitOptions(or ordinary:SolverOptions) -> SolverOptions {
-        donutExitPrepared?.options ?? ordinary
-    }
-    private func verifyDonutExitBeginSubstep(dt:Double,env:GasEnvironment,options:SolverOptions) throws -> Bool {
-        guard let context=donutExitPrepared else {return false}
-        let epoch=try donutColdSettlingEpoch()
-        guard let neck=localNeckComplianceSoftness,
-              context.matchesBegin(owner:ObjectIdentifier(self),epoch:epoch,
-                source:NC7DonutProductPreparationCapabilities.sourceIdentity,dt:dt,env:env,options:options,
-                material:localNeckMaterialIdentity,localBits:[neck.bitPattern,localNeckComplianceScale.bitPattern],
-                nozzle:nozzle,tied:isTied) else {throw DonutZeroExitFailure.binding}
-        donutExitPrepared?.phase = .constraints
-        return true
-    }
-    private func installDonutExitRefreeze(_ anchor:DonutZeroExitAnchor) throws {
-        provenanceLease.lock();defer {provenanceLease.unlock()}
-        Self.provenancePolicyLock.lock();defer {Self.provenancePolicyLock.unlock()}
-        // The anchor was copied from the authenticated accepted frame root
-        // before commands. Never substitute current terminal scratch positions.
-        let epoch=try donutColdSettlingEpoch()
-        guard anchor.incarnation==epoch.incarnation,anchor.reference==epoch.reference,
-              anchor.source==NC7DonutProductPreparationCapabilities.sourceIdentity,
-              anchor.points.count==vertexCount,anchor.destinationSoftness==0,
-              provenanceRevision<UInt64.max,let owner=provenanceOwner,let root=owner.committed else {
-            throw DonutZeroExitFailure.binding
-        }
-        if let current=donutFrozenContour,current.points==anchor.points {
-            _ = try donutFrozenShapeGoalIfActive();return
-        }
-        let areas=regions.map {$0.signedBoundaryArea(in:anchor.points)}
-        guard areas.allSatisfy({$0.isFinite && $0>0}) else {throw DonutZeroExitFailure.invalidHomotopy}
-        var encoding=SelectedHoleMappedMeshV5.Encoding()
-        encoding.string("donut-zero-exit-refreeze/1");encoding.string(anchor.incarnation.uuidString)
-        encoding.string(anchor.reference);encoding.string(anchor.source);encoding.u(anchor.generation)
-        encoding.u(anchor.captureGeneration);encoding.u(anchor.captureRevision)
-        if anchor.captureTransported {
-            encoding.string("donut-zero-exit-resized-capture-origin/1")
-            encoding.string(anchor.captureIncarnation.uuidString);encoding.string(anchor.captureReference)
-        }
-        encoding.points(anchor.points);encoding.ints(nextVertex)
-        for area in areas {encoding.u(area.bitPattern)}
-        let capture=DonutFrozenContour(points:anchor.points,successors:nextVertex,areas:areas,
-            incarnation:anchor.incarnation,reference:anchor.reference,source:anchor.source,identity:encoding.hash)
-        let revision=provenanceRevision,poseBits=provenanceBits(workingPositions)
-        guard let proof=try selectedHoleVerifyPublication(workingPositions,advancesPose:true,
-            site:"donut-zero-exit-refreeze"),provenanceRevision==revision,
-            owner.committed === root,provenanceBits(workingPositions)==poseBits else {throw DonutZeroExitFailure.binding}
-        donutFrozenContour=capture
-        for i in regions.indices {regions[i].frozenArea=areas[i]}
-        provenanceRevision=revision+1
-        selectedHoleCommittedGeometry=(proof,provenanceRevision,ObjectIdentifier(root))
-    }
-}
-extension SoftBalloon {
-    // First ordinary body store at the exact endpoint. Construction is staged
-    // before paired assignment; this is not a fallback from a refused guard.
-    private func installDonutExitEndpointGoals(bodyIndex:Int,bodyGoal:SelectedReferenceGoal) throws -> Bool {
-        guard let context=donutExitPrepared,context.progress==1,
-              donutExitLifecycle.working?.next.mode == .supportedExit,
-              context.endpointGoalHandoffPending else {return false}
-        guard context.owner==ObjectIdentifier(self),context.phase == .constraints,
-              context.incarnation==provenanceBuildingID,
-              context.reference==selectedGasReferenceIdentity,
-              context.source==NC7DonutProductPreparationCapabilities.sourceIdentity,
-              let working=donutExitLifecycle.working,working.frame==context.frame,
-              working.next.generation==context.anchorGeneration,
-              working.preparedRevision==context.entryRevision,
-              let installed=dryReferenceInstallation,installed.bodyIndex==bodyIndex,
-              let nz=nozzle,context.nozzle==nz,
-              let area=context.previousTerminalArea,area.isFinite,area>0,
-              let budget=donutExitBudget,budget.owner==ObjectIdentifier(self) else {
-            throw DonutZeroExitFailure.binding
-        }
-        try budget.chargeTerminalGeometry()
-        let terminalGoal=try makeDonutExitTerminalGoal(area)
-        // All throwing construction is complete. Existing producer ownership
-        // excludes observers between these assignments. No published snapshot
-        // changes until World accepts its existing final geometry gates.
-        selectedReferenceGoals[bodyIndex]=bodyGoal
-        selectedReferenceGoals[nz.regionIndex]=terminalGoal
-        regions[bodyIndex].targetArea=bodyGoal.area
-        regions[nz.regionIndex].targetArea=terminalGoal.area
-        donutExitPrepared?.endpointGoalsInstalled=true
-        invalidateLocalMaterialTargets()
-        return true
-    }
-}
-// Unintegrated source proposal. A value transformation grants no owner authority.
-struct DonutExitUniformTransport {
-    let factor:Double
-    let center:Vector2
-    init(factor:Double,center:Vector2) throws {
-        guard factor.isFinite,factor>0,center.x.isFinite,center.y.isFinite else {
-            throw DonutZeroExitFailure.binding
-        }
-        self.factor=factor;self.center=center
-    }
-    func points(_ input:[Vector2]) throws -> [Vector2] {
-        guard !input.isEmpty,input.allSatisfy({$0.x.isFinite && $0.y.isFinite}) else {
-            throw DonutZeroExitFailure.binding
-        }
-        // Preserve the exact existing World resize arithmetic/order.
-        let output=input.map {center+($0-center)*factor}
-        guard output.allSatisfy({$0.x.isFinite && $0.y.isFinite}) else {
-            throw DonutZeroExitFailure.binding
-        }
-        return output
-    }
-    func area(_ input:Double?) throws -> Double? {
-        guard let input else {return nil}
-        guard input.isFinite,input>0 else {throw DonutZeroExitFailure.binding}
-        let output=input*factor*factor
-        guard output.isFinite,output>0 else {throw DonutZeroExitFailure.binding}
-        return output
-    }
-}
-
-// SOURCE-ONLY PARTIAL INTEGRATION. Append in SoftBalloon.swift only after the
-// complete constructor/World/GasNetwork delta is reviewed. Not runtime authority.
-final class DonutZeroExitReplacementContext {
-    fileprivate enum Stage { case exported, canonicalPairBound, transferringInventory, inventoryTransferred, preparingGoals, goalsPrepared, sealed, consumed }
-    fileprivate let oldOwner:SoftBalloon // Strong only for the construction lifetime.
-    fileprivate let oldEpoch:NC7DonutColdSettlingPermit.Epoch
-    fileprivate let frame:UInt64
-    fileprivate let source:String
-    fileprivate let resourceSHA:String
-    fileprivate let material:SelectedHoleMaterialIdentity
-    fileprivate let nozzle:NozzleDescriptor
-    fileprivate let environment:GasEnvironment
-    fileprivate let options:SolverOptions
-    fileprivate var workReport:[String:Int] = [:]
-    fileprivate var inventoryReport:[String:Any] = [:]
-    fileprivate let oldAnchor:DonutZeroExitAnchor
-    fileprivate let next:DonutZeroExitLifecycle.Accepted
-    fileprivate let transportedAnchor:[Vector2]
-    fileprivate let transportedSupport:DonutZeroExitSupportRecord
-    fileprivate let transportedCapture:[Vector2]
-    fileprivate let captureOrigin:NC7DonutColdSettlingPermit.Epoch
-    fileprivate let captureGuides:DonutZeroExitAuthoredGuides
-    fileprivate let filter:DonutZeroExitDestinationFilterState
-    fileprivate let requestedScale:Double
-    fileprivate let factor:Double
-    fileprivate let center:Vector2
-    fileprivate var stage:Stage = .exported
-    fileprivate var replacementIdentity:ObjectIdentifier?
-    fileprivate var canonicalReplacement:DonutExitCanonicalReplacementBinding?
-    // Read-only value for the existing initial Donut pair preparation only.
-    // It carries no ownership or execution admission.
-    var constructionOptions:SolverOptions {options}
-    var constructionEnvironment:GasEnvironment {environment}
-    var constructionSizeScale:Double {requestedScale}
-    var auditValue:[String:Any] {
-        ["stage":String(describing:stage),"frame":frame,"source":source,
-         "oldIncarnation":oldEpoch.incarnation.uuidString,
-         "oldGeneration":oldEpoch.generation,"oldRevision":oldEpoch.revision,
-         "transitionGeneration":next.generation,"mode":String(describing:next.mode),
-         "progressBits":String(next.progress.bitPattern,radix:16),
-         "factorBits":String(factor.bitPattern,radix:16),
-         "requestedScaleBits":String(requestedScale.bitPattern,radix:16),
-         "prescribedSupportOrigin":String(describing:transportedSupport.origin),
-         "anchorBits":transportedAnchor.map {[String($0.x.bitPattern,radix:16),String($0.y.bitPattern,radix:16)]},
-         "supportBits":transportedSupport.points.map {[String($0.x.bitPattern,radix:16),String($0.y.bitPattern,radix:16)]},
-         "acceptedCaptureBits":transportedCapture.map {[String($0.x.bitPattern,radix:16),String($0.y.bitPattern,radix:16)]},
-         "authoredFilterAreaBits":filter.authoredTerminalArea.map {String($0.bitPattern,radix:16)} ?? "nil",
-         "filterPressureBits":filter.pressureReference.map {String($0.bitPattern,radix:16)} ?? "nil",
-         "work":workReport,"inventory":inventoryReport]
-    }
-    // Unforgeable outside this source file; all inputs below come from the
-    // authenticated owner factory, not a caller-supplied geometry payload.
-    fileprivate init(oldOwner:SoftBalloon,oldEpoch:NC7DonutColdSettlingPermit.Epoch,
-        frame:UInt64,resourceSHA:String,material:SelectedHoleMaterialIdentity,
-        nozzle:NozzleDescriptor,environment:GasEnvironment,options:SolverOptions,oldAnchor:DonutZeroExitAnchor,
-        next:DonutZeroExitLifecycle.Accepted,transportedAnchor:[Vector2],
-        transportedSupport:DonutZeroExitSupportRecord,transportedCapture:[Vector2],
-        captureOrigin:NC7DonutColdSettlingPermit.Epoch,captureGuides:DonutZeroExitAuthoredGuides,
-        filter:DonutZeroExitDestinationFilterState,requestedScale:Double,
-        factor:Double,center:Vector2) {
-        self.oldOwner=oldOwner;self.oldEpoch=oldEpoch;self.frame=frame
-        self.source=NC7DonutProductPreparationCapabilities.sourceIdentity
-        self.resourceSHA=resourceSHA;self.material=material;self.nozzle=nozzle
-        self.environment=environment;self.options=options
-        self.oldAnchor=oldAnchor;self.next=next;self.transportedAnchor=transportedAnchor
-        self.transportedSupport=transportedSupport;self.transportedCapture=transportedCapture
-        self.captureOrigin=captureOrigin;self.captureGuides=captureGuides;self.filter=filter
-        self.requestedScale=requestedScale;self.factor=factor;self.center=center
-    }
-}
-extension SoftBalloon {
-    func exportDonutExitReplacement(frame:UInt64,gas:GasNetwork,
-        requestedScale:Double,factor:Double,center:Vector2,
-        env:GasEnvironment,ordinaryOptions:SolverOptions) throws -> DonutZeroExitReplacementContext? {
-        // Ordinary resize retains its original path, including ordinary frozen
-        // owners that never activated this continuation.
-        guard let w=donutExitLifecycle.working,w.next.mode != .ordinary else {return nil}
-        guard w.frame==frame,donutExitPrepared==nil,donutExitBudget==nil,
-              let permit=donutWorldExecutionPermit,let anchor=w.next.anchor,
-              let capture=donutExitAcceptedFrameCapture,
-              let support=w.pendingSupport,let installed=dryReferenceInstallation,
-              let material=selectedHoleMaterialIdentity,let resource=selectedHoleResourceSHA256,
-              let nz=nozzle,let scale=localNeckMaterialSizeScale,
-              gas.balloon === self,gas.chamberIndices==[installed.bodyIndex],gas.links.isEmpty,
-              regions.count==2,nz.chamberIndex==installed.bodyIndex,
-              scale.isFinite,scale>0,requestedScale.isFinite,requestedScale>0,
-              factor.bitPattern==(requestedScale/scale).bitPattern,
-              center==workingCentroid,
-              anchor.generation==w.next.generation,
-              support.transitionGeneration==w.next.generation,
-              support.points.count==vertexCount,anchor.points.count==vertexCount,
-              capture.points.count==vertexCount,
-              anchor.source==NC7DonutProductPreparationCapabilities.sourceIdentity else {
-            throw DonutZeroExitFailure.binding
-        }
-        let epoch=try donutColdSettlingEpoch()
-        try permit.validate(owner:self,epoch:epoch)
-        guard anchor.incarnation==epoch.incarnation,anchor.reference==epoch.reference,
-              capture.epoch.root==epoch.root,capture.epoch.generation==epoch.generation,
-              capture.epoch.incarnation==epoch.incarnation,capture.epoch.reference==epoch.reference else {
-            throw DonutZeroExitFailure.binding
-        }
-        switch support.origin {
-        case .installedRuntimeTarget:
-            guard let b=try selectedGoal(installed.bodyIndex),let t=try selectedGoal(nz.regionIndex),
-                  b.points==support.points,t.points==support.points,
-                  b.coordinate.bitPattern==support.guides.body.bitPattern,
-                  t.coordinate.bitPattern==support.guides.terminal.bitPattern else {
-                throw DonutZeroExitFailure.binding
-            }
-        case .acceptedCommandCapture:
-            guard w.next.progress==0,support.points==anchor.points,
-                  support.guides.body.bitPattern==anchor.guides.body.bitPattern,
-                  support.guides.terminal.bitPattern==anchor.guides.terminal.bitPattern else {
-                throw DonutZeroExitFailure.binding
-            }
-        }
-        let transport=try DonutExitUniformTransport(factor:factor,center:center)
-        let transportedSupport=DonutZeroExitSupportRecord(origin:support.origin,
-            transitionGeneration:support.transitionGeneration,
-            points:try transport.points(support.points),guides:support.guides)
-        let filter=try DonutZeroExitDestinationFilterState(
-            pressureReference:w.pendingPressureReference,
-            authoredTerminalArea:try transport.area(w.pendingTerminalArea))
-        var next=w.next
-        next.support=transportedSupport
-        next.pressureReference=filter.pressureReference;next.terminalArea=filter.authoredTerminalArea
-        return DonutZeroExitReplacementContext(oldOwner:self,oldEpoch:epoch,frame:frame,
-            resourceSHA:resource,material:material,nozzle:nz,environment:env,
-            options:DonutZeroExitMaterialOptions.applying(softness:anchor.destinationSoftness,to:ordinaryOptions),
-            oldAnchor:anchor,next:next,
-            transportedAnchor:try transport.points(anchor.points),transportedSupport:transportedSupport,
-            transportedCapture:try transport.points(capture.points),captureOrigin:capture.acceptedOrigin,
-            captureGuides:capture.guides,filter:filter,requestedScale:requestedScale,factor:factor,center:center)
-    }
-}
-// Still required before this fragment becomes an enabled packet:
-// - new-owner invariant mapping/resource correspondence and actual constructor phase checks;
-// - ordered single-use inventory/EOS/goal/seal/permit consumption;
-// - anchor rebound with final replacement masses and historical origin identity;
-// - staged new-owner lifecycle and command capture binding before World assignment;
-// - existing command producer lock/entry discipline at the actual World caller;
-// - failure/zero-substep/repeated-resize/retarget controls and independent review.
-
-// SOURCE-ONLY PARTIAL INTEGRATION, same SoftBalloon.swift file as opaque context.
-// GasNetwork must complete its exact inventory factor and syncRegions first.
-extension SoftBalloon {
-    fileprivate func validateDonutExitReplacementMapping(_ c:DonutZeroExitReplacementContext) throws {
-        guard c.source==NC7DonutProductPreparationCapabilities.sourceIdentity,
-              let expected=c.canonicalReplacement,expected.owner==ObjectIdentifier(self),
-              c.replacementIdentity==ObjectIdentifier(self),
-              selectedHoleGeometryReferenceIdentity==expected.reference,
-              selectedHoleResourceSHA256==c.resourceSHA,
-              let material=selectedHoleMaterialIdentity,let nz=nozzle,
-              DonutExitResizeCorrespondence.matchesCanonical(material:material,nozzle:nz,
-                expectedMaterial:expected.material,expectedNozzle:expected.nozzle),
-              validSelectedHoleMaterialIdentity(),c.oldOwner.validSelectedHoleMaterialIdentity(),
-              c.oldOwner.selectedHoleMaterialIdentity==c.material,c.oldOwner.nozzle==c.nozzle,
-              DonutExitResizeCorrespondence.matches(old:c.material,new:material,
-                oldNozzle:c.nozzle,newNozzle:nz,requestedScale:c.requestedScale),
-              nextVertex==c.oldOwner.nextVertex,regions.count==c.oldOwner.regions.count,
-              zip(regions,c.oldOwner.regions).allSatisfy({ a,b in
-                  a.name==b.name && a.kind==b.kind && a.vertexIDs==b.vertexIDs
-                      && a.edgeIDs==b.edgeIDs && a.boundaryDomain?.cycles==b.boundaryDomain?.cycles
-              }) else {throw DonutZeroExitFailure.binding}
-    }
-    func prepareDonutExitReplacementGoals(_ c:DonutZeroExitReplacementContext) throws -> Double {
-        try provenanceCheckLifecycleControl()
-        guard provenancePhase == .building,provenanceOwner==nil,
-              c.stage == .inventoryTransferred,c.replacementIdentity==ObjectIdentifier(self),
-              let installed=dryReferenceInstallation,let nz=nozzle,
-              installed.bodyIndex==nz.chamberIndex,
-              c.transportedSupport.points.count==vertexCount else {throw DonutZeroExitFailure.binding}
-        try validateDonutExitReplacementMapping(c)
-        // Single numerical construction attempt; failed work cannot reuse c.
-        c.stage = .preparingGoals
-        let budget=DonutZeroExitWorkBudget(owner:self,phase:.replacementConstruction)
-        defer {c.workReport=budget.report}
-        try budget.chargeRequest()
-        try donutExitValidateGoal(c.transportedSupport.points,budget:budget)
-        let region=regions[installed.bodyIndex]
-        let supported=try makeDonutExitSupportedValue(region:region,nozzle:nz,
-            targetPoints:c.transportedSupport.points,moles:region.moles,
-            env:c.environment,tensionScale:c.options.tensionScale,budget:budget)
-        let values=try makeDonutExitGoalStoreValues(bodyIndex:installed.bodyIndex,nozzle:nz,
-            points:c.transportedSupport.points,bodyArea:supported.bodyArea,
-            throatArea:supported.throatArea,guides:c.transportedSupport.guides)
-        // No runtime QueryBinding or PreparedEntry is manufactured. All throwing
-        // value construction precedes this private unpublished paired assignment.
-        selectedDryEnvironment=c.environment
-        region.selectedDryTarget=supported.target
-        region.lastValidatedDryDisplayShapeCoordinate=supported.target.shapeCoordinate
-        selectedReferenceGoals[installed.bodyIndex]=values.body
-        selectedReferenceGoals[nz.regionIndex]=values.terminal
-        region.targetArea=supported.bodyArea
-        regions[nz.regionIndex].targetArea=supported.throatArea
-        regions[nz.regionIndex].imposedPressure=supported.target.pressure
-        regions[nz.regionIndex].targetPressureReference=c.filter.pressureReference
-        invalidateLocalMaterialTargets()
-        // The ordinary composed-target path sees identical body/terminal roots,
-        // returns this same G and performs its original full validation once.
-        try budget.chargeInheritedPostFitValidation()
-        prepareBending(options:c.options,preservingSelectedTargets:true)
-        try checkLocalMaterialState()
-        c.stage = .goalsPrepared
-        return supported.target.pressure
-    }
-}
-// World still owns updateMasses, sealColdProvenance, real permit installation,
-// new-owner lifecycle/capture staging and pair assignment in original order.
-// None of these fragments is enabled or a reviewed build packet yet.
-
-// SOURCE-ONLY PARTIAL INTEGRATION. Called after original mass update, seal and
-// real World-owner permit installation, immediately before World slot assignment.
-extension SoftBalloon {
-    func stageDonutExitReplacementOwner(_ c:DonutZeroExitReplacementContext) throws {
-        try provenanceCheckLifecycleControl()
-        guard c.stage == .goalsPrepared,c.replacementIdentity==ObjectIdentifier(self),
-              let permit=donutWorldExecutionPermit,
-              donutExitLifecycle.working==nil,donutExitPrepared==nil,donutExitBudget==nil,
-              donutExitAcceptedFrameCapture==nil,
-              donutExitLifecycle.accepted.mode == .ordinary,
-              donutExitLifecycle.accepted.generation==0,
-              let installed=dryReferenceInstallation,let nz=nozzle,
-              workingMasses.count==vertexCount,workingMasses.allSatisfy({$0.isFinite && $0>0}) else {
-            throw DonutZeroExitFailure.binding
-        }
-        let epoch=try donutColdSettlingEpoch()
-        try permit.validate(owner:self,epoch:epoch)
-        try validateDonutExitReplacementMapping(c)
-        guard let bodyGoal=try selectedGoal(installed.bodyIndex),let terminalGoal=try selectedGoal(nz.regionIndex),
-              bodyGoal.points==c.transportedSupport.points,terminalGoal.points==c.transportedSupport.points,
-              bodyGoal.coordinate.bitPattern==c.transportedSupport.guides.body.bitPattern,
-              terminalGoal.coordinate.bitPattern==c.transportedSupport.guides.terminal.bitPattern else {
-            throw DonutZeroExitFailure.binding
-        }
-        c.stage = .sealed
-        let old=c.oldAnchor
-        let anchor=DonutZeroExitAnchor(source:old.source,captureRoot:old.captureRoot,
-            captureGeneration:old.captureGeneration,captureRevision:old.captureRevision,
-            incarnation:epoch.incarnation,reference:epoch.reference,generation:old.generation,
-            points:c.transportedAnchor,masses:workingMasses,guides:old.guides,
-            startTime:old.startTime,duration:old.duration,destinationSoftness:old.destinationSoftness,
-            captureIncarnation:old.captureIncarnation,captureReference:old.captureReference,
-            captureTransported:true)
-        var next=c.next
-        next.anchor=anchor
-        // The constructor actually installed this support. A command-capture
-        // origin becomes an installed-target origin only at this point.
-        next.support=DonutZeroExitSupportRecord(origin:.installedRuntimeTarget,
-            transitionGeneration:next.generation,points:c.transportedSupport.points,
-            guides:c.transportedSupport.guides)
-        let capture=DonutZeroExitAcceptedFrameCapture(reboundEpoch:epoch,
-            acceptedOrigin:c.captureOrigin,transportedPoints:c.transportedCapture,
-            replacementMasses:workingMasses,guides:c.captureGuides)
-        try donutExitLifecycle.stageReplacement(frame:c.frame,transferred:next,filter:c.filter)
-        // No throw follows lifecycle staging; accepted remains initial/unpublished.
-        donutExitAcceptedFrameCapture=capture
-        c.stage = .consumed
-    }
-}
-// Constructor work audit must be retained separately from runtime lastWork;
-// no resetting of the latter may make new construction look like a zero-cost
-// runtime request. The complete packet will expose copied counters under the
-// existing locked World audit accessor, not through an unlocked owner getter.
-
-// SOURCE-ONLY: SoftBalloon.swift side of the exact inventory factor bridge.
-extension SoftBalloon {
-    func beginDonutExitReplacementInventory(_ c:DonutZeroExitReplacementContext,
-        gas:GasNetwork,from old:GasNetwork) throws {
-        try provenanceCheckLifecycleControl()
-        guard provenancePhase == .building,provenanceOwner==nil,
-              c.stage == .canonicalPairBound,c.replacementIdentity==ObjectIdentifier(self),
-              old.balloon === c.oldOwner,gas.balloon === self,
-              let installed=dryReferenceInstallation,
-              gas.chamberIndices==[installed.bodyIndex],gas.links.isEmpty,
-              old.chamberIndices==[installed.bodyIndex],old.links.isEmpty,
-              gas.hasSelectedDryGasReference,old.hasSelectedDryGasReference,
-              let oldPermit=c.oldOwner.donutWorldExecutionPermit else {throw DonutZeroExitFailure.binding}
-        let epoch=try c.oldOwner.donutColdSettlingEpoch()
-        try oldPermit.validate(owner:c.oldOwner,epoch:epoch)
-        guard epoch.root==c.oldEpoch.root,epoch.generation==c.oldEpoch.generation,
-              epoch.revision==c.oldEpoch.revision,epoch.incarnation==c.oldEpoch.incarnation,
-              epoch.reference==c.oldEpoch.reference,
-              c.oldOwner.donutExitLifecycle.working?.frame==c.frame else {throw DonutZeroExitFailure.binding}
-        try validateDonutExitReplacementMapping(c)
-        c.inventoryReport=[
-            "oldStandardMolesBits":String(old.standardMolesPerChamber[installed.bodyIndex].bitPattern,radix:16),
-            "newStandardMolesBits":String(gas.standardMolesPerChamber[installed.bodyIndex].bitPattern,radix:16),
-            "oldSpeciesMolesBits":old.mixtures[installed.bodyIndex].moles.map {String($0.bitPattern,radix:16)},
-            "oldLiquidBits":String(old.mixtures[installed.bodyIndex].liquidVolume.bitPattern,radix:16)]
-        c.stage = .transferringInventory
-    }
-    func finishDonutExitReplacementInventory(_ c:DonutZeroExitReplacementContext,gas:GasNetwork) throws {
-        try provenanceCheckLifecycleControl()
-        guard provenancePhase == .building,provenanceOwner==nil,
-              c.stage == .transferringInventory,c.replacementIdentity==ObjectIdentifier(self),
-              gas.balloon === self,let installed=dryReferenceInstallation,
-              gas.chamberIndices==[installed.bodyIndex],gas.links.isEmpty else {
-            throw DonutZeroExitFailure.binding
-        }
-        c.inventoryReport["newSpeciesMolesBits"]=gas.mixtures[installed.bodyIndex].moles.map {String($0.bitPattern,radix:16)}
-        c.inventoryReport["newLiquidBits"]=String(gas.mixtures[installed.bodyIndex].liquidVolume.bitPattern,radix:16)
-        c.stage = .inventoryTransferred
-    }
-}
-
-// Pure correspondence only. This grants no owner, recipe or publication authority.
-enum DonutExitResizeCorrespondence {
-    static func matchesCanonical(material:SelectedHoleMaterialIdentity,nozzle:NozzleDescriptor,
-        expectedMaterial:SelectedHoleMaterialIdentity,expectedNozzle:NozzleDescriptor)->Bool {
-        material==expectedMaterial && nozzle==expectedNozzle
-    }
-    static func matches(old:SelectedHoleMaterialIdentity,new:SelectedHoleMaterialIdentity,
-        oldNozzle:NozzleDescriptor,newNozzle:NozzleDescriptor,requestedScale:Double)->Bool {
-        let oldPorts=[oldNozzle.regionIndex,oldNozzle.chamberIndex,oldNozzle.rootA,oldNozzle.rootB,
-            oldNozzle.knotA,oldNozzle.knotB,oldNozzle.lipA,oldNozzle.lipB]
-        let newPorts=[newNozzle.regionIndex,newNozzle.chamberIndex,newNozzle.rootA,newNozzle.rootB,
-            newNozzle.knotA,newNozzle.knotB,newNozzle.lipA,newNozzle.lipB]
-        return requestedScale.isFinite && requestedScale>0 && !old.persistable && !new.persistable
-            && old.sourceSHA256==new.sourceSHA256 && new.sizeScaleBits==requestedScale.bitPattern
-            && old.bodyCycles==new.bodyCycles && old.bodyEdges==new.bodyEdges
-            && old.terminalVertices==new.terminalVertices && old.localEdges==new.localEdges
-            && old.nextVertex==new.nextVertex && old.constitutiveLawBits==new.constitutiveLawBits
-            && old.softnessBits==new.softnessBits && old.bodyThicknessBits==new.bodyThicknessBits
-            && old.terminalThicknessBits==new.terminalThicknessBits && oldPorts==newPorts
-    }
-}
-
-// Created only from the actual fresh canonical pair before transfer mutations.
-// The exact descriptor includes every dimensional field; no scaling law is repeated.
-struct DonutExitCanonicalReplacementBinding {
-    let owner:ObjectIdentifier
-    let reference:String
-    let material:SelectedHoleMaterialIdentity
-    let nozzle:NozzleDescriptor
-}
-
-extension SoftBalloon {
-    private enum DonutRigidContactFailure: Error {
-        case binding, workLimit, invalidFeature, invalidTransform
-        case enumerationNoCandidate, originalPlaneRefusal, nonfiniteCandidate
-    }
-    private struct DonutRigidContactFeature {
-        let vertex: Int
-        let plane: HardContactPlane
-    }
-    // Pure candidate construction only. Authentication and precharge are the
-    // owner's responsibility; no proof or publication permission is returned.
-    private static func donutRigidContactTranslationCandidate(_ fitted: [Vector2],
-        features: [DonutRigidContactFeature]) throws -> [Vector2] {
-        guard (1...4096).contains(fitted.count), (1...32).contains(features.count),
-              fitted.allSatisfy({ $0.x.isFinite && $0.y.isFinite }) else {
-            throw DonutRigidContactFailure.workLimit
-        }
-        var ordered = features
-        // Total bit order makes equal-distance enumeration deterministic. Original
-        // records remain intact, including signed zero; there is no reduction.
-        ordered.sort {
-            if $0.vertex != $1.vertex { return $0.vertex < $1.vertex }
-            if $0.plane.normal.x.bitPattern != $1.plane.normal.x.bitPattern {
-                return $0.plane.normal.x.bitPattern < $1.plane.normal.x.bitPattern
-            }
-            if $0.plane.normal.y.bitPattern != $1.plane.normal.y.bitPattern {
-                return $0.plane.normal.y.bitPattern < $1.plane.normal.y.bitPattern
-            }
-            return $0.plane.offset.bitPattern < $1.plane.offset.bitPattern
-        }
-        var translatedPlanes: [HardContactPlane] = []
-        translatedPlanes.reserveCapacity(ordered.count)
-        for feature in ordered {
-            let p = feature.plane, n2 = p.normal.lengthSquared
-            guard fitted.indices.contains(feature.vertex), p.normal.x.isFinite,
-                  p.normal.y.isFinite, n2.isFinite, n2 > 0, p.offset.isFinite else {
-                throw DonutRigidContactFailure.invalidFeature
-            }
-            let rhs = p.offset - fitted[feature.vertex].dot(p.normal)
-            guard rhs.isFinite else { throw DonutRigidContactFailure.invalidTransform }
-            translatedPlanes.append(HardContactPlane(normal: p.normal, offset: rhs))
-        }
-        guard let translation = projectHardContactPoint(.zero, planes: translatedPlanes) else {
-            // This says only that finite enumeration produced no accepted value.
-            // It is not a proof that another represented pose cannot be feasible.
-            throw DonutRigidContactFailure.enumerationNoCandidate
-        }
-        let candidate = translation.x == 0 && translation.y == 0
-            ? fitted : fitted.map { $0 + translation }
-        guard candidate.allSatisfy({ $0.x.isFinite && $0.y.isFinite }) else {
-            throw DonutRigidContactFailure.nonfiniteCandidate
-        }
-        guard ordered.allSatisfy({ $0.plane.contains(candidate[$0.vertex]) }) else {
-            throw DonutRigidContactFailure.originalPlaneRefusal
-        }
-        return candidate
-    }
-    private func donutOwnedRigidContactCandidate(_ fitted: [Vector2],
-        budget: RestorationWorkBudget, expectedRevision: UInt64) throws -> [Vector2] {
-        provenanceLease.lock(); defer { provenanceLease.unlock() }
-        // No-contact frames retain the original fit without new work or changes.
-        guard !hardContactPlanes.isEmpty else { return fitted }
-        // Bound the dictionary scan before sorting or constructing any plane.
-        guard (1...4096).contains(fitted.count), hardContactPlanes.count <= 32 else {
-            return fitted
-        }
-        var count = 0
-        for planes in hardContactPlanes.values {
-            guard planes.count <= 32 - count else {
-                return fitted
-            }
-            count += planes.count
-        }
-        // An unsupported scope keeps the original pipeline, not a contact-success
-        // certificate. An already plane-feasible fit needs no search or pass.
-        guard hardContactPlanes.allSatisfy({ vertex, planes in
-            fitted.indices.contains(vertex) && planes.allSatisfy { $0.contains(fitted[vertex]) }
-        }) == false else {
-            return fitted
-        }
-        try provenanceCheckThread()
-        guard provenancePhase == .open, provenanceFailureReason == nil,
-              provenanceRevision == expectedRevision, provenanceRevision < UInt64.max,
-              let liveBudget = provenanceBudget, liveBudget === budget,
-              let frame = provenanceFrameID, budget.physicalCertifier != nil,
-              let capture = donutFrozenContour,
-              capture.incarnation == provenanceBuildingID,
-              capture.reference == selectedGasReferenceIdentity,
-              capture.source == NC7DonutProductPreparationCapabilities.sourceIdentity,
-              capture.successors == nextVertex, capture.points.count == vertexCount,
-              capture.areas.count == regions.count,
-              fitted.count == vertexCount, !invalidHardContactFeature else {
-            throw DonutRigidContactFailure.binding
-        }
-        guard budget.consumeRigidContactWork(vertices: fitted.count, planes: count) else {
-            throw DonutRigidContactFailure.workLimit
-        }
-        var features: [DonutRigidContactFeature] = []
-        features.reserveCapacity(count)
-        for (vertex, planes) in hardContactPlanes {
-            for plane in planes { features.append(DonutRigidContactFeature(vertex: vertex, plane: plane)) }
-        }
-        let candidate = try Self.donutRigidContactTranslationCandidate(fitted, features: features)
-        guard provenancePhase == .open, provenanceFailureReason == nil,
-              provenanceRevision == expectedRevision, provenanceFrameID == frame,
-              provenanceBudget === budget, donutFrozenContour?.identity == capture.identity,
-              provenanceBuildingID == capture.incarnation,
-              selectedGasReferenceIdentity == capture.reference else {
-            throw DonutRigidContactFailure.binding
-        }
-        return candidate
-    }
-}
-extension SoftBalloon {
-    struct FrozenPairRegionControlBinding:Equatable {
-        let owner:ObjectIdentifier, model:String
-        let clusterIDs:[Int], factorKeys:[Int], factorBits:[UInt64]
-        let scalarBits:[UInt64], optionalBits:[UInt64?], switches:[Bool]
-    }
-    struct FrozenPairMechanicalBinding:Equatable {
-        let regionControls:[FrozenPairRegionControlBinding]
-        let materialRecipe:String
-        let nozzle:NozzleDescriptor
-        let mechanics:SelectedTerminalMechanicalIdentity
-        let tied:Bool
-        let policy:DonutPublicationPolicy
-        let scalarBits:[UInt64]
-        let localIdentity:String?,geometryIdentity:String?,resourceIdentity:String?
-        // Bound actual array cardinalities, including the scalar arrays. This is
-        // equality traversal accounting, independent of identity string length.
-        var comparisonVisits:Int {
-            32 + mechanics.edgeThicknessFactors.count + mechanics.nozzleGeometryBits.count + scalarBits.count +
-                regionControls.reduce(0){$0+$1.clusterIDs.count+$1.factorKeys.count+$1.factorBits.count+$1.scalarBits.count+$1.optionalBits.count+$1.switches.count}
-        }
-    }
-    private func frozenPairMechanicalBinding(scan:FrozenPairTransportPrototype.ScanLedger,
-                                             authenticate:Bool=false) throws -> FrozenPairMechanicalBinding {
-        guard (3...256).contains(vertexCount),regions.count==2,restEdgeLengths.count==vertexCount,
-              let material=selectedHoleMaterialIdentity,let nozzle=nozzle,
-              material.bodyCycles.count<=2,material.bodyCycles.allSatisfy({$0.count<=vertexCount}),
-              material.bodyEdges.count<=vertexCount,material.localEdges.count<=vertexCount,
-              material.restBits.count==vertexCount,material.capBits.count==vertexCount,
-              regions[0].edgeIDs.count<=vertexCount,regions[1].vertexIDs.count<=vertexCount,
-              (regions[0].boundaryDomain?.cycles.count ?? 0) <= 2,
-              regions[0].boundaryDomain?.cycles.allSatisfy({$0.count<=vertexCount}) ?? false,
-              (regions[0].boundaryDomain?.membraneEdges.count ?? 0) <= vertexCount,
-              regions.allSatisfy({$0.edgeThicknessFactors.count<=vertexCount && $0.clusterIDs.count<=vertexCount}),localNeckRestLengths.count<=vertexCount else {
-            throw provenanceFail("frozen_pair_material_binding")
-        }
-        if authenticate {
-            try scan.charge(vertexCount,passes:40,site:"mechanical_self_authentication")
-            guard validSelectedHoleMaterialIdentity() else {throw provenanceFail("frozen_pair_material_binding")}
-        }
-        // Subsequent rebinds compare the actual dimensional metadata as well as
-        // the immutable installed identity. They do not rehash/reinstall material.
-        let factorCount=regions.reduce(0){$0+$1.edgeThicknessFactors.count}
-        let clusterCount=regions.reduce(0){$0+$1.clusterIDs.count}
-        try scan.charge(128+clusterCount+3*factorCount+3*regions[1].edgeThicknessFactors.count,site:"mechanical_snapshot")
-        // Region exposes mutable controls without an owner pose-revision observer.
-        // Bind their actual values, including nil/signed-zero and both factor maps.
-        let controls=regions.map { r -> FrozenPairRegionControlBinding in
-            let keys=r.edgeThicknessFactors.keys.sorted()
-            return FrozenPairRegionControlBinding(owner:ObjectIdentifier(r),model:r.volumeModel.rawValue,
-                clusterIDs:r.clusterIDs,factorKeys:keys,factorBits:keys.map{r.edgeThicknessFactors[$0]!.bitPattern},
-                scalarBits:[r.maxLambdaFraction,r.thicknessScale,r.lambdaStd,r.lambdaCap,r.perimeter0,
-                    r.deflatedArea,r.volumeCoefficient,r.shapeMatchingStiffnessScale,r.targetGrowthLimitPerSubstep].map(\.bitPattern),
-                optionalBits:[r.lambdaCapRatio,r.branchLambda,r.frozenArea].map{$0?.bitPattern},
-                switches:[r.derivesLambdaStdFromThickness,r.derivesThicknessFromChamberPressure])
-        }
-        return FrozenPairMechanicalBinding(regionControls:controls,materialRecipe:material.recipeIdentity,nozzle:nozzle,
-            mechanics:.capture(region:regions[1],nozzle:nozzle),tied:isTied,
-            policy:try Self.captureDonutPublicationPolicy(),
-            scalarBits:[regions[0].thicknessScale,regions[1].thicknessScale,regions[0].standardVolume,
-                localNeckMaterialSizeScale ?? .nan,law.c1,law.c2,law.t0,law.lambdaMax,law.hardenExponent].map(\.bitPattern),
-            localIdentity:localNeckMaterialIdentity,geometryIdentity:selectedHoleGeometryReferenceIdentity,
-            resourceIdentity:selectedHoleResourceSHA256)
-    }
-    // File-private construction: a caller cannot supply an arbitrary root/capture.
-    final class FrozenPairPreview {
-        fileprivate let owner: ObjectIdentifier, root: ObjectIdentifier, budget: ObjectIdentifier
-        fileprivate let incarnation: UUID, frame: UInt64, generation: UInt64, revision: UInt64
-        fileprivate let source: String, capture: String, reference: String
-        fileprivate let currentBits: [UInt64], previousBits: [UInt64], velocityBits: [UInt64], massBits: [UInt64], startBits: [UInt64]
-        let current: [Vector2], previous: [Vector2], velocities: [Vector2], fitted: [Vector2], masses: [Double], acceptedStart: [Vector2]
-        let successors: [Int]
-        fileprivate let mechanical:FrozenPairMechanicalBinding
-        fileprivate let scan:FrozenPairTransportPrototype.ScanLedger
-        fileprivate var consumed = false
-        fileprivate init(owner: ObjectIdentifier, root: ObjectIdentifier, budget: ObjectIdentifier,
-                incarnation: UUID, frame: UInt64, generation: UInt64, revision: UInt64,
-                source: String, capture: String, reference: String,
-                current: [Vector2], previous: [Vector2], velocities: [Vector2], fitted: [Vector2],
-                masses: [Double], acceptedStart: [Vector2], successors: [Int],
-                mechanical:FrozenPairMechanicalBinding,scan:FrozenPairTransportPrototype.ScanLedger) {
-            self.mechanical=mechanical;self.scan=scan
-            self.owner=owner;self.root=root;self.budget=budget;self.incarnation=incarnation;self.frame=frame
-            self.generation=generation;self.revision=revision;self.source=source;self.capture=capture;self.reference=reference
-            self.current=current;self.previous=previous;self.velocities=velocities;self.fitted=fitted;self.masses=masses
-            self.acceptedStart=acceptedStart;self.successors=successors
-            currentBits=SoftBalloon.frozenPairBits(current);previousBits=SoftBalloon.frozenPairBits(previous)
-            velocityBits=SoftBalloon.frozenPairBits(velocities);massBits=masses.map(\.bitPattern);startBits=SoftBalloon.frozenPairBits(acceptedStart)
-        }
-    }
-    private static func frozenPairBits(_ p:[Vector2])->[UInt64] {p.flatMap{[$0.x.bitPattern,$0.y.bitPattern]}}
-    private static func frozenPairSamePoints(_ a:[Vector2],_ b:[Vector2])->Bool {
-        a.count==b.count && zip(a,b).allSatisfy{$0.x.bitPattern==$1.x.bitPattern && $0.y.bitPattern==$1.y.bitPattern}
-    }
-    static func prepareFrozenPairPreviews(_ owners:[SoftBalloon],frame:UInt64,directions:Int,scan:FrozenPairTransportPrototype.ScanLedger) throws -> [FrozenPairPreview] {
-        guard owners.count==2,ObjectIdentifier(owners[0]) != ObjectIdentifier(owners[1]),(1...16).contains(directions) else {throw ContactLifecycleFailure(reason:"frozen_pair_prepare_scope")}
-        for body in owners {body.provenanceLease.lock()}
-        defer {for body in owners.reversed(){body.provenanceLease.unlock()}}
-        let joint=owners.reduce(0){$0+$1.vertexCount}
-        for body in owners {
-            try body.provenanceCheckLifecycleControl();try body.provenanceCheckThread()
-            guard body.provenancePhase == .open,body.provenanceFrameID==frame,body.provenanceFailureReason==nil,
-                  let budget=body.provenanceBudget,
-                  budget.reserveFrozenPairPreview(vertices:body.vertexCount,jointVertices:joint,directions:directions) else {
-                throw body.provenanceFail("frozen_pair_preview_work")
-            }
-        }
-        // Both reservations precede either copy/fit. Failed reservation consumes no geometry.
-        return try owners.map{try $0.prepareFrozenPairPreview(frame:frame,scan:scan)}
-    }
-    private func prepareFrozenPairPreview(frame: UInt64,scan:FrozenPairTransportPrototype.ScanLedger) throws -> FrozenPairPreview {
-        provenanceLease.lock();defer{provenanceLease.unlock()}
-        try provenanceCheckLifecycleControl();try provenanceCheckThread()
-        guard provenancePhase == .open, provenanceFailureReason == nil, provenanceFrameID == frame,
-              provenanceRevision < UInt64.max, let budget=provenanceBudget,
-              let root=provenanceOwner?.committed, let capture=donutFrozenContour,
-              (3...256).contains(vertexCount), workingPreviousPositions.count==vertexCount,
-              workingVelocities.count==vertexCount, workingMasses.count==vertexCount,
-              hardContactPlanes.isEmpty, !invalidHardContactFeature else {
-            throw provenanceFail("frozen_pair_preview_binding")
-        }
-        guard donutExitLifecycle.working?.next.mode != .supportedExit, donutExitPrepared == nil else {
-            throw provenanceFail("frozen_pair_active_exit_scope")
-        }
-        // Work method added to each mirrored RestorationWorkBudget; no new pass limit.
-        guard budget.frozenPairPreviewReserved else {throw provenanceFail("frozen_pair_missing_work_reservation")}
-        try scan.charge(vertexCount,site:"preview_capture_successors")
-        guard let goal=try donutFrozenShapeGoalIfActive() else {throw provenanceFail("frozen_pair_missing_capture")}
-        let mechanical=try frozenPairMechanicalBinding(scan:scan,authenticate:true)
-        try scan.charge(vertexCount,passes:22,site:"preview_copy_fit_and_bits")
-        let revision=provenanceRevision,current=workingPositions,history=workingPreviousPositions,velocity=workingVelocities
-        let fit=try Self.selectedUniqueRigidShapeGoal(positions:current,goal:goal,masses:workingMasses,vertexIDs:Array(current.indices))
-        let result=FrozenPairPreview(owner:ObjectIdentifier(self),root:ObjectIdentifier(root),budget:ObjectIdentifier(budget),
-            incarnation:provenanceBuildingID,frame:frame,generation:root.generation,revision:revision,
-            source:NC7DonutProductPreparationCapabilities.sourceIdentity,capture:capture.identity,reference:capture.reference,
-            current:current,previous:history,velocities:velocity,fitted:fit,masses:workingMasses,
-            acceptedStart:selfCCDStartPositions,successors:nextVertex,mechanical:mechanical,scan:scan)
-        try validateFrozenPairPreview(result)
-        return result
-    }
-    func validateFrozenPairPreview(_ p:FrozenPairPreview) throws {
-        provenanceLease.lock();defer{provenanceLease.unlock()}
-        try provenanceCheckLifecycleControl()
-        try p.scan.charge(vertexCount,passes:6,site:"preview_bit_validation")
-        let mechanical=try frozenPairMechanicalBinding(scan:p.scan)
-        try p.scan.charge(mechanical.comparisonVisits,site:"mechanical_snapshot_compare")
-        guard mechanical==p.mechanical,!p.consumed,p.owner==ObjectIdentifier(self),provenancePhase == .open,
-              provenanceFailureReason==nil,provenanceFrameID==p.frame,provenanceRevision==p.revision,
-              provenanceBuildingID==p.incarnation,let root=provenanceOwner?.committed,
-              ObjectIdentifier(root)==p.root,root.generation==p.generation,
-              let budget=provenanceBudget,ObjectIdentifier(budget)==p.budget,
-              let capture=donutFrozenContour,capture.identity==p.capture,capture.reference==p.reference,
-              capture.source==p.source,p.source==NC7DonutProductPreparationCapabilities.sourceIdentity,
-              nextVertex==p.successors,Self.frozenPairSamePoints(workingPositions,p.current),
-              Self.frozenPairSamePoints(workingPreviousPositions,p.previous),Self.frozenPairSamePoints(workingVelocities,p.velocities),
-              workingMasses.count==p.masses.count,zip(workingMasses,p.masses).allSatisfy({$0.bitPattern==$1.bitPattern}),Self.frozenPairSamePoints(selfCCDStartPositions,p.acceptedStart) else {
-            throw provenanceFail("frozen_pair_stale_preview")
-        }
-    }
-    // The caller has already revalidated BOTH owners under World's producer lock.
-    // This API computes/validates both arrays before the first physical write.
-    func applyFrozenPairTransport(_ p:FrozenPairPreview,delta:Vector2,correctionLimit:Double) throws {
-        provenanceLease.lock();defer{provenanceLease.unlock()}
-        try validateFrozenPairPreview(p)
-        guard delta.x.isFinite,delta.y.isFinite,correctionLimit.isFinite,correctionLimit>0 else {throw provenanceFail("frozen_pair_transport_nonfinite")}
-        if delta.x==0 && delta.y==0 {p.consumed=true;return}
-        try p.scan.charge(vertexCount,passes:8,site:"apply_translation_validation")
-        let q=p.current.map{$0+delta},h=p.previous.map{$0+delta}
-        guard q.allSatisfy({$0.x.isFinite && $0.y.isFinite}),h.allSatisfy({$0.x.isFinite && $0.y.isFinite}),
-              q.indices.allSatisfy({(q[$0]-p.current[$0]).length<=correctionLimit}),
-              q.indices.allSatisfy({FrozenPairTransportPrototype.sameBits(q[$0]-h[$0],p.current[$0]-p.previous[$0])}) else {
-            throw provenanceFail("frozen_pair_transport_history_rounding")
-        }
-        let regionVisits=regions.reduce(0){$0+($1.boundaryDomain?.cycles.reduce(0){$0+$1.count} ?? $1.vertexIDs.count)}
-        try p.scan.charge(regionVisits,passes:2,site:"apply_region_geometry")
-        workingPositions=q;workingPreviousPositions=h;p.consumed=true
-        updateRegionGeometry()
-        guard provenancePhase == .open,provenanceFailureReason==nil else {throw provenanceFail("frozen_pair_transport_apply")}
-    }
-}
-extension SoftBalloon {
-    struct FrozenPairFinalValues {
-        let owner: ObjectIdentifier, root: ObjectIdentifier
-        let incarnation: UUID, generation: UInt64, revision: UInt64
-        let source: String, capture: String, reference: String
-        let points: [Vector2], acceptedStart: [Vector2], successors: [Int]
-        let mechanical:FrozenPairMechanicalBinding
-    }
-    func hasFrozenPairCapture(scan:FrozenPairTransportPrototype.ScanLedger) throws -> Bool {
-        provenanceLease.lock();defer{provenanceLease.unlock()}
-        try provenanceCheckLifecycleControl()
-        guard donutFrozenContour != nil else{return false}
-        guard (3...256).contains(vertexCount) else{throw provenanceFail("frozen_pair_capture_scope")}
-        try scan.charge(vertexCount,site:"capture_successor_binding")
-        return try donutFrozenShapeGoalIfActive() != nil
-    }
-    func readFrozenPairFinalValues(scan:FrozenPairTransportPrototype.ScanLedger) throws -> FrozenPairFinalValues {
-        provenanceLease.lock();defer{provenanceLease.unlock()}
-        try provenanceCheckLifecycleControl()
-        try scan.charge(vertexCount,passes:4,site:"final_values_read")
-        let mechanical=try frozenPairMechanicalBinding(scan:scan)
-        guard provenancePhase == .ready,provenanceFailureReason==nil,
-              let root=provenanceOwner?.committed,let capture=donutFrozenContour,
-              (3...256).contains(vertexCount),try donutFrozenShapeGoalIfActive() != nil else {
-            throw provenanceFail("frozen_pair_final_binding")
-        }
-        return FrozenPairFinalValues(owner:ObjectIdentifier(self),root:ObjectIdentifier(root),incarnation:provenanceBuildingID,
-            generation:root.generation,revision:provenanceRevision,source:capture.source,capture:capture.identity,
-            reference:capture.reference,points:workingPositions,acceptedStart:selfCCDStartPositions,successors:nextVertex,mechanical:mechanical)
-    }
-}
-
-
-
 
 
 extension SoftBalloon {
@@ -16128,7 +13679,6 @@ extension SoftBalloon {
         if runtimeBackend == .ownedProduction {
             return
         }
-        if donutExitOwnsFreezeBoundary {return}
         for r in regions where !r.isThroat {
             if rigid {if r.frozenArea==nil {r.frozenArea=r.area}} else {r.frozenArea=nil}
         }
@@ -16249,18 +13799,7 @@ extension SoftBalloon {
     static func checkpointHasSelectedReferenceTargets(_ data:Data)throws->Bool {
         try JSONDecoder().decode(OwnedSavedBody.self,from:data).regions.contains{$0.target != nil}
     }
-    func restoreOwnedCheckpointBody(_ data: Data, env: GasEnvironment, frame: UInt64 = 0, migratingFrom previous:SoftBalloon? = nil) throws {
-        if let previous {
-            guard runtimeBackend == .reference,previous.runtimeBackend == .ownedProduction,
-                  validSelectedHoleMaterialIdentity(),previous.validSelectedHoleMaterialIdentity(),
-                  selectedHoleMaterialIdentity == previous.selectedHoleMaterialIdentity,
-                  selectedHoleGeometryReferenceIdentity == previous.selectedHoleGeometryReferenceIdentity,
-                  selectedHoleResourceSHA256 == previous.selectedHoleResourceSHA256,
-                  nozzle == previous.nozzle,restPositions == previous.restPositions,
-                  latexMassPerVertex == previous.latexMassPerVertex else {
-                throw OwnedRuntimeFailure.unsupportedTransition("wet_donut_same_material_migration")
-            }
-        }
+    func restoreOwnedCheckpointBody(_ data: Data, env: GasEnvironment, frame: UInt64 = 0) throws {
         let saved=try JSONDecoder().decode(OwnedSavedBody.self,from:data)
         let vectors=[saved.positions,saved.velocities,saved.previous]
         guard vectors.allSatisfy({$0.count==vertexCount && $0.allSatisfy({$0.x.isFinite && $0.y.isFinite})}),
@@ -16270,12 +13809,8 @@ extension SoftBalloon {
                 && saved.smoothing.allSatisfy({$0.x.isFinite && $0.y.isFinite})) else {
             throw OwnedRuntimeFailure.unsupportedTransition("checkpoint_body_shape")
         }
-        var savedOwnedDonut=false
         if let a=saved.auxiliary {
-            // An owned-runtime Donut save carries the same material; it restores
-            // onto the reference Donut unchanged (retired owned backend).
-            savedOwnedDonut = a.backend == "ownedProduction" && runtimeBackend == .reference && selectedHoleMaterialIdentity != nil
-            guard a.backend==((previous != nil || runtimeBackend == .ownedProduction) ? "ownedProduction":"reference") || savedOwnedDonut,
+            guard a.backend==(runtimeBackend == .ownedProduction ? "ownedProduction":"reference"),
                   a.rest==restPositions,a.restLengths==restEdgeLengths,a.successors==nextVertex,
                   a.material==ordinaryMaterialArchive else {
                 throw OwnedRuntimeFailure.unsupportedTransition("checkpoint_body_material")
@@ -16293,11 +13828,7 @@ extension SoftBalloon {
         defer {retireFrameLedger(frameID:frame)}
         selfCCDStartPositions=workingPositions
         try provenanceBeginEpoch()
-        // The retired owned runtime could save a Donut it was holding with its hole
-        // outside the outer loop or a loop crossed. The pose is committed as saved
-        // (finite values only) and the following substeps resolve it, instead of
-        // refusing the whole save.
-        try provenanceCommitCurrentEndpoint(saved.positions,expectedRevision:provenanceRevision,alreadyValidated:savedOwnedDonut)
+        try provenanceCommitCurrentEndpoint(saved.positions,expectedRevision:provenanceRevision)
         workingVelocities=saved.velocities
         workingPreviousPositions=saved.previous;workingMasses=saved.masses
         selfCCDStartPositions=saved.positions;smoothedDeformation=saved.smoothing
@@ -16363,73 +13894,3 @@ extension SoftBalloon {
     }
 }
 
-extension SoftBalloon {
-    var usesSharedWetDonutDrawable:Bool {
-        runtimeBackend == .reference && selectedHoleMaterialIdentity != nil && regions.contains{$0.selectedWetCavity != nil}
-    }
-    func sharedWetDonutDrawable(frame:UInt64)throws->DirectValidatedDrawable? {
-        guard usesSharedWetDonutDrawable else {return nil}
-        provenanceLease.lock();defer {provenanceLease.unlock()}
-        guard provenancePhase == .ready,provenanceFailureReason == nil,provenancePending == nil,
-              provenanceFrameID == nil || provenanceFrameID == frame,
-              let material=selectedHoleMaterialIdentity,validSelectedHoleMaterialIdentity(),
-              let prepared=selectedHoleGeometryAdmission?.prepared else {throw RuntimeEpochFailure.incompleteFrame}
-        try provenanceValidateRoot(workingPositions)
-        try checkLocalMaterialState();try checkSelectedGasReference();try validateSelectedReferenceGoals()
-        // Reuse the existing physical-boundary drawable; the artificial terminal
-        // partition is not a wall in this single connected fluid cavity.
-        let policy:OwnedGasGeometryPolicy = .dryZeroStockTerminalScalarV2
-        guard regions.count == 2,!regions[0].isThroat,regions[1].isThroat,
-              regions[1].moles == 0,regions[1].liquidVolume == 0,
-              let nz=nozzle,let installed=dryReferenceInstallation,
-              let terminalReference=selectedTerminalReference else {
-            throw OwnedRuntimeFailure.unsupportedTransition("shared_wet_terminal_binding")
-        }
-        let domains=try regions.map { region -> OrientedBoundaryDomain in
-            let cycles=region.boundaryDomain?.cycles ?? [region.vertexIDs]
-            guard let outer=cycles.first else {throw OwnedRuntimeFailure.unsupportedTransition("shared_wet_topology")}
-            return try OrientedBoundaryDomain(outer:outer,holes:Array(cycles.dropFirst()))
-        }
-        var terminal=try OwnedTerminalScalarBinding(prepared:prepared,material:material,
-            bodyIndex:installed.bodyIndex,terminalIndex:nz.regionIndex,
-            bodyDomain:domains[0],terminalDomain:domains[1],successors:nextVertex,nozzle:nz,
-            referenceVersion:installed.descriptor.referenceVersion,
-            demandVersion:installed.descriptor.demandDomainVersion,terminalReference:terminalReference)
-        // A freshly checked binding is a new authority object every frame. Keep
-        // global identity equality strict, but retain the installed builder when
-        // every immutable construction field agrees. Live geometry is still
-        // realized and validated below; no previous drawable is reused.
-        if let previous=ownedTerminalScalarBinding,let builder=ownedDrawableBuilder,
-           builder.gasGeometryPolicy == policy,
-           builder.materialIdentity == material.recipeIdentity,
-           builder.physicalReference == prepared.referenceIdentity,
-           builder.prepared.referenceIdentity == prepared.referenceIdentity,
-           builder.prepared.sizeScale.bitPattern == prepared.sizeScale.bitPattern {
-            let sameIdentity = previous.physicalReference == terminal.physicalReference
-                && previous.materialIdentity == terminal.materialIdentity
-                && previous.sourceSHA256 == terminal.sourceSHA256
-                && previous.referenceVersion == terminal.referenceVersion
-                && previous.demandVersion == terminal.demandVersion
-                && previous.terminalReferenceIdentity == terminal.terminalReferenceIdentity
-            let sameRoles = previous.bodyIndex == terminal.bodyIndex
-                && previous.terminalIndex == terminal.terminalIndex
-                && previous.rootA == terminal.rootA && previous.rootB == terminal.rootB
-                && previous.lipA == terminal.lipA && previous.lipB == terminal.lipB
-                && previous.knotA == terminal.knotA && previous.knotB == terminal.knotB
-            let sameTopology = previous.terminalIDs == terminal.terminalIDs
-                && previous.terminalEdges == terminal.terminalEdges
-                && previous.matches(successors:terminal.successors,loops:terminal.loops,
-                    domains:[terminal.body.domain,terminal.terminal.domain])
-            if sameIdentity && sameRoles && sameTopology {terminal=previous}
-        }
-        if ownedDrawableBuilder == nil || ownedTerminalScalarBinding != terminal {
-            ownedDrawableBuilder=try DirectDrawableBuilder(prepared,materialIdentity:material.recipeIdentity,physicalReference:prepared.referenceIdentity,gasGeometryPolicy:policy,terminalScalarBinding:terminal)
-            ownedTerminalScalarBinding=terminal
-        }
-        let binding=DirectDrawableOwner(incarnation:provenanceBuildingID,stateRevision:provenanceRevision,materialRevision:provenanceRevision,frame:frame,gasGeometryPolicy:policy,terminalScalarBinding:terminal)
-        let input=DirectDrawableInput(owner:binding,boundary:workingPositions,boundaryLambda:workingLambdaPerVertex().map(Float.init),boundaryOpticalMembraneStretch:workingOpticalMembraneStretchPerVertex().map(Float.init),displayShapes:try regions.indices.map { i in
-            guard let v=lastValidatedSelectedDisplayShapeCoordinate(regionIndex:i),v.isFinite else {throw SelectedDryReferenceFailure.missingGeometry};return Float(v)
-        },lambdaMax:Float(law.lambdaMax),materialIdentity:material.recipeIdentity,physicalReference:prepared.referenceIdentity,gasGeometryPolicy:policy)
-        return try ownedDrawableBuilder!.realize(input)
-    }
-}

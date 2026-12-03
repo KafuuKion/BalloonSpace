@@ -7,7 +7,6 @@ struct SelectedDryDemandConflictReceipt {
     let capDiagnostics: [BodyGasReference.DemandEdgeDiagnostic]
 }
 struct SelectedDryTarget {
-    var donutExitSupport: DonutZeroExitSupportedGeometry? = nil
     let area: Double
     let pressure: Double
     let bodyLambda: Double
@@ -48,7 +47,7 @@ extension Region {
         selectedDryGeometryPoints = points
     }
     private func dryCoordinate(reference: BodyGasReference, bracket: BodyGasReference.Root,
-                               area: Double, budget workBudget: DonutZeroExitWorkBudget? = nil) throws -> (Double, Double) {
+                               area: Double) throws -> (Double, Double) {
         let budget = (reference.maximumArea.lo * 0x1p-32).nextDown
         for (s, anchor) in [(-1.0,reference.deflatedArea),(0.0,reference.normalArea),(1.0,reference.maximumArea)] {
             let displacement = max(abs(bracket.lower-anchor.hi),abs(bracket.upper-anchor.lo)).nextUp
@@ -64,7 +63,6 @@ extension Region {
         var refinementsRemaining = 12 // at most 960 inverse iterations per query
         while true {
             guard refinementsRemaining > 0 else { throw BodyReferenceError.refused("shape refinement budget exhausted") }
-            try workBudget?.chargeShapeInverse()
             refinementsRemaining -= 1
             let root = try reference.inversePathArea(target: BodyInterval(area), tolerance:tolerance,budget:80)
             let s = root.lower*0.5 + root.upper*0.5
@@ -86,24 +84,19 @@ extension Region {
             return target
         }
 
-        if let owner = donutZeroExitOwner, owner.donutZeroExitSupportActive {
-            return try owner.resolveDonutZeroExitTarget(region:self,points:points,moles:n,env:env,
-                tensionScale:tensionScale,publishTarget:publishTarget)
-        }
         var geometry=selectedDryGeometry, bulk=selectedDryBulkDemand
         // Preserve inherited measurement side effects even if a later guard throws.
         defer { selectedDryGeometry=geometry; selectedDryBulkDemand=bulk }
-        let result=try evaluateDonutExitDryTarget(points:points,moles:n,env:env,tensionScale:tensionScale,
+        let result=try evaluateDryTarget(points:points,moles:n,env:env,tensionScale:tensionScale,
             fixedArea:frozenArea,geometry:&geometry,bulk:&bulk,measurementPoints:selectedDryGeometryPoints,
-            provisional:selectedDryGeometryProvisional,budget:nil)
+            provisional:selectedDryGeometryProvisional)
         if publishTarget { selectedDryTarget=result;lastValidatedDryDisplayShapeCoordinate=result.shapeCoordinate }
         return result
     }
-    func evaluateDonutExitDryTarget(points: [Vector2], moles n: Double, env: GasEnvironment, tensionScale: Double,
+    func evaluateDryTarget(points: [Vector2], moles n: Double, env: GasEnvironment, tensionScale: Double,
                                   fixedArea: Double?, geometry: inout BodyGasReference.TrialSnapshot?,
                                   bulk: inout BodyGasReference.BulkDemandSnapshot?,
-                                  measurementPoints: [Vector2], provisional: Bool,
-                                  budget: DonutZeroExitWorkBudget?) throws -> SelectedDryTarget {
+                                  measurementPoints: [Vector2], provisional: Bool) throws -> SelectedDryTarget {
         guard let binding = selectedDryBinding, geometry != nil || bulk != nil || selectedDryEmptyMeasurement != nil else {
             throw SelectedDryReferenceFailure.missingGeometry
         }
@@ -141,7 +134,7 @@ extension Region {
                                              iterations: solved.iterations)
             let state = try reference.evaluateBulkDemand(demand, area: solved.area,
                 environment: environment, tensionScale: tensionScale, thicknessScale: thicknessScale).state
-            let coordinate = try dryCoordinate(reference: reference, bracket: root, area: solved.area, budget: budget)
+            let coordinate = try dryCoordinate(reference: reference, bracket: root, area: solved.area)
             let receipt: SelectedDryDemandConflictReceipt?
             if let actual = bulk {
                 let enclosed = try reference.encloseBulkDemand(actual, area: BodyInterval(lo: root.lower, hi: root.upper),
@@ -158,7 +151,7 @@ extension Region {
             // Preserve explicit rigid area/EOS behavior; this is not a membrane root.
             guard fixed.isFinite, fixed > 0 else { throw SelectedDryReferenceFailure.unavailableEOS }
             let root = BodyGasReference.Root(lower:fixed,upper:fixed,iterations:0)
-            let coordinate = try dryCoordinate(reference:reference,bracket:root,area:fixed,budget:budget)
+            let coordinate = try dryCoordinate(reference:reference,bracket:root,area:fixed)
             let state = try reference.evaluateTrial(geometry,area:fixed,environment:environment,tensionScale:tensionScale,thicknessScale:thicknessScale)
             let pressure: Double
             if n == 0 { pressure = 0 }
@@ -197,7 +190,6 @@ extension Region {
             var refinementsRemaining = 12 // aggregate inverse work is bounded
             while true {
                 guard refinementsRemaining > 0 else { throw BodyReferenceError.refused("equilibrium refinement budget exhausted") }
-                try budget?.chargeFreeRefinement()
                 refinementsRemaining -= 1
                 let root: BodyGasReference.Root
                 if let demand = recoveryBulk {
@@ -219,7 +211,7 @@ extension Region {
                     } else { throw SelectedDryReferenceFailure.missingGeometry }
                     let pressure = try BodyReferenceScalarBridge.pressureRepresentative(reference:reference,actualMoles:n,
                         area:scalar,membranePressureAtRepresentative:state.pressure,environment:environment)
-                    let coordinate = try dryCoordinate(reference:reference,bracket:root,area:scalar.area,budget:budget)
+                    let coordinate = try dryCoordinate(reference:reference,bracket:root,area:scalar.area)
                     let receipt: SelectedDryDemandConflictReceipt?
                     if let demand = bulk {
                         let enclosed = try reference.encloseBulkDemand(demand,area:BodyInterval(lo:root.lower,hi:root.upper),environment:environment,

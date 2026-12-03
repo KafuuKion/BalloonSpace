@@ -315,9 +315,8 @@ public final class GasNetwork {
         guard isOwned else { return }
         if let failure=ownedGasFailure { throw failure }
         _ = try balloon.solverRegionInputs() // actual parent scope/reentry gate
-        guard hasSelectedDryGasReference, chamberIndices.count == 1, links.isEmpty,
-              !balloon.donutZeroExitSupportActive else {
-            throw OwnedGasFailure.unsupported("owned gas topology or zero-exit state")
+        guard hasSelectedDryGasReference, chamberIndices.count == 1, links.isEmpty else {
+            throw OwnedGasFailure.unsupported("owned gas topology")
         }
         try validateOwnedInventory(mixtures)
     }
@@ -1809,11 +1808,7 @@ public final class GasNetwork {
         // 5. 腔平衡压差
         for ci in chamberIndices {
             let region = regions[ci]
-            if balloon.donutZeroExitSupportActive {
-                chamberPressures[ci] = try balloon.donutExitActualGasPressure(region:region,env:env,tensionScale:tensionScale)
-            } else {
             chamberPressures[ci] = try region.checkedEquilibriumPressure(points:balloon.solverPositions,env: env, law: law, tensionScale: tensionScale)
-            }
         }
         // 6. 喷射（气嘴打开且所连腔有正压差）
         jet = .inactive
@@ -1895,11 +1890,7 @@ public final class GasNetwork {
         // 8. 喉道施加压差 = 相邻腔平衡压差平均（气量在第5步读数后未变时复用读数，省一次A_eq二分）
         if gasChangedAfterReadout {
             for ci in chamberIndices {
-                if balloon.donutZeroExitSupportActive {
-                    chamberPressures[ci] = try balloon.donutExitActualGasPressure(region:regions[ci],env:env,tensionScale:tensionScale)
-                } else {
                 chamberPressures[ci] = try regions[ci].checkedEquilibriumPressure(points:balloon.solverPositions,env: env, law: law, tensionScale: tensionScale)
-                }
             }
         }
         for (ti, throat) in regions.enumerated() where throat.isThroat {
@@ -2103,11 +2094,7 @@ public final class GasNetwork {
         // 5. 腔平衡压差
         for ci in chamberIndices {
             let region = inputs[ci]
-            if balloon.donutZeroExitSupportActive {
-                chamberPressures[ci] = try balloon.evaluateOwnedRegionPressure(index:ci,env:env,tensionScale:tensionScale)
-            } else {
             chamberPressures[ci] = try balloon.evaluateOwnedRegionPressure(index:ci,env:env,tensionScale:tensionScale)
-            }
         }
         // 6. 喷射（气嘴打开且所连腔有正压差）
         jet = .inactive
@@ -2178,11 +2165,7 @@ public final class GasNetwork {
         // 8. 喉道施加压差 = 相邻腔平衡压差平均（气量在第5步读数后未变时复用读数，省一次A_eq二分）
         if gasChangedAfterReadout {
             for ci in chamberIndices {
-                if balloon.donutZeroExitSupportActive {
-                    chamberPressures[ci] = try balloon.evaluateOwnedRegionPressure(index:ci,env:env,tensionScale:tensionScale)
-                } else {
                 chamberPressures[ci] = try balloon.evaluateOwnedRegionPressure(index:ci,env:env,tensionScale:tensionScale)
-                }
             }
         }
         for (ti, throat) in inputs.enumerated() where throat.isThroat {
@@ -2569,57 +2552,6 @@ extension GasNetwork {
     }
 }
 
-extension GasNetwork {
-    func captureDonutColdInventory(sizeMultiplier: Double, neckDefault: Double,
-                                   neckOverride: Double?) throws -> NC7DonutColdInventoryDraft {
-        try requireReferenceOperation("captureDonutColdInventory")
-        try checkSelectedDryAdmission()
-        try selectedColdRequire(hasSelectedDryGasReference && selectedDryMutationFailure == nil
-            && !ordinaryFluidRecoveryRequiresPreservation, "Donut cold gas capture admission")
-        let (descriptor, identity) = try balloon.selectedColdCaptureIdentity()
-        return try NC7DonutColdInventoryDraft(descriptor: descriptor, selectedIdentity: identity,
-            sizeMultiplier: sizeMultiplier, neckDefault: neckDefault, neckOverride: neckOverride,
-            tied: balloon.isTied, inventories: mixtures.map(\.moles),
-            autoInflateSpeciesID: autoInflateSpecies.rawValue, autoInflateEnabled: autoInflateEnabled,
-            emptyPolicy: balloon.selectedEmptyExperimentPolicy,
-            onsetPolicy: balloon.selectedPresetInflationExperimentPolicy)
-    }
-    /// All throwing admission precedes writes; owner remains unpublished afterward.
-    func installDonutColdInventory(_ archive: NC7DonutColdInventoryDraft) throws {
-        try requireReferenceOperation("installDonutColdInventory")
-        try balloon.demandDonutColdConstruction(archive)
-        try checkSelectedDryAdmission()
-        try selectedColdRequire(hasSelectedDryGasReference && selectedDryMutationFailure == nil
-            && chamberIndices == archive.chamberIndices && (try balloon.legacyRegionReferences()).map(\.name) == archive.regionNames
-            && GasSpecies.gasSlots.map(\.rawValue) == archive.speciesIDs, "Donut cold runtime topology")
-        guard let inlet = GasSpecies(rawValue: archive.autoInflateSpeciesID) else {
-            throw SelectedDryColdFailure.refused("Donut cold inlet")
-        }
-        let stocks = archive.inventories.map { values -> GasMixture in
-            var mixture = GasMixture(); mixture.moles = values; mixture.liquidVolume = 0; return mixture
-        }
-        autoInflateSpecies = inlet; autoInflateEnabled = archive.autoInflateEnabled
-        mixtures = stocks; ramps = Array(repeating: [], count: stocks.count)
-        currentSelectedDryEmptyGoal = nil; selectedDryEmptyScheduledRemoval = [:]
-        selectedDryLastEmptyCompletions = []; selectedDryEmptySettlingAuthorized = false
-        try syncRegionsChecked()
-    }
-}
-// SOURCE-ONLY: GasNetwork.swift wrapper. The original wrapper still calls the
-// exact factored inventory body followed by its unchanged ordinary pressure loop.
-extension GasNetwork {
-    func adoptSizeScaledDonutExitContentsChecked(from old:GasNetwork,
-        context:DonutZeroExitReplacementContext) throws {
-        guard !old.isOwned else { throw OwnedGasFailure.unsupported("owned resize source") }
-        try requireReferenceOperation("adoptSizeScaledDonutExitContentsChecked")
-        try balloon.beginDonutExitReplacementInventory(context,gas:self,from:old)
-        try adoptSizeScaledInventoryChecked(from:old)
-        try balloon.finishDonutExitReplacementInventory(context,gas:self)
-        let pressure=try balloon.prepareDonutExitReplacementGoals(context)
-        // Actual chamber topology was authenticated before any inventory write.
-        chamberPressures[chamberIndices[0]]=pressure
-    }
-}
 
 extension GasNetwork {
     /// Archive order is independent of the receiving world's gas slot order.

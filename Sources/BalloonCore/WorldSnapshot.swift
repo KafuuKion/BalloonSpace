@@ -69,16 +69,6 @@ public struct LiquidSurfaceSnapshot: Equatable, Sendable {
 
 /// 单只气球的渲染与UI快照。不可变值类型，米，世界坐标。
 public struct BalloonSnapshot: Equatable, Sendable {
-    /// This is a refusal/routing marker, not owner authority or GPU admission.
-    /// Core owns the interpretation so mismatched App compilation flags cannot
-    /// silently send a chart-only publication through legacy geometry.
-    internal var requiresDonutProductChart = false
-    internal var donutChartPublication: NC7DonutAuthenticatedChartPublication? = nil
-    internal var donutChartExpected: NC7DonutAuthenticatedChartPublication.Expected? = nil
-    public var requiresIndependentChartConsumer: Bool {
-        if requiresDonutProductChart || donutChartPublication != nil || donutChartExpected != nil { return true }
-        return false
-    }
     public var id: BalloonID
     public var shape: BalloonShape
     public var color: BalloonColor
@@ -312,9 +302,6 @@ public struct SharedNozzleNodeSnapshot: Equatable, Sendable {
 
 /// 世界快照：物理线程每tick产出一份，渲染与UI只读。
 public struct WorldSnapshot: Equatable, Sendable {
-    /// Fresh accepted World-frame token, present even with zero Donut owners.
-    /// Nil on manually assembled or failed diagnostic snapshots; never persisted.
-    internal var donutWorldPublication: NC7DonutPublicationGate.WorldPublication? = nil
     /// Filled only by opt-in successful World.step publication, never by the
     /// generic snapshot builder used in failure diagnostics.
     public internal(set) var selectedDryColdPublication: SelectedDryColdPublication? = nil
