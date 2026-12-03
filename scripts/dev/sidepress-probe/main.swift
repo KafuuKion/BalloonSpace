@@ -68,6 +68,10 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     case "soft": settings.softness = value
     case "tonp": SoftBalloon.transportOnlyNewPenetration = value != 0
     case "gasload": SoftBalloon.gasLoadNeckResponse = value != 0
+    case "localfill": SoftBalloon.localFillEnabled = value != 0
+    case "lfsec": SoftBalloon.localFillSeconds = value
+    case "lfnarrow": SoftBalloon.localFillNarrowExponent = value
+    case "lfleast": SoftBalloon.localFillLeastShare = value
     default: print("unknown knob \(key)"); exit(2)
     }
 }
@@ -491,7 +495,9 @@ if args.count > 7 && args[7] == "reqj" {
     //   hsqz / hsqz0 / hsqz100   the same squeeze with the body held (grab, no spin), so
     //           asymmetric shapes cannot rotate their neck into a window
     //   soft0 / soft100   global softness 0 (puffs, MAX, deflates) / 100 (empty, puffs, MAX)
-    //   inject  cursor puffs at the vertex farthest from the nozzle (Notes: right head)
+    //   inject  cursor puffs at the vertex farthest from the nozzle (Notes: right head), then 2 s rest
+    //   injectn the same puffs through the nozzle (cursor vs nozzle; Notes fill order)
+    //   injectsave  save mid-puff, restore into a fresh world, compare the continuation
     //   untie   deflate to 2 %, 1.2 %, 0.9 % and then below 0.1 % of standard (Q24)
     // BS_REQJ_FAMILIES / BS_REQJ_SCEN select; BS_REQJ_GRAVITY keeps the default gravity
     // (the display is 6 x 4 m, so balloons meet its edges). Writes <out>/reqj-<family>-<scen>.csv and
@@ -866,6 +872,39 @@ if args.count > 7 && args[7] == "reqj" {
                     let o = rjLoops(b)[0], c = o.reduce(P(0, 0), +) / Double(o.count), p = o[inj] + 0.25 * (c - o[inj])
                     return Vector2(x: p.x, y: p.y)
                 })
+                run("rest", 120); sample("rest2s")
+            case "injectn":
+                // The same puffs through the nozzle (the inject comparison and the Notes order).
+                run("settle", 60)
+                run("toEmpty", 180, inflate(.toEmpty)); sample("def")
+                puffs(25, "npuff")
+                run("rest", 120); sample("rest2s")
+            case "injectsave":
+                // Save in the middle of a nozzle puff (the local fill lagging), restore into a
+                // fresh world and step both: the continuation should match.
+                run("settle", 60)
+                run("toEmpty", 180, inflate(.toEmpty)); sample("def")
+                // BS_SAVE_PUFFS: whole puffs before the one saved in its middle (default 5).
+                puffs(Int(env["BS_SAVE_PUFFS"] ?? "") ?? 5, "npuff")
+                run("midpuff", 4, inflate(.once))
+                do {
+                    let saved = try w.captureOwnedCheckpoint()
+                    let copy = PhysicsWorld.makeSharedWetReferenceFuture(settings: s0, rng: RandomSource(seed: 917),
+                        birthMaterialPolicies: policies, selectedEmptyExperimentPolicy: .completionInstantaneous,
+                        selectedPresetInflationExperimentPolicy: .quinticCompensatedFromEmpty)
+                    copy.transactionalFrames = true; copy.numericalContactMetersPerPixel = w.numericalContactMetersPerPixel
+                    var g = try copy.restoreOwnedCheckpoint(saved, obstacles: stageSnap(t, []), assets: catalog)
+                    var maxDiff = 0.0, firstDiff = 0.0
+                    for k in 0..<90 {
+                        t += dt; n += 1
+                        f = try w.stepOwned(realElapsed: dt, obstacles: stageSnap(t, []), commands: [], substepsPerFrame: substeps)
+                        g = try copy.stepOwned(realElapsed: dt, obstacles: stageSnap(t, []), commands: [], substepsPerFrame: substeps)
+                        guard let a = f.metadata.balloons.first, let b = g.metadata.balloons.first, a.vertices.count == b.vertices.count else { continue }
+                        let d = zip(a.vertices, b.vertices).map { Double(simd_distance($0, $1)) }.max() ?? 0
+                        maxDiff = max(maxDiff, d); if k == 0 { firstDiff = d }
+                    }
+                    print("\(shape.rawValue) injectsave: saved \(saved.count) bytes mid-puff; restored outline vs continued: first frame \(String(format: "%.4f", firstDiff * 1000)) mm, max over 90 frames \(String(format: "%.4f", maxDiff * 1000)) mm")
+                } catch { print("\(shape.rawValue) injectsave: FAILED \(error)") }
             case "untie":
                 run("settle", 60)
                 run("deflate0", 30, inflate(.deflateOnce)); sample("d0")
