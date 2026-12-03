@@ -556,6 +556,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private var r141LifecycleObserversInstalled = false
     private var r141PerformanceMonitorStarted = false
+    /// Latest tracker list of ordinary windows covering a whole screen (main thread; §2).
+    private var r141ScreenCoveringWindows: [NSRect] = []
     private var r141PowerMonitoringStarted = false
     private var r141PowerSourceTimer: Timer?
     private var r141ThermalTimer: Timer?
@@ -592,6 +594,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 self.lock.lock(); self.latestObstacles = snapshot; self.trackingMetrics = metrics; self.lock.unlock()
             }
             runtime?.updateObstacles(snapshot)
+        }
+        // §2 power reason: re-evaluate only when the tracker's covering-window list changes.
+        tracker.onScreenCoveringWindowsUpdate = { [weak self, weak runtime] value in
+            DispatchQueue.main.async {
+                guard let self, let runtime, self.r141OwnedRuntime === runtime else { return }
+                self.r141ScreenCoveringWindows = value
+                self.reevaluatePower()
+            }
         }
         // §3 power reason: the world queue reports only a flip of its quiet conclusion.
         runtime.onQuietMotionChanged = { [weak self, weak runtime] in
@@ -2795,12 +2805,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         state.manualRelease = manualReleaseRequested
         state.spaceHiddenSavingEnabled = s.idlePowerSavingEnabled && s.powerSavingSpaceHiddenEnabled
         state.spaceHidden = powerState.spaceHidden
-        // §3 quiet motion: under the global idle switch and its own switch.
+        // §3 quiet motion and §2 fullscreen: both under the global idle switch and their own switch.
         state.quietMotionSavingEnabled = s.idlePowerSavingEnabled && s.powerSavingQuietMotionEnabled
+        state.fullscreenSavingEnabled = s.idlePowerSavingEnabled && s.powerSavingFullscreenEnabled
         if let runtime = r141OwnedRuntime {
             runtime.configureQuietMotion(enabled: state.quietMotionSavingEnabled,
                                          persistenceSeconds: s.quietMotionPersistenceSeconds)
             state.allQuiet = state.quietMotionSavingEnabled && runtime.quietForPower()
+            state.fullscreenCovered = state.fullscreenSavingEnabled && r141FullscreenCovered(runtime)
         }
         let decision = PowerGovernor.evaluate(state)
         lock.lock()
@@ -2842,12 +2854,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if lightingChanged && !frozen && previousLevel < .frozen && layers.nativeDesktopVisible {
             try? runtime.refreshPresentation()
         }
+        // A freeze held only by the fullscreen reason keeps sampling windows (at the idle
+        // rate) so the covering window's departure can end it; other freezes stop the tracker.
+        let fullscreenOnlyFreeze = frozen && decision.allActive.allSatisfy {
+            $0.level < .frozen || $0.reason == .fullscreenWindow
+        }
         // `idle` keeps the live capture rate: restarting the tracker would briefly drop the
         // pointer window table exactly when an input wakes the world.
-        let captureHz = Double(decision.level == .reduced ? min(s.captureHz, s.energySavingReducedCaptureHz) : s.captureHz)
+        let captureHz: Double
+        switch decision.level {
+        case .reduced: captureHz = Double(min(s.captureHz, s.energySavingReducedCaptureHz))
+        default: captureHz = fullscreenOnlyFreeze ? min(Double(s.captureHz), PowerGovernor.idleCaptureHz) : Double(s.captureHz)
+        }
         // Keep startup tracking alive until there is a checkpoint to suspend.
         if runtime.canWriteCheckpoint {
-            if frozen {
+            if frozen && !fullscreenOnlyFreeze {
                 if !r141TrackerFrozen { tracker.stop(); r141TrackerFrozen = true }
             } else if r141TrackerFrozen || r141AppliedCaptureHz != captureHz {
                 tracker.stop(); tracker.resetVelocityHistory()
@@ -2873,6 +2894,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     }
                 }
             }
+        }
+    }
+
+    /// §2 on the live route: every display the world uses has an ordinary window covering it and
+    /// qualifies under `FullscreenPauseEvaluator` (no front-layer balloon on it, no balloon centroid
+    /// in its menu bar/Dock strip). Window rectangles come from the tracker's own samples.
+    private func r141FullscreenCovered(_ runtime: R141OwnedAppRuntime) -> Bool {
+        guard !r141ScreenCoveringWindows.isEmpty, !displays.displays.isEmpty else { return false }
+        let windows = r141ScreenCoveringWindows.map { displays.toWorld($0) }
+        let balloons = runtime.balloonsForFullscreenPower()
+        return displays.displays.allSatisfy { display in
+            guard let probe = cachedScreenProbes.first(where: { $0.displayID == display.id }) else { return false }
+            let screen = FullscreenPauseEvaluator.Screen(frame: displays.toWorld(probe.frame),
+                                                         visibleFrame: displays.toWorld(probe.visibleFrame))
+            return FullscreenPauseEvaluator.screenQualifiesForPause(screen: screen, normalWindowFrames: windows,
+                balloons: balloons.filter { screen.frame.contains($0.centroid) })
         }
     }
 

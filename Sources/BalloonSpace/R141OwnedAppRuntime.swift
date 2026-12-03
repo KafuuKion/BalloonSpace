@@ -2452,6 +2452,14 @@ final class R141OwnedAppRuntime {
         quietReported = quiet
         DispatchQueue.main.async { [weak self] in self?.onQuietMotionChanged?() }
     }
+
+    /// Balloon centroids and layers of the latest accepted frame, for the §2 fullscreen criterion.
+    func balloonsForFullscreenPower() -> [FullscreenPauseEvaluator.BalloonOnScreen] {
+        (current()?.metadata.balloons ?? []).map {
+            FullscreenPauseEvaluator.BalloonOnScreen(centroid: Vector2(x: Double($0.centroid.x), y: Double($0.centroid.y)),
+                                                     layer: $0.layer)
+        }
+    }
     private func applyReadyPublication(_ frame: OwnedWorldFrame, pipeline: PipelineWorldStamp?,
         pressure: [BalloonID: PressureVisualHeightRequest], pressureEpoch: UUID?,
         wetSurfaces: [BalloonID: [LiquidSurfaceSnapshot]], wetSeals: [BalloonID: [Int]],

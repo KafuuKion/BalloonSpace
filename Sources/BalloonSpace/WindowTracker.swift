@@ -170,6 +170,11 @@ final class WindowTracker {
     /// Raw ordinary window and confirmed Dock points from one tracker sample,
     /// independent of physics filters and before potentially slow lifecycle work.
     var onPointerWindowsUpdate: ((PointerWindowSnapshot) -> Void)?
+    /// Ordinary windows of other apps (CG layer 0) that each cover a whole screen by the
+    /// `FullscreenPauseEvaluator` threshold, in AppKit points, from the same sample (no extra
+    /// query). Sent only when the list changes; feeds "pause when a window fills the screen".
+    var onScreenCoveringWindowsUpdate: (([NSRect]) -> Void)?
+    private var publishedScreenCoveringWindows: [NSRect]?
     /// 点 → 米换算（由`DisplayManager`提供），在追踪线程调用。
     var pointsToMeters: ((NSRect) -> BoardRect)?
     var displayRegions: (() -> [DisplayRegion])?
@@ -315,6 +320,8 @@ final class WindowTracker {
     private func stopLocked() {
         dockRefreshGeneration &+= 1
         onPointerWindowsUpdate?(.unavailable(at: ProcessInfo.processInfo.systemUptime))
+        // The next session reports its first sample even if the list is unchanged.
+        publishedScreenCoveringWindows = nil
         minimizedSampler.invalidate()
         refreshScheduled = false
         if let pending = dockPendingTimer {
@@ -586,6 +593,37 @@ final class WindowTracker {
             // Dock's fullscreen containers are handled by its existing dedicated bar path.
             return pointsFrame(cgBounds: rect, mainScreenTop: mainScreenTop, insetPoints: 0)
         }
+    }
+
+    /// Layer-0 windows of other processes covering some screen's `frame` per
+    /// `FullscreenPauseEvaluator.windowCoversScreen`. No physics filter or inset: a
+    /// full-screen window is excluded from obstacles by default but still hides the desktop.
+    static func screenCoveringWindows(_ rawWindows: [[String: Any]], ownPID: pid_t,
+                                      mainScreenTop: CGFloat, screens: [ScreenProbe]) -> [NSRect] {
+        let normalWindowLevel = Int(CGWindowLevelForKey(.normalWindow))
+        func board(_ r: NSRect) -> BoardRect {
+            BoardRect(x: Double(r.minX), y: Double(r.minY), width: Double(r.width), height: Double(r.height))
+        }
+        return rawWindows.compactMap { info in
+            guard let pid = (info[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value, pid != ownPID,
+                  (info[kCGWindowLayer as String] as? NSNumber)?.intValue == normalWindowLevel,
+                  (info[kCGWindowAlpha as String] as? NSNumber)?.doubleValue ?? 1 > 0.01,
+                  let bounds = info[kCGWindowBounds as String] as? [String: Any],
+                  let rect = CGRect(dictionaryRepresentation: bounds as CFDictionary),
+                  rect.minX.isFinite, rect.minY.isFinite, rect.width.isFinite, rect.height.isFinite,
+                  rect.width > 0, rect.height > 0 else { return nil }
+            let frame = pointsFrame(cgBounds: rect, mainScreenTop: mainScreenTop, insetPoints: 0)
+            return screens.contains(where: {
+                FullscreenPauseEvaluator.windowCoversScreen([board(frame)], screenFrame: board($0.frame))
+            }) ? frame : nil
+        }
+    }
+
+    private func publishScreenCoveringWindows(_ value: [NSRect], generation: UInt64) {
+        lifecycleLock.lock(); defer { lifecycleLock.unlock() }
+        guard dockRefreshGeneration == generation, value != publishedScreenCoveringWindows else { return }
+        publishedScreenCoveringWindows = value
+        onScreenCoveringWindowsUpdate?(value)
     }
 
     private func publishPointerWindows(_ value: PointerWindowSnapshot, generation: UInt64) {
@@ -951,6 +989,8 @@ final class WindowTracker {
             regions: Self.pointerWindowRegions(rawWindows, ownPID: ownPID,
                 mainScreenTop: mainScreenTop, dockPIDs: dockPIDs),
             dockRegions: dockRegions), generation: generation)
+        publishScreenCoveringWindows(Self.screenCoveringWindows(rawWindows, ownPID: ownPID,
+            mainScreenTop: mainScreenTop, screens: screens), generation: generation)
         let visibleIDs = Set(nextFrames.keys)
         let absentFromScreen = knownWindowIDs.subtracting(visibleIDs)
         let newlyAbsent = Set(previousFrames.keys).subtracting(visibleIDs)

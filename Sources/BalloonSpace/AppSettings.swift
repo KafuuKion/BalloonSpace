@@ -515,7 +515,7 @@ struct AppSettings: Codable, Equatable {
     var powerSavingNoBalloonsEnabled = true
     /// 「锁屏或显示器休眠时暂停」。
     var powerSavingScreenLockEnabled = true
-    /// 「有窗口铺满屏幕时暂停」（§2，**骨架**：判据未接运行时探测，见`FullscreenPauseEvaluator`顶注）。
+    /// 「有窗口铺满屏幕时暂停」（§2，判据见`FullscreenPauseEvaluator`；R141路线已接线）。
     var powerSavingFullscreenEnabled = true
     /// 「气球静止时降低演算频率」。
     var powerSavingQuietMotionEnabled = true

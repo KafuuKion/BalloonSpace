@@ -670,8 +670,7 @@ struct IdlePowerSavingSection: View {
             Group {
                 Toggle(L("没有气球时暂停"), isOn: $model.settings.powerSavingNoBalloonsEnabled)
                 Toggle(L("锁屏或显示器休眠时暂停"), isOn: $model.settings.powerSavingScreenLockEnabled)
-                // §2判据仍是骨架（未接运行时探测，见`FullscreenPauseEvaluator`顶注）：开关先留着，
-                // 打开也暂时不会有可感知的行为变化。
+                // §2判据见`FullscreenPauseEvaluator`；R141路线按追踪器的铺满窗口求值。
                 Toggle(L("有窗口铺满屏幕时暂停"), isOn: $model.settings.powerSavingFullscreenEnabled)
                 Toggle(L("气球静止时降低演算频率"), isOn: $model.settings.powerSavingQuietMotionEnabled)
                 ValidatedDoubleField(title: L("静止判定所需持续时间"), value: $model.settings.quietMotionPersistenceSeconds,
