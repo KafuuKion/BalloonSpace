@@ -84,6 +84,7 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     case "ordb": SoftBalloon.contactOrderBridgesNearFace = value != 0   // flat-face order runs include vertices resting just off the face next to a contact
     case "ordl": SoftBalloon.contactOrderLaysBridgedOnFace = value != 0   // a resting vertex put back in order is laid on the face
     case "wload": SoftBalloon.windowContactFrictionFromLoad = value != 0   // late window contact keeps no velocity into the window; friction from its own load
+    case "pinhold": PhysicsWorld.pinHoldsTouchedMaterial = value != 0   // pin holds the touched membrane where it is
     default: print("unknown knob \(key)"); exit(2)
     }
 }
@@ -704,6 +705,58 @@ if args.count > 7 && args[7] == "refuse" {
         let g = try fresh.stepOwned(realElapsed: dt, obstacles: covered, commands: [], substepsPerFrame: substeps)
         print("birth with no free space: frame accepted with \(f.metadata.balloons.count) balloons; next frame tick \(g.metadata.tick)")
     } catch { print("birth with no free space: refused \(error)") }
+    exit(0)
+}
+if args.count > 7 && args[7] == "pinjump" {
+    // Pin the settled Round at several points, each from the same checkpoint, with the pin
+    // holding the anchor at the pin point (old) or the touched material where it is (new).
+    // Reported: area-centroid travel from its pre-pin position and nozzle-axis turn, after the
+    // given frames, for the unpinned control and each pin.
+    let saved = try world.captureOwnedCheckpoint()
+    func restored() throws -> (PhysicsWorld, OwnedWorldFrame) {
+        let copy = PhysicsWorld.makeSharedWetReferenceFuture(settings: settings, rng: RandomSource(seed: 917),
+            birthMaterialPolicies: policies, selectedEmptyExperimentPolicy: .completionInstantaneous,
+            selectedPresetInflationExperimentPolicy: .quinticCompensatedFromEmpty)
+        copy.numericalContactMetersPerPixel = world.numericalContactMetersPerPixel
+        let f = try copy.restoreOwnedCheckpoint(saved, obstacles: snapshot(t, []), assets: assets)
+        copy.setMaterialTailRowCandidateEnabled(true)
+        return (copy, f)
+    }
+    func v(_ p: SIMD2<Float>) -> Vector2 { Vector2(x: Double(p.x), y: Double(p.y)) }
+    func run(_ pin: Vector2?, _ id: BalloonID, frames: [Int]) throws -> [(Vector2, Vector2)] {
+        var (w, f) = try restored(); var tt = t; var out: [(Vector2, Vector2)] = []
+        for k in 1...frames.max()! {
+            tt += dt
+            f = try w.stepOwned(realElapsed: dt, obstacles: snapshot(tt, []),
+                commands: k == 1 && pin != nil ? [.pin(id: id, worldPoint: pin!)] : [], substepsPerFrame: substeps)
+            if frames.contains(k), let b = f.metadata.balloons.first(where: { $0.id == id }) {
+                out.append((v(b.areaCentroid), v(b.nozzle.axis)))
+            }
+        }
+        return out
+    }
+    guard let r = frame.metadata.balloons.first(where: { $0.shape == .round }) else { print("no round"); exit(1) }
+    let up = v(r.nozzle.axis) * -1.0, side = Vector2(x: -up.y, y: up.x), ac = v(r.areaCentroid)
+    let proj = r.vertices.map { (v($0) - ac).x * up.x + (v($0) - ac).y * up.y }
+    let wid = r.vertices.map { abs((v($0) - ac).x * side.x + (v($0) - ac).y * side.y) }
+    print(String(format: "round: vertices %d, vertex mean (%.4f, %.4f), area centroid (%.4f, %.4f), gap %.1f mm, top %.1f mm above area centroid",
+                 r.vertices.count, r.centroid.x, r.centroid.y, ac.x, ac.y, (v(r.centroid) - ac).length * 1000, (proj.max() ?? 0) * 1000))
+    let points: [(String, Vector2)] = [("vertex mean", v(r.centroid)), ("area centroid", ac),
+        ("upper 60%", ac + up * (0.6 * (proj.max() ?? 0))), ("side 60%", ac + side * (0.6 * (wid.max() ?? 0)))]
+    let frames = [1, 3, 10, 120]
+    let axis0 = v(r.nozzle.axis)
+    func describe(_ label: String, _ samples: [(Vector2, Vector2)]) {
+        let travel = samples.map { ($0.0 - ac).length * 1000 }
+        let turn = samples.map { atan2(axis0.x * $0.1.y - axis0.y * $0.1.x, axis0.x * $0.1.x + axis0.y * $0.1.y) * 180 / .pi }
+        print("\(label): after \(frames) frames area centroid moved \(travel.map { String(format: "%.1f", $0) }) mm, axis turned \(turn.map { String(format: "%.1f", $0) }) deg")
+    }
+    describe("unpinned", try run(nil, r.id, frames: frames))
+    for hold in [false, true] {
+        PhysicsWorld.pinHoldsTouchedMaterial = hold
+        for (name, p) in points {
+            describe("\(hold ? "hold material" : "anchor to point") pin at \(name)", try run(p, r.id, frames: frames))
+        }
+    }
     exit(0)
 }
 if args.count > 7 && args[7] == "commands" {

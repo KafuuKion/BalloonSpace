@@ -549,6 +549,9 @@ public final class PhysicsWorld {
     /// 抓取弹簧（决策131）：开关、角频率（rad/s，决定跟手时间）、阻尼比、力上限（N）、
     /// 以及合力里「按质量摊到全身」的比例（其余按锚点权重局部施加）。
     public static var grabSpringEnabled = true
+    /// Pin holds the touched membrane where it is instead of pulling its anchor onto the pin
+    /// point (see `.pin`). Switch for A/B diagnosis only.
+    public static var pinHoldsTouchedMaterial = true
     public static var grabAngularFrequency = 26.0
     public static var grabDampingRatio = 0.9
     public static var grabMaxForce = 2.0
@@ -1734,7 +1737,13 @@ public final class PhysicsWorld {
             drag = nil
         case let .pin(id, point):
             if let b = instance(id), !b.isRemoving {
-                pins[id] = PointAttachment(balloonID: id, kind: .pin, anchor: SoftAnchor.make(balloon: b.body, worldPoint: point), target: point)
+                // The point picks the membrane that is held (Gaussian weights around it). The anchor,
+                // a weighted mean of outline vertices, is not the point itself (inside the body it lies
+                // tens of mm away), so holding it AT the point pulled the body over when pinned. A pin
+                // fixes the balloon where it is (Q23): hold the touched material at its own position.
+                let anchor = SoftAnchor.make(balloon: b.body, worldPoint: point)
+                let target = PhysicsWorld.pinHoldsTouchedMaterial ? anchor.position(in: b.body) : point
+                pins[id] = PointAttachment(balloonID: id, kind: .pin, anchor: anchor, target: target)
                 // 贴住是显式摆放层级，放弃抓取前移的归还，否则松手会把贴住那一层撤销
                 layerBeforeGrabPromotion.removeValue(forKey: id)
                 b.layer = pinnedLayer()
