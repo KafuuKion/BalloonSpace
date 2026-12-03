@@ -3599,6 +3599,9 @@ public final class PhysicsWorld {
     public static var diagnosticGrabDeformBrake = 1.0
     public static var diagnosticGrabPenFade = 1.0
     public static var diagnosticGrabForce = 0.0
+    /// Last hand-orientation hold (write-only diagnosis): measured angle (rad), angular velocity
+    /// (rad/s) and the applied angular acceleration (rad/s^2).
+    public static var diagnosticHandOrientation = (angle: 0.0, rate: 0.0, load: 0.0, torque: 0.0, cap: 0.0)
 
     /// 抓取的有限刚度弹簧（决策131）。
     ///
@@ -3771,6 +3774,7 @@ public final class PhysicsWorld {
         let torque = -(stiffness * sin(angle) + angularMomentum * compliance) / (1 + dt * compliance)
         let cap = torqueForceLimit * max(lever, (inertia / mass).squareRoot())
         let angularLoad = max(-cap, min(cap, torque)) / inertia
+        PhysicsWorld.diagnosticHandOrientation = (angle, angularMomentum / inertia, angularLoad, torque, cap)
         for i in points.indices {
             let arm = points[i] - center
             body.externalForces[i] += Vector2(x: -arm.y, y: arm.x) * (masses[i] * angularLoad)
@@ -5131,6 +5135,7 @@ public final class PhysicsWorld {
                 if rigid { projectWindowsRigid(on: b, dt: dt) } else { projectWindows(on: b, dt: dt) }
                 try checkProvenanceBodyFailures(phase: "window_projection")
             }
+            if let hook = SoftBalloon.diagnosticAnyStageHook { hook("1.7墙窗", b.body) }
         }
         func refreshNumericalContactSupport() {
             contactSolver.numericalTranslationEnabled=balloons.map { b in
@@ -5316,6 +5321,7 @@ public final class PhysicsWorld {
         }
 
         try checkProvenanceBodyFailures(phase: "late_internal_projection")
+        if let hook = SoftBalloon.diagnosticAnyStageHook { for b in balloons { hook("6.5附着", b.body) } }
         // 7. 速度回算与阻尼
         noteAngular("附着")
         var jointStaticBodyIDs=Set<BalloonID>()
@@ -5795,6 +5801,7 @@ public final class PhysicsWorld {
                 b.retreat.topWindowRelease?.floor = nil
             }
             try checkProvenanceBodyFailures(phase: "end_substep")
+            if let hook = SoftBalloon.diagnosticAnyStageHook { hook("8终", b.body) }
             if b.body.currentNumericalEndpointCommits == 1 {
                 let diagnostic:[String:Any]=["event":"r141-reference-current-endpoint",
                     "bodyID":b.id,"shape":String(describing:b.shape),
