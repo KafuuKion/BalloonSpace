@@ -207,6 +207,7 @@ final class PatternRenderPreview {
             for i in snap.vertices.indices { snap.vertices[i] += offset }
             snap.nozzle.base += offset
             snap.centroid += offset
+            snap.areaCentroid += offset
         }
 
         settledByShape[shape.rawValue] = snap
