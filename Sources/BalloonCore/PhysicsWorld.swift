@@ -3137,12 +3137,17 @@ public final class PhysicsWorld {
         // 恢复时用保存的质心，落在允许区域外（换了显示器配置）则退回随机出生位置
         let picked = spawnPosition(halfWidth: box.width / 2, halfHeight: box.height / 2)
         var center = picked.center
+        // `spawnPosition` checked a box of this size centred on `picked.center`: put this box there.
+        var origin = PhysicsWorld.spawnPlacesCheckedBox ? box.center : soft.solverCentroid
         var watchForSelfIntersection = !picked.fits && PhysicsWorld.spawnBehindWhenNoRoom && restore == nil
         if let restore, let bounds = lastObstacles.allowedBounds, bounds.contains(restore.position) {
+            // A saved or requested position is a vertex-mean position
+            // (BalloonSnapshot.centroid, BalloonStartupPlacement.assetBounds).
             center = restore.position
+            origin = soft.solverCentroid
             watchForSelfIntersection = false
         }
-        soft.translate(by: center - soft.solverCentroid)
+        soft.translate(by: center - origin)
         if let restore, restore.origin == .archive {
             if let fluid = restore.ordinaryFluidArchive {
                 guard restore.ordinaryGasArchive == nil,
@@ -3313,6 +3318,15 @@ public final class PhysicsWorld {
     public static var diagnosticWorstDeficit: Double = 0
     /// 关掉它即退回决策164之前的行为（兜底返回第0次随机点），只给诊断做A/B用。
     public static var spawnLeastOverlapFallback = true
+    /// Q22 birth placement: `spawnPosition` checks a box of the balloon's size centred on the
+    /// chosen point, so the balloon's own bounding box is centred there, and the checked region is
+    /// exactly where the outline is born. Off: the vertex mean goes on that point (the old
+    /// placement, A/B only). The vertex mean is not the box centre: outlines sample the neck
+    /// densely, so the NC7 Round's mean sits about a fifth of its height (79 mm) below its box
+    /// centre, the other families' 27 to 48 mm, and the old placement bore balloons into the window
+    /// or past the display edge above the checked box (sidepress-probe `birthfit`: 14 of 84 births).
+    /// Saved and positioned births keep their vertex-mean positions (see `spawn`).
+    public static var spawnPlacesCheckedBox = true
     /// 出生点两段式（交接段第十一节）第二段的惩罚项权重。打分是两个**无量纲**量相加：
     /// 重叠面积比（重叠面积 ÷ 包围盒面积，0到1）＋ 权重 × 装不下的长度比（惩罚长度 ÷ 包围盒对角线）。
     ///
