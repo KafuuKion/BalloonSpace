@@ -546,6 +546,14 @@ public struct ContactSolver {
         let positionsOf = balloons.map { $0.solverPositions }
         let nextOf = balloons.map { $0.nextVertex }
         let counts = balloons.map { $0.vertexCount }
+        // A peer's holes are enclosed by its material, so another balloon can
+        // only meet its outer loop (as in the material-interior rows below).
+        // A hole edge in a near-band row became the nearest feature once a
+        // compressed ring brought the hole within the band: the peer point was
+        // pushed toward the hole and the hole edge back, vertex by vertex (the
+        // jagged hole edge of a deeply pressed Donut, and the peer sinking into
+        // its ring). Loop index per vertex, only for bodies that have holes.
+        let peerLoopOf: [[Int]?] = balloons.map { $0.loopRanges.count > 1 ? $0.loopOfVertex : nil }
         // excluded(i, j) per body pair, asked once: 0 unknown, 1 excluded, 2 not.
         var excludedPair = [UInt8](repeating: 0, count: balloons.count * balloons.count)
         // The material-interior upgrade below replaces every near-edge list
@@ -727,6 +735,7 @@ public struct ContactSolver {
                                     let pair = bi * bodyCount + ob
                                     if excludedPair[pair] == 0 { excludedPair[pair] = excluded(bi, ob) ? 1 : 2 }
                                     if excludedPair[pair] == 1 { continue }
+                                    if let loops = peerLoopOf[ob], loops[edge] != 0 { continue }
                                     if let ex = excludedVertices {
                                         if ex[ob].contains(edge) || ex[ob].contains(nextOf[ob][edge]) { continue }
                                     }
