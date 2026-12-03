@@ -3416,6 +3416,21 @@ public struct ContactSolver {
         return best
     }
 
+    /// Distance from `p` along unit `d` to the first crossing of `b`'s listed edges.
+    static func rayExitDistance(from p: Vector2, along d: Vector2, edges: [Int], on b: SoftBalloon) -> Double? {
+        let q = b.solverPositions, next = b.nextVertex
+        var best = Double.infinity
+        for e in edges {
+            let a0 = q[e], s = q[next[e]] - a0, w = a0 - p
+            let denom = d.x * s.y - d.y * s.x
+            if abs(denom) < 1e-18 { continue }
+            let t = (w.x * s.y - w.y * s.x) / denom
+            let u = (w.x * d.y - w.y * d.x) / denom
+            if t > 0 && u >= 0 && u <= 1 && t < best { best = t }
+        }
+        return best.isFinite ? best : nil
+    }
+
     /// Flat part of the window face actually used by the late normal solve.
     /// Its finite tangential span leaves rounded entries and exits independent.
     struct LateWindowSupport {
@@ -5068,11 +5083,22 @@ public struct ContactSolver {
                 n=bestDist>0 ? dvec*((inside ? -1.0:1.0)/bestDist):featureNormal
             } else if normalPositionOnly && !isSelf && c.materialInterior {
                 // Winding already placed this point inside the peer's material
-                // (buildCandidates materialInteriors). Deep inside a concave or
-                // folded peer the nearest edge's normal can claim "outside", so
-                // trust the winding and push toward the nearest boundary point.
-                dist = -bestDist
-                n = bestDist > 1e-12 ? dvec * (-1.0 / bestDist) : featureNormal
+                // (buildCandidates materialInteriors). Where two outlines interlock
+                // like a zipper, nearest-edge pushes point in inconsistent
+                // directions and never settle; push every such point along the
+                // pair's shared separation direction instead. The step is the
+                // smaller of the way out along that line and the nearest-boundary
+                // distance, so it never moves a point further than the nearest-edge
+                // push would; the closure passes repeat it. Nearest boundary point
+                // as fallback when that line does not leave the peer.
+                let separation = (a.solverCentroid - b.solverCentroid).normalized(or: .zero)
+                if separation != .zero, let exit = Self.rayExitDistance(from: p, along: separation, edges: legacyEdges, on: b) {
+                    dist = -min(exit, bestDist)
+                    n = separation
+                } else {
+                    dist = -bestDist
+                    n = bestDist > 1e-12 ? dvec * (-1.0 / bestDist) : featureNormal
+                }
             } else if side >= 0 {
                 dist = bestDist
                 n = dist > 1e-12 ? dvec * (1.0 / dist) : featureNormal
