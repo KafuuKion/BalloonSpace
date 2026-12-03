@@ -9796,6 +9796,76 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             windowPenetrationNow[i]=max(windowPenetrationNow[i],depth)
         }
     }
+    /// Material order on a flat contact face. Per-vertex projection moves each
+    /// penetrating vertex straight onto the face; when consecutive vertices were out
+    /// of order along it (a sharp knot pushed in along diverging normals, a Z left by
+    /// a material pass), the projected run doubles back along the plane (180 deg
+    /// turns, the "knot pressed flat" fold). A membrane lying on a face with its gas
+    /// on the far side runs along the face in one direction only (gas on the left of
+    /// the outline's travel), so each run of consecutive vertices projected onto the
+    /// same face keeps that order: the mass-weighted closest ordered placement along
+    /// the face (pool-adjacent-violators), tangential only, moved as transport like
+    /// the late normal correction. Runs already in order are untouched.
+    /// Applied by the World to flat window faces in the early and late window passes
+    /// (Heart knot fold on a window 120 -> 19 held-squeeze frames, Rabbit-Cookie neck
+    /// on a window 128 -> 1). Screen walls are not included: there the same rule let
+    /// friction-held floor vertices slide and changed the tuned floor drag (lag
+    /// 19 -> 9 mm) and one side-press frame. The probe knob `ordc=0` turns it off.
+    public static var contactOrderOnFlatFaces = true
+    func preserveFlatContactOrder(_ contacts: [(vertex: Int, normal: Vector2)]) {
+        guard SoftBalloon.contactOrderOnFlatFaces, contacts.count > 1, provenancePoseMutationAllowed() else { return }
+        var normalOf = [Int: Vector2](minimumCapacity: contacts.count)
+        for c in contacts { normalOf[c.vertex] = c.normal }
+        // Orientation of the outer loop; authored holes run the other way, so the gas
+        // is on the same side of travel on every loop.
+        var area = 0.0
+        for i in 0..<vertexCount where loopOfVertex[i] == 0 {
+            area += workingPositions[i].cross(workingPositions[nextVertex[i]])
+        }
+        guard area.isFinite, area != 0 else { return }
+        let sigma: Double = area > 0 ? 1 : -1
+        var visited = Set<Int>(minimumCapacity: contacts.count)
+        for c in contacts where !visited.contains(c.vertex) {
+            let n = c.normal
+            var s = c.vertex, steps = 0
+            while steps < vertexCount, let m = normalOf[prevVertex[s]], m == n, prevVertex[s] != c.vertex {
+                s = prevVertex[s]; steps += 1
+            }
+            var run: [Int] = []
+            var v = s
+            repeat { run.append(v); visited.insert(v); v = nextVertex[v] }
+                while normalOf[v] == n && v != s && run.count < vertexCount
+            guard run.count > 1 else { continue }
+            let t = Vector2(x: n.y, y: -n.x) * sigma
+            // Ordered with a tiny gap so no edge collapses to an exact point.
+            let gap = 1e-5
+            var blocks: [(value: Double, weight: Double, count: Int)] = []
+            for (k, id) in run.enumerated() {
+                let y = workingPositions[id].dot(t) - Double(k) * gap
+                var block = (value: y, weight: workingMasses[id], count: 1)
+                while let last = blocks.last, last.value > block.value {
+                    blocks.removeLast()
+                    let w = last.weight + block.weight
+                    block = (value: (last.value * last.weight + block.value * block.weight) / w, weight: w,
+                             count: last.count + block.count)
+                }
+                blocks.append(block)
+            }
+            guard blocks.count < run.count else { continue }
+            var k = 0
+            for block in blocks {
+                for _ in 0..<block.count {
+                    let id = run[k]
+                    let delta = block.value + Double(k) * gap - workingPositions[id].dot(t)
+                    if delta != 0, delta.isFinite {
+                        let shift = t * delta
+                        workingPositions[id] += shift; workingPreviousPositions[id] += shift
+                    }
+                    k += 1
+                }
+            }
+        }
+    }
     public func resolveContact(vertex i: Int, penetration d: Double, normal n: Vector2, bodyVelocity: Vector2,
                                friction: Double, dt: Double, fromWindow: Bool = false,
                                hardContactOffset: Double? = nil) {

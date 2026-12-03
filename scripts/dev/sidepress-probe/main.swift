@@ -77,6 +77,7 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     case "tensonly": SoftBalloon.chamberEdgesTensionOnly = value != 0
     case "orderguard": SoftBalloon.membraneOrderGuard = value != 0
     case "sleepv": PhysicsWorld.sleepMaxSpeed = value   // idle sleep still threshold, m/s (0: never still)
+    case "ordc": SoftBalloon.contactOrderOnFlatFaces = value != 0   // flat-face contact keeps the outline's material order
     default: print("unknown knob \(key)"); exit(2)
     }
 }
@@ -783,6 +784,7 @@ if args.count > 7 && args[7] == "reqj" {
     //   injecthold  Option held 5 s at the inject point from empty, then the same with nozzle placement
     //   injectsave  save mid-puff, restore into a fresh world, compare the continuation
     //   untie   deflate to 2 %, 1.2 %, 0.9 % and then below 0.1 % of standard (Q24)
+    //   wrest   gravity on: rest on a window top, drag against a standing window, release (not in the default list)
     // BS_REQJ_FAMILIES / BS_REQJ_SCEN select; BS_REQJ_GRAVITY keeps the default gravity
     // (the display is 6 x 4 m, so balloons meet its edges). Writes <out>/reqj-<family>-<scen>.csv and
     // reqj-samples.csv; BS_FRAMES=<dir> renders every 2nd frame to <dir>/<family>-<scen>/.
@@ -1009,7 +1011,7 @@ if args.count > 7 && args[7] == "reqj" {
         }
         for scen in scenarios {
             var s0 = settings
-            if env["BS_REQJ_GRAVITY"] == nil { s0.gravity = 0 }
+            if env["BS_REQJ_GRAVITY"] == nil && scen != "wrest" { s0.gravity = 0 }
             let w = PhysicsWorld.makeSharedWetReferenceFuture(settings: s0, rng: RandomSource(seed: 917),
                 birthMaterialPolicies: policies, selectedEmptyExperimentPolicy: .completionInstantaneous,
                 selectedPresetInflationExperimentPolicy: .quinticCompensatedFromEmpty)
@@ -1026,7 +1028,7 @@ if args.count > 7 && args[7] == "reqj" {
             if let d = frameDir { try FileManager.default.createDirectory(at: d, withIntermediateDirectories: true) }
             var csv = "frame,t,phase,fill,moles,dP,tied,layer,area,cx,cy,jump_mm,jumpabs_mm,rigiddev_mm,lenA,lenB,wMin,wKnot,wLip,bodyW,dip,nearRatio,matLen,matMid,matEnd,jag,jagN,"
                 + fixedS.map { "w\(Int(($0 * 1000).rounded()))" }.joined(separator: ",") + ",g," + groupNames.joined(separator: ",")
-                + ",jagI,jagS_mm,jumpI,shapejump_mm\n"
+                + ",jagI,jagS_mm,jumpI,shapejump_mm,rot_deg\n"
             var prevO: [P]? = nil, prevC = P(0, 0), refO: [P]? = nil
             var last: (fill: Double, moles: Double, dP: Double, tied: Bool, area: Double, neck: NeckM, dev: Double, g: Double, groups: [Double])? = nil
             var phase = "birth", failure: String? = nil
@@ -1035,12 +1037,17 @@ if args.count > 7 && args[7] == "reqj" {
                 let ls = rjLoops(b), o = ls[0]
                 let area = abs(shoelace(o)) - ls.dropFirst().map { abs(shoelace($0)) }.reduce(0, +)
                 let c = o.reduce(P(0, 0), +) / Double(o.count)
-                var jump = 0.0, jumpAbs = 0.0, jumpI = -1, shapeJump = 0.0
+                var jump = 0.0, jumpAbs = 0.0, jumpI = -1, shapeJump = 0.0, rot = 0.0
                 if let p = prevO, p.count == o.count {
                     for i in o.indices { let d = o[i] - p[i]; jumpAbs = max(jumpAbs, simd_length(d)); let r = simd_length(d - (c - prevC)); if r > jump { jump = r; jumpI = i } }
                     // Shape-only change: the largest move left after the best rigid fit.
                     let al = align(o, p)
                     for i in o.indices { shapeJump = max(shapeJump, simd_distance(al[i], p[i])) }
+                    // Whole-body rotation this frame (best rigid fit of the previous outline onto this one), deg.
+                    let cp = p.reduce(P(0, 0), +) / Double(p.count)
+                    var sxy = 0.0, sdot = 0.0
+                    for i in o.indices { let a = p[i] - cp, b = o[i] - c; sdot += simd_dot(a, b); sxy += a.x * b.y - a.y * b.x }
+                    rot = atan2(sxy, sdot) * 180 / .pi
                 }
                 prevO = o; prevC = c
                 var dev = Double.nan
@@ -1054,7 +1061,7 @@ if args.count > 7 && args[7] == "reqj" {
                     + "," + m.at.map(fm).joined(separator: ",") + "," + fm(pg.g) + "," + pg.means.map(fm).joined(separator: ",")
                 // Sharpest junction vertex, its axial distance from the knot (mm), the vertex of the
                 // largest jump, and the largest move left after the best rigid fit (shape only).
-                csv += "," + [Double(m.jagI), m.jagS * 1000, Double(jumpI), shapeJump * 1000].map(fm).joined(separator: ",")
+                csv += "," + [Double(m.jagI), m.jagS * 1000, Double(jumpI), shapeJump * 1000, rot].map(fm).joined(separator: ",")
                 csv += "\n"
                 if let d = frameDir, n % 2 == 0 {
                     renderPanel(f, windows: windows, url: d.appendingPathComponent(String(format: "%05d.png", n / 2)),
@@ -1218,6 +1225,60 @@ if args.count > 7 && args[7] == "reqj" {
                     }
                     print("\(shape.rawValue) injectsave: saved \(saved.count) bytes mid-puff; restored outline vs continued: first frame \(String(format: "%.4f", firstDiff * 1000)) mm, max over 90 frames \(String(format: "%.4f", maxDiff * 1000)) mm")
                 } catch { print("\(shape.rawValue) injectsave: FAILED \(error)") }
+            case "wrest":
+                // Gravity on (BS_REQJ_GRAVITY not needed): the balloon falls 0.15 m onto a static
+                // window top and rests there 4 s, is grabbed and dragged right against a tall static
+                // window standing on that one (0.6 m/s for 1 s, 0.1 m past contact), held 1 s,
+                // released, 2 s rest. Retreat off. Prints per-phase jumps, teeth, the resting
+                // jitter and the drag lag.
+                guard let b0 = f.metadata.balloons.first else { break }
+                let o0 = rjLoops(b0)[0]
+                let x0 = o0.map(\.x).min()!, x1 = o0.map(\.x).max()!, y0 = o0.map(\.y).min()!
+                let top = y0 - 0.15
+                let shelf = WindowObstacle(id: 5, frame: BoardRect(x: x0 - 0.4, y: top - 0.5, width: x1 - x0 + 1.4, height: 0.5),
+                    layer: .normal, cornerRadius: 10 / pointsPerMeter)
+                let wall = WindowObstacle(id: 6, frame: BoardRect(x: x1 + 0.25, y: top - 0.05, width: 0.6, height: 2.0),
+                    layer: .normal, cornerRadius: 10 / pointsPerMeter)
+                let ws: (Int) -> [WindowObstacle] = { _ in [shelf, wall] }
+                // (Window penetration is not measured: the published outline is already projected.)
+                var gx = Double.nan
+                var stats: [(String, Double, Double, Int, Double, Double)] = []   // phase, max jump, max shape jump, teeth, mean centroid move, mean drag lag
+                func centroid() -> P { f.metadata.balloons.first.map { b in rjLoops(b)[0].reduce(P(0, 0), +) / Double(rjLoops(b)[0].count) } ?? P(0, 0) }
+                func phaseRun(_ label: String, _ frames: Int, _ cmds: (Int) -> [WorldCommand]) {
+                    var jMax = 0.0, sMax = 0.0, teeth = 0, cMove = 0.0, lag = 0.0
+                    for k in 0..<frames {
+                        let c0 = centroid()
+                        run(label, 1, cmds(k), windows: ws)
+                        let c1 = centroid()
+                        cMove += simd_distance(c1, c0)
+                        if gx.isFinite { lag += gx - c1.x }
+                        if let l = csv.split(separator: "\n").last?.split(separator: ",", omittingEmptySubsequences: false) {
+                            jMax = max(jMax, Double(l[11]) ?? 0); if (Double(l[25]) ?? 0) > 150 { teeth += 1 }
+                            sMax = max(sMax, Double(l[l.count - 2]) ?? 0)
+                        }
+                    }
+                    let nf = Double(max(frames, 1))
+                    stats.append((label, jMax, sMax, teeth, cMove / nf, lag / nf))
+                }
+                phaseRun("noRetreat", 1) { _ in [.setRetreatDisabled(id: id, disabled: true)] }
+                phaseRun("fall", 120) { _ in [] }
+                phaseRun("rest", 120) { _ in [] }
+                sample("rest")
+                let c = centroid()
+                phaseRun("grab", 1) { _ in [.grabBegin(id: id, worldPoint: Vector2(x: c.x, y: c.y))] }
+                gx = c.x
+                phaseRun("drag", 60) { _ in gx += 0.6 * dt; return [.grabMove(worldPoint: Vector2(x: gx, y: c.y))] }
+                phaseRun("press", 60) { _ in [.grabMove(worldPoint: Vector2(x: gx, y: c.y))] }
+                sample("press")
+                gx = .nan
+                phaseRun("release", 1) { _ in [.grabEnd] }
+                phaseRun("after", 120) { _ in [] }
+                sample("after")
+                for s in stats where s.0 != "noRetreat" && s.0 != "grab" && s.0 != "release" {
+                    print(String(format: "%@ wrest %@: jump max %.1f mm, shape-only %.1f mm, teeth %d, mean centroid move %.3f mm/frame",
+                        shape.rawValue, s.0, s.1, s.2, s.3, s.4 * 1000)
+                        + (s.0 == "drag" || s.0 == "press" ? String(format: ", mean lag behind the cursor %.1f mm", s.5 * 1000) : ""))
+                }
             case "untie":
                 run("settle", 60)
                 run("deflate0", 30, inflate(.deflateOnce)); sample("d0")
