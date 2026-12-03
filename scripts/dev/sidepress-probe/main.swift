@@ -952,7 +952,10 @@ if args.count > 7 && args[7] == "reqj" {
             space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue), let b = f.metadata.balloons.first else { return }
         ctx.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1)); ctx.fill(CGRect(x: 0, y: 0, width: 2 * pw, height: pw + header))
         let (base, u) = neckFrame(rjLoops(b)[0], knot: knot, sides: sides)
-        for (x0, center, span) in [(0, home, 1.4), (pw, base + 0.07 * u, 0.22)] {
+        // BS_KNOT_ZOOM=<span m>: right panel centred on the knot at that span, with vertex dots
+        // and a red ring on every vertex turning more than 150 deg (a fold back along the outline).
+        let knotZoom = env["BS_KNOT_ZOOM"].flatMap(Double.init)
+        for (x0, center, span) in [(0, home, 1.4), (pw, knotZoom == nil ? base + 0.07 * u : base + 0.01 * u, knotZoom ?? 0.22)] {
             let sc = Double(pw) / span
             func pt(_ p: P) -> CGPoint { CGPoint(x: Double(x0) + (p.x - center.x) * sc + Double(pw) / 2, y: (p.y - center.y) * sc + Double(pw) / 2) }
             ctx.saveGState(); ctx.clip(to: CGRect(x: x0, y: 0, width: pw, height: pw))
@@ -966,6 +969,18 @@ if args.count > 7 && args[7] == "reqj" {
             ctx.setLineWidth(x0 == 0 ? 1.2 : 1.6); ctx.drawPath(using: .eoFillStroke)
             if x0 == pw {   // 1 cm scale bar
                 ctx.setFillColor(CGColor(red: 0, green: 0, blue: 0, alpha: 1)); ctx.fill(CGRect(x: Double(x0) + 10, y: 10, width: 0.01 * sc, height: 3))
+            }
+            if x0 == pw, knotZoom != nil {
+                let o = rjLoops(b)[0], n = o.count
+                for i in o.indices {
+                    let c = pt(o[i])
+                    ctx.setFillColor(CGColor(red: 0, green: 0, blue: 0.8, alpha: 1)); ctx.fillEllipse(in: CGRect(x: c.x - 1.8, y: c.y - 1.8, width: 3.6, height: 3.6))
+                    let a = o[i] - o[(i + n - 1) % n], d = o[(i + 1) % n] - o[i]
+                    let la = simd_length(a), ld = simd_length(d)
+                    guard la > 1e-9, ld > 1e-9, acos(max(-1, min(1, simd_dot(a, d) / (la * ld)))) * 180 / .pi > 150 else { continue }
+                    ctx.setStrokeColor(CGColor(red: 0.9, green: 0, blue: 0, alpha: 1)); ctx.setLineWidth(2)
+                    ctx.strokeEllipse(in: CGRect(x: c.x - 6, y: c.y - 6, width: 12, height: 12))
+                }
             }
             ctx.restoreGState()
         }
