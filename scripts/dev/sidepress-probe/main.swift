@@ -78,6 +78,7 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     case "orderguard": SoftBalloon.membraneOrderGuard = value != 0
     case "sleepv": PhysicsWorld.sleepMaxSpeed = value   // idle sleep still threshold, m/s (0: never still)
     case "ordc": SoftBalloon.contactOrderOnFlatFaces = value != 0   // flat-face contact keeps the outline's material order
+    case "marea": SoftBalloon.chamberAreaFollowsMouthOutline = value != 0   // chamber area gradient at the mouth follows the outline, not the root chord
     default: print("unknown knob \(key)"); exit(2)
     }
 }
@@ -849,6 +850,9 @@ if args.count > 7 && args[7] == "reqj" {
         var jag = 0.0, jagN = 0.0
         /// Vertex of the sharpest turn and its axial distance from the knot (m).
         var jagI = -1, jagS = 0.0
+        /// Mouth fold: largest outline turning angle (deg) over vertices within 15 mm of the knot
+        /// midpoint (knot, lips and the mouth's neighbours), and that vertex.
+        var knotTurn = 0.0, knotTurnI = -1
         var at: [Double] = []
         var chord: [Double] = []
     }
@@ -890,6 +894,13 @@ if args.count > 7 && args[7] == "reqj" {
             let turn = acos(max(-1, min(1, simd_dot(a, b) / (la * lb)))) * 180 / .pi
             if turn > m.jag { m.jagI = i; m.jagS = simd_dot(p - base, u) }
             m.jag = max(m.jag, turn); if turn > 45 { m.jagN += 1 }
+        }
+        for i in o.indices where simd_distance(o[i], base) < 0.015 {
+            let a = o[i] - o[(i + o.count - 1) % o.count], b = o[(i + 1) % o.count] - o[i]
+            let la = simd_length(a), lb = simd_length(b)
+            guard la > 1e-9, lb > 1e-9 else { continue }
+            let turn = acos(max(-1, min(1, simd_dot(a, b) / (la * lb)))) * 180 / .pi
+            if turn > m.knotTurn { m.knotTurn = turn; m.knotTurnI = i }
         }
         m.at = fixedS.map { s in pr.chord[max(0, min(Int(((s - 0.001) / 0.002).rounded()), pr.s.count - 1))] }
         m.chord = Array(pr.chord.prefix(75))
@@ -1043,7 +1054,7 @@ if args.count > 7 && args[7] == "reqj" {
             if let d = frameDir { try FileManager.default.createDirectory(at: d, withIntermediateDirectories: true) }
             var csv = "frame,t,phase,fill,moles,dP,tied,layer,area,cx,cy,jump_mm,jumpabs_mm,rigiddev_mm,lenA,lenB,wMin,wKnot,wLip,bodyW,dip,nearRatio,matLen,matMid,matEnd,jag,jagN,"
                 + fixedS.map { "w\(Int(($0 * 1000).rounded()))" }.joined(separator: ",") + ",g," + groupNames.joined(separator: ",")
-                + ",jagI,jagS_mm,jumpI,shapejump_mm,rot_deg\n"
+                + ",jagI,jagS_mm,jumpI,shapejump_mm,rot_deg,knotturn,knotturnI\n"
             var prevO: [P]? = nil, prevC = P(0, 0), refO: [P]? = nil
             var last: (fill: Double, moles: Double, dP: Double, tied: Bool, area: Double, neck: NeckM, dev: Double, g: Double, groups: [Double])? = nil
             var phase = "birth", failure: String? = nil
@@ -1076,7 +1087,7 @@ if args.count > 7 && args[7] == "reqj" {
                     + "," + m.at.map(fm).joined(separator: ",") + "," + fm(pg.g) + "," + pg.means.map(fm).joined(separator: ",")
                 // Sharpest junction vertex, its axial distance from the knot (mm), the vertex of the
                 // largest jump, and the largest move left after the best rigid fit (shape only).
-                csv += "," + [Double(m.jagI), m.jagS * 1000, Double(jumpI), shapeJump * 1000, rot].map(fm).joined(separator: ",")
+                csv += "," + [Double(m.jagI), m.jagS * 1000, Double(jumpI), shapeJump * 1000, rot, m.knotTurn, Double(m.knotTurnI)].map(fm).joined(separator: ",")
                 csv += "\n"
                 if let d = frameDir, n % 2 == 0 {
                     renderPanel(f, windows: windows, url: d.appendingPathComponent(String(format: "%05d.png", n / 2)),
@@ -1269,7 +1280,7 @@ if args.count > 7 && args[7] == "reqj" {
                         if gx.isFinite { lag += gx - c1.x }
                         if let l = csv.split(separator: "\n").last?.split(separator: ",", omittingEmptySubsequences: false) {
                             jMax = max(jMax, Double(l[11]) ?? 0); if (Double(l[25]) ?? 0) > 150 { teeth += 1 }
-                            sMax = max(sMax, Double(l[l.count - 2]) ?? 0)
+                            sMax = max(sMax, Double(l[l.count - 4]) ?? 0)   // shapejump_mm
                         }
                     }
                     let nf = Double(max(frames, 1))

@@ -10193,6 +10193,15 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                     wsum += grads[idx].lengthSquared / workingMasses[ids[idx]]
                 }
             }
+            var mouthIDs: [Int] = [], mouthGrads: [Vector2] = []
+            if let mouth = mouthOutlineAreaGradient(chamber: region) {
+                for (vid, g) in mouth {
+                    if let idx = ids.firstIndex(of: vid) { grads[idx] += g } else { mouthIDs.append(vid); mouthGrads.append(g) }
+                }
+                wsum = 0
+                for idx in 0..<count { wsum += grads[idx].lengthSquared / workingMasses[ids[idx]] }
+                for k in mouthIDs.indices { wsum += mouthGrads[k].lengthSquared / workingMasses[mouthIDs[k]] }
+            }
             if wsum < 1e-18 { continue }
             let response=referenceNetVelocityBlendEnabled ? referenceConstraintResponse(dt:dt):1.0
             var dl = -c / wsum * response
@@ -10203,13 +10212,55 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             if options.maxAreaCorrection.isFinite {
                 var maxDisp = 0.0
                 for idx in 0..<count { maxDisp = max(maxDisp, grads[idx].length * abs(dl) / workingMasses[ids[idx]]) }
+                for k in mouthIDs.indices { maxDisp = max(maxDisp, mouthGrads[k].length * abs(dl) / workingMasses[mouthIDs[k]]) }
                 if maxDisp > options.maxAreaCorrection { dl *= options.maxAreaCorrection / maxDisp }
             }
             for idx in 0..<count {
                 let vid = ids[idx]
                 workingPositions[vid] += grads[idx] * (dl / workingMasses[vid])
             }
+            for k in mouthIDs.indices {
+                let vid = mouthIDs[k]
+                workingPositions[vid] += mouthGrads[k] * (dl / workingMasses[vid])
+            }
         }
+    }
+
+    /// The chamber's gas boundary at the mouth is the material outline, not the root chord.
+    ///
+    /// A chamber polygon closes across the mouth with the root chord (rootA-rootB), an
+    /// interface rather than membrane, and the knot and lips are not in it. Its area
+    /// gradient put the pressure on that chord onto the two roots alone, so under a
+    /// squeeze (large area deficit) the area pass moved the roots 10-19 mm per substep
+    /// along the neck axis while the knot and lips stayed: the chord passed them and the
+    /// six-point mouth was inside out after every substep (stage dumps, all families).
+    /// The endpoint rescue then put the old mouth back by up to 60 mm, as a position-only
+    /// snap. With the chord replaced by the mouth's material path (rootA, knot, lips,
+    /// rootB) the chamber gradient is that of the outline polygon: the chord terms cancel
+    /// against the mouth polygon's gradient, so this adds the mouth polygon's area
+    /// gradient. It is the exact gradient of a closed polygon's area: no net force and no
+    /// torque, and an area deficit opens the mouth instead of folding it. The constraint
+    /// value (chamber area minus target) is unchanged. (Rejected: carrying the knot and
+    /// lips rigidly with the roots also stopped the inversion, but it gave the mouth the
+    /// roots' push with no reaction, a net force that moved a held Heart 0.36 m.)
+    public static var chamberAreaFollowsMouthOutline = true
+    func mouthOutlineAreaGradient(chamber region: Region) -> [(Int, Vector2)]? {
+        guard SoftBalloon.chamberAreaFollowsMouthOutline, let nz = nozzle, regions.indices.contains(nz.regionIndex) else { return nil }
+        let mouth = regions[nz.regionIndex].vertexIDs, ids = region.vertexIDs
+        // The chamber's boundary runs rootA -> rootB across the mouth (in its own
+        // cycle when it has holes), and the knot and lips are not chamber vertices.
+        let cycle = region.boundaryDomain?.cycles.first(where: { $0.contains(nz.rootA) }) ?? ids
+        guard mouth.count >= 3, mouth.first == nz.rootA, mouth.last == nz.rootB,
+              mouth.allSatisfy({ $0 >= 0 && $0 < vertexCount }),
+              let k = cycle.firstIndex(of: nz.rootA), cycle[(k + 1) % cycle.count] == nz.rootB,
+              !mouth.dropFirst().dropLast().contains(where: { ids.contains($0) }) else { return nil }
+        var out: [(Int, Vector2)] = []
+        out.reserveCapacity(mouth.count)
+        for j in mouth.indices {
+            let next = workingPositions[mouth[(j + 1) % mouth.count]], prev = workingPositions[mouth[(j + mouth.count - 1) % mouth.count]]
+            out.append((mouth[j], Vector2(x: 0.5 * (next.y - prev.y), y: 0.5 * (prev.x - next.x))))
+        }
+        return out
     }
 
     /// 逐边：拉伸均匀化到平衡拉伸比λ_eq + 极限硬上限。
