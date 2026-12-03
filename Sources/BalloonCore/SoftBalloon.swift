@@ -9782,8 +9782,32 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     /// 默认 false，墙那个调用点不传，逐位不变。
     /// Late normal geometry transport, without another friction/velocity impulse.
     /// Record the same actual normal contact, then move position and history together.
+    ///
+    /// Window contact friction from the contact's own load (`windowContactFrictionFromLoad`,
+    /// probe knob `wload=1`; OFF by default, see below). The transport above leaves every
+    /// substep's internal push into a window (the area pass, 4-8 mm per held-squeeze
+    /// substep) stored as 0.8-2.3 m/s into it; the next prediction carries the vertex
+    /// back in and the early contact flattens it there (the Heart knot lying flat on a
+    /// window), and that stored velocity is also what gives the early contact its
+    /// penetration and so its friction budget (friction x depth). With the switch on, a
+    /// window (obstacle velocity given) keeps no velocity into it, relative to its own
+    /// velocity, and applies Coulomb friction bounded by this correction's own normal
+    /// load (friction x depth, the position-level normal impulse of this contact) to
+    /// the vertex's slide over the substep, on its POSITION (static friction holds the
+    /// material; correcting only the history, or no friction, lets a held body crumple
+    /// along the face: Heart held squeeze hold jump 11 -> 18-20 mm, release 14 -> 28 mm).
+    /// Measured against it on (reqj, 7 families): the Heart knot leaves the window
+    /// (knot length lying on it 15.5 -> 3.1 mm held, 15.0 -> 4.9 at neck softness 0),
+    /// held-squeeze jumps halve (Heart 11.2 -> 6.2 mm, no frame > 10 mm; unheld Heart
+    /// 25.6 -> 14.6 mm), floor feel identical, rescues 0. It is OFF because the squeezed
+    /// neck then extrudes further and shape matching leaves 2-4 mm teeth at the
+    /// neck/body junction (Heart held 23 -> 109 frames, Donut unheld 26 -> 110), and a
+    /// moving window now pushes at its full speed, so a deep side press overlaps more
+    /// (Donut gap 0.55: 35 -> 113 pt2).
+    public static var windowContactFrictionFromLoad = false
     func resolveContactPositionOnly(vertex i:Int,penetration d:Double,normal n:Vector2,
-                                    fromWindow:Bool=false,hardContactOffset:Double?=nil) {
+                                    fromWindow:Bool=false,hardContactOffset:Double?=nil,
+                                    obstacleVelocity:Vector2?=nil,friction:Double=0,dt:Double=0) {
         guard provenancePoseMutationAllowed(),d<0 else {return}
         if let offset=hardContactOffset,!SoftBalloon.contactLambdaFalloff {
             recordHardContact(vertex:i,normal:n,offset:offset)
@@ -9791,6 +9815,19 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         let depth = -d
         let shift=n*depth
         workingPositions[i] += shift;workingPreviousPositions[i] += shift
+        if SoftBalloon.windowContactFrictionFromLoad, let w=obstacleVelocity, dt>0 {
+            // No velocity into the obstacle remains (relative to its own velocity).
+            let approach=(workingPositions[i]-workingPreviousPositions[i]).dot(n)-w.dot(n)*dt
+            if approach<0 {workingPreviousPositions[i] += n*approach}
+            if friction>0 {
+                // Coulomb friction bounded by this correction's own normal load.
+                let t=Vector2(x: -n.y, y: n.x)
+                let slide=(workingPositions[i]-workingPreviousPositions[i]).dot(t)-w.dot(t)*dt
+                let limit=friction*depth
+                let corr=friction.isInfinite || abs(slide)<=limit ? -slide:(slide>0 ? -limit:limit)
+                workingPositions[i] += t*corr
+            }
+        }
         penetrationNow[i]=max(penetrationNow[i],depth)
         if fromWindow,windowPenetrationNow.count==vertexCount {
             windowPenetrationNow[i]=max(windowPenetrationNow[i],depth)
@@ -9812,10 +9849,52 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     /// friction-held floor vertices slide and changed the tuned floor drag (lag
     /// 19 -> 9 mm) and one side-press frame. The probe knob `ordc=0` turns it off.
     public static var contactOrderOnFlatFaces = true
-    func preserveFlatContactOrder(_ contacts: [(vertex: Int, normal: Vector2)]) {
+    /// Vertices resting just off the face next to a run (between two of its contacts or
+    /// continuing it at either end) belong to the run: the membrane there lies on the
+    /// face and only happened to end a fraction of a millimetre outside it, so it was
+    /// not projected. Left out, they keep the fold the rule exists to remove (Heart knot
+    /// pressed on a window: vertices 0.3 and 0.4 mm off the face after the last contact
+    /// doubled back 2 mm along it, a tooth in 103 held-squeeze frames at neck softness
+    /// 0), or split a run in two halves ordered separately. "Just off" is the existing
+    /// contact gap floor of two latex layers (`ContactSolver.selfContactGapFloor`,
+    /// 0.54 mm). Only chains of such vertices connected to a contact of the same face,
+    /// inside its flat span, are added; like the contacts they move along the face
+    /// only. The probe knob `ordb=0` turns it off. One that had to be put back in order
+    /// (gathered with its neighbours) is also laid on the face (knob `ordl=0` keeps its
+    /// offset: Rabbit-Cookie then leaves a 0.3 mm needle at the knot in 87 of 135 frames).
+    public static var contactOrderBridgesNearFace = true
+    public static var contactOrderLaysBridgedOnFace = true
+    func preserveFlatContactOrder(_ contacts: [(vertex: Int, normal: Vector2)], surface: RoundedRectSDF? = nil) {
         guard SoftBalloon.contactOrderOnFlatFaces, contacts.count > 1, provenancePoseMutationAllowed() else { return }
         var normalOf = [Int: Vector2](minimumCapacity: contacts.count)
         for c in contacts { normalOf[c.vertex] = c.normal }
+        let gapFloor = ContactSolver.selfContactGapFloor
+        // Face offset of each bridged vertex (absent for the contacts themselves).
+        var bridgedFace: [Int: Double] = [:]
+        if SoftBalloon.contactOrderBridgesNearFace, let surface, gapFloor > 0 {
+            var bridged: [Int: (normal: Vector2, offset: Double)] = [:]
+            for c in contacts {
+                let n = c.normal
+                guard let face = ContactSolver.LateWindowSupport(surface: surface, normal: n) else { continue }
+                func onFace(_ v: Int) -> Bool {
+                    guard normalOf[v] == nil else { return false }
+                    let p = workingPositions[v]
+                    let gap = p.dot(n) - face.offset
+                    let along = n.x == 0 ? p.x : p.y
+                    return gap >= 0 && gap <= gapFloor && along > face.tangentMin && along < face.tangentMax
+                }
+                // Both ways along the outline from this contact, through the vertices
+                // resting just off the same face (a contact of another face ends it).
+                for forward in [true, false] {
+                    var v = forward ? nextVertex[c.vertex] : prevVertex[c.vertex], steps = 0
+                    while steps < vertexCount, onFace(v) {
+                        if bridged[v] == nil { bridged[v] = (n, face.offset) }
+                        v = forward ? nextVertex[v] : prevVertex[v]; steps += 1
+                    }
+                }
+            }
+            for (id, f) in bridged where normalOf[id] == nil { normalOf[id] = f.normal; bridgedFace[id] = f.offset }
+        }
         // Orientation of the outer loop; authored holes run the other way, so the gas
         // is on the same side of travel on every loop.
         var area = 0.0
@@ -9860,6 +9939,16 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                     if delta != 0, delta.isFinite {
                         let shift = t * delta
                         workingPositions[id] += shift; workingPreviousPositions[id] += shift
+                    }
+                    // A resting vertex that had to be put back in order is laid on the face
+                    // with its neighbours, not left standing 0.3 mm off it on a gathered spot
+                    // (a needle: a 180 deg turn at the knot).
+                    if block.count > 1, SoftBalloon.contactOrderLaysBridgedOnFace, let offset = bridgedFace[id] {
+                        let lift = workingPositions[id].dot(n) - offset
+                        if lift > 0 {
+                            let shift = n * -lift
+                            workingPositions[id] += shift; workingPreviousPositions[id] += shift
+                        }
                     }
                     k += 1
                 }

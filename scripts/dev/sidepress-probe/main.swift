@@ -79,6 +79,9 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     case "sleepv": PhysicsWorld.sleepMaxSpeed = value   // idle sleep still threshold, m/s (0: never still)
     case "ordc": SoftBalloon.contactOrderOnFlatFaces = value != 0   // flat-face contact keeps the outline's material order
     case "marea": SoftBalloon.chamberAreaFollowsMouthOutline = value != 0   // chamber area gradient at the mouth follows the outline, not the root chord
+    case "ordb": SoftBalloon.contactOrderBridgesNearFace = value != 0   // flat-face order runs include vertices resting just off the face next to a contact
+    case "ordl": SoftBalloon.contactOrderLaysBridgedOnFace = value != 0   // a resting vertex put back in order is laid on the face
+    case "wload": SoftBalloon.windowContactFrictionFromLoad = value != 0   // late window contact keeps no velocity into the window; friction from its own load
     default: print("unknown knob \(key)"); exit(2)
     }
 }
@@ -850,6 +853,9 @@ if args.count > 7 && args[7] == "reqj" {
         var jag = 0.0, jagN = 0.0
         /// Vertex of the sharpest turn and its axial distance from the knot (m).
         var jagI = -1, jagS = 0.0
+        /// Size of that sharpest junction turn: distance (m) of the vertex from the chord
+        /// between its second neighbours (how far the tooth stands out).
+        var jagH = 0.0
         /// Mouth fold: largest outline turning angle (deg) over vertices within 15 mm of the knot
         /// midpoint (knot, lips and the mouth's neighbours), and that vertex.
         var knotTurn = 0.0, knotTurnI = -1
@@ -894,6 +900,11 @@ if args.count > 7 && args[7] == "reqj" {
             let turn = acos(max(-1, min(1, simd_dot(a, b) / (la * lb)))) * 180 / .pi
             if turn > m.jag { m.jagI = i; m.jagS = simd_dot(p - base, u) }
             m.jag = max(m.jag, turn); if turn > 45 { m.jagN += 1 }
+        }
+        if m.jagI >= 0 {
+            let a = o[(m.jagI + o.count - 2) % o.count], b = o[(m.jagI + 2) % o.count], p = o[m.jagI]
+            let ab = b - a, l = simd_length(ab)
+            m.jagH = l > 1e-9 ? abs((p - a).x * ab.y - (p - a).y * ab.x) / l : simd_distance(p, a)
         }
         for i in o.indices where simd_distance(o[i], base) < 0.015 {
             let a = o[i] - o[(i + o.count - 1) % o.count], b = o[(i + 1) % o.count] - o[i]
@@ -1054,7 +1065,7 @@ if args.count > 7 && args[7] == "reqj" {
             if let d = frameDir { try FileManager.default.createDirectory(at: d, withIntermediateDirectories: true) }
             var csv = "frame,t,phase,fill,moles,dP,tied,layer,area,cx,cy,jump_mm,jumpabs_mm,rigiddev_mm,lenA,lenB,wMin,wKnot,wLip,bodyW,dip,nearRatio,matLen,matMid,matEnd,jag,jagN,"
                 + fixedS.map { "w\(Int(($0 * 1000).rounded()))" }.joined(separator: ",") + ",g," + groupNames.joined(separator: ",")
-                + ",jagI,jagS_mm,jumpI,shapejump_mm,rot_deg,knotturn,knotturnI\n"
+                + ",jagI,jagS_mm,jumpI,shapejump_mm,rot_deg,knotturn,knotturnI,knotface,knotfaceLen_mm,jagH_mm\n"
             var prevO: [P]? = nil, prevC = P(0, 0), refO: [P]? = nil
             var last: (fill: Double, moles: Double, dP: Double, tied: Bool, area: Double, neck: NeckM, dev: Double, g: Double, groups: [Double])? = nil
             var phase = "birth", failure: String? = nil
@@ -1088,6 +1099,34 @@ if args.count > 7 && args[7] == "reqj" {
                 // Sharpest junction vertex, its axial distance from the knot (mm), the vertex of the
                 // largest jump, and the largest move left after the best rigid fit (shape only).
                 csv += "," + [Double(m.jagI), m.jagS * 1000, Double(jumpI), shapeJump * 1000, rot, m.knotTurn, Double(m.knotTurnI)].map(fm).joined(separator: ",")
+                // Knot lying flat on a window: vertices within 15 mm of the knot that lie on a
+                // flat window face (within 0.05 mm), and the outline length they span along
+                // it (edges with both ends on the same face), mm.
+                var kfN = 0.0, kfLen = 0.0
+                do {
+                    let base = neckFrame(o, knot: knot, sides: sides).base
+                    func face(_ p: P) -> Int? {
+                        for (wi, w) in windows.enumerated() {
+                            let r = w.frame, tol = 5e-5
+                            if p.y > r.minY && p.y < r.maxY {
+                                if abs(p.x - r.minX) < tol { return wi * 4 }
+                                if abs(p.x - r.maxX) < tol { return wi * 4 + 1 }
+                            }
+                            if p.x > r.minX && p.x < r.maxX {
+                                if abs(p.y - r.minY) < tol { return wi * 4 + 2 }
+                                if abs(p.y - r.maxY) < tol { return wi * 4 + 3 }
+                            }
+                        }
+                        return nil
+                    }
+                    for i in o.indices where simd_distance(o[i], base) < 0.015 {
+                        guard let fi = face(o[i]) else { continue }
+                        kfN += 1
+                        let j = (i + 1) % o.count
+                        if simd_distance(o[j], base) < 0.015, face(o[j]) == fi { kfLen += simd_distance(o[i], o[j]) }
+                    }
+                }
+                csv += "," + [kfN, kfLen * 1000, m.jagH * 1000].map(fm).joined(separator: ",")
                 csv += "\n"
                 if let d = frameDir, n % 2 == 0 {
                     renderPanel(f, windows: windows, url: d.appendingPathComponent(String(format: "%05d.png", n / 2)),
@@ -1280,7 +1319,7 @@ if args.count > 7 && args[7] == "reqj" {
                         if gx.isFinite { lag += gx - c1.x }
                         if let l = csv.split(separator: "\n").last?.split(separator: ",", omittingEmptySubsequences: false) {
                             jMax = max(jMax, Double(l[11]) ?? 0); if (Double(l[25]) ?? 0) > 150 { teeth += 1 }
-                            sMax = max(sMax, Double(l[l.count - 4]) ?? 0)   // shapejump_mm
+                            sMax = max(sMax, Double(l[l.count - 7]) ?? 0)   // shapejump_mm
                         }
                     }
                     let nf = Double(max(frames, 1))
