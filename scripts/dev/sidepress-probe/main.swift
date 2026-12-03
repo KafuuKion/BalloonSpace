@@ -374,6 +374,48 @@ func renderVideoFrame(_ f: OwnedWorldFrame, window: BoardRect, time: Double, ove
         UTType.png.identifier as CFString, 1, nil) else { return }
     CGImageDestinationAddImage(dest, img, nil); CGImageDestinationFinalize(dest)
 }
+// Seam roughness: for every outer-loop vertex touching the peer (inside it or
+// within 3 mm of its outer loop), the signed distance s_i of the vertex from
+// the chord of its two neighbours is a local curvature; a smooth seam keeps s
+// nearly constant, zigzag teeth alternate it. jag_i = |s_i - (s_{i-1}+s_{i+1})/2|.
+// Hole loops (Donut) are measured over all their vertices. Hold phase only.
+var seamJag = (sum: 0.0, n: 0, max: 0.0), holeJag = (sum: 0.0, n: 0, max: 0.0)
+let outlineDump = ProcessInfo.processInfo.environment["BS_OUTLINES"]
+var outlineText = ""
+func loops(_ b: BalloonSnapshot) -> [[Vector2]] {
+    var k = 0
+    return b.loopSizes.map { n in defer { k += n }; return (0..<n).map { Vector2(x: Double(b.vertices[k + $0].x), y: Double(b.vertices[k + $0].y)) } }
+}
+func signedChord(_ l: [Vector2], _ i: Int) -> Double {
+    let a = l[(i + l.count - 1) % l.count], b = l[(i + 1) % l.count], c = b - a
+    let len = c.length
+    return len > 1e-12 ? (c.x * (l[i].y - a.y) - c.y * (l[i].x - a.x)) / len : 0
+}
+func jag(_ l: [Vector2], _ i: Int) -> Double {
+    let n = l.count
+    return abs(signedChord(l, i) - 0.5 * (signedChord(l, (i + n - 1) % n) + signedChord(l, (i + 1) % n)))
+}
+func distanceToLoop(_ p: Vector2, _ l: [Vector2]) -> Double {
+    var best = Double.infinity
+    for i in l.indices { best = min(best, PolygonMath.closestPoint(on: l[i], l[(i + 1) % l.count], to: p).distance(to: p)) }
+    return best
+}
+func measureSeam(_ f: OwnedWorldFrame) {
+    let bodies = f.metadata.balloons.filter { donutInPress || pressShape != nil || $0.shape != .donut }
+    guard bodies.count == 2, bodies[0].layer == bodies[1].layer else { return }
+    let ls = bodies.map(loops)
+    for k in 0..<2 {
+        let own = ls[k][0], peer = ls[1 - k][0]
+        for i in own.indices where inside(own[i], peer) || distanceToLoop(own[i], peer) < 0.003 {
+            let j = jag(own, i) * 1000
+            seamJag.sum += j; seamJag.n += 1; seamJag.max = max(seamJag.max, j)
+        }
+        for hole in ls[k].dropFirst() { for i in hole.indices {
+            let j = jag(hole, i) * 1000
+            holeJag.sum += j; holeJag.n += 1; holeJag.max = max(holeJag.max, j)
+        } }
+    }
+}
 var csv = "frame,t,phase,windowMaxX,overlap_m2,overlap_pt2,layers,centroids\n"
 var peak = (area: 0.0, frame: -1)
 var holdLeft = hold, retractLeft = 2.0, settleLeft = 1.0
@@ -421,6 +463,11 @@ while true {
         if jump * pointsPerMeter > 10 { bigJumps += 1 }
     }
     lastCentroids = centroids
+    if phase == "hold" { measureSeam(frame) }
+    if outlineDump != nil {
+        for (k, b) in frame.metadata.balloons.enumerated() { for (li, l) in loops(b).enumerated() {
+            outlineText += "\(n),\(k),\(li)," + l.map { String(format: "%.6f %.6f", $0.x, $0.y) }.joined(separator: ";") + "\n" } }
+    }
     renderVideoFrame(frame, window: win, time: t, overlapPt2: area * pointsPerMeter * pointsPerMeter,
         jumpPt: (lastJump ?? 0) * pointsPerMeter)
     if area > peak.area { peak = (area, n); renderPNG(frame, window: win, name: "peak.png") }
@@ -429,6 +476,9 @@ while true {
 }
 renderPNG(frame, window: nil, name: "final.png")
 print("frames with a centroid jump > 10 pt: \(bigJumps)")
+print(String(format: "seam jag (hold) mean %.3f mm, max %.2f mm over %d contact-vertex samples; hole jag mean %.3f mm, max %.2f mm",
+    seamJag.sum / Double(max(seamJag.n, 1)), seamJag.max, seamJag.n, holeJag.sum / Double(max(holeJag.n, 1)), holeJag.max))
+if let path = outlineDump { try outlineText.write(toFile: path, atomically: true, encoding: .utf8) }
 try csv.write(to: out.appendingPathComponent("frames.csv"), atomically: true, encoding: .utf8)
 let finalLayers = outlines(frame).map { $0.layer.rawValue }
 print(String(format: "frames %d in %.1f s; peak same-layer overlap %.6f m2 = %.0f pt2 at frame %d; max per-frame centroid jump %.4f m (%.1f pt); final layers %@",
