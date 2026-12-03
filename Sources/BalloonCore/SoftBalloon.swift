@@ -207,6 +207,40 @@ public final class SoftBalloon {
     private(set) var localNeckStandardStrain: [Int: Double] = [:]
     private(set) var localNeckRestLengths: [Int: Double] = [:]
     private var localNeckKeyframes: KeyframeSet?
+    /// Gas load on the free membrane (R13/R14): switch for A/B diagnosis only.
+    public static var gasLoadNeckResponse = true
+    /// Contact moves without a penetration record, per vertex: bit 0 / 2 = displaced by
+    /// a cross-balloon contact / swept by a window in this substep, bit 1 / 3 = in the
+    /// previous one (rolled with the penetration record).
+    private var gasLoadContactBits: [UInt8] = []
+    private static let gasLoadPeerNow: UInt8 = 1, gasLoadSweepNow: UInt8 = 4
+    /// Neck geometry derived from the authored standard keyframe (pure function of
+    /// immutable keyframes and mouth region; recomputed when either changes).
+    struct GasLoadNeck { let weights: [Double]; let rootA: Int; let rootB: Int; let endA: Int; let endB: Int }
+    private var gasLoadNeckCache: (key: Int, neck: GasLoadNeck?)?
+    /// Gas load (m^2 of free-equilibrium area that contact holds out and the free
+    /// membrane carries instead) and the authored-path coordinate it reached.
+    public private(set) var gasLoadArea: Double = 0
+    public private(set) var gasLoadShapeCoordinate: Double = .nan
+    /// This substep's contact-held drive for the load (set by the body goal).
+    private var gasLoadHeldNow = false
+    private var gasLoadDrive = 0.0
+    private var gasLoadHeld = 0.0
+    /// Restoring gain g of the current gas state (see gasLoadRestoringGain) and its cache.
+    private var gasLoadCompliance = 0.0
+    private var gasLoadGainCache: (key: [UInt64], gain: Double)?
+    /// Authored path area at s = -1, -0.5, 0, 0.5, 1 (immutable keyframes).
+    private var gasLoadPathCache: (key: Int, areas: [Double])?
+    /// Load response time: twice the material response time (overdamped with it).
+    private static let gasLoadSeconds = 0.24
+    /// A vertex within this distance of one of the body's static wall planes rests on it (m).
+    private static let gasLoadWallTouch = 0.0005
+    /// Anti-windup bound of the load, as a multiple of the area contact holds out. A
+    /// balloon boxed in by windows and other balloons has no free membrane to take the
+    /// volume, so the integrated load would otherwise grow without limit. 1.5 is the
+    /// largest value measured to keep every side-press case at or below its previous
+    /// peak overlap (2 raised Round+Heart 0.6 from 1 to 6 pt^2; no cap to 19-23 pt^2).
+    private static let gasLoadHeldBound = 1.5
     private var localNeckTargetArea: Double?
     private var localNeckTargetLengths: [Int: Double] = [:]
     private var localMaterialBirthWindowOpen = true
@@ -9256,6 +9290,11 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         if windowPenetrationNow.count == vertexCount {
             for i in 0..<vertexCount { windowPenetrationNow[i] = 0 }
         }
+        if gasLoadContactBits.count == vertexCount {
+            // This substep's bits become the previous substep's; older ones expire.
+            for i in 0..<vertexCount { gasLoadContactBits[i] = (gasLoadContactBits[i] & (Self.gasLoadPeerNow | Self.gasLoadSweepNow)) << 1 }
+        }
+        advanceGasLoad(dt: dt)
         let invDt = 1.0 / dt
         for i in 0..<vertexCount { workingVelocities[i] = (workingPositions[i] - workingPreviousPositions[i]) * invDt }
         let acceptedConstraintVelocity = constrainedRigidVelocity(workingVelocities)
@@ -9747,6 +9786,9 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         guard provenancePoseMutationAllowed() else { return }
         workingPositions[i] = p
         workingPreviousPositions[i] = p - v * dt
+        // A swept window contact moves the vertex here (no penetration record).
+        if gasLoadContactBits.count != vertexCount { gasLoadContactBits = [UInt8](repeating: 0, count: vertexCount) }
+        gasLoadContactBits[i] |= Self.gasLoadSweepNow
     }
 
     /// 顶点位移（跨气球接触与附着约束的最小写接口）。
@@ -9754,6 +9796,10 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     public func displace(vertex i: Int, by d: Vector2) {
         guard provenancePoseMutationAllowed() else { return }
         workingPositions[i] += d
+        if d.x != 0 || d.y != 0 {
+            if gasLoadContactBits.count != vertexCount { gasLoadContactBits = [UInt8](repeating: 0, count: vertexCount) }
+            gasLoadContactBits[i] |= Self.gasLoadPeerNow
+        }
     }
 
     // MARK: - 内部约束
@@ -13006,7 +13052,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         try validateSelectedHoleComposedGeometry(result)
             return result
     }
-    private func storeSelectedBodyGoal(_ ci: Int, target: SelectedDryTarget) throws {
+    private func storeSelectedBodyGoal(_ ci: Int, target: SelectedDryTarget, options: SolverOptions) throws {
         guard let keyframes = localNeckKeyframes else { throw SelectedDryReferenceFailure.missingGeometry }
         let region = regions[ci], ids = region.vertexIDs
         var points = (0..<vertexCount).map { keyframes.position($0, s: target.shapeCoordinate) }
@@ -13020,11 +13066,242 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         let center = ids.reduce(Vector2.zero) { $0 + points[$1] } / Double(ids.count)
         points = points.map { center + ($0 - center) * scale }
         guard points.allSatisfy({ $0.x.isFinite && $0.y.isFinite }) else { throw SelectedDryReferenceFailure.shapeOutsideDomain }
+        gasLoadShapeCoordinate = .nan
+        if let loaded = gasLoadedBodyGoal(region: region, free: points, target: target, pathArea: area,
+                                          keyframes: keyframes, options: options) {
+            points = loaded
+        }
         let lengths = Dictionary(uniqueKeysWithValues: region.edgeIDs.map { ($0, points[$0].distance(to: points[nextVertex[$0]])) })
         selectedReferenceGoals[ci] = SelectedReferenceGoal(area: target.area, coordinate: target.shapeCoordinate, points: points, edgeLengths: lengths)
         region.targetArea = target.area
         invalidateLocalMaterialTargets()
     }
+    /// Gas load on the free membrane (R13 neck under squeeze, R14 neck softness).
+    ///
+    /// The selected target is the free equilibrium of the gas amount: it does not see
+    /// the live contour, so a balloon held by windows, walls or other balloons lost
+    /// area (round: -18 % under a 60 % side squeeze) with no pressure response at
+    /// all, and the free neck was only pulled back to its standard tube while the
+    /// compressed body bottom folded into it (bulb and teeth).
+    ///
+    /// Here the held gas pushes the free membrane out: the area that contact (windows,
+    /// walls, other balloons; not the neck tube itself) holds inside the fitted
+    /// free-equilibrium contour, bounded by the actual area deficit, drives a load area
+    /// `gasLoadArea`, integrated once per substep in `advanceGasLoad`: it settles where
+    /// the free membrane carries the share g/(1+g) of the held volume that the gas
+    /// stiffness and the membrane's own pressure law give (`gasLoadRestoringGain`),
+    /// is bounded for a boxed-in balloon (`gasLoadHeldBound`), and relaxes when the
+    /// contact ends. The free membrane carries that load along its own authored
+    /// inflation path (standard -> MAX), on which the neck lengthens and widens
+    /// together and the free body parts bulge. Nothing is added for any family.
+    /// Neck softness is the neck's compliance to the load: the neck's own lengthening
+    /// on the path (axial, measured from where it flares into the body) is multiplied
+    /// by 1/gain (4 at softness 0 -> 0.25, 1 at 50, 0.25 at 100 -> 4, at most the
+    /// MAX neck's lengthening); its width follows the path (scaling the width too made
+    /// a waist at softness 100 and more teeth at 0).
+    /// Without contact the load is zero and the goal is exactly the free equilibrium.
+    private func gasLoadedBodyGoal(region: Region, free: [Vector2], target: SelectedDryTarget, pathArea: Double,
+                                   keyframes: KeyframeSet, options: SolverOptions) -> [Vector2]? {
+        gasLoadHeldNow = false; gasLoadDrive = 0
+        guard Self.gasLoadNeckResponse, nozzle != nil,
+              target.pressure > 0, region.moles > 0, region.frozenArea == nil,
+              options.tensionScale > 0, !options.localNeckRigidMode,
+              penetrationNow.count == vertexCount, lastPenetration.count == vertexCount,
+              pathArea > 0, target.shapeCoordinate.isFinite else { gasLoadArea = 0; return nil }
+        // A holed body's region may list bridge vertices twice; each vertex counts once.
+        var seen = [Bool](repeating: false, count: vertexCount)
+        let ids = region.vertexIDs.filter { v in defer { seen[v] = true }; return !seen[v] }
+        let peer = gasLoadContactBits.count == vertexCount
+        let neck = gasLoadNeck(keyframes)
+        let walls = currentNumericalEndpointWallPlanes
+        // Contact on the cavity: penetration records, peer contact, or resting on one of
+        // this body's static wall planes. Contact on the neck tube itself only moves the
+        // neck (little gas there) and does not drive the load.
+        func held(_ i: Int) -> Bool {
+            if let neck, neck.weights[i] >= 1 { return false }
+            if penetrationNow[i] > 0 || lastPenetration[i] > 0 || (peer && gasLoadContactBits[i] > 0) { return true }
+            let p = workingPositions[i]
+            return walls.contains { wall in
+                let n = wall.normal.length
+                return n > 0 && (p.dot(wall.normal) - wall.offset) / n <= Self.gasLoadWallTouch
+            }
+        }
+        var heldArea = 0.0
+        if ids.contains(where: held), let fitted = try? Self.selectedUniqueRigidShapeGoal(positions: workingPositions,
+                                                         goal: free, masses: workingMasses, vertexIDs: ids) {
+            // Gas-outward normal from each loop's own vertex order: away from the loop
+            // interior on the outer loop, into the hole on a hole loop.
+            let orientation: [Double] = loopRanges.enumerated().map { li, range in
+                var twice = 0.0
+                for v in range.start..<(range.start + range.count) { twice += fitted[v].cross(fitted[nextVertex[v]]) }
+                return (twice >= 0 ? 1 : -1) * (li == 0 ? 1 : -1)
+            }
+            for i in ids where held(i) {
+                let chord = fitted[nextVertex[i]] - fitted[prevVertex[i]], length = chord.length
+                guard length > 1e-12, let li = loopRanges.firstIndex(where: { i >= $0.start && i < $0.start + $0.count }) else { continue }
+                let outward = Vector2(x: chord.y, y: -chord.x) * (orientation[li] / length)
+                let depth = (fitted[i] - workingPositions[i]).dot(outward)
+                if depth > 0 { heldArea += depth * 0.5 * length }
+            }
+        }
+        if gasLoadArea > 0 || heldArea > 0 {
+            // Held volume not yet restored drives the load up; free overshoot (live area
+            // above the equilibrium, e.g. after release) drives it back to zero.
+            let deficit = target.area - region.signedBoundaryArea(in: workingPositions)
+            if heldArea.isFinite, deficit.isFinite {
+                gasLoadHeldNow = true; gasLoadDrive = min(heldArea, deficit); gasLoadHeld = heldArea
+                gasLoadCompliance = gasLoadRestoringGain(region: region, target: target, options: options)
+            }
+        }
+        gasLoadArea = min(gasLoadArea, target.area)
+        let load = gasLoadArea
+        guard load.isFinite, load > target.area * 1e-6 else { return nil }
+        func frame(_ s: Double) -> [Vector2] { (0..<vertexCount).map { keyframes.position($0, s: s) } }
+        // The authored path area is exactly quadratic on each keyframe segment; its three
+        // samples per segment depend only on the immutable keyframes (cached).
+        let pathKey = vertexCount &* 131 &+ (regions.firstIndex { $0 === region } ?? -1)
+        if gasLoadPathCache?.key != pathKey {
+            gasLoadPathCache = (pathKey, [-1, -0.5, 0, 0.5, 1].map { region.signedBoundaryArea(in: frame($0)) })
+        }
+        let samples = gasLoadPathCache!.areas
+        func solve(_ lo: Double, _ hi: Double, from s: Double, want: Double) -> Double {
+            let k = lo < 0 ? 0 : 2
+            let a = samples[k], m = samples[k + 1], b = samples[k + 2]
+            func value(_ x: Double) -> Double {
+                let t = (x - lo) / (hi - lo)
+                return a + (4 * m - 3 * a - b) * t + (2 * a + 2 * b - 4 * m) * t * t
+            }
+            var l = s, h = hi
+            if value(h) <= want { return hi }
+            for _ in 0..<48 { let mid = 0.5 * (l + h); if value(mid) < want { l = mid } else { h = mid } }
+            return 0.5 * (l + h)
+        }
+        let s0 = min(max(target.shapeCoordinate, -1), 1)
+        // Path units: inside the path the free goal is the exact authored shape.
+        let want = pathArea * (target.area + load) / target.area
+        var sLoad = s0
+        if s0 < 0 { sLoad = solve(-1, 0, from: s0, want: want) }
+        if sLoad >= 0 && s0 < 1 { sLoad = solve(0, 1, from: max(sLoad, 0), want: want) }
+        var loaded = frame(sLoad)
+        let uniformArea = sLoad == s0 ? pathArea : region.signedBoundaryArea(in: loaded)
+        guard uniformArea.isFinite, uniformArea > 0 else { return nil }
+        let compliance = 1 / max(localNeckEffectiveGain(options: options), 1e-6)
+        if compliance != 1, sLoad > s0, let neck {
+            let p0 = frame(s0), pMax = keyframes.max
+            func axis(_ p: [Vector2]) -> (j: Vector2, u: Vector2, length: Double) {
+                let k = (p[neck.rootA] + p[neck.rootB]) * 0.5, j = (p[neck.endA] + p[neck.endB]) * 0.5
+                let d = k - j, l = d.length
+                return (j, l > 1e-12 ? d * (1 / l) : Vector2(x: 0, y: -1), l)
+            }
+            let a0 = axis(p0), aL = axis(loaded), aM = axis(pMax)
+            let lengthening = aL.length - a0.length
+            var c = compliance
+            if c > 1, lengthening > 1e-12 { c = min(c, max(1, (aM.length - a0.length) / lengthening)) }
+            for i in 0..<vertexCount where neck.weights[i] > 0 {
+                let grown = (loaded[i] - aL.j).dot(aL.u) - (p0[i] - a0.j).dot(a0.u)
+                loaded[i] += aL.u * ((c - 1) * neck.weights[i] * grown)
+            }
+        }
+        let scale = ((target.area + load) / uniformArea).squareRoot()
+        let center = ids.reduce(Vector2.zero) { $0 + loaded[$1] } / Double(ids.count)
+        loaded = loaded.map { center + ($0 - center) * scale }
+        guard scale.isFinite, loaded.allSatisfy({ $0.x.isFinite && $0.y.isFinite }) else { return nil }
+        gasLoadShapeCoordinate = sLoad
+        return loaded
+    }
+
+    /// g = (dA/dP of the free membrane along its own authored path, from the current
+    /// equilibrium toward MAX) x (dP/dA of the enclosed gas, isothermal, at the equilibrium).
+    /// Under a held volume the gas pressure rises by its stiffness times the missing
+    /// volume and the free membrane takes that pressure with its compliance, so it
+    /// carries g / (1 + g) of the held volume. Only the selected reference laws are
+    /// used. 0 when the pressure does not rise ahead on the path (the latex plateau,
+    /// where the free membrane yields to any excess): the load then restores the whole
+    /// held volume, up to the anti-windup bound.
+    private func gasLoadRestoringGain(region: Region, target: SelectedDryTarget, options: SolverOptions) -> Double {
+        guard let reference = region.selectedDryBinding?.evaluator else { return 0 }
+        let env = selectedDryEnvironment
+        let s0 = min(max(target.shapeCoordinate, -1), 1)
+        let key = [s0.bitPattern, target.area.bitPattern, target.pressure.bitPattern, options.tensionScale.bitPattern,
+                   region.thicknessScale.bitPattern, env.pressure.bitPattern, env.rt.bitPattern, region.liquidVolume.bitPattern]
+        if let cache = gasLoadGainCache, cache.key == key { return cache.gain }
+        var gain = 0.0
+        // Chord over the first half of the remaining path to MAX: the response range of a
+        // held balloon, short of the steep end of the latex curve at the MAX keyframe.
+        if s0 < 1, let environment = try? BodyGasReference.Environment(pressure: env.pressure, rt: env.rt),
+           let here = try? reference.evaluatePath(s: s0, environment: environment, tensionScale: options.tensionScale,
+                                                  thicknessScale: region.thicknessScale),
+           let ahead = try? reference.evaluatePath(s: s0 + 0.5 * (1 - s0), environment: environment,
+                                                   tensionScale: options.tensionScale, thicknessScale: region.thicknessScale) {
+            let dA = ahead.area.midpoint - here.area.midpoint, dP = ahead.pressure.midpoint - here.pressure.midpoint
+            let gasVolume = region.gasVolume(area: target.area), dVdA = region.depth(area: target.area)
+            if dA > 0, dP > 0, gasVolume > 0, dVdA > 0 {
+                gain = dA / dP * (target.pressure + env.pressure) * dVdA / gasVolume
+            }
+        }
+        if !gain.isFinite || gain < 0 { gain = 0 }
+        gasLoadGainCache = (key, gain)
+        return gain
+    }
+
+    /// Once per substep: integrate the held gas volume into the load (it grows while
+    /// contact holds the contour inside its free equilibrium and the volume is not yet
+    /// restored, falls when the free membrane overshoots) and relax it without contact.
+    private func advanceGasLoad(dt: Double) {
+        defer { gasLoadHeldNow = false; gasLoadDrive = 0; gasLoadHeld = 0 }
+        guard dt > 0, gasLoadHeldNow else { return }
+        // Steady state: load = g * (held volume still missing), i.e. the free membrane
+        // carries the fraction g / (1 + g) of the held volume (g = gasLoadCompliance).
+        let leak = gasLoadCompliance > 0 ? 1 / gasLoadCompliance : 0
+        var rate = gasLoadDrive - leak * gasLoadArea
+        // Anti-windup (confined balloon): the load relaxes to at most the bound.
+        if gasLoadHeld > 0 { rate = min(rate, Self.gasLoadHeldBound * gasLoadHeld - gasLoadArea) }
+        gasLoadArea = max(0, gasLoadArea + rate * dt / Self.gasLoadSeconds)
+        let floor = (regions.first(where: { !$0.isThroat })?.standardArea ?? 0) * 1e-7
+        if !(gasLoadArea > floor) { gasLoadArea = 0 }
+    }
+
+    /// Neck of any registered outline, from its authored standard keyframe: walk both
+    /// sides away from the mouth region to where the section first reaches twice its
+    /// narrowest width (tube end / flare start); weight 1 up to there, smoothly 0 over
+    /// the next half neck length. No family or index tables.
+    private func gasLoadNeck(_ keyframes: KeyframeSet) -> GasLoadNeck? {
+        guard let nz = nozzle, regions.indices.contains(nz.regionIndex), keyframes.standard.count == vertexCount else { return nil }
+        let mouth = regions[nz.regionIndex].vertexIDs
+        guard mouth.count >= 2, let first = mouth.first, let last = mouth.last else { return nil }
+        let key = keyframes.standard.count &* 31 &+ first &* 7 &+ last
+        if let cache = gasLoadNeckCache, cache.key == key { return cache.neck }
+        // The mouth runs first -> ... -> last; the neck leaves it in the other direction.
+        let forward = nextVertex[first] == mouth[1]
+        func awayA(_ v: Int) -> Int { forward ? prevVertex[v] : nextVertex[v] }
+        func awayB(_ v: Int) -> Int { forward ? nextVertex[v] : prevVertex[v] }
+        let S = keyframes.standard
+        var weights = [Double](repeating: 0, count: vertexCount)
+        var a = first, b = last, arcA = 0.0, arcB = 0.0, narrowest = Double.infinity, end = 0.0
+        var sideA: [(Int, Double)] = [(a, 0)], sideB: [(Int, Double)] = [(b, 0)]
+        for step in 0..<(vertexCount / 2) {
+            let na = awayA(a), nb = awayB(b)
+            guard na != b, nb != a, na != nb else { break }
+            arcA += S[a].distance(to: S[na]); arcB += S[b].distance(to: S[nb])
+            a = na; b = nb
+            sideA.append((a, arcA)); sideB.append((b, arcB))
+            let width = S[a].distance(to: S[b])
+            narrowest = min(narrowest, width)
+            if step >= 2, width >= 2 * narrowest { end = 0.5 * (arcA + arcB); break }
+        }
+        var neck: GasLoadNeck? = nil
+        if end > 0 {
+            for (v, arc) in sideA + sideB {
+                let t = arc / end
+                let f = min(max((t - 1) / 0.5, 0), 1)
+                weights[v] = max(weights[v], 1 - f * f * (3 - 2 * f))
+            }
+            neck = GasLoadNeck(weights: weights, rootA: first, rootB: last, endA: a, endB: b)
+        }
+        gasLoadNeckCache = (key, neck)
+        return neck
+    }
+
     private func storeSelectedTerminalGoal(_ area: Double) throws {
         guard let nz = nozzle, let reference = selectedTerminalReference else { return }
         let goal = try reference.geometry(atFilteredTerminalArea: area)
@@ -13058,7 +13335,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         body.perimeter = regionPerimeter(body)
         try body.prepareSelectedDryGeometry(points: workingPositions, provisional: true)
         let target = try body.resolveSelectedDryTarget(points: workingPositions, moles: body.moles, env: env, tensionScale: options.tensionScale)
-        try storeSelectedBodyGoal(installed.bodyIndex, target: target)
+        try storeSelectedBodyGoal(installed.bodyIndex, target: target, options: options)
         selectedBodyGoalMoles = body.moles
         if let nz = nozzle, selectedReferenceGoals[nz.regionIndex] == nil {
             try storeSelectedTerminalGoal(selectedTerminalArea(pressure: regions[nz.regionIndex].imposedPressure, options: options))
@@ -13221,7 +13498,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         let tx_terminalLastCombinedDisplacement=terminalLastCombinedDisplacement;let tx_terminalDisplacementBudgetDiagnostic=terminalDisplacementBudgetDiagnostic;let tx_terminalDisplacementBudgetRecorded=terminalDisplacementBudgetRecorded;let tx_terminalMaximumCombinedDisplacement=terminalMaximumCombinedDisplacement;let tx_contactOrientationLastOuterPasses=contactOrientationLastOuterPasses;let tx_contactOrientationLastQPPivots=contactOrientationLastQPPivots
         let tx_contactOrientationLastUnresolvedPriorCaps=contactOrientationLastUnresolvedPriorCaps;let tx_terminalCapRejectionWitnesses=terminalCapRejectionWitnesses;let tx_restorationRankRejectionWitnesses=restorationRankRejectionWitnesses;let tx_terminalCapWitnessesDropped=terminalCapWitnessesDropped;let tx_restorationRankWitnessesDropped=restorationRankWitnessesDropped;let tx_restorationDependentPivots=restorationDependentPivots
         let tx_restorationDependentDecisions=restorationDependentDecisions;let tx_restorationDependentDecisionsDropped=restorationDependentDecisionsDropped;let tx_restorationBudgetRejectionWitnesses=restorationBudgetRejectionWitnesses;let tx_restorationBudgetWitnessesDropped=restorationBudgetWitnessesDropped;let tx_terminalConstraintCalls=terminalConstraintCalls;let tx_terminalResidualCCDSeeds=terminalResidualCCDSeeds
-        let tx_terminalFirstResidualCCDWitness=terminalFirstResidualCCDWitness;let tx_terminalResidualCCDWitnessesSkipped=terminalResidualCCDWitnessesSkipped;let tx_lastPenetration=lastPenetration;let tx_penetrationNow=penetrationNow;let tx_windowPenetrationNow=windowPenetrationNow;let tx_implicitMembraneScratch=implicitMembraneScratch
+        let tx_terminalFirstResidualCCDWitness=terminalFirstResidualCCDWitness;let tx_terminalResidualCCDWitnessesSkipped=terminalResidualCCDWitnessesSkipped;let tx_lastPenetration=lastPenetration;let tx_gasLoadContactBits=gasLoadContactBits;let tx_gasLoadArea=gasLoadArea;let tx_gasLoadShapeCoordinate=gasLoadShapeCoordinate;let tx_gasLoadHeldNow=gasLoadHeldNow;let tx_gasLoadDrive=gasLoadDrive;let tx_gasLoadHeld=gasLoadHeld;let tx_gasLoadCompliance=gasLoadCompliance;let tx_penetrationNow=penetrationNow;let tx_windowPenetrationNow=windowPenetrationNow;let tx_implicitMembraneScratch=implicitMembraneScratch
         let tx_implicitMaterialCaches=implicitMaterialCaches;let tx_numericalCurvatureYieldObservation=numericalCurvatureYieldObservation
         let tx_ordinaryMaterialArchive=ordinaryMaterialArchive;let tx_localNeckMaterialIdentity=localNeckMaterialIdentity;let tx_localNeckMaterialSizeScale=localNeckMaterialSizeScale;let tx_localNeckReservePolicy=localNeckReservePolicy;let tx_localNeckComplianceSoftness=localNeckComplianceSoftness;let tx_localNeckComplianceScale=localNeckComplianceScale
         let tx_localNeckStandardStrain=localNeckStandardStrain;let tx_localNeckRestLengths=localNeckRestLengths;let tx_localNeckKeyframes=localNeckKeyframes;let tx_localNeckTargetArea=localNeckTargetArea;let tx_localNeckTargetLengths=localNeckTargetLengths;let tx_localMaterialBirthWindowOpen=localMaterialBirthWindowOpen
@@ -13260,7 +13537,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             terminalLastCombinedDisplacement=tx_terminalLastCombinedDisplacement;terminalDisplacementBudgetDiagnostic=tx_terminalDisplacementBudgetDiagnostic;terminalDisplacementBudgetRecorded=tx_terminalDisplacementBudgetRecorded;terminalMaximumCombinedDisplacement=tx_terminalMaximumCombinedDisplacement;contactOrientationLastOuterPasses=tx_contactOrientationLastOuterPasses;contactOrientationLastQPPivots=tx_contactOrientationLastQPPivots
             contactOrientationLastUnresolvedPriorCaps=tx_contactOrientationLastUnresolvedPriorCaps;terminalCapRejectionWitnesses=tx_terminalCapRejectionWitnesses;restorationRankRejectionWitnesses=tx_restorationRankRejectionWitnesses;terminalCapWitnessesDropped=tx_terminalCapWitnessesDropped;restorationRankWitnessesDropped=tx_restorationRankWitnessesDropped;restorationDependentPivots=tx_restorationDependentPivots
             restorationDependentDecisions=tx_restorationDependentDecisions;restorationDependentDecisionsDropped=tx_restorationDependentDecisionsDropped;restorationBudgetRejectionWitnesses=tx_restorationBudgetRejectionWitnesses;restorationBudgetWitnessesDropped=tx_restorationBudgetWitnessesDropped;terminalConstraintCalls=tx_terminalConstraintCalls;terminalResidualCCDSeeds=tx_terminalResidualCCDSeeds
-            terminalFirstResidualCCDWitness=tx_terminalFirstResidualCCDWitness;terminalResidualCCDWitnessesSkipped=tx_terminalResidualCCDWitnessesSkipped;lastPenetration=tx_lastPenetration;penetrationNow=tx_penetrationNow;windowPenetrationNow=tx_windowPenetrationNow;implicitMembraneScratch=tx_implicitMembraneScratch
+            terminalFirstResidualCCDWitness=tx_terminalFirstResidualCCDWitness;terminalResidualCCDWitnessesSkipped=tx_terminalResidualCCDWitnessesSkipped;lastPenetration=tx_lastPenetration;gasLoadContactBits=tx_gasLoadContactBits;gasLoadArea=tx_gasLoadArea;gasLoadShapeCoordinate=tx_gasLoadShapeCoordinate;gasLoadHeldNow=tx_gasLoadHeldNow;gasLoadDrive=tx_gasLoadDrive;gasLoadHeld=tx_gasLoadHeld;gasLoadCompliance=tx_gasLoadCompliance;penetrationNow=tx_penetrationNow;windowPenetrationNow=tx_windowPenetrationNow;implicitMembraneScratch=tx_implicitMembraneScratch
             implicitMaterialCaches=tx_implicitMaterialCaches;numericalCurvatureYieldObservation=tx_numericalCurvatureYieldObservation
             ordinaryMaterialArchive=tx_ordinaryMaterialArchive;localNeckMaterialIdentity=tx_localNeckMaterialIdentity;localNeckMaterialSizeScale=tx_localNeckMaterialSizeScale;localNeckReservePolicy=tx_localNeckReservePolicy;localNeckComplianceSoftness=tx_localNeckComplianceSoftness;localNeckComplianceScale=tx_localNeckComplianceScale
             localNeckStandardStrain=tx_localNeckStandardStrain;localNeckRestLengths=tx_localNeckRestLengths;localNeckKeyframes=tx_localNeckKeyframes;localNeckTargetArea=tx_localNeckTargetArea;localNeckTargetLengths=tx_localNeckTargetLengths;localMaterialBirthWindowOpen=tx_localMaterialBirthWindowOpen
