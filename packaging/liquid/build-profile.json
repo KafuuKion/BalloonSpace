@@ -99,7 +99,6 @@
       "GeometryExtras.swift",
       "HitTest.swift",
       "HoleGeometryKernel.swift",
-      "HoleMaterialRecipe.swift",
       "HoleV2BoundedDyadic.swift",
       "InteractionBindings.swift",
       "LatexLaw.swift",

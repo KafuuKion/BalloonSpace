@@ -22,11 +22,11 @@ public enum OwnedRuntimeFailure: Error {
 /// geometry and drawable checks still run in their normal numerical phases.
 package func preflightOwnedRuntimeCommands(_ commands: [WorldCommand], dryCyclePolicy: OwnedDryCyclePolicy = .positiveStockOnly,
     allowsReferenceBirth: ((BalloonShape)->Bool)? = nil, isOwnedBody: ((BalloonID)->Bool)? = nil,
-    allowsReferenceResize: ((BalloonID)->Bool)? = nil, allowsReferenceNeckSoftness: ((BalloonID)->Bool)? = nil, allowsWorldGasCatalog: Bool = false) throws {
+    allowsReferenceNeckSoftness: ((BalloonID)->Bool)? = nil, allowsWorldGasCatalog: Bool = false) throws {
     for command in commands {
         switch command {
         case .addBalloon(let shape, _, _, _):
-            guard shape == .donut || allowsReferenceBirth?(shape) == true else {
+            guard allowsReferenceBirth?(shape) == true else {
                 throw OwnedRuntimeFailure.unsupportedCommand("birth_family")
             }
         case .inflate(let id, let mode, _):
@@ -42,7 +42,7 @@ package func preflightOwnedRuntimeCommands(_ commands: [WorldCommand], dryCycleP
              .selectionChanged:
             break
         case .positionedBirth(let shape, _, _, _):
-            guard shape == .donut || allowsReferenceBirth?(shape) == true else {
+            guard allowsReferenceBirth?(shape) == true else {
                 throw OwnedRuntimeFailure.unsupportedCommand("birth_family")
             }
         case .ordinaryBeginBirthBatch, .ordinaryCommandFence,
@@ -72,14 +72,11 @@ package func preflightOwnedRuntimeCommands(_ commands: [WorldCommand], dryCycleP
                   settings.gravity.isFinite, settings.timeScale.isFinite, settings.timeScale >= 0,
                   settings.majorChangeTransitionDuration.isFinite, settings.majorChangeTransitionDuration >= 0.5,
                   settings.latex.admittedMaterialReferenceInputs, settings.latex.latexDensity.isFinite, settings.latex.latexDensity > 0, settings.latex.latexMass.isFinite, settings.latex.latexMass > 0, settings.latex.law.admittedMaterialParameters,
-                  Ordinary1xSizeContract.admits(scale: settings.sizeScale(for: "donut"), multiplier: 1),
-                  settings.neckSoftnessDefault(for: "donut").isFinite,
-                  (0...100).contains(settings.neckSoftnessDefault(for: "donut")),
                   (settings.customGases.isEmpty || catalog != nil), admitsMass else {
                 throw OwnedRuntimeFailure.unsupportedCommand("owned_settings_transition")
             }
         case .setSizeMultiplier(let id, _):
-            guard isOwnedBody?(id) == false || allowsReferenceResize?(id) == true else {
+            guard isOwnedBody?(id) == false else {
                 throw OwnedRuntimeFailure.unsupportedCommand("material_or_reference_rebuild")
             }
         case .setNeckSoftnessOverride(let id, _):

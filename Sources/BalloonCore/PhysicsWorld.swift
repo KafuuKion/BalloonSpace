@@ -784,7 +784,6 @@ public final class PhysicsWorld {
             try preflightOwnedRuntimeCommands(commands,dryCyclePolicy:ownedDryCyclePolicy,
                 allowsReferenceBirth: { $0 == .round || self.meshes[$0] != nil },
                 isOwnedBody: { self.instance($0)?.body.runtimeBackend == .ownedProduction },
-                allowsReferenceResize: { self.sharedWetReferenceBirths && self.instance($0)?.shape == .donut },
                 allowsReferenceNeckSoftness: { self.instance($0) == nil || self.canAdjustReferenceNeckSoftness($0) },
                 allowsWorldGasCatalog: sharedWetReferenceBirths)
             guard ownedDryBirthInventory == .standard || ownedDryCyclePolicy.allowsEmpty else {
