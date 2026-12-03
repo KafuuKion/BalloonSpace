@@ -4323,6 +4323,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func runHotkey(_ action: HotkeyAction) {
+        // A shortcut needs no result. With the owned runtime it is queued in order without
+        // waiting for a World step; this local function shadows `enqueue` for every case below.
+        func enqueue(_ commands: [WorldCommand]) {
+            if let runtime = r141OwnedRuntime {
+                runtime.submitAsync(commands, coalescingPairConnection: true)
+            } else {
+                self.enqueue(commands)
+            }
+        }
         switch action {
         case .addRandomBalloon:
             enqueue([randomBalloonCommand()])
