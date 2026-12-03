@@ -272,6 +272,19 @@ public struct ContactSolver {
     /// same share only ever removes relative normal motion.
     /// false: the history shift with the start-of-substep velocity (as before).
     public static var contactNormalDampingOnLeftVelocity = true
+    /// Balloon-balloon Coulomb friction acts on the relative tangential motion the substep has
+    /// actually made when the early contact pass runs (position minus history: the prediction plus
+    /// the membrane's own move this substep), not on the start-of-substep velocity times dt. The
+    /// velocity form cancelled a motion that was no longer the substep's motion once the membrane
+    /// had moved the vertex: at a corner of a resting neighbour it pushed the vertex 1.6-2.6 mm
+    /// sideways against a 4-5 mm membrane move every substep, a period-2-substep cycle (a settled
+    /// Treble's outer loop flipped +-1.9 mm every 3 frames, a Bunny vertex +-0.8 mm every frame).
+    /// A resting contact is resolved from both sides (a vertex of each balloon against an edge of
+    /// the other) and the rows are applied together, so each row cancels half of the slip: the
+    /// pair's slip is cancelled once, not twice (whole-slip rows moved every pile at about 1 m/s).
+    /// Same cone (friction x penetration), mass weights and transport. false: the start-of-substep
+    /// velocity (as before).
+    public static var frictionFromSubstepMotion = true
     /// Rows of the last early (velocity) pass for `applyContactNormalDamping`; per substep.
     private var normalDampingRows: [(a: Int, v: Int, b: Int, e0: Int, e1: Int, t: Double, n: Vector2)] = []
     /// 解缠每子步只走这个比例：一次推到位会让顶点途中穿过别的边、制造新交叉（实测bunny总自交0→7）。
@@ -4867,6 +4880,7 @@ public struct ContactSolver {
         let numericalTotals = useMaterialResponse ? numericalMasses.map { $0.reduce(0, +) } : []
         let numericalSupports = useMaterialResponse ? balloons.map { Self.materialContactSupport($0) } : []
         var numericalRows:[NumericalSample]=[]
+        let frictionOnMotion = ContactSolver.frictionFromSubstepMotion
         var numericalDomains:[Int:MaterialDomainIndex]=[:]
         var touched = false
         for (candidateIndex, c) in candidates.enumerated() {
@@ -5258,9 +5272,17 @@ public struct ContactSolver {
             // 库仑摩擦：切向相对位移限制在μ·|穿透|内
             if !normalPositionOnly && friction > 0 {
                 let tan = Vector2(x: -n.y, y: n.x)
-                let vEdge0 = b.solverVelocities[e0] * (1.0 - t) + b.solverVelocities[e1] * t
-                let relT = (a.solverVelocities[c.vertex] - vEdge0).dot(tan)
-                let slide = relT * dt
+                let slide: Double
+                if frictionOnMotion {
+                    // Half of the relative tangential motion this substep has made (see `frictionFromSubstepMotion`).
+                    let dEdge = (b.solverPositions[e0] - b.solverPreviousPositions[e0]) * (1.0 - t)
+                        + (b.solverPositions[e1] - b.solverPreviousPositions[e1]) * t
+                    slide = 0.5 * (a.solverPositions[c.vertex] - a.solverPreviousPositions[c.vertex] - dEdge).dot(tan)
+                } else {
+                    let vEdge0 = b.solverVelocities[e0] * (1.0 - t) + b.solverVelocities[e1] * t
+                    let relT = (a.solverVelocities[c.vertex] - vEdge0).dot(tan)
+                    slide = relT * dt
+                }
                 let maxSlide = friction * abs(pen)
                 let corr: Double
                 if friction.isInfinite || abs(slide) <= maxSlide {
