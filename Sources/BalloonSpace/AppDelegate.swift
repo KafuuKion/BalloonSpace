@@ -2975,7 +2975,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         r141ConfigureVisibleUI(false)
         tracker.stop(); r141TrackerFrozen = true
         runtime.stop(); r141OwnedRuntime = nil
-        layers.renderer?.r141OwnedGeometry = [:]
         lock.lock(); latestSnapshot = nil; lock.unlock()
         worldReleased = true
         configureNativeProductMenus()

@@ -243,7 +243,6 @@
       "PerformanceMonitor.swift",
       "PointerWindowOcclusion.swift",
       "PowerGovernor.swift",
-      "R140MouthEdgeRendererAdjustment.swift",
       "R141OwnedAppRuntime.swift",
       "R141OwnedSession.swift",
       "ScopedConnectionCommandQueue.swift",
