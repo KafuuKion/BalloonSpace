@@ -28,21 +28,10 @@ struct R141OwnedSession: Codable {
     func matchesConfiguration(resources: [String: String], settings currentSettings: PhysicsSettings,
                               reconcileCurrentSettings: Bool) -> Bool {
         let supportedVersion = version == 3 || version == 2 || (version == 1 && !steps.isEmpty)
-        // The bundled settings catalog is reconciled below, and the Donut recipe
-        // only matters to a world that contains or queues a Donut. Core still
-        // validates every restored body against the current geometry and material.
-        func donutRecipe(_ value: [String: String]) -> [String: String] { value.filter { $0.key != "settings.json" } }
-        let donutMatches = !usesShape(.donut) || donutRecipe(resources) == donutRecipe(self.resources)
-        return supportedVersion && donutMatches &&
+        // The bundled settings catalog is reconciled below. Core validates every
+        // restored body against the current geometry and material.
+        return supportedVersion &&
             (settings == currentSettings || (version >= 2 && reconcileCurrentSettings))
-    }
-
-    /// Shapes of saved bodies, Core's queued births and queued product births.
-    /// Older formats and unreadable payloads count as using every shape.
-    private func usesShape(_ shape: BalloonShape) -> Bool {
-        guard version == 3, let state = worldState,
-              let usage = try? JSONDecoder().decode(CheckpointShapeUsage.self, from: state) else { return true }
-        return (usage.bodies.map(\.shape) + (usage.state?.births.map(\.shape) ?? []) + queuedBirthShapes).contains(shape)
     }
 
     func admittedMeshShapes(ordinary loaded: [String: String],

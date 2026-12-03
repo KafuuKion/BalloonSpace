@@ -249,7 +249,8 @@ final class MaterialCurveLibrarySession: ObservableObject {
     private struct ExternalImport {
         let id: UUID
         let library: MaterialCurveLibrary
-        let decision: CheckedContinuation<Void, Never>
+        /// true once the sheet handled it; false when the sheet never became active.
+        let decision: CheckedContinuation<Bool, Never>
     }
     private var externalImport: ExternalImport?
     var hasWaitingExternalImport: Bool {
@@ -361,13 +362,29 @@ final class MaterialCurveLibrarySession: ObservableObject {
             }
         }
     }
+    /// The App's document queue owns one external import through dismissal.
+    /// Returns false when the curve sheet did not become active within
+    /// `activationSeconds`: the import is then dropped unshown, so later
+    /// document opens are not held behind a sheet that never appeared.
     @MainActor
-    func waitForExternalImportDecision(_ library: MaterialCurveLibrary) async {
-        // The App's document queue owns one external import through dismissal.
-        await withCheckedContinuation { decision in
-            externalImport = ExternalImport(id: UUID(), library: library, decision: decision)
+    func waitForExternalImportDecision(_ library: MaterialCurveLibrary, activationSeconds: UInt64) async -> Bool {
+        let id = UUID()
+        return await withCheckedContinuation { decision in
+            externalImport = ExternalImport(id: id, library: library, decision: decision)
             presentExternalImportIfReady()
+            // Holds the session until the deadline so the waiting caller is always resumed.
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: activationSeconds * 1_000_000_000)
+                self.abandonExternalImportIfNeverActive(id)
+            }
         }
+    }
+
+    private func abandonExternalImportIfNeverActive(_ id: UUID) {
+        // Once the sheet is active, its dismissal finishes the import.
+        guard let request = externalImport, request.id == id, !isActive else { return }
+        externalImport = nil
+        request.decision.resume(returning: false)
     }
 
     private func presentExternalImportIfReady() {
@@ -379,7 +396,7 @@ final class MaterialCurveLibrarySession: ObservableObject {
     private func finishExternalImport(_ id: UUID) {
         guard let request = externalImport, request.id == id else { return }
         externalImport = nil
-        request.decision.resume()
+        request.decision.resume(returning: true)
     }
     private func stageImport(_ library: MaterialCurveLibrary, id: UUID, original: MaterialCurveLibrary) {
         status = ""

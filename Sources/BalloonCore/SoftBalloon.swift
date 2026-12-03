@@ -14177,9 +14177,6 @@ extension SoftBalloon {
               installed.descriptor.holeMaterialIdentity == material else {
             throw SelectedDryColdFailure.refused("Donut fresh installed owner identity")
         }
-        _ = try NC7DonutProductBirthRecipe.Parameters(sizeScale: archive.descriptor.sizeScale,
-            sizeMultiplier: archive.sizeMultiplier, neckDefault: archive.neckDefault,
-            neckOverride: archive.neckOverride)
         try archive.requireFreshDescriptor(installed.descriptor, selectedIdentity: identity)
         try selectedColdRequire(selectedEmptyExperimentPolicy.rawValue == archive.emptyPolicy
             && selectedPresetInflationExperimentPolicy.rawValue == archive.onsetPolicy
@@ -15609,32 +15606,6 @@ struct DonutExitCanonicalReplacementBinding {
     let material:SelectedHoleMaterialIdentity
     let nozzle:NozzleDescriptor
 }
-extension SoftBalloon {
-    func bindDonutExitCanonicalReplacement(_ c:DonutZeroExitReplacementContext,
-        recipe:NC7DonutProductBirthRecipe) throws {
-        try provenanceCheckLifecycleControl()
-        guard provenancePhase == .building,provenanceOwner==nil,
-              c.stage == .exported,c.replacementIdentity==nil,c.canonicalReplacement==nil,
-              recipe.sourceIdentity==c.source,recipe.family=="donut",
-              recipe.resourceSHA256==c.resourceSHA,
-              recipe.parameters.sizeScale.bitPattern==c.requestedScale.bitPattern,
-              selectedHoleGeometryReferenceIdentity==recipe.geometry.referenceIdentity,
-              selectedHoleResourceSHA256==recipe.resourceSHA256,
-              let material=selectedHoleMaterialIdentity,let nz=nozzle,
-              validSelectedHoleMaterialIdentity(),
-              c.oldOwner.validSelectedHoleMaterialIdentity(),
-              c.oldOwner.selectedHoleMaterialIdentity==c.material,c.oldOwner.nozzle==c.nozzle,
-              DonutExitResizeCorrespondence.matches(old:c.material,new:material,
-                oldNozzle:c.nozzle,newNozzle:nz,requestedScale:c.requestedScale),
-              let admission=selectedHoleGeometryAdmission,
-              admission.prepared.referenceIdentity==recipe.geometry.referenceIdentity,
-              admission.materialIdentity==material.recipeIdentity else {throw DonutZeroExitFailure.binding}
-        c.canonicalReplacement = .init(owner:ObjectIdentifier(self),
-            reference:recipe.geometry.referenceIdentity,material:material,nozzle:nz)
-        c.replacementIdentity=ObjectIdentifier(self)
-        c.stage = .canonicalPairBound
-    }
-}
 
 extension SoftBalloon {
     private enum DonutRigidContactFailure: Error {
@@ -16173,6 +16144,17 @@ extension SoftBalloon {
             smoothing:smoothedDeformation,regions:regions.map(OwnedSavedRegion.init),
             goals:selectedReferenceGoals,bodyGoalMoles:selectedBodyGoalMoles,tied:isTied,
             auxiliary:checkpointAuxiliary()))
+    }
+    /// Saved pose, tie state and vertex successors, for installing a saved body
+    /// onto a different construction of the same outline.
+    struct OwnedCheckpointPose { let positions: [Vector2], velocities: [Vector2], tied: Bool, successors: [Int]? }
+    static func checkpointPose(_ data: Data) throws -> OwnedCheckpointPose {
+        let saved = try JSONDecoder().decode(OwnedSavedBody.self, from: data)
+        guard !saved.positions.isEmpty, saved.velocities.count == saved.positions.count,
+              (saved.positions + saved.velocities).allSatisfy({ $0.x.isFinite && $0.y.isFinite }) else {
+            throw OwnedRuntimeFailure.unsupportedTransition("checkpoint_body_shape")
+        }
+        return .init(positions: saved.positions, velocities: saved.velocities, tied: saved.tied, successors: saved.auxiliary?.successors)
     }
     /// Legacy checkpoints already stored selected targets per material region.
     /// This reads the saved construction response, not the current family name.
