@@ -89,6 +89,33 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     }
 }
 if let k = ProcessInfo.processInfo.environment["BS_KNOBS"] { print("knobs:", k) }
+if args.count > 7 && args[7] == "pintest" {
+    // AttachmentTests.testPinHoldsHeliumBalloonWithoutLockingRotation on its own world (the
+    // XCTest bundle cannot run with Command Line Tools only), for both pin variants.
+    for hold in [false, true] {
+        PhysicsWorld.pinHoldsTouchedMaterial = hold
+        let w = PhysicsWorld(settings: PhysicsSettings(), rng: RandomSource(seed: 7))
+        let obstacles = ObstacleSnapshot(timestamp: 0, displays: [DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.4, height: 1.6))])
+        func run(_ seconds: Double, _ commands: [WorldCommand]) throws -> WorldSnapshot {
+            var s = try w.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: commands)
+            for _ in 0..<max(Int(seconds * 60) - 1, 0) { s = try w.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+            return s
+        }
+        var s = try run(0.1, [.addBalloon(shape: .round, color: .rose, count: 1)])
+        let id = s.balloons[0].id
+        guard let body = w.body(of: id) else { print("no body"); exit(1) }
+        s = try run(0.1, [.setGas(id: id, species: .helium)])
+        let pinPoint = body.centroid + Vector2(x: 0.0, y: -0.14)
+        let nearest0 = body.positions.map { $0.distance(to: pinPoint) }.min()!
+        s = try run(3.0, [.pin(id: id, worldPoint: pinPoint)])
+        let nearest = body.positions.map { $0.distance(to: pinPoint) }.min()!
+        let maxSpeed = body.velocities.map(\.length).max() ?? 0
+        print(String(format: "%@: pinned %@, nearest vertex to pin point %.4f m at pin, %.4f m after 3 s (test < 0.02), centroid %.4f above pin point (test > 0.1), max speed %.3f m/s (test < 0.5)",
+                     hold ? "hold material" : "anchor to point", s.balloons[0].isPinned ? "yes" : "no", nearest0, nearest,
+                     body.centroid.y - pinPoint.y, maxSpeed))
+    }
+    exit(0)
+}
 let world = PhysicsWorld.makeSharedWetReferenceFuture(settings: settings, rng: RandomSource(seed: 917),
     birthMaterialPolicies: policies, selectedEmptyExperimentPolicy: .completionInstantaneous,
     selectedPresetInflationExperimentPolicy: .quinticCompensatedFromEmpty)
