@@ -549,7 +549,7 @@ enum WindowEdgeLighting {
             edgeSegments(for: windows[index], coveredBy: windows[..<index])
         }
         for balloon in balloons {
-            let c = Vector2(x: Double(balloon.centroid.x), y: Double(balloon.centroid.y))
+            let c = Vector2(x: Double(balloon.areaCentroid.x), y: Double(balloon.areaCentroid.y))
             let radius = Double(BalloonRenderer.equivalentRadius(balloon))
             for visibleEdges in visibleEdgesByWindow {
                 let candidates = visibleEdges.compactMap { edge -> (VisibleEdge, Vector2, Double)? in

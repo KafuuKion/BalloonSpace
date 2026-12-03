@@ -1147,16 +1147,17 @@ final class BalloonRenderer {
         guard lightingGain > 0, maxLightsPerBalloon > 0 else { return [] }
         var candidates: [(distance: Float, value: (position: SIMD2<Float>, radius: Float, intensity: Float, color: SIMD3<Float>))] = []
         for (index, other) in (interBalloonLightingEnabled ? others : []).enumerated() where other.id != balloon.id {
-            let d = simd_distance(other.centroid, balloon.centroid)
+            // Body centres, not vertex means: a densely sampled neck pulls the vertex mean to the knot.
+            let d = simd_distance(other.areaCentroid, balloon.areaCentroid)
             let radius = sourceRadii?[index] ?? BalloonRenderer.equivalentRadius(other)
             // 超过三倍半径基本看不出来，先剔掉，省得排序整张表
             if d > radius * 4 { continue }
-            candidates.append((d, (other.centroid, radius,
+            candidates.append((d, (other.areaCentroid, radius,
                                    Float(1.0), SIMD3(Float(other.color.red), Float(other.color.green), Float(other.color.blue)))))
         }
         for light in extraLights {
             let p = SIMD2(Float(light.position.x), Float(light.position.y))
-            candidates.append((simd_distance(p, balloon.centroid),
+            candidates.append((simd_distance(p, balloon.areaCentroid),
                                (p, Float(light.radius), Float(light.intensity), light.color)))
         }
         candidates.sort { $0.distance < $1.distance }
@@ -1483,6 +1484,9 @@ final class BalloonRenderer {
     }
 
     /// 等效半径：顶点到质心的平均距离，够用且是O(n)。
+    /// A size scale only (selection band width, light falloff), tuned against this reading; it stays
+    /// on the vertex mean. On the NC7 Round it reads 127 mm (sqrt(area/pi) 160 mm; from the area
+    /// centroid 177 mm), because the densely sampled neck biases any per-vertex mean.
     static func equivalentRadius(_ b: BalloonSnapshot) -> Float {
         guard !b.vertices.isEmpty else { return 0.1 }
         var sum: Float = 0
@@ -1842,7 +1846,7 @@ final class BalloonRenderer {
                 guard wetOutlet != nil else { encoder.endEncoding(); return false }
             }
             draws.append((offset, b.shape.rawValue, b.isSelected, rgba, b.id, surface, pattern,
-                          b.centroid, b.decor,
+                          b.areaCentroid, b.decor,
                           lights(for: b, among: balloons, sourceRadii: lightSourceRadii), liquidSurfaces,
                           liquidSurfaces?.isEmpty == false ? ReferenceInteriorSampling.liquidSeal(vertices:b.vertices,asset:asset,effectiveIndices:sharedWetSealVertexIndices[b.id]) : .zero, wetOutlet))
         }

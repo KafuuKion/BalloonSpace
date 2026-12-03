@@ -76,8 +76,37 @@ final class ContextMenuController: NSObject {
     private var addCount = 1
     private var addCountLimit: Int { max(1, builtMaxBalloonCount ?? maxBalloonCount()) }
 
-    func show(for id: BalloonID?, selection: [BalloonID], at screenPoint: NSPoint, onClose: @escaping () -> Void) {
-        present(build(for: id, selection: selection), at: screenPoint, onClose: onClose)
+    /// `clickWorldPoint`: where the user right-clicked on balloon `id`, in world metres; nil when the
+    /// menu was not opened on that balloon (box selection, scripted menu).
+    func show(for id: BalloonID?, selection: [BalloonID], at screenPoint: NSPoint, clickWorldPoint: Vector2? = nil,
+              onClose: @escaping () -> Void) {
+        present(build(for: id, selection: selection, clickWorldPoint: clickWorldPoint), at: screenPoint, onClose: onClose)
+    }
+
+    /// Where Pin holds the balloon (Q23: at the touch point, rotation free). The clicked point is
+    /// carried with the body from the pose the menu was built on (`built`) to its pose when Pin is
+    /// chosen (`current`): physics keeps running while the menu is open (decision 182), and the stale
+    /// world point would pick membrane the user did not click. Without a click point it is the area
+    /// centroid; never the vertex mean, which a densely sampled neck pulls down to the knot.
+    static func pinPoint(click: Vector2?, built: BalloonSnapshot, current: BalloonSnapshot) -> Vector2 {
+        func v(_ p: SIMD2<Float>) -> Vector2 { Vector2(x: Double(p.x), y: Double(p.y)) }
+        guard let click else { return v(current.areaCentroid) }
+        let a = built.vertices, b = current.vertices
+        guard a.count == b.count, !a.isEmpty else {
+            return click + (v(current.areaCentroid) - v(built.areaCentroid))
+        }
+        // Best rigid fit of the outline (2-D Kabsch); the vertex means are only fit references here.
+        var ma = Vector2.zero, mb = Vector2.zero
+        for i in a.indices { ma += v(a[i]); mb += v(b[i]) }
+        ma = ma * (1.0 / Double(a.count)); mb = mb * (1.0 / Double(b.count))
+        var dot = 0.0, cross = 0.0
+        for i in a.indices {
+            let p = v(a[i]) - ma, q = v(b[i]) - mb
+            dot += p.x * q.x + p.y * q.y; cross += p.x * q.y - p.y * q.x
+        }
+        let angle = (dot == 0 && cross == 0) ? 0 : atan2(cross, dot)
+        let r = click - ma, c = cos(angle), s = sin(angle)
+        return mb + Vector2(x: c * r.x - s * r.y, y: s * r.x + c * r.y)
     }
 
     private var trackingMenus: [NSMenu] = []
@@ -157,7 +186,7 @@ final class ContextMenuController: NSObject {
         return nil
     }
 
-    func build(for id: BalloonID?, selection: [BalloonID]? = nil) -> NSMenu {
+    func build(for id: BalloonID?, selection: [BalloonID]? = nil, clickWorldPoint: Vector2? = nil) -> NSMenu {
         let menu = NSMenu()
         menu.autoenablesItems = false
         let snap = snapshot()
@@ -173,7 +202,7 @@ final class ContextMenuController: NSObject {
         let trackedWindows = windows()
 
         // Every gated command of this menu, so its owner can answer them all in one read.
-        let pinCommand = b.map { WorldCommand.pin(id: $0.id, worldPoint: Vector2(x: Double($0.centroid.x), y: Double($0.centroid.y))) }
+        let pinCommand = b.map { WorldCommand.pin(id: $0.id, worldPoint: Self.pinPoint(click: clickWorldPoint, built: $0, current: $0)) }
         // WindowTracker preserves the filtered system front-to-back order. The Dock is not a connection target.
         let windowConnection = selectedIDs.count == 1 ? snap?.balloons.first { $0.id == selectedIDs[0] }.flatMap {
             Self.frontmostWindowEdge(for: $0, windows: trackedWindows, committedWindowIDs: snap?.connectionWindowIDs)
@@ -195,8 +224,9 @@ final class ContextMenuController: NSObject {
         defer { buildReads = nil }
 
         add(menu, L("贴住"), enabled: hasBalloon, requires: pinCommand) { [weak self] in
-            guard let id = b?.id, let self else { return }
-            self.send([.pin(id: id, worldPoint: Vector2(x: Double(b!.centroid.x), y: Double(b!.centroid.y)))])
+            guard let built = b, let self else { return }
+            let current = self.snapshot()?.balloons.first { $0.id == built.id } ?? built
+            self.send([.pin(id: built.id, worldPoint: Self.pinPoint(click: clickWorldPoint, built: built, current: current))])
         }
         switch selectedIDs.count {
         case 1:

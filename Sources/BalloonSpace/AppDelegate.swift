@@ -728,6 +728,50 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     "commandBatches": .number(Double(after-before)), "menuShown": .bool(false),
                     "path": .string("ContextMenuController.build -> actual NSMenu action -> AppDelegate.enqueue -> owned queue")]
             }
+            if action.hasPrefix("pin:") {
+                // "pin:<id>" (no click point: box-selection menu) or "pin:<id>@<x>,<y>" (right-click at
+                // that world point, metres). Headless test runs only: the release bootstrap clears every
+                // BALLOON_* variable, so the explicit native test argument is the gate. The World may run:
+                // a real Pin is chosen while physics continues, and the headless loop resumes only once.
+                let spec = action.dropFirst("pin:".count).split(separator: "@", maxSplits: 1)
+                let xy = spec.count > 1 ? spec[1].split(separator: ",").compactMap { Double($0) } : []
+                guard LiquidReleaseBootstrap.isHeadless,
+                      let first = spec.first, let id = Int(first),
+                      spec.count == 1 || xy.count == 2,
+                      let snapshot = owned.currentCommandMetadata(),
+                      let balloon = snapshot.balloons.first(where: { $0.id == id }) else {
+                    throw IPCError("Target pin menu requires a headless test run and a live target")
+                }
+                let click = xy.count == 2 ? Vector2(x: xy[0], y: xy[1]) : nil
+                let controller = self.contextMenu
+                let priorSnapshot = controller.snapshot, priorSend = controller.send
+                let priorWindows = controller.windows, priorPermits = controller.permitsCommand
+                controller.snapshot = { owned.currentCommandMetadata() }
+                controller.windows = { owned.productMenuState().windows }
+                controller.permitsCommand = { owned.permitsProductMenuCommand($0) }
+                var sent: [WorldCommand] = []
+                controller.send = { [weak self] commands in sent += commands; self?.enqueue(commands) }
+                defer {
+                    controller.snapshot = priorSnapshot; controller.send = priorSend
+                    controller.windows = priorWindows; controller.permitsCommand = priorPermits
+                }
+                let nativeMenu = controller.build(for: id, selection: [id], clickWorldPoint: click)
+                guard let leaf = nativeMenu.items.first(where: { $0.title == L("贴住") }), leaf.isEnabled else {
+                    throw IPCError("Existing target pin menu leaf missing or disabled")
+                }
+                let before = owned.productBatchCount()
+                nativeMenu.performActionForItem(at: nativeMenu.index(of: leaf))
+                let after = owned.productBatchCount()
+                guard after > before else { throw IPCError("Existing pin menu dispatched no command") }
+                var result: [String: IPCValue] = ["dispatched": .bool(true), "target": .number(Double(id)),
+                    "title": .string(leaf.title), "commandBatches": .number(Double(after-before)), "menuShown": .bool(false),
+                    "vertexMeanX": .number(Double(balloon.centroid.x)), "vertexMeanY": .number(Double(balloon.centroid.y)),
+                    "areaCentroidX": .number(Double(balloon.areaCentroid.x)), "areaCentroidY": .number(Double(balloon.areaCentroid.y)),
+                    "path": .string("ContextMenuController.build -> actual NSMenu action -> AppDelegate.enqueue -> owned queue")]
+                if let click { result["clickX"] = .number(click.x); result["clickY"] = .number(click.y) }
+                for case let .pin(_, point) in sent { result["pinX"] = .number(point.x); result["pinY"] = .number(point.y) }
+                return result
+            }
             let item: NSMenuItem, menu: NSMenu, index: Int
             if action.hasPrefix("nextGas:") {
                 let species = String(action.dropFirst("nextGas:".count))
@@ -953,7 +997,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let outer = self.contextMenuWorldGeneration
             self.contextMenuWorldGeneration = generation
             defer { self.contextMenuWorldGeneration = outer }
-            self.contextMenu.show(for: representative, selection: surviving, at: point, onClose: done)
+            // Pin holds the balloon where it was clicked; a box-selection menu has no such point.
+            self.contextMenu.show(for: representative, selection: surviving, at: point,
+                                  clickWorldPoint: id == nil ? nil : self.router.toWorld(point), onClose: done)
         }
         router.onMenuClosed = { [weak self] in self?.layers.r141UpdatePointerCapture() }
         contextMenu.send = { [weak self] commands in
@@ -1910,7 +1956,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         router.openContextMenu = { [weak self] id, selection, point, done in
             guard let self else { done(); return }
-            self.contextMenu.show(for: id ?? selection.first, selection: selection, at: point, onClose: done)
+            self.contextMenu.show(for: id ?? selection.first, selection: selection, at: point,
+                                  clickWorldPoint: id == nil ? nil : self.router.toWorld(point), onClose: done)
         }
         contextMenu.send = { [weak self] commands in self?.enqueue(commands) }
         contextMenu.openSettings = { [weak self] in
