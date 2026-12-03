@@ -1221,8 +1221,19 @@ if args.count > 7 && args[7] == "reqj" {
                 // Leave rigid mode while the frozen form holds no gas (shape and gas differ).
                 run("empty0", 120, inflate(.toEmpty)); sample("empty0")
                 run("leave50", 120, [.applySettings(s0)]); sample("leave50")
+            case "soft0up":
+                // The opposite mismatch (not in the default list): five puffs while rigid,
+                // then softness back to the default; the body should grow to the gas
+                // equilibrium over the transition time.
+                var hard = s0; hard.softness = 0
+                run("settle", 60)
+                run("rigid", 60, [.applySettings(hard)]); sample("ref")
+                refO = f.metadata.balloons.first.map { rjLoops($0)[0] }
+                puffs(5, "puff")
+                run("leave50", 120, [.applySettings(s0)]); sample("leave50")
             case "soft100":
-                var limp = s0; limp.softness = 100
+                // BS_REQJ_SOFT=<s>: run the same sequence at another global softness (default 100).
+                var limp = s0; limp.softness = env["BS_REQJ_SOFT"].flatMap(Double.init) ?? 100
                 run("settle", 60); sample("std0")
                 run("limp", 120, [.applySettings(limp)]); sample("s100std")
                 run("toEmpty", 180, inflate(.toEmpty)); sample("def")
