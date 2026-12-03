@@ -68,6 +68,7 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     case "soft": settings.softness = value
     case "tonp": SoftBalloon.transportOnlyNewPenetration = value != 0
     case "gasload": SoftBalloon.gasLoadNeckResponse = value != 0
+    case "sleepv": PhysicsWorld.sleepMaxSpeed = value   // idle sleep still threshold, m/s (0: never still)
     default: print("unknown knob \(key)"); exit(2)
     }
 }
