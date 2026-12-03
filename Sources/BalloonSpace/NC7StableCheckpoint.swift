@@ -98,8 +98,44 @@ enum NC7StableCheckpoint {
         policyLock.lock(); defer { policyLock.unlock() }
         try registry(); try NC7StableValidation.settings(settings); try checkPatterns(settings)
         try validateSettingsChange(settings)
-        try commit(required().lease.save("settings.json", kind: "settings", payload: NC7StableValidation.json(settings)))
+        try commit(required().lease.save("settings.json", kind: "settings", payload: settingsPayload(settings)))
+        settingsCommitted(settings)
+    }
+    /// Curve library JSON this build could not read at launch (for example one
+    /// written by a newer build). It is written back unchanged by every settings
+    /// save while the in-memory library is still the empty stand-in, so a save
+    /// never replaces the user's library with an empty one.
+    private static var carriedMaterialCurves: CandidateJSON?
+    /// Digest of the carried library the user was already told about; stored
+    /// next to it so the launch notice is not repeated for the same library.
+    private static let carriedMaterialCurvesNoticeKey = "materialCurvesUnreadableNoticeSHA256"
+    private static func settingsPayload(_ settings: AppSettings) throws -> CandidateJSON {
+        let raw = try NC7StableValidation.json(settings)
+        guard let carried = carriedMaterialCurves, settings.materialCurves == .empty else { return raw }
+        return try raw.replacing("materialCurves", with: carried)
+            .replacing(carriedMaterialCurvesNoticeKey, with: .text(CandidateDigest.canonical(carried)))
+    }
+    private static func settingsCommitted(_ settings: AppSettings) {
         currentSettings = settings
+        // A library created in this build replaced the carried one; the previous
+        // record, carried library included, is the lease's history copy.
+        if settings.materialCurves != .empty { carriedMaterialCurves = nil }
+    }
+    /// Set when the launch notice reported settings fields reset to defaults.
+    private static var repairedSettingsPending = false
+    /// Called once after the launch notice was shown. Stores the repaired
+    /// settings so the same notice does not return on every launch; the stored
+    /// bytes it replaces are kept as the lease's history copy, never deleted.
+    static func persistRepairedSettingsAfterNotice() {
+        policyLock.lock(); defer { policyLock.unlock() }
+        guard repairedSettingsPending, let settings = currentSettings else { return }
+        repairedSettingsPending = false
+        do {
+            try saveSettings(settings)
+            fputs("BalloonSpace stored data: settings.json repaired and saved; previous bytes kept as a history copy\n", stderr)
+        } catch {
+            fputs("BalloonSpace stored data: repaired settings were not saved: \(error)\n", stderr)
+        }
     }
     /// Caller holds the owned world queue. The frame is a real accepted publication,
     /// not a synthesized legacy SavedWorld or a change to legacy pending state.
@@ -153,8 +189,8 @@ enum NC7StableCheckpoint {
             try NC7StableValidation.demand(remapped.isEmpty, "Owned decoration update requires queue application")
         }
         try commit(required().lease.save("settings.json", kind: "settings",
-            payload: NC7StableValidation.json(settings)))
-        currentSettings = settings
+            payload: settingsPayload(settings)))
+        settingsCommitted(settings)
     }
     static func readWorld() throws -> WorldPersistence.SavedWorld? {
         policyLock.lock(); defer { policyLock.unlock() }
@@ -419,10 +455,26 @@ enum NC7StableCheckpoint {
         for record in lease.setAsideRecords {
             startupNotices.append(record.name + " → " + record.keptAs + "\n  " + record.reason)
         }
-        if let loaded = try lease.payload("settings.json", kind: "settings", validating: NC7StableValidation.admittedSettings),
-           !loaded.resetFields.isEmpty {
-            startupNotices.append("settings.json: " + L("以下设置项无法读取，已恢复默认：")
-                + loaded.resetFields.joined(separator: ", "))
+        if let record = try lease.payload("settings.json", kind: "settings", validating: {
+            (raw: $0, admitted: try NC7StableValidation.admittedSettings($0))
+        }) {
+            let raw = record.raw
+            var reset = record.admitted.resetFields
+            // An unreadable curve library is kept in the record, not reset; it is
+            // reported once per library and then carried through later saves.
+            if reset.contains("materialCurves"), let stored = raw["materialCurves"] {
+                carriedMaterialCurves = stored
+                reset.removeAll { $0 == "materialCurves" }
+                if raw[carriedMaterialCurvesNoticeKey] != .text(try CandidateDigest.canonical(stored)) {
+                    startupNotices.append("settings.json: " + L("材料曲线库无法由此版本读取，已原样保留在设置文件中，此版本中显示为空。"))
+                    repairedSettingsPending = true
+                }
+            }
+            if !reset.isEmpty {
+                startupNotices.append("settings.json: " + L("以下设置项无法读取，已恢复默认：")
+                    + reset.joined(separator: ", "))
+                repairedSettingsPending = true
+            }
         }
         for notice in startupNotices { fputs("BalloonSpace stored data: \(notice)\n", stderr) }
         currentSettings = try readSettings()
