@@ -241,6 +241,54 @@ public final class SoftBalloon {
     /// largest value measured to keep every side-press case at or below its previous
     /// peak overlap (2 raised Round+Heart 0.6 from 1 to 6 pt^2; no cap to 19-23 pt^2).
     private static let gasLoadHeldBound = 1.5
+    /// Local fill (Q63/R09, Q82/R10; see `localFillPoints`): switch for A/B diagnosis only.
+    public static var localFillEnabled = true
+    /// Per-vertex authored-path coordinate that lags behind the arriving gas; nil when
+    /// settled (the body goal is then exactly the uniform authored shape).
+    private var localFillLag: [Double]?
+    /// Per-vertex delay (s) for the gas from the latest injection source to arrive; nil
+    /// without a source.
+    private var localFillDelay: [Double]?
+    /// Recent uniform coordinates (local clock s, coordinate) back to the longest delay.
+    private var localFillHistory: [Double] = []
+    private var localFillClock = 0.0
+    /// Seconds since the source was noted without the gas rising (an unused source expires).
+    private var localFillSourceIdle = 0.0
+    /// Uniform coordinate of the latest body goal and the one the last advance saw.
+    private var localFillCoordinate: Double = .nan
+    private var localFillLastCoordinate: Double = .nan
+    /// Standard-keyframe geometry of the cavity (pure function of the immutable keyframes).
+    struct LocalFillGeometry { let width: [Double]; let neighbours: [[(Int, Double)]]; let size: Double }
+    private var localFillGeometryCache: (key: Int, geometry: LocalFillGeometry?)?
+    private var localFillScratch: [Vector2] = []
+    /// Time scale of the delay (public for A/B diagnosis only): the gas reaches a vertex
+    /// one cavity size (sqrt of the standard area) away, through parts as wide as the
+    /// widest part, this much later. It is the user's minimum time for a large gas change
+    /// (Q20, 0.5 s). The far end of the Notes chain (about 2.8 sizes) then fills about
+    /// 1.4 s after the nozzle, and every part has caught up 1.4 s + a few material
+    /// response times after the gas stops (the Q82 short gates asked for near-uniform
+    /// progress 2 s after reaching standard). 0.7 s keeps the Notes order; 0.35 s puts
+    /// the beam before the left stem (sidepress-probe reqj injectn).
+    public static var localFillSeconds = 0.5
+    /// Narrow-part resistance (public for A/B diagnosis only): path cost per metre is
+    /// w_widest / w (design 2.4 used (w_ref / w_k)^gamma). Exponent 1 is the one the
+    /// Notes order needs: 0 (plain distance) puts the beam before the left stem, and 2
+    /// delays the far lobes by seconds so that the order is lost.
+    public static var localFillNarrowExponent = 1.0
+    /// No part follows the arriving gas faster than the membrane itself responds (the
+    /// material response time, half of `gasLoadSeconds`): at the source too the goal
+    /// moves smoothly, also when a new source starts on a part that was still lagging.
+    private static var localFillResponseSeconds: Double { 0.5 * gasLoadSeconds }
+    /// Below standard a lagging part keeps at least this share of the cavity's progress
+    /// from deflated (public for A/B diagnosis only). Without it a far narrow part of a
+    /// long outline (Treble's upper spiral, about 2 s from the nozzle) stayed nearly
+    /// deflated through several puffs, crumpled, and once folded across itself (a world
+    /// saved then did not restore). With a half (or 0.3) the Notes order and the
+    /// cursor/nozzle contrast stay as without it (sidepress-probe reqj inject/injectn).
+    public static var localFillLeastShare = 0.5
+    /// The lag is dropped once every vertex is within this of the uniform coordinate
+    /// (1e-4 of the deflated -> standard path, a few micrometres of outline).
+    private static let localFillSettled = 1e-4
     private var localNeckTargetArea: Double?
     private var localNeckTargetLengths: [Int: Double] = [:]
     private var localMaterialBirthWindowOpen = true
@@ -9295,6 +9343,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             for i in 0..<vertexCount { gasLoadContactBits[i] = (gasLoadContactBits[i] & (Self.gasLoadPeerNow | Self.gasLoadSweepNow)) << 1 }
         }
         advanceGasLoad(dt: dt)
+        advanceLocalFill(dt: dt)
         let invDt = 1.0 / dt
         for i in 0..<vertexCount { workingVelocities[i] = (workingPositions[i] - workingPreviousPositions[i]) * invDt }
         let acceptedConstraintVelocity = constrainedRigidVelocity(workingVelocities)
@@ -13062,13 +13111,19 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         }
         // Exact authored inverse inside the path; homothetic MAX continuation
         // outside it. The same resolved points serve every selected consumer.
-        let scale = (target.area / area).squareRoot()
+        localFillCoordinate = target.shapeCoordinate.isFinite ? min(max(target.shapeCoordinate, -1), 1) : .nan
+        var shapeArea = area
+        var localOffsets: [Double]? = nil
+        if let local = localFillPoints(region: region, keyframes: keyframes) {
+            points = local.points; shapeArea = local.area; localOffsets = local.offsets
+        }
+        let scale = (target.area / shapeArea).squareRoot()
         let center = ids.reduce(Vector2.zero) { $0 + points[$1] } / Double(ids.count)
         points = points.map { center + ($0 - center) * scale }
         guard points.allSatisfy({ $0.x.isFinite && $0.y.isFinite }) else { throw SelectedDryReferenceFailure.shapeOutsideDomain }
         gasLoadShapeCoordinate = .nan
         if let loaded = gasLoadedBodyGoal(region: region, free: points, target: target, pathArea: area,
-                                          keyframes: keyframes, options: options) {
+                                          keyframes: keyframes, options: options, localOffsets: localOffsets) {
             points = loaded
         }
         let lengths = Dictionary(uniqueKeysWithValues: region.edgeIDs.map { ($0, points[$0].distance(to: points[nextVertex[$0]])) })
@@ -13101,7 +13156,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     /// a waist at softness 100 and more teeth at 0).
     /// Without contact the load is zero and the goal is exactly the free equilibrium.
     private func gasLoadedBodyGoal(region: Region, free: [Vector2], target: SelectedDryTarget, pathArea: Double,
-                                   keyframes: KeyframeSet, options: SolverOptions) -> [Vector2]? {
+                                   keyframes: KeyframeSet, options: SolverOptions, localOffsets: [Double]? = nil) -> [Vector2]? {
         gasLoadHeldNow = false; gasLoadDrive = 0
         guard Self.gasLoadNeckResponse, nozzle != nil,
               target.pressure > 0, region.moles > 0, region.frozenArea == nil,
@@ -13182,8 +13237,9 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         var sLoad = s0
         if s0 < 0 { sLoad = solve(-1, 0, from: s0, want: want) }
         if sLoad >= 0 && s0 < 1 { sLoad = solve(0, 1, from: max(sLoad, 0), want: want) }
-        var loaded = frame(sLoad)
-        let uniformArea = sLoad == s0 ? pathArea : region.signedBoundaryArea(in: loaded)
+        // A local fill in progress keeps its per-vertex offsets along the loaded path.
+        var loaded = localOffsets.map { d in (0..<vertexCount).map { keyframes.position($0, s: min(max(sLoad + d[$0], -1), 1)) } } ?? frame(sLoad)
+        let uniformArea = sLoad == s0 && localOffsets == nil ? pathArea : region.signedBoundaryArea(in: loaded)
         guard uniformArea.isFinite, uniformArea > 0 else { return nil }
         let compliance = 1 / max(localNeckEffectiveGain(options: options), 1e-6)
         if compliance != 1, sLoad > s0, let neck {
@@ -13300,6 +13356,202 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         }
         gasLoadNeckCache = (key, neck)
         return neck
+    }
+
+    // MARK: Local fill (Q63/R09, Q82/R10)
+    //
+    // One cavity, one gas amount and one pressure: the gas model is unchanged. Where the
+    // gas has arrived is a per-vertex coordinate on the same authored path (deflated ->
+    // standard -> MAX) the uniform goal uses. While gas arrives from a source (the
+    // nozzle, or the cursor held inside the balloon), each vertex follows the coordinate
+    // the cavity had a delay ago: the time the gas takes to get there, proportional to a
+    // narrow-weighted distance through the cavity (narrow parts count longer). The body
+    // goal keeps exactly the uniform path area (the vertices that have the gas carry
+    // what the lagging ones miss), so total gas and volume stay those of the gas model.
+    // Once the gas stops every part has caught up after its delay and the goal is the
+    // uniform shape again; falling gas (deflation, leak) is followed uniformly.
+    // Everything comes from the asset's standard keyframe and nozzle; there is no
+    // per-family data or code (a family's fill order follows from its outline).
+
+    /// Gas is being added at `point` (world; a cursor inside this balloon) or through
+    /// the nozzle (nil). Sets the source of the lag field; the gas itself is unchanged.
+    func noteGasInjection(at point: Vector2?) {
+        guard Self.localFillEnabled, let keyframes = localNeckKeyframes,
+              let geometry = localFillGeometry(keyframes), workingPositions.count == vertexCount else { return }
+        let n = vertexCount
+        let widest = geometry.width.max() ?? 0
+        func cost(_ w: Double) -> Double { pow(widest / w, Self.localFillNarrowExponent) }
+        var distance = [Double](repeating: .infinity, count: n)
+        if let p = point {
+            // Vertices around the cursor that the gas reaches straight through the cavity:
+            // within twice the distance of the nearest one.
+            let reach = workingPositions.map { p.distance(to: $0) }
+            guard let nearest = reach.min(), nearest.isFinite else { return }
+            for i in 0..<n where reach[i] <= 2 * nearest { distance[i] = (reach[i] - nearest) * cost(geometry.width[i]) }
+        } else if let neck = gasLoadNeck(keyframes) {
+            // Through the nozzle the gas reaches the cavity along the neck tube.
+            for i in 0..<n where neck.weights[i] >= 1 { distance[i] = 0 }
+        } else if let nz = nozzle, regions.indices.contains(nz.regionIndex) {
+            for i in regions[nz.regionIndex].vertexIDs where i < n { distance[i] = 0 }
+        }
+        guard distance.contains(where: { $0.isFinite }) else { return }
+        // Dijkstra over the outline and its inscribed-circle chords (O(n^2), n ~ 300).
+        var done = [Bool](repeating: false, count: n)
+        for _ in 0..<n {
+            var u = -1, best = Double.infinity
+            for i in 0..<n where !done[i] && distance[i] < best { best = distance[i]; u = i }
+            guard u >= 0 else { break }
+            done[u] = true
+            for (v, c) in geometry.neighbours[u] where best + c < distance[v] { distance[v] = best + c }
+        }
+        localFillDelay = distance.map { $0.isFinite ? Self.localFillSeconds * $0 / geometry.size : 0 }
+        localFillSourceIdle = 0
+    }
+
+    /// Width of the cavity at every vertex of the standard keyframe (diameter of the
+    /// largest inscribed circle touching it, lightly smoothed along the outline) and the
+    /// path graph: outline edges plus a chord to where that circle touches the outline
+    /// again, each weighted by the narrow-part resistance.
+    private func localFillGeometry(_ keyframes: KeyframeSet) -> LocalFillGeometry? {
+        let S = keyframes.standard
+        let key = S.count &* 31 &+ Int(truncatingIfNeeded: S.first?.x.bitPattern ?? 0)
+        if let cache = localFillGeometryCache, cache.key == key { return cache.geometry }
+        var geometry: LocalFillGeometry? = nil
+        defer { localFillGeometryCache = (key, geometry) }
+        let n = vertexCount
+        guard S.count == n, n >= 3, let installed = dryReferenceInstallation, regions.indices.contains(installed.bodyIndex) else { return nil }
+        let orientation: [Double] = loopRanges.enumerated().map { li, range in
+            var twice = 0.0
+            for v in range.start..<(range.start + range.count) { twice += S[v].cross(S[nextVertex[v]]) }
+            return (twice >= 0 ? 1 : -1) * (li == 0 ? 1 : -1)
+        }
+        var radius = [Double](repeating: .infinity, count: n), touch = Array(0..<n)
+        for i in 0..<n {
+            let chord = S[nextVertex[i]] - S[prevVertex[i]], length = chord.length
+            guard length > 1e-12, let li = loopRanges.firstIndex(where: { i >= $0.start && i < $0.start + $0.count }) else { continue }
+            let inward = Vector2(x: -chord.y, y: chord.x) * (orientation[li] / length)
+            for j in 0..<n where j != i {
+                let d = S[j] - S[i], dn = d.dot(inward)
+                guard dn > 1e-12 else { continue }
+                let r = d.dot(d) / (2 * dn)
+                if r < radius[i] { radius[i] = r; touch[i] = j }
+            }
+        }
+        var width = radius.map { 2 * $0 }
+        guard width.allSatisfy({ $0.isFinite && $0 > 0 }) else { return nil }
+        for _ in 0..<2 { width = (0..<n).map { (width[prevVertex[$0]] + 2 * width[$0] + width[nextVertex[$0]]) / 4 } }
+        let widest = width.max() ?? 0
+        let size = abs(regions[installed.bodyIndex].signedBoundaryArea(in: S)).squareRoot()
+        guard widest > 0, size.isFinite, size > 0 else { return nil }
+        func cost(_ w: Double) -> Double { pow(widest / w, Self.localFillNarrowExponent) }
+        var neighbours = [[(Int, Double)]](repeating: [], count: n)
+        for i in 0..<n {
+            let j = nextVertex[i], e = S[i].distance(to: S[j]) * cost(0.5 * (width[i] + width[j]))
+            neighbours[i].append((j, e)); neighbours[j].append((i, e))
+            let k = touch[i]
+            if k != i {
+                let c = S[i].distance(to: S[k]) * cost(width[i])
+                neighbours[i].append((k, c)); neighbours[k].append((i, c))
+            }
+        }
+        geometry = LocalFillGeometry(width: width, neighbours: neighbours, size: size)
+        return geometry
+    }
+
+    /// The body goal with the local fill: every vertex at its own coordinate (its lag
+    /// plus one common shift) so that the outline keeps the uniform path area at the
+    /// current coordinate. The neck takes part like any other part of the skin (keeping
+    /// it on the uniform path made a sharp step at its flare whenever the body next to it
+    /// lagged or led). nil when there is no lag (the uniform goal stays exact).
+    private func localFillPoints(region: Region, keyframes: KeyframeSet) -> (points: [Vector2], area: Double, offsets: [Double])? {
+        guard Self.localFillEnabled, let lag = localFillLag, lag.count == vertexCount,
+              keyframes.standard.count == vertexCount, localFillCoordinate.isFinite else { return nil }
+        let s0 = localFillCoordinate, n = vertexCount
+        if localFillScratch.count != n { localFillScratch = [Vector2](repeating: .zero, count: n) }
+        for i in 0..<n { localFillScratch[i] = keyframes.position(i, s: s0) }
+        let want = region.signedBoundaryArea(in: localFillScratch)
+        guard want.isFinite, want > 0 else { return nil }
+        func coordinate(_ i: Int, _ shift: Double) -> Double { min(max(lag[i] + shift, -1), 1) }
+        func excess(_ shift: Double) -> Double {
+            for i in 0..<n { localFillScratch[i] = keyframes.position(i, s: coordinate(i, shift)) }
+            return region.signedBoundaryArea(in: localFillScratch) - want
+        }
+        var lo = min(0, s0 - (lag.max() ?? s0)), hi = max(0, s0 - (lag.min() ?? s0))
+        var shift: Double
+        if !(excess(lo) < 0) { shift = lo } else if !(excess(hi) > 0) { shift = hi } else {
+            for _ in 0..<60 {
+                let mid = 0.5 * (lo + hi)
+                guard mid > lo, mid < hi else { break }
+                if excess(mid) < 0 { lo = mid } else { hi = mid }
+            }
+            shift = 0.5 * (lo + hi)
+        }
+        let offsets = (0..<n).map { coordinate($0, shift) - s0 }
+        let points = (0..<n).map { keyframes.position($0, s: s0 + offsets[$0]) }
+        let area = region.signedBoundaryArea(in: points)
+        guard area.isFinite, area > 0, shift.isFinite, points.allSatisfy({ $0.x.isFinite && $0.y.isFinite }) else { return nil }
+        return (points, area, offsets)
+    }
+
+    /// Once per substep: while the uniform coordinate rises, every vertex follows the
+    /// coordinate it had its own delay ago (the gas arriving there), smoothed by the
+    /// material response time and never moving back; when the coordinate falls every
+    /// vertex follows it at once. The state is dropped when everything has arrived.
+    private func advanceLocalFill(dt: Double) {
+        let s = localFillCoordinate, previous = localFillLastCoordinate
+        localFillLastCoordinate = s
+        guard Self.localFillEnabled, dt > 0, s.isFinite else { clearLocalFill(); return }
+        let rising = previous.isFinite && s > previous
+        let n = vertexCount
+        if localFillLag == nil {
+            guard let delay = localFillDelay else { return }
+            guard rising, delay.count == n else {
+                // A source the gas never came from expires after its own longest delay.
+                localFillSourceIdle += dt
+                if localFillSourceIdle > (delay.max() ?? 0) + Self.localFillResponseSeconds { localFillDelay = nil }
+                return
+            }
+            localFillLag = [Double](repeating: previous, count: n)
+            localFillClock = 0; localFillHistory = [0, previous]
+        }
+        guard var q = localFillLag, q.count == n, localFillHistory.count >= 2 else { clearLocalFill(); return }
+        if rising { localFillSourceIdle = 0 }
+        let delay = localFillDelay?.count == n ? localFillDelay! : [Double](repeating: 0, count: n)
+        localFillClock += dt
+        localFillHistory += [localFillClock, s]
+        // Keep the history back to the longest delay (one entry at or before it).
+        let horizon = localFillClock - (delay.max() ?? 0)
+        var first = 0
+        while first + 2 < localFillHistory.count, localFillHistory[first + 2] <= horizon { first += 2 }
+        if first > 0 { localFillHistory.removeFirst(first) }
+        let history = localFillHistory, entries = history.count / 2
+        func coordinate(at time: Double) -> Double {
+            if time <= history[0] { return history[1] }
+            var lo = 0, hi = entries - 1
+            if time >= history[2 * hi] { return history[2 * hi + 1] }
+            while hi - lo > 1 { let mid = (lo + hi) / 2; if history[2 * mid] <= time { lo = mid } else { hi = mid } }
+            let t0 = history[2 * lo], t1 = history[2 * hi]
+            let f = t1 > t0 ? (time - t0) / (t1 - t0) : 1
+            return history[2 * lo + 1] + (history[2 * hi + 1] - history[2 * lo + 1]) * f
+        }
+        let follow = -expm1(-dt / Self.localFillResponseSeconds)
+        // Below standard no part keeps less than a fixed share of the fill the cavity has.
+        let least = -1 + Self.localFillLeastShare * (min(s, 0) + 1)
+        var spread = 0.0
+        for i in 0..<n {
+            let arrived = min(coordinate(at: localFillClock - delay[i]), s)
+            if arrived > q[i] { q[i] += (arrived - q[i]) * follow }
+            q[i] = min(max(q[i], least), s)
+            spread = max(spread, s - q[i])
+        }
+        let pending = s - coordinate(at: horizon)
+        if spread > Self.localFillSettled || pending > Self.localFillSettled { localFillLag = q; return }
+        localFillLag = nil; localFillHistory = []; localFillClock = 0
+        if !rising { localFillDelay = nil }
+    }
+
+    private func clearLocalFill() {
+        localFillLag = nil; localFillDelay = nil; localFillHistory = []; localFillClock = 0; localFillSourceIdle = 0
     }
 
     private func storeSelectedTerminalGoal(_ area: Double) throws {
@@ -13498,7 +13750,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         let tx_terminalLastCombinedDisplacement=terminalLastCombinedDisplacement;let tx_terminalDisplacementBudgetDiagnostic=terminalDisplacementBudgetDiagnostic;let tx_terminalDisplacementBudgetRecorded=terminalDisplacementBudgetRecorded;let tx_terminalMaximumCombinedDisplacement=terminalMaximumCombinedDisplacement;let tx_contactOrientationLastOuterPasses=contactOrientationLastOuterPasses;let tx_contactOrientationLastQPPivots=contactOrientationLastQPPivots
         let tx_contactOrientationLastUnresolvedPriorCaps=contactOrientationLastUnresolvedPriorCaps;let tx_terminalCapRejectionWitnesses=terminalCapRejectionWitnesses;let tx_restorationRankRejectionWitnesses=restorationRankRejectionWitnesses;let tx_terminalCapWitnessesDropped=terminalCapWitnessesDropped;let tx_restorationRankWitnessesDropped=restorationRankWitnessesDropped;let tx_restorationDependentPivots=restorationDependentPivots
         let tx_restorationDependentDecisions=restorationDependentDecisions;let tx_restorationDependentDecisionsDropped=restorationDependentDecisionsDropped;let tx_restorationBudgetRejectionWitnesses=restorationBudgetRejectionWitnesses;let tx_restorationBudgetWitnessesDropped=restorationBudgetWitnessesDropped;let tx_terminalConstraintCalls=terminalConstraintCalls;let tx_terminalResidualCCDSeeds=terminalResidualCCDSeeds
-        let tx_terminalFirstResidualCCDWitness=terminalFirstResidualCCDWitness;let tx_terminalResidualCCDWitnessesSkipped=terminalResidualCCDWitnessesSkipped;let tx_lastPenetration=lastPenetration;let tx_gasLoadContactBits=gasLoadContactBits;let tx_gasLoadArea=gasLoadArea;let tx_gasLoadShapeCoordinate=gasLoadShapeCoordinate;let tx_gasLoadHeldNow=gasLoadHeldNow;let tx_gasLoadDrive=gasLoadDrive;let tx_gasLoadHeld=gasLoadHeld;let tx_gasLoadCompliance=gasLoadCompliance;let tx_penetrationNow=penetrationNow;let tx_windowPenetrationNow=windowPenetrationNow;let tx_implicitMembraneScratch=implicitMembraneScratch
+        let tx_terminalFirstResidualCCDWitness=terminalFirstResidualCCDWitness;let tx_terminalResidualCCDWitnessesSkipped=terminalResidualCCDWitnessesSkipped;let tx_lastPenetration=lastPenetration;let tx_gasLoadContactBits=gasLoadContactBits;let tx_localFillLag=localFillLag;let tx_localFillDelay=localFillDelay;let tx_localFillHistory=localFillHistory;let tx_localFillClock=localFillClock;let tx_localFillSourceIdle=localFillSourceIdle;let tx_localFillCoordinate=localFillCoordinate;let tx_localFillLastCoordinate=localFillLastCoordinate;let tx_gasLoadArea=gasLoadArea;let tx_gasLoadShapeCoordinate=gasLoadShapeCoordinate;let tx_gasLoadHeldNow=gasLoadHeldNow;let tx_gasLoadDrive=gasLoadDrive;let tx_gasLoadHeld=gasLoadHeld;let tx_gasLoadCompliance=gasLoadCompliance;let tx_penetrationNow=penetrationNow;let tx_windowPenetrationNow=windowPenetrationNow;let tx_implicitMembraneScratch=implicitMembraneScratch
         let tx_implicitMaterialCaches=implicitMaterialCaches;let tx_numericalCurvatureYieldObservation=numericalCurvatureYieldObservation
         let tx_ordinaryMaterialArchive=ordinaryMaterialArchive;let tx_localNeckMaterialIdentity=localNeckMaterialIdentity;let tx_localNeckMaterialSizeScale=localNeckMaterialSizeScale;let tx_localNeckReservePolicy=localNeckReservePolicy;let tx_localNeckComplianceSoftness=localNeckComplianceSoftness;let tx_localNeckComplianceScale=localNeckComplianceScale
         let tx_localNeckStandardStrain=localNeckStandardStrain;let tx_localNeckRestLengths=localNeckRestLengths;let tx_localNeckKeyframes=localNeckKeyframes;let tx_localNeckTargetArea=localNeckTargetArea;let tx_localNeckTargetLengths=localNeckTargetLengths;let tx_localMaterialBirthWindowOpen=localMaterialBirthWindowOpen
@@ -13537,7 +13789,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             terminalLastCombinedDisplacement=tx_terminalLastCombinedDisplacement;terminalDisplacementBudgetDiagnostic=tx_terminalDisplacementBudgetDiagnostic;terminalDisplacementBudgetRecorded=tx_terminalDisplacementBudgetRecorded;terminalMaximumCombinedDisplacement=tx_terminalMaximumCombinedDisplacement;contactOrientationLastOuterPasses=tx_contactOrientationLastOuterPasses;contactOrientationLastQPPivots=tx_contactOrientationLastQPPivots
             contactOrientationLastUnresolvedPriorCaps=tx_contactOrientationLastUnresolvedPriorCaps;terminalCapRejectionWitnesses=tx_terminalCapRejectionWitnesses;restorationRankRejectionWitnesses=tx_restorationRankRejectionWitnesses;terminalCapWitnessesDropped=tx_terminalCapWitnessesDropped;restorationRankWitnessesDropped=tx_restorationRankWitnessesDropped;restorationDependentPivots=tx_restorationDependentPivots
             restorationDependentDecisions=tx_restorationDependentDecisions;restorationDependentDecisionsDropped=tx_restorationDependentDecisionsDropped;restorationBudgetRejectionWitnesses=tx_restorationBudgetRejectionWitnesses;restorationBudgetWitnessesDropped=tx_restorationBudgetWitnessesDropped;terminalConstraintCalls=tx_terminalConstraintCalls;terminalResidualCCDSeeds=tx_terminalResidualCCDSeeds
-            terminalFirstResidualCCDWitness=tx_terminalFirstResidualCCDWitness;terminalResidualCCDWitnessesSkipped=tx_terminalResidualCCDWitnessesSkipped;lastPenetration=tx_lastPenetration;gasLoadContactBits=tx_gasLoadContactBits;gasLoadArea=tx_gasLoadArea;gasLoadShapeCoordinate=tx_gasLoadShapeCoordinate;gasLoadHeldNow=tx_gasLoadHeldNow;gasLoadDrive=tx_gasLoadDrive;gasLoadHeld=tx_gasLoadHeld;gasLoadCompliance=tx_gasLoadCompliance;penetrationNow=tx_penetrationNow;windowPenetrationNow=tx_windowPenetrationNow;implicitMembraneScratch=tx_implicitMembraneScratch
+            terminalFirstResidualCCDWitness=tx_terminalFirstResidualCCDWitness;terminalResidualCCDWitnessesSkipped=tx_terminalResidualCCDWitnessesSkipped;lastPenetration=tx_lastPenetration;gasLoadContactBits=tx_gasLoadContactBits;localFillLag=tx_localFillLag;localFillDelay=tx_localFillDelay;localFillHistory=tx_localFillHistory;localFillClock=tx_localFillClock;localFillSourceIdle=tx_localFillSourceIdle;localFillCoordinate=tx_localFillCoordinate;localFillLastCoordinate=tx_localFillLastCoordinate;gasLoadArea=tx_gasLoadArea;gasLoadShapeCoordinate=tx_gasLoadShapeCoordinate;gasLoadHeldNow=tx_gasLoadHeldNow;gasLoadDrive=tx_gasLoadDrive;gasLoadHeld=tx_gasLoadHeld;gasLoadCompliance=tx_gasLoadCompliance;penetrationNow=tx_penetrationNow;windowPenetrationNow=tx_windowPenetrationNow;implicitMembraneScratch=tx_implicitMembraneScratch
             implicitMaterialCaches=tx_implicitMaterialCaches;numericalCurvatureYieldObservation=tx_numericalCurvatureYieldObservation
             ordinaryMaterialArchive=tx_ordinaryMaterialArchive;localNeckMaterialIdentity=tx_localNeckMaterialIdentity;localNeckMaterialSizeScale=tx_localNeckMaterialSizeScale;localNeckReservePolicy=tx_localNeckReservePolicy;localNeckComplianceSoftness=tx_localNeckComplianceSoftness;localNeckComplianceScale=tx_localNeckComplianceScale
             localNeckStandardStrain=tx_localNeckStandardStrain;localNeckRestLengths=tx_localNeckRestLengths;localNeckKeyframes=tx_localNeckKeyframes;localNeckTargetArea=tx_localNeckTargetArea;localNeckTargetLengths=tx_localNeckTargetLengths;localMaterialBirthWindowOpen=tx_localMaterialBirthWindowOpen
@@ -14048,14 +14300,39 @@ extension SoftBalloon {
         let selfFade: Double, selfFadeDirection: Vector2, grabBrake: Double
         let foldSubsteps: Int, stretchLimitBits: UInt64
         let materialTailEnabled: Bool
+        /// Local fill in progress (absent when settled, so settled bodies and older
+        /// checkpoints keep their bytes; absent on restore means settled).
+        var localFill: OwnedSavedLocalFill? = nil
+    }
+    private struct OwnedSavedLocalFill: Codable {
+        let lag: [Double]?, delay: [Double]?, history: [Double], clock: Double, idle: Double
     }
     private func checkpointAuxiliary() -> OwnedSavedAuxiliary {
-        .init(backend:runtimeBackend == .ownedProduction ? "ownedProduction":"reference",
+        var auxiliary = OwnedSavedAuxiliary(backend:runtimeBackend == .ownedProduction ? "ownedProduction":"reference",
             rest:restPositions,restLengths:restEdgeLengths,successors:nextVertex,
             material:ordinaryMaterialArchive,localArea:localNeckTargetArea,localLengths:localNeckTargetLengths,
             selfFade:selfPenetrationFade,selfFadeDirection:selfPenetrationFadeDirection,
             grabBrake:grabBrakeState,foldSubsteps:foldCrossSubsteps,stretchLimitBits:lastEdgeStretchLimit.bitPattern,
             materialTailEnabled:materialTailRowCandidateEnabled)
+        if localFillLag != nil || localFillDelay != nil {
+            auxiliary.localFill = OwnedSavedLocalFill(lag: localFillLag, delay: localFillDelay, history: localFillHistory,
+                                                      clock: localFillClock, idle: localFillSourceIdle)
+        }
+        return auxiliary
+    }
+    /// The uniform coordinate is the saved body goal's; the rest is the saved local fill
+    /// (absent: settled, no source).
+    private func restoreLocalFill(_ saved: OwnedSavedLocalFill?) {
+        let coordinate = dryReferenceInstallation.flatMap { selectedReferenceGoals[$0.bodyIndex] }.map { min(max($0.coordinate, -1), 1) }
+        localFillCoordinate = coordinate.flatMap { $0.isFinite ? $0 : nil } ?? .nan
+        localFillLastCoordinate = localFillCoordinate
+        clearLocalFill()
+        let valid = { (v: [Double]?) in v.map { $0.count == self.vertexCount && $0.allSatisfy { $0.isFinite } } ?? true }
+        guard let saved, valid(saved.lag), valid(saved.delay), saved.history.count % 2 == 0,
+              saved.history.allSatisfy({ $0.isFinite }), saved.clock.isFinite, saved.idle.isFinite,
+              saved.lag == nil || saved.history.count >= 2 else { return }
+        localFillLag = saved.lag; localFillDelay = saved.delay; localFillHistory = saved.history
+        localFillClock = saved.clock; localFillSourceIdle = saved.idle
     }
     func captureOwnedCheckpointBody(frame: UInt64) throws -> Data {
         guard runtimeBackend == .reference,useCurrentNumericalEndpoint,
@@ -14127,6 +14404,7 @@ extension SoftBalloon {
             lastEdgeStretchLimit=Double(bitPattern:a.stretchLimitBits)
             setMaterialTailRowCandidateEnabled(a.materialTailEnabled)
         }
+        restoreLocalFill(saved.auxiliary?.localFill)
         for (r,value) in zip(regions,saved.regions) {
             guard value.moles.isFinite,value.moles>=0,value.area.isFinite,
                   value.meanMolarMass.isFinite,value.meanMolarMass>=0 else {

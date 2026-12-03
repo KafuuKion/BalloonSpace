@@ -973,6 +973,7 @@ public final class PhysicsWorld {
                 b.gas.addPuff(volume: settings.singleInflateVolume * share, species: nextGas,
                               placement: settings.inflatePlacement, cursorChamber: cursorChamber, env: env,
                               smoothing: 0, allowOverInflation: settings.allowOverInflation)
+                noteInflationSource(b, cursor: hold.cursor, cursorChamber: cursorChamber)
             }
         }
         if !isPaused && delta > 0 {
@@ -4045,6 +4046,7 @@ public final class PhysicsWorld {
             b.gas.addPuff(volume: settings.singleInflateVolume, species: nextGas,
                           placement: settings.inflatePlacement, cursorChamber: cursorChamber, env: env,
                           smoothing: settings.singlePuffSmoothingDuration, allowOverInflation: settings.allowOverInflation)
+            noteInflationSource(b, cursor: cursor, cursorChamber: cursorChamber)
         case .deflateOnce:
             b.gas.removePuff(volume: settings.singleDeflateVolume, placement: settings.deflatePlacement,
                              cursorChamber: cursorChamber, env: env, smoothing: settings.singlePuffSmoothingDuration)
@@ -4055,11 +4057,23 @@ public final class PhysicsWorld {
             }
             b.gas.rampTotal(to: target, species: nextGas, duration: settings.effectiveTransitionDuration, env: env,
                             increasingOnly: mode == .fillToStandard)
+            // Preset amounts enter through the nozzle.
+            if settings.inflatePlacement != .uniform { b.body.noteGasInjection(at: nil) }
         case .toEmpty:
             if b.gas.autoInflateEnabled { return }
             b.gas.rampTotal(to: .empty, species: .air, duration: settings.effectiveTransitionDuration, env: env)
         }
         _ = opts
+    }
+
+    /// Local fill source of added gas (Q63): the cursor when gas is placed there and the
+    /// cursor is inside the balloon, otherwise the nozzle; none for uniform placement.
+    private func noteInflationSource(_ b: BalloonInstance, cursor: Vector2?, cursorChamber: Int?) {
+        switch settings.inflatePlacement {
+        case .uniform: return
+        case .cursor: b.body.noteGasInjection(at: cursorChamber != nil ? cursor : nil)
+        case .nozzle: b.body.noteGasInjection(at: nil)
+        }
     }
 
     /// Policy-selected interaction hit; the retained scalar does not define a gas interior.
