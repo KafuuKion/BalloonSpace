@@ -10,7 +10,9 @@ public struct SoftAnchor: Equatable, Codable, Sendable {
     }
 
     /// 由世界点构造：σ = `sigmaFraction`×等效半径，权重归一化。
-    public static func make(balloon: SoftBalloon, worldPoint: Vector2, sigmaFraction: Double = 0.3) -> SoftAnchor {
+    /// `bySkinLength` weights each vertex by its share of outline length as well (resolution independent).
+    public static func make(balloon: SoftBalloon, worldPoint: Vector2, sigmaFraction: Double = 0.3,
+                            bySkinLength: Bool = false) -> SoftAnchor {
         let n = balloon.vertexCount
         var areaSum = 0.0
         areaSum = balloon.solverRegionAreaSum
@@ -24,7 +26,8 @@ public struct SoftAnchor: Equatable, Codable, Sendable {
         let held = balloon.loopRanges.count > 1 ? balloon.loopRanges[0] : (start: 0, count: n)
         for i in held.start..<(held.start + held.count) {
             let d2 = balloon.solverPositions[i].distance(to: worldPoint)
-            let v = exp(-0.5 * d2 * d2 / (sigma * sigma))
+            var v = exp(-0.5 * d2 * d2 / (sigma * sigma))
+            if bySkinLength { v *= skinLength(balloon: balloon, held: held, vertex: i) }
             w[i] = v
             sum += v
         }
@@ -34,6 +37,86 @@ public struct SoftAnchor: Equatable, Codable, Sendable {
             for i in 0..<n { w[i] /= sum }
         }
         return SoftAnchor(weights: w)
+    }
+
+    /// Half the outline length of the two edges at `vertex` within the loop `held`.
+    static func skinLength(balloon: SoftBalloon, held: (start: Int, count: Int), vertex i: Int) -> Double {
+        let x = balloon.solverPositions, k = i - held.start
+        let prev = x[held.start + (k + held.count - 1) % held.count], next = x[held.start + (k + 1) % held.count]
+        return 0.5 * (x[i].distance(to: prev) + x[i].distance(to: next))
+    }
+
+    /// The grip of `make`, re-weighted as little as possible so that it holds the touched point
+    /// itself: the weights minimise the relative entropy to the Gaussian grip subject to their
+    /// weighted mean being `worldPoint` (w_i ∝ g_i·exp(λ·(x_i − p)), λ by Newton on a convex
+    /// function). The grip stays where the hand is and still covers the whole body for a click in
+    /// the middle, but its mean is the clicked point, so the held material starts exactly under the
+    /// cursor and moves with the membrane (it is a fixed combination of outline vertices).
+    /// `bySkinLength` multiplies the prior by each vertex's share of outline length, so a densely
+    /// sampled stretch (the NC7 neck) is not gripped harder than the same length elsewhere.
+    /// `residual` is the part of the point the grip cannot reach (only for a point outside the held
+    /// outline's convex hull); there the Gaussian grip of `make` is returned unchanged.
+    public static func makeHolding(balloon: SoftBalloon, worldPoint p: Vector2, sigmaFraction: Double = 0.3,
+                                   bySkinLength: Bool = false) -> (anchor: SoftAnchor, residual: Vector2) {
+        let n = balloon.vertexCount
+        let radius = max((balloon.solverRegionAreaSum / Double.pi).squareRoot(), 1e-3)
+        let sigma = max(sigmaFraction * radius, 1e-3)
+        let held = balloon.loopRanges.count > 1 ? balloon.loopRanges[0] : (start: 0, count: n)
+        let fallback = { () -> (anchor: SoftAnchor, residual: Vector2) in
+            let a = make(balloon: balloon, worldPoint: p, sigmaFraction: sigmaFraction, bySkinLength: bySkinLength)
+            return (a, p - a.position(in: balloon))
+        }
+        guard held.count >= 3 else { return fallback() }
+        let x = balloon.solverPositions
+        // Offsets in units of sigma keep the Newton system well scaled.
+        var d = [Vector2](repeating: .zero, count: held.count)
+        var logPrior = [Double](repeating: 0, count: held.count)
+        for k in 0..<held.count {
+            let i = held.start + k
+            d[k] = (x[i] - p) * (1.0 / sigma)
+            logPrior[k] = -0.5 * d[k].lengthSquared
+            if bySkinLength { logPrior[k] += Foundation.log(Swift.max(skinLength(balloon: balloon, held: held, vertex: i), 1e-12)) }
+        }
+        var w = [Double](repeating: 0, count: held.count)
+        // F(λ) = log Σ g_k exp(λ·d_k); ∇F = weighted mean of d; ∇²F = its covariance.
+        func evaluate(_ lam: Vector2) -> (f: Double, g: Vector2, xx: Double, xy: Double, yy: Double) {
+            var m = -Double.infinity
+            for k in 0..<held.count { w[k] = logPrior[k] + lam.dot(d[k]); m = Swift.max(m, w[k]) }
+            var z = 0.0, g = Vector2.zero, sxx = 0.0, sxy = 0.0, syy = 0.0
+            for k in 0..<held.count {
+                let e = Foundation.exp(w[k] - m)
+                w[k] = e; z += e; g += d[k] * e
+                sxx += e * d[k].x * d[k].x; sxy += e * d[k].x * d[k].y; syy += e * d[k].y * d[k].y
+            }
+            for k in 0..<held.count { w[k] /= z }
+            g = g * (1.0 / z)
+            return (m + Foundation.log(z), g, sxx / z - g.x * g.x, sxy / z - g.x * g.y, syy / z - g.y * g.y)
+        }
+        var lam = Vector2.zero
+        var cur = evaluate(lam)
+        for _ in 0..<60 where cur.g.length > 1e-9 {
+            let xx = cur.xx + 1e-12, yy = cur.yy + 1e-12, det = xx * yy - cur.xy * cur.xy
+            var step = det > 0 && det.isFinite
+                ? Vector2(x: -(yy * cur.g.x - cur.xy * cur.g.y) / det, y: -(xx * cur.g.y - cur.xy * cur.g.x) / det)
+                : cur.g * -1.0
+            if step.dot(cur.g) >= 0 { step = cur.g * -1.0 }
+            var t = 1.0, accepted = false
+            for _ in 0..<50 {
+                let trial = evaluate(lam + step * t)
+                if trial.f.isFinite, trial.f <= cur.f + 1e-4 * t * cur.g.dot(step) {
+                    lam += step * t; cur = trial; accepted = true; break
+                }
+                t *= 0.5
+            }
+            if !accepted { break }
+        }
+        // Not reachable to 0.1 mm: the point is outside the outline's hull. Keep the plain grip.
+        guard cur.g.length * sigma < 1e-4 else { return fallback() }
+        _ = evaluate(lam)
+        var weights = [Double](repeating: 0, count: n)
+        for k in 0..<held.count { weights[held.start + k] = w[k] }
+        let anchor = SoftAnchor(weights: weights)
+        return (anchor, p - anchor.position(in: balloon))
     }
 
     /// 结中点锚（橡皮筋与共享粒子用）。
