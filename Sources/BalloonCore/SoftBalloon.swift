@@ -12380,6 +12380,21 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                     }
                     for i in region.clusterIDs { goalWeight[i] = max(goalWeight[i], w) }
                 }
+                // A throat's extra shape weight keeps the throat's own authored shape,
+                // as per-region shape matching gave it: the (w - 1) part pulls toward the
+                // throat's own rigid fit of the same composed goal. Only the unit part
+                // ties it to the whole-contour pose, as for every other vertex. Pulling
+                // the full w toward the whole-contour pose made the knot-to-body joint
+                // about 3.5 times stiffer than the body, so a landing on the knot hardly
+                // compressed (24.7 mm, 0.12 s contact) and rebounded 40 mm.
+                for region in regions where region.isThroat && region.clusterIDs.count >= 2 {
+                    let local = try Self.selectedUniqueRigidShapeGoal(positions: workingPositions,
+                        goal: composed, masses: workingMasses, vertexIDs: region.clusterIDs)
+                    for i in region.clusterIDs where goalWeight[i] > 1 {
+                        let w = goalWeight[i]
+                        goalSum[i] = (goalSum[i] + local[i] * (w - 1)) * (1 / w)
+                    }
+                }
                 usedSelectedGoal = true
             } catch { abortSelectedGasReference(error); return nil}
         }
