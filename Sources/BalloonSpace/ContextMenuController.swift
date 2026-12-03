@@ -52,9 +52,29 @@ final class ContextMenuController: NSObject {
     /// Install only when the backend supports validated atomic replacement, never disconnect followed by connect.
     var reconnectConnection: ((ConnectionReconnectRequest) -> Void)?
 
+    /// The World owner's admitted state, read once when a menu is built.
+    struct MenuReads {
+        var paused: Bool
+        var maxBalloonCount: Int
+        var permits: (WorldCommand) -> Bool?
+        var autoInflate: (BalloonID) -> Bool?
+        var sizeMultiplier: (BalloonID) -> Double?
+        var decor: (BalloonID) -> BalloonDecor?
+        var retreatDisabled: ([BalloonID]) -> Bool?
+    }
+    /// Optional single read for every gate and value `build` needs; nil keeps the separate readers.
+    var readMenuState: (([WorldCommand]) -> MenuReads?)?
+    private var buildReads: MenuReads?
+    private var builtMaxBalloonCount: Int?
+    // Build-time values: the menu's single read when present, otherwise the separate readers.
+    private func builtAutoInflate(_ id: BalloonID) -> Bool? { buildReads.map { $0.autoInflate(id) } ?? readSubmittedAutoInflate(id) }
+    private func builtSizeMultiplier(_ id: BalloonID) -> Double? { buildReads.map { $0.sizeMultiplier(id) } ?? readSubmittedSizeMultiplier(id) }
+    private func builtDecor(_ id: BalloonID) -> BalloonDecor? { buildReads.map { $0.decor(id) } ?? readSubmittedDecor(id) }
+    private func builtRetreatDisabled(_ ids: [BalloonID]) -> Bool? { buildReads.map { $0.retreatDisabled(ids) } ?? readSubmittedRetreatDisabled(ids) }
+
     /// 「新增气球」二级菜单里暂存的数量与颜色勾选（点形状那一行才真正新增，需求4.1.3）。
     private var addCount = 1
-    private var addCountLimit: Int { max(1, maxBalloonCount()) }
+    private var addCountLimit: Int { max(1, builtMaxBalloonCount ?? maxBalloonCount()) }
 
     func show(for id: BalloonID?, selection: [BalloonID], at screenPoint: NSPoint, onClose: @escaping () -> Void) {
         present(build(for: id, selection: selection), at: screenPoint, onClose: onClose)
@@ -152,19 +172,36 @@ final class ContextMenuController: NSObject {
         let selectedIDs = requested.filter { validIDs.contains($0) && seen.insert($0).inserted }
         let trackedWindows = windows()
 
-        add(menu, L("贴住"), enabled: hasBalloon, requires: b.map { WorldCommand.pin(id: $0.id, worldPoint: Vector2(x: Double($0.centroid.x), y: Double($0.centroid.y))) }) { [weak self] in
+        // Every gated command of this menu, so its owner can answer them all in one read.
+        let pinCommand = b.map { WorldCommand.pin(id: $0.id, worldPoint: Vector2(x: Double($0.centroid.x), y: Double($0.centroid.y))) }
+        // WindowTracker preserves the filtered system front-to-back order. The Dock is not a connection target.
+        let windowConnection = selectedIDs.count == 1 ? snap?.balloons.first { $0.id == selectedIDs[0] }.flatMap {
+            Self.frontmostWindowEdge(for: $0, windows: trackedWindows, committedWindowIDs: snap?.connectionWindowIDs)
+        } : nil
+        let windowConnectionCommand = windowConnection.map {
+            WorldCommand.connectToWindowEdge(id: selectedIDs[0], windowID: $0.0, anchor: $0.1)
+        }
+        let pairCommand = selectedIDs.count == 2 ? ConnectionInteractionRequest.connectPair(selectedIDs, in: snap) : nil
+        // 多选时覆盖选区内**所有**气球的**所有**连接（需求方2026-09-16「解除全部连接」）；
+        // 未多选时退回右键点中的那一只。目标在建菜单时定下，保证「能点」与「点了解除谁」一致
+        let targets = Set(selectedIDs.isEmpty ? (b.map { [$0.id] } ?? []) : selectedIDs).sorted()
+        let gated: [WorldCommand?] = [pinCommand, windowConnectionCommand, pairCommand,
+            .bindForever(ids: selectedIDs), .disconnect(ids: targets, kinds: .all),
+            b.map { .inflate(id: $0.id, mode: .toMax, cursor: nil) },
+            b.map { .setNeckSoftnessOverride(id: $0.id, value: nil) },
+            b.map { .setSizeMultiplier(id: $0.id, value: $0.sizeMultiplier) }]
+        buildReads = readMenuState?(gated.compactMap { $0 })
+        builtMaxBalloonCount = buildReads?.maxBalloonCount
+        defer { buildReads = nil }
+
+        add(menu, L("贴住"), enabled: hasBalloon, requires: pinCommand) { [weak self] in
             guard let id = b?.id, let self else { return }
             self.send([.pin(id: id, worldPoint: Vector2(x: Double(b!.centroid.x), y: Double(b!.centroid.y)))])
         }
-        // WindowTracker preserves the filtered system front-to-back order. The Dock is not a connection target.
         switch selectedIDs.count {
         case 1:
-            let source = snap?.balloons.first { $0.id == selectedIDs[0] }
-            let connection = source.flatMap {
-                Self.frontmostWindowEdge(for: $0, windows: trackedWindows,
-                                         committedWindowIDs: snap?.connectionWindowIDs)
-            }
-            add(menu, L("连接到最上层窗口"), enabled: connection != nil, requires: connection.map { WorldCommand.connectToWindowEdge(id: selectedIDs[0], windowID: $0.0, anchor: $0.1) }) { [weak self] in
+            let connection = windowConnection
+            add(menu, L("连接到最上层窗口"), enabled: connection != nil, requires: windowConnectionCommand) { [weak self] in
                 guard let self, let current = self.snapshot(),
                       let source = current.balloons.first(where: { $0.id == selectedIDs[0] }),
                       let (windowID, anchor) = Self.frontmostWindowEdge(for: source, windows: self.windows(),
@@ -173,7 +210,7 @@ final class ContextMenuController: NSObject {
             }
             if connection == nil { menu.items.last?.toolTip = L("没有可连接的窗口") }
         case 2:
-            let command = ConnectionInteractionRequest.connectPair(selectedIDs, in: snap)
+            let command = pairCommand
             add(menu, L("连接已选2只气球"), enabled: command != nil, requires: command) { [weak self] in
                 guard let self, let command = ConnectionInteractionRequest.connectPair(selectedIDs, in: self.snapshot()) else { return }
                 self.send([command])
@@ -186,9 +223,6 @@ final class ContextMenuController: NSObject {
         add(menu, L("你们永远在一起吧"), enabled: selectedIDs.count > 1, requires: .bindForever(ids: selectedIDs)) { [weak self] in
             self?.send([.bindForever(ids: selectedIDs)])
         }
-        // 多选时覆盖选区内**所有**气球的**所有**连接（需求方2026-09-16「解除全部连接」）；
-        // 未多选时退回右键点中的那一只。目标在建菜单时定下，保证「能点」与「点了解除谁」一致
-        let targets = Set(selectedIDs.isEmpty ? (b.map { [$0.id] } ?? []) : selectedIDs).sorted()
         let touched = Set(targets)
         let connected = snap?.connections.contains { c in
             touched.contains(c.balloonA) || (c.balloonB.map { touched.contains($0) } ?? false)
@@ -203,7 +237,7 @@ final class ContextMenuController: NSObject {
         // Multi-selection toggles all selected balloons; an owned paused World
         // may still have an admitted change waiting for its next step.
         let retreatTargets = selectedIDs
-        let allRetreatDisabled = readSubmittedRetreatDisabled(retreatTargets) ??
+        let allRetreatDisabled = builtRetreatDisabled(retreatTargets) ??
             (!retreatTargets.isEmpty && retreatTargets.allSatisfy { id in
                 snap?.balloons.first { $0.id == id }?.retreatDisabled == true
             })
@@ -254,7 +288,7 @@ final class ContextMenuController: NSObject {
             self?.send([.inflate(id: id, mode: .deflateOnce, cursor: nil)])
         }
         // Both labels follow admitted pump edits, including while the World is paused.
-        let auto = b.map { readSubmittedAutoInflate($0.id) ?? $0.isAutoInflating } ?? false
+        let auto = b.map { builtAutoInflate($0.id) ?? $0.isAutoInflating } ?? false
         add(menu, L("完全放气"), enabled: hasBalloon && !auto) { [weak self] in
             guard let id = b?.id else { return }
             self?.send([.inflate(id: id, mode: .toEmpty, cursor: nil)])
@@ -290,7 +324,7 @@ final class ContextMenuController: NSObject {
             self?.send(removeTargets.map { .removeBalloon(id: $0) })
         }
         menu.addItem(.separator())
-        let paused = pauseState?() ?? snap?.isPaused ?? false
+        let paused = buildReads?.paused ?? pauseState?() ?? snap?.isPaused ?? false
         add(menu, paused ? L("解除暂停") : L("暂停"), enabled: true) { [weak self] in
             guard let self else { return }
             if let setPaused = self.setPaused { setPaused(!paused) }
@@ -408,7 +442,7 @@ final class ContextMenuController: NSObject {
         let slider = NSSlider(frame: NSRect(x: 96, y: 5, width: 112, height: 22))
         slider.minValue = 0.25
         slider.maxValue = 4
-        let sizeMultiplier = b.map { readSubmittedSizeMultiplier($0.id) ?? $0.sizeMultiplier } ?? 1
+        let sizeMultiplier = b.map { builtSizeMultiplier($0.id) ?? $0.sizeMultiplier } ?? 1
         slider.doubleValue = sizeMultiplier
         slider.isContinuous = false
         slider.isEnabled = b != nil
@@ -492,7 +526,7 @@ final class ContextMenuController: NSObject {
                     return config.slots.indices.contains(i) ? config.slots[i].id : nil
                 })
             }
-            let onIDs = enabledSlots(readSubmittedDecor(b.id) ?? b.decor)
+            let onIDs = enabledSlots(builtDecor(b.id) ?? b.decor)
             for slot in config.slots {
                 let title = slot.name.isEmpty ? L("图案") : slot.name
                 let isOn = onIDs.contains(slot.id)
@@ -655,7 +689,7 @@ final class ContextMenuController: NSObject {
     // MARK: - 小工具
 
     private func admitting(_ item: NSMenuItem, command: WorldCommand?) -> NSMenuItem {
-        if let command, !permitsCommand(command) {
+        if let command, !(buildReads?.permits(command) ?? permitsCommand(command)) {
             item.isEnabled = false
             item.toolTip = L("当前运行路径暂不支持此操作；设置与入口保留")
         }

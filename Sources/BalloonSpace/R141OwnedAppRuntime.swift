@@ -1220,9 +1220,49 @@ final class R141OwnedAppRuntime {
             requestPausedOnQueue(false)
         }
     }
+    /// The window table the World queue last received, published without waiting for a step.
+    func productPublishedWindows() -> [WindowObstacle] {
+        frameLock.lock(); defer { frameLock.unlock() }
+        return pointerWindows
+    }
+
+    /// Everything a context menu reads when it opens, from one visit to the World queue.
+    struct ProductMenuReads {
+        var paused: Bool
+        var maxBalloonCount: Int
+        /// Accepted balloons and the admitted commands not yet stepped, for "submitted" values.
+        var balloons: [BalloonSnapshot]
+        var pending: [WorldCommand]
+        var gates: [(command: WorldCommand, permitted: Bool)]
+
+        func permits(_ command: WorldCommand) -> Bool? {
+            gates.first { $0.command == command }?.permitted
+        }
+        func autoInflate(_ id: BalloonID) -> Bool? { R141OwnedAppRuntime.submittedAutoInflate(id, balloons, pending) }
+        func sizeMultiplier(_ id: BalloonID) -> Double? { R141OwnedAppRuntime.submittedSizeMultiplier(id, balloons, pending) }
+        func decor(_ id: BalloonID) -> BalloonDecor? { R141OwnedAppRuntime.submittedDecor(id, balloons, pending) }
+        func retreatDisabled(_ ids: [BalloonID]) -> Bool? { R141OwnedAppRuntime.submittedRetreatDisabled(ids, balloons, pending) }
+    }
+
+    /// One queue.sync for a menu: it follows input sent before it (FIFO), and gates `commands`
+    /// exactly as `permitsProductMenuCommand` would.
+    func productMenuReads(gating commands: [WorldCommand]) -> ProductMenuReads {
+        queue.sync {
+            drainInputMailboxOnQueue()
+            let frame = current()
+            return ProductMenuReads(paused: paused, maxBalloonCount: submittedSettings().maxBalloonCount,
+                                    balloons: frame?.metadata.balloons ?? [], pending: pending,
+                                    gates: commands.map { ($0, permitsProductMenuCommandOnQueue($0)) })
+        }
+    }
+
     /// Consult the same command preflight and actual target backend as stepOwned.
     func permitsProductMenuCommand(_ command: WorldCommand) -> Bool {
-        queue.sync {
+        queue.sync { permitsProductMenuCommandOnQueue(command) }
+    }
+
+    private func permitsProductMenuCommandOnQueue(_ command: WorldCommand) -> Bool {
+        do {
             guard failure == nil, let frame = current() else { return false }
             if case .inflate(_, .toMax, _) = command, !submittedSettings().allowOverInflation { return false }
             do {
@@ -2659,23 +2699,11 @@ final class R141OwnedAppRuntime {
     func currentCommandMetadata() -> WorldSnapshot? { current()?.metadata }
 
     func productSubmittedAutoInflate(_ id: BalloonID) -> Bool? {
-        queue.sync {
-            guard let active = current()?.metadata.balloons.first(where: { $0.id == id })?.isAutoInflating else { return nil }
-            for command in pending.reversed() {
-                if case let .autoInflate(target, on) = command, target == id { return on }
-            }
-            return active
-        }
+        queue.sync { Self.submittedAutoInflate(id, current()?.metadata.balloons ?? [], pending) }
     }
 
     func productSubmittedBalloonSizeMultiplier(_ id: BalloonID) -> Double? {
-        queue.sync {
-            guard let size = current()?.metadata.balloons.first(where: { $0.id == id })?.sizeMultiplier else { return nil }
-            for case let .setSizeMultiplier(target, submitted) in pending.reversed() where target == id {
-                return submitted
-            }
-            return size
-        }
+        queue.sync { Self.submittedSizeMultiplier(id, current()?.metadata.balloons ?? [], pending) }
     }
 
     /// The picker follows edits already submitted for this balloon, including while paused.
@@ -2691,27 +2719,55 @@ final class R141OwnedAppRuntime {
 
     /// The print menu follows edits submitted for the target, even before its next accepted frame.
     func productSubmittedBalloonDecor(_ id: BalloonID) -> BalloonDecor? {
-        queue.sync {
-            guard let decor = current()?.metadata.balloons.first(where: { $0.id == id })?.decor else { return nil }
-            for command in pending.reversed() {
-                if case let .setDecor(target, submitted) = command, target == id { return submitted }
-            }
-            return decor
-        }
+        queue.sync { Self.submittedDecor(id, current()?.metadata.balloons ?? [], pending) }
     }
 
     func productSubmittedRetreatDisabled(_ ids: [BalloonID]) -> Bool? {
         queue.sync {
-            guard !ids.isEmpty, let balloons = current()?.metadata.balloons else { return nil }
-            let targets = Set(ids)
-            var flags = Dictionary(uniqueKeysWithValues: balloons.lazy.filter { targets.contains($0.id) }
-                .map { ($0.id, $0.retreatDisabled) })
-            guard flags.count == targets.count else { return nil }
-            for case let .setRetreatDisabled(id, disabled) in pending where flags[id] != nil {
-                flags[id] = disabled
-            }
-            return flags.values.allSatisfy { $0 }
+            guard let balloons = current()?.metadata.balloons else { return nil }
+            return Self.submittedRetreatDisabled(ids, balloons, pending)
         }
+    }
+
+    // Submitted values: the accepted balloon state with admitted, not yet stepped edits applied.
+    fileprivate static func submittedAutoInflate(_ id: BalloonID, _ balloons: [BalloonSnapshot],
+                                                 _ pending: [WorldCommand]) -> Bool? {
+        guard let active = balloons.first(where: { $0.id == id })?.isAutoInflating else { return nil }
+        for command in pending.reversed() {
+            if case let .autoInflate(target, on) = command, target == id { return on }
+        }
+        return active
+    }
+
+    fileprivate static func submittedSizeMultiplier(_ id: BalloonID, _ balloons: [BalloonSnapshot],
+                                                    _ pending: [WorldCommand]) -> Double? {
+        guard let size = balloons.first(where: { $0.id == id })?.sizeMultiplier else { return nil }
+        for case let .setSizeMultiplier(target, submitted) in pending.reversed() where target == id {
+            return submitted
+        }
+        return size
+    }
+
+    fileprivate static func submittedDecor(_ id: BalloonID, _ balloons: [BalloonSnapshot],
+                                           _ pending: [WorldCommand]) -> BalloonDecor? {
+        guard let decor = balloons.first(where: { $0.id == id })?.decor else { return nil }
+        for command in pending.reversed() {
+            if case let .setDecor(target, submitted) = command, target == id { return submitted }
+        }
+        return decor
+    }
+
+    fileprivate static func submittedRetreatDisabled(_ ids: [BalloonID], _ balloons: [BalloonSnapshot],
+                                                     _ pending: [WorldCommand]) -> Bool? {
+        guard !ids.isEmpty else { return nil }
+        let targets = Set(ids)
+        var flags = Dictionary(uniqueKeysWithValues: balloons.lazy.filter { targets.contains($0.id) }
+            .map { ($0.id, $0.retreatDisabled) })
+        guard flags.count == targets.count else { return nil }
+        for case let .setRetreatDisabled(id, disabled) in pending where flags[id] != nil {
+            flags[id] = disabled
+        }
+        return flags.values.allSatisfy { $0 }
     }
 
     /// Accepted simulation pace at its scheduled cadence, not measured FPS.

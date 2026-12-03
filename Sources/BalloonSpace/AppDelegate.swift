@@ -985,7 +985,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             guard let runtime = self.r141OwnedRuntime else { return }
             self.setNativeProductPaused(value, runtime: runtime)
         }
-        contextMenu.windows = { [weak self] in self?.r141OwnedRuntime?.productMenuState().windows ?? [] }
+        contextMenu.windows = { [weak self] in self?.r141OwnedRuntime?.productPublishedWindows() ?? [] }
+        // Opening the menu reads pause, limits, submitted edits and command gates in one World visit.
+        contextMenu.readMenuState = { [weak self] gated in
+            guard let self, self.r141InputVisible, let reads = self.r141OwnedRuntime?.productMenuReads(gating: gated) else {
+                return nil
+            }
+            return ContextMenuController.MenuReads(paused: reads.paused, maxBalloonCount: reads.maxBalloonCount,
+                permits: reads.permits(_:), autoInflate: reads.autoInflate(_:),
+                sizeMultiplier: reads.sizeMultiplier(_:), decor: reads.decor(_:),
+                retreatDisabled: reads.retreatDisabled(_:))
+        }
         contextMenu.maxBalloonCount = { [weak self] in self?.r141OwnedRuntime?.productMenuState().maxBalloonCount ?? 0 }
         contextMenu.readSubmittedAutoInflate = { [weak self] in self?.r141OwnedRuntime?.productSubmittedAutoInflate($0) }
         contextMenu.shapes = { [weak self] in self?.registeredShapes ?? [] }
