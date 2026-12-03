@@ -89,6 +89,7 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     case "gripskin": PhysicsWorld.grabGripBySkinLength = value != 0   // grab grip prior per outline length
     case "gasmass": SoftBalloon.gasMassDistribution = Int(value)   // gas and added mass: 0 per vertex, 1 per rest length, 2 per enclosed-area share, 3 the same fixed from the standard shape, 4 as 3 with a floor of half the equal share
     case "spawnbox": PhysicsWorld.spawnPlacesCheckedBox = value != 0   // 0: vertex mean on the checked box centre (old birth placement)
+    case "l3centre": PhysicsWorld.l3DiscCentre = Int(value)   // L3 wall/window disc centre: 0 vertex mean (old), 1 area centroid
     default: print("unknown knob \(key)"); exit(2)
     }
 }
@@ -527,6 +528,97 @@ if args.count > 7 && args[7] == "birthfit" {
     }
     print("birthfit total: \(totals.births) births, into windows \(totals.win), into earlier balloons \(totals.other), beyond display \(totals.edge)")
     if let path = env["BS_FIT_CSV"] { try csv.write(toFile: path, atomically: true, encoding: .utf8) }
+    exit(0)
+}
+if args.count > 7 && args[7] == "l3crowd" {
+    // L3 (an overcrowded layer: its balloons' standard area is over 70% of the display area, so
+    // walls and windows push each balloon out as a rigid disc). A BS_L3_W x BS_L3_H display
+    // (default 2.4 x 0.75 m) with one normal-layer window block on the floor (BS_L3_GAS=helium:
+    // from the ceiling, every balloon switched to helium after birth), BS_L3_N mixed raw births
+    // (default 26; they overlap where they must), BS_L3_SECONDS (default 8). Reports the frames
+    // with L3 active; over the last 2 s how far outlines reach beyond the display edges and into
+    // the window; at the end the gap between the balloons resting directly on the floor (helium:
+    // ceiling) or the block and that support. BS_KNOBS=l3centre=0 is the old vertex-mean disc,
+    // 1 the area-centroid disc.
+    let env = ProcessInfo.processInfo.environment
+    let count = Int(env["BS_L3_N"] ?? "") ?? 26
+    let seconds = Double(env["BS_L3_SECONDS"] ?? "") ?? 8
+    let helium = env["BS_L3_GAS"] == "helium"
+    let small = BoardRect(x: 0, y: 0, width: Double(env["BS_L3_W"] ?? "") ?? 2.4, height: Double(env["BS_L3_H"] ?? "") ?? 0.75)
+    let block = WindowObstacle(id: 31, frame: helium ? BoardRect(x: small.width / 2 - 0.2, y: small.maxY - 0.25, width: 0.4, height: 0.45)
+                                                     : BoardRect(x: small.width / 2 - 0.2, y: -0.2, width: 0.4, height: 0.45))
+    func l3Snapshot(_ t: Double) -> ObstacleSnapshot {
+        ObstacleSnapshot(timestamp: t, displays: [DisplayRegion(id: 1, frame: small)], windows: [block])
+    }
+    let catalog = assets.filter { $0.shape != "donut" } + [try generalDonutAsset()]
+    var crowd = settings; crowd.maxBalloonCount = max(crowd.maxBalloonCount, count)
+    let w = appLikeWorld()
+    var tt = 0.0
+    var f = try w.stepOwned(realElapsed: 0, obstacles: l3Snapshot(0), commands: catalog.map { .registerMesh($0) } + [.applySettings(crowd)], substepsPerFrame: substeps)
+    w.setMaterialTailRowCandidateEnabled(true)
+    for k in 0..<count {
+        f = try w.stepOwned(realElapsed: 0, obstacles: l3Snapshot(0),
+            commands: [.addBalloon(shape: catalogFamilies[k % catalogFamilies.count], color: .ice, count: 1)], substepsPerFrame: substeps)
+    }
+    if helium {
+        f = try w.stepOwned(realElapsed: 0, obstacles: l3Snapshot(0),
+            commands: f.metadata.balloons.map { .setGas(id: $0.id, species: .helium) }, substepsPerFrame: substeps)
+    }
+    let outlineArea = f.metadata.balloons.map { b -> Double in
+        let o = outerLoop(b); var a = 0.0
+        for i in o.indices { let p = o[i], q = o[(i + 1) % o.count]; a += p.x * q.y - q.x * p.y }
+        return abs(a) / 2 }.reduce(0, +)
+    // The on-screen part of the window block (the part a balloon can reach).
+    let visibleBlock = BoardRect(x: block.frame.minX, y: max(block.frame.minY, small.minY), width: block.frame.width,
+                                 height: min(block.frame.maxY, small.maxY) - max(block.frame.minY, small.minY))
+    let frames = Int(seconds / dt), tail = Int(2 / dt)
+    var l3Frames = 0, refused = 0, tailEdge: [Double] = [], tailWindow: [Double] = [], tailJump = 0.0
+    var lastArea = f.metadata.balloons.map(\.areaCentroid)
+    for k in 1...frames {
+        tt += dt
+        do { f = try w.stepOwned(realElapsed: dt, obstacles: l3Snapshot(tt), commands: [], substepsPerFrame: substeps) }
+        catch {
+            refused += 1
+            let r = w.recoverRefusedFrame(realElapsed: dt, obstacles: l3Snapshot(tt), commands: [], substepsPerFrame: substeps)
+            if let g = r.frame { f = g } else { continue }
+        }
+        if w.l3ActiveLayers.contains(.normal) { l3Frames += 1 }
+        if k > frames - tail {
+            let normal = f.metadata.balloons.filter { $0.layer == .normal }
+            tailEdge.append(normal.map { beyondEdges(outerLoop($0), small) }.max() ?? 0)
+            tailWindow.append(normal.map { depthInRect(outerLoop($0), visibleBlock) }.max() ?? 0)
+            if lastArea.count == f.metadata.balloons.count {
+                tailJump = max(tailJump, zip(lastArea, f.metadata.balloons.map(\.areaCentroid)).map { Double(simd_distance($0, $1)) }.max() ?? 0)
+            }
+        }
+        lastArea = f.metadata.balloons.map(\.areaCentroid)
+    }
+    // Balloons with nothing between them and the floor (helium: the ceiling) or the window block:
+    // the gap between their lowest (highest) outline point and that support, when under 0.25 m.
+    // A gap that stays open is the disc holding the balloon off the support.
+    let normal = f.metadata.balloons.filter { $0.layer == .normal }
+    let boxes = normal.map { bounds(outerLoop($0)) }
+    var onEdge: [(gap: Double, shape: String)] = [], onBlock: [(gap: Double, shape: String)] = []
+    for (i, b) in normal.enumerated() {
+        let box = boxes[i]
+        let overBlock = box.maxX > visibleBlock.minX && box.minX < visibleBlock.maxX
+        let support = helium ? (overBlock ? visibleBlock.minY : small.maxY) : (overBlock ? visibleBlock.maxY : small.minY)
+        let between = boxes.indices.contains { j in
+            j != i && boxes[j].maxX > box.minX + 0.01 && boxes[j].minX < box.maxX - 0.01
+                && (helium ? boxes[j].minY >= box.maxY - 0.02 : boxes[j].maxY <= box.minY + 0.02)
+        }
+        let gap = helium ? support - box.maxY : box.minY - support
+        guard !between, gap < 0.25 else { continue }
+        if overBlock { onBlock.append((gap, b.shape.rawValue)) } else { onEdge.append((gap, b.shape.rawValue)) }
+    }
+    func mm(_ v: [Double]) -> String { v.isEmpty ? "-" : String(format: "mean %.1f, min %.1f, max %.1f mm", v.reduce(0, +) / Double(v.count) * 1000, v.min()! * 1000, v.max()! * 1000) }
+    func list(_ v: [(gap: Double, shape: String)]) -> String { v.map { String(format: "%@ %.0f", $0.shape, $0.gap * 1000) }.joined(separator: ", ") }
+    print(String(format: "l3crowd %@ disc centre %d: %d balloons (%d normal layer) on %.2f x %.2f m, outline area %.2f of the display, L3 active %d/%d frames, refused %d",
+        helium ? "helium" : "air", PhysicsWorld.l3DiscCentre, f.metadata.balloons.count, normal.count, small.width, small.height,
+        outlineArea / (small.width * small.height), l3Frames, frames, refused))
+    print("  last 2 s, farthest outline point beyond the display edges per frame: \(mm(tailEdge)); deepest into the window: \(mm(tailWindow)); largest per-frame area-centroid move \(String(format: "%.2f", tailJump * 1000)) mm")
+    print("  at end, directly on the \(helium ? "ceiling" : "floor") (n=\(onEdge.count)) gap \(mm(onEdge.map(\.gap))) [\(list(onEdge))]")
+    print("  at end, directly on the window block (n=\(onBlock.count)) gap \(mm(onBlock.map(\.gap))) [\(list(onBlock))]")
     exit(0)
 }
 if args.count > 7 && args[7] == "fixturerestore" {

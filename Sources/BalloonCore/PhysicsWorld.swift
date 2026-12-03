@@ -6293,9 +6293,44 @@ public final class PhysicsWorld {
         return (a / Double.pi).squareRoot()
     }
 
+    /// Centre of the L3 rigid wall/window disc: 1 (default) the outline's area centroid, 0 the
+    /// vertex mean (the old centre, A/B only). The disc stands for the body by its area, so it is
+    /// centred on that area. The vertex mean follows how densely the outline is sampled: on the
+    /// NC7 Round it sits about 105 mm below the area centroid, next to the knot, and its disc
+    /// reached below the outline, holding five of the seven families 16 to 47 mm off the floor or
+    /// a window they rest on (sidepress-probe `l3crowd`/`birthfit`). On the area centroid no
+    /// family is held off the floor; the Heart's disc still reaches 28 mm past its top (151 mm
+    /// radius, lobes 123 mm above the area centroid), so a helium Heart stops that far under a
+    /// ceiling in L3. Per-vertex hard wall planes keep every outline inside either way.
+    public static var l3DiscCentre = 1
+
+    private func l3DiscCentrePoint(of body: SoftBalloon) -> Vector2 {
+        PhysicsWorld.l3DiscCentre == 0 ? body.solverCentroid : Self.areaCentroid(of: body)
+    }
+
+    /// Area centroid of a body's outline: the outer loop minus the holes, whatever their winding
+    /// (as `BalloonSnapshot.areaCentroid`); the vertex mean when the outline is degenerate.
+    static func areaCentroid(of body: SoftBalloon) -> Vector2 {
+        let p = body.solverPositions
+        guard let reference = p.first else { return body.solverCentroid }
+        var area = 0.0, mx = 0.0, my = 0.0
+        for (k, loop) in body.loopRanges.enumerated() where loop.count >= 3 {
+            var a = 0.0, cx = 0.0, cy = 0.0
+            for i in 0..<loop.count {
+                let u = p[loop.start + i] - reference, v = p[loop.start + (i + 1) % loop.count] - reference
+                let cross = u.x * v.y - v.x * u.y
+                a += cross; cx += (u.x + v.x) * cross; cy += (u.y + v.y) * cross
+            }
+            let sign = (k == 0 ? 1.0 : -1.0) * (a < 0 ? -1.0 : 1.0)
+            area += sign * a / 2; mx += sign * cx / 6; my += sign * cy / 6
+        }
+        guard area.isFinite, abs(area) > 1e-12, mx.isFinite, my.isFinite else { return body.solverCentroid }
+        return Vector2(x: reference.x + mx / area, y: reference.y + my / area)
+    }
+
     private func projectWallRigid(_ wall: HalfPlaneWall, on b: BalloonInstance, dt: Double) {
         let body = b.body
-        let c = body.solverCentroid
+        let c = l3DiscCentrePoint(of: body)
         let d = c.dot(wall.normal) - wall.offset - equivalentRadius(body)
         if d < 0 {
             pushOutRigid(b, normal: wall.normal, penetration: d, bodyVelocity: wall.velocity, dt: dt); guard body.provenanceFailureReason == nil else { return }
@@ -6308,7 +6343,7 @@ public final class PhysicsWorld {
     private func projectWindowsRigid(on b: BalloonInstance, dt: Double) {
         let body = b.body
         for (w, sdf, _) in frameWindows where w.layer == b.layer {
-            let c = body.solverCentroid
+            let c = l3DiscCentrePoint(of: body)
             let (dist, n) = sdf.evaluate(c)
             let d = dist - equivalentRadius(body)
             if d < 0 {
