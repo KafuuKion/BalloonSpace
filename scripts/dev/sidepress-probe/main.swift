@@ -88,6 +88,8 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     case "grabhold": PhysicsWorld.grabHoldsTouchedPoint = Int(value)   // 0 grip mean onto cursor, 1 grip re-weighted to the click, 2 grip held where it is
     case "gripskin": PhysicsWorld.grabGripBySkinLength = value != 0   // grab grip prior per outline length
     case "gasmass": SoftBalloon.gasMassDistribution = Int(value)   // gas and added mass: 0 per vertex, 1 per rest length, 2 per enclosed-area share, 3 the same fixed from the standard shape, 4 as 3 with a floor of half the equal share
+    case "areauni": SoftBalloon.gasAreaResponseUniform = value != 0   // chamber area pass: pressure-uniform correction (momentum kept), not divided by vertex mass
+    case "nmsamples": SoftBalloon.nearestMembraneSamples = Int(value)   // gasmass=5 area samples per region
     case "cndleft": ContactSolver.contactNormalDampingOnLeftVelocity = value != 0   // contact normal damping on the velocity the substep leaves (0: start-of-substep velocity via history)
     default: print("unknown knob \(key)"); exit(2)
     }
@@ -1243,6 +1245,66 @@ if args.count > 7 && args[7] == "reqj" {
                     sizeScale: s0.sizeScale(for: shape.rawValue), initialFill: 1))], substepsPerFrame: substeps)
             w.setMaterialTailRowCandidateEnabled(true)
             guard let id = f.metadata.balloons.first?.id else { print("\(shape.rawValue) \(scen): no balloon born"); continue }
+            // BS_STAGEDUMP=<family>:<scen>:<frame0>-<frame1>[:v1/v2...]: per substep and solver stage, the
+            // largest vertex move since the previous stage (mm), its vertex and mass (mg), and the listed
+            // vertices' moves; at "0外力" the largest external acceleration |F|/m. Also dumps the masses once.
+            var stageFrameNow = -1
+            var stagePrev: [Vector2] = []
+            if let spec = env["BS_STAGEDUMP"]?.split(separator: ":").map(String.init), spec.count >= 3,
+               spec[0] == shape.rawValue || spec[0] == "all", spec[1] == scen {
+                let fr = spec[2].split(separator: "-").compactMap { Int($0) }
+                let watch = spec.count > 3 ? spec[3].split(separator: "/").compactMap { Int($0) } : []
+                let f0 = fr.first ?? 0, f1 = fr.last ?? Int.max
+                var dumpedMasses = false
+                SoftBalloon.diagnosticAnyStageHook = { name, body in
+                    guard stageFrameNow >= f0, stageFrameNow <= f1 else { return }
+                    let x = body.positions, m = body.masses
+                    if !dumpedMasses {
+                        dumpedMasses = true
+                        print("stagedump masses mg: " + m.enumerated().map { String(format: "%d:%.1f", $0.offset, $0.element * 1e6) }.joined(separator: " "))
+                        print(String(format: "stagedump nearest-membrane partition time so far %.2f ms", SoftBalloon.diagnosticNearestMembraneSeconds * 1000))
+                        // Mass centre relative to the outer outline's area centroid, along the body axis
+                        // (vertex mean -> area centroid, i.e. from the dense neck towards the body).
+                        var loop = [0], v = body.nextVertex[0]
+                        while v != 0 && v >= 0 && loop.count <= x.count { loop.append(v); v = body.nextVertex[v] }
+                        var a2 = 0.0, ac = Vector2.zero
+                        for k in loop.indices { let p = x[loop[k]], q = x[loop[(k + 1) % loop.count]]; let c = p.cross(q); a2 += c; ac += (p + q) * c }
+                        ac *= 1 / (3 * a2)
+                        let vm = x.reduce(Vector2.zero, +) * (1 / Double(x.count))
+                        let mt = m.reduce(0, +), com = zip(m, x).reduce(Vector2.zero) { $0 + $1.1 * $1.0 } * (1 / mt)
+                        let up = (ac - vm) * (1 / max((ac - vm).length, 1e-9))
+                        print(String(format: "stagedump mass centre %@ %.1f mm from the area centroid (%.1f along the body axis); vertex mean %.1f mm; total %.2f g", shape.rawValue,
+                            (com - ac).length * 1000, (com - ac).dot(up) * 1000, (vm - ac).length * 1000, mt * 1000))
+                    }
+                    if name == "0外力" {
+                        let fm = body.externalForces
+                        var best = 0.0, bi = -1
+                        for i in x.indices where m[i] > 0 { let a = fm[i].length / m[i]; if a > best { best = a; bi = i } }
+                        let v = body.velocities
+                        var vb = 0.0, vi = -1
+                        for i in v.indices where v[i].length > vb { vb = v[i].length; vi = i }
+                        let ho = PhysicsWorld.diagnosticHandOrientation
+                        print(String(format: "stagedump f%d %@ maxacc %.1f m/s2 @v%d (m %.1f mg) maxv %.3f m/s @v%d hand angle %.2f deg rate %.2f rad/s load %.1f rad/s2 torque %.2e cap %.2e grab %.3f N", stageFrameNow, name, best, bi, bi >= 0 ? m[bi] * 1e6 : 0, vb, vi, ho.angle * 180 / .pi, ho.rate, ho.load, ho.torque, ho.cap, PhysicsWorld.diagnosticGrabForce))
+                        stagePrev = x; return
+                    }
+                    guard stagePrev.count == x.count else { stagePrev = x; return }
+                    var best = 0.0, bi = -1
+                    for i in x.indices { let d = x[i].distance(to: stagePrev[i]); if d > best { best = d; bi = i } }
+                    var line = String(format: "stagedump f%d %@ max %.2f mm @v%d (m %.1f mg)", stageFrameNow, name, best * 1000, bi, bi >= 0 ? m[bi] * 1e6 : 0)
+                    for wv in watch where wv < x.count {
+                        let d = x[wv] - stagePrev[wv]
+                        line += String(format: " v%d(%.2f,%.2f)", wv, d.x * 1000, d.y * 1000)
+                    }
+                    if name == "8终" {
+                        let v = body.velocities
+                        var vb = 0.0, vi = -1
+                        for i in v.indices where v[i].length > vb { vb = v[i].length; vi = i }
+                        line += String(format: " | maxv %.3f m/s @v%d", vb, vi)
+                    }
+                    print(line)
+                    stagePrev = x
+                }
+            } else if env["BS_STAGEDUMP"] != nil { SoftBalloon.diagnosticAnyStageHook = nil }
             let frameDir = frameRoot.map { $0.appendingPathComponent("\(shape.rawValue)-\(scen)", isDirectory: true) }
             if let d = frameDir { try FileManager.default.createDirectory(at: d, withIntermediateDirectories: true) }
             var csv = "frame,t,phase,fill,moles,dP,tied,layer,area,cx,cy,jump_mm,jumpabs_mm,rigiddev_mm,lenA,lenB,wMin,wKnot,wLip,bodyW,dip,nearRatio,matLen,matMid,matEnd,jag,jagN,"
@@ -1312,7 +1374,7 @@ if args.count > 7 && args[7] == "reqj" {
                 csv += "\n"
                 if let d = frameDir, n % 2 == 0 {
                     renderPanel(f, windows: windows, url: d.appendingPathComponent(String(format: "%05d.png", n / 2)),
-                        label: String(format: "%@ %@ %@ t=%5.2f fill=%.2f", shape.rawValue, scen, phase, t, b.fillRatio), knot: knot, sides: sides)
+                        label: (env["BS_LABEL"].map { $0 + "  " } ?? "") + String(format: "%@ %@ %@ t=%5.2f fill=%.2f", shape.rawValue, scen, phase, t, b.fillRatio), knot: knot, sides: sides)
                 }
             }
             func sample(_ label: String) {
@@ -1329,6 +1391,7 @@ if args.count > 7 && args[7] == "reqj" {
                 phase = label
                 for k in 0..<frames {
                     t += dt; n += 1
+                    stageFrameNow = n
                     let ws = windows(k)
                     do { f = try w.stepOwned(realElapsed: dt, obstacles: stageSnap(t, ws), commands: k == 0 ? first : [], substepsPerFrame: substeps) }
                     catch { failure = "\(label) frame \(k): \(error)"; return }
@@ -1347,7 +1410,8 @@ if args.count > 7 && args[7] == "reqj" {
                 run("noRetreat", 1, [.setRetreatDisabled(id: id, disabled: true)])
                 let o = rjLoops(b)[0]
                 if held {
-                    var noSpin = s0; noSpin.handRotationOptions = HandRotationOptions(allowRotationWhileMoving: false, allowSpinWhileGrabbed: false)
+                    // BS_REQJ_SPIN=1: leave spin while grabbed on (diagnosis: no orientation hold torque).
+                    var noSpin = s0; noSpin.handRotationOptions = HandRotationOptions(allowRotationWhileMoving: false, allowSpinWhileGrabbed: env["BS_REQJ_SPIN"] == "1")
                     let c = o.reduce(P(0, 0), +) / Double(o.count), g = o[inj] + 0.35 * (c - o[inj])
                     run("grab", 1, [.applySettings(noSpin), .grabBegin(id: id, worldPoint: Vector2(x: g.x, y: g.y))])
                 }
@@ -1692,6 +1756,41 @@ func measureSeam(_ f: OwnedWorldFrame) {
         } }
     }
 }
+// BS_PRESSDUMP=<frame0>-<frame1>: per substep and solver stage, how deep the vertices of each
+// pressed balloon lie inside the other one's outline (latest positions of each), mm, and how many.
+var pressDumpFrame = -1
+if let spec = ProcessInfo.processInfo.environment["BS_PRESSDUMP"] {
+    let fr = spec.split(separator: "-").compactMap { Int($0) }
+    let f0 = fr.first ?? 0, f1 = fr.last ?? Int.max
+    var order: [ObjectIdentifier] = []
+    var latest: [ObjectIdentifier: [Vector2]] = [:], nexts: [ObjectIdentifier: [Int]] = [:], massOf: [ObjectIdentifier: [Double]] = [:]
+    func depth(_ p: Vector2, in q: [Vector2], next: [Int]) -> Double? {
+        var odd = false, best = Double.infinity
+        for i in q.indices {
+            let a = q[i], b = q[next[i]]
+            if (a.y > p.y) != (b.y > p.y), p.x < a.x + (p.y - a.y) * (b.x - a.x) / (b.y - a.y) { odd.toggle() }
+            let ab = b - a, l2 = ab.lengthSquared
+            let t = l2 > 0 ? min(max((p - a).dot(ab) / l2, 0), 1) : 0
+            best = min(best, p.distance(to: a + ab * t))
+        }
+        return odd ? best : nil
+    }
+    SoftBalloon.diagnosticAnyStageHook = { name, body in
+        guard pressDumpFrame >= f0, pressDumpFrame <= f1 else { return }
+        let id = ObjectIdentifier(body)
+        if !order.contains(id) { order.append(id) }
+        latest[id] = body.positions; nexts[id] = body.nextVertex; massOf[id] = body.masses
+        guard order.count >= 2, let a = latest[order[0]], let b = latest[order[1]], let na = nexts[order[0]], let nb = nexts[order[1]] else { return }
+        var line = String(format: "pressdump f%d %@ body%d", pressDumpFrame, name, order.firstIndex(of: id)!)
+        for (k, (p, q, nq)) in [(a, b, nb), (b, a, na)].enumerated() {
+            var mx = 0.0, cnt = 0, at = -1
+            for i in p.indices { if let d = depth(p[i], in: q, next: nq) { cnt += 1; if d > mx { mx = d; at = i } } }
+            let ms = massOf[order[k]] ?? []
+            line += String(format: " | %d in %d: %d verts, max %.1f mm @v%d (%.0f mg)", k, 1 - k, cnt, mx * 1000, at, at >= 0 && at < ms.count ? ms[at] * 1e6 : 0)
+        }
+        print(line)
+    }
+}
 var csv = "frame,t,phase,windowMaxX,overlap_m2,overlap_pt2,layers,centroids\n"
 var peak = (area: 0.0, frame: -1)
 var holdLeft = hold, retractLeft = 2.0, settleLeft = 1.0
@@ -1721,6 +1820,7 @@ while true {
     let win = BoardRect(x: windowX, y: -0.5, width: windowWidth, height: display.height + 1)
     let obstacle = WindowObstacle(id: 1, frame: win, previousFrame: prev, velocity: Vector2(x: vx, y: 0), layer: .normal, cornerRadius: 10 / pointsPerMeter)
     t += dt
+    pressDumpFrame = n + 1
     let stepStarted = DispatchTime.now().uptimeNanoseconds, cpuStarted = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
     frame = try world.stepOwned(realElapsed: dt, obstacles: snapshot(t, [obstacle]), commands: [], substepsPerFrame: substeps)
     let stepMS = Double(DispatchTime.now().uptimeNanoseconds - stepStarted) / 1e6
