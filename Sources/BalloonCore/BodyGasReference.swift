@@ -361,7 +361,28 @@ public final class BodyGasReference: Sendable {
         return try Self.invert({try self.evaluatePath(s:$0,environment:environment,tensionScale:tensionScale,thicknessScale:thicknessScale).stock},target,-1,1,tolerance,budget)
     }
     public func inversePathArea(target: Interval, tolerance: Double = 1e-9, budget: Int = 80) throws -> Root {
-        try Self.invert({Self.area(try self.pathPose($0),self.areaCycles)},target,-1,1,tolerance,budget)
+        try Self.invert({try self.pathArea($0)},target,-1,1,tolerance,budget)
+    }
+    /// `area(pathPose(s), areaCycles)` without materializing the interpolated pose:
+    /// each cycle point is interpolated once with the same interval operations and
+    /// the shoelace sum runs in the same order.
+    private func pathArea(_ s: Double) throws -> Interval {
+        guard s.isFinite, (-1...1).contains(s) else { throw BodyReferenceError.refused("outside authored path") }
+        if s == -1 || s == 0 || s == 1 { return Self.area(try pathPose(s),areaCycles) }
+        let k=s < 0 ? 0 : 1, t=s < 0 ? Interval.point(s) + .point(1) : .point(s)
+        let from=poses[k], to=poses[k+1]
+        func point(_ i: Int) -> IP { IP(x:from[i].x+(to[i].x-from[i].x)*t,y:from[i].y+(to[i].y-from[i].y)*t) }
+        var sum=Interval.point(0)
+        for ids in areaCycles where !ids.isEmpty {
+            let first=point(ids[0])
+            var a=first
+            for k in ids.indices {
+                let b=k+1 < ids.count ? point(ids[k+1]) : first
+                sum=sum+a.x*b.y-a.y*b.x
+                a=b
+            }
+        }
+        return sum / .point(2)
     }
     public func inverseVolume(target: Interval, upperArea: Double, tolerance: Double = 1e-9, budget: Int = 80) throws -> Root {
         try Self.validateInverse(target,deflatedArea.hi,upperArea,tolerance,budget)
