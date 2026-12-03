@@ -253,6 +253,67 @@ if args.count > 7 && args[7].hasPrefix("many") {
         frame.metadata.balloons.count, frame.metadata.balloons.map(\.shape.rawValue).joined(separator: ","), total / 300, worst))
     exit(0)
 }
+if args.count > 7 && args[7] == "refuse" {
+    // A refusal recoverRefusedFrame cannot recover (retreat switched off), forced through the package fault hook
+    // in the frame that releases a grab, handled as R141OwnedAppRuntime.advance does: Core rolls it back unlatched,
+    // the frame is dropped, its commands that survive a dropped frame go first into the next frame, and only
+    // `limit` (3 s) consecutive drops fall back to the runtime's pause (fail).
+    let limit = Int((3 / dt).rounded())
+    var carried: [WorldCommand] = [], consecutive = 0, lastOutcome = ""
+    func tick(_ commands: [WorldCommand], refuse: BalloonID? = nil) -> String {
+        if let refuse { world.txnFixtureRefusal = (bodyID: refuse, reason: "probe-refusal") }
+        let all = carried + commands; carried = []
+        t += dt
+        do {
+            frame = try world.stepOwned(realElapsed: dt, obstacles: snapshot(t, []), commands: all, substepsPerFrame: substeps)
+            consecutive = 0; return "accepted"
+        } catch {
+            let r = world.recoverRefusedFrame(realElapsed: dt, obstacles: snapshot(t, []), commands: all, substepsPerFrame: substeps)
+            lastOutcome = r.event.outcome
+            if let f = r.frame { frame = f; consecutive = 0; return "recovered" }
+            guard r.event.rolledBack, consecutive < limit else { return "fail" }
+            consecutive += 1; carried = all.filter(\.survivesDroppedFrame)
+            return "dropped"
+        }
+    }
+    var noRetreat = settings; noRetreat.retreatFrontEnabled = false; noRetreat.retreatBehindEnabled = false
+    _ = tick([.applySettings(noRetreat)])
+    let round = frame.metadata.balloons.first { $0.shape == .round }!
+    let id = round.id, c = Vector2(x: Double(round.centroid.x), y: Double(round.centroid.y))
+    func held() -> Bool { frame.metadata.balloons.first { $0.id == id }!.isGrabbed }
+    func cursor(_ k: Int) -> Vector2 { Vector2(x: c.x - 0.01 * Double(k), y: c.y + 0.02 * Double(k)) }
+    _ = tick([.grabBegin(id: id, worldPoint: c)])
+    for k in 1...20 { _ = tick([.grabMove(worldPoint: cursor(k))]) }
+    let tickHeld = frame.metadata.tick, heldBefore = held()
+    let release = tick([.grabMove(worldPoint: cursor(21)), .grabEnd], refuse: id)
+    let carriedAfterDrop = carried, latchedAfterDrop = world.ownedFailure
+    let next = tick([])
+    print("refused release frame: \(release) (\(lastOutcome)); held before \(heldBefore) at tick \(tickHeld); carried \(carriedAfterDrop); latched \(latchedAfterDrop ?? "nil")")
+    print("next frame: \(next) at tick \(frame.metadata.tick); held \(held())")
+    let y0 = frame.metadata.balloons.first { $0.id == id }!.centroid.y
+    var accepted = 0
+    for _ in 0..<120 where tick([]) == "accepted" { accepted += 1 }
+    let y1 = frame.metadata.balloons.first { $0.id == id }!.centroid.y
+    print("then \(accepted)/120 frames accepted, tick \(frame.metadata.tick), released Round centroid y \(y0) -> \(y1)")
+    var drops = 0, result = ""
+    repeat { result = tick([], refuse: id); if result == "dropped" { drops += 1 } } while result == "dropped"
+    print("persistent refusal: \(drops) consecutive frames dropped (limit \(limit)), then \(result) (\(lastOutcome)); tick \(frame.metadata.tick), latched \(world.ownedFailure ?? "nil")")
+    // A positioned birth with no free space for its actual prewarmed bounds (a window blocking every layer over
+    // the whole display, fresh world) is not born; the frame is accepted.
+    let fresh = PhysicsWorld.makeSharedWetReferenceFuture(settings: settings, rng: RandomSource(seed: 917),
+        birthMaterialPolicies: policies, selectedEmptyExperimentPolicy: .completionInstantaneous,
+        selectedPresetInflationExperimentPolicy: .quinticCompensatedFromEmpty)
+    fresh.transactionalFrames = true; fresh.numericalContactMetersPerPixel = world.numericalContactMetersPerPixel
+    let covered = ObstacleSnapshot(timestamp: 0, displays: [DisplayRegion(id: 1, frame: display)], windows: [WindowObstacle(id: 3,
+        frame: BoardRect(x: -0.1, y: -0.1, width: display.width + 0.2, height: display.height + 0.2), blocksAllBalloonLayers: true)])
+    do {
+        _ = try fresh.stepOwned(realElapsed: 0, obstacles: covered, commands: assets.map { .registerMesh($0) }, substepsPerFrame: substeps)
+        let f = try fresh.stepOwned(realElapsed: 0, obstacles: covered, commands: [birth(.round, Vector2(x: 1.66, y: 1.0))], substepsPerFrame: substeps)
+        let g = try fresh.stepOwned(realElapsed: dt, obstacles: covered, commands: [], substepsPerFrame: substeps)
+        print("birth with no free space: frame accepted with \(f.metadata.balloons.count) balloons; next frame tick \(g.metadata.tick)")
+    } catch { print("birth with no free space: refused \(error)") }
+    exit(0)
+}
 if args.count > 7 && args[7] == "commands" {
     // Exercise pin / unpin / bindForever and global softness 0 on the live route.
     let ids = frame.metadata.balloons.map(\.id)
