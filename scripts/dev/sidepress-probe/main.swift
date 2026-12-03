@@ -1228,8 +1228,26 @@ if args.count > 7 && args[7] == "reqj" {
                 run("toEmpty", 180, inflate(.toEmpty)); sample("def")
                 puffs(25, "puff")
                 run("toMax", 300, inflate(.toMax)); sample("max")
+                // Against the approved MAX keyframe: area ratio, gauge pressure, and the outline's
+                // largest distance from the keyframe after a rigid fit (devRigid) and after also
+                // scaling it to the keyframe's area (devShape: shape only, e.g. boxy heads).
+                func vsMax(_ label: String) {
+                    guard let b = f.metadata.balloons.first else { return }
+                    let ls = rjLoops(b), o = ls[0]
+                    let kl = asset.loops.map { l in (l.start..<(l.start + l.count)).map { P(asset.keyframes.max[$0].x, asset.keyframes.max[$0].y) } }
+                    let k = asset.keyframes.max.prefix(nOuter).map { P($0.x, $0.y) }
+                    let a = abs(shoelace(o)) - ls.dropFirst().map { abs(shoelace($0)) }.reduce(0, +)
+                    let ak = kl.isEmpty ? abs(shoelace(k)) : abs(shoelace(kl[0])) - kl.dropFirst().map { abs(shoelace($0)) }.reduce(0, +)
+                    guard o.count == k.count, a > 0, ak > 0 else { return }
+                    let rigid = zip(align(o, k), k).map { simd_distance($0, $1) }.max()!
+                    let c = o.reduce(P(0, 0), +) / Double(o.count), s = (ak / a).squareRoot()
+                    let only = zip(align(o.map { c + s * ($0 - c) }, k), k).map { simd_distance($0, $1) }.max()!
+                    print(String(format: "%@ soft100 %@: area/kfmax %.4f dP %.1f Pa devRigid %.1f mm devShape %.1f mm",
+                        shape.rawValue, label, a / ak, b.pressureDeltaPa, rigid * 1000, only * 1000))
+                }
+                vsMax("max")
                 // Gas beyond the MAX amount: the zero-tension shape should stop at the limit.
-                puffs(6, "over")
+                for k in 0..<6 { run("over", 24, inflate(.once)); sample("over\(k + 1)"); vsMax("over\(k + 1)") }
             case "inject":
                 var atCursor = s0; atCursor.inflatePlacement = .cursor
                 run("settle", 60, [.applySettings(atCursor)])
