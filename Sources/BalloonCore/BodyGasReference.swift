@@ -171,6 +171,25 @@ public final class BodyGasReference: Sendable {
     public let normalArea: Interval
     public let maximumArea: Interval
     public let monotonicityCertificates: [[Interval]]
+    /// Recent `inversePathArea` roots. Every stored member above is immutable, so
+    /// the root is a pure function of (target, tolerance, budget); the selected
+    /// body asks for the same target for its pressure and its goal every substep.
+    /// Only successful roots are kept; a refusal is recomputed and rethrown.
+    private final class PathAreaRoots: @unchecked Sendable {
+        struct Key: Equatable { let lo: UInt64, hi: UInt64, tolerance: UInt64, budget: Int }
+        private let lock = NSLock()
+        private var entries: [(key: Key, root: Root)] = []
+        func root(for key: Key) -> Root? {
+            lock.lock(); defer { lock.unlock() }
+            return entries.first(where: { $0.key == key })?.root
+        }
+        func store(_ root: Root, for key: Key) {
+            lock.lock(); defer { lock.unlock() }
+            if entries.count >= 4 { entries.removeFirst() }
+            entries.append((key, root))
+        }
+    }
+    private let pathAreaRoots = PathAreaRoots()
     public static let version = "dry-body-perimeter-v1-swift-prototype"
     public static let holeTopologyVersion = "signed-disjoint-body-cycles/1"
 
@@ -361,7 +380,12 @@ public final class BodyGasReference: Sendable {
         return try Self.invert({try self.evaluatePath(s:$0,environment:environment,tensionScale:tensionScale,thicknessScale:thicknessScale).stock},target,-1,1,tolerance,budget)
     }
     public func inversePathArea(target: Interval, tolerance: Double = 1e-9, budget: Int = 80) throws -> Root {
-        try Self.invert({try self.pathArea($0)},target,-1,1,tolerance,budget)
+        let key = PathAreaRoots.Key(lo: target.lo.bitPattern, hi: target.hi.bitPattern,
+                                    tolerance: tolerance.bitPattern, budget: budget)
+        if let root = pathAreaRoots.root(for: key) { return root }
+        let root = try Self.invert({try self.pathArea($0)},target,-1,1,tolerance,budget)
+        pathAreaRoots.store(root, for: key)
+        return root
     }
     /// `area(pathPose(s), areaCycles)` without materializing the interpolated pose:
     /// each cycle point is interpolated once with the same interval operations and
