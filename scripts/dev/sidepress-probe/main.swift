@@ -61,15 +61,16 @@ if withDonut {
         indexData: Data(contentsOf: r141.appendingPathComponent("accepted-index.json")),
         resourceData: Data(contentsOf: r141.appendingPathComponent("donut.nc7geometry.json"))))
 }
-if generalDonut {
+/// The approved Donut geometry payload on the general single-cavity route (as the app loads it).
+func generalDonutAsset() throws -> BalloonMeshAsset {
     let r141 = resources.appendingPathComponent("R141Owned")
-    let recipe = try NC7DonutProductBirthRecipe.prepare(
-        indexData: Data(contentsOf: r141.appendingPathComponent("accepted-index.json")),
-        resourceData: Data(contentsOf: r141.appendingPathComponent("donut.nc7geometry.json")))
-    let raw = try JSONSerialization.jsonObject(with: recipe.geometry.content.rawResource) as! [String: Any]
+    let prepared = try PreparedApprovedHoleGeometry.prepare(indexData: Data(contentsOf: r141.appendingPathComponent("accepted-index.json")),
+        resourceData: Data(contentsOf: r141.appendingPathComponent("donut.nc7geometry.json")), family: .donut)
+    let raw = try JSONSerialization.jsonObject(with: prepared.content.rawResource) as! [String: Any]
     let donutAsset = try BalloonMeshAsset.load(JSONSerialization.data(withJSONObject: raw["geometry_payload"]!))
-    assets.append(donutAsset.singleCavity() ?? donutAsset)
+    return donutAsset.singleCavity() ?? donutAsset
 }
+if generalDonut { assets.append(try generalDonutAsset()) }
 // Treble as the app registers it (approved geometry, general single-cavity route).
 do {
     let r141 = resources.appendingPathComponent("R141Owned")
@@ -196,6 +197,98 @@ if args.count > 7 && args[7] == "feel" {
         drag.append(sample()); cursor.append(x)
     }
     feelReport("current", drop: drop, drag: drag, cursor: cursor, moveEnd: 36, release: 126)
+    exit(0)
+}
+/// Per-body summary read from checkpoint bytes: id, shape, colour, decor, layer, tied,
+/// per-chamber moles, water volume and the saved outline centroid.
+func checkpointSummary(_ data: Data) -> [String] {
+    guard let top = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+          let bodies = top["bodies"] as? [[String: Any]] else { return ["unreadable checkpoint"] }
+    return bodies.map { b in
+        func inner(_ key: String) -> [String: Any] {
+            guard let s = b[key] as? String, let d = Data(base64Encoded: s) else { return [:] }
+            return (try? JSONSerialization.jsonObject(with: d) as? [String: Any]) ?? [:]
+        }
+        let gas = inner("gas"), body = inner("body")
+        let mixtures = (gas["mixtures"] as? [[String: Any]]) ?? []
+        let moles = mixtures.map { m in ((m["moles"] as? [Double]) ?? []).map { String(format: "%.6g", $0) }.joined(separator: "/") }
+        let water = mixtures.map { ($0["liquidVolume"] as? Double) ?? 0 }.reduce(0, +)
+        let pts: [(Double, Double)] = ((body["positions"] as? [Any]) ?? []).compactMap { p in
+            if let d = p as? [String: Double] { return (d["x"] ?? 0, d["y"] ?? 0) }
+            if let a = p as? [Double], a.count == 2 { return (a[0], a[1]) }
+            return nil }
+        let cx = pts.map(\.0).reduce(0, +) / Double(max(pts.count, 1)), cy = pts.map(\.1).reduce(0, +) / Double(max(pts.count, 1))
+        let route = ((b["construction"] as? [String: Any])?["donutRoute"] as? String) ?? "-"
+        return String(format: "id %@ %@ colour %@ decor %@ layer %@ route %@ tied %@ vertices %d centroid (%.4f, %.4f) moles [%@] species %@ water %.6g m3",
+            "\(b["id"] ?? "?")", "\(b["shape"] ?? "?")", "\(b["color"] ?? "?")", "\(b["decor"] ?? "?")", "\(b["layer"] ?? "?")", route,
+            "\(body["tied"] ?? "?")", pts.count, cx, cy, moles.joined(separator: " | "), "\(gas["speciesIDs"] ?? "-")", water)
+    }
+}
+func appLikeWorld() -> PhysicsWorld {
+    let w = PhysicsWorld.makeSharedWetReferenceFuture(settings: settings, rng: RandomSource(seed: 917),
+        birthMaterialPolicies: policies, selectedEmptyExperimentPolicy: .completionInstantaneous,
+        selectedPresetInflationExperimentPolicy: .quinticCompensatedFromEmpty)
+    w.transactionalFrames = true; w.numericalContactMetersPerPixel = world.numericalContactMetersPerPixel
+    return w
+}
+if args.count > 7 && args[7] == "fixturerestore" {
+    // Restore every saved fixture (<out-dir>/fixtures/*.ckpt) into an app-like world
+    // with the general Donut registered, run 60 frames, and re-save.
+    let dir = out.appendingPathComponent("fixtures", isDirectory: true)
+    let files = try FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil).filter { $0.pathExtension == "ckpt" }.sorted { $0.path < $1.path }
+    let catalog = assets.filter { $0.shape != "donut" } + [try generalDonutAsset()]
+    for file in files {
+        let saved = try Data(contentsOf: file)
+        print("\(file.lastPathComponent): saved")
+        checkpointSummary(saved).forEach { print("  ", $0) }
+        do {
+            let b = appLikeWorld()
+            var g = try b.restoreOwnedCheckpoint(saved, obstacles: snapshot(1, []), assets: catalog)
+            print("  restored:", g.metadata.balloons.map { String(format: "%d %@ moles %.6g fill %.4f centroid (%.4f, %.4f)", $0.id, $0.shape.rawValue, $0.totalMoles, $0.fillRatio, $0.centroid.x, $0.centroid.y) })
+            for k in 0..<60 { g = try b.stepOwned(realElapsed: dt, obstacles: snapshot(1 + Double(k) * dt, []), commands: [], substepsPerFrame: substeps) }
+            print("  after 60 frames:", g.metadata.balloons.map { String(format: "%d %@ moles %.6g fill %.4f centroid (%.4f, %.4f)", $0.id, $0.shape.rawValue, $0.totalMoles, $0.fillRatio, $0.centroid.x, $0.centroid.y) })
+            let again = try b.captureOwnedCheckpoint()
+            print("  re-saved:"); checkpointSummary(again).forEach { print("  ", $0) }
+            let c = appLikeWorld()
+            _ = try c.restoreOwnedCheckpoint(again, obstacles: snapshot(2, []), assets: catalog)
+            let n = try c.stepOwned(realElapsed: 0, obstacles: snapshot(2, []), commands: [birth(.donut, Vector2(x: 0.6, y: 1.0))], substepsPerFrame: substeps)
+            print("  re-saved file restores; new Donut after restore ok (\(n.metadata.balloons.count) bodies)")
+        } catch { print("  FAILED \(error)") }
+    }
+    exit(0)
+}
+if args.count > 7 && args[7] == "donutfixture" {
+    // Recipe-era fixtures: a world whose Donut is born on the dedicated recipe
+    // (no general Donut mesh registered), dry and then with water, plus a Round.
+    let r141 = resources.appendingPathComponent("R141Owned")
+    let dir = out.appendingPathComponent("fixtures", isDirectory: true)
+    try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    let a = appLikeWorld()
+    try a.configureDonutProductPreparation(recipe: NC7DonutProductBirthRecipe.prepare(indexData: Data(contentsOf: r141.appendingPathComponent("accepted-index.json")),
+        resourceData: Data(contentsOf: r141.appendingPathComponent("donut.nc7geometry.json"))))
+    _ = try a.stepOwned(realElapsed: 0, obstacles: snapshot(0, []), commands: assets.filter { $0.shape != "donut" }.map { .registerMesh($0) }, substepsPerFrame: substeps)
+    var f = try a.stepOwned(realElapsed: 0, obstacles: snapshot(0, []), commands: [
+        .positionedBirth(shape: .donut, color: .rose, decor: .none, placement: .init(position: Vector2(x: 1.6, y: 1.0), layer: .normal,
+            neckSoftnessDefault: settings.neckSoftnessDefault(for: "donut"), sizeScale: settings.sizeScale(for: "donut"), initialFill: 1)),
+        birth(.round, Vector2(x: 2.4, y: 1.0))], substepsPerFrame: substeps)
+    var t0 = 0.0
+    for _ in 0..<60 { t0 += dt; f = try a.stepOwned(realElapsed: dt, obstacles: snapshot(t0, []), commands: [], substepsPerFrame: substeps) }
+    let did = f.metadata.balloons.first { $0.shape == .donut }!.id
+    print("recipe Donut route:", f.metadata.balloons.map { "\($0.id) \($0.shape.rawValue) loops \($0.loopSizes)" })
+    let dry = try a.captureOwnedCheckpoint()
+    try dry.write(to: dir.appendingPathComponent("recipe-donut-dry.ckpt"))
+    print("dry fixture \(dry.count) bytes"); checkpointSummary(dry).forEach { print("  ", $0) }
+    do {
+        t0 += dt
+        f = try a.stepOwned(realElapsed: dt, obstacles: snapshot(t0, []), commands: [.setNextGas(species: .liquidWater), .inflate(id: did, mode: .once, cursor: nil)], substepsPerFrame: substeps)
+        var refused = 0
+        for _ in 0..<120 { t0 += dt
+            do { f = try a.stepOwned(realElapsed: dt, obstacles: snapshot(t0, []), commands: [], substepsPerFrame: substeps) } catch { refused += 1 } }
+        print("wet: \(refused) refused frames of 120")
+        let wet = try a.captureOwnedCheckpoint()
+        try wet.write(to: dir.appendingPathComponent("recipe-donut-wet.ckpt"))
+        print("wet fixture \(wet.count) bytes"); checkpointSummary(wet).forEach { print("  ", $0) }
+    } catch { print("wet fixture: FAILED \(error)") }
     exit(0)
 }
 if args.count > 7 && args[7] == "donutsave" {

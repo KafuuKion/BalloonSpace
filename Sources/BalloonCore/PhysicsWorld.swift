@@ -1149,6 +1149,8 @@ public final class PhysicsWorld {
     }
     /// Set only while a checkpoint restores one saved Donut: its own recorded route.
     private var donutRouteOverride: Bool? = nil
+    /// Set only while a checkpoint restores: recipe-era Donuts rebuilt as general Donuts.
+    private var migratedRecipeDonuts: Set<BalloonID> = []
     private func isDonutProductBalloon(_ id: BalloonID) -> Bool {
         guard let b = instance(id) else { return false }
         return b.shape == .donut && b.body.isDonutProductBody
@@ -8818,6 +8820,28 @@ extension PhysicsWorld {
         return try Self.checkpointEncoder().encode(OwnedSavedWorld(version:2,tick:tick,simTime:simTime,
             nextID:nextID,nextGas:nextGas,bodies:values,state:state))
     }
+    /// A Donut saved on the retired dedicated recipe, now constructed as a general
+    /// Donut: install its saved outline pose when the vertex layout is the same
+    /// (same outline loops from the same geometry payload; otherwise it stays at
+    /// the saved centroid), its tie state and its saved gas and water. The internal
+    /// solver state of the old route is not carried over.
+    private func migrateRecipeDonut(_ b: BalloonInstance, body bodyData: Data, gas gasData: Data) throws {
+        let body = b.body, gas = b.gas
+        let pose = try SoftBalloon.checkpointPose(bodyData)
+        provenancePhase = "donut_recipe_migration"; provenanceBodyID = b.id; provenanceBody = body
+        try body.beginExplicitRebuild(reason: "world_donut_recipe_migration")
+        if pose.positions.count == body.vertexCount, pose.successors == body.nextVertex {
+            body.setPositions(pose.positions, resetVelocity: false)
+            for i in 0..<body.vertexCount { body.setVertex(i, velocity: pose.velocities[i]) }
+        }
+        body.isTied = pose.tied
+        let env = currentEnvironment, opts = currentOptions()
+        try gas.adoptMigratedCheckpointGas(gasData, env: env, tensionScale: opts.tensionScale)
+        if gas.hasSelectedDryGasReference { try body.prepareSelectedGasReferenceBirth(env: env, options: opts) }
+        body.updateMasses(env: env, options: opts)
+        try body.sealColdProvenance(reason: "world_donut_recipe_migration")
+        body.useCurrentNumericalEndpoint = true
+    }
     /// Version 2 constructs the saved ID/shape skeleton on a fresh, unexposed world.
     /// Version 1 keeps its original already-constructed single-Donut binding.
     private func worldGasCatalog(for settings: PhysicsSettings) throws -> WorldGasCatalog? {
@@ -8928,33 +8952,47 @@ extension PhysicsWorld {
                 nextID=value.id;simTime=c.bornAt;law=c.law
                 // Construction only: do not require a free placement rectangle
                 // for a body whose accepted, deformed pose is installed below.
-                let request=RestoreState(position:.zero,fill:0,species:.air,tied:true,
+                var request=RestoreState(position:.zero,fill:0,species:.air,tied:true,
                     autoInflating:false,layer:value.layer,layerIsExplicit:value.explicitLayer,
                     neckSoftnessOverride:c.neckOverride,neckSoftnessDefault:c.neckDefault,
                     sizeScale:c.sizeScale,sizeMultiplier:c.sizeMultiplier,origin:.checkpoint,latexMass:c.latexMass ?? PhysicsConstants.latexMass,referenceLambdaStd:c.referenceLambdaStd ?? BalloonCalibration.lambdaStd)
-                let selectedConstruction:Bool?
+                var selectedConstruction:Bool?
                 selectedConstruction = sharedWetReferenceBirths
                     ? (try c.selectedReferenceConstruction ?? SoftBalloon.checkpointHasSelectedReferenceTargets(value.body)) : nil
-                sharedWetDonutRestoreReference = sharedWetReferenceBirths && value.shape == .donut && c.backend == "reference"
-                defer {sharedWetDonutRestoreReference=false}
-                // Each saved Donut restores on the route it was born on.
-                donutRouteOverride = value.shape == .donut ? (c.donutRoute != "general" && donutProductRecipe != nil) : nil
+                var preserveCalibration:Bool? = c.preservesOrdinaryPresetCalibration ?? false
+                // Every Donut is built on the general route. One saved on the retired
+                // dedicated recipe is built like a new general Donut at its saved
+                // place and fill; its pose and gas are installed below.
+                let migrating = value.shape == .donut && c.donutRoute != "general"
+                if migrating {
+                    let pose = try SoftBalloon.checkpointPose(value.body)
+                    let n = Double(pose.positions.count)
+                    request.position = Vector2(x: pose.positions.map(\.x).reduce(0, +) / n, y: pose.positions.map(\.y).reduce(0, +) / n)
+                    request.fill = min(max(try GasNetwork.checkpointFillRatio(value.gas), 0.05), 1)
+                    selectedConstruction = nil; preserveCalibration = nil
+                    migratedRecipeDonuts.insert(value.id)
+                }
+                donutRouteOverride = value.shape == .donut ? false : nil
                 defer {donutRouteOverride=nil}
-                // A Donut saved by the retired owned runtime restores as the same
-                // material on the reference route; every other body keeps its backend.
                 guard try spawn(shape:value.shape,color:value.color,decor:value.decor,restore:request,
                                 selectedReferenceConstruction:selectedConstruction,
-                                preserveOrdinaryPresetCalibration:c.preservesOrdinaryPresetCalibration ?? false)==value.id,
+                                preserveOrdinaryPresetCalibration:preserveCalibration)==value.id,
                       let body=balloons.last,body.body.runtimeBackend == .reference,
                       c.backend == "reference" || (c.backend == "ownedProduction" && value.shape == .donut) else {
                     throw OwnedRuntimeFailure.unsupportedTransition("checkpoint_body_backend")
                 }
             }
         }
+        defer {migratedRecipeDonuts=[]}
         for (value,b) in zip(saved.bodies,balloons) {
             b.body.useCurrentNumericalEndpoint=b.body.runtimeBackend == .reference
-            try b.gas.restoreOwnedCheckpointGas(value.gas)
-            try b.body.restoreOwnedCheckpointBody(value.body,env:currentEnvironment,frame:provenanceAttemptedFrame)
+            let migrated=migratedRecipeDonuts.contains(value.id)
+            if migrated {
+                try migrateRecipeDonut(b,body:value.body,gas:value.gas)
+            } else {
+                try b.gas.restoreOwnedCheckpointGas(value.gas)
+                try b.body.restoreOwnedCheckpointBody(value.body,env:currentEnvironment,frame:provenanceAttemptedFrame)
+            }
             b.color=value.color;b.layer=value.layer
             b.decor = try remapDecor?(value.shape, value.decor) ?? value.decor
             b.layerIsExplicit=value.explicitLayer;b.isSelected=value.selected
@@ -8968,7 +9006,7 @@ extension PhysicsWorld {
                 b.isRemoving=s.removing;b.frameAreaDeficit=s.deficit;b.frameWorstSqueeze=s.squeeze
                 b.frameStartCentroid=s.startCentroid;b.lastFrameEndLayer=s.endLayer
                 b.normalLayerEntryRemaining=s.entryRemaining;b.spawnFitWatchFramesRemaining=s.fitWatch
-                b.frameContacts=s.contacts;b.contactNormals=s.normals.mapValues(\.value)
+                if !migrated {b.frameContacts=s.contacts;b.contactNormals=s.normals.mapValues(\.value)}
             }
             if let pausedSelection { b.isSelected = !b.isRemoving && pausedSelection.contains(b.id) }
         }

@@ -2654,15 +2654,45 @@ extension GasNetwork {
     }
 
     private struct OwnedSavedGas: Codable {
-        let mixtures: [GasMixture], ramps: [[GasRamp]], pressures: [Double]
+        let mixtures: [GasMixture], ramps: [[GasRamp]]
+        var pressures: [Double]
         // Original owned saves have only the four built-in gas slots in built-in order.
         var speciesIDs: [String]? = nil
         let autoSpecies: GasSpecies, autoEnabled: Bool, jet: JetState
         let emptyGoal: UUID?, scheduledRemoval: [Int:Double]
         let completions: [SelectedDryEmptyCompletion], emptySettling: Bool
         let throatDependence: Bool?, dischargeCoefficient: Double?
-        let links: [Link]?, standardMoles: [Double]?, maxMoles: [Double]?
+        var links: [Link]?, standardMoles: [Double]?, maxMoles: [Double]?
         var sharedWetReference: SharedWetReferenceArchive? = nil
+    }
+    /// Total saved moles relative to the saved standard stock (1 when unknown).
+    static func checkpointFillRatio(_ data: Data) throws -> Double {
+        let saved = try JSONDecoder().decode(OwnedSavedGas.self, from: data)
+        let total = saved.mixtures.map(\.totalMoles).reduce(0, +)
+        let standard = saved.standardMoles?.reduce(0, +) ?? 0
+        guard total.isFinite, standard.isFinite, standard > 0 else { return 1 }
+        return total / standard
+    }
+    /// A Donut saved on the retired dedicated Donut recipe restores onto the general
+    /// Donut: its saved species inventory, water and gas state are installed with this
+    /// body's own capacity, links and material binding.
+    func adoptMigratedCheckpointGas(_ data: Data, env: GasEnvironment, tensionScale: Double) throws {
+        var saved = try JSONDecoder().decode(OwnedSavedGas.self, from: data)
+        guard saved.mixtures.count == mixtures.count, saved.pressures.count == chamberPressures.count else {
+            throw OwnedGasFailure.invalidInventory
+        }
+        saved.standardMoles = standardMolesPerChamber; saved.maxMoles = maxMolesPerChamber
+        saved.links = links; saved.pressures = chamberPressures
+        if let archive = saved.sharedWetReference {
+            guard let ci = chamberIndices.first,
+                  let binding = try balloon.legacyRegionReferences()[ci].selectedDryBinding else { throw OwnedGasFailure.invalidInventory }
+            saved.sharedWetReference = SharedWetReferenceArchive(version: archive.version, material: binding.descriptor, ledger: archive.ledger)
+        }
+        try prepareSelectedDryGeometry()
+        try restoreOwnedCheckpointGas(JSONEncoder().encode(saved))
+        for ci in chamberIndices {
+            chamberPressures[ci] = try balloon.evaluateOwnedRegionPressure(index: ci, env: env, tensionScale: tensionScale)
+        }
     }
     func captureOwnedCheckpointGas() throws -> Data {
         try requireOwnedDryScope()

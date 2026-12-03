@@ -16174,6 +16174,17 @@ extension SoftBalloon {
             goals:selectedReferenceGoals,bodyGoalMoles:selectedBodyGoalMoles,tied:isTied,
             auxiliary:checkpointAuxiliary()))
     }
+    /// Saved pose, tie state and vertex successors, for installing a saved body
+    /// onto a different construction of the same outline.
+    struct OwnedCheckpointPose { let positions: [Vector2], velocities: [Vector2], tied: Bool, successors: [Int]? }
+    static func checkpointPose(_ data: Data) throws -> OwnedCheckpointPose {
+        let saved = try JSONDecoder().decode(OwnedSavedBody.self, from: data)
+        guard !saved.positions.isEmpty, saved.velocities.count == saved.positions.count,
+              (saved.positions + saved.velocities).allSatisfy({ $0.x.isFinite && $0.y.isFinite }) else {
+            throw OwnedRuntimeFailure.unsupportedTransition("checkpoint_body_shape")
+        }
+        return .init(positions: saved.positions, velocities: saved.velocities, tied: saved.tied, successors: saved.auxiliary?.successors)
+    }
     /// Legacy checkpoints already stored selected targets per material region.
     /// This reads the saved construction response, not the current family name.
     static func checkpointHasSelectedReferenceTargets(_ data:Data)throws->Bool {
