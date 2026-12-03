@@ -89,6 +89,8 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     case "gripskin": PhysicsWorld.grabGripBySkinLength = value != 0   // grab grip prior per outline length
     case "gasmass": SoftBalloon.gasMassDistribution = Int(value)   // gas and added mass: 0 per vertex, 1 per rest length, 2 per enclosed-area share, 3 the same fixed from the standard shape, 4 as 3 with a floor of half the equal share
     case "cndleft": ContactSolver.contactNormalDampingOnLeftVelocity = value != 0   // contact normal damping on the velocity the substep leaves (0: start-of-substep velocity via history)
+    case "spawnbox": PhysicsWorld.spawnPlacesCheckedBox = value != 0   // 0: vertex mean on the checked box centre (old birth placement)
+    case "l3centre": PhysicsWorld.l3DiscCentre = Int(value)   // L3 wall/window disc centre: 0 vertex mean (old), 1 area centroid
     default: print("unknown knob \(key)"); exit(2)
     }
 }
@@ -406,6 +408,219 @@ func appLikeWorld() -> PhysicsWorld {
         selectedPresetInflationExperimentPolicy: .quinticCompensatedFromEmpty)
     w.transactionalFrames = true; w.numericalContactMetersPerPixel = world.numericalContactMetersPerPixel
     return w
+}
+/// Outer loop of a published outline, in metres.
+func outerLoop(_ b: BalloonSnapshot) -> [Vector2] {
+    b.vertices.prefix(b.loopSizes.first ?? b.vertices.count).map { Vector2(x: Double($0.x), y: Double($0.y)) }
+}
+/// Area of an outline inside a rectangle, by 1 mm raster.
+func overlapRect(_ a: [Vector2], _ r: BoardRect) -> Double {
+    let ra = bounds(a)
+    let x0 = max(ra.minX, r.minX), x1 = min(ra.maxX, r.maxX), y0 = max(ra.minY, r.minY), y1 = min(ra.maxY, r.maxY)
+    guard x1 > x0, y1 > y0 else { return 0 }
+    let h = 0.001
+    var n = 0, y = y0 + h / 2
+    while y < y1 { var x = x0 + h / 2; while x < x1 { if inside(Vector2(x: x, y: y), a) { n += 1 }; x += h }; y += h }
+    return Double(n) * h * h
+}
+/// Deepest outline point inside a rectangle (m; 0 when none is inside).
+func depthInRect(_ a: [Vector2], _ r: BoardRect) -> Double {
+    max(a.map { min($0.x - r.minX, r.maxX - $0.x, $0.y - r.minY, r.maxY - $0.y) }.max() ?? 0, 0)
+}
+/// Farthest outline point beyond a display's edges (m; 0 when all are inside).
+func beyondEdges(_ a: [Vector2], _ r: BoardRect) -> Double {
+    a.map { max(r.minX - $0.x, $0.x - r.maxX, r.minY - $0.y, $0.y - r.maxY, 0) }.max() ?? 0
+}
+let catalogFamilies: [BalloonShape] = [.round, .heart, .bunny, .notes, .rabbitCookie, .treble, .donut]
+if args.count > 7 && args[7] == "birthfit" {
+    // Birth fit on the spawnPosition route (raw .addBalloon: the app's Donut births, and every
+    // birth on a plain Core world). Per family a fresh app-like world with the app's catalog,
+    // normal-layer windows whose edges lie just above and below free bands, and the display's
+    // top edge free in the top-right corner. BS_FIT_N births (default 12), one per frame with no
+    // time step, so each outline is measured exactly as placed, before any contact acts: overlap
+    // with windows (area, deepest point), with earlier balloons (area), beyond the display. Then
+    // one 1/60 s frame (each balloon's largest vertex move: the correction a bad birth gets) and
+    // 2 s more (balloons sent off the normal layer by the birth watch, refused frames).
+    // BS_KNOBS=spawnbox=0 puts the vertex mean on the checked box centre (the old placement).
+    // BS_FIT_CSV=<file> writes one row per birth.
+    let env = ProcessInfo.processInfo.environment
+    let perFamily = Int(env["BS_FIT_N"] ?? "") ?? 12
+    let catalog = assets.filter { $0.shape != "donut" } + [try generalDonutAsset()]
+    let families = env["BS_FIT_FAMILIES"].map { $0.split(separator: ",").compactMap { BalloonShape(rawValue: String($0)) } } ?? catalogFamilies
+    let fitWindows: [WindowObstacle] = [
+        WindowObstacle(id: 21, frame: BoardRect(x: -0.2, y: 1.45, width: 2.4, height: 1.0)),   // top left: free band under it
+        WindowObstacle(id: 22, frame: BoardRect(x: 1.1, y: -0.2, width: 2.42, height: 0.55)),  // bottom right: free space over it
+        WindowObstacle(id: 23, frame: BoardRect(x: 0.5, y: 0.75, width: 1.0, height: 0.3)),    // shelf
+        WindowObstacle(id: 24, frame: BoardRect(x: 2.4, y: 1.0, width: 0.6, height: 0.35))]    // right shelf; display top free above it
+    func fitSnapshot(_ t: Double) -> ObstacleSnapshot {
+        ObstacleSnapshot(timestamp: t, displays: [DisplayRegion(id: 1, frame: display)], windows: fitWindows)
+    }
+    var csv = "family,birth,layer,box_minus_mean_x_mm,box_minus_mean_y_mm,height_mm,window_overlap_cm2,window_depth_mm,balloon_overlap_cm2,boxes_meeting,beyond_display_mm,first_frame_move_mm\n"
+    var totals = (births: 0, win: 0, other: 0, edge: 0)
+    for shape in families {
+        let w = appLikeWorld()
+        var tt = 0.0
+        var f = try w.stepOwned(realElapsed: 0, obstacles: fitSnapshot(tt), commands: catalog.map { .registerMesh($0) }, substepsPerFrame: substeps)
+        w.setMaterialTailRowCandidateEnabled(true)
+        var rows: [(win: Double, depth: Double, other: Double, edge: Double, dx: Double, dy: Double, h: Double, layer: String, boxHits: Int)] = []
+        var disc = ""
+        for k in 0..<perFamily {
+            do {
+                f = try w.stepOwned(realElapsed: 0, obstacles: fitSnapshot(tt),
+                    commands: [.addBalloon(shape: shape, color: .ice, count: 1)], substepsPerFrame: substeps)
+            } catch { print("birthfit \(shape.rawValue) birth \(k) refused: \(error)"); break }
+            guard f.metadata.balloons.count == k + 1, let newest = f.metadata.balloons.max(by: { $0.id < $1.id }) else {
+                print("birthfit \(shape.rawValue) birth \(k): not born"); break
+            }
+            let o = outerLoop(newest), box = bounds(o)
+            let mean = Vector2(x: Double(newest.centroid.x), y: Double(newest.centroid.y))
+            let others = f.metadata.balloons.filter { $0.id != newest.id && $0.layer == .normal }.map(outerLoop)
+            // Earlier balloons whose box meets this box (shrunk 1 mm): the search found no free spot
+            // and kept only clear of windows (spawnPosition's window-clear fallback).
+            let inner = BoardRect(x: box.x + 0.001, y: box.y + 0.001, width: box.width - 0.002, height: box.height - 0.002)
+            rows.append((win: fitWindows.map { overlapRect(o, $0.frame) }.reduce(0, +),
+                         depth: fitWindows.map { depthInRect(o, $0.frame) }.max() ?? 0,
+                         other: others.filter { bounds($0).intersects(box) }.map { overlap(o, $0) }.reduce(0, +),
+                         edge: beyondEdges(o, display), dx: box.center.x - mean.x, dy: box.center.y - mean.y,
+                         h: box.height, layer: newest.layer.rawValue, boxHits: others.filter { bounds($0).intersects(inner) }.count))
+            if k == 0 {
+                // The L3 wall disc for this shape as born: radius of the equal-area disc (outline minus
+                // holes) and how far the outline reaches below/above the vertex mean and the area centroid.
+                var area = 0.0, start = 0
+                for (j, size) in (newest.loopSizes.isEmpty ? [newest.vertices.count] : newest.loopSizes).enumerated() {
+                    var a = 0.0
+                    for i in 0..<size {
+                        let p = newest.vertices[start + i], q = newest.vertices[start + (i + 1) % size]
+                        a += Double(p.x) * Double(q.y) - Double(q.x) * Double(p.y)
+                    }
+                    area += (j == 0 ? 1 : -1) * abs(a) / 2; start += size
+                }
+                let r = (area / .pi).squareRoot(), ac = Double(newest.areaCentroid.y)
+                disc = String(format: "; L3 disc radius %.0f mm, outline below/above vertex mean %.0f/%.0f mm, below/above area centroid %.0f/%.0f mm (area centroid %.0f mm above the mean)",
+                              r * 1000, (mean.y - box.minY) * 1000, (box.maxY - mean.y) * 1000, (ac - box.minY) * 1000, (box.maxY - ac) * 1000, (ac - mean.y) * 1000)
+            }
+        }
+        let placed = f.metadata.balloons.map(\.vertices)
+        var moves: [Double] = Array(repeating: .nan, count: placed.count)
+        var refused = 0
+        do {
+            tt += dt
+            f = try w.stepOwned(realElapsed: dt, obstacles: fitSnapshot(tt), commands: [], substepsPerFrame: substeps)
+            moves = zip(placed, f.metadata.balloons.map(\.vertices)).map { a, b in
+                a.count == b.count ? Double(zip(a, b).map { simd_distance($0, $1) }.max() ?? 0) : .nan }
+            for _ in 0..<120 {
+                tt += dt
+                f = try w.stepOwned(realElapsed: dt, obstacles: fitSnapshot(tt), commands: [], substepsPerFrame: substeps)
+            }
+        } catch { refused += 1; print("birthfit \(shape.rawValue): frame refused \(error)") }
+        for (k, r) in rows.enumerated() {
+            csv += String(format: "%@,%d,%@,%.2f,%.2f,%.1f,%.3f,%.2f,%.3f,%d,%.2f,%.2f\n", shape.rawValue, k, r.layer, r.dx * 1000, r.dy * 1000,
+                          r.h * 1000, r.win * 1e4, r.depth * 1000, r.other * 1e4, r.boxHits, r.edge * 1000, k < moves.count ? moves[k] * 1000 : .nan)
+        }
+        let win = rows.filter { $0.depth > 0.0005 }, other = rows.filter { $0.other > 0.5e-4 }, edge = rows.filter { $0.edge > 0.0005 }
+        totals.births += rows.count; totals.win += win.count; totals.other += other.count; totals.edge += edge.count
+        let finite = moves.filter(\.isFinite)
+        print(String(format: "birthfit %@: %d births; box centre minus vertex mean (%.1f, %.1f) mm = %.1f%% of height %.0f mm; into windows %d (total %.1f cm2, deepest %.1f mm); into earlier balloons %d (total %.1f cm2, largest %.1f cm2; %d of them with boxes meeting: no free spot); beyond display %d (farthest %.1f mm); first frame largest vertex move %.1f mm, %d over 5 mm; after 2 s off the normal layer %d; refused %d",
+            shape.rawValue, rows.count, (rows.first?.dx ?? 0) * 1000, (rows.first?.dy ?? 0) * 1000, (rows.first.map { $0.dy / $0.h } ?? 0) * 100, (rows.first?.h ?? 0) * 1000,
+            win.count, win.map(\.win).reduce(0, +) * 1e4, (win.map(\.depth).max() ?? 0) * 1000,
+            other.count, other.map(\.other).reduce(0, +) * 1e4, (other.map(\.other).max() ?? 0) * 1e4, other.filter { $0.boxHits > 0 }.count,
+            edge.count, (edge.map(\.edge).max() ?? 0) * 1000, (finite.max() ?? 0) * 1000, finite.filter { $0 > 0.005 }.count,
+            f.metadata.balloons.filter { $0.layer != .normal }.count, refused) + disc)
+    }
+    print("birthfit total: \(totals.births) births, into windows \(totals.win), into earlier balloons \(totals.other), beyond display \(totals.edge)")
+    if let path = env["BS_FIT_CSV"] { try csv.write(toFile: path, atomically: true, encoding: .utf8) }
+    exit(0)
+}
+if args.count > 7 && args[7] == "l3crowd" {
+    // L3 (an overcrowded layer: its balloons' standard area is over 70% of the display area, so
+    // walls and windows push each balloon out as a rigid disc). A BS_L3_W x BS_L3_H display
+    // (default 2.4 x 0.75 m) with one normal-layer window block on the floor (BS_L3_GAS=helium:
+    // from the ceiling, every balloon switched to helium after birth), BS_L3_N mixed raw births
+    // (default 26; they overlap where they must), BS_L3_SECONDS (default 8). Reports the frames
+    // with L3 active; over the last 2 s how far outlines reach beyond the display edges and into
+    // the window; at the end the gap between the balloons resting directly on the floor (helium:
+    // ceiling) or the block and that support. BS_KNOBS=l3centre=0 is the old vertex-mean disc,
+    // 1 the area-centroid disc.
+    let env = ProcessInfo.processInfo.environment
+    let count = Int(env["BS_L3_N"] ?? "") ?? 26
+    let seconds = Double(env["BS_L3_SECONDS"] ?? "") ?? 8
+    let helium = env["BS_L3_GAS"] == "helium"
+    let small = BoardRect(x: 0, y: 0, width: Double(env["BS_L3_W"] ?? "") ?? 2.4, height: Double(env["BS_L3_H"] ?? "") ?? 0.75)
+    let block = WindowObstacle(id: 31, frame: helium ? BoardRect(x: small.width / 2 - 0.2, y: small.maxY - 0.25, width: 0.4, height: 0.45)
+                                                     : BoardRect(x: small.width / 2 - 0.2, y: -0.2, width: 0.4, height: 0.45))
+    func l3Snapshot(_ t: Double) -> ObstacleSnapshot {
+        ObstacleSnapshot(timestamp: t, displays: [DisplayRegion(id: 1, frame: small)], windows: [block])
+    }
+    let catalog = assets.filter { $0.shape != "donut" } + [try generalDonutAsset()]
+    var crowd = settings; crowd.maxBalloonCount = max(crowd.maxBalloonCount, count)
+    let w = appLikeWorld()
+    var tt = 0.0
+    var f = try w.stepOwned(realElapsed: 0, obstacles: l3Snapshot(0), commands: catalog.map { .registerMesh($0) } + [.applySettings(crowd)], substepsPerFrame: substeps)
+    w.setMaterialTailRowCandidateEnabled(true)
+    for k in 0..<count {
+        f = try w.stepOwned(realElapsed: 0, obstacles: l3Snapshot(0),
+            commands: [.addBalloon(shape: catalogFamilies[k % catalogFamilies.count], color: .ice, count: 1)], substepsPerFrame: substeps)
+    }
+    if helium {
+        f = try w.stepOwned(realElapsed: 0, obstacles: l3Snapshot(0),
+            commands: f.metadata.balloons.map { .setGas(id: $0.id, species: .helium) }, substepsPerFrame: substeps)
+    }
+    let outlineArea = f.metadata.balloons.map { b -> Double in
+        let o = outerLoop(b); var a = 0.0
+        for i in o.indices { let p = o[i], q = o[(i + 1) % o.count]; a += p.x * q.y - q.x * p.y }
+        return abs(a) / 2 }.reduce(0, +)
+    // The on-screen part of the window block (the part a balloon can reach).
+    let visibleBlock = BoardRect(x: block.frame.minX, y: max(block.frame.minY, small.minY), width: block.frame.width,
+                                 height: min(block.frame.maxY, small.maxY) - max(block.frame.minY, small.minY))
+    let frames = Int(seconds / dt), tail = Int(2 / dt)
+    var l3Frames = 0, refused = 0, tailEdge: [Double] = [], tailWindow: [Double] = [], tailJump = 0.0
+    var lastArea = f.metadata.balloons.map(\.areaCentroid)
+    for k in 1...frames {
+        tt += dt
+        do { f = try w.stepOwned(realElapsed: dt, obstacles: l3Snapshot(tt), commands: [], substepsPerFrame: substeps) }
+        catch {
+            refused += 1
+            let r = w.recoverRefusedFrame(realElapsed: dt, obstacles: l3Snapshot(tt), commands: [], substepsPerFrame: substeps)
+            if let g = r.frame { f = g } else { continue }
+        }
+        if w.l3ActiveLayers.contains(.normal) { l3Frames += 1 }
+        if k > frames - tail {
+            let normal = f.metadata.balloons.filter { $0.layer == .normal }
+            tailEdge.append(normal.map { beyondEdges(outerLoop($0), small) }.max() ?? 0)
+            tailWindow.append(normal.map { depthInRect(outerLoop($0), visibleBlock) }.max() ?? 0)
+            if lastArea.count == f.metadata.balloons.count {
+                tailJump = max(tailJump, zip(lastArea, f.metadata.balloons.map(\.areaCentroid)).map { Double(simd_distance($0, $1)) }.max() ?? 0)
+            }
+        }
+        lastArea = f.metadata.balloons.map(\.areaCentroid)
+    }
+    // Balloons with nothing between them and the floor (helium: the ceiling) or the window block:
+    // the gap between their lowest (highest) outline point and that support, when under 0.25 m.
+    // A gap that stays open is the disc holding the balloon off the support.
+    let normal = f.metadata.balloons.filter { $0.layer == .normal }
+    let boxes = normal.map { bounds(outerLoop($0)) }
+    var onEdge: [(gap: Double, shape: String)] = [], onBlock: [(gap: Double, shape: String)] = []
+    for (i, b) in normal.enumerated() {
+        let box = boxes[i]
+        let overBlock = box.maxX > visibleBlock.minX && box.minX < visibleBlock.maxX
+        let support = helium ? (overBlock ? visibleBlock.minY : small.maxY) : (overBlock ? visibleBlock.maxY : small.minY)
+        let between = boxes.indices.contains { j in
+            j != i && boxes[j].maxX > box.minX + 0.01 && boxes[j].minX < box.maxX - 0.01
+                && (helium ? boxes[j].minY >= box.maxY - 0.02 : boxes[j].maxY <= box.minY + 0.02)
+        }
+        let gap = helium ? support - box.maxY : box.minY - support
+        guard !between, gap < 0.25 else { continue }
+        if overBlock { onBlock.append((gap, b.shape.rawValue)) } else { onEdge.append((gap, b.shape.rawValue)) }
+    }
+    func mm(_ v: [Double]) -> String { v.isEmpty ? "-" : String(format: "mean %.1f, min %.1f, max %.1f mm", v.reduce(0, +) / Double(v.count) * 1000, v.min()! * 1000, v.max()! * 1000) }
+    func list(_ v: [(gap: Double, shape: String)]) -> String { v.map { String(format: "%@ %.0f", $0.shape, $0.gap * 1000) }.joined(separator: ", ") }
+    print(String(format: "l3crowd %@ disc centre %d: %d balloons (%d normal layer) on %.2f x %.2f m, outline area %.2f of the display, L3 active %d/%d frames, refused %d",
+        helium ? "helium" : "air", PhysicsWorld.l3DiscCentre, f.metadata.balloons.count, normal.count, small.width, small.height,
+        outlineArea / (small.width * small.height), l3Frames, frames, refused))
+    print("  last 2 s, farthest outline point beyond the display edges per frame: \(mm(tailEdge)); deepest into the window: \(mm(tailWindow)); largest per-frame area-centroid move \(String(format: "%.2f", tailJump * 1000)) mm")
+    print("  at end, directly on the \(helium ? "ceiling" : "floor") (n=\(onEdge.count)) gap \(mm(onEdge.map(\.gap))) [\(list(onEdge))]")
+    print("  at end, directly on the window block (n=\(onBlock.count)) gap \(mm(onBlock.map(\.gap))) [\(list(onBlock))]")
+    exit(0)
 }
 if args.count > 7 && args[7] == "fixturerestore" {
     // Restore every saved fixture (<out-dir>/fixtures/*.ckpt) into an app-like world

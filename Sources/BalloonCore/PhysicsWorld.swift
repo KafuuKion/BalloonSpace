@@ -3137,12 +3137,17 @@ public final class PhysicsWorld {
         // 恢复时用保存的质心，落在允许区域外（换了显示器配置）则退回随机出生位置
         let picked = spawnPosition(halfWidth: box.width / 2, halfHeight: box.height / 2)
         var center = picked.center
+        // `spawnPosition` checked a box of this size centred on `picked.center`: put this box there.
+        var origin = PhysicsWorld.spawnPlacesCheckedBox ? box.center : soft.solverCentroid
         var watchForSelfIntersection = !picked.fits && PhysicsWorld.spawnBehindWhenNoRoom && restore == nil
         if let restore, let bounds = lastObstacles.allowedBounds, bounds.contains(restore.position) {
+            // A saved or requested position is a vertex-mean position
+            // (BalloonSnapshot.centroid, BalloonStartupPlacement.assetBounds).
             center = restore.position
+            origin = soft.solverCentroid
             watchForSelfIntersection = false
         }
-        soft.translate(by: center - soft.solverCentroid)
+        soft.translate(by: center - origin)
         if let restore, restore.origin == .archive {
             if let fluid = restore.ordinaryFluidArchive {
                 guard restore.ordinaryGasArchive == nil,
@@ -3313,6 +3318,15 @@ public final class PhysicsWorld {
     public static var diagnosticWorstDeficit: Double = 0
     /// 关掉它即退回决策164之前的行为（兜底返回第0次随机点），只给诊断做A/B用。
     public static var spawnLeastOverlapFallback = true
+    /// Q22 birth placement: `spawnPosition` checks a box of the balloon's size centred on the
+    /// chosen point, so the balloon's own bounding box is centred there, and the checked region is
+    /// exactly where the outline is born. Off: the vertex mean goes on that point (the old
+    /// placement, A/B only). The vertex mean is not the box centre: outlines sample the neck
+    /// densely, so the NC7 Round's mean sits about a fifth of its height (79 mm) below its box
+    /// centre, the other families' 27 to 48 mm, and the old placement bore balloons into the window
+    /// or past the display edge above the checked box (sidepress-probe `birthfit`: 14 of 84 births).
+    /// Saved and positioned births keep their vertex-mean positions (see `spawn`).
+    public static var spawnPlacesCheckedBox = true
     /// 出生点两段式（交接段第十一节）第二段的惩罚项权重。打分是两个**无量纲**量相加：
     /// 重叠面积比（重叠面积 ÷ 包围盒面积，0到1）＋ 权重 × 装不下的长度比（惩罚长度 ÷ 包围盒对角线）。
     ///
@@ -6284,9 +6298,44 @@ public final class PhysicsWorld {
         return (a / Double.pi).squareRoot()
     }
 
+    /// Centre of the L3 rigid wall/window disc: 1 (default) the outline's area centroid, 0 the
+    /// vertex mean (the old centre, A/B only). The disc stands for the body by its area, so it is
+    /// centred on that area. The vertex mean follows how densely the outline is sampled: on the
+    /// NC7 Round it sits about 105 mm below the area centroid, next to the knot, and its disc
+    /// reached below the outline, holding five of the seven families 16 to 47 mm off the floor or
+    /// a window they rest on (sidepress-probe `l3crowd`/`birthfit`). On the area centroid no
+    /// family is held off the floor; the Heart's disc still reaches 28 mm past its top (151 mm
+    /// radius, lobes 123 mm above the area centroid), so a helium Heart stops that far under a
+    /// ceiling in L3. Per-vertex hard wall planes keep every outline inside either way.
+    public static var l3DiscCentre = 1
+
+    private func l3DiscCentrePoint(of body: SoftBalloon) -> Vector2 {
+        PhysicsWorld.l3DiscCentre == 0 ? body.solverCentroid : Self.areaCentroid(of: body)
+    }
+
+    /// Area centroid of a body's outline: the outer loop minus the holes, whatever their winding
+    /// (as `BalloonSnapshot.areaCentroid`); the vertex mean when the outline is degenerate.
+    static func areaCentroid(of body: SoftBalloon) -> Vector2 {
+        let p = body.solverPositions
+        guard let reference = p.first else { return body.solverCentroid }
+        var area = 0.0, mx = 0.0, my = 0.0
+        for (k, loop) in body.loopRanges.enumerated() where loop.count >= 3 {
+            var a = 0.0, cx = 0.0, cy = 0.0
+            for i in 0..<loop.count {
+                let u = p[loop.start + i] - reference, v = p[loop.start + (i + 1) % loop.count] - reference
+                let cross = u.x * v.y - v.x * u.y
+                a += cross; cx += (u.x + v.x) * cross; cy += (u.y + v.y) * cross
+            }
+            let sign = (k == 0 ? 1.0 : -1.0) * (a < 0 ? -1.0 : 1.0)
+            area += sign * a / 2; mx += sign * cx / 6; my += sign * cy / 6
+        }
+        guard area.isFinite, abs(area) > 1e-12, mx.isFinite, my.isFinite else { return body.solverCentroid }
+        return Vector2(x: reference.x + mx / area, y: reference.y + my / area)
+    }
+
     private func projectWallRigid(_ wall: HalfPlaneWall, on b: BalloonInstance, dt: Double) {
         let body = b.body
-        let c = body.solverCentroid
+        let c = l3DiscCentrePoint(of: body)
         let d = c.dot(wall.normal) - wall.offset - equivalentRadius(body)
         if d < 0 {
             pushOutRigid(b, normal: wall.normal, penetration: d, bodyVelocity: wall.velocity, dt: dt); guard body.provenanceFailureReason == nil else { return }
@@ -6299,7 +6348,7 @@ public final class PhysicsWorld {
     private func projectWindowsRigid(on b: BalloonInstance, dt: Double) {
         let body = b.body
         for (w, sdf, _) in frameWindows where w.layer == b.layer {
-            let c = body.solverCentroid
+            let c = l3DiscCentrePoint(of: body)
             let (dist, n) = sdf.evaluate(c)
             let d = dist - equivalentRadius(body)
             if d < 0 {
