@@ -10,6 +10,8 @@
 // "feel" (mode 0 with gap/speed/hold/channel placeholders) drops a Round from 1.6 m and
 // drags it; BS_FRAMES=<dir> BS_LABEL=<text> writes its frames, BS_FEEL_CSV=<file> the
 // per-frame samples, BS_KNOBS="vib=0,..." overrides public solver statics (diagnosis).
+// BS_GRAB_AT=area|h:<f> moves the grab from the vertex mean to the area centroid or a height
+// fraction; an extra "area-centroid drag:" line measures lag from the area centroid.
 // Release build only. Writes nothing into the repository.
 import Foundation
 import CoreGraphics
@@ -230,8 +232,21 @@ if args.count > 7 && args[7] == "feel" {
     // BS_DROP_FRAMES: frames between the drop and the grab (default 360).
     let dropFrames = Int(ProcessInfo.processInfo.environment["BS_DROP_FRAMES"] ?? "") ?? 360
     for _ in 0..<dropFrames { t += dt; frame = try world.stepOwned(realElapsed: dt, obstacles: snapshot(t, []), commands: [], substepsPerFrame: substeps); drop.append(sample()); record("drop", nil, 0) }
-    let id = frame.metadata.balloons[0].id, start = sample().c
-    var drag: [FeelSample] = [], cursor: [Double] = []
+    // The snapshot centroid is the vertex mean. On a mesh with a densely sampled neck it is
+    // far from the body's area centroid (NC7 Round upright: ~0.1 m lower, near the knot),
+    // so the default grab point and lag reference differ physically between meshes.
+    func areaSample() -> FeelSample { let s = sample(); let b = frame.metadata.balloons[0]
+        let o = b.vertices.prefix(b.loopSizes.first ?? b.vertices.count).map { SIMD2(Double($0.x), Double($0.y)) }
+        return FeelSample(t: s.t, c: areaCentroid(o), h: s.h, w: s.w, ymin: s.ymin) }
+    let id = frame.metadata.balloons[0].id, vmeanStart = sample().c, areaStart = areaSample().c
+    // BS_GRAB_AT=area: grab at the outline's area centroid instead of the vertex mean;
+    // BS_GRAB_AT=h:<f>: at the area centroid's x, a fraction f of the outline height above its lowest point.
+    let grabAt = ProcessInfo.processInfo.environment["BS_GRAB_AT"] ?? ""
+    let start = grabAt == "area" ? areaStart
+        : grabAt.hasPrefix("h:") ? SIMD2(areaStart.x, sample().ymin + (Double(grabAt.dropFirst(2)) ?? 0.5) * sample().h) : vmeanStart
+    print(String(format: "grab: vertices %d, vertex mean (%.4f, %.4f), area centroid (%.4f, %.4f), grab at (%.4f, %.4f)",
+        frame.metadata.balloons[0].vertices.count, vmeanStart.x, vmeanStart.y, areaStart.x, areaStart.y, start.x, start.y))
+    var drag: [FeelSample] = [], cursor: [Double] = [], dragArea: [FeelSample] = []
     var x = start.x
     for k in 0..<(36 + 90 + 120) {
         var cmds: [WorldCommand] = []
@@ -239,15 +254,19 @@ if args.count > 7 && args[7] == "feel" {
         else if k < 36 { x += 1.0 * dt; cmds = [.grabMove(worldPoint: Vector2(x: x, y: start.y))] }
         else if k == 126 { cmds = [.grabEnd] }
         t += dt; frame = try world.stepOwned(realElapsed: dt, obstacles: snapshot(t, []), commands: cmds, substepsPerFrame: substeps)
-        drag.append(sample()); cursor.append(x); record(k < 126 ? "drag" : "release", k < 126 ? x : nil, start.y)
+        drag.append(sample()); dragArea.append(areaSample()); cursor.append(x); record(k < 126 ? "drag" : "release", k < 126 ? x : nil, start.y)
         if env["BS_GRAB_TRACE"] != nil, k < 60, k % 3 == 0 {
-            print(String(format: "grab k=%d lag %.1f mm ymin %.1f mm deformBrake %.3f penFade %.3f pressureGain %.3f force %.3f N",
-                k, (x - drag.last!.c.x) * 1000, drag.last!.ymin * 1000, PhysicsWorld.diagnosticGrabDeformBrake,
+            let anchor = world.grabDiagnostics()?.anchor
+            print(String(format: "grab k=%d lag %.1f mm (area centroid %.1f, anchor %.1f, %.1f mm) ymin %.1f mm h/w %.3f deformBrake %.3f penFade %.3f pressureGain %.3f force %.3f N",
+                k, (x - drag.last!.c.x) * 1000, (x - dragArea.last!.c.x) * 1000, anchor.map { (x - $0.x) * 1000 } ?? .nan,
+                anchor.map { (start.y - $0.y) * 1000 } ?? .nan, drag.last!.ymin * 1000, drag.last!.h / drag.last!.w,
+                PhysicsWorld.diagnosticGrabDeformBrake,
                 PhysicsWorld.diagnosticGrabPenFade, world.diagnosticPressureGrabGain, PhysicsWorld.diagnosticGrabForce))
         }
     }
     if let path = env["BS_FEEL_CSV"] { try feelCSV.write(toFile: path, atomically: true, encoding: .utf8) }
     feelReport("current", drop: drop, drag: drag, cursor: cursor, moveEnd: 36, release: 126)
+    feelDragLine("current area-centroid", drag: dragArea, cursor: cursor, moveEnd: 36, release: 126)
     exit(0)
 }
 /// Per-body summary read from checkpoint bytes: id, shape, colour, decor, layer, tied,
@@ -1673,4 +1692,25 @@ func feelReport(_ name: String, drop: [FeelSample], drag: [FeelSample], cursor: 
         (free.h - live[first...min(end, live.count - 1)].map(\.h).min()!) * 1000, free.h, live[first...min(end, live.count - 1)].map(\.h).min()!,
         (live[first...min(end, live.count - 1)].map(\.w).max()! - free.w) * 1000,
         hops.prefix(4).map { String(format: "%.1f", $0 * 1000) }.joined(separator: ","), tip))
+}
+
+func areaCentroid(_ o: [SIMD2<Double>]) -> SIMD2<Double> {
+    var a = 0.0, c = SIMD2<Double>(0, 0)
+    for i in o.indices { let p = o[i], q = o[(i + 1) % o.count], k = p.x * q.y - q.x * p.y; a += k; c += (p + q) * k }
+    return abs(a) > 1e-12 ? c / (3 * a) : o.reduce(SIMD2<Double>(0, 0), +) / Double(max(o.count, 1))
+}
+/// Drag metrics for a chosen reference point (e.g. the area centroid), plus lift-off and tilt.
+func feelDragLine(_ name: String, drag: [FeelSample], cursor: [Double], moveEnd: Int, release: Int) {
+    let lags = (0..<moveEnd).map { cursor[$0] - drag[$0].c.x }
+    let stopX = cursor[moveEnd - 1]
+    let overshoot = (moveEnd..<release).map { drag[$0].c.x - stopX }.max() ?? 0
+    let holdRest = drag[release - 1].c.x
+    var dragSettle = release
+    for i in stride(from: release - 1, through: moveEnd, by: -1) { if abs(drag[i].c.x - holdRest) > 0.002 { dragSettle = i + 1; break } }
+    let lift = drag[0..<release].map(\.ymin).max() ?? 0
+    print(String(format: "%@ drag: lag mean %.1f max %.1f mm, lag at stop %.1f mm, overshoot %.1f mm, settle after stop %.2f s, swing after release %.1f mm, max floor clearance while held %.1f mm, min h/w while moving %.3f",
+        name, lags.reduce(0, +) / Double(max(lags.count, 1)) * 1000, (lags.max() ?? 0) * 1000, lags.last! * 1000, overshoot * 1000,
+        drag[min(dragSettle, drag.count - 1)].t - drag[moveEnd].t,
+        ((release..<drag.count).map { abs(drag[$0].c.x - holdRest) }.max() ?? 0) * 1000, lift * 1000,
+        drag[0..<moveEnd].map { $0.h / $0.w }.min() ?? 0))
 }
