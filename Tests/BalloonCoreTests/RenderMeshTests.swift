@@ -1,16 +1,17 @@
-import XCTest
+import Testing
+import Foundation
 @testable import BalloonCore
 
 /// 渲染阶段的轮廓细分与预平滑（决策65、72；资产审核通过的前提）。
-final class RenderMeshTests: XCTestCase {
-    func testNeckChainRabbitCookieFlipThreshold() throws {
+@Suite final class RenderMeshTests {
+    @Test func testNeckChainRabbitCookieFlipThreshold() throws {
         guard let path = ProcessInfo.processInfo.environment["P3J_RABBIT_COOKIE_ASSET"] else {
-            throw XCTSkip("颈部链资产尚未合入当前App分支；用P3J_RABBIT_COOKIE_ASSET指定证据提交317942a中的资产")
+            try Test.cancel("颈部链资产尚未合入当前App分支；用P3J_RABBIT_COOKIE_ASSET指定证据提交317942a中的资产")
         }
         let asset = try BalloonMeshAsset.load(try Data(contentsOf: URL(fileURLWithPath: path)))
-        XCTAssertEqual(asset.vertexCount, 226, "点名门必须使用颈部链rabbit-cookie资产")
+        #expect(asset.vertexCount == 226, "点名门必须使用颈部链rabbit-cookie资产")
         let render = BalloonRenderMesh.build(asset: asset, level: 2)
-        XCTAssertLessThanOrEqual(render.residualFlipCount, 3, "颈部链资产不应再产出84个退化日志；认证仍允许3个结口薄片")
+        #expect(render.residualFlipCount <= 3, "颈部链资产不应再产出84个退化日志；认证仍允许3个结口薄片")
     }
 
     func loadAsset(_ shape: String) throws -> BalloonMeshAsset {
@@ -18,13 +19,13 @@ final class RenderMeshTests: XCTestCase {
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("Resources/meshes/\(shape).balloonmesh")
         guard FileManager.default.fileExists(atPath: url.path) else {
-            throw XCTSkip("缺少资产\(url.lastPathComponent)，先跑`balloonc --all`")
+            try Test.cancel("缺少资产\(url.lastPathComponent)，先跑`balloonc --all`")
         }
         return try BalloonMeshAsset.load(try Data(contentsOf: url))
     }
 
     /// 拓扑：每条边界边把它所属的那一个三角形拆成(插入点数 + 1)个，总数与顶点数都对得上；索引不越界。
-    func testSubdivisionTopology() throws {
+    @Test func testSubdivisionTopology() throws {
         for shape in ["round", "heart", "donut"] {
             let asset = try loadAsset(shape)
             let base = BalloonMeshBuffers.indexBuffer(for: asset).count / 3
@@ -32,19 +33,19 @@ final class RenderMeshTests: XCTestCase {
             for (level, perEdge) in [(1, 1), (2, 3)] {
                 let mesh = BalloonRenderMesh.build(asset: asset, level: level)
                 // 气嘴结口处的两条边在三角化里是退化的（结顶点对重合），找不到所属三角形时跳过，不细分也不影响观感
-                XCTAssertGreaterThanOrEqual(mesh.inserted.count, (boundaryEdges - 2) * perEdge, "\(shape) 级\(level) 插入点数")
-                XCTAssertLessThanOrEqual(mesh.inserted.count, boundaryEdges * perEdge, "\(shape) 级\(level) 插入点数")
+                #expect(mesh.inserted.count >= ((boundaryEdges - 2) * perEdge), "\(shape) 级\(level) 插入点数")
+                #expect(mesh.inserted.count <= (boundaryEdges * perEdge), "\(shape) 级\(level) 插入点数")
                 // 每个插入点把一个三角形多拆出一个：三角形数 = 原三角形数 + 插入点数
-                XCTAssertEqual(mesh.indices.count / 3, base + mesh.inserted.count, "\(shape) 级\(level) 三角形数")
-                XCTAssertEqual(mesh.vertexCount, asset.vertexCount + asset.interior.interiorPoints.count + mesh.inserted.count)
-                for i in mesh.indices { XCTAssertLessThan(Int(i), mesh.vertexCount, "\(shape) 索引越界") }
+                #expect((mesh.indices.count / 3) == (base + mesh.inserted.count), "\(shape) 级\(level) 三角形数")
+                #expect(mesh.vertexCount == (asset.vertexCount + asset.interior.interiorPoints.count + mesh.inserted.count))
+                for i in mesh.indices { #expect(Int(i) < mesh.vertexCount, "\(shape) 索引越界") }
             }
         }
     }
 
     /// 面积：细分只在边界边与其外接曲线之间增减很小一块，总面积变化应在1%以内，且没有自重叠
     /// （用有向面积之和对比多边形面积：若三角形有重叠或翻转，两者会明显不等）。
-    func testSubdivisionPreservesArea() throws {
+    @Test func testSubdivisionPreservesArea() throws {
         let asset = try loadAsset("round")
         let mesh = BalloonRenderMesh.build(asset: asset, level: 2)
         var vertices = standardVertices(asset: asset)
@@ -57,18 +58,18 @@ final class RenderMeshTests: XCTestCase {
             let c = vertices[Int(mesh.indices[3 * t + 2])].position
             sum += Double((b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y)) / 2
         }
-        XCTAssertEqual(abs(sum) / polygonArea, 1.0, accuracy: 0.01, "细分后三角形面积之和偏离多边形面积")
+        #expect(abs((abs(sum) / polygonArea) - 1.0) <= 0.01, "细分后三角形面积之和偏离多边形面积")
     }
 
     /// 预平滑把折角削平：对一条带尖角的测试轮廓，平滑后该处的转角明显变小，而光滑处几乎不动。
-    func testSmoothingReducesKinks() throws {
+    @Test func testSmoothingReducesKinks() throws {
         let asset = try loadAsset("donut")
         let mesh = BalloonRenderMesh.build(asset: asset, level: 1)
         var vertices = deflatedVertices(asset: asset)
         let before = maxTurnAngle(vertices, mesh: mesh)
         mesh.smoothBoundary(&vertices, passes: 2, weight: 0.35)
         let after = maxTurnAngle(vertices, mesh: mesh)
-        XCTAssertLessThan(after, before * 0.85, "预平滑后最大转角\(after)未明显小于\(before)")
+        #expect(after < (before * 0.85), "预平滑后最大转角\(after)未明显小于\(before)")
         // 平滑不应把主体缩掉：外接半径变化在1%以内，采样要排除气嘴/结口点集（决策65/72）。
         // 「离质心最远的点」在donut这条轮廓上恒落在`asset.nozzle.vertices`（气嘴与结口），而不是主体圆周——
         // 平滑本来就是要削这里的「颈根带末端的宽度折角」（BalloonRenderMesh.swift:105-110），把气嘴折角
@@ -80,7 +81,7 @@ final class RenderMeshTests: XCTestCase {
         let nozzleVertices = Set(asset.nozzle.vertices)
         let r0 = radius(deflatedVertices(asset: asset), count: asset.vertexCount, excluding: nozzleVertices)
         let r1 = radius(vertices, count: asset.vertexCount, excluding: nozzleVertices)
-        XCTAssertEqual(r1 / r0, 1.0, accuracy: 0.01, "预平滑把主体轮廓缩小了")
+        #expect(abs((r1 / r0) - 1.0) <= 0.01, "预平滑把主体轮廓缩小了")
     }
 
     /// 预平滑不把主体削小：七个形状的**边界多边形面积**在平滑前后相差不超过2%，且只会小不会大。
@@ -93,7 +94,7 @@ final class RenderMeshTests: XCTestCase {
     /// 1.0.0 的 bunny 在同一套口径下就是 1.826%（只因为那条用例只跑 donut 才没被发现）。
     /// 面积是全周积分，不被单个顶点的极值牵着走：实测七个形状标准帧都在 -1.3% 到 -0.25% 之间。
     /// 这里只增不改，`testSmoothingReducesKinks` 的判据一个字没动。
-    func testSmoothingKeepsBoundaryArea() throws {
+    @Test func testSmoothingKeepsBoundaryArea() throws {
         for shape in ["round", "heart", "bunny", "donut", "treble", "notes", "rabbit-cookie"] {
             let asset = try loadAsset(shape)
             let mesh = BalloonRenderMesh.build(asset: asset, level: 1)
@@ -101,9 +102,9 @@ final class RenderMeshTests: XCTestCase {
             let before = boundaryArea(vertices, mesh: mesh)
             mesh.smoothBoundary(&vertices, passes: 2, weight: 0.35)
             let after = boundaryArea(vertices, mesh: mesh)
-            XCTAssertGreaterThan(before, 0, "\(shape) 边界面积")
-            XCTAssertEqual(after / before, 1.0, accuracy: 0.02, "\(shape) 预平滑把主体面积改动过大")
-            XCTAssertLessThanOrEqual(after, before * 1.0001, "\(shape) 预平滑反而把主体撑大了")
+            #expect(before > 0, "\(shape) 边界面积")
+            #expect(abs((after / before) - 1.0) <= 0.02, "\(shape) 预平滑把主体面积改动过大")
+            #expect(after <= (before * 1.0001), "\(shape) 预平滑反而把主体撑大了")
         }
     }
 

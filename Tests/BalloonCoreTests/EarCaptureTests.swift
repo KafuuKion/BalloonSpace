@@ -1,4 +1,5 @@
-import XCTest
+import Testing
+import Foundation
 @testable import BalloonCore
 
 /// 「默认态 bunny 的耳朵把放气态的球吸进去缠住、不恢复」的守门测试（需求方 2026-09-18 缺陷 7）。
@@ -11,7 +12,7 @@ import XCTest
 /// 完整数据见 `data/investigations/ear-capture/README.md`。
 ///
 /// 这里守三件事：正面复现要归零、反面（默认态相撞）不许被误判、判据门槛本身。
-final class EarCaptureTests: XCTestCase {
+@Suite final class EarCaptureTests {
     /// bunny 标准几何的右耳尖顶点（`Resources/meshes/bunny.balloonmesh` 实测，96 顶点单环）。
     private let earTipRight = 34
 
@@ -74,7 +75,7 @@ final class EarCaptureTests: XCTestCase {
     private func runEarImpact(shape: BalloonShape = .round, deflated: Bool, speed: Double,
                               settle: Int = 420, frames: Int) throws -> (inside: Int, cross: Int) {
         let assets = try loadAssets()
-        try XCTSkipIf(assets.isEmpty, "缺少Resources/meshes资产")
+        if assets.isEmpty { try Test.cancel("缺少Resources/meshes资产") }
         var settings = PhysicsSettings()
         settings.gravity = 0
         settings.skinLeakEnabled = false
@@ -90,7 +91,7 @@ final class EarCaptureTests: XCTestCase {
         while snap.balloons.count < 2 { snap = try world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
         let bunnyID = snap.balloons[0].id, otherID = snap.balloons[1].id
         guard let bun = world.body(of: bunnyID), let oth = world.body(of: otherID) else {
-            XCTFail("取不到气球本体"); return (0, 0)
+            Issue.record("取不到气球本体"); return (0, 0)
         }
         // 两只球先各自安定在固定位置（每帧夹回去，免得安定期的微小漂移改变撞击几何）
         let bunnyHome = Vector2(x: 1.15, y: 0.62), otherHome = Vector2(x: 1.95, y: 1.25)
@@ -134,30 +135,30 @@ final class EarCaptureTests: XCTestCase {
     /// 600 帧同时是轨一自己的产品级量具 `ear_capture_main --sweep` 的口径（96 例、600 帧后分离），
     /// 合并态那张表 96 例只有 1 例未分离（轨一当时是 2 例），比门禁更好。
     /// 因此这里把时间预算对齐到量具口径，并补一条「到 900 帧仍分离」钉住它不是擦边过线。
-    func testDeflatedBalloonHittingBunnyEarSeparates() throws {
+    @Test func testDeflatedBalloonHittingBunnyEarSeparates() throws {
         let r = try runEarImpact(shape: .rabbitCookie, deflated: true, speed: 1.20, settle: 300, frames: 600)
-        XCTAssertEqual(r.inside, 0, "600 帧后仍有顶点落在对方轮廓里（改前 88）")
-        XCTAssertEqual(r.cross, 0, "600 帧后仍有边真相交（改前 10）")
+        #expect(r.inside == 0, "600 帧后仍有顶点落在对方轮廓里（改前 88）")
+        #expect(r.cross == 0, "600 帧后仍有边真相交（改前 10）")
         let later = try runEarImpact(shape: .rabbitCookie, deflated: true, speed: 1.20, settle: 300, frames: 900)
-        XCTAssertEqual(later.inside, 0, "900 帧后又粘回去了，说明 600 帧那次只是擦边")
-        XCTAssertEqual(later.cross, 0, "900 帧后又相交了，说明 600 帧那次只是擦边")
+        #expect(later.inside == 0, "900 帧后又粘回去了，说明 600 帧那次只是擦边")
+        #expect(later.cross == 0, "900 帧后又相交了，说明 600 帧那次只是擦边")
     }
 
     /// 反面：默认态的球撞同一个位置本来就弹得开，新判据不许把它也当成缠绕整只搬走。
-    func testInflatedBalloonHittingBunnyEarStillSeparates() throws {
+    @Test func testInflatedBalloonHittingBunnyEarStillSeparates() throws {
         let r = try runEarImpact(shape: .rabbitCookie, deflated: false, speed: 1.20, settle: 300, frames: 300)
-        XCTAssertEqual(r.inside, 0)
-        XCTAssertEqual(r.cross, 0)
+        #expect(r.inside == 0)
+        #expect(r.cross == 0)
     }
 
     /// 缠绕判据的门槛本身：正常浅接触的方向一致度实测 0.86 到 1.00、陷入顶点 0 到 6，
     /// 而缠住时是 0.005 到 0.26、79 到 93 个顶点。门槛必须留在这两组之间，
     /// 而且不能放到 0.5——那样 60 只密排里会有一条边长期停在 λ=7.53（材料上限 5.806）。
     /// 这条守的是「别把正常碰撞误判成缠绕」，用的是判据的输入量而不是观感。
-    func testWrapCriterionIgnoresOrdinaryContact() throws {
+    @Test func testWrapCriterionIgnoresOrdinaryContact() throws {
         let assets = try loadAssets()
-        try XCTSkipIf(assets.isEmpty, "缺少Resources/meshes资产")
-        XCTAssertGreaterThanOrEqual(ContactSolver.earWrapMinVertices, 8)
-        XCTAssertLessThanOrEqual(ContactSolver.earWrapMaxAgreement, 0.35)
+        if assets.isEmpty { try Test.cancel("缺少Resources/meshes资产") }
+        #expect(ContactSolver.earWrapMinVertices >= 8)
+        #expect(ContactSolver.earWrapMaxAgreement <= 0.35)
     }
 }

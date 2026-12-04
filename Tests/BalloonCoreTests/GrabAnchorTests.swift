@@ -1,4 +1,5 @@
-import XCTest
+import Testing
+import Foundation
 @testable import BalloonCore
 
 /// 抓取锚的有效范围（需求方2026-09-17报「treble 现在根本拖不动了」）。
@@ -6,7 +7,7 @@ import XCTest
 /// `SoftAnchor.make` 的高斯宽度σ是按**所有区域面积之和**推出来的等效半径算的。
 /// 腔划分一变，这个和就换了一条计算路径——决策177 把 treble 从6个扇区改成1个带钥匙孔的团块腔，
 /// 正好动了它。所以这一组用例量的是「抓一点能带动多少顶点」，而不是观感。
-final class GrabAnchorTests: XCTestCase {
+@Suite final class GrabAnchorTests {
 
     private func loadAsset(_ shape: String) throws -> BalloonMeshAsset {
         let url = URL(fileURLWithPath: #filePath)
@@ -18,7 +19,7 @@ final class GrabAnchorTests: XCTestCase {
     /// 打表：逐形状的区域面积之和、等效半径、σ，以及「权重占前90%的顶点数」。
     /// 最后那个数字才是用户手感上的「抓得住多少球皮」：σ太小时抓取只拽动一两个顶点，
     /// 膜约束下一子步就把它们拉回去，观感正是「拖不动」。
-    func testAnchorSpanIsComparableAcrossShapes() throws {
+    @Test func testAnchorSpanIsComparableAcrossShapes() throws {
         var rows: [(String, Double, Double, Double, Int, Int)] = []
         for shape in ["round", "heart", "treble", "notes", "donut", "bunny", "rabbit-cookie"] {
             guard let asset = try? loadAsset(shape) else { continue }
@@ -43,8 +44,8 @@ final class GrabAnchorTests: XCTestCase {
         }
         // 判据：σ 被夹到下限(1 mm)就说明面积之和算出来接近零，抓取会退化成拽单个顶点。
         for r in rows {
-            XCTAssertGreaterThan(r.3, 0.002, "\(r.0)的抓取σ退化到下限，会拖不动")
-            XCTAssertGreaterThan(r.4, 2, "\(r.0)抓一点只带得动\(r.4)个顶点")
+            #expect(r.3 > 0.002, "\(r.0)的抓取σ退化到下限，会拖不动")
+            #expect(r.4 > 2, "\(r.0)抓一点只带得动\(r.4)个顶点")
         }
     }
 }
@@ -90,7 +91,7 @@ extension GrabAnchorTests {
         return (moved.length, span, moved.length / span)
     }
 
-    func testDragFollowsTheCursorForEveryShape() throws {
+    @Test func testDragFollowsTheCursorForEveryShape() throws {
         var rows: [(String, Double, Double)] = []
         for shape in ["round", "heart", "treble", "notes", "donut", "bunny", "rabbit-cookie"] {
             guard let asset = try? loadAsset(shape),
@@ -108,7 +109,7 @@ extension GrabAnchorTests {
         print("|---|---|---|")
         for r in rows { print(String(format: "| %@ | %.4f | %.3f |", r.0, r.1, r.2)) }
         for r in rows where !r.0.contains("旧") {
-            XCTAssertGreaterThan(r.2, 0.25, "\(r.0)的拖动跟随比只有\(r.2)，用户会感到拖不动")
+            #expect(r.2 > 0.25, "\(r.0)的拖动跟随比只有\(r.2)，用户会感到拖不动")
         }
     }
 }
@@ -157,7 +158,7 @@ extension GrabAnchorTests {
         return (Double(inside) / Double(total), boxArea)
     }
 
-    func testHittableAreaIsNotVanishinglySmall() throws {
+    @Test func testHittableAreaIsNotVanishinglySmall() throws {
         var rows: [(String, Double, Double)] = []
         for shape in ["round", "heart", "treble", "notes", "donut", "bunny", "rabbit-cookie"] {
             guard let asset = try? loadAsset(shape),

@@ -12,5 +12,5 @@
 
 - **只读或路径检查：** `dev/storage_check.py`读取项目状态；`run_app.sh --dry-run`只解析所选profile和输出路径。具体参数与输出以脚本帮助为准。
 - **生成或修改资源：** 历史`balloonc`生成mesh与预览；`dev/compose_icon.py`写入图标资源。`package_resources.sh`复制现有资源到指定目标。
-- **构建和运行：** `build_app.sh`构建App；`run_app.sh`默认先构建再启动。
+- **构建和运行：** `build_app.sh`构建App；`run_app.sh`默认先构建再启动。`dev/run_release_tests.sh`以release跑Core与MeshKit的Swift Testing用例（可加`--filter`等参数；构建目录默认在系统临时目录）。
 - **历史维护：** `dev/freeze_nc7_source.py`、`dev/refresh_nc7_source_identity.py`、`dev/restore_app_cold_link_output.py`有各自的历史输入和动作范围；先阅读脚本参数和来源。2026-12-03删除了无调用者的一次性实验harness（`*_main.swift`、amalgamate）、World2采样、存储preflight及已完成的清理批次脚本，可从Git历史恢复。近期修复及验证见[脚本修改记录](../data/investigations/project-cleanup-audit-20261115/followup-review/implementation-20261116/tool-changes.md)。

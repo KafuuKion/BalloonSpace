@@ -1,4 +1,5 @@
-import XCTest
+import Testing
+import Foundation
 @testable import BalloonCore
 
 /// 拖拽的渐进阻力与气球朝向（需求方2026-09-17：「treble 横躺就拖不动，竖立又能拖」）。
@@ -11,7 +12,7 @@ import XCTest
 /// **刚体旋转的形变量按定义是零**，所以这一组用例是可以写死的：
 /// 旋转前后的濒危度必须相等。它同时解释了需求方报的全部四条观察
 /// （出生时能拖、稳定横躺后拖不动、其他球撞它仍能推动、拖动中转到横躺就丢手、转回去又抓住）。
-final class DragBrakeOrientationTests: XCTestCase {
+@Suite final class DragBrakeOrientationTests {
 
     private func loadAsset(_ shape: String) throws -> BalloonMeshAsset {
         let url = URL(fileURLWithPath: #filePath)
@@ -35,7 +36,7 @@ final class DragBrakeOrientationTests: XCTestCase {
     }
 
     /// 真正的判据：刚体旋转不该改变形变濒危度，更不该把拖拽刹车踩到底。
-    func testRigidRotationMustNotChangeTheDeformationRisk() throws {
+    @Test func testRigidRotationMustNotChangeTheDeformationRisk() throws {
         // 与 `applyGrabSpring` 里一致：limit 取 `surfaceForceMaxDepthFraction` 与 0.05 的较大者
         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
         var rows: [(String, Double, Double, Double, Double)] = []
@@ -55,16 +56,14 @@ final class DragBrakeOrientationTests: XCTestCase {
             print(String(format: "| %@ | %.3f | %.3f | %.3f | %.3f |", r.0, r.1, r.2, r.3, r.4))
         }
         for r in rows {
-            XCTAssertEqual(r.2, r.1, accuracy: 0.02,
-                           "\(r.0)：刚体旋转90度把濒危度从\(r.1)改成了\(r.2)，形变判据不是旋转不变的")
-            XCTAssertGreaterThan(r.4, 0.5,
-                                 "\(r.0)：转90度之后拖拽刹车只剩\(r.4)，抓取合力被乘掉了，用户会感到拖不动")
+            #expect(abs(r.2 - r.1) <= 0.02, "\(r.0)：刚体旋转90度把濒危度从\(r.1)改成了\(r.2)，形变判据不是旋转不变的")
+            #expect(r.4 > 0.5, "\(r.0)：转90度之后拖拽刹车只剩\(r.4)，抓取合力被乘掉了，用户会感到拖不动")
         }
     }
 
     /// 逐角度扫一遍，把「转到哪个角度会丢手」画出来。
     /// 需求方报的是「一转到横躺就丢、转回去又抓住」，这一条把那个角度区间量出来。
-    func testBrakeAcrossOrientations() throws {
+    @Test func testBrakeAcrossOrientations() throws {
         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
         for name in ["treble", "rabbit-cookie", "round"] {
             guard let asset = try? loadAsset(name) else { continue }

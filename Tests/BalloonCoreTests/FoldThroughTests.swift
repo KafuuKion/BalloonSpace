@@ -1,4 +1,5 @@
-import XCTest
+import Testing
+import Foundation
 @testable import BalloonCore
 
 /// 贴着屏幕边缘抓住一瓣往另一瓣掰，不许掰出真交错（需求方 2026-09-18 的优先缺陷）。
@@ -19,20 +20,18 @@ import XCTest
 /// **改前红／改后绿的复现方式**：环境变量 `BALLOON_FOLD_DISABLE_FIX=1` 把
 /// `ContactSolver.selfCCDEnabled` 与 `ContactSolver.grabPenetrationFade` 关掉，
 /// 就回到 2026-09-18 之前的行为，本组用例随即变红。
-final class FoldThroughTests: XCTestCase {
+@Suite final class FoldThroughTests {
 
     private static let fixDisabled = ProcessInfo.processInfo.environment["BALLOON_FOLD_DISABLE_FIX"] == "1"
 
-    override func setUp() {
-        super.setUp()
+    init() {
         ContactSolver.selfCCDEnabled = !FoldThroughTests.fixDisabled
         ContactSolver.grabPenetrationFade = !FoldThroughTests.fixDisabled
     }
 
-    override func tearDown() {
+    deinit {
         ContactSolver.selfCCDEnabled = true
         ContactSolver.grabPenetrationFade = true
-        super.tearDown()
     }
 
     private func loadAsset(_ shape: String) throws -> BalloonMeshAsset {
@@ -128,7 +127,7 @@ final class FoldThroughTests: XCTestCase {
     }
 
     /// 门限之上的三个点：贴墙掰折全程不许出现真交错。
-    func testWallFoldDoesNotSelfIntersect() throws {
+    @Test func testWallFoldDoesNotSelfIntersect() throws {
         let asset = try loadAsset("notes")
         let points: [(Double, Double)] = [(0.30, 0.15), (1.00, 0.20), (1.50, 0.30)]
         var rows: [(Double, Double, Int, Int, Int)] = []
@@ -143,18 +142,17 @@ final class FoldThroughTests: XCTestCase {
                          r.2 < 0 ? "从不" : "\(r.2)", r.3, r.4))
         }
         for r in rows {
-            XCTAssertEqual(r.3, 0,
-                           String(format: "光标%.2f m/s × %.0f mm 贴墙掰折掰出了%d对真交错（首次第%d帧）",
-                                  r.0, r.1 * 1000, r.3, r.2))
+            #expect(r.3 == 0, Comment(rawValue: String(format: "光标%.2f m/s × %.0f mm 贴墙掰折掰出了%d对真交错（首次第%d帧）",
+                                  r.0, r.1 * 1000, r.3, r.2)))
         }
     }
 
     /// 自由空间对照：决策145 早就判过正常拖拽下干净，这一条钉住它不许因为本次改动变脏。
-    func testFreeSpaceFoldStaysClean() throws {
+    @Test func testFreeSpaceFoldStaysClean() throws {
         let asset = try loadAsset("notes")
         let r = try fold(asset: asset, wallLeft: false, speed: 1.0, amplitude: 0.20)
         print(String(format: "自由空间 1.00 m/s × 200 mm：首交错%@ 峰%d对 末%d对",
                      r.first < 0 ? "从不" : "第\(r.first)帧", r.peak, r.last))
-        XCTAssertEqual(r.peak, 0, "自由空间掰折出现了\(r.peak)对真交错")
+        #expect(r.peak == 0, "自由空间掰折出现了\(r.peak)对真交错")
     }
 }
