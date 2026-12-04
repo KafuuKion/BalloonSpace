@@ -1081,6 +1081,32 @@ final class BalloonRenderer {
     /// 单只气球从快照到生产渲染顶点的固定路径。A7回归直接调用这里，确保红绿使用同一个产品接口。
     func prepareGeometry(snapshot: BalloonSnapshot, asset: BalloonMeshAsset,
                          mesh: BalloonRenderMesh, windows: [WindowObstacle]) -> PreparedGeometry {
+        switch beginGeometry(snapshot: snapshot, asset: asset, mesh: mesh, windows: windows) {
+        case .ready(let geometry): return geometry
+        case .compute(let job): return finishGeometry(job, job.run())
+        }
+    }
+
+    /// Prepare the geometry of several balloons (`draw`'s per-balloon `prepareGeometry` calls)
+    /// on several threads. Default on; off runs the jobs one after another on this thread.
+    static var parallelGeometryPreparation = true
+
+    /// `prepareGeometry` split at the renderer state it touches: `beginGeometry` (contour reset,
+    /// appearance input, reference cache clock and lookup) and `finishGeometry` (contour and cache
+    /// store) read and write renderer state; `GeometryJob.run` in between reads only its own
+    /// inputs, so jobs of different balloons can run concurrently and give the same bits.
+    private enum GeometryStart {
+        case ready(PreparedGeometry)
+        case compute(GeometryJob)
+    }
+
+    private struct GeometryResult {
+        var geometry: PreparedGeometry
+        var contour: (buffer: MTLBuffer, count: Int)?
+    }
+
+    private func beginGeometry(snapshot: BalloonSnapshot, asset: BalloonMeshAsset,
+                               mesh: BalloonRenderMesh, windows: [WindowObstacle]) -> GeometryStart {
         r141ReferenceContourIndices.removeValue(forKey: snapshot.id)
         var appearanceSnapshot = snapshot
         if (asset.shape == "donut" || asset.usesNC7OrdinaryExactBoundary),
@@ -1090,9 +1116,6 @@ final class BalloonRenderer {
            optical.allSatisfy({ $0.isFinite && $0 > 0 }) {
             appearanceSnapshot.lambdaPerVertex = optical
         }
-        // The exact-reference path below overwrites every normal using the current boundary,
-        // after any wet sample insertion. Skip its otherwise discarded asset-gradient pass.
-        let buildInPlaneNormals = !asset.usesNC7OrdinaryExactBoundary
         let plan = meshPlans[asset.shape].flatMap { $0.matches(asset) ? $0 : nil }
         let refinesInterior = snapshot.liquidSurfaces?.isEmpty == false
         referenceGeometryClock &+= 1
@@ -1100,7 +1123,7 @@ final class BalloonRenderer {
             let clock = referenceGeometryClock
             referenceGeometryCache = referenceGeometryCache.filter { clock &- $0.value.lastUsed < 512 }
         }
-        // The reference path below reads only these inputs (and the asset): when they are
+        // The reference path reads only these inputs (and the asset): when they are
         // bit-identical to this balloon's last prepared frame (a resting or asleep balloon),
         // the same result is reused instead of recomputed.
         if asset.usesNC7OrdinaryExactBoundary, let plan, let cached = referenceGeometryCache[snapshot.id],
@@ -1110,74 +1133,150 @@ final class BalloonRenderer {
                          "NC7 ordinary candidate requires an unsubdivided mesh")
             referenceGeometryCache[snapshot.id]?.lastUsed = referenceGeometryClock
             if let contour = cached.contour { r141ReferenceContourIndices[snapshot.id] = contour }
-            return cached.geometry
+            return .ready(cached.geometry)
         }
-        var vertices = BalloonMeshBuffers.build(snapshot: appearanceSnapshot, asset: asset, windows: windows,
-                                                 indices: [], buildInPlaneNormals: buildInPlaneNormals,
-                                                 plan: plan).vertices
-        let physicalBoundary = Array(vertices.prefix(mesh.boundaryCount).map(\.position))
-        if asset.usesNC7OrdinaryExactBoundary {
-            var currentTriangles = asset.interior.triangles
-            let addedInteriorSamples = refinesInterior &&
-                ReferenceInteriorSampling.refine(vertices: &vertices, triangles: &currentTriangles, asset: asset)
-            // In-plane normals of the drawn (deformed asset atlas) mesh.
-            r141ApplyCoherentReferenceNormals(to: &vertices, triangles: currentTriangles,
-                                               boundary: physicalBoundary, loopSizes: snapshot.loopSizes)
-            do {
-                // The asset atlas is triangulated once with the asset; every frame only moves its
-                // vertices (BalloonMeshBuffers.build). A flipped atlas triangle is drawn as it is:
-                // no horizontal-band contour rebuild on this reference path (D11-R, 2026-11-29).
-                if addedInteriorSamples || currentTriangles != asset.interior.triangles {
-                    let indices = currentTriangles.flatMap { $0.map(UInt32.init) }
-                    let storage = indices.isEmpty ? [UInt32(0)] : indices
-                    guard let buffer = device.makeBuffer(bytes: storage,
-                        length: storage.count * MemoryLayout<UInt32>.stride, options: .storageModeShared) else {
-                        throw NSError(domain: "R141ReferenceContour", code: 1,
-                            userInfo: [NSLocalizedDescriptionKey: "Current reference contour index allocation failed"])
+        return .compute(GeometryJob(snapshot: snapshot, appearanceSnapshot: appearanceSnapshot, asset: asset,
+            mesh: mesh, windows: windows, plan: plan, refinesInterior: refinesInterior,
+            smoothingPasses: smoothingPasses, smoothingWeight: smoothingWeight, device: device,
+            clock: referenceGeometryClock))
+    }
+
+    private func finishGeometry(_ job: GeometryJob, _ result: GeometryResult) -> PreparedGeometry {
+        let id = job.snapshot.id
+        if let contour = result.contour { r141ReferenceContourIndices[id] = contour }
+        if job.asset.usesNC7OrdinaryExactBoundary, result.geometry.renderFailure == nil, let plan = job.plan {
+            referenceGeometryCache[id] = ReferenceGeometryCacheEntry(
+                plan: plan, boundaryCount: job.mesh.boundaryCount, vertices: job.snapshot.vertices,
+                lambda: job.appearanceSnapshot.lambdaPerVertex, regionShape: job.snapshot.regionShape,
+                loopSizes: job.snapshot.loopSizes, refinesInterior: job.refinesInterior, geometry: result.geometry,
+                contour: result.contour, lastUsed: job.clock)
+        }
+        return result.geometry
+    }
+
+    /// One balloon's geometry from its own inputs (no renderer state).
+    private struct GeometryJob {
+        let snapshot: BalloonSnapshot
+        let appearanceSnapshot: BalloonSnapshot
+        let asset: BalloonMeshAsset
+        let mesh: BalloonRenderMesh
+        let windows: [WindowObstacle]
+        let plan: BalloonMeshBuffers.Plan?
+        let refinesInterior: Bool
+        let smoothingPasses: Int
+        let smoothingWeight: Float
+        let device: MTLDevice
+        /// `referenceGeometryClock` when this job began (the cache entry's `lastUsed`).
+        let clock: Int
+
+        func run() -> GeometryResult {
+            // The exact-reference path below overwrites every normal using the current boundary,
+            // after any wet sample insertion. Skip its otherwise discarded asset-gradient pass.
+            let buildInPlaneNormals = !asset.usesNC7OrdinaryExactBoundary
+            var vertices = BalloonMeshBuffers.build(snapshot: appearanceSnapshot, asset: asset, windows: windows,
+                                                     indices: [], buildInPlaneNormals: buildInPlaneNormals,
+                                                     plan: plan).vertices
+            let physicalBoundary = Array(vertices.prefix(mesh.boundaryCount).map(\.position))
+            if asset.usesNC7OrdinaryExactBoundary {
+                var currentTriangles = asset.interior.triangles
+                let addedInteriorSamples = refinesInterior &&
+                    ReferenceInteriorSampling.refine(vertices: &vertices, triangles: &currentTriangles, asset: asset)
+                // In-plane normals of the drawn (deformed asset atlas) mesh.
+                r141ApplyCoherentReferenceNormals(to: &vertices, triangles: currentTriangles,
+                                                   boundary: physicalBoundary, loopSizes: snapshot.loopSizes)
+                var contour: (buffer: MTLBuffer, count: Int)?
+                do {
+                    // The asset atlas is triangulated once with the asset; every frame only moves its
+                    // vertices (BalloonMeshBuffers.build). A flipped atlas triangle is drawn as it is:
+                    // no horizontal-band contour rebuild on this reference path (D11-R, 2026-11-29).
+                    if addedInteriorSamples || currentTriangles != asset.interior.triangles {
+                        let indices = currentTriangles.flatMap { $0.map(UInt32.init) }
+                        let storage = indices.isEmpty ? [UInt32(0)] : indices
+                        guard let buffer = device.makeBuffer(bytes: storage,
+                            length: storage.count * MemoryLayout<UInt32>.stride, options: .storageModeShared) else {
+                            throw NSError(domain: "R141ReferenceContour", code: 1,
+                                userInfo: [NSLocalizedDescriptionKey: "Current reference contour index allocation failed"])
+                        }
+                        contour = (buffer, indices.count)
                     }
-                    r141ReferenceContourIndices[snapshot.id] = (buffer, indices.count)
+                } catch {
+                    NSLog("R141 current reference contour render failed for %@: %@", String(snapshot.id), String(describing: error))
+                    return GeometryResult(geometry: PreparedGeometry(vertices: [], physicalBoundary: physicalBoundary,
+                        outlineVertices: physicalBoundary, outlineLoopSizes: snapshot.loopSizes,
+                        renderFailure: String(describing: error)), contour: nil)
                 }
-            } catch {
-                NSLog("R141 current reference contour render failed for %@: %@", String(snapshot.id), String(describing: error))
-                return PreparedGeometry(vertices: [], physicalBoundary: physicalBoundary,
-                    outlineVertices: physicalBoundary, outlineLoopSizes: snapshot.loopSizes,
-                    renderFailure: String(describing: error))
+                precondition(mesh.level == 0 && mesh.inserted.isEmpty,
+                             "NC7 ordinary candidate requires an unsubdivided mesh")
+                // Same Float boundary as the physical snapshot and BalloonHitTest.
+                return GeometryResult(geometry: PreparedGeometry(vertices: vertices, physicalBoundary: physicalBoundary,
+                    outlineVertices: physicalBoundary, outlineLoopSizes: snapshot.loopSizes), contour: contour)
             }
-            precondition(mesh.level == 0 && mesh.inserted.isEmpty,
-                         "NC7 ordinary candidate requires an unsubdivided mesh")
-            // Same Float boundary as the physical snapshot and BalloonHitTest.
-            let geometry = PreparedGeometry(vertices: vertices, physicalBoundary: physicalBoundary,
-                outlineVertices: physicalBoundary, outlineLoopSizes: snapshot.loopSizes)
-            if let plan {
-                referenceGeometryCache[snapshot.id] = ReferenceGeometryCacheEntry(
-                    plan: plan, boundaryCount: mesh.boundaryCount, vertices: snapshot.vertices,
-                    lambda: appearanceSnapshot.lambdaPerVertex, regionShape: snapshot.regionShape,
-                    loopSizes: snapshot.loopSizes, refinesInterior: refinesInterior, geometry: geometry,
-                    contour: r141ReferenceContourIndices[snapshot.id], lastUsed: referenceGeometryClock)
+            let strengths = Array(vertices.prefix(mesh.boundaryCount).map { min(max(-$0.regionShape, 0), 1) })
+            let nozzle = Set(asset.nozzle.vertices)
+            let fixed = nozzle.union(snapshot.contactNormals.map(\.vertex))
+            mesh.smoothBoundary(&vertices, passes: smoothingPasses, weight: smoothingWeight,
+                                skipping: nozzle)
+            let activeStrength = DeflatedRenderSmoothing.apply(to: &vertices, from: 0, asset: asset, mesh: mesh,
+                                                               physicalBoundary: physicalBoundary, fixed: fixed)
+            if snapshot.shape.isCustom && snapshot.loopSizes.count > 2 {
+                // At the ridges between holes, cancel opposing gradients instead of
+                // normalizing their small residual into a full-strength highlight.
+                let positions = vertices.map { Vector2(x: Double($0.position.x), y: Double($0.position.y)) }
+                r141ApplyCoherentNormals(to: &vertices, positions: positions, triangles: asset.interior.triangles,
+                    distance: vertices.map { Double($0.boundaryDistance) })
             }
-            return geometry
+            mesh.appendInserted(to: &vertices)
+            let outline = activeStrength > 0
+                ? DeflatedRenderSmoothing.orderedOutline(vertices: vertices, from: 0, mesh: mesh,
+                                                         physicalBoundary: physicalBoundary, strengths: strengths)
+                : (vertices: snapshot.vertices, loopSizes: snapshot.loopSizes)
+            return GeometryResult(geometry: PreparedGeometry(vertices: vertices, physicalBoundary: physicalBoundary,
+                outlineVertices: outline.vertices, outlineLoopSizes: outline.loopSizes), contour: nil)
         }
-        let strengths = Array(vertices.prefix(mesh.boundaryCount).map { min(max(-$0.regionShape, 0), 1) })
-        let nozzle = Set(asset.nozzle.vertices)
-        let fixed = nozzle.union(snapshot.contactNormals.map(\.vertex))
-        mesh.smoothBoundary(&vertices, passes: smoothingPasses, weight: smoothingWeight,
-                            skipping: nozzle)
-        let activeStrength = DeflatedRenderSmoothing.apply(to: &vertices, from: 0, asset: asset, mesh: mesh,
-                                                           physicalBoundary: physicalBoundary, fixed: fixed)
-        if snapshot.shape.isCustom && snapshot.loopSizes.count > 2 {
-            // At the ridges between holes, cancel opposing gradients instead of
-            // normalizing their small residual into a full-strength highlight.
-            let positions = vertices.map { Vector2(x: Double($0.position.x), y: Double($0.position.y)) }
-            r141ApplyCoherentNormals(to: &vertices, positions: positions, triangles: asset.interior.triangles,
-                distance: vertices.map { Double($0.boundaryDistance) })
+    }
+
+    /// `prepareGeometry` for every balloon `draw` will draw, in balloon order (nil where `draw`
+    /// skips the balloon). With `parallelGeometryPreparation` and distinct balloon ids, every
+    /// balloon begins (in order), the jobs run concurrently (the calling thread is one of the
+    /// workers), then every balloon finishes (in order). That leaves the renderer state and the
+    /// results as consecutive `prepareGeometry` calls do: a balloon reads and writes only its
+    /// own cache and contour entries, the clock advances once per balloon in the same order,
+    /// and a purge between a begin and its finish only drops an entry the finish stores again.
+    func prepareGeometries(_ balloons: [BalloonSnapshot], windows: [WindowObstacle]) -> [PreparedGeometry?] {
+        var drawn: [(index: Int, asset: BalloonMeshAsset, mesh: BalloonRenderMesh)] = []
+        drawn.reserveCapacity(balloons.count)
+        for (index, b) in balloons.enumerated() {
+            guard b.selectedHoleRenderPayload == nil,
+                  let resources = shapes[b.shape.rawValue], let asset = assets[b.shape.rawValue],
+                  b.vertices.count == asset.vertexCount else { continue }
+            drawn.append((index, asset, resources.mesh))
         }
-        mesh.appendInserted(to: &vertices)
-        let outline = activeStrength > 0
-            ? DeflatedRenderSmoothing.orderedOutline(vertices: vertices, from: 0, mesh: mesh,
-                                                     physicalBoundary: physicalBoundary, strengths: strengths)
-            : (vertices: snapshot.vertices, loopSizes: snapshot.loopSizes)
-        return PreparedGeometry(vertices: vertices, physicalBoundary: physicalBoundary,
-                                outlineVertices: outline.vertices, outlineLoopSizes: outline.loopSizes)
+        var prepared = [PreparedGeometry?](repeating: nil, count: balloons.count)
+        guard Self.parallelGeometryPreparation, drawn.count >= 2,
+              Set(drawn.map { balloons[$0.index].id }).count == drawn.count else {
+            for d in drawn {
+                prepared[d.index] = prepareGeometry(snapshot: balloons[d.index], asset: d.asset, mesh: d.mesh, windows: windows)
+            }
+            return prepared
+        }
+        let starts = drawn.map { beginGeometry(snapshot: balloons[$0.index], asset: $0.asset, mesh: $0.mesh, windows: windows) }
+        var jobs: [(slot: Int, job: GeometryJob)] = []
+        for (slot, start) in starts.enumerated() {
+            if case .compute(let job) = start { jobs.append((slot, job)) }
+        }
+        var results = [GeometryResult?](repeating: nil, count: starts.count)
+        results.withUnsafeMutableBufferPointer { out in
+            DispatchQueue.concurrentPerform(iterations: jobs.count) { k in
+                out[jobs[k].slot] = jobs[k].job.run()
+            }
+        }
+        for (slot, start) in starts.enumerated() {
+            switch start {
+            case .ready(let geometry): prepared[drawn[slot].index] = geometry
+            case .compute(let job): prepared[drawn[slot].index] = finishGeometry(job, results[slot]!)
+            }
+        }
+        return prepared
     }
 
     /// 光照总强度（0关闭）。由设置注入。
@@ -1864,14 +1963,14 @@ final class BalloonRenderer {
         // Three or more balloons reuse each source radius within this surface submission.
         let lightSourceRadii = interBalloonLightingEnabled && lightingGain > 0 && maxLightsPerBalloon > 0 && balloons.count > 2
             ? balloons.map(BalloonRenderer.equivalentRadius) : nil
-        for b in balloons {
+        let preparedGeometries = prepareGeometries(balloons, windows: windows)
+        for (balloonIndex, b) in balloons.enumerated() {
             // Selected payloads must use an explicitly admitted paired-buffer path.
             // Never silently reconstruct legacy geometry from their physical boundary.
             guard b.selectedHoleRenderPayload == nil else { continue }
-            guard let resources = shapes[b.shape.rawValue], let asset = assets[b.shape.rawValue] else { continue }
-            guard b.vertices.count == asset.vertexCount else { continue }
+            guard shapes[b.shape.rawValue] != nil, let asset = assets[b.shape.rawValue] else { continue }
+            guard b.vertices.count == asset.vertexCount, let geometry = preparedGeometries[balloonIndex] else { continue }
             let offset = scratch.count
-            let geometry = prepareGeometry(snapshot: b, asset: asset, mesh: resources.mesh, windows: windows)
             guard geometry.renderFailure == nil else { return false }
             scratch.append(contentsOf: geometry.vertices)
             if b.isSelected {
