@@ -990,12 +990,25 @@ public final class SoftBalloon {
         }
         let (key, revision, policy) = try SoftBalloon.withDonutPublicationPolicyLock {
             () throws -> (ProvenanceDomainKey, UInt64, [UInt8]) in
-            let key = ProvenanceDomainKey(body: ObjectIdentifier(self), owner: ObjectIdentifier(owner),
-                incarnation: root.bodyIncarnation, topologyVersion: root.topologyVersion,
-                schema: "v2-shared-endpoint-exclusion", vertexCount: vertexCount,
-                successors: nextVertex, regionOwners: regionOfVertex, regionNames: regions.map { $0.name },
-                minimumRing: SoftBalloon.provenanceStoredMinRing,
-                maximumPairCount: SparseContactCoverage.maximumPairCount)
+            // The published key is reused when every field equals the key built below (the
+            // same comparisons as its ==), without mapping the region names into a new array.
+            let key: ProvenanceDomainKey
+            if let c = provenanceDomainMetadata?.key, c.body == ObjectIdentifier(self), c.owner == ObjectIdentifier(owner),
+               c.incarnation == root.bodyIncarnation, c.topologyVersion == root.topologyVersion,
+               c.schema == "v2-shared-endpoint-exclusion", c.vertexCount == vertexCount,
+               c.successors == nextVertex, c.regionOwners == regionOfVertex,
+               c.regionNames.elementsEqual(regions.lazy.map { $0.name }),
+               c.minimumRing == SoftBalloon.provenanceStoredMinRing,
+               c.maximumPairCount == SparseContactCoverage.maximumPairCount {
+                key = c
+            } else {
+                key = ProvenanceDomainKey(body: ObjectIdentifier(self), owner: ObjectIdentifier(owner),
+                    incarnation: root.bodyIncarnation, topologyVersion: root.topologyVersion,
+                    schema: "v2-shared-endpoint-exclusion", vertexCount: vertexCount,
+                    successors: nextVertex, regionOwners: regionOfVertex, regionNames: regions.map { $0.name },
+                    minimumRing: SoftBalloon.provenanceStoredMinRing,
+                    maximumPairCount: SparseContactCoverage.maximumPairCount)
+            }
             let cached = provenanceDomainMetadata.flatMap { $0.key == key ? $0 : nil }
             let revision = SoftBalloon.provenanceStoredPolicyRevision
             let policy = cached?.policyRevision == revision ? cached!.policy : provenancePolicy()
@@ -1006,7 +1019,9 @@ public final class SoftBalloon {
             do { pairs = try cached?.pairs ?? provenancePairs() }
             catch { throw provenanceFail("contact_provenance_topology_capacity_\(error)") }
             guard root.pairs == pairs else { throw provenanceFail("contact_provenance_stale_root") }
-            return (key, revision, policy)
+            // Publish the root's own policy array (equal to `policy`, checked above), as the
+            // pairs below are the root's: the next check then compares one shared buffer.
+            return (key, revision, root.eligibilityPolicy)
         }
         _ = try owner.begin(epoch:provenancePoints(expected))
         // Publish only after the unchanged dynamic checks succeed. The policy

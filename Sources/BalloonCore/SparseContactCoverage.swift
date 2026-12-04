@@ -269,7 +269,9 @@ public final class SparseContactCoverage {
     func stageCurrentNumericalEndpoint(_ target:[CoveragePoint],validate:() throws -> Void) throws -> CoverageStage {
         try validateOwner()
         guard pending == nil else {throw CoverageFailure.pendingStage}
-        let targetBits=try Self.bits(target),inputBits=try Self.bits(pose)
+        // validateOwner matched `pose` against a committed root bit for bit (finite, nonempty),
+        // so its words are that root's; they are built only when nothing is committed.
+        let targetBits=try Self.bits(target),inputBits=try committed?.poseBits ?? Self.bits(pose)
         guard target.count==pose.count else {throw CoverageFailure.invalidPose}
         let generation=committed?.generation ?? 0
         guard generation<UInt64.max else {throw CoverageFailure.overflow}
@@ -426,9 +428,9 @@ public final class SparseContactCoverage {
         pending = nil
         guard otherGates else { throw CoverageFailure.rejectedFinalGates }
         guard stage.ownerToken == ownerToken, stage.source === committed,
-              stage.inputBits == (try Self.bits(pose)), stage.inputIncarnation == incarnation,
+              try Self.bitsMatch(pose, stage.inputBits), stage.inputIncarnation == incarnation,
               stage.inputTopology == topologyVersion, stage.inputPolicy == policy,
-              stage.target.poseBits == (try Self.bits(target)), stage.target.pairs == pairs,
+              try Self.bitsMatch(target, stage.target.poseBits), stage.target.pairs == pairs,
               stage.target.eligibilityPolicy == policy, stage.target.bodyIncarnation == incarnation,
               stage.target.topologyVersion == topologyVersion else { throw CoverageFailure.staleBinding }
         installing = true
