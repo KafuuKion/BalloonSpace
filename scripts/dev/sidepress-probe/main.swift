@@ -84,6 +84,10 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     case "ordb": SoftBalloon.contactOrderBridgesNearFace = value != 0   // flat-face order runs include vertices resting just off the face next to a contact
     case "ordl": SoftBalloon.contactOrderLaysBridgedOnFace = value != 0   // a resting vertex put back in order is laid on the face
     case "wload": SoftBalloon.windowContactFrictionFromLoad = value != 0   // late window contact keeps no velocity into the window; friction from its own load
+    case "wloadabs": SoftBalloon.windowContactLoadIgnoresWindowAdvance = value != 0   // wload: the late pass does not give a vertex the speed of a window advancing on it
+    case "wloadmov": SoftBalloon.windowContactLoadMovingOnly = value != 0   // wload only at moving windows; static windows keep the transport
+    case "wgone": PhysicsWorld.departedWindowWithdraws = value != 0   // a window that disappears while pressing a balloon withdraws from it at a bounded speed
+    case "wgonev": PhysicsWorld.departedWindowSpeedScale = value   // that speed as a multiple of retreatMaxSpeed (default 0.25)
     case "pinhold": PhysicsWorld.pinHoldsTouchedMaterial = value != 0   // pin holds the touched membrane where it is
     case "handgrip": PhysicsWorld.handOrientationGrip = Int(value)   // hand-orientation hold: 0 P-D on the velocity field (old), 1 grip (achieved rotation, strength-bounded slip)
     case "gripfreq": PhysicsWorld.handGripFrequencyScale = value   // grip stiffness as a multiple of the grab frequency
@@ -718,15 +722,63 @@ if args.count > 7 && args[7] == "sleepwake" {
         print("  asleep 30 frames: max vertex move \(moved.map { String(format: "%.6f", $0) }) m (exact pose kept if 0)")
     }
     // Woken balloons over `frames` frames after `cmds`: largest per-frame vertex move per balloon (mm).
+    // BS_WAKETRACE=<family>: per frame, that balloon's largest vertex move (mm), its vertex, the
+    // move left after the best rigid fit (shape only), the 2nd-largest vertex move and the mean move.
+    // BS_WAKEDUMP=<family>:<f0>-<f1>[:v1/v2...]: per substep and solver stage of that balloon in the
+    // window stages, the largest vertex move since the previous stage (frame k counts from the stage).
+    typealias P = SIMD2<Double>
+    let env = ProcessInfo.processInfo.environment
+    let traceShape = env["BS_WAKETRACE"]
+    var wakeStageFrame = -1
+    if let spec = env["BS_WAKEDUMP"]?.split(separator: ":").map(String.init), spec.count >= 2 {
+        let fr = spec[1].split(separator: "-").compactMap { Int($0) }
+        let watch = spec.count > 2 ? spec[2].split(separator: "/").compactMap { Int($0) } : []
+        let f0 = fr.first ?? 0, f1 = fr.last ?? Int.max
+        var prev: [Vector2] = []
+        SoftBalloon.diagnosticAnyStageHook = { name, body in
+            guard wakeStageFrame >= f0, wakeStageFrame <= f1,
+                  let id = f.metadata.balloons.first(where: { $0.shape.rawValue == spec[0] })?.id, w.body(of: id) === body else { return }
+            let x = body.positions
+            if name == "0外力" { prev = x; print("wakedump f\(wakeStageFrame) substep"); return }
+            guard prev.count == x.count else { prev = x; return }
+            var best = 0.0, bi = -1
+            for i in x.indices { let d = x[i].distance(to: prev[i]); if d > best { best = d; bi = i } }
+            var line = String(format: "wakedump f%d %@ max %.2f mm @v%d", wakeStageFrame, name, best * 1000, bi)
+            for wv in watch where wv < x.count { let d = x[wv] - prev[wv]; line += String(format: " v%d(%.2f,%.2f)", wv, d.x * 1000, d.y * 1000) }
+            if name == "8终" {
+                let v = body.velocities; var vb = 0.0, vi = -1
+                for i in v.indices where v[i].length > vb { vb = v[i].length; vi = i }
+                line += String(format: " | maxv %.3f m/s @v%d", vb, vi)
+                for wv in watch where wv < x.count { line += String(format: " v%d v=(%.3f,%.3f)", wv, v[wv].x, v[wv].y) }
+            }
+            print(line); prev = x
+        }
+    }
     func wakeReport(_ label: String, _ cmds: [WorldCommand], frames: Int = 60) throws {
         let before = Set(w.sleepingBalloonIDs)
+        let traced = label.hasPrefix(env["BS_WAKESTAGE"] ?? "window")
+        if traced { wakeStageFrame = 0 }
+        defer { wakeStageFrame = -1 }
         var last = pose(); try step(cmds)
         let woke = before.subtracting(w.sleepingBalloonIDs).sorted()
         var peak: [BalloonID: Float] = [:]
         for k in 0..<frames {
             let now = pose()
             for id in now.keys { if let a = last[id], a.count == now[id]!.count { peak[id] = max(peak[id] ?? 0, zip(a, now[id]!).map { simd_distance($0, $1) }.max()!) } }
-            last = now; if k < frames - 1 { try step() }
+            if traced, let ts = traceShape, let b = f.metadata.balloons.first(where: { $0.shape.rawValue == ts }), let a = last[b.id], a.count == b.vertices.count {
+                let d = zip(a, b.vertices).map { simd_distance($0, $1) }
+                let order = d.indices.sorted { d[$0] > d[$1] }
+                // Shape-only: best rigid fit of the previous pose onto this one.
+                let p = a.map { P(Double($0.x), Double($0.y)) }, o = b.vertices.map { P(Double($0.x), Double($0.y)) }
+                let cp = p.reduce(P(0, 0), +) / Double(p.count), co = o.reduce(P(0, 0), +) / Double(o.count)
+                var sxy = 0.0, sdot = 0.0
+                for i in o.indices { let u = p[i] - cp, v = o[i] - co; sdot += simd_dot(u, v); sxy += u.x * v.y - u.y * v.x }
+                let th = atan2(sxy, sdot), c = cos(th), s = sin(th)
+                let shape = o.indices.map { i -> Double in let u = p[i] - cp; return simd_distance(P(c * u.x - s * u.y, s * u.x + c * u.y) + co, o[i]) }.max()!
+                print(String(format: "  trace %@ f%d max %.2f mm @v%d (%.3f,%.3f)  2nd %.2f @v%d  shape %.2f  mean %.2f  centroid dy %.2f", label, k, d[order[0]] * 1000, order[0],
+                    b.vertices[order[0]].x, b.vertices[order[0]].y, d[order[1]] * 1000, order[1], shape * 1000, d.reduce(0, +) / Float(d.count) * 1000, (co.y - cp.y) * 1000))
+            }
+            last = now; if k < frames - 1 { if traced { wakeStageFrame = k + 1 }; try step() }
         }
         let names = f.metadata.balloons.map { b in "\(b.shape.rawValue)\(woke.contains(b.id) ? "(woke)" : "") \(String(format: "%.3f", (peak[b.id] ?? 0) * 1000)) mm" }
         print("\(label): woke \(woke.count)/\(before.count); per-frame max vertex move over \(frames) frames: \(names.joined(separator: ", "))")
@@ -807,6 +859,142 @@ if args.count > 7 && args[7] == "sleepwake" {
     }
     print(String(format: "cost: all asleep %.3f ms/frame (%d frames), all awake %.3f ms/frame (%d frames)",
         cost.asleep / Double(max(cost.nAsleep, 1)), cost.nAsleep, cost.awake / Double(max(cost.nAwake, 1)), cost.nAwake))
+    exit(0)
+}
+if args.count > 7 && args[7] == "wgone" {
+    // A window pressing a resting balloon disappears. Per family (BS_WGONE_FAMILIES, default all
+    // seven; sleep off): the balloon falls onto the floor and rests 3 s, a window appears over its
+    // top pressing BS_WGONE_DEPTH (default 0.03 m) into its bounding box (BS_WGONE_SIDE=1: from the
+    // right side, the balloon against the left screen edge), holds 1 s, disappears; 1.5 s after.
+    // Prints the largest per-frame vertex move and its shape-only part (after the best rigid fit)
+    // while it appears and after it is gone, the centroid's push-down and its rise above the
+    // pre-press rest afterwards (hop), and the frames until every vertex moves < 0.5 mm per frame.
+    // BS_FRAMES=<dir>: frames from 10 before the window goes to <dir>/<family>/, BS_LABEL a header label.
+    typealias P = SIMD2<Double>
+    let env = ProcessInfo.processInfo.environment
+    let fams = (env["BS_WGONE_FAMILIES"] ?? "round,heart,donut,bunny,notes,rabbit-cookie,treble").split(separator: ",").compactMap { BalloonShape(rawValue: String($0)) }
+    let depth = Double(env["BS_WGONE_DEPTH"] ?? "") ?? 0.03
+    let side = env["BS_WGONE_SIDE"] == "1"
+    // BS_WGONE_SHELF=1: the balloon rests on a window top (a shelf) instead, which then disappears:
+    // the centroid's fall after 5/10/15/20/30 frames (a support that is gone must not hold it up).
+    let shelf = env["BS_WGONE_SHELF"] == "1"
+    // BS_WGONE_MOVE=<m/s>: instead of disappearing, the pressing window moves away (up, or right
+    // with BS_WGONE_SIDE) at that speed, as a dragged window (velocity and previous frame set).
+    let moveAway = Double(env["BS_WGONE_MOVE"] ?? "")
+    let frameRoot = env["BS_FRAMES"].map { URL(fileURLWithPath: $0, isDirectory: true) }
+    var s = settings; s.balloonSleepOptions = BalloonSleepOptions(enabled: false)
+    let catalog = assets.filter { $0.shape != "donut" } + [try generalDonutAsset()]
+    for shape in fams {
+        let w = appLikeWorld(); w.setMaterialTailRowCandidateEnabled(true)
+        var tt = 0.0
+        var f = try w.stepOwned(realElapsed: 0, obstacles: snapshot(0, []), commands: catalog.map { .registerMesh($0) } + [.applySettings(s)], substepsPerFrame: substeps)
+        f = try w.stepOwned(realElapsed: 0, obstacles: snapshot(0, []), commands: [birth(shape, Vector2(x: side ? 0.2 : 1.6, y: shelf ? 0.75 : 0.4))], substepsPerFrame: substeps)
+        var windows: [WindowObstacle] = shelf ? [WindowObstacle(id: 32, frame: BoardRect(x: 1.0, y: -0.5, width: 1.2, height: 0.8), layer: .normal, cornerRadius: 10 / 455.4)] : []
+        var view: (c: P, span: Double)? = nil, frameNo = 0, phase = "rest"
+        let dir = frameRoot.map { $0.appendingPathComponent(shape.rawValue, isDirectory: true) }
+        if let d = dir { try FileManager.default.createDirectory(at: d, withIntermediateDirectories: true) }
+        func pose() -> [P] { f.metadata.balloons.first.map { $0.vertices.map { P(Double($0.x), Double($0.y)) } } ?? [] }
+        func render() {
+            guard let d = dir, let v = view, let b = f.metadata.balloons.first else { return }
+            let px = 420, header = 30, sc = Double(px) / v.span
+            guard let ctx = CGContext(data: nil, width: px, height: px + header, bitsPerComponent: 8, bytesPerRow: 0,
+                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return }
+            ctx.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1)); ctx.fill(CGRect(x: 0, y: 0, width: px, height: px + header))
+            func pt(_ p: P) -> CGPoint { CGPoint(x: (p.x - v.c.x) * sc + Double(px) / 2, y: (p.y - v.c.y) * sc + Double(px) / 2) }
+            ctx.saveGState(); ctx.clip(to: CGRect(x: 0, y: 0, width: px, height: px))
+            ctx.setFillColor(CGColor(red: 0.3, green: 0.3, blue: 0.3, alpha: 1)); ctx.fill(CGRect(x: 0, y: 0, width: CGFloat(px), height: pt(P(0, 0)).y))
+            for wo in windows {
+                let a = pt(P(wo.frame.minX, wo.frame.minY)), c = pt(P(wo.frame.maxX, wo.frame.maxY))
+                ctx.setFillColor(CGColor(red: 0.62, green: 0.62, blue: 0.62, alpha: 1)); ctx.fill(CGRect(x: a.x, y: a.y, width: c.x - a.x, height: c.y - a.y))
+            }
+            ctx.beginPath()
+            var k = 0
+            for n in b.loopSizes {
+                for i in 0..<n { let q = pt(P(Double(b.vertices[k + i].x), Double(b.vertices[k + i].y))); if i == 0 { ctx.move(to: q) } else { ctx.addLine(to: q) } }
+                ctx.closePath(); k += n
+            }
+            ctx.setFillColor(CGColor(red: 0.95, green: 0.25, blue: 0.25, alpha: 0.45)); ctx.setStrokeColor(CGColor(red: 0, green: 0, blue: 0, alpha: 0.9))
+            ctx.setLineWidth(1.4); ctx.drawPath(using: .eoFillStroke)
+            ctx.setFillColor(CGColor(red: 0, green: 0, blue: 0, alpha: 1)); ctx.fill(CGRect(x: 10, y: Double(px) - 16, width: 0.01 * sc, height: 3))   // 1 cm
+            ctx.restoreGState()
+            ctx.setFillColor(CGColor(red: 0.12, green: 0.12, blue: 0.12, alpha: 1)); ctx.fill(CGRect(x: 0, y: px, width: px, height: header))
+            let font = CTFontCreateWithName("Menlo" as CFString, 12, nil)
+            let label = (env["BS_LABEL"].map { $0 + "  " } ?? "") + String(format: "%@ %@ t=%5.2f", shape.rawValue, phase, tt)
+            let attr = NSAttributedString(string: label, attributes: [NSAttributedString.Key(kCTFontAttributeName as String): font,
+                NSAttributedString.Key(kCTForegroundColorAttributeName as String): CGColor(red: 1, green: 1, blue: 1, alpha: 1)])
+            ctx.textPosition = CGPoint(x: 8, y: Double(px) + 10); CTLineDraw(CTLineCreateWithAttributedString(attr), ctx)
+            frameNo += 1
+            guard let img = ctx.makeImage(), let dest = CGImageDestinationCreateWithURL(d.appendingPathComponent(String(format: "%04d.png", frameNo)) as CFURL,
+                UTType.png.identifier as CFString, 1, nil) else { return }
+            CGImageDestinationAddImage(dest, img, nil); CGImageDestinationFinalize(dest)
+        }
+        // Per frame: (largest vertex move, shape-only move, centroid y).
+        func stepMeasured(_ n: Int, draw: Bool) throws -> [(move: Double, shape: Double, cy: Double)] {
+            var out: [(Double, Double, Double)] = []
+            for _ in 0..<n {
+                let a = pose()
+                tt += dt; f = try w.stepOwned(realElapsed: dt, obstacles: snapshot(tt, windows), commands: [], substepsPerFrame: substeps)
+                let o = pose()
+                guard a.count == o.count, !o.isEmpty else { out.append((0, 0, 0)); continue }
+                let ca = a.reduce(P(0, 0), +) / Double(a.count), co = o.reduce(P(0, 0), +) / Double(o.count)
+                var sxy = 0.0, sdot = 0.0
+                for i in o.indices { let u = a[i] - ca, v = o[i] - co; sdot += simd_dot(u, v); sxy += u.x * v.y - u.y * v.x }
+                let th = atan2(sxy, sdot), c = cos(th), sn = sin(th)
+                var mv = 0.0, sh = 0.0
+                for i in o.indices {
+                    mv = max(mv, simd_distance(a[i], o[i]))
+                    let u = a[i] - ca; sh = max(sh, simd_distance(P(c * u.x - sn * u.y, sn * u.x + c * u.y) + co, o[i]))
+                }
+                out.append((mv, sh, co.y))
+                if draw { render() }
+            }
+            return out
+        }
+        _ = try stepMeasured(180, draw: false)
+        let o = pose(), xs = o.map(\.x), ys = o.map(\.y)
+        let restY = o.reduce(P(0, 0), +).y / Double(o.count)
+        view = (P(0.5 * (xs.min()! + xs.max()!), 0.5 * (ys.min()! + ys.max()!)), 1.15 * max(xs.max()! - xs.min()!, ys.max()! - ys.min()!) + 0.1)
+        if shelf {
+            let held = try stepMeasured(10, draw: true)
+            windows = []; phase = "shelf gone"
+            let gone = try stepMeasured(60, draw: true)
+            let y0 = held.last!.cy
+            print(String(format: "%@ shelf gone: centroid fall after 5/10/15/20/30 frames %@ mm; max per-frame vertex move %.2f mm (shape %.2f)", shape.rawValue,
+                [4, 9, 14, 19, 29].map { String(format: "%.1f", (y0 - gone[$0].cy) * 1000) }.joined(separator: "/"), gone.map(\.move).max()! * 1000, gone.map(\.shape).max()! * 1000))
+            continue
+        }
+        windows = [side
+            ? WindowObstacle(id: 31, frame: BoardRect(x: xs.max()! - depth, y: -0.05, width: 0.5, height: ys.max()! + 0.3), layer: .normal, cornerRadius: 10 / 455.4)
+            : WindowObstacle(id: 31, frame: BoardRect(x: xs.min()! - 0.05, y: ys.max()! - depth, width: xs.max()! - xs.min()! + 0.1, height: 0.5), layer: .normal, cornerRadius: 10 / 455.4)]
+        phase = "window"
+        let appear = try stepMeasured(50, draw: false)
+        let pressed = try stepMeasured(10, draw: true)
+        let pressedY = pressed.last!.cy
+        windows = []; phase = "gone"
+        var gone: [(move: Double, shape: Double, cy: Double)] = []
+        if let v = moveAway, let w0 = pressed.isEmpty ? nil : Optional(WindowObstacle(id: 31, frame: side
+                ? BoardRect(x: xs.max()! - depth, y: -0.05, width: 0.5, height: ys.max()! + 0.3)
+                : BoardRect(x: xs.min()! - 0.05, y: ys.max()! - depth, width: xs.max()! - xs.min()! + 0.1, height: 0.5), layer: .normal, cornerRadius: 10 / 455.4)) {
+            phase = String(format: "moves away %.1f m/s", v)
+            let u = side ? P(1, 0) : P(0, 1)
+            for k in 0..<90 {
+                var w = w0
+                func at(_ n: Int) -> BoardRect { BoardRect(x: w0.frame.x + u.x * v * dt * Double(n), y: w0.frame.y + u.y * v * dt * Double(n), width: w0.frame.width, height: w0.frame.height) }
+                w.frame = at(k + 1); w.previousFrame = at(k); w.velocity = Vector2(x: u.x * v, y: u.y * v)
+                windows = [w]
+                gone += try stepMeasured(1, draw: true)
+            }
+            windows = []
+        } else {
+            gone = try stepMeasured(90, draw: true)
+        }
+        let settleAt = (gone.lastIndex { $0.move >= 0.0005 } ?? -1) + 1
+        let fail = f.metadata.balloons.first == nil ? " (balloon lost)" : ""
+        print(String(format: "%@ %@: appear max %.2f mm (shape %.2f); pressed centroid %+.1f mm; gone max %.2f mm (shape %.2f) at frame %d, frame 0 %.2f mm, frames >5 mm %d; rise above rest %.1f mm (above pressed %.1f); settled after %d frames%@",
+            shape.rawValue, side ? "side" : "top", appear.map(\.move).max()! * 1000, appear.map(\.shape).max()! * 1000, (pressedY - restY) * 1000,
+            gone.map(\.move).max()! * 1000, gone.map(\.shape).max()! * 1000, gone.indices.max { gone[$0].move < gone[$1].move }!, gone[0].move * 1000,
+            gone.filter { $0.move > 0.005 }.count, (gone.map(\.cy).max()! - restY) * 1000, (gone.map(\.cy).max()! - pressedY) * 1000, settleAt, fail))
+    }
     exit(0)
 }
 if args.count > 7 && args[7].hasPrefix("drag") {
