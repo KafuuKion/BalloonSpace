@@ -1705,6 +1705,8 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     var bendingDelta: [Vector2] = []
     var bendingScale: [Double] = []
     private var bendingGoalOwner:[Int]=[]
+    /// Each region's membrane slack fade (0 slack near empty, 1 from 60 % of the standard area).
+    private var bendingRegionSlack: [Double] = []
     private var regionBendingStageFacts:[[String:Any]]=[]
     // Full operator geometry is opt-in diagnosis only, never normal use.
     private let regionBendingStageEnabled=ProcessInfo.processInfo.environment["BALLOON_R141_STAGE_GEOMETRY_DIAGNOSTICS"]=="1"
@@ -1916,6 +1918,18 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     public static var membraneOrderGuard = true
     /// Diagnosis: call `diagnosticAnyStageHook` after each stride of each iterative membrane sweep.
     public static var diagnosticMembraneStages = false
+    /// Iterative membrane: box-average each coarse stride's correction field along the
+    /// outline (half width = fraction * stride, for strides >= 2, `passes` times: 2 is a
+    /// triangle kernel) before applying it, blended in by (1 - slack) of each vertex's region
+    /// when gated. Near empty a stride-32 sweep pushed one Notes neck-junction vertex 1.3 mm
+    /// per sweep while its neighbours stayed, folding it to 176 deg within a substep; spread
+    /// over a triangle of +-16 vertices it is gone (first puff 42 deg). Ungated, the same
+    /// smoothing also changes the taut membrane (gdonut overlap 7 pt2, seam max 20 mm, drag
+    /// lag 18.5 -> 10 mm); gated, every probe regression at a taut membrane is bit-identical.
+    /// Fraction 0 is off.
+    public static var membraneCoarseSmoothFraction = 0.25
+    public static var membraneCoarseSmoothPasses = 2
+    public static var membraneCoarseSmoothSlackGated = true
     /// 膜跨度与弯曲约束的每子步扫掠次数与Jacobi欠松弛系数（决策79；标定期间可由工具改写）。
     static var bendingIterations = 2
     static var bendingRelax = 0.3
@@ -10764,15 +10778,17 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     /// few milligrams behind a neck wall. The correction keeps the body's momentum and angular
     /// momentum: its mass-weighted translation and rotation are removed (the pressure has no net
     /// force or torque on the body), which leaves the area change unchanged to first order.
-    /// With equal vertex masses this is the mass-weighted projection. Diagnosis A/B switch.
-    public static var gasAreaResponseUniform = false
+    /// With equal vertex masses this is the mass-weighted projection. On by default together
+    /// with `gasAreaSmoothHalfWidth` (alone it worsened the mean seam jag; smoothed it does not).
+    public static var gasAreaResponseUniform = true
     /// With the uniform area response: the correction field is the area gradient averaged over
     /// the outline neighbours within this many vertices (a smoothed, Sobolev-type gradient),
     /// scaled to remove the same area error. The plain gradient moves a concave corner less
     /// than its two neighbours, whose normals converge on it, so each push deepens the corner
     /// (the swallowtail of an outward offset); averaged, the corner moves with its neighbours.
-    /// 0 is the plain gradient. Diagnosis A/B switch.
-    public static var gasAreaSmoothHalfWidth = 0
+    /// 0 is the plain gradient. 4 by default: first-puff corners from 64-113 deg to 32-49 deg;
+    /// 8 is better still there but worsens the deep heart side-press seam (mean 2.3 -> 4.6 mm).
+    public static var gasAreaSmoothHalfWidth = 4
     private func projectGasAreaUniform(ids: [Int], grads gradsIn: [Vector2], mouthIDs: [Int], mouthGrads mouthGradsIn: [Vector2],
                                        error c: Double, maxCorrection: Double) {
         var grads = gradsIn, mouthGrads = mouthGradsIn
@@ -11625,9 +11641,53 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         // 由粗到细：宽跨度先把大波长的偏离拉回来，再逐级细化。单尺度时局部算子是高通的，宽凹坑属于它的慢模态
         // （每次扫掠只收敛不到两成，实测按压2 cm仍只需0.09 N），多尺度等价于一次V循环的粗网格修正。
         let orderGuard = SoftBalloon.membraneOrderGuard
+        // Coarse correction smoothing (option `membraneCoarseSmoothFraction`): a stride-s sweep
+        // measures single vertices and moves single vertices, so a local kink near a row's
+        // centre comes back as a one-vertex push. Its correction field is box-averaged along
+        // the outline (half width fraction * s, `membraneCoarseSmoothPasses` times) before it
+        // is applied. The rows and their fixed point are unchanged; a smooth field passes
+        // nearly unchanged; only the rough part of a coarse correction is spread.
+        var smoothFraction = SoftBalloon.membraneCoarseSmoothFraction
+        let smoothPasses = max(SoftBalloon.membraneCoarseSmoothPasses, 1)
+        var smoothScratch: [Vector2] = []
+        // Slack-gated: the smoothed field is blended in by (1 - slack) of the vertex's region,
+        // so a taut membrane keeps the plain coarse response exactly.
+        var smoothWeight: [Double] = []
+        if smoothFraction > 0 && SoftBalloon.membraneCoarseSmoothSlackGated {
+            smoothWeight = (0..<vertexCount).map { v in
+                let o = bendingGoalOwner.count == vertexCount ? bendingGoalOwner[v] : -1
+                return o >= 0 && o < bendingRegionSlack.count ? 1 - bendingRegionSlack[o] : 0
+            }
+            if !smoothWeight.contains(where: { $0 > 0 }) { smoothFraction = 0 }
+        }
+        var smoothOriginal: [Vector2] = []
+        func smoothDelta(stride: Int) {
+            let h = Int((Double(stride) * smoothFraction).rounded())
+            guard stride >= 2, h >= 1 else { return }
+            let inv = 1.0 / Double(2 * h + 1)
+            if !smoothWeight.isEmpty { smoothOriginal = delta }
+            defer {
+                if !smoothWeight.isEmpty {
+                    for v in 0..<vertexCount { delta[v] = smoothOriginal[v] + (delta[v] - smoothOriginal[v]) * smoothWeight[v] }
+                }
+            }
+            for _ in 0..<smoothPasses {
+                smoothScratch = delta
+                for range in loopRanges where range.count > 2 * h {
+                    let n = range.count, s0 = range.start
+                    var sum = Vector2.zero
+                    for o in -h...h { sum += smoothScratch[s0 + positiveModulo(o, n)] }
+                    for k in 0..<n {
+                        delta[s0 + k] = sum * inv
+                        sum += smoothScratch[s0 + (k + h + 1) % n] - smoothScratch[s0 + positiveModulo(k - h, n)]
+                    }
+                }
+            }
+        }
         for it in 0..<iterations {
             for (k, rows) in spans.enumerated() {
                 if !accumulateSpans(rows, neighbourSpan: orderGuard && strides[k] == 1) { continue }
+                if smoothFraction > 0 { smoothDelta(stride: strides[k]) }
                 applyBendingDelta()
                 if SoftBalloon.diagnosticMembraneStages, let hook = SoftBalloon.diagnosticAnyStageHook {
                     hook("1膜 s\(strides[k]) i\(it)", self)
@@ -13016,6 +13076,8 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             slack = slack * slack * (3.0 - 2.0 * slack)  // smoothstep：线性淡入在跨过阈值时仍会有一下拽动
             bendingRegionForce[ci] = 2.0 * tension * depth * options.membraneBendingScale * slack
             bendingRegionStretch[ci] = 2.0 * slope * depth * options.membraneBendingScale * slack
+            if bendingRegionSlack.count != regions.count { bendingRegionSlack = [Double](repeating: 1, count: regions.count) }
+            bendingRegionSlack[ci] = slack
             }
             // Keep force/stretch current after shape changed area/perimeter;
             // only the same authored target construction is redundant here.
