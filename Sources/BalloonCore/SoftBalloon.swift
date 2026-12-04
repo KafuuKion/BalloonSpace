@@ -9777,6 +9777,13 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     /// 本子步里**由窗口**造成的穿透深度（`penetrationNow` 的子集：墙的那份不进这里）。
     /// 只有 `SoftBalloon.unfoldContactSkipWallsOnly` 用得到，见 `unfoldInvertedRegions`。
     var windowPenetrationNow: [Double] = []
+    /// `mouthSolidAreaFloor` only: the direction of the last contact correction each vertex got
+    /// (out of the obstacle) and the substep it was recorded in (`mouthFloorSubstep`).
+    var mouthFloorContactNormal: [Vector2] = []
+    var mouthFloorContactStamp: [Int] = []
+    /// What pressed it: 1 screen wall, 2 window, 3 another balloon.
+    var mouthFloorContactKind: [UInt8] = []
+    var mouthFloorSubstep = 0
 
 
     public func endSubstep(dt: Double, options: SolverOptions, contactCorrectionLimit: Double? = nil,
@@ -9817,6 +9824,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         if lastPenetration.count == vertexCount {
             for i in 0..<vertexCount { lastPenetration[i] = penetrationNow[i]; penetrationNow[i] = 0 }
         }
+        if SoftBalloon.mouthSolidAreaFloor > 0 { mouthFloorSubstep &+= 1 }
         if windowPenetrationNow.count == vertexCount {
             for i in 0..<vertexCount { windowPenetrationNow[i] = 0 }
         }
@@ -10321,6 +10329,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             }
         }
         penetrationNow[i]=max(penetrationNow[i],depth)
+        if SoftBalloon.mouthSolidAreaFloor > 0 { noteMouthFloorContact(i, n, kind: fromWindow ? 2 : 1) }
         if fromWindow,windowPenetrationNow.count==vertexCount {
             windowPenetrationNow[i]=max(windowPenetrationNow[i],depth)
         }
@@ -10477,6 +10486,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         let newlyAdded = SoftBalloon.transportOnlyNewPenetration
             ? Swift.max(0, depth - lastPenetration[i]) : depth
         penetrationNow[i] = Swift.max(penetrationNow[i], depth)
+        if SoftBalloon.mouthSolidAreaFloor > 0 { noteMouthFloorContact(i, n, kind: fromWindow ? 2 : 1) }
         if fromWindow, windowPenetrationNow.count == vertexCount {
             windowPenetrationNow[i] = Swift.max(windowPenetrationNow[i], depth)
         }
@@ -10529,6 +10539,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         if d.x != 0 || d.y != 0 {
             if gasLoadContactBits.count != vertexCount { gasLoadContactBits = [UInt8](repeating: 0, count: vertexCount) }
             gasLoadContactBits[i] |= Self.gasLoadPeerNow
+            if SoftBalloon.mouthSolidAreaFloor > 0 { noteMouthFloorContact(i, d * (1 / d.length), kind: 3) }
         }
     }
 
@@ -10819,6 +10830,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                 workingPositions[vid] += mouthGrads[k] * (dl / workingMasses[vid])
             }
         }
+        if SoftBalloon.mouthSolidAreaFloor > 0, SoftBalloon.mouthSolidAreaFloorStages & 1 != 0 { keepMouthSolidArea() }
     }
 
     /// The chamber area pass as the gas pressure acts: the same normal correction per unit of
@@ -16058,6 +16070,162 @@ extension SoftBalloon {
             if extra > 1e-12 {
                 resolveContactPositionOnly(vertex: v, penetration: -extra, normal: n, fromWindow: true,
                                            obstacleVelocity: obstacleVelocity, friction: 0, dt: dt)
+            }
+        }
+    }
+}
+
+extension SoftBalloon {
+    /// Option (fraction, 0 = off; probe knob `mfloor`): the tied mouth piece (the nozzle's throat
+    /// region: rootA, knot, rolled lips, rootB) keeps at least this fraction of its smallest
+    /// authored area (the deflated keyframe's; 46 mm2 in every family). It is solid rubber, but no
+    /// stage resists crushing it: its edges carry tension only, `knotBeyondClamp` caps growth only,
+    /// the area pass only sets its target, and shape matching is a soft pull. Pressed on a window,
+    /// each pass lays the knot flat on the face while the roots, not in contact, are not pushed
+    /// ahead of it, so the piece goes to zero area within a few frames (Rabbit-Cookie cycle
+    /// 46 -> 13 mm2 at f165, Heart 56 -> 0 in two frames) and its free corner stands out as a
+    /// needle beside the neck. The floor is a one-sided area constraint on that polygon, solved
+    /// along its area gradient by inverse mass; a vertex pressed by a wall, window or another
+    /// balloon in this or the previous substep may only move away from what pressed it (no push
+    /// into an obstacle). Position correction (its velocity is the reaction), unless
+    /// `mouthSolidAreaFloorTransport`. At 1 with the other defaults (vscore scenarios, 7 families):
+    /// knot-needle visible frames 1736 -> 316, all visible outward 1869 -> 475, new inward notches
+    /// 633 -> 461, feel unchanged; the Rabbit-Cookie wrest press, whose neck lies folded flat on the
+    /// window, shows the held knot as a hook (12 px) where the flattened piece was invisible.
+    public static var mouthSolidAreaFloor = 0.0
+    /// Where: bit 1 at the end of the area pass (after the early contacts), bit 2 after the late
+    /// contacts of every substep (probe knob `mfloorat`). Late only (2) left 509 knot-needle
+    /// frames on the vscore scenarios, both (3) 342 (option off 1736; without the step cap).
+    public static var mouthSolidAreaFloorStages = 3
+    /// The floor's correction moves position and history together (probe knob `mfloortr`).
+    public static var mouthSolidAreaFloorTransport = false
+    /// Linearised projections per application (the area is quadratic in the positions).
+    public static var mouthSolidAreaFloorPasses = 3
+    /// Arc length (m) over which the neck wall beyond each root follows the root's correction with
+    /// a tent weight (0: the roots move alone; probe knob `mfloorsp`, mm). Without it the lifted
+    /// root stands out of the neck as a new corner (any-contact scope: knot-needle frames 583,
+    /// new inward notches 1495 vs 633 option off); 12 mm frees needles on Rabbit-Cookie neck0/neck100 and worsens
+    /// the Heart side-press seam (1.95 vs 1.71 mm at 8).
+    public static var mouthSolidAreaFloorSpread = 0.008
+    /// The floor leaves a piece whose area is below -this x the floor alone (turned inside out).
+    public static var mouthSolidAreaFloorInversionTolerance = 0.1
+    /// Largest move (m) of a mouth vertex in one application (0: none; probe knob `mfloormax`, mm):
+    /// a large deficit is restored over several substeps. Without it a Heart pressed deep into the
+    /// corner of a window and the screen floor was thrown apart (side press gap 0.6: seam max
+    /// 352 mm, or the body's own nonpositive-area refusal); 1 mm keeps those runs at their
+    /// option-off jumps.
+    public static var mouthSolidAreaFloorMaxStep = 0.001
+    /// Which contacts make the floor act: 1 windows (default), 2 windows and other balloons, 0 any
+    /// contact or none. Screen walls are left out by default for the same reason as the flat-face
+    /// order rule: a Round resting on its knot on the screen floor holds its mouth at ~36 mm2
+    /// (78 %), and the tuned drop and floor drag depend on that contact (floor 0.8 there: drag
+    /// lag 19.2 -> 6.9 mm, rebounds 37.1/18.5/15.6/13.0 -> 42.7/24.1/21.5/20.5 mm). Probe `mfloorscope`.
+    public static var mouthSolidAreaFloorScope = 1
+    /// Diagnosis: print each application that finds the floor violated (probe env `BS_MFLOORLOG=1`).
+    public static var diagnosticMouthFloorLog = false
+
+    func noteMouthFloorContact(_ i: Int, _ n: Vector2, kind: UInt8) {
+        if mouthFloorContactNormal.count != vertexCount {
+            mouthFloorContactNormal = [Vector2](repeating: .zero, count: vertexCount)
+            mouthFloorContactStamp = [Int](repeating: Int.min / 2, count: vertexCount)
+            mouthFloorContactKind = [UInt8](repeating: 0, count: vertexCount)
+        }
+        guard n.x.isFinite, n.y.isFinite, n.lengthSquared > 0 else { return }
+        mouthFloorContactNormal[i] = n
+        mouthFloorContactStamp[i] = mouthFloorSubstep
+        mouthFloorContactKind[i] = kind
+    }
+
+    func keepMouthSolidArea() {
+        let fraction = Self.mouthSolidAreaFloor
+        guard fraction > 0, let nz = nozzle, regions.indices.contains(nz.regionIndex),
+              provenancePoseMutationAllowed() else { return }
+        let region = regions[nz.regionIndex]
+        let ids = region.vertexIDs
+        let floor = fraction * region.deflatedArea
+        guard floor > 0, ids.count >= 3, ids.allSatisfy({ $0 >= 0 && $0 < vertexCount }) else { return }
+        let haveContacts = mouthFloorContactNormal.count == vertexCount
+        // Only while the piece is pressed by one of the obstacles in scope (windows by default).
+        if Self.mouthSolidAreaFloorScope > 0 {
+            guard haveContacts, ids.contains(where: { v in
+                mouthFloorContactStamp[v] >= mouthFloorSubstep - 1
+                    && (mouthFloorContactKind[v] == 2 || (Self.mouthSolidAreaFloorScope == 2 && mouthFloorContactKind[v] == 3))
+            }) else { return }
+        }
+        // The piece's polygon in its vertex order (rootA ... rootB, closed by the root chord): area
+        // relative to its first point, and the exact area gradient of each vertex.
+        let count = ids.count
+        func pieceArea() -> Double {
+            let o = workingPositions[ids[0]]
+            var a = 0.0
+            for k in 0..<count { a += (workingPositions[ids[k]] - o).cross(workingPositions[ids[(k + 1) % count]] - o) }
+            return 0.5 * a
+        }
+        func pieceGradient(_ k: Int) -> Vector2 {
+            let next = workingPositions[ids[(k + 1) % count]], prev = workingPositions[ids[(k + count - 1) % count]]
+            return Vector2(x: 0.5 * (next.y - prev.y), y: -0.5 * (next.x - prev.x))
+        }
+        var dirs = [Vector2](repeating: .zero, count: count), grads = dirs
+        for pass in 0..<Swift.max(Self.mouthSolidAreaFloorPasses, 1) {
+            let area = pieceArea()
+            let deficit = floor - area
+            guard deficit > floor * 1e-4 else { return }
+            // A crushed piece, not a tangled one: an outline turned inside out (jammed in a corner
+            // between a window and the screen floor, vertices tens of mm apart) is not restored by
+            // pushing its area back, and doing so threw a pressed Heart 71 mm in one frame.
+            guard area > -Self.mouthSolidAreaFloorInversionTolerance * floor else { return }
+            if pass == 0, Self.diagnosticMouthFloorLog {
+                let pressed = ids.map { haveContacts && mouthFloorContactStamp[$0] >= mouthFloorSubstep - 1 ? "x" : "." }.joined()
+                print(String(format: "mfloor sub %d area %.1f floor %.1f mm2 pressed %@", mouthFloorSubstep, (floor - deficit) * 1e6, floor * 1e6, pressed)
+                      + ids.map { String(format: " %d:%.2f,%.2f", $0, workingPositions[$0].x * 1000, workingPositions[$0].y * 1000) }.joined()
+                      + ids.map { v -> String in
+                          guard haveContacts, mouthFloorContactStamp[v] >= mouthFloorSubstep - 1 else { return "" }
+                          let n = mouthFloorContactNormal[v]; return String(format: " n%d(%.2f,%.2f)", v, n.x, n.y) }.joined())
+            }
+            for k in 0..<count { grads[k] = pieceGradient(k) }
+            var denom = 0.0
+            for (k, v) in ids.enumerated() {
+                var d = grads[k]
+                if haveContacts, mouthFloorContactStamp[v] >= mouthFloorSubstep - 1 {
+                    // Pressed: only the part of the push that leaves the obstacle.
+                    let n = mouthFloorContactNormal[v], out = d.dot(n)
+                    d = out > 0 ? n * out : .zero
+                }
+                dirs[k] = d
+                denom += d.dot(grads[k]) / workingMasses[v]
+            }
+            guard denom > 1e-18 else { return }
+            var lambda = deficit / denom
+            if Self.mouthSolidAreaFloorMaxStep > 0 {
+                var most = 0.0
+                for (k, v) in ids.enumerated() { most = Swift.max(most, dirs[k].length * lambda / workingMasses[v]) }
+                if most > Self.mouthSolidAreaFloorMaxStep { lambda *= Self.mouthSolidAreaFloorMaxStep / most }
+            }
+            let spread = Self.mouthSolidAreaFloorSpread
+            for (k, v) in ids.enumerated() where dirs[k] != .zero {
+                let shift = dirs[k] * (lambda / workingMasses[v])
+                if spread > 0, v == nz.rootA || v == nz.rootB {
+                    // The neck wall beyond the root follows it, tapering to nothing over `spread` of arc.
+                    let forward = v == nz.rootB
+                    var at = v, s = 0.0
+                    for _ in 0..<(vertexCount / 4) {
+                        let next = forward ? nextVertex[at] : prevVertex[at]
+                        if ids.contains(next) { break }
+                        s += (workingPositions[next] - workingPositions[at]).length
+                        let w = 1 - s / spread
+                        if w <= 0 { break }
+                        var d = shift * w
+                        if haveContacts, mouthFloorContactStamp[next] >= mouthFloorSubstep - 1 {
+                            let n = mouthFloorContactNormal[next], out = d.dot(n)
+                            d = out > 0 ? n * out : .zero
+                        }
+                        workingPositions[next] += d
+                        if Self.mouthSolidAreaFloorTransport { workingPreviousPositions[next] += d }
+                        at = next
+                    }
+                }
+                workingPositions[v] += shift
+                if Self.mouthSolidAreaFloorTransport { workingPreviousPositions[v] += shift }
             }
         }
     }

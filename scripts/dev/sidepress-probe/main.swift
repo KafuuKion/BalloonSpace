@@ -133,6 +133,14 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     case "edgelimit": SoftBalloon.membraneEdgeCollapseLimit = value   // iterative membrane: max fraction of an edge one stride correction may remove (0 off)
     case "edgemode": SoftBalloon.membraneEdgeCollapseMode = Int(value)   // 1 trim the pair along the edge, 2 scale the stride relax
     case "thrwhole": SoftBalloon.throatMovesWholeAtWindow = value != 0   // throat leaves a window as a whole (deepest projection), not per vertex
+    case "mfloor": SoftBalloon.mouthSolidAreaFloor = value   // tied mouth piece keeps >= this fraction of its deflated area (0 off)
+    case "mfloorat": SoftBalloon.mouthSolidAreaFloorStages = Int(value)   // mfloor where: 1 area pass, 2 after late contacts, 3 both
+    case "mfloortr": SoftBalloon.mouthSolidAreaFloorTransport = value != 0   // mfloor correction as transport (no velocity)
+    case "mfloorpass": SoftBalloon.mouthSolidAreaFloorPasses = Int(value)   // mfloor linearised passes per application
+    case "mfloorsp": SoftBalloon.mouthSolidAreaFloorSpread = value / 1000   // mfloor: neck wall beyond a root follows it over this arc, mm (0 off)
+    case "mfloormax": SoftBalloon.mouthSolidAreaFloorMaxStep = value / 1000   // mfloor: largest move of a mouth vertex per application, mm (0 none)
+    case "mfloorinv": SoftBalloon.mouthSolidAreaFloorInversionTolerance = value   // mfloor: skip a piece with area below -this x floor
+    case "mfloorscope": SoftBalloon.mouthSolidAreaFloorScope = Int(value)   // mfloor acts while pressed by: 1 a window, 2 a window or balloon, 0 always
     case "mgsmooth": SoftBalloon.membraneCoarseSmoothFraction = value   // iterative membrane: coarse stride corrections box-averaged over +-value*stride vertices
     case "mggate": SoftBalloon.membraneCoarseSmoothSlackGated = value != 0   // mgsmooth blended in by (1 - membrane slack fade): taut membranes unchanged
     case "mgpasses": SoftBalloon.membraneCoarseSmoothPasses = Int(value)   // box passes for mgsmooth (2: triangle kernel)
@@ -159,6 +167,7 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     }
 }
 if let k = ProcessInfo.processInfo.environment["BS_KNOBS"] { print("knobs:", k) }
+if ProcessInfo.processInfo.environment["BS_MFLOORLOG"] == "1" { SoftBalloon.diagnosticMouthFloorLog = true }
 if args.count > 7 && args[7] == "pintest" {
     // AttachmentTests.testPinHoldsHeliumBalloonWithoutLockingRotation on its own world (the
     // XCTest bundle cannot run with Command Line Tools only), for both pin variants.

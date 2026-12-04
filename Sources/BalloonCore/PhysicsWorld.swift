@@ -5961,6 +5961,11 @@ public final class PhysicsWorld {
         }
         // Final numerical contact uses the geometry after every actual normal
         // projection, before any body's accepted pose is committed.
+        // Option, off by default: the tied mouth piece is not crushed below its solid area.
+        if SoftBalloon.mouthSolidAreaFloor > 0, SoftBalloon.mouthSolidAreaFloorStages & 2 != 0 {
+            for b in balloons { b.body.keepMouthSolidArea() }
+            try checkProvenanceBodyFailures(phase: "mouth_solid_area_floor")
+        }
         // Option, off by default: cap the outline's visible turn against the goal shape's.
         if SoftBalloon.visibleTurnLimit > 0 {
             for b in balloons { b.body.limitVisibleTurns() }
