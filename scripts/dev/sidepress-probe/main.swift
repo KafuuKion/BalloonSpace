@@ -2019,8 +2019,56 @@ if args.count > 7 && args[7] == "reqj" {
             var prevO: [P]? = nil, prevC = P(0, 0), refO: [P]? = nil
             var last: (fill: Double, moles: Double, dP: Double, tied: Bool, area: Double, neck: NeckM, dev: Double, g: Double, groups: [Double])? = nil
             var phase = "birth", failure: String? = nil
+            // BS_OUTLINES=<dir>: every frame's drawn outline to <dir>/<family>-<scen>.bsol (little-endian
+            // binary, read by scripts/dev/visible-spike): header "BSOL1" + exact-boundary flag + nozzle
+            // vertices; per frame "FRM1", frame, t, phase, fill, windows (x, y, w, h, corner radius),
+            // contact vertices, the physical loops (Float, as published) and the loops the app draws.
+            // Exact-boundary assets draw the physical boundary (0 render loops follow); the others are
+            // drawn after BalloonRenderer.prepareGeometry's pre-smoothing (2 passes, 0.35, nozzle kept)
+            // and Catmull-Rom level 2 (DeflatedRenderSmoothing, app-only and deflated-only, is not applied).
+            let outlineHandle: FileHandle? = env["BS_OUTLINES"].flatMap { dir in
+                let url = URL(fileURLWithPath: dir, isDirectory: true).appendingPathComponent("\(shape.rawValue)-\(scen).bsol")
+                try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+                FileManager.default.createFile(atPath: url.path, contents: nil)
+                return try? FileHandle(forWritingTo: url)
+            }
+            let outlineMesh = outlineHandle == nil || asset.usesNC7OrdinaryExactBoundary ? nil : BalloonRenderMesh.build(asset: asset, level: 2)
+            func dumpOutline(_ b: BalloonSnapshot, _ windows: [WindowObstacle]) {
+                guard let h = outlineHandle else { return }
+                var d = Data()
+                func i32(_ v: Int) { var x = Int32(v).littleEndian; withUnsafeBytes(of: &x) { d.append(contentsOf: $0) } }
+                func f64(_ v: Double) { var x = v.bitPattern.littleEndian; withUnsafeBytes(of: &x) { d.append(contentsOf: $0) } }
+                func f32(_ v: Float) { var x = v.bitPattern.littleEndian; withUnsafeBytes(of: &x) { d.append(contentsOf: $0) } }
+                if (try? h.offset()) == 0 {
+                    d.append(contentsOf: Array("BSOL1\0\0\0".utf8)); i32(outlineMesh == nil ? 1 : 0)
+                    i32(asset.nozzle.vertices.count); asset.nozzle.vertices.forEach(i32)
+                }
+                d.append(contentsOf: Array("FRM1".utf8)); i32(n); f64(t)
+                let ph = Array(phase.utf8); i32(ph.count); d.append(contentsOf: ph); f32(Float(b.fillRatio))
+                i32(windows.count); for w in windows { f64(w.frame.x); f64(w.frame.y); f64(w.frame.width); f64(w.frame.height); f64(w.cornerRadius) }
+                i32(b.contactNormals.count); for c in b.contactNormals { i32(c.vertex); i32(c.windowID ?? -1) }
+                i32(b.loopSizes.count); b.loopSizes.forEach(i32); for p in b.vertices { f32(p.x); f32(p.y) }
+                if let mesh = outlineMesh, b.selectedHoleRenderPayload == nil, b.vertices.count == asset.vertexCount {
+                    var rv = BalloonMeshBuffers.build(snapshot: b, asset: asset, windows: windows, indices: [], buildInPlaneNormals: false).vertices
+                    mesh.smoothBoundary(&rv, passes: 2, weight: 0.35, skipping: Set(asset.nozzle.vertices))
+                    let first = rv.count
+                    mesh.appendInserted(to: &rv)
+                    var after: [Int: [Int]] = [:]
+                    for (k, ip) in mesh.inserted.enumerated() { after[ip.p1, default: []].append(first + k) }
+                    i32(mesh.loops.count)
+                    var pts: [SIMD2<Float>] = []
+                    for loop in mesh.loops {
+                        let start = pts.count
+                        for k in 0..<loop.count { let v = loop.start + k; pts.append(rv[v].position); for q in after[v] ?? [] { pts.append(rv[q].position) } }
+                        i32(pts.count - start)
+                    }
+                    for p in pts { f32(p.x); f32(p.y) }
+                } else { i32(0) }
+                h.write(d)
+            }
             func record(_ windows: [WindowObstacle]) {
                 guard let b = f.metadata.balloons.first(where: { $0.id == id }) else { return }
+                dumpOutline(b, windows)
                 let ls = rjLoops(b), o = ls[0]
                 let area = abs(shoelace(o)) - ls.dropFirst().map { abs(shoelace($0)) }.reduce(0, +)
                 let c = o.reduce(P(0, 0), +) / Double(o.count)
