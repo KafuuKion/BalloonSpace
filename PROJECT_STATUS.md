@@ -18,6 +18,10 @@
 
 多球与高速耳拖暂未定位可下手的默认产品热区，不合入猜测性改动。未上屏、未做帧率验收、未发布。
 
+## 2D 接续线（`claude/2d-continuation`）
+
+2026-12-02 起按交接包 [`docs/BalloonSpace-2D-Handoff-2026-12-02/`](docs/BalloonSpace-2D-Handoff-2026-12-02/START.md)（PLAN 批次 A–C、BACKLOG 13 项）续做 2D 引擎：通用算法（七族同一算法）、物理与渲染提速、侧压/颈部/尖刺与堆入睡等，新机制多为默认关的选项。逐条进展、闸门结果与下一步见 [HANDOFF-PROGRESS.md](HANDOFF-PROGRESS.md)。只做了离屏构建与无头探针，未上屏、未做帧率验收、未签件、未发布。
+
 ## 整理与后续
 
 11月15日A-G整理记录见[最终报告](data/investigations/project-cleanup-audit-20261115/FINAL-REPORT.md)。11月16日获批的入口、目录和历史检索调整见[执行记录](data/investigations/project-cleanup-audit-20261115/followup-review/implementation-20261116/README.md)；历史尝试见[查询入口](data/indexes/experiment-history.md)，原始源码和条件见[保全读取](data/investigations/project-cleanup-audit-20261115/preservation/README.md)。
