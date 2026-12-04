@@ -58,6 +58,8 @@ for policy in [NC7LegacyGeometryAdapter.CompatibilityPolicy.current1xSingleBodyV
 let perfClock = ProcessInfo.processInfo.environment["BS_WALLCLOCK"] == "1" ? CLOCK_UPTIME_RAW : CLOCK_THREAD_CPUTIME_ID
 // BS_KNOBS="name=value,...": diagnostic overrides of public solver statics (feel investigation).
 var settings = PhysicsSettings()
+// BS_WFRIC=<slider 0-100>: window friction slider for every mode (diagnosis; default 60).
+if let w = ProcessInfo.processInfo.environment["BS_WFRIC"], let v = Double(w) { settings.windowFrictionSlider = v }
 var knobSubsteps = 4
 for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separator: ",") {
     let kv = item.split(separator: "="), key = String(kv[0]), value = Double(kv.count > 1 ? String(kv[1]) : "") ?? .nan
@@ -1864,6 +1866,11 @@ if args.count > 7 && args[7] == "reqj" {
                         var vb = 0.0, vi = -1
                         for i in v.indices where v[i].length > vb { vb = v[i].length; vi = i }
                         line += String(format: " | maxv %.3f m/s @v%d", vb, vi)
+                        // final positions (mm) and edge length to the next vertex (mm) of the watched vertices
+                        line += " | pos"
+                        for wv in watch where wv < x.count {
+                            line += String(format: " v%d(%.2f,%.2f e%.2f)", wv, x[wv].x * 1000, x[wv].y * 1000, x[wv].distance(to: x[body.nextVertex[wv]]) * 1000)
+                        }
                     }
                     print(line)
                     stagePrev = x
