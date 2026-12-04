@@ -484,11 +484,41 @@ public final class GasNetwork {
     /// Default 2 (AE 2026-12-04: deflate-to-empty max per-frame outline move 24-35 mm -> 9-12 mm,
     /// frame-to-frame change 14-18 mm -> 2-4 mm over all seven families; gas totals unchanged).
     public static var emptyEndProfileMode = 2
+    /// Visible-size speed bound of gas-adding dry ramps near the empty end (BS_KNOBS evspeed),
+    /// m/s of sqrt(cavity area); 0 is off. Below standard the cavity area grows as
+    /// A_deflated + (A_standard - A_deflated) * (n / n_standard)^(2/3), so a fixed gas amount
+    /// moves the outline farthest from empty: the first 0.1 s puff from empty takes sqrt(A)
+    /// 71 -> 121 mm (the second 121 -> 142 mm) and every outline vertex moves with it
+    /// (per-frame vertex move ~ 1.0 x the per-frame change of sqrt(A); 10.7-14.6 mm over the
+    /// seven families, the authored-path goal itself, local fill or not). A ramp whose
+    /// empty-end profile would move sqrt(A) faster than this at its peak is lengthened until it
+    /// does not; gas amount and profile shape unchanged, ramps that stay slow keep their time.
+    public static var emptyEndVisibleSpeed = 0.0
+    /// Which gas-adding ramps the bound applies to: 1 single puffs (and cursor/nozzle puffs),
+    /// 2 also the standard/MAX presets. Gas removal is never lengthened (its speed is the
+    /// nozzle flux's, user 2026-12-04).
+    public static var emptyEndVisibleSpeedScope = 1
+    enum EmptyEndBound { case none, puff, preset }
+
+    /// Deflated and standard cavity area of chamber `ci` (the visible-size law), nil if unknown
+    /// or if the shape is frozen (softness 0: the gas changes only mass and pressure).
+    private func visibleAreaLaw(chamber ci: Int) -> (deflated: Double, standard: Double)? {
+        if isOwned {
+            guard constructionRegionInputs.indices.contains(ci) else { return nil }
+            let r = constructionRegionInputs[ci]
+            return (r.deflatedArea, r.standardArea)
+        }
+        guard let regions = try? balloon.legacyRegionReferences(), regions.indices.contains(ci),
+              regions[ci].frozenArea == nil else { return nil }
+        let region = regions[ci]
+        if let b = region.selectedDryBinding { return (b.evaluator.deflatedArea.midpoint, b.evaluator.normalArea.midpoint) }
+        return (region.deflatedArea, region.deflatedArea * region.lambdaStd * region.lambdaStd)
+    }
 
     /// Attach the empty-end profile to the dry gas ramps appended to chamber `ci` from
     /// index `first` on. The start stock is the chamber's actual stock plus what its
-    /// older queued ramps still bring.
-    private func profileNewDryRamps(chamber ci: Int, from first: Int) {
+    /// older queued ramps still bring. `bound` names the kind of ramp for `emptyEndVisibleSpeed`.
+    private func profileNewDryRamps(chamber ci: Int, from first: Int, bound: EmptyEndBound = .none) {
         let mode = Self.emptyEndProfileMode
         // Gas alone sets the shape only in a dry chamber; liquid keeps its own schedule.
         guard mode > 0, ramps.indices.contains(ci), first < ramps[ci].count,
@@ -498,12 +528,32 @@ public final class GasNetwork {
         var older = 0.0
         for k in 0..<first { older += ramps[ci][k].deltaMoles * (ramps[ci][k].duration <= 0 ? 1 : ramps[ci][k].remainingFraction(min(ramps[ci][k].elapsed / ramps[ci][k].duration, 1))) }
         var start = mixtures[ci].totalMoles + older
+        let speed = Self.emptyEndVisibleSpeed
+        let bounded = speed > 0 && (bound == .puff || (bound == .preset && Self.emptyEndVisibleSpeedScope >= 2))
+        let law = bounded ? visibleAreaLaw(chamber: ci) : nil
         for k in first..<ramps[ci].count {
             let r = ramps[ci][k]
             guard r.emptyEnd == nil, r.deltaLiquid == 0, !r.drainsLiquidToEmpty, r.duration > 0 else { continue }
             let s = max(start, 0)
             ramps[ci][k].emptyEnd = EmptyEndProfile(start: s, delta: r.deltaMoles, knee: knee, mode: mode)
             start += r.deltaMoles
+            if let law, let p = ramps[ci][k].emptyEnd, r.deltaMoles > 0, r.elapsed == 0, knee > 0,
+               law.deflated > 0, law.standard > law.deflated {
+                // Peak rate of sqrt(A) over the normalized ramp time (m per unit time fraction),
+                // counted below standard only (above it the area follows the MAX path, slowly).
+                func size(_ n: Double) -> Double {
+                    (law.deflated + (law.standard - law.deflated) * Foundation.pow(min(max(n, 0), knee) / knee, 2.0 / 3.0)).squareRoot()
+                }
+                let samples = 96
+                var last = size(s), peak = 0.0
+                for i in 1...samples {
+                    let u = Double(i) / Double(samples)
+                    let now = size(s + r.deltaMoles * (1 - p.remaining(u, delta: r.deltaMoles)))
+                    peak = max(peak, (now - last) * Double(samples)); last = now
+                }
+                let needed = peak / speed
+                if needed.isFinite && needed > r.duration { ramps[ci][k].duration = needed }
+            }
         }
     }
 
@@ -1458,7 +1508,7 @@ public final class GasNetwork {
                                          duration: max(duration, 0), elapsed: 0,
                                          selectedDryQuinticArrival: smoothPreset,
                                          isStandardReturn: target == .standard && delta < 0 ? true : nil))
-                profileNewDryRamps(chamber: ci, from: first)
+                profileNewDryRamps(chamber: ci, from: first, bound: .preset)
             }
         } else {
             for ci in chamberIndices {
@@ -1690,7 +1740,7 @@ public final class GasNetwork {
             let first = ramps[ci].count
             ramps[ci].append(GasRamp(deltaMoles: n * f, species: species, deltaLiquid: 0,
                                      duration: max(duration, 0), elapsed: 0, vented: vented))
-            profileNewDryRamps(chamber: ci, from: first)
+            profileNewDryRamps(chamber: ci, from: first, bound: .puff)
         }
     }
 

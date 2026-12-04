@@ -141,6 +141,8 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     case "closuremax": ContactSolver.closureMaxCorrection = value   // per-vertex limit of one closure pass, m (0: maxCorrection 0.01)
     case "closurev": ContactSolver.closureCancelsApproach = value != 0   // closure rows cancel the substep's relative approach (inelastic)
     case "emptyease": GasNetwork.emptyEndProfileMode = Int(value)   // gas ramp timing near empty: 0 old, 1 ramps from/to zero, 2 all dry ramps below standard
+    case "evspeed": GasNetwork.emptyEndVisibleSpeed = value   // gas-adding ramps lengthened so sqrt(cavity area) moves at most this fast, m/s (0 off)
+    case "evscope": GasNetwork.emptyEndVisibleSpeedScope = Int(value)   // evspeed applies to 1 puffs, 2 also standard/MAX presets
     default: print("unknown knob \(key)"); exit(2)
     }
 }
