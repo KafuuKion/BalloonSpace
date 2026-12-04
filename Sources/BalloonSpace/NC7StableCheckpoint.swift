@@ -156,8 +156,7 @@ enum NC7StableCheckpoint {
             try NC7StableValidation.demand(NC7StableValidation.json(old.shapeOverlays) == NC7StableValidation.json(settings.shapeOverlays),
                 "Overlay change while owned decoration commands are pending")
         }
-        try NC7StableValidation.demand(frame.metadata.balloons.count <= settings.maxBalloonCount,
-            "Settings cap conflicts with accepted owned world")
+        try NC7StableValidation.ownedBirthCount(settings, previous: old, presentBodies: frame.metadata.balloons.count)
         var remapped: [BalloonID: BalloonDecor] = [:]
         let references = R141OwnedSession.overlayReferences(old)
         for body in frame.metadata.balloons where !body.decor.slots.isEmpty {

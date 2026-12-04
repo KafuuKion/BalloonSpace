@@ -39,6 +39,14 @@ enum NC7StableValidation {
     static func decode<T: Codable>(_ raw: CandidateJSON, as type: T.Type) throws -> T {
         try JSONDecoder().decode(type, from: CandidateJSONCodec.encode(raw))
     }
+    /// Settings commit against the accepted owned World with `presentBodies` bodies. The
+    /// count only admits new births: an opened or restored World can hold more bodies than
+    /// it (Core keeps them all). Refuse only an edit that lowers the count below those
+    /// bodies; every other edit, including raising a count still below them, is admitted.
+    static func ownedBirthCount(_ settings: AppSettings, previous: AppSettings, presentBodies: Int) throws {
+        try demand(settings.maxBalloonCount >= presentBodies || settings.maxBalloonCount >= previous.maxBalloonCount,
+            "Settings cap conflicts with accepted owned world")
+    }
     static func defaults() -> AppSettings {
         var settings = AppSettings().clamped()
         settings.launchAtLogin = false

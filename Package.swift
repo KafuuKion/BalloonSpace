@@ -40,7 +40,9 @@ let package = Package(
         .testTarget(name: "BalloonCoreTests", dependencies: ["BalloonCore"], path: "Tests/BalloonCoreTests",
             exclude: ["ContactTests.swift"]),
         .testTarget(name: "BalloonMeshKitTests", dependencies: ["BalloonMeshKit", "BalloonCore"], path: "Tests/BalloonMeshKitTests",
-            resources: [.copy("Fixtures")])
+            resources: [.copy("Fixtures")]),
+        // App-level product rules, importing the executable module @testable (no AppKit run loop).
+        .testTarget(name: "BalloonSpaceAppTests", dependencies: ["BalloonSpace", "BalloonCore"], path: "Tests/BalloonSpaceAppTests")
     ],
     swiftLanguageVersions: [.v5]
 )
