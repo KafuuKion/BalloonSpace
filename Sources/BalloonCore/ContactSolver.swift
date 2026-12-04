@@ -246,6 +246,25 @@ public struct ContactSolver {
     ///   且**两次把气球推进「不可恢复状态」触发复位**，所以没采用。
     ///   乙与丙的这几个数是在门槛 8／0.5 下量的（见 `earWrapMinVertices`），没有按定案门槛重跑。
     public static var earFixMode = "a"
+    /// Late peer closure (`currentInteriors` seam rows): the pair's shared separation line runs
+    /// between the two bodies' area centroids (true, default) instead of their vertex means
+    /// (false, old). The vertex mean of an NC7 outline sits by its densely sampled knot (Round:
+    /// ~106 mm below its area centroid), so the old line tilted with wherever the knots pointed;
+    /// a push along it by the nearest-boundary distance left points inside, and with the gas
+    /// mass where the gas is (gasmass=5) the Donut 0.6 side press kept 65 pt² against 2 on the
+    /// area-centroid line (with `closureCancelsApproach` and 8 passes).
+    public static var seamSeparationAreaCentroid = true
+    /// Per-vertex limit of one late peer closure pass, m (0: the solver's `maxCorrection`).
+    public static var closureMaxCorrection = 0.0
+    /// Late peer closure rows are inelastic like the regular contact rows (default on): the part
+    /// of a correction that undoes the pair's relative approach along the push in this substep
+    /// is not transported into the history, so the reconstructed velocity loses that approach.
+    /// Off (old): the whole correction was transport, the velocity the internal passes gave the
+    /// seam into the peer survived, and every substep's prediction carried the seam back inside
+    /// (side press, Round+Donut 0.6: 0 -> 43 mm with current masses, 24 -> 70 mm with gasmass=5,
+    /// then 76-103 mm after the area pass for the closure to remove again). A hidden fight the
+    /// closure only won while its budget lasted (4 passes x 10 mm per vertex).
+    public static var closureCancelsApproach = true
     var marginEffective: Double { ContactSolver.diagnosticMargin ?? margin }
     var maxCorrectionEffective: Double { ContactSolver.diagnosticMaxCorrection ?? maxCorrection }
     /// 自碰撞专用的胶囊半径，m（决策122）。<=0表示沿用`capsuleRadius`。
@@ -4809,6 +4828,16 @@ public struct ContactSolver {
         // marked `materialInterior` (the late peer closure). See the seam notes
         // at the two uses below.
         let seamRows = currentInteriors && normalPositionOnly
+        // Closure-pass limits and separation centres (see `closureMaxCorrection`,
+        // `seamSeparationAreaCentroid`); both reduce to the old values when off.
+        let clamp = seamRows && ContactSolver.closureMaxCorrection > 0 ? ContactSolver.closureMaxCorrection : maxCorrectionEffective
+        var seamCentres = [Vector2?](repeating: nil, count: seamRows && ContactSolver.seamSeparationAreaCentroid ? balloons.count : 0)
+        func separationCentre(_ k: Int) -> Vector2 {
+            guard k < seamCentres.count else { return balloons[k].solverCentroid }
+            if let c = seamCentres[k] { return c }
+            let c = PhysicsWorld.areaCentroid(of: balloons[k]); seamCentres[k] = c
+            return c
+        }
 
         guard balloons.allSatisfy({ $0.provenanceFailureReason == nil }) else { return }
         if !normalPositionOnly { normalDampingRows.removeAll(keepingCapacity: true) }
@@ -5155,7 +5184,7 @@ public struct ContactSolver {
                 // distance, so it never moves a point further than the nearest-edge
                 // push would; the closure passes repeat it. Nearest boundary point
                 // as fallback when that line does not leave the peer.
-                let separation = (a.solverCentroid - b.solverCentroid).normalized(or: .zero)
+                let separation = (separationCentre(c.vertexBalloon) - separationCentre(c.edgeBalloon)).normalized(or: .zero)
                 if separation != .zero, let exit = Self.rayExit(from: p, along: separation, edges: legacyEdges, on: b) {
                     dist = -min(exit.distance, bestDist)
                     n = separation
@@ -5200,7 +5229,7 @@ public struct ContactSolver {
                 guard balloons.allSatisfy({ $0.provenanceFailureReason == nil }) else { return }
             }
             if pen >= 0 { continue }
-            if -pen > maxCorrectionEffective { pen = -maxCorrectionEffective }
+            if -pen > clamp { pen = -clamp }
             // 候选丙（2026-09-17，默认关）：球间接触也按「该顶点所在边的当前λ」衰减，
             // 与`SoftBalloon.resolveContact`同一套系数，免得只有窗口那一路被衰减、`pair`场景对不上。
             if SoftBalloon.contactLambdaFalloff {
@@ -5238,9 +5267,24 @@ public struct ContactSolver {
                 let ws = wPv + wa + wb
                 if ws <= 0 { continue }
                 let lam = -pen / ws
-                accum[base + c.vertex] += n * (lam * wPv)
-                accum[bbase + f0] += n * (-lam * (1 - tt) / b.solverMasses[f0])
-                accum[bbase + f1] += n * (-lam * tt / b.solverMasses[f1])
+                let dP = n * (lam * wPv), dA = n * (-lam * (1 - tt) / b.solverMasses[f0]), dB = n * (-lam * tt / b.solverMasses[f1])
+                accum[base + c.vertex] += dP
+                accum[bbase + f0] += dA
+                accum[bbase + f1] += dB
+                if ContactSolver.closureCancelsApproach {
+                    // Inelastic like the regular rows: the part of the correction that undoes
+                    // this substep's relative approach along n stays out of the history (the
+                    // reconstructed velocity loses that approach); only the rest is transport.
+                    let pa0 = a.solverPreviousPositions, pb0 = b.solverPreviousPositions
+                    let moveA = a.solverPositions[c.vertex] - pa0[c.vertex]
+                    let moveB = (b.solverPositions[f0] - pb0[f0]) * (1 - tt) + (b.solverPositions[f1] - pb0[f1]) * tt
+                    let approach = Swift.max(0, -(moveA - moveB).dot(n))
+                    let depth = -pen
+                    let f = depth > 1e-12 ? Swift.max(0, depth - approach) / depth : 0
+                    accumShift[base + c.vertex] += dP * f
+                    accumShift[bbase + f0] += dA * f
+                    accumShift[bbase + f1] += dB * f
+                }
                 if balloonContactNormals[c.vertexBalloon].count < 8 { balloonContactNormals[c.vertexBalloon].append(n) }
                 if balloonContactNormals[c.edgeBalloon].count < 8 { balloonContactNormals[c.edgeBalloon].append(n * -1.0) }
                 touched = true
@@ -5420,9 +5464,9 @@ public struct ContactSolver {
                         continue
                     }
                 }
-                let scale = len > maxCorrectionEffective ? maxCorrectionEffective / len : 1.0
+                let scale = len > clamp ? clamp / len : 1.0
                 b.displace(vertex: v, by: d * scale); guard b.provenanceFailureReason == nil else { return }
-                let s = normalPositionOnly ? d : accumShift[base + v]
+                let s = normalPositionOnly && !(seamRows && ContactSolver.closureCancelsApproach) ? d : accumShift[base + v]
                 if s.lengthSquared > 0 { b.shiftPrevious(vertex: v, by: s * scale); guard b.provenanceFailureReason == nil else { return } }
             }
         }
