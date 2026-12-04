@@ -523,6 +523,8 @@ public final class SoftBalloon {
     private(set) var selectedPassiveFilterLastReceipt: SelectedPassiveVibrationFilter.Receipt?
 
     var hasSelectedDryGasReference: Bool { dryReferenceInstallation != nil }
+    /// `selectedGasReferenceIdentity != nil`, without building the identity string.
+    var hasSelectedGasReferenceIdentity: Bool { dryReferenceInstallation != nil && selectedTerminalReference != nil }
     var selectedGasReferenceIdentity: String? {
         guard let installed = dryReferenceInstallation, let terminal = selectedTerminalReference else { return nil }
         return installed.descriptor.semanticIdentity + "/" + terminal.identity + "/" + Self.selectedCompositionVersion
@@ -6865,6 +6867,8 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     public private(set) var currentNumericalEndpointRepairs: [[String:Any]] = []
     public private(set) var currentNumericalEndpointFailure: [String:Any]?
     private var currentNumericalPhysicalDomain: OrientedBoundaryDomain?
+    /// The last pose that passed `validateReferenceEndpoint`, with its domain and tolerance.
+    private var validatedReferenceEndpoint: (pose: [Vector2], domain: OrientedBoundaryDomain, tolerance: Double)?
     public private(set) var terminalLastCCDDisplacement = 0.0
     public private(set) var terminalLastRestorationDisplacement = 0.0
     public private(set) var terminalLastCombinedDisplacement = 0.0
@@ -9077,7 +9081,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     private func projectReferenceEndpointCrossings(_ input:[Vector2],
         domain:OrientedBoundaryDomain,repairs:inout [[String:Any]]) throws -> [Vector2] {
         var q=input
-        do {try domain.validateReportingConflict(in:q,allowBoundaryContact:true,contactTolerance:referenceEndpointContactTolerance);return q}
+        do {try validateReferenceEndpoint(q,domain:domain);return q}
         catch let conflict as OrientedBoundaryDomain.ValidationConflict {guard case .edges=conflict else {throw conflict}}
         func basics(_ p:[Vector2], referenceCrossings: ((Int, Int) -> Void)? = nil)->Bool {
             guard p.allSatisfy({$0.x.isFinite && $0.y.isFinite}),
@@ -9217,8 +9221,31 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             guard let chosen=best else {throw ContactLifecycleFailure(reason:"current_endpoint_local_conflicts_unresolved")}
             q=chosen.0;pairs=chosen.2;repairs.append(chosen.3)
         }
-        try domain.validateReportingConflict(in:q,allowBoundaryContact:true,contactTolerance:referenceEndpointContactTolerance)
+        try validateReferenceEndpoint(q,domain:domain)
         return q
+    }
+    /// The endpoint admission check, `validateReportingConflict` with the reference contact
+    /// tolerance. It is a pure function of the pose, the domain and the tolerance, so a pose that
+    /// already passed it under the same domain and tolerance (bit for bit: the endpoint prepared
+    /// before the shared contacts, when they did not move this body) passes again without the scan.
+    /// A pose that fails is always checked in full, so every error is the original one.
+    private func validateReferenceEndpoint(_ q:[Vector2],domain:OrientedBoundaryDomain) throws {
+        let tolerance=referenceEndpointContactTolerance
+        if let memo=validatedReferenceEndpoint,memo.tolerance.bitPattern==tolerance.bitPattern,
+           Self.poseBitsEqual(memo.pose,q),memo.domain==domain {return}
+        try domain.validateReportingConflict(in:q,allowBoundaryContact:true,contactTolerance:tolerance)
+        validatedReferenceEndpoint=(q,domain,tolerance)
+    }
+    private static func poseBitsEqual(_ a:[Vector2],_ b:[Vector2]) -> Bool {
+        guard a.count==b.count else {return false}
+        return a.withUnsafeBufferPointer { pa in
+            b.withUnsafeBufferPointer { pb in
+                for i in 0..<pa.count where pa[i].x.bitPattern != pb[i].x.bitPattern || pa[i].y.bitPattern != pb[i].y.bitPattern {
+                    return false
+                }
+                return true
+            }
+        }
     }
 
     /// Thin or flattened six-point material is legal surface contact, wherever
@@ -9319,7 +9346,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             // One current arc translation, followed by all original checks.
             q=normalizeCurrentHoleContact(q,repairs:&currentNumericalEndpointRepairs)
             q=try projectReferenceEndpointCrossings(q,domain:currentNumericalPhysicalDomain!,repairs:&currentNumericalEndpointRepairs)
-        } else {try currentNumericalPhysicalDomain!.validateReportingConflict(in:q,allowBoundaryContact:true,contactTolerance:referenceEndpointContactTolerance)}
+        } else {try validateReferenceEndpoint(q,domain:currentNumericalPhysicalDomain!)}
         // The complete ordered material boundary has just passed its actual
         // topology/contact check. A mouth flattened by contact can reopen with
         // a reversed six-point root-chord area while its physical boundary is

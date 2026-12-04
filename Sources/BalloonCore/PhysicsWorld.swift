@@ -1156,7 +1156,7 @@ public final class PhysicsWorld {
         try checkProvenanceBodyFailures(phase: "snapshot_publication")
         for b in balloons where b.gas.hasSelectedDryGasReference {
             try b.body.validateSelectedReferenceGoals()
-            guard b.body.selectedGasReferenceIdentity != nil else {
+            guard b.body.hasSelectedGasReferenceIdentity else {
                 throw ContactLifecycleFailure(reason:"selected_identity_unavailable")
             }
             guard b.body.worldRegionInputs.indices.allSatisfy({
@@ -4566,13 +4566,17 @@ public final class PhysicsWorld {
     /// 拥挤与包裹的退避判定（需求方2026-09-16）。**必须在子步之前**：判定放在帧末时，
     /// 窗口出现的那一帧气球已经在子步里被压坏了（本机复现：全屏窗口压上来的第一帧面积比掉到0.006、
     /// 甚至多边形翻转成负面积，退避之后也回不来）。这里在任何接触解算之前就把它们挪走。
+    /// `BALLOON_R141_IMMEDIATE_MOVING_WINDOW_RETREAT=1`, read once at process start (it was read from
+    /// the environment every frame).
+    private static let immediateMovingWindowRetreat =
+        ProcessInfo.processInfo.environment["BALLOON_R141_IMMEDIATE_MOVING_WINDOW_RETREAT"] == "1"
     private func applyCrowdingRetreat(frameDt: Double) {
         guard canRetreat else { return }
         let crowded = windowLayerCrowding() > 1.0
         // Newly appearing or moving normal-layer windows may retreat an eligible ball before
         // per-vertex contact projection can flatten it (user-approved moving-window extension).
         // Keep the existing overlap measure and release policy; thresholds remain tunable diagnostics.
-        let immediateMovingRetreat = ProcessInfo.processInfo.environment["BALLOON_R141_IMMEDIATE_MOVING_WINDOW_RETREAT"] == "1"
+        let immediateMovingRetreat = PhysicsWorld.immediateMovingWindowRetreat
         let directRetreatWindows = PhysicsWorld.newWindowRetreatEnabled
             ? lastObstacles.windows.filter { w in
                 w.layer == .normal && (windowFirstSeen[w.id] == nil ||
@@ -7470,7 +7474,7 @@ public final class PhysicsWorld {
                 let cached = body.worldRegionInputs.indices.map { body.lastValidatedSelectedDisplayShapeCoordinate(regionIndex:$0) }
                 // Failure diagnostics may omit malformed/unprepared selected bodies;
                 // normal publication checked these caches before entering this function.
-                guard body.selectedGasReferenceIdentity != nil, cached.allSatisfy({ $0?.isFinite == true }) else { continue }
+                guard body.hasSelectedGasReferenceIdentity, cached.allSatisfy({ $0?.isFinite == true }) else { continue }
                 regionShapes = cached.map { Float($0!) }
             } else { regionShapes = body.worldRegionInputs.map { Float($0.shapeParameter) } }
             let lams = body.lambdaPerVertex()
