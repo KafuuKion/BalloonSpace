@@ -54,6 +54,8 @@ for policy in [NC7LegacyGeometryAdapter.CompatibilityPolicy.current1xSingleBodyV
     assets.append(recipe.sourceBoundAsset)
 }
 
+// BS_WALLCLOCK=1: the many/drag cost lines time wall clock instead of this thread's CPU (parallel stages).
+let perfClock = ProcessInfo.processInfo.environment["BS_WALLCLOCK"] == "1" ? CLOCK_UPTIME_RAW : CLOCK_THREAD_CPUTIME_ID
 // BS_KNOBS="name=value,...": diagnostic overrides of public solver statics (feel investigation).
 var settings = PhysicsSettings()
 var knobSubsteps = 4
@@ -116,6 +118,8 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     case "crelax": SoftBalloon.membraneCoarseRelaxScale = value   // relax factor for coarse strides
     case "crelaxfrom": SoftBalloon.membraneCoarseRelaxFromStride = Int(value)   // first stride the coarse relax factor applies to
     case "nonotesrelax": SoftBalloon.membraneSkipNotesRelax = value != 0
+    case "parbody": PhysicsWorld.parallelBodyStages = value != 0   // per-body prediction, internal constraints and endpoint preparation one body per worker (default on)
+    case "parmin": PhysicsWorld.parallelBodyStagesMinBalloons = Int(value)   // fewest balloons that use the parallel body stages (default 6)
     case "edgelimit": SoftBalloon.membraneEdgeCollapseLimit = value   // iterative membrane: max fraction of an edge one stride correction may remove (0 off)
     case "edgemode": SoftBalloon.membraneEdgeCollapseMode = Int(value)   // 1 trim the pair along the edge, 2 scale the stride relax
     case "mgsmooth": SoftBalloon.membraneCoarseSmoothFraction = value   // iterative membrane: coarse stride corrections box-averaged over +-value*stride vertices
@@ -1144,9 +1148,9 @@ if args.count > 7 && args[7].hasPrefix("drag") {
         if tc < 1 { p = Vector2(x: Double(c0.x) + (p.x - Double(c0.x)) * tc, y: Double(c0.y) + (p.y - Double(c0.y)) * tc) }
         let cmd: WorldCommand = k == 0 ? .grabBegin(id: id, worldPoint: Vector2(x: Double(c0.x), y: Double(c0.y))) : (k == frames ? .grabEnd : .grabMove(worldPoint: p))
         tt += dt
-        let t0 = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
+        let t0 = clock_gettime_nsec_np(perfClock)
         f = try w.stepOwned(realElapsed: dt, obstacles: snapshot(tt, []), commands: [cmd], substepsPerFrame: substeps)
-        costs.append(Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - t0) / 1e6); foldTrace(f)
+        costs.append(Double(clock_gettime_nsec_np(perfClock) - t0) / 1e6); foldTrace(f)
         asleep += w.sleepingBalloonIDs.count
         if let path = ProcessInfo.processInfo.environment["BS_DRAG_TRACK"], let b = f.metadata.balloons.first(where: { $0.id == id }) {
             dragTrack += String(format: "%d,%.9f,%.9f,%d\n", k, Double(b.centroid.x), Double(b.centroid.y), w.sleepingBalloonIDs.count)
@@ -1229,9 +1233,9 @@ if args.count > 7 && args[7].hasPrefix("many") {
     var total = 0.0, worst = 0.0
     for _ in 0..<300 {
         t += dt
-        let c0 = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
+        let c0 = clock_gettime_nsec_np(perfClock)
         frame = try world.stepOwned(realElapsed: dt, obstacles: snapshot(t, []), commands: [], substepsPerFrame: substeps)
-        let ms = Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - c0) / 1e6
+        let ms = Double(clock_gettime_nsec_np(perfClock) - c0) / 1e6
         total += ms; worst = max(worst, ms); foldTrace(frame)
     }
     print(String(format: "%d balloons (%@): physics CPU %.2f ms/frame mean, %.2f max over 300 frames",

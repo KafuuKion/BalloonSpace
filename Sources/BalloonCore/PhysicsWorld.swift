@@ -4452,6 +4452,15 @@ public final class PhysicsWorld {
     public static var membraneFullQualityCount: Int = 24
     public static var membraneHalfQualityCount: Int = 60
     public static var membraneRelax: Double = 0.3
+    /// Run the per-body prediction (beginSubstep), internal-constraint and shared-endpoint preparation stages one body per
+    /// worker. Each stage touches only its own body; the body's provenance executor is lent to the
+    /// worker for the stage. Failure checks run after the join in balloon order. Off: serial.
+    /// Output is bit-identical either way (all probe modes; thread sanitizer clean); 20 balloons
+    /// 32.6 -> 16.8 ms/frame wall on an M1 Pro.
+    public static var parallelBodyStages = true
+    /// Fewest balloons that use the parallel stages: below it the serial step is far inside the
+    /// frame budget (3 balloons 3.6 ms) and waking worker cores would only cost energy.
+    public static var parallelBodyStagesMinBalloons = 6
     static var membraneTransport: Double = 0.25
 
     private func currentOptions() -> SolverOptions {
@@ -5143,11 +5152,27 @@ public final class PhysicsWorld {
                 .filter{$0.velocity.lengthSquared==0}.map{($0.normal,$0.offset)}
         }
         // 2. 预测与积分
+        if PhysicsWorld.parallelBodyStages && balloons.count >= PhysicsWorld.parallelBodyStagesMinBalloons {
+            for b in balloons {
+                provenancePhase = "begin_substep"; provenanceBodyID = b.id; provenanceBody = b.body
+                try checkProvenanceFailureInjection()
+            }
+            let wet = balloons.map { preparedWetFields[$0.id] }
+            let errors = forEachBodyConcurrently { body, k in
+                try body.beginSubstep(dt: dt, env: env, options: opts, preparedWetField: wet[k])
+            }
+            for (k, b) in balloons.enumerated() {
+                provenanceBodyID = b.id; provenanceBody = b.body
+                if let error = errors[k] { throw error }
+                if let failure = provenanceReentryFailure { throw failure }
+            }
+        } else {
         for b in balloons {
             provenancePhase = "begin_substep"; provenanceBodyID = b.id; provenanceBody = b.body
             try checkProvenanceFailureInjection()
             try b.body.beginSubstep(dt: dt, env: env, options: opts,preparedWetField:preparedWetFields[b.id])
             if let failure = provenanceReentryFailure { throw failure }
+        }
         }
         try checkProvenanceBodyFailures(phase: "prediction")
         noteAngular("预测+膜")
@@ -5340,9 +5365,17 @@ public final class PhysicsWorld {
 
         // 5. 腔面积 → 逐边 → 形状匹配
         noteAngular("接触")
+        if PhysicsWorld.parallelBodyStages && balloons.count >= PhysicsWorld.parallelBodyStagesMinBalloons {
+            let empty = balloons.map { presetEmptyIDs.contains($0.id) }
+            _ = forEachBodyConcurrently { body, k in
+                body.projectInternalConstraints(dt: dt, env: env, options: opts, presetEmpty: empty[k])
+            }
+            try checkProvenanceBodyFailures(phase: "internal_constraints")
+        } else {
         for b in balloons {
             b.body.projectInternalConstraints(dt: dt, env: env, options: opts, presetEmpty:presetEmptyIDs.contains(b.id))
             try checkProvenanceBodyFailures(phase: "internal_constraints")
+        }
         }
         noteAngular("面积+边+形状")
 
@@ -5428,6 +5461,24 @@ public final class PhysicsWorld {
         if runtimeBackend == .ownedProduction {
             // Prepare all local endpoints first. In particular, an owned safe
             // hold must be chosen BEFORE the other body receives shared correction.
+            if PhysicsWorld.parallelBodyStages && balloons.count >= PhysicsWorld.parallelBodyStagesMinBalloons {
+                // Walls and the static material order stay serial (world methods); the per-body
+                // endpoint preparation that follows reads only its own body.
+                for b in balloons {
+                    provenancePhase="shared_endpoint_prepare";provenanceBodyID=b.id;provenanceBody=b.body
+                    b.body.currentNumericalEndpointWallPlanes=(substepWalls[b.id] ?? []).filter{$0.velocity.lengthSquared==0}.map{($0.normal,$0.offset)}
+                    for wall in substepWalls[b.id] ?? [] {projectWallRecording(wall,on:b,dt:dt,normalOnly:true)}
+                    try b.body.projectStaticWallMaterialOrder()
+                }
+                let errors = forEachBodyConcurrently { body, _ in
+                    try body.prepareEndpointForSharedFinalContact()
+                    body.noteReferenceBendingStage("6.25.prepared-endpoint")
+                }
+                for (k, b) in balloons.enumerated() {
+                    provenancePhase="shared_endpoint_prepare";provenanceBodyID=b.id;provenanceBody=b.body
+                    if let error = errors[k] { throw error }
+                }
+            } else {
             for b in balloons {
                 provenancePhase="shared_endpoint_prepare";provenanceBodyID=b.id;provenanceBody=b.body
                 b.body.currentNumericalEndpointWallPlanes=(substepWalls[b.id] ?? []).filter{$0.velocity.lengthSquared==0}.map{($0.normal,$0.offset)}
@@ -5440,6 +5491,7 @@ public final class PhysicsWorld {
                 // against another balloon was rescued back into it every substep.
                 try b.body.prepareEndpointForSharedFinalContact()
                 b.body.noteReferenceBendingStage("6.25.prepared-endpoint")
+            }
             }
             if ContactSolver.materialRunResponseEnabled {
                 // Keep all prepared material/drag/attachment motion as one absolute
@@ -9498,5 +9550,24 @@ extension PhysicsWorld {
     /// Read on the World owner. Retiring bodies may still appear in presentation frames.
     public var retiringBalloonIDs: Set<BalloonID> {
         Set(balloons.lazy.filter(\.isRemoving).map(\.id))
+    }
+}
+
+// MARK: - Parallel per-body stages (option `parallelBodyStages`)
+
+extension PhysicsWorld {
+    /// Runs `stage` for every balloon body, one body per worker; returns each body's error in balloon order.
+    func forEachBodyConcurrently(_ stage: (SoftBalloon, Int) throws -> Void) -> [Error?] {
+        let bodies = balloons.map { $0.body }
+        var errors = [Error?](repeating: nil, count: bodies.count)
+        errors.withUnsafeMutableBufferPointer { errs in
+            DispatchQueue.concurrentPerform(iterations: bodies.count) { k in
+                let body = bodies[k]
+                let owner = body.lendProvenanceExecutor()
+                defer { body.returnProvenanceExecutor(owner) }
+                do { try stage(body, k) } catch { errs[k] = error }
+            }
+        }
+        return errors
     }
 }

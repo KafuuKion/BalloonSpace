@@ -2485,7 +2485,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                 shares = SoftBalloon.nearestMembraneShares(points: reference, ids: set.ids, nextVertex: nextVertex,
                                                            polygons: set.polygons, samples: SoftBalloon.nearestMembraneSamples)
                 nearestMembraneGasShares[ri] = shares
-                SoftBalloon.diagnosticNearestMembraneSeconds += Double(DispatchTime.now().uptimeNanoseconds - start) * 1e-9
+                SoftBalloon.diagnosticCounterLock.lock(); SoftBalloon.diagnosticNearestMembraneSeconds += Double(DispatchTime.now().uptimeNanoseconds - start) * 1e-9; SoftBalloon.diagnosticCounterLock.unlock()
             }
             let volume = region.volume()
             let inertial = region.gasMass + region.liquidMass + options.addedMassCoefficient * env.density * volume
@@ -15872,5 +15872,24 @@ extension SoftBalloon {
             delta[v] = m + dv - t * (dv.dot(t) * (1 - k))
         }
         return relax
+    }
+}
+
+// MARK: - Parallel body stages
+
+extension SoftBalloon {
+    /// Guards diagnostic counters that per-body stages add to when they run in parallel.
+    static let diagnosticCounterLock = NSLock()
+    /// Lends this body's provenance executor to the calling worker for one per-body stage
+    /// (`PhysicsWorld.parallelBodyStages`); returns the owner to give back afterwards.
+    func lendProvenanceExecutor() -> Thread? {
+        provenanceLease.lock(); defer { provenanceLease.unlock() }
+        let owner = provenanceThread
+        if owner != nil { provenanceThread = Thread.current }
+        return owner
+    }
+    func returnProvenanceExecutor(_ owner: Thread?) {
+        provenanceLease.lock(); defer { provenanceLease.unlock() }
+        if provenanceThread === Thread.current { provenanceThread = owner }
     }
 }
