@@ -15971,3 +15971,111 @@ extension SoftBalloon {
         }
     }
 }
+
+extension SoftBalloon {
+    /// Option (degrees, 0 = off, probe knob `vturn`): the visible turn of the outline at a vertex,
+    /// the angle between the directions to and from the outline points `visibleTurnArm` of arc
+    /// away on each side (the probe's visible spike metric), may differ from the goal shape's
+    /// turn over the same span by at most this. The vertex is moved to the offset from its arm
+    /// chord that gives the allowed turn (and back inside the chord when it is folded past an
+    /// arm end), the arm points the other way at half weight, shared by their edges' ends
+    /// (inverse-mass weighted: no net momentum), as transport (position and history together).
+    /// Gauss-Seidel, `visibleTurnPasses` alternating sweeps, after every contact pass of a
+    /// substep; vertices pressed on a wall or window are left alone (`visibleTurnLeavesContact`).
+    /// Nothing else in the solver keeps the outline round at this scale beyond the goal shape.
+    /// Off: it changes the drag feel and adds sub-arm zig-zags on slack membrane (softness 100),
+    /// see HANDOFF-PROGRESS 2026-12-05 02:00.
+    public static var visibleTurnLimit = 0.0
+    public static var visibleTurnArm = 0.002
+    public static var visibleTurnPasses = 8
+    public static var visibleTurnPullsFoldBack = true
+    public static var visibleTurnInterpolatesArms = true
+    public static var visibleTurnLeavesContact = true
+
+    func limitVisibleTurns() {
+        let limit = Self.visibleTurnLimit * .pi / 180
+        guard limit > 0, provenancePoseMutationAllowed(), vertexCount >= 6 else { return }
+        let goal = bendingGoal.count == vertexCount ? bendingGoal : restPositions
+        guard goal.count == vertexCount else { return }
+        let arm = Self.visibleTurnArm
+        // The point `arm` of arc away from vertex i along the outline: edge (j, k) at fraction f, as
+        // the visible spike metric reads it. Without interpolation it is the first whole vertex at
+        // least that far (j == k, f == 0).
+        func armPoint(_ i: Int, forward: Bool) -> (j: Int, k: Int, f: Double)? {
+            var at = i, acc = 0.0
+            for _ in 0..<(vertexCount / 2) {
+                let next = forward ? nextVertex[at] : prevVertex[at]
+                if next == i { return nil }
+                let e = (workingPositions[next] - workingPositions[at]).length
+                if acc + e >= arm {
+                    return Self.visibleTurnInterpolatesArms ? (at, next, e > 1e-12 ? (arm - acc) / e : 1) : (next, next, 0)
+                }
+                acc += e; at = next
+            }
+            return nil
+        }
+        func point(_ q: [Vector2], _ s: (j: Int, k: Int, f: Double)) -> Vector2 { q[s.j] + (q[s.k] - q[s.j]) * s.f }
+        // Gradient of the vertex's offset from its arm chord's midpoint, per moved vertex.
+        // Vertices pressed on a wall or window this substep or the last stay where the contact put
+        // them: a fold lying flush on a window face shows no spike, and pulling it off the face
+        // only makes the window press it back as a row of small bumps.
+        let skipContact = Self.visibleTurnLeavesContact
+            && penetrationNow.count == vertexCount && lastPenetration.count == vertexCount
+        func pressed(_ v: Int) -> Bool { skipContact && (penetrationNow[v] > 0 || lastPenetration[v] > 0) }
+        var idx = [Int](repeating: 0, count: 5), grad = [Double](repeating: 0, count: 5), n = 0
+        func add(_ v: Int, _ g: Double) {
+            guard g != 0, !pressed(v) else { return }
+            if let m = idx[0..<n].firstIndex(of: v) { grad[m] += g } else { idx[n] = v; grad[n] = g; n += 1 }
+        }
+        // Signed turn between the two arms (positive = left turn), as the visible spike metric reads it.
+        func turn(_ pa: Vector2, _ p: Vector2, _ pb: Vector2) -> Double {
+            let u = p - pa, w = pb - p
+            return atan2(u.x * w.y - u.y * w.x, u.dot(w))
+        }
+        // Offset from the chord (|h|) at which a vertex whose foot splits the chord into d1, d2 turns by
+        // `theta` (0 < theta < pi): atan(h/d1) + atan(h/d2) = theta.
+        func offset(_ theta: Double, _ d1: Double, _ d2: Double) -> Double {
+            let c = d1 + d2, t = tan(theta)
+            if abs(theta - .pi / 2) < 1e-6 { return (d1 * d2).squareRoot() }
+            let s = (c * c + 4 * t * t * d1 * d2).squareRoot()
+            return theta < .pi / 2 ? 2 * d1 * d2 * t / (c + s) : (c + s) / (2 * abs(t))
+        }
+        for pass in 0..<Swift.max(Self.visibleTurnPasses, 1) {
+            let order: [Int] = pass % 2 == 0 ? Array(0..<vertexCount) : Array((0..<vertexCount).reversed())
+            for i in order where !pressed(i) {
+                guard let sa = armPoint(i, forward: false), let sb = armPoint(i, forward: true) else { continue }
+                let pa = point(workingPositions, sa), pb = point(workingPositions, sb), p = workingPositions[i]
+                let chord = pb - pa, c = chord.length
+                guard c > 1e-6 else { continue }
+                let dir = chord / c
+                let nrm = Vector2(x: -dir.y, y: dir.x)
+                let h = (p - (pa + pb) * 0.5).dot(nrm)
+                let gt = turn(point(goal, sa), goal[i], point(goal, sb))
+                let t = turn(pa, p, pb)
+                // Turns near ±180° (a knot tip) wrap: compare on the circle.
+                let diff = remainder(t - gt, 2 * .pi)
+                guard abs(diff) > limit else { continue }
+                let target = Swift.max(-2.97, Swift.min(2.97, remainder(gt + (diff > 0 ? limit : -limit), 2 * .pi)))
+                // A left turn puts the vertex on the right of the chord (negative h).
+                // A fold-back (the vertex past one arm end, on the chord line) cannot be opened by a
+                // sideways move: its foot is also pulled back inside the chord.
+                let along = (p - pa).dot(dir)
+                let d1 = Swift.max(0.05 * c, Swift.min(0.95 * c, along))
+                let goalH = abs(target) < 1e-9 ? 0 : (target > 0 ? -1.0 : 1.0) * offset(abs(target), d1, c - d1)
+                let move = nrm * (goalH - h) + (Self.visibleTurnPullsFoldBack ? dir * (d1 - along) : Vector2(x: 0, y: 0))
+                n = 0
+                add(i, 1)
+                add(sa.j, -0.5 * (1 - sa.f)); add(sa.k, -0.5 * sa.f); add(sb.j, -0.5 * (1 - sb.f)); add(sb.k, -0.5 * sb.f)
+                var denom = 0.0
+                for m in 0..<n { denom += grad[m] * grad[m] / workingMasses[idx[m]] }
+                guard denom > 1e-18 else { continue }
+                let lambda = move / denom
+                // Positions and previous positions move together: the correction carries no velocity.
+                for m in 0..<n {
+                    let d = lambda * (grad[m] / workingMasses[idx[m]])
+                    workingPositions[idx[m]] += d; workingPreviousPositions[idx[m]] += d
+                }
+            }
+        }
+    }
+}

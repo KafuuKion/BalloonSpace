@@ -5880,6 +5880,11 @@ public final class PhysicsWorld {
         }
         // Final numerical contact uses the geometry after every actual normal
         // projection, before any body's accepted pose is committed.
+        // Option, off by default: cap the outline's visible turn against the goal shape's.
+        if SoftBalloon.visibleTurnLimit > 0 {
+            for b in balloons { b.body.limitVisibleTurns() }
+            try checkProvenanceBodyFailures(phase: "visible_turn_limit")
+        }
         for b in balloons {b.body.noteReferenceBendingStage("6.5.after-late-normal-contact")}
         // Contact viscosity (decision 141) on the relative velocity this substep leaves, before
         // each body reconstructs and filters its velocity in `endSubstep`.

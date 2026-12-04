@@ -101,6 +101,12 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     case "marea": SoftBalloon.chamberAreaFollowsMouthOutline = value != 0   // chamber area gradient at the mouth follows the outline, not the root chord
     case "ordb": SoftBalloon.contactOrderBridgesNearFace = value != 0   // flat-face order runs include vertices resting just off the face next to a contact
     case "ordl": SoftBalloon.contactOrderLaysBridgedOnFace = value != 0   // a resting vertex put back in order is laid on the face
+    case "vturn": SoftBalloon.visibleTurnLimit = value   // visible turn (2 mm arms) may exceed the goal shape's by at most this many degrees (0 off)
+    case "vturnarm": SoftBalloon.visibleTurnArm = value / 1000   // arm of that turn, mm
+    case "vturnpass": SoftBalloon.visibleTurnPasses = Int(value)   // Gauss-Seidel sweeps of the limit per substep (8)
+    case "vturnfold": SoftBalloon.visibleTurnPullsFoldBack = value != 0   // also pull a fold-back vertex back inside its chord
+    case "vturninterp": SoftBalloon.visibleTurnInterpolatesArms = value != 0   // arm ends exactly at the arc length (1) or at the next whole vertex (0)
+    case "vturncontact": SoftBalloon.visibleTurnLeavesContact = value != 0   // 1: vertices pressed on a wall/window are not moved by the limit
     case "wload": SoftBalloon.windowContactFrictionFromLoad = value != 0   // late window contact keeps no velocity into the window; friction from its own load
     case "wloadabs": SoftBalloon.windowContactLoadIgnoresWindowAdvance = value != 0   // wload: the late pass does not give a vertex the speed of a window advancing on it
     case "wloadmov": SoftBalloon.windowContactLoadMovingOnly = value != 0   // wload only at moving windows; static windows keep the transport
