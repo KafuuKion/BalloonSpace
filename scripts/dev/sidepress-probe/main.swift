@@ -76,6 +76,14 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     case "lfleast": SoftBalloon.localFillLeastShare = value
     case "lfedge": SoftBalloon.localFillEdgeChange = value
     case "lfneck": SoftBalloon.localFillNeckShiftMode = Int(value)
+    case "lfpm": SoftBalloon.localFillPressureModel = value != 0   // local fill from the latex pressure response (0: arrival-delay field)
+    case "lfreach2": SoftBalloon.localFillReach = value
+    case "lfcouple": SoftBalloon.localFillCoupling = value
+    case "lfopen": SoftBalloon.localFillOpenFraction = value
+    case "lftube": SoftBalloon.localFillTubeWeight = value
+    case "lfpedge": SoftBalloon.localFillPressureEdgeChange = value
+    case "lfahead": SoftBalloon.localFillAhead = value
+    case "lfwidth": SoftBalloon.localFillWidthExponent = value
     case "lfchan": SoftBalloon.localFillChannel = value   // internal gas channel (Q82): localFillSeconds per ln(chamber/own width), 0 off
     case "lfreach": SoftBalloon.localFillChannelReach = value   // channel: how far the wider chamber may lie, own widths
     case "lfchcap": SoftBalloon.localFillChannelCap = value   // channel: wait at most this x own arrival delay (0: no cap)
@@ -1808,7 +1816,7 @@ if args.count > 7 && args[7] == "reqj" {
             var csv = "frame,t,phase,fill,moles,dP,tied,layer,area,cx,cy,jump_mm,jumpabs_mm,rigiddev_mm,lenA,lenB,wMin,wKnot,wLip,bodyW,dip,nearRatio,matLen,matMid,matEnd,jag,jagN,"
                 + fixedS.map { "w\(Int(($0 * 1000).rounded()))" }.joined(separator: ",") + ",g," + groupNames.joined(separator: ",")
                 + ",jagI,jagS_mm,jumpI,shapejump_mm,rot_deg,knotturn,knotturnI,knotface,knotfaceLen_mm,jagH_mm,"
-                + groupNames.map { "p_" + $0 }.joined(separator: ",") + "\n"
+                + groupNames.map { "p_" + $0 }.joined(separator: ",") + ",spike_deg,spikeI\n"
             var prevO: [P]? = nil, prevC = P(0, 0), refO: [P]? = nil
             var last: (fill: Double, moles: Double, dP: Double, tied: Bool, area: Double, neck: NeckM, dev: Double, g: Double, groups: [Double])? = nil
             var phase = "birth", failure: String? = nil
@@ -1873,6 +1881,20 @@ if args.count > 7 && args[7] == "reqj" {
                 // Bias-free lobe progress (see `pathProgress`).
                 let pp = o.count == nOuter ? pathProgress(o, asset, groups: groups) : groups.map { _ in Double.nan }
                 csv += "," + pp.map(fm).joined(separator: ",")
+                // Whole-outline spike: the largest turn of the outline at a vertex beyond the turn the
+                // authored (uniform, same area) outline has at that vertex, degrees.
+                do {
+                    var worst = 0.0, worstI = -1.0
+                    if o.count == nOuter {
+                        let u = uniformOfArea(o, asset), m = o.count
+                        func turn(_ l: [P], _ i: Int) -> Double {
+                            let a = l[i] - l[(i + m - 1) % m], b = l[(i + 1) % m] - l[i]
+                            return abs(atan2(a.x * b.y - a.y * b.x, simd_dot(a, b))) * 180 / .pi
+                        }
+                        for i in 0..<m { let e = turn(o, i) - turn(u, i); if e > worst { worst = e; worstI = Double(i) } }
+                    }
+                    csv += "," + fm(worst) + "," + fm(worstI)
+                }
                 csv += "\n"
                 if let d = frameDir, n % 2 == 0 {
                     let ghost = env["BS_GHOST"] != nil && o.count == nOuter ? align(uniformOfArea(o, asset), o) : nil
