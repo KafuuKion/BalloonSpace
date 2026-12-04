@@ -2564,7 +2564,11 @@ private func r141CurrentReferenceDistances(positions: [Vector2], boundary: [SIMD
 /// bit-identical. Only edges that cannot change the result are not tested:
 /// - Winding: an edge contributes only if `min(a.y, bY) <= p.y < max(a.y, bY)`. Edges are
 ///   registered in every y bucket their span touches (monotone bucket index), so the
-///   query bucket holds every contributing edge. The integer sum is order-free.
+///   query bucket holds every contributing edge. The integer sum is order-free. In a grid
+///   cell whose box meets no grown edge box, the segment between two cell vertices crosses
+///   no edge, so they have the same winding number; each contributing edge is then at least
+///   `margin` away from the vertex, far beyond the rounding of its side test, so every
+///   computed count is that number and the cell counts it once, at `q`.
 /// - Distance: vertices are grouped in small grid cells. For each cell, the exact nearest
 ///   edge of one vertex `q` (bounding-volume tree over runs of consecutive edges) bounds
 ///   every cell vertex `p`: its nearest distance is at most `d(q) + |p - q|`. Only edges whose
@@ -2770,10 +2774,12 @@ private struct R141ReferenceEdgeIndex {
                     }
                 }
                 seed = qEdge
-                // Candidates: every edge whose box is within the reach of the cell box.
+                // Candidates: every edge whose box is within the reach of the cell box; the cell is
+                // clear when none of them meets the cell box (the others are farther away).
                 let cellReach = qBest.squareRoot() + spread + 2 * margin
                 let cellBound = cellReach * cellReach
                 var candidateCount = 0
+                var clear = true
                 top = 1
                 stack[0] = 0
                 while top > 0 {
@@ -2789,13 +2795,16 @@ private struct R141ReferenceEdgeIndex {
                     for k in node.low..<node.high {
                         let box = boxes[k]
                         let ux = max(max(box.x - bx1, 0), bx0 - box.z), uy = max(max(box.y - by1, 0), by0 - box.w)
-                        if ux * ux + uy * uy <= cellBound { candidates[candidateCount] = k; candidateCount += 1 }
+                        let reach = ux * ux + uy * uy
+                        if reach <= cellBound {
+                            candidates[candidateCount] = k; candidateCount += 1
+                            if reach == 0 { clear = false }
+                        }
                     }
                 }
-                var previous = qEdge
-                for j in cellVertices {
-                    let i = order[j]
-                    let px = positions[i].x, py = positions[i].y
+                // Winding number of one vertex; in a clear cell (no grown edge box meets the cell
+                // box) every cell vertex has the winding number of `q`.
+                @inline(__always) func windingNumber(_ px: Double, _ py: Double) -> Int {
                     var winding = 0
                     if bucketScale > 0, py >= bucketLow, py < bucketHigh {
                         let b = min(bucketCount - 1, max(0, Int(((py - bucketLow) * bucketScale).rounded(.down))))
@@ -2809,6 +2818,14 @@ private struct R141ReferenceEdgeIndex {
                             winding += (up ? 1 : 0) - (down ? 1 : 0)
                         }
                     }
+                    return winding
+                }
+                let cellWinding = clear ? windingNumber(qx, qy) : 0
+                var previous = qEdge
+                for j in cellVertices {
+                    let i = order[j]
+                    let px = positions[i].x, py = positions[i].y
+                    let winding = clear ? cellWinding : windingNumber(px, py)
                     // Evaluating the previous vertex's nearest edge first only tightens the bound early.
                     var minimumSquared = Double.infinity, bound = Double.infinity, best = previous
                     if previous >= 0 {
