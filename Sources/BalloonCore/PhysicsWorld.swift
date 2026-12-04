@@ -7020,6 +7020,7 @@ public final class PhysicsWorld {
                     $0.width == w.frame.width && $0.height == w.frame.height
                 } == true
             let staticFlatEntry = movement == .zero && w.velocity == .zero && w.previousFrame == w.frame
+            let throatBefore = SoftBalloon.throatMovesWholeAtWindow ? body.throatWindowSnapshot() : []
             for i in 0..<body.vertexCount {
                 var p = body.solverPositions[i]
                 if sweep, let prev = w.previousFrame {
@@ -7191,6 +7192,10 @@ public final class PhysicsWorld {
             // changed the tuned floor drag (lag 19 -> 9 mm), see SoftBalloon.
             if flatFaceContacts.count > 1 {
                 body.preserveFlatContactOrder(flatFaceContacts, surface: sdf)
+                guard body.provenanceFailureReason == nil else { return }
+            }
+            if !throatBefore.isEmpty {
+                body.moveThroatWholeAfterWindow(throatBefore, obstacleVelocity: w.velocity, dt: dt)
                 guard body.provenanceFailureReason == nil else { return }
             }
             // One local 2D bend spans actual contact and its free transition.

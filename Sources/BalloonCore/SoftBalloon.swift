@@ -15893,3 +15893,42 @@ extension SoftBalloon {
         if provenanceThread === Thread.current { provenanceThread = owner }
     }
 }
+
+extension SoftBalloon {
+    /// Option (off by default): the throat (knot and mouth, a small stiff piece) leaves a
+    /// window as a whole. Per-vertex projection moves each penetrating vertex straight onto
+    /// the face; a knot pushed into a window (by its velocity, the chamber area pass and a
+    /// shape goal inside the window) is laid out as a line on the face every pass, its area
+    /// goes to 0 and no later stage can restore it (Heart two-window squeeze: 52 -> 0 mm2 in
+    /// one frame, flat for the whole hold). With this option, after a window pass the throat
+    /// vertices are moved by the deepest projection any of them received, along its
+    /// direction, so the knot keeps its shape and only its deepest point lies on the face.
+    /// The extra shift is transported like the late normal correction.
+    public static var throatMovesWholeAtWindow = false
+
+    func throatWindowSnapshot() -> [(Int, Vector2)] {
+        guard let nz = nozzle else { return [] }
+        var ids: [Int] = []
+        for v in [nz.rootA, nz.knotA, nz.lipA, nz.lipB, nz.knotB, nz.rootB] where v >= 0 && v < vertexCount && !ids.contains(v) {
+            ids.append(v)
+        }
+        return ids.map { ($0, workingPositions[$0]) }
+    }
+
+    func moveThroatWholeAfterWindow(_ before: [(Int, Vector2)], obstacleVelocity: Vector2, dt: Double) {
+        var deepest = 0.0, n = Vector2.zero
+        for (v, p0) in before {
+            let d = workingPositions[v] - p0
+            let l = d.length
+            if l > deepest { deepest = l; n = d * (1.0 / l) }
+        }
+        guard deepest > 1e-9 else { return }
+        for (v, p0) in before {
+            let extra = deepest - (workingPositions[v] - p0).dot(n)
+            if extra > 1e-12 {
+                resolveContactPositionOnly(vertex: v, penetration: -extra, normal: n, fromWindow: true,
+                                           obstacleVelocity: obstacleVelocity, friction: 0, dt: dt)
+            }
+        }
+    }
+}

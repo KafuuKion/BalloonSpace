@@ -124,6 +124,7 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     case "parmin": PhysicsWorld.parallelBodyStagesMinBalloons = Int(value)   // fewest balloons that use the parallel body stages (default 6)
     case "edgelimit": SoftBalloon.membraneEdgeCollapseLimit = value   // iterative membrane: max fraction of an edge one stride correction may remove (0 off)
     case "edgemode": SoftBalloon.membraneEdgeCollapseMode = Int(value)   // 1 trim the pair along the edge, 2 scale the stride relax
+    case "thrwhole": SoftBalloon.throatMovesWholeAtWindow = value != 0   // throat leaves a window as a whole (deepest projection), not per vertex
     case "mgsmooth": SoftBalloon.membraneCoarseSmoothFraction = value   // iterative membrane: coarse stride corrections box-averaged over +-value*stride vertices
     case "mggate": SoftBalloon.membraneCoarseSmoothSlackGated = value != 0   // mgsmooth blended in by (1 - membrane slack fade): taut membranes unchanged
     case "mgpasses": SoftBalloon.membraneCoarseSmoothPasses = Int(value)   // box passes for mgsmooth (2: triangle kernel)
