@@ -2409,22 +2409,30 @@ private func r141CurrentReferenceDistances(positions: [Vector2], boundary: [SIMD
 /// - Winding: an edge contributes only if `min(a.y, bY) <= p.y < max(a.y, bY)`. Edges are
 ///   registered in every y bucket their span touches (monotone bucket index), so the
 ///   query bucket holds every contributing edge. The integer sum is order-free.
-/// - Distance: a bounding-volume tree over runs of consecutive boundary edges. A node is
-///   skipped only if its box (grown by `margin`) is farther than `sqrt(best) + margin`.
-///   `margin` is about 1e5 times the rounding error of one edge evaluation, so every skipped
-///   edge would evaluate above the final minimum; `min` over the tested edges is the
-///   same Double as over all edges.
+/// - Distance: vertices are grouped in small grid cells. For each cell, the exact nearest
+///   edge of one vertex `q` (bounding-volume tree over runs of consecutive edges) bounds
+///   every cell vertex `p`: its nearest distance is at most `d(q) + |p - q|`. Only edges whose
+///   box comes within that reach of the cell box (plus margins) are candidates, and each
+///   vertex tests a candidate only if its own box is within `sqrt(best) + margin`.
+///   Boxes are grown by `margin`, about 1e5 times the rounding error of one edge
+///   evaluation, so every skipped edge would evaluate above the final minimum; `min` over
+///   the tested edges is the same Double as over all edges (order-free: no NaN, no -0).
 /// `init` returns nil (the caller keeps the all-edge loop) for small or non-finite input.
 private struct R141ReferenceEdgeIndex {
     private struct Edge { var ax, ay, ex, ey, lengthSquared, by: Double }
     private struct Node { var minX, minY, maxX, maxY: Double; var left, right, low, high: Int }
     private let edges: [Edge]
+    /// Per-edge box grown by `margin`: (minX, minY, maxX, maxY). SIMD4 rather than a struct of
+    /// four Doubles: the per-vertex candidate scan reads one box per candidate.
+    private let boxes: [SIMD4<Double>]
     private let nodes: [Node]
     // y buckets for the winding test (CSR layout).
     private let bucketLow: Double, bucketHigh: Double, bucketScale: Double, bucketCount: Int
     private let bucketStart: [Int], bucketEdges: [Int]
     private let margin: Double
     private static let leafSize = 12
+    /// Target number of vertices per grid cell.
+    private static let verticesPerCell = 12.0
 
     init?(edges source: [(a: Vector2, e: Vector2, lengthSquared: Double)], positions: [Vector2], from first: Int) {
         let count = source.count
@@ -2449,6 +2457,11 @@ private struct R141ReferenceEdgeIndex {
         self.edges = edges
         let margin = 1e-9 * largest
         self.margin = margin
+        boxes = edges.map { edge in
+            let bX = edge.ax + edge.ex
+            return SIMD4(min(edge.ax, bX) - margin, min(edge.ay, edge.by) - margin,
+                         max(edge.ax, bX) + margin, max(edge.ay, edge.by) + margin)
+        }
 
         // Winding buckets over the edges' y spans.
         var low = Double.infinity, high = -Double.infinity
@@ -2502,66 +2515,168 @@ private struct R141ReferenceEdgeIndex {
     /// Writes the all-edge loop's `minimumSquared.squareRoot() * (winding == 0 ? -1 : 1)`
     /// for `positions[first...]`.
     func signedDistances(_ positions: [Vector2], from first: Int, into distances: inout [Double]) {
-        var stack = [Int](repeating: 0, count: nodes.count + 1)
+        let count = positions.count - first
+        // Grid cells over the queried vertices (counting sort; serpentine cell order keeps
+        // consecutive cells adjacent, so the previous cell's nearest edge is a good seed).
+        var x0 = Double.infinity, y0 = Double.infinity, x1 = -Double.infinity, y1 = -Double.infinity
+        for i in first..<positions.count {
+            let p = positions[i]
+            x0 = min(x0, p.x); x1 = max(x1, p.x); y0 = min(y0, p.y); y1 = max(y1, p.y)
+        }
+        let width = max(x1 - x0, 1e-12), height = max(y1 - y0, 1e-12)
+        let side = max((width * height * Self.verticesPerCell / Double(count)).squareRoot(), 1e-12)
+        let gx = max(1, min(256, Int((width / side).rounded(.up))))
+        let gy = max(1, min(256, Int((height / side).rounded(.up))))
+        let sx = Double(gx) / width, sy = Double(gy) / height
+        var cellOf = [Int](repeating: 0, count: count)
+        var cellStart = [Int](repeating: 0, count: gx * gy + 1)
+        for k in 0..<count {
+            let p = positions[first + k]
+            let cx = min(gx - 1, max(0, Int((p.x - x0) * sx))), cy = min(gy - 1, max(0, Int((p.y - y0) * sy)))
+            let cell = cy * gx + (cy & 1 == 0 ? cx : gx - 1 - cx)
+            cellOf[k] = cell; cellStart[cell + 1] += 1
+        }
+        for c in 0..<(gx * gy) { cellStart[c + 1] += cellStart[c] }
+        var fill = cellStart, order = [Int](repeating: 0, count: count)
+        for k in 0..<count { order[fill[cellOf[k]]] = first + k; fill[cellOf[k]] += 1 }
+        var stackStore = [Int](repeating: 0, count: nodes.count + 1)
+        var candidateStore = [Int](repeating: 0, count: edges.count)
+        let margin = self.margin
         edges.withUnsafeBufferPointer { edges in
+        boxes.withUnsafeBufferPointer { boxes in
         nodes.withUnsafeBufferPointer { nodes in
         bucketStart.withUnsafeBufferPointer { bucketStart in
         bucketEdges.withUnsafeBufferPointer { bucketEdges in
-        stack.withUnsafeMutableBufferPointer { stack in
-            for i in first..<positions.count {
-                let px = positions[i].x, py = positions[i].y
-                var winding = 0
-                if bucketScale > 0, py >= bucketLow, py < bucketHigh {
-                    let b = min(bucketCount - 1, max(0, Int(((py - bucketLow) * bucketScale).rounded(.down))))
-                    for j in bucketStart[b]..<bucketStart[b + 1] {
-                        let edge = edges[bucketEdges[j]]
-                        // Same operations as `p - edge.a`, `edge.a.y + edge.e.y` and `edge.e.cross(delta)`.
-                        let dx = px - edge.ax, dy = py - edge.ay
-                        let side = edge.ex * dy - edge.ey * dx
-                        if edge.ay <= py && edge.by > py && side > 0 { winding += 1 }
-                        if edge.ay > py && edge.by <= py && side < 0 { winding -= 1 }
-                    }
+        positions.withUnsafeBufferPointer { positions in
+        distances.withUnsafeMutableBufferPointer { distances in
+        order.withUnsafeBufferPointer { order in
+        cellStart.withUnsafeBufferPointer { cellStart in
+        stackStore.withUnsafeMutableBufferPointer { stack in
+        candidateStore.withUnsafeMutableBufferPointer { candidates in
+            // Same operations as `p - edge.a`, the clamped `t`, `delta - edge.e * t` and the
+            // squared length in the all-edge loop.
+            @inline(__always) func evaluate(_ k: Int, _ px: Double, _ py: Double) -> Double {
+                let edge = edges[k]
+                let dx = px - edge.ax, dy = py - edge.ay
+                let t = edge.lengthSquared > 0
+                    ? min(1, max(0, (dx * edge.ex + dy * edge.ey) / edge.lengthSquared)) : 0
+                let rx = dx - edge.ex * t, ry = dy - edge.ey * t
+                return rx * rx + ry * ry
+            }
+            var seed = -1
+            for c in 0..<(gx * gy) where cellStart[c] < cellStart[c + 1] {
+                let cellVertices = cellStart[c]..<cellStart[c + 1]
+                // Box of the cell's vertices; `q` is the vertex nearest its centre.
+                var bx0 = Double.infinity, by0 = Double.infinity, bx1 = -Double.infinity, by1 = -Double.infinity
+                for j in cellVertices {
+                    let p = positions[order[j]]
+                    bx0 = min(bx0, p.x); bx1 = max(bx1, p.x); by0 = min(by0, p.y); by1 = max(by1, p.y)
                 }
-                var minimumSquared = Double.infinity, bound = Double.infinity
+                let mx = (bx0 + bx1) * 0.5, my = (by0 + by1) * 0.5
+                var q = order[cellVertices.lowerBound], nearest = Double.infinity
+                for j in cellVertices {
+                    let p = positions[order[j]]
+                    let d = (p.x - mx) * (p.x - mx) + (p.y - my) * (p.y - my)
+                    if d < nearest { nearest = d; q = order[j] }
+                }
+                let qx = positions[q].x, qy = positions[q].y
+                var spread = 0.0
+                for j in cellVertices {
+                    let p = positions[order[j]]
+                    spread = max(spread, ((p.x - qx) * (p.x - qx) + (p.y - qy) * (p.y - qy)).squareRoot())
+                }
+                // Exact nearest edge of q, seeded with the previous cell's.
+                var qBest = Double.infinity, qBound = Double.infinity, qEdge = -1
+                if seed >= 0 {
+                    qBest = evaluate(seed, qx, qy); qEdge = seed
+                    let reach = qBest.squareRoot() + margin
+                    qBound = reach * reach
+                }
                 var top = 1
                 stack[0] = 0
                 while top > 0 {
                     top -= 1
                     let node = nodes[stack[top]]
-                    let bx = max(node.minX - px, 0, px - node.maxX), by = max(node.minY - py, 0, py - node.maxY)
-                    if bx * bx + by * by > bound { continue }
+                    let ux = max(max(node.minX - qx, 0), qx - node.maxX), uy = max(max(node.minY - qy, 0), qy - node.maxY)
+                    if ux * ux + uy * uy > qBound { continue }
                     if node.left >= 0 {
-                        let l = nodes[node.left], r = nodes[node.right]
-                        let lx = max(l.minX - px, 0, px - l.maxX), ly = max(l.minY - py, 0, py - l.maxY)
-                        let rx = max(r.minX - px, 0, px - r.maxX), ry = max(r.minY - py, 0, py - r.maxY)
-                        // Visit the nearer child first (pushed last).
-                        if lx * lx + ly * ly <= rx * rx + ry * ry {
-                            stack[top] = node.right; stack[top + 1] = node.left
-                        } else {
-                            stack[top] = node.left; stack[top + 1] = node.right
-                        }
+                        stack[top] = node.right; stack[top + 1] = node.left
                         top += 2
                         continue
                     }
                     for k in node.low..<node.high {
-                        let edge = edges[k]
-                        // Same operations as `p - edge.a`, the clamped `t`, `delta - edge.e * t`
-                        // and the squared length in the all-edge loop.
-                        let dx = px - edge.ax, dy = py - edge.ay
-                        let t = edge.lengthSquared > 0
-                            ? min(1, max(0, (dx * edge.ex + dy * edge.ey) / edge.lengthSquared)) : 0
-                        let rx = dx - edge.ex * t, ry = dy - edge.ey * t
-                        let value = rx * rx + ry * ry
+                        let value = evaluate(k, qx, qy)
+                        if value < qBest {
+                            qBest = value; qEdge = k
+                            let reach = value.squareRoot() + margin
+                            qBound = reach * reach
+                        }
+                    }
+                }
+                seed = qEdge
+                // Candidates: every edge whose box is within the reach of the cell box.
+                let cellReach = qBest.squareRoot() + spread + 2 * margin
+                let cellBound = cellReach * cellReach
+                var candidateCount = 0
+                top = 1
+                stack[0] = 0
+                while top > 0 {
+                    top -= 1
+                    let node = nodes[stack[top]]
+                    let ux = max(max(node.minX - bx1, 0), bx0 - node.maxX), uy = max(max(node.minY - by1, 0), by0 - node.maxY)
+                    if ux * ux + uy * uy > cellBound { continue }
+                    if node.left >= 0 {
+                        stack[top] = node.right; stack[top + 1] = node.left
+                        top += 2
+                        continue
+                    }
+                    for k in node.low..<node.high {
+                        let box = boxes[k]
+                        let ux = max(max(box.x - bx1, 0), bx0 - box.z), uy = max(max(box.y - by1, 0), by0 - box.w)
+                        if ux * ux + uy * uy <= cellBound { candidates[candidateCount] = k; candidateCount += 1 }
+                    }
+                }
+                var previous = qEdge
+                for j in cellVertices {
+                    let i = order[j]
+                    let px = positions[i].x, py = positions[i].y
+                    var winding = 0
+                    if bucketScale > 0, py >= bucketLow, py < bucketHigh {
+                        let b = min(bucketCount - 1, max(0, Int(((py - bucketLow) * bucketScale).rounded(.down))))
+                        for e in bucketStart[b]..<bucketStart[b + 1] {
+                            let edge = edges[bucketEdges[e]]
+                            // Same operations as `p - edge.a`, `edge.a.y + edge.e.y` and `edge.e.cross(delta)`.
+                            let dx = px - edge.ax, dy = py - edge.ay
+                            let side = edge.ex * dy - edge.ey * dx
+                            let up = edge.ay <= py && edge.by > py && side > 0
+                            let down = edge.ay > py && edge.by <= py && side < 0
+                            winding += (up ? 1 : 0) - (down ? 1 : 0)
+                        }
+                    }
+                    // Evaluating the previous vertex's nearest edge first only tightens the bound early.
+                    var minimumSquared = Double.infinity, bound = Double.infinity, best = previous
+                    if previous >= 0 {
+                        minimumSquared = evaluate(previous, px, py)
+                        let reach = minimumSquared.squareRoot() + margin
+                        bound = reach * reach
+                    }
+                    for e in 0..<candidateCount {
+                        let k = candidates[e]
+                        let box = boxes[k]
+                        let ux = max(max(box.x - px, 0), px - box.z), uy = max(max(box.y - py, 0), py - box.w)
+                        if ux * ux + uy * uy > bound { continue }
+                        let value = evaluate(k, px, py)
                         if value < minimumSquared {   // `min(minimumSquared, value)`
-                            minimumSquared = value
+                            minimumSquared = value; best = k
                             let reach = value.squareRoot() + margin
                             bound = reach * reach
                         }
                     }
+                    previous = best
+                    distances[i] = minimumSquared.squareRoot() * (winding == 0 ? -1 : 1)
                 }
-                distances[i] = minimumSquared.squareRoot() * (winding == 0 ? -1 : 1)
             }
-        }}}}}
+        }}}}}}}}}}}
     }
 }
 
