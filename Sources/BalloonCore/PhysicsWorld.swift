@@ -181,6 +181,17 @@ public final class PhysicsWorld {
     /// press no longer depends on this rule (late peer closure, `ContactSolver`
     /// `closureCancelsApproach`/`seamSeparationAreaCentroid`).
     public static var deepPairCentre = 0
+    /// The deep-pair whole-body separation is inelastic (default off): the part of a pair's
+    /// push that undoes the pair's approach along the push in this substep (each body's
+    /// mass-weighted motion so far) is not transported into the history, so the reconstructed
+    /// velocity loses that approach, as the contact rows and the late peer closure
+    /// (`ContactSolver.closureCancelsApproach`) do; only the rest is transport. Off: the whole
+    /// push is transport. A balloon a deep pair holds up then never loses its fall: it keeps the
+    /// terminal speed of gravity against the velocity retention (about 0.25 m/s), the push lifts
+    /// it back by the same millimetre every substep, and the prediction drives its knot and
+    /// contact corners into the neighbours each substep (20-balloon piles: 0.2-0.5 mm per frame
+    /// left, the pile never sleeps).
+    public static var deepPairCancelsApproach = false
 
     static func deepPairCentrePoint(of body: SoftBalloon) -> Vector2 {
         deepPairCentre == 0 ? body.solverCentroid : areaCentroid(of: body)
@@ -4725,26 +4736,40 @@ public final class PhysicsWorld {
     /// Ids of the balloons currently asleep (diagnostics).
     public var sleepingBalloonIDs: [BalloonID] { balloons.filter { $0.isSleeping }.map { $0.id } }
 
-    private func sleepEligible(_ b: BalloonInstance) -> Bool {
+    private func sleepEligible(_ b: BalloonInstance) -> Bool { sleepIneligibility(b) == nil }
+
+    /// Why a balloon may not sleep (nil: eligible); the reason names feed `diagnosticSleepHook`.
+    private func sleepIneligibility(_ b: BalloonInstance) -> String? {
         let id = b.id
-        guard !b.isRemoving, b.exitOffset.lengthSquared == 0 else { return false }
-        if grab?.balloonID == id || drag?.id == id || surfaceForce?.balloonID == id || inflateHold?.id == id { return false }
-        if pins[id] != nil { return false }
+        guard !b.isRemoving, b.exitOffset.lengthSquared == 0 else { return "removing" }
+        if grab?.balloonID == id || drag?.id == id || surfaceForce?.balloonID == id || inflateHold?.id == id { return "held" }
+        if pins[id] != nil { return "pinned" }
         for band in rubberBands {
-            if band.balloonA == id { return false }
-            if case let .balloon(other) = band.endpoint, other == id { return false }
+            if band.balloonA == id { return "band" }
+            if case let .balloon(other) = band.endpoint, other == id { return "band" }
         }
-        if sharedNodes.contains(where: { $0.members.contains(id) }) { return false }
-        if b.gas.jet.isActive || b.gas.hasSharedWetTimedCapacityPreset || b.gas.hasSharedWetPositiveCapacityPreset { return false }
-        if PhysicsWorld.liquidSurfacesEnabled && b.gas.totalLiquidVolume > 0 { return false }
+        if sharedNodes.contains(where: { $0.members.contains(id) }) { return "shared" }
+        if b.gas.jet.isActive || b.gas.hasSharedWetTimedCapacityPreset || b.gas.hasSharedWetPositiveCapacityPreset { return "gas" }
+        if PhysicsWorld.liquidSurfacesEnabled && b.gas.totalLiquidVolume > 0 { return "liquid" }
         let r = b.retreat
-        if r.isRetreated || r.speedLimitRemaining > 0 || r.compressionDuration > 0 || r.crowdDuration > 0
-            || r.topWindowRelease != nil { return false }
-        if b.normalLayerEntryRemaining > 0 || b.spawnFitWatchFramesRemaining > 0 { return false }
-        if l3ActiveLayers.contains(b.layer) { return false }
-        if departedWindows[id] != nil { return false }
-        return true
+        if r.isRetreated { return "retreated" }
+        if r.speedLimitRemaining > 0 { return "retreatSpeed" }
+        if r.compressionDuration > 0 { return "compression" }
+        if r.crowdDuration > 0 { return "crowd" }
+        if r.topWindowRelease != nil { return "topRelease" }
+        if b.normalLayerEntryRemaining > 0 { return "layerEntry" }
+        if b.spawnFitWatchFramesRemaining > 0 { return "spawnFit" }
+        if l3ActiveLayers.contains(b.layer) { return "l3" }
+        if departedWindows[id] != nil { return "departedWindow" }
+        return nil
     }
+
+    /// Diagnostics (default nil): after each stepped frame, per awake balloon, the largest vertex
+    /// move over the frame (m) and its vertex, the largest drift from the still anchor (m; 0 when
+    /// no anchor), whether the gas amount changed, the ineligibility reason, and the group's
+    /// still seconds. Reading only; the sleep decision is unchanged.
+    public static var diagnosticSleepHook: ((_ id: BalloonID, _ moved: Double, _ vertex: Int, _ drift: Double,
+                                             _ molesChanged: Bool, _ ineligible: String?, _ quietSeconds: Double) -> Void)?
 
     private func wakeFromSleep(_ b: BalloonInstance) {
         b.isSleeping = false
@@ -4891,6 +4916,17 @@ public final class PhysicsWorld {
             if still {
                 if b.sleepQuietAnchor.count != pose.count { b.sleepQuietAnchor = pose }
                 else { for i in pose.indices where (pose[i] - b.sleepQuietAnchor[i]).length > PhysicsWorld.sleepMaxDrift { still = false; break } }
+            }
+            if let hook = PhysicsWorld.diagnosticSleepHook {
+                var mv = -1.0, mi = -1, drift = 0.0
+                if pose.count == b.sleepLastPose.count {
+                    for i in pose.indices { let d = (pose[i] - b.sleepLastPose[i]).length; if d > mv { mv = d; mi = i } }
+                }
+                if b.sleepQuietAnchor.count == pose.count {
+                    for i in pose.indices { drift = Swift.max(drift, (pose[i] - b.sleepQuietAnchor[i]).length) }
+                }
+                hook(b.id, mv, mi, drift, abs(moles - b.sleepLastMoles) > 1e-9 * Swift.max(abs(moles), 1e-12),
+                     sleepIneligibility(b), b.sleepQuietSeconds)
             }
             b.sleepLastPose = pose
             b.sleepLastMoles = moles
@@ -5288,6 +5324,7 @@ public final class PhysicsWorld {
         if !frameCandidates.isEmpty {
             contactSolver.project(frameCandidates, balloons: bodies, friction: settings.balloonFriction, dt: dt)
             try checkProvenanceBodyFailures(phase: "shared_contacts")
+            if let hook = SoftBalloon.diagnosticAnyStageHook { for b in bodies { hook("1.9球间", b) } }
             // 把球间接触也记进本帧观测（决策133）：原来只有窗口与墙进得来，于是「气球之间的
             // 最大挤压量」那条设置实际管的是墙，设成100也拦不住真正的触发源（需求方2026-09-16）。
             for (bi, b) in balloons.enumerated() where bi < contactSolver.balloonContactNormals.count {
@@ -5342,6 +5379,20 @@ public final class PhysicsWorld {
         if !deepPairs.isEmpty {
             var shift = [Vector2](repeating: .zero, count: bodies.count)
             let centroids = bodies.map { PhysicsWorld.deepPairCentrePoint(of: $0) }
+            // See `deepPairCancelsApproach`: each paired body's mass-weighted motion so far in
+            // this substep, and the history share of its push.
+            let inelastic = PhysicsWorld.deepPairCancelsApproach
+            var historyShift = inelastic ? [Vector2](repeating: .zero, count: bodies.count) : []
+            var motion = inelastic ? [Vector2?](repeating: nil, count: bodies.count) : []
+            func bodyMotion(_ k: Int) -> Vector2 {
+                if let m = motion[k] { return m }
+                let b = bodies[k], x = b.solverPositions, p = b.solverPreviousPositions, w = b.solverMasses
+                var s = Vector2.zero, mt = 0.0
+                for v in 0..<b.vertexCount { s += (x[v] - p[v]) * w[v]; mt += w[v] }
+                let m = mt > 0 ? s * (1.0 / mt) : .zero
+                motion[k] = m
+                return m
+            }
             for (i, j) in deepPairs {
                 let a = bodies[i], b = bodies[j]
                 var dir = centroids[j] - centroids[i]
@@ -5364,14 +5415,24 @@ public final class PhysicsWorld {
                 let fa = mb / max(ma + mb, 1e-12), fb = ma / max(ma + mb, 1e-12)
                 shift[i] += dir * (-step * fa)
                 shift[j] += dir * (step * fb)
+                if inelastic {
+                    let approach = Swift.max(0, -(bodyMotion(j) - bodyMotion(i)).dot(dir))
+                    let kept = Swift.max(0, step - approach)
+                    historyShift[i] += dir * (-kept * fa)
+                    historyShift[j] += dir * (kept * fb)
+                }
             }
             for (k, body) in bodies.enumerated() {
                 var s = shift[k]
                 let len = s.length
                 if len <= 0 { continue }
-                if len > PhysicsWorld.deepOverlapTotalStep { s = s * (PhysicsWorld.deepOverlapTotalStep / len) }
-                body.shiftPreviousAll(by: s)
-                try checkProvenanceBodyFailures(phase: "history_transport")
+                var scale = 1.0
+                if len > PhysicsWorld.deepOverlapTotalStep { scale = PhysicsWorld.deepOverlapTotalStep / len; s = s * scale }
+                let h = inelastic ? historyShift[k] * scale : s
+                if !inelastic || h.lengthSquared > 0 {
+                    body.shiftPreviousAll(by: h)
+                    try checkProvenanceBodyFailures(phase: "history_transport")
+                }
                 body.translate(by: s)
                 try checkProvenanceBodyFailures(phase: "shared_transport")
             }

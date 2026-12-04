@@ -224,6 +224,11 @@ public struct ContactSolver {
     /// **球间诊断计数**（同一个`diagnosticCounters`开关）：球间候选数、球间接触实际施加的修正总量（m，
     /// 三个顶点的位移模之和）、球间最大穿透深度（m）。
     /// 用来回答「顶点陷得比候选带宽还深之后，候选还在不在、修正还剩多少」——耳朵吸入那条轨的核心判据。
+    /// Diagnostics (default nil): each regular contact row of `project` after its correction:
+    /// vertex body and vertex, edge body and edge (e0, e1, t), signed penetration (m, < 0),
+    /// normal, requested tangential slide and the friction correction (m), and the pass kind
+    /// (0 velocity/early pass, 1 position-only pass). Seam closure rows are not reported.
+    public static var diagnosticPairRowHook: ((SoftBalloon, Int, SoftBalloon, Int, Int, Double, Double, Vector2, Double, Double, Int) -> Void)?
     public static var diagnosticPairCandidates = 0
     public static var diagnosticPairCorrection = 0.0
     public static var diagnosticPairMaxPenetration = 0.0
@@ -293,6 +298,26 @@ public struct ContactSolver {
     public static var contactNormalDampingOnLeftVelocity = true
     /// Rows of the last early (velocity) pass for `applyContactNormalDamping`; per substep.
     private var normalDampingRows: [(a: Int, v: Int, b: Int, e0: Int, e1: Int, t: Double, n: Vector2)] = []
+    /// Inter-balloon friction as a Jacobi average (default 0, off). The early contact pass sums
+    /// every row's correction on a vertex. Each friction row cancels its whole predicted relative
+    /// slide (up to the Coulomb bound), so a vertex that is the point of one row and an edge end
+    /// of the neighbouring points' rows gets several full cancellations at once. In a settled pile
+    /// that overshoot reverses the vertex's tangential velocity every substep: a period-2-substep
+    /// limit cycle that only the Coulomb bound holds (Notes and Rabbit-Cookie contact corners at
+    /// +-250 mm/s and +-2.8 mm per substep, about 0.5 mm per frame left after the even substep
+    /// count; 20-balloon piles never sleep). With averaging, the friction parts are collected and
+    /// divided by how many rows share the vertex (row share: 1 for the point, 1-t and t for the
+    /// edge ends), as in averaged Jacobi constraint projection. Normal corrections are unchanged.
+    /// 1: per vertex; 2: per row by its most shared participant (zero net momentum per row).
+    /// Both leak static friction (a share s < 1 of the slide per substep creeps at about
+    /// (1-s)/s * a * dt under a steady tangential load a). 3: sequential (Gauss-Seidel) friction:
+    /// the rows keep their order, inputs and Coulomb bound, but each row's relative slide is read
+    /// from velocities that already carry the friction corrections of the rows before it, so a
+    /// shared vertex is not cancelled twice and an unshared row is unchanged.
+    public static var contactFrictionAveraging = 0
+    private var frictionVelocity: [Vector2] = []
+    private var frictionRows: [(p: Int, a: Int, b: Int, t: Double, dP: Vector2, dA: Vector2, dB: Vector2, shift: Double)] = []
+    private var frictionShare: [Double] = []
     /// 解缠每子步只走这个比例：一次推到位会让顶点途中穿过别的边、制造新交叉（实测bunny总自交0→7）。
     public var untangleRelaxation: Double = 0.25
     /// 解缠的最小环距（决策122）：低于它的交叉当作正常折叠，不解缠。
@@ -4878,6 +4903,21 @@ public struct ContactSolver {
             penFade[i] = 1; barrierOverrun[i] = false; penFadeDir[i] = .zero
         }
         for i in 0..<total { accum[i] = .zero; accumShift[i] = .zero; pairPenetrationNow[i] = 0 }
+        let frictionMode = !normalPositionOnly && friction > 0 ? ContactSolver.contactFrictionAveraging : 0
+        let averageFriction = frictionMode == 1 || frictionMode == 2
+        let sequentialFriction = frictionMode == 3
+        if sequentialFriction {
+            if frictionVelocity.count < total { frictionVelocity = [Vector2](repeating: .zero, count: total) }
+            for (bi, b) in balloons.enumerated() {
+                let base = accumOffsets[bi], v = b.solverVelocities
+                for i in 0..<b.vertexCount { frictionVelocity[base + i] = v[i] }
+            }
+        }
+        if averageFriction {
+            frictionRows.removeAll(keepingCapacity: true)
+            if frictionShare.count < total { frictionShare = [Double](repeating: 0, count: total) }
+            for i in 0..<total { frictionShare[i] = 0 }
+        }
         // 缠绕认定的预扫（耳朵吸入）：只在候选修法开启时跑，关闭时下面的算术与改前逐位相同。
         // 模式在进循环前解成两个布尔：`earFixMode` 是字符串，逐候选比字符串会进热路径。
         let fixConsistentSide = ContactSolver.earFixMode == "a" || ContactSolver.earFixMode == "ac"
@@ -5299,11 +5339,16 @@ public struct ContactSolver {
             var dP = n * (lambda * wP)
             var dA = n * (-lambda * (1.0 - t) / b.solverMasses[e0])
             var dB = n * (-lambda * t / b.solverMasses[e1])
+            var diagSlide = 0.0, diagCorr = 0.0
+            var frictionRowParts: (Vector2, Vector2, Vector2)? = nil
             // 库仑摩擦：切向相对位移限制在μ·|穿透|内
             if !normalPositionOnly && friction > 0 {
                 let tan = Vector2(x: -n.y, y: n.x)
-                let vEdge0 = b.solverVelocities[e0] * (1.0 - t) + b.solverVelocities[e1] * t
-                let relT = (a.solverVelocities[c.vertex] - vEdge0).dot(tan)
+                let sequential = sequentialFriction && !isSelf
+                let kP = accumOffsets[c.vertexBalloon] + c.vertex, kA = accumOffsets[c.edgeBalloon] + e0, kB = accumOffsets[c.edgeBalloon] + e1
+                let vEdge0 = sequential ? frictionVelocity[kA] * (1.0 - t) + frictionVelocity[kB] * t
+                    : b.solverVelocities[e0] * (1.0 - t) + b.solverVelocities[e1] * t
+                let relT = ((sequential ? frictionVelocity[kP] : a.solverVelocities[c.vertex]) - vEdge0).dot(tan)
                 let slide = relT * dt
                 let maxSlide = friction * abs(pen)
                 let corr: Double
@@ -5313,13 +5358,28 @@ public struct ContactSolver {
                     corr = slide > 0 ? -maxSlide : maxSlide
                 }
                 let lamT = corr / wsum
+                if averageFriction && !isSelf {
+                    frictionRowParts = (tan * (lamT * wP), tan * (-lamT * (1.0 - t) / b.solverMasses[e0]),
+                                        tan * (-lamT * t / b.solverMasses[e1]))
+                } else if sequential {
+                    // The rows after this one see the slide this row's correction leaves.
+                    let tP = tan * (lamT * wP), tA = tan * (-lamT * (1.0 - t) / b.solverMasses[e0]), tB = tan * (-lamT * t / b.solverMasses[e1])
+                    dP += tP; dA += tA; dB += tB
+                    let invDt = 1.0 / dt
+                    frictionVelocity[kP] += tP * invDt; frictionVelocity[kA] += tA * invDt; frictionVelocity[kB] += tB * invDt
+                } else {
                 dP += tan * (lamT * wP)
                 dA += tan * (-lamT * (1.0 - t) / b.solverMasses[e0])
                 dB += tan * (-lamT * t / b.solverMasses[e1])
+                }
+                diagSlide = slide; diagCorr = corr
             }
             accum[accumOffsets[c.vertexBalloon] + c.vertex] += dP
             accum[accumOffsets[c.edgeBalloon] + e0] += dA
             accum[accumOffsets[c.edgeBalloon] + e1] += dB
+            if let hook = ContactSolver.diagnosticPairRowHook {
+                hook(a, c.vertex, b, e0, e1, t, pen, n, diagSlide, diagCorr, normalPositionOnly ? 1 : 0)
+            }
             if ContactSolver.diagnosticCounters, !isSelf {
                 ContactSolver.diagnosticPairCorrection += dP.length + dA.length + dB.length
                 ContactSolver.diagnosticPairMaxPenetration = Swift.max(ContactSolver.diagnosticPairMaxPenetration, -pen)
@@ -5348,11 +5408,21 @@ public struct ContactSolver {
             let previousDepth = SoftBalloon.transportOnlyNewPenetration ? lastPairPenetration[key] : 0
             let newlyAdded = Swift.max(0, depth - previousDepth)
             pairPenetrationNow[key] = Swift.max(pairPenetrationNow[key], depth)
+            var transportShare = 0.0
             if newlyAdded > allowed, depth > 1e-12 {
                 let f = (newlyAdded - allowed) / depth
+                transportShare = f
                 accumShift[accumOffsets[c.vertexBalloon] + c.vertex] += dP * f
                 accumShift[accumOffsets[c.edgeBalloon] + e0] += dA * f
                 accumShift[accumOffsets[c.edgeBalloon] + e1] += dB * f
+            }
+            if let parts = frictionRowParts {
+                // Friction of this row, applied after the loop scaled by how many rows share
+                // its vertices (`contactFrictionAveraging`); same transport share as the row.
+                frictionRowParts = nil
+                let kA = accumOffsets[c.edgeBalloon] + e0, kB = accumOffsets[c.edgeBalloon] + e1
+                frictionRows.append((key, kA, kB, t, parts.0, parts.1, parts.2, transportShare))
+                frictionShare[key] += 1; frictionShare[kA] += 1 - t; frictionShare[kB] += t
             }
             // 法向阻尼（决策141）：接触本身没有任何耗散，两只球贴上之后相对法向速度会在±0.02 m/s
             // 之间来回摆、间距在6.6到8.0 mm之间震荡着收敛——观感就是「一接触就互相小幅弹开」
@@ -5382,6 +5452,23 @@ public struct ContactSolver {
                 }
             }
             touched = true
+        }
+        if averageFriction && !frictionRows.isEmpty {
+            // See `contactFrictionAveraging`. Mode 1: each vertex's friction sum divided by its
+            // row share; mode 2: each row scaled by the share of its most shared participant
+            // (the vertex, or the nearer edge end), so every row keeps zero net momentum.
+            let perRow = ContactSolver.contactFrictionAveraging == 2
+            for r in frictionRows {
+                if perRow {
+                    let s = 1.0 / Swift.max(1.0, frictionShare[r.p], r.t < 0.5 ? frictionShare[r.a] : frictionShare[r.b])
+                    accum[r.p] += r.dP * s; accum[r.a] += r.dA * s; accum[r.b] += r.dB * s
+                    if r.shift > 0 { accumShift[r.p] += r.dP * (s * r.shift); accumShift[r.a] += r.dA * (s * r.shift); accumShift[r.b] += r.dB * (s * r.shift) }
+                } else {
+                    let sp = 1.0 / Swift.max(1.0, frictionShare[r.p]), sa = 1.0 / Swift.max(1.0, frictionShare[r.a]), sb = 1.0 / Swift.max(1.0, frictionShare[r.b])
+                    accum[r.p] += r.dP * sp; accum[r.a] += r.dA * sa; accum[r.b] += r.dB * sb
+                    if r.shift > 0 { accumShift[r.p] += r.dP * (sp * r.shift); accumShift[r.a] += r.dA * (sa * r.shift); accumShift[r.b] += r.dB * (sb * r.shift) }
+                }
+            }
         }
         // 候选甲的第三条：把「环距够远的自碰撞候选对」交给`SoftBalloon.endSubstep`末端的兜底夹持。
         // 为什么不在这里夹：自碰撞求解跑在子步的**接触**位（第4步），而腔面积、逐边、形状匹配

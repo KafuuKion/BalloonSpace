@@ -140,6 +140,9 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     case "nmsamples": SoftBalloon.nearestMembraneSamples = Int(value)   // gasmass=5 area samples per region
     case "rubber": SoftBalloon.latexMassByThickness = value != 0   // gasmass=5: latex per rest length x thickness (knot/lip thickening)
     case "cndleft": ContactSolver.contactNormalDampingOnLeftVelocity = value != 0   // contact normal damping on the velocity the substep leaves (0: start-of-substep velocity via history)
+    case "bfavg": ContactSolver.contactFrictionAveraging = Int(value)   // inter-balloon friction as a Jacobi average: 1 per vertex, 2 per row (0 off)
+    case "bfric": settings.balloonFrictionSlider = value   // balloon friction slider (default 80: mu 1)
+    case "deepv": PhysicsWorld.deepPairCancelsApproach = value != 0   // deep-pair separation cancels the pair's approach (inelastic), not pure transport
     case "spawnbox": PhysicsWorld.spawnPlacesCheckedBox = value != 0   // 0: vertex mean on the checked box centre (old birth placement)
     case "l3centre": PhysicsWorld.l3DiscCentre = Int(value)   // L3 wall/window disc centre: 0 vertex mean (old), 1 area centroid
     case "deeparea": PhysicsWorld.deepPairCentre = Int(value)   // deep-pair rule centre: 0 vertex mean (old), 1 area centroid
@@ -1066,21 +1069,96 @@ if args.count > 7 && args[7].hasPrefix("drag") {
     let count = Int(args[7].dropFirst(4)) ?? 10
     var s = settings; if ProcessInfo.processInfo.environment["BS_SLEEP_OFF"] == "1" { s.balloonSleepOptions = BalloonSleepOptions(enabled: false) }
     let w = appLikeWorld(); w.setMaterialTailRowCandidateEnabled(true)
-    var tt = 0.0, f = try w.stepOwned(realElapsed: 0, obstacles: snapshot(0, []), commands: assets.map { .registerMesh($0) } + [.applySettings(s)], substepsPerFrame: substeps)
+    // BS_PILE_LOAD=<file>: start from a pile saved by BS_PILE_SAVE=<file> (written after the settle)
+    // instead of the births (variant A/B from one settled state; restored balloons start awake).
+    let pileLoad = ProcessInfo.processInfo.environment["BS_PILE_LOAD"]
+    var tt = 0.0, f = try pileLoad.map { try w.restoreOwnedCheckpoint(try Data(contentsOf: URL(fileURLWithPath: $0)), obstacles: snapshot(0, []), assets: assets) }
+        ?? w.stepOwned(realElapsed: 0, obstacles: snapshot(0, []), commands: assets.map { .registerMesh($0) } + [.applySettings(s)], substepsPerFrame: substeps)
     let families: [BalloonShape] = [.round, .heart, .bunny, .notes, .rabbitCookie, .treble]
     let pileCount = ProcessInfo.processInfo.environment["BS_DRAG_SEPARATE"] == "1" ? count - 1 : count
     // BS_DRAG_LAYOUT=<k>: rotate the family order by k and shift the pile k%3 * 40 mm (other pile configurations).
     let layout = Int(ProcessInfo.processInfo.environment["BS_DRAG_LAYOUT"] ?? "") ?? 0
+    if pileLoad == nil {
     f = try w.stepOwned(realElapsed: 0, obstacles: snapshot(0, []), commands: (0..<pileCount).map { k in
         birth(families[(k + layout) % families.count], Vector2(x: 0.3 + Double(k % 6) * 0.45 + Double(layout % 3) * 0.04, y: 0.5 + Double(k / 6) * 0.5)) }, substepsPerFrame: substeps)
+    }
     // BS_DRAG_SETTLE=<s> (default 15); the last second's per-balloon largest vertex speed is printed.
     let settleFrames = Int((Double(ProcessInfo.processInfo.environment["BS_DRAG_SETTLE"] ?? "") ?? 15) * 60)
     var lastV: [BalloonID: [SIMD2<Float>]] = [:], peakV: [BalloonID: Float] = [:]
     // BS_DRAG_TRACE=1: every 2 s of settle, the asleep ids and each balloon's peak vertex speed (mm/s).
     let trace = ProcessInfo.processInfo.environment["BS_DRAG_TRACE"] == "1"
     var traceLast: [BalloonID: [SIMD2<Float>]] = [:], tracePeak: [BalloonID: Float] = [:]
+    // BS_SLEEPDIAG=1 (with BS_DRAG_TRACE=1): per trace window and awake balloon, frames not still by
+    // speed (s), drift (d), gas (g) or ineligibility (reason:count), the worst frame move (mm) and its
+    // vertex, the most frequent fast vertex, the worst drift (mm) and the last still seconds.
+    struct SleepDiag { var speed = 0, drift = 0, gas = 0, frames = 0; var inel: [String: Int] = [:]; var worst = 0.0, worstV = -1
+        var fastV: [Int: Int] = [:]; var maxDrift = 0.0, quiet = 0.0 }
+    var sleepDiag: [BalloonID: SleepDiag] = [:]
+    if ProcessInfo.processInfo.environment["BS_SLEEPDIAG"] == "1" {
+        PhysicsWorld.diagnosticSleepHook = { id, moved, vertex, drift, gas, inel, quiet in
+            var d = sleepDiag[id] ?? SleepDiag()
+            d.frames += 1
+            if moved > PhysicsWorld.sleepMaxSpeed * dt { d.speed += 1; d.fastV[vertex, default: 0] += 1 }
+            if drift > PhysicsWorld.sleepMaxDrift { d.drift += 1 }
+            if gas { d.gas += 1 }
+            if let r = inel { d.inel[r, default: 0] += 1 }
+            if moved > d.worst { d.worst = moved; d.worstV = vertex }
+            d.maxDrift = max(d.maxDrift, drift); d.quiet = quiet
+            sleepDiag[id] = d
+        }
+    }
+    // BS_PILESTAGE=<balloon index>:<frame0>-<frame1>:<v1/v2...>: during those settle frames, per substep
+    // stage of that balloon, the largest vertex move since its previous stage (mm, vertex) and the
+    // watched vertices' moves; and every regular contact row on a watched vertex (as the vertex or an
+    // edge end): peer, penetration, normal, requested slide and friction correction (mm). Serial stages.
+    var pileStageFrame = -1
+    let pileStageSpec = ProcessInfo.processInfo.environment["BS_PILESTAGE"]?.split(separator: ":").map(String.init) ?? []
+    let pileStageStart = pileStageSpec.count >= 3 ? (pileStageSpec[1].split(separator: "-").compactMap { Int($0) }.first ?? 0) : -1
+    if pileStageSpec.count >= 3 { PhysicsWorld.parallelBodyStagesMinBalloons = 1 << 30 }
+    func installPileStage() {
+        let spec = pileStageSpec
+        guard let bi = Int(spec[0]), bi < f.metadata.balloons.count, let body = w.debugBody(of: f.metadata.balloons[bi].id) else {
+            print("pstage: balloon index \(spec[0]) not found among \(f.metadata.balloons.count)"); return }
+        let fr = spec[1].split(separator: "-").compactMap { Int($0) }
+        let watch = spec[2].split(separator: "/").compactMap { Int($0) }
+        let f0 = fr.first ?? 0, f1 = fr.last ?? Int.max
+        let ids = Dictionary(uniqueKeysWithValues: f.metadata.balloons.compactMap { b in w.debugBody(of: b.id).map { (ObjectIdentifier($0), "\(b.shape.rawValue)\(b.id)") } })
+        var prev: [Vector2] = [], prevHist: [Vector2] = []
+        SoftBalloon.diagnosticAnyStageHook = { name, b in
+            guard b === body, pileStageFrame >= f0, pileStageFrame <= f1 else { return }
+            let x = b.positions, h = b.previousPositions
+            if name == "0外力" { prev = x; prevHist = h; return }
+            guard prev.count == x.count, prevHist.count == h.count else { prev = x; prevHist = h; return }
+            var best = 0.0, bv = -1
+            for i in x.indices { let d = x[i].distance(to: prev[i]); if d > best { best = d; bv = i } }
+            var line = String(format: "pstage f%d %@ max %.3f @v%d", pileStageFrame, name, best * 1000, bv)
+            for v in watch where v < x.count { let d = x[v] - prev[v]; line += String(format: " v%d(%+.3f,%+.3f)", v, d.x * 1000, d.y * 1000) }
+            // history (previous position) shifts of the watched vertices in this stage
+            for v in watch where v < h.count { let d = h[v] - prevHist[v]; if d.length > 1e-7 { line += String(format: " h%d(%+.3f,%+.3f)", v, d.x * 1000, d.y * 1000) } }
+            if name == "8终" { let vv = b.velocities; for v in watch where v < x.count { line += String(format: " vel%d(%+.1f,%+.1f)", v, vv[v].x * 1000, vv[v].y * 1000) } }
+            print(line); prev = x; prevHist = h
+        }
+        ContactSolver.diagnosticPairRowHook = { a, v, e, e0, e1, t, pen, n, slide, corr, kind in
+            guard pileStageFrame >= f0, pileStageFrame <= f1 else { return }
+            let onA = a === body && watch.contains(v), onE = e === body && (watch.contains(e0) || watch.contains(e1))
+            guard onA || onE else { return }
+            let na = ids[ObjectIdentifier(a)] ?? "?", ne = ids[ObjectIdentifier(e)] ?? "?"
+            print(String(format: "   prow f%d k%d %@ v%d -> %@ e%d-%d t%.2f pen %.3f n(%+.2f,%+.2f) slide %+.3f corr %+.3f", pileStageFrame, kind, na, v, ne, e0, e1, t, pen * 1000, n.x, n.y, slide * 1000, corr * 1000))
+        }
+    }
     for k in 0..<settleFrames {
+        pileStageFrame = k
+        if k == pileStageStart { installPileStage() }
         tt += dt; f = try w.stepOwned(realElapsed: dt, obstacles: snapshot(tt, []), commands: [], substepsPerFrame: substeps); foldTrace(f)
+        if trace && k % 120 == 119 && PhysicsWorld.diagnosticSleepHook != nil {
+            for id in sleepDiag.keys.sorted() { let d = sleepDiag[id]!
+                let shape = f.metadata.balloons.first { $0.id == id }.map { $0.shape.rawValue } ?? "?"
+                let fast = d.fastV.max { $0.value < $1.value }
+                print(String(format: "   diag %d %@: frames %d speed %d drift %d gas %d %@ worst %.2f mm @v%d fastest v%d x%d maxdrift %.2f mm quiet %.2f s", id, shape, d.frames, d.speed, d.drift, d.gas,
+                    d.inel.map { "\($0.key):\($0.value)" }.sorted().joined(separator: ","), d.worst * 1000, d.worstV, fast?.key ?? -1, fast?.value ?? 0, d.maxDrift * 1000, d.quiet))
+            }
+            sleepDiag = [:]
+        }
         if trace {
             for b in f.metadata.balloons {
                 if let a = traceLast[b.id], a.count == b.vertices.count { tracePeak[b.id] = max(tracePeak[b.id] ?? 0, zip(a, b.vertices).map { simd_distance($0, $1) }.max()! / Float(dt) * 1000) }
@@ -1109,6 +1187,9 @@ if args.count > 7 && args[7].hasPrefix("drag") {
         if k >= settleFrames - 60 { for b in f.metadata.balloons {
             if let a = lastV[b.id], a.count == b.vertices.count { peakV[b.id] = max(peakV[b.id] ?? 0, zip(a, b.vertices).map { simd_distance($0, $1) }.max()! / Float(dt) * 1000) }
             lastV[b.id] = b.vertices } }
+    }
+    if let save = ProcessInfo.processInfo.environment["BS_PILE_SAVE"] {
+        try w.captureOwnedCheckpoint().write(to: URL(fileURLWithPath: save))
     }
     // Pairs within deep-pair reach (0.85 x equal-area radii by net outline area) by vertex mean (vm) or area centroid (ac).
     do {
