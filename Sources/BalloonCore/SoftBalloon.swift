@@ -1918,6 +1918,11 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     public static var membraneOrderGuard = true
     /// Diagnosis: call `diagnosticAnyStageHook` after each stride of each iterative membrane sweep.
     public static var diagnosticMembraneStages = false
+    /// Diagnosis: Notes uses the shared membrane relax instead of its own 0.2
+    /// (`effectiveNotesMembraneOptions`). Without it Notes' first puff folds to 163 deg and
+    /// squeeze/hold get jag > 150 frames; a shared 0.2 instead worsens the deep heart
+    /// side-press seam (mean 2.7 -> 5.9 mm) and changes drag feel.
+    public static var membraneSkipNotesRelax = false
     /// Iterative membrane: box-average each coarse stride's correction field along the
     /// outline (half width = fraction * stride, for strides >= 2, `passes` times: 2 is a
     /// triangle kernel) before applying it, blended in by (1 - slack) of each vertex's region
@@ -3981,7 +3986,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     /// Fixed iterative membrane gain for authenticated selected-dry Notes owners.
     /// A value copy preserves global options and every other owner's coefficient.
     func effectiveNotesMembraneOptions(_ options: SolverOptions) -> SolverOptions {
-        guard options.membraneSolver == .iterative,
+        guard options.membraneSolver == .iterative, !Self.membraneSkipNotesRelax,
               hasSelectedDryGasReference,
               let material = ordinaryMaterialArchive,
               let installedRecipe = localNeckMaterialIdentity,

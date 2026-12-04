@@ -112,6 +112,8 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     case "gasmass": SoftBalloon.gasMassDistribution = Int(value)   // gas and added mass: 0 per vertex, 1 per rest length, 2 per enclosed-area share, 3 the same fixed from the standard shape, 4 as 3 with a floor of half the equal share
     case "areauni": SoftBalloon.gasAreaResponseUniform = value != 0   // chamber area pass: pressure-uniform correction (momentum kept), not divided by vertex mass
     case "areasmooth": SoftBalloon.gasAreaSmoothHalfWidth = Int(value)   // with areauni: area correction = gradient averaged over +-n outline neighbours
+    case "relax": PhysicsWorld.membraneRelax = value   // iterative membrane Jacobi under-relaxation (all families)
+    case "nonotesrelax": SoftBalloon.membraneSkipNotesRelax = value != 0
     case "mgsmooth": SoftBalloon.membraneCoarseSmoothFraction = value   // iterative membrane: coarse stride corrections box-averaged over +-value*stride vertices
     case "mggate": SoftBalloon.membraneCoarseSmoothSlackGated = value != 0   // mgsmooth blended in by (1 - membrane slack fade): taut membranes unchanged
     case "mgpasses": SoftBalloon.membraneCoarseSmoothPasses = Int(value)   // box passes for mgsmooth (2: triangle kernel)
@@ -1786,6 +1788,17 @@ if args.count > 7 && args[7] == "reqj" {
                             }.joined(separator: " "))
                         }
                         print(String(format: "stagedump nearest-membrane partition time so far %.2f ms", SoftBalloon.diagnosticNearestMembraneSeconds * 1000))
+                        // Topology: outline loops (first-last vertex) and the mouth's vertices.
+                        do {
+                            var seen = Set<Int>(), loops: [String] = []
+                            for s in body.nextVertex.indices where !seen.contains(s) {
+                                var v = s, n = 0, lo = s, hi = s
+                                while !seen.contains(v) && v >= 0 && n <= x.count { seen.insert(v); lo = min(lo, v); hi = max(hi, v); v = body.nextVertex[v]; n += 1 }
+                                loops.append("\(lo)-\(hi) (\(n))")
+                            }
+                            let nz = body.nozzle
+                            print("stagedump topology loops " + loops.joined(separator: ", ") + (nz.map { " mouth rootA \($0.rootA) rootB \($0.rootB) knot \($0.knotA)/\($0.knotB) lips \($0.lipA)/\($0.lipB)" } ?? " no mouth"))
+                        }
                         // Mass centre relative to the outer outline's area centroid, along the body axis
                         // (vertex mean -> area centroid, i.e. from the dense neck towards the body).
                         var loop = [0], v = body.nextVertex[0]

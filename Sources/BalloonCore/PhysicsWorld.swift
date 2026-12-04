@@ -4451,7 +4451,7 @@ public final class PhysicsWorld {
     /// 膜求解满质量的气球数上限，超过后扫掠次数减半、再超过降到1轮。
     public static var membraneFullQualityCount: Int = 24
     public static var membraneHalfQualityCount: Int = 60
-    static var membraneRelax: Double = 0.3
+    public static var membraneRelax: Double = 0.3
     static var membraneTransport: Double = 0.25
 
     private func currentOptions() -> SolverOptions {
