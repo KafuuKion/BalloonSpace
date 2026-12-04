@@ -173,6 +173,8 @@ final class BalloonRenderer {
     private var shapes: [String: ShapeResources] = [:]
     /// 每形状的资产（供`BalloonMeshBuffers.build`用）。
     private var assets: [String: BalloonMeshAsset] = [:]
+    /// Per-shape constants of `BalloonMeshBuffers.build`, made with the asset at registration.
+    private var meshPlans: [String: BalloonMeshBuffers.Plan] = [:]
     /// 复用的顶点暂存与GPU缓冲（每帧重写，避免每帧分配）。
     private var scratch: [BalloonMeshBuffers.Vertex] = []
     private var vertexBuffers: [MTLBuffer] = []
@@ -1003,6 +1005,7 @@ final class BalloonRenderer {
         shapes[asset.shape] = ShapeResources(mesh: mesh, indexBuffer: buffer, indexCount: mesh.indices.count,
                                               liquidRegionTexture: regionTexture)
         assets[asset.shape] = asset
+        meshPlans[asset.shape] = BalloonMeshBuffers.Plan(asset: asset)
         // 材料坐标系里的重心，弧面映射要用（决策167）。uv是参考三角化包围盒的归一化坐标，
         // 团块形状的重心在(0.5, 0.5)附近，但bunny这类有长附肢的会偏开，所以老老实实算一遍。
         // 参考包围盒的宽高比：贴片的u方向要按它修正，否则圆形图案在宽扁形状上会被压成椭圆
@@ -1059,8 +1062,10 @@ final class BalloonRenderer {
         // The exact-reference path below overwrites every normal using the current boundary,
         // after any wet sample insertion. Skip its otherwise discarded asset-gradient pass.
         let buildInPlaneNormals = !asset.usesNC7OrdinaryExactBoundary
+        let plan = meshPlans[asset.shape].flatMap { $0.matches(asset) ? $0 : nil }
         var vertices = BalloonMeshBuffers.build(snapshot: appearanceSnapshot, asset: asset, windows: windows,
-                                                 indices: [], buildInPlaneNormals: buildInPlaneNormals).vertices
+                                                 indices: [], buildInPlaneNormals: buildInPlaneNormals,
+                                                 plan: plan).vertices
         let physicalBoundary = Array(vertices.prefix(mesh.boundaryCount).map(\.position))
         if asset.usesNC7OrdinaryExactBoundary {
             var currentTriangles = asset.interior.triangles

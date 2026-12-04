@@ -44,9 +44,74 @@ public struct BalloonMeshBuffers: Equatable, Sendable {
         return out
     }
 
+    /// The per-asset constants of `build`, computed once per asset instead of every frame:
+    /// each vertex's region, Float UV and boundary distance, and the interior material
+    /// weights in a flat layout, already converted to Float, with each interior vertex's
+    /// strongest-weight region. `build` gives the same bits with or without a cached plan.
+    public final class Plan: Sendable {
+        /// The asset this plan was made from (shares its storage; `matches` is cheap for it).
+        public let asset: BalloonMeshAsset
+        let vertexCount: Int
+        let interiorCount: Int
+        let regionOfVertex: [Int]
+        let uv: [SIMD2<Float>]
+        let boundaryDistance: [Float]
+        /// Interior row `k` uses terms `rowStart[k]..<rowStart[k + 1]`, in the asset's order.
+        let rowStart: [Int]
+        let termIndex: [Int32]
+        let termWeight: [Float]
+        /// The region of the first strictly largest weight (`build`'s `bestRegion`).
+        let rowRegion: [Int]
+        /// Interior rows by decreasing term count; `build` accumulates neighbouring rows of
+        /// this order together (each row keeps its own summation order).
+        let rowOrder: [Int]
+
+        public init(asset: BalloonMeshAsset) {
+            self.asset = asset
+            let n = asset.vertexCount
+            let rows = asset.interior.meanValueWeights
+            vertexCount = n
+            interiorCount = rows.count
+            var regionOfVertex = [Int](repeating: 0, count: n)
+            for (ri, ch) in asset.chambers.enumerated() { for v in ch.vertexIDs { regionOfVertex[v] = ri } }
+            for (ti, th) in asset.throats.enumerated() { for v in th.vertexIDs { regionOfVertex[v] = asset.chambers.count + ti } }
+            self.regionOfVertex = regionOfVertex
+            uv = (0..<(n + rows.count)).map { SIMD2(Float(asset.interior.uv[$0].x), Float(asset.interior.uv[$0].y)) }
+            boundaryDistance = (0..<(n + rows.count)).map { Float(asset.interior.boundaryDistance[$0]) }
+            var rowStart = [0], termIndex: [Int32] = [], termWeight: [Float] = [], rowRegion: [Int] = []
+            rowStart.reserveCapacity(rows.count + 1)
+            rowRegion.reserveCapacity(rows.count)
+            for w in rows {
+                var bestW = -Double.infinity
+                var bestRegion = 0
+                for (idx, wt) in zip(w.indices, w.weights) {
+                    precondition(idx >= 0 && idx < n, "material weight index outside the boundary")
+                    termIndex.append(Int32(idx))
+                    termWeight.append(Float(wt))
+                    if wt > bestW { bestW = wt; bestRegion = regionOfVertex[idx] }
+                }
+                rowStart.append(termIndex.count)
+                rowRegion.append(bestRegion)
+            }
+            self.rowStart = rowStart
+            self.termIndex = termIndex
+            self.termWeight = termWeight
+            self.rowRegion = rowRegion
+            rowOrder = (0..<rows.count).sorted {
+                let a = rowStart[$0 + 1] - rowStart[$0], b = rowStart[$1 + 1] - rowStart[$1]
+                return a != b ? a > b : $0 < $1
+            }
+        }
+
+        /// True if this plan was made from `asset` (identical storage compares in O(fields)).
+        public func matches(_ asset: BalloonMeshAsset) -> Bool { self.asset == asset }
+    }
+
     /// 每帧顶点缓冲。`windows`用于legacy未解几何的接触顶点外投影；`indices`可传入缓存的索引缓冲。
+    /// `plan` may carry this asset's cached `Plan` (it must match the asset); without it the plan is built here.
     public static func build(snapshot b: BalloonSnapshot, asset: BalloonMeshAsset, windows: [WindowObstacle],
-                             indices: [UInt32]? = nil, buildInPlaneNormals: Bool = true) -> BalloonMeshBuffers {
+                             indices: [UInt32]? = nil, buildInPlaneNormals: Bool = true,
+                             plan cachedPlan: Plan? = nil) -> BalloonMeshBuffers {
         precondition(b.selectedHoleRenderPayload == nil, "selected payload requires paired conversion")
         let n = asset.vertexCount
         precondition(b.vertices.count == n, "snapshot vertex count must match the asset")
@@ -67,40 +132,67 @@ public struct BalloonMeshBuffers: Equatable, Sendable {
             }
         }
         let lambdaMax = Float(asset.lambdaMax)
-        var regionOfVertex = [Int](repeating: 0, count: n)
-        for (ri, ch) in asset.chambers.enumerated() { for v in ch.vertexIDs { regionOfVertex[v] = ri } }
-        for (ti, th) in asset.throats.enumerated() { for v in th.vertexIDs { regionOfVertex[v] = asset.chambers.count + ti } }
+        let plan = cachedPlan ?? Plan(asset: asset)
+        precondition(plan.vertexCount == n && plan.interiorCount == asset.interior.meanValueWeights.count,
+                     "mesh plan must match the asset")
+        let m = plan.interiorCount
         // The same boundary vertex is read by many interior material
         // weights. Clamp its stretch once and accumulate position and stretch
         // together, without changing the order or precision of the weights.
-        var materialBoundary: [SIMD4<Float>] = []
-        materialBoundary.reserveCapacity(n)
-        var verts: [Vertex] = []
-        verts.reserveCapacity(n + asset.interior.interiorPoints.count)
+        var materialBoundary = [SIMD4<Float>](repeating: .zero, count: n)
+        var verts = [Vertex](repeating: Vertex(position: .zero, uv: .zero, lambda: 0, boundaryDistance: 0, regionShape: 0),
+                             count: n + m)
+        let regionShape = b.regionShape
         for i in 0..<n {
-            let ri = regionOfVertex[i]
-            let s = ri < b.regionShape.count ? b.regionShape[ri] : 0
+            let ri = plan.regionOfVertex[i]
+            let s = ri < regionShape.count ? regionShape[ri] : 0
             let p = boundary[i]
             let lambda = min(b.lambdaPerVertex[i], lambdaMax)
-            materialBoundary.append(SIMD4(p.x, p.y, lambda, 0))
-            verts.append(Vertex(position: p, uv: SIMD2(Float(asset.interior.uv[i].x), Float(asset.interior.uv[i].y)),
-                                lambda: lambda, boundaryDistance: Float(asset.interior.boundaryDistance[i]),
-                                regionShape: s))
+            materialBoundary[i] = SIMD4(p.x, p.y, lambda, 0)
+            verts[i] = Vertex(position: p, uv: plan.uv[i], lambda: lambda, boundaryDistance: plan.boundaryDistance[i],
+                              regionShape: s)
         }
-        for (k, w) in asset.interior.meanValueWeights.enumerated() {
-            var sample = SIMD4<Float>.zero
-            var bestW = -Double.infinity
-            var bestRegion = 0
-            for (idx, wt) in zip(w.indices, w.weights) {
-                sample += materialBoundary[idx] * Float(wt)
-                if wt > bestW { bestW = wt; bestRegion = regionOfVertex[idx] }
+        // Each interior vertex is `sum += materialBoundary[index] * weight` over its terms in
+        // the asset's order, from zero. Four rows of similar length are summed side by side
+        // (independent accumulators), so every vertex sees exactly the same operations.
+        materialBoundary.withUnsafeBufferPointer { mb in
+        plan.termIndex.withUnsafeBufferPointer { index in
+        plan.termWeight.withUnsafeBufferPointer { weight in
+        plan.rowStart.withUnsafeBufferPointer { rowStart in
+        plan.rowOrder.withUnsafeBufferPointer { order in
+        verts.withUnsafeMutableBufferPointer { out in
+            func store(_ row: Int, _ sample: SIMD4<Float>) {
+                let gi = n + row
+                let region = plan.rowRegion[row]
+                let s = region < regionShape.count ? regionShape[region] : 0
+                out[gi] = Vertex(position: SIMD2(sample.x, sample.y), uv: plan.uv[gi],
+                                 lambda: min(max(sample.z, 1), lambdaMax), boundaryDistance: plan.boundaryDistance[gi],
+                                 regionShape: s)
             }
-            let gi = n + k
-            let s = bestRegion < b.regionShape.count ? b.regionShape[bestRegion] : 0
-            verts.append(Vertex(position: SIMD2(sample.x, sample.y), uv: SIMD2(Float(asset.interior.uv[gi].x), Float(asset.interior.uv[gi].y)),
-                                lambda: min(max(sample.z, 1), lambdaMax), boundaryDistance: Float(asset.interior.boundaryDistance[gi]),
-                                regionShape: s))
-        }
+            func finish(_ row: Int, _ sample: SIMD4<Float>, from t: Int) {
+                var sample = sample
+                for j in (rowStart[row] + t)..<rowStart[row + 1] { sample += mb[Int(index[j])] * weight[j] }
+                store(row, sample)
+            }
+            var g = 0
+            while g + 4 <= m {
+                let r0 = order[g], r1 = order[g + 1], r2 = order[g + 2], r3 = order[g + 3]
+                let s0 = rowStart[r0], s1 = rowStart[r1], s2 = rowStart[r2], s3 = rowStart[r3]
+                // Rows are ordered by decreasing length: r3 is the shortest of the four.
+                let common = rowStart[r3 + 1] - s3
+                var a0 = SIMD4<Float>.zero, a1 = SIMD4<Float>.zero, a2 = SIMD4<Float>.zero, a3 = SIMD4<Float>.zero
+                for t in 0..<common {
+                    a0 += mb[Int(index[s0 + t])] * weight[s0 + t]
+                    a1 += mb[Int(index[s1 + t])] * weight[s1 + t]
+                    a2 += mb[Int(index[s2 + t])] * weight[s2 + t]
+                    a3 += mb[Int(index[s3 + t])] * weight[s3 + t]
+                }
+                finish(r0, a0, from: common); finish(r1, a1, from: common)
+                finish(r2, a2, from: common); store(r3, a3)
+                g += 4
+            }
+            while g < m { finish(order[g], .zero, from: 0); g += 1 }
+        }}}}}}
         // 逐顶点面内法向（决策136）：对每个三角形按线性基函数求∇boundaryDistance，按面积加权累加到顶点，
         // 取负号归一化即「从内部指向最近的边界」。孔洞内圈会自然指向质心那一侧，donut才不会看着内陷。
         let tri = asset.interior.triangles
