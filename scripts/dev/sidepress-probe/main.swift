@@ -1906,7 +1906,7 @@ if args.count > 7 && args[7] == "reqj" {
                 + fixedS.map { "w\(Int(($0 * 1000).rounded()))" }.joined(separator: ",") + ",g," + groupNames.joined(separator: ",")
                 + ",jagI,jagS_mm,jumpI,shapejump_mm,rot_deg,knotturn,knotturnI,knotface,knotfaceLen_mm,jagH_mm,"
                 + groupNames.map { "p_" + $0 }.joined(separator: ",") + ",spike_deg,spikeI,"
-                + groupNames.map { "l_" + $0 }.joined(separator: ",") + "\n"
+                + groupNames.map { "l_" + $0 }.joined(separator: ",") + ",vspike_deg,vspikeI,vspikeH_mm\n"
             var prevO: [P]? = nil, prevC = P(0, 0), refO: [P]? = nil
             var last: (fill: Double, moles: Double, dP: Double, tied: Bool, area: Double, neck: NeckM, dev: Double, g: Double, groups: [Double])? = nil
             var phase = "birth", failure: String? = nil
@@ -2001,6 +2001,41 @@ if args.count > 7 && args[7] == "reqj" {
                         return s - d > 1e-9 ? (length(o, g) - d) / (s - d) : .nan
                     }
                     csv += "," + ls.map(fm).joined(separator: ",")
+                }
+                // Visible spike: spike_deg measures the turn between the two edges at a vertex, so a
+                // fold of a 0.06 mm edge reads as 180 deg although nothing shows. Here each arm is
+                // the outline point a fixed arc length away (BS_VSPIKE_MM, 2 mm by default, about
+                // the size of a screen pixel or two), the authored same-area outline's turn measured
+                // the same way is subtracted, and the corner's height (distance of the vertex from
+                // the chord of the two arm points, mm) gives its size.
+                do {
+                    var worst = 0.0, worstI = -1.0, worstH = 0.0
+                    if o.count == nOuter {
+                        let u = uniformOfArea(o, asset), m = o.count
+                        let s = (env["BS_VSPIKE_MM"].flatMap(Double.init) ?? 2) / 1000
+                        func arm(_ l: [P], _ i: Int, _ dir: Int) -> P {
+                            var acc = 0.0, j = i
+                            for _ in 0..<m {
+                                let k = (j + dir + m) % m, e = simd_distance(l[j], l[k])
+                                if acc + e >= s { return l[j] + (l[k] - l[j]) * ((s - acc) / max(e, 1e-12)) }
+                                acc += e; j = k
+                            }
+                            return l[j]
+                        }
+                        func vturn(_ l: [P], _ i: Int) -> (Double, Double) {
+                            let a = arm(l, i, -1), b = arm(l, i, 1), p = l[i]
+                            let da = p - a, db = b - p
+                            let t = abs(atan2(da.x * db.y - da.y * db.x, simd_dot(da, db))) * 180 / .pi
+                            let ab = b - a, lab = simd_length(ab)
+                            let h = lab > 1e-12 ? abs((p - a).x * ab.y - (p - a).y * ab.x) / lab : simd_distance(p, a)
+                            return (t, h)
+                        }
+                        for i in 0..<m {
+                            let (t, h) = vturn(o, i), e = t - vturn(u, i).0
+                            if e > worst { worst = e; worstI = Double(i); worstH = h }
+                        }
+                    }
+                    csv += "," + fm(worst) + "," + fm(worstI) + "," + fm(worstH * 1000)
                 }
                 csv += "\n"
                 if let d = frameDir, n % 2 == 0 {
