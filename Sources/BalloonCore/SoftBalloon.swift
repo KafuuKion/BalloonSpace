@@ -11700,7 +11700,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             for (k, rows) in spans.enumerated() {
                 if !accumulateSpans(rows, neighbourSpan: orderGuard && strides[k] == 1) { continue }
                 if smoothFraction > 0 { smoothDelta(stride: strides[k]) }
-                relax = strides[k] >= SoftBalloon.membraneCoarseRelaxFromStride ? relaxBase * SoftBalloon.membraneCoarseRelaxScale : relaxBase
+                relax = strides[k] >= SoftBalloon.membraneCoarseRelaxFromStride ? relaxBase * SoftBalloon.membraneCoarseRelaxScale : relaxBase; if SoftBalloon.membraneEdgeCollapseLimit > 0 { relax = limitMembraneEdgeCollapse(&delta, relax: relax) }
                 applyBendingDelta()
                 relax = relaxBase
                 if SoftBalloon.diagnosticMembraneStages, let hook = SoftBalloon.diagnosticAnyStageHook {
@@ -15824,3 +15824,53 @@ extension SoftBalloon {
     }
 }
 
+
+// MARK: - Membrane edge-collapse limiter (option, default off)
+
+extension SoftBalloon {
+    /// Iterative membrane: largest fraction of an outline edge one stride's applied correction
+    /// may take away (0 is off). Near the Notes neck root a coarse row whose far end sits on the
+    /// throat can never be satisfied and pushes the last reliable vertices every sweep along a
+    /// chord normal that is nearly tangent to the neck wall; at relax 0.3 one application slid
+    /// v247 more than half an edge toward v248 and the edge reversed (a 160-179 deg fold), which
+    /// the Notes-only relax 0.2 only kept under the threshold. A smooth correction never comes
+    /// near this, so a taut or pressed membrane is untouched.
+    public static var membraneEdgeCollapseLimit = 0.0
+    /// 1: trim only the along-edge part of the offending pair (pair sum and normal parts kept);
+    /// 2: scale the whole stride's relax so no edge loses more than the limit.
+    public static var membraneEdgeCollapseMode = 1
+
+    /// Applies the limit to one stride's accumulated correction `delta` (applied later as
+    /// `delta * relax`); returns the relax to apply.
+    func limitMembraneEdgeCollapse(_ delta: inout [Vector2], relax: Double) -> Double {
+        let kappa = SoftBalloon.membraneEdgeCollapseLimit
+        guard kappa > 0, relax > 0 else { return relax }
+        let pos = workingPositions
+        if SoftBalloon.membraneEdgeCollapseMode == 2 {
+            var worst = 0.0
+            for v in 0..<vertexCount {
+                let n = nextVertex[v]
+                let e = pos[n] - pos[v]
+                let l2 = e.lengthSquared
+                if l2 < 1e-18 { continue }
+                worst = max(worst, -(delta[n] - delta[v]).dot(e) / l2)
+            }
+            return relax * worst > kappa ? kappa / worst : relax
+        }
+        for v in 0..<vertexCount {
+            let n = nextVertex[v]
+            let e = pos[n] - pos[v]
+            let l2 = e.lengthSquared
+            if l2 < 1e-18 { continue }
+            let shrink = -((delta[n] - delta[v]) * relax).dot(e) / l2
+            if shrink <= kappa { continue }
+            let k = kappa / shrink
+            let t = e * (1.0 / l2.squareRoot())
+            let m = (delta[n] + delta[v]) * 0.5
+            let dn = delta[n] - m, dv = delta[v] - m
+            delta[n] = m + dn - t * (dn.dot(t) * (1 - k))
+            delta[v] = m + dv - t * (dv.dot(t) * (1 - k))
+        }
+        return relax
+    }
+}
