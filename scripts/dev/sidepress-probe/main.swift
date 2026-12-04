@@ -98,6 +98,11 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     case "cndleft": ContactSolver.contactNormalDampingOnLeftVelocity = value != 0   // contact normal damping on the velocity the substep leaves (0: start-of-substep velocity via history)
     case "spawnbox": PhysicsWorld.spawnPlacesCheckedBox = value != 0   // 0: vertex mean on the checked box centre (old birth placement)
     case "l3centre": PhysicsWorld.l3DiscCentre = Int(value)   // L3 wall/window disc centre: 0 vertex mean (old), 1 area centroid
+    case "deeparea": PhysicsWorld.deepPairCentre = Int(value)   // deep-pair rule centre: 0 vertex mean (old), 1 area centroid
+    case "closurepasses": PhysicsWorld.latePeerClosurePasses = Int(value)   // late peer closure passes per substep (4)
+    case "seamarea": ContactSolver.seamSeparationAreaCentroid = value != 0   // closure separation line between area centroids
+    case "closuremax": ContactSolver.closureMaxCorrection = value   // per-vertex limit of one closure pass, m (0: maxCorrection 0.01)
+    case "closurev": ContactSolver.closureCancelsApproach = value != 0   // closure rows cancel the substep's relative approach (inelastic)
     default: print("unknown knob \(key)"); exit(2)
     }
 }
@@ -854,6 +859,23 @@ if args.count > 7 && args[7].hasPrefix("drag") {
         if k >= settleFrames - 60 { for b in f.metadata.balloons {
             if let a = lastV[b.id], a.count == b.vertices.count { peakV[b.id] = max(peakV[b.id] ?? 0, zip(a, b.vertices).map { simd_distance($0, $1) }.max()! / Float(dt) * 1000) }
             lastV[b.id] = b.vertices } }
+    }
+    // Pairs within deep-pair reach (0.85 x equal-area radii by net outline area) by vertex mean (vm) or area centroid (ac).
+    do {
+        let bs = f.metadata.balloons
+        func v(_ p: SIMD2<Float>) -> Vector2 { Vector2(x: Double(p.x), y: Double(p.y)) }
+        let radii = bs.map { b -> Double in
+            var k = 0, a = 0.0
+            for (li, n) in b.loopSizes.enumerated() { var s = 0.0
+                for i in 0..<n { let p = b.vertices[k + i], q = b.vertices[k + (i + 1) % n]; s += Double(p.x * q.y - q.x * p.y) }
+                a += (li == 0 ? 1 : -1) * abs(s) / 2; k += n }
+            return (a / Double.pi).squareRoot() }
+        var near: [String] = []
+        for i in bs.indices { for j in (i + 1)..<bs.count where bs[i].layer == bs[j].layer {
+            let thr = 0.85 * (radii[i] + radii[j]), dv = v(bs[i].centroid).distance(to: v(bs[j].centroid)), da = v(bs[i].areaCentroid).distance(to: v(bs[j].areaCentroid))
+            if dv < thr || da < thr { near.append(String(format: "%@%d-%@%d vm %.3f ac %.3f thr %.3f", bs[i].shape.rawValue, i, bs[j].shape.rawValue, j, dv, da, thr)) }
+        } }
+        print("deep reach pairs: " + (near.isEmpty ? "none" : near.joined(separator: "; ")))
     }
     print("last settle second, largest vertex speed mm/s: " + f.metadata.balloons.map { String(format: "%@%@ %.2f", $0.shape.rawValue, w.sleepingBalloonIDs.contains($0.id) ? "(z)" : "", peakV[$0.id] ?? -1) }.joined(separator: ", "))
     if ProcessInfo.processInfo.environment["BS_DRAG_FLUTTER"] == "1", let worst = f.metadata.balloons.max(by: { (peakV[$0.id] ?? 0) < (peakV[$1.id] ?? 0) }) {
@@ -2018,7 +2040,7 @@ if let spec = ProcessInfo.processInfo.environment["BS_PRESSDUMP"] {
     }
 }
 var csv = "frame,t,phase,windowMaxX,overlap_m2,overlap_pt2,layers,centroids\n"
-var peak = (area: 0.0, frame: -1)
+var peak = (area: 0.0, frame: -1), peakLoops = 0.0
 var holdLeft = hold, retractLeft = 2.0, settleLeft = 1.0
 var phase = "approach"
 var n = 0
@@ -2057,6 +2079,12 @@ while true {
     let o = outlines(frame)
     let sameLayer = o.count == 2 && o[0].layer == o[1].layer
     let area = o.count == 2 && sameLayer ? overlap(o[0].outline, o[1].outline) : 0
+    // The same overlap on the snapshot's outer loops (what is drawn): the published boundary
+    // concatenates a Donut's hole loop after its outer loop, so the two can differ.
+    if area > 0 {
+        let pb = frame.metadata.balloons.filter { donutInPress || pressShape != nil || $0.shape != .donut }
+        if pb.count == 2 { peakLoops = max(peakLoops, overlap(loops(pb[0])[0], loops(pb[1])[0])) }
+    }
     let centroids = frame.metadata.balloons.filter { donutInPress || $0.shape != .donut }.map { Vector2(x: Double($0.centroid.x), y: Double($0.centroid.y)) }
     if lastCentroids.count == centroids.count {
         let jump = zip(lastCentroids, centroids).map { ($0 - $1).length }.max() ?? 0
@@ -2065,6 +2093,24 @@ while true {
         if jump * pointsPerMeter > 10 { bigJumps += 1 }
     }
     lastCentroids = centroids
+    // BS_DEEPSTAT=1: per frame, the pressed pair's vertex-mean and area-centroid distances and
+    // the deep-pair threshold 0.85 x (equal-area radii by net outline area).
+    if ProcessInfo.processInfo.environment["BS_DEEPSTAT"] != nil {
+        let pb = frame.metadata.balloons.filter { donutInPress || pressShape != nil || $0.shape != .donut }
+        if pb.count == 2 {
+            func netArea(_ b: BalloonSnapshot) -> Double {
+                let ls = loops(b); var a = 0.0
+                for (k, l) in ls.enumerated() { var s = 0.0
+                    for i in l.indices { let p = l[i], q = l[(i + 1) % l.count]; s += p.x * q.y - q.x * p.y }
+                    a += (k == 0 ? 1 : -1) * abs(s) / 2 }
+                return a
+            }
+            func v(_ p: SIMD2<Float>) -> Vector2 { Vector2(x: Double(p.x), y: Double(p.y)) }
+            let thr = 0.85 * pb.map { (netArea($0) / Double.pi).squareRoot() }.reduce(0, +)
+            print(String(format: "deepstat f%d %@ vm %.3f ac %.3f thr %.3f ov %.0f", n, phase, v(pb[0].centroid).distance(to: v(pb[1].centroid)),
+                v(pb[0].areaCentroid).distance(to: v(pb[1].areaCentroid)), thr, area * pointsPerMeter * pointsPerMeter))
+        }
+    }
     if phase == "hold" { measureSeam(frame) }
     if outlineDump != nil {
         for (k, b) in frame.metadata.balloons.enumerated() { for (li, l) in loops(b).enumerated() {
@@ -2083,6 +2129,7 @@ print(String(format: "seam jag (hold) mean %.3f mm, max %.2f mm over %d contact-
 if let path = outlineDump { try outlineText.write(toFile: path, atomically: true, encoding: .utf8) }
 try csv.write(to: out.appendingPathComponent("frames.csv"), atomically: true, encoding: .utf8)
 let finalLayers = outlines(frame).map { $0.layer.rawValue }
+print(String(format: "peak overlap of the snapshot outer loops %.0f pt2", peakLoops * pointsPerMeter * pointsPerMeter))
 print(String(format: "frames %d in %.1f s; peak same-layer overlap %.6f m2 = %.0f pt2 at frame %d; max per-frame centroid jump %.4f m (%.1f pt); final layers %@",
     n, Date().timeIntervalSince(started), peak.area, peak.area * pointsPerMeter * pointsPerMeter, peak.frame, maxJump, maxJump * pointsPerMeter, finalLayers.joined(separator: "/")))
 // Thread CPU time is the steadier number on a loaded machine.

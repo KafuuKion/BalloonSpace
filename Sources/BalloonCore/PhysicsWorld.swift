@@ -163,7 +163,19 @@ public final class PhysicsWorld {
     public static let deepOverlapRatio = 0.85
     /// Upper bound on late peer/environment closure passes per substep; each
     /// pass runs only while some point is still inside its peer.
-    static let latePeerClosurePasses = 4
+    public static var latePeerClosurePasses = 4
+    /// Centre used by the deep-pair rule (detection, whole-body separation direction and the
+    /// sleep reach that mirrors it): 0 the vertex mean (old), 1 the outline's area centroid.
+    /// The rule compares the distance of two centres with their equal-area radii, so it means
+    /// "the bodies' areas overlap deeply" only when the centre is the area's own centre. The
+    /// vertex mean follows how densely the outline is sampled: on the NC7 Round it sits about
+    /// 106 mm below the area centroid, by the knot, so whether a pressed pair counted as deep
+    /// (and which way it was pushed) depended on where the knots happened to point.
+    public static var deepPairCentre = 0
+
+    static func deepPairCentrePoint(of body: SoftBalloon) -> Vector2 {
+        deepPairCentre == 0 ? body.solverCentroid : areaCentroid(of: body)
+    }
     /// Outward acceleration of a removed balloon when gravity is off (m/s²).
     static let retirementDriftAcceleration = 1.5
 
@@ -4733,7 +4745,7 @@ public final class PhysicsWorld {
     /// Same-layer proximity groups (indices into `list`).
     private func sleepGroups(_ list: [BalloonInstance]) -> [[Int]] {
         let boxes = list.map { $0.body.solverBoundingBox }, radii = list.map { PhysicsWorld.sleepRadius($0) }
-        let centroids = list.map { $0.body.solverCentroid }
+        let centroids = list.map { PhysicsWorld.deepPairCentrePoint(of: $0.body) }
         var parent = Array(list.indices)
         func root(_ i: Int) -> Int { var i = i; while parent[i] != i { parent[i] = parent[parent[i]]; i = parent[i] }; return i }
         for i in list.indices { for j in (i + 1)..<list.count where sleepCoupled(list[i], list[j], boxA: boxes[i], boxB: boxes[j],
@@ -4797,7 +4809,7 @@ public final class PhysicsWorld {
         let present = Set(lastObstacles.windows.map { $0.id })
         for p in precedingWindows where !present.contains(p.id) { regions.append(PhysicsWorld.expanded(p.frame, m)) }
         let sleeperBoxes = sleepers.map { $0.body.solverBoundingBox }, sleeperRadii = sleepers.map { PhysicsWorld.sleepRadius($0) }
-        let sleeperCentroids = sleepers.map { $0.body.solverCentroid }
+        let sleeperCentroids = sleepers.map { PhysicsWorld.deepPairCentrePoint(of: $0.body) }
         for (k, b) in sleepers.enumerated() where regions.contains(where: { rectsIntersect($0, sleeperBoxes[k]) }) {
             wake.insert(b.id)
         }
@@ -4809,7 +4821,7 @@ public final class PhysicsWorld {
             }
             let held = grab?.balloonID == a.id || drag?.id == a.id || surfaceForce?.balloonID == a.id
             let moved = a.sleepLastDisplacement.isFinite ? a.sleepLastDisplacement : 0.05
-            let box = a.body.solverBoundingBox, radius = PhysicsWorld.sleepRadius(a), centroid = a.body.solverCentroid
+            let box = a.body.solverBoundingBox, radius = PhysicsWorld.sleepRadius(a), centroid = PhysicsWorld.deepPairCentrePoint(of: a.body)
             for (k, b) in sleepers.enumerated() where sleepCoupled(a, b, boxA: box, boxB: sleeperBoxes[k], radiusA: radius,
                     radiusB: sleeperRadii[k], centroidA: centroid, centroidB: sleeperCentroids[k], extra: m + 2 * moved + (held ? 10 * delta : 0)) {
                 wake.insert(b.id)
@@ -4952,7 +4964,7 @@ public final class PhysicsWorld {
             return (a / Double.pi).squareRoot()
         }
         let n = bodies.count
-        let centroids = bodies.map { $0.solverCentroid }
+        let centroids = bodies.map { PhysicsWorld.deepPairCentrePoint(of: $0) }
         // L3判定：按层统计标准面积填充率
         let l3Layers = l3FillLayers()
         l3ActiveLayers = l3Layers
@@ -5280,7 +5292,7 @@ public final class PhysicsWorld {
         // 每只气球累计后限幅到deepOverlapTotalStep
         if !deepPairs.isEmpty {
             var shift = [Vector2](repeating: .zero, count: bodies.count)
-            let centroids = bodies.map { $0.solverCentroid }
+            let centroids = bodies.map { PhysicsWorld.deepPairCentrePoint(of: $0) }
             for (i, j) in deepPairs {
                 let a = bodies[i], b = bodies[j]
                 var dir = centroids[j] - centroids[i]
@@ -5743,6 +5755,7 @@ public final class PhysicsWorld {
                         normalPositionOnly:true,windowSupports:recordPeerSupports ? peerSupports : nil)
                     try checkProvenanceBodyFailures(phase: "late_reference_peer_contact")
                 }
+                if let hook = SoftBalloon.diagnosticAnyStageHook { for b in bodies { hook("6.7后接触", b) } }
                 // The rows above come from the frame-start near band, so points that
                 // are already deep inside the peer have no row and a squeezed pair
                 // stays visibly interpenetrated. Rebuild rows from the current pose
@@ -5754,7 +5767,7 @@ public final class PhysicsWorld {
                 let closureMembers = bodies.indices.filter { i in
                     !balloons[i].isRemoving && layersNow[i] == .normal && bodies[i].useCurrentNumericalEndpoint
                 }
-                for _ in 0..<PhysicsWorld.latePeerClosurePasses {
+                for closurePass in 0..<PhysicsWorld.latePeerClosurePasses {
                     // Cheap even-odd pre-check; the full row rebuild runs only on real overlap.
                     let overlapping = PhysicsWorld.peerVertexInsidePairs(bodies, among: closureMembers, supported: supported)
                     if overlapping.isEmpty { break }
@@ -5783,6 +5796,7 @@ public final class PhysicsWorld {
                     contactSolver.project(rows, balloons: bodies, friction: 0, dt: dt, normalPositionOnly: true,
                         currentInteriors: true)
                     try checkProvenanceBodyFailures(phase: "late_peer_closure")
+                    if let hook = SoftBalloon.diagnosticAnyStageHook { for b in bodies { hook("6.8闭合\(closurePass)", b) } }
                     for (bi, b) in balloons.enumerated() where bi < contactSolver.balloonContactNormals.count {
                         for n in contactSolver.balloonContactNormals[bi]
                             where !b.frameContacts.contains(where: { $0.isBalloon && $0.normal.dot(n) > 0.9 }) {
@@ -5798,6 +5812,7 @@ public final class PhysicsWorld {
                         try b.body.projectStaticWallMaterialOrder()
                         try checkProvenanceBodyFailures(phase: "late_peer_closure_environment")
                     }
+                    if let hook = SoftBalloon.diagnosticAnyStageHook { for b in bodies { hook("6.9环境\(closurePass)", b) } }
                 }
             }
         }
