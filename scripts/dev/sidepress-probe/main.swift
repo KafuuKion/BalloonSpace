@@ -107,6 +107,7 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     case "vturnfold": SoftBalloon.visibleTurnPullsFoldBack = value != 0   // also pull a fold-back vertex back inside its chord
     case "vturninterp": SoftBalloon.visibleTurnInterpolatesArms = value != 0   // arm ends exactly at the arc length (1) or at the next whole vertex (0)
     case "vturncontact": SoftBalloon.visibleTurnLeavesContact = value != 0   // 1: vertices pressed on a wall/window are not moved by the limit
+    case "vturnspread": SoftBalloon.visibleTurnSpreadsCorrection = value != 0   // tent-shaped correction over the arms (1, default) or three point loads (0)
     case "wload": SoftBalloon.windowContactFrictionFromLoad = value != 0   // late window contact keeps no velocity into the window; friction from its own load
     case "wloadabs": SoftBalloon.windowContactLoadIgnoresWindowAdvance = value != 0   // wload: the late pass does not give a vertex the speed of a window advancing on it
     case "wloadmov": SoftBalloon.windowContactLoadMovingOnly = value != 0   // wload only at moving windows; static windows keep the transport

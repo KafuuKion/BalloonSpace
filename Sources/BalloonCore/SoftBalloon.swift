@@ -16069,19 +16069,21 @@ extension SoftBalloon {
     /// away on each side (the probe's visible spike metric), may differ from the goal shape's
     /// turn over the same span by at most this. The vertex is moved to the offset from its arm
     /// chord that gives the allowed turn (and back inside the chord when it is folded past an
-    /// arm end), the arm points the other way at half weight, shared by their edges' ends
-    /// (inverse-mass weighted: no net momentum), as transport (position and history together).
-    /// Gauss-Seidel, `visibleTurnPasses` alternating sweeps, after every contact pass of a
-    /// substep; vertices pressed on a wall or window are left alone (`visibleTurnLeavesContact`).
-    /// Nothing else in the solver keeps the outline round at this scale beyond the goal shape.
-    /// Off: it changes the drag feel and adds sub-arm zig-zags on slack membrane (softness 100),
-    /// see HANDOFF-PROGRESS 2026-12-05 02:00.
+    /// arm end), as transport (position and history together). With `visibleTurnSpreadsCorrection`
+    /// the vertices inside the arms follow by a tent weight and the arm points stay; without it the
+    /// arm points move the other way at half weight (three point loads, no net momentum, but they
+    /// leave sub-arm zig-zags on slack membrane). Gauss-Seidel, `visibleTurnPasses` alternating
+    /// sweeps, after every contact pass of a substep; vertices pressed on a wall or window are
+    /// left alone (`visibleTurnLeavesContact`). Nothing else in the solver keeps the outline round
+    /// at this scale beyond the goal shape. Off: the drag lag moves from 19.2 to 12.6 mm, and the
+    /// on-screen gain is not established, see HANDOFF-PROGRESS 2026-12-05 02:00 and 02:15.
     public static var visibleTurnLimit = 0.0
     public static var visibleTurnArm = 0.002
     public static var visibleTurnPasses = 8
     public static var visibleTurnPullsFoldBack = true
     public static var visibleTurnInterpolatesArms = true
     public static var visibleTurnLeavesContact = true
+    public static var visibleTurnSpreadsCorrection = true
 
     func limitVisibleTurns() {
         let limit = Self.visibleTurnLimit * .pi / 180
@@ -16131,6 +16133,7 @@ extension SoftBalloon {
             let s = (c * c + 4 * t * t * d1 * d2).squareRoot()
             return theta < .pi / 2 ? 2 * d1 * d2 * t / (c + s) : (c + s) / (2 * abs(t))
         }
+        var tent: [(Int, Double)] = []
         for pass in 0..<Swift.max(Self.visibleTurnPasses, 1) {
             let order: [Int] = pass % 2 == 0 ? Array(0..<vertexCount) : Array((0..<vertexCount).reversed())
             for i in order where !pressed(i) {
@@ -16154,6 +16157,27 @@ extension SoftBalloon {
                 let d1 = Swift.max(0.05 * c, Swift.min(0.95 * c, along))
                 let goalH = abs(target) < 1e-9 ? 0 : (target > 0 ? -1.0 : 1.0) * offset(abs(target), d1, c - d1)
                 let move = nrm * (goalH - h) + (Self.visibleTurnPullsFoldBack ? dir * (d1 - along) : Vector2(x: 0, y: 0))
+                if Self.visibleTurnSpreadsCorrection {
+                    // Tent: the vertex takes the whole correction, the vertices inside its arms
+                    // 1 - (arc to them)/arm of it, the arm points none, so the chord stays and no
+                    // new corner forms at the arm ends. Pressed vertices stay.
+                    tent.removeAll(keepingCapacity: true)
+                    tent.append((i, 1))
+                    for side in 0..<2 {
+                        let forward = side == 1, end = forward ? sb.j : sa.j
+                        var at = i, s = 0.0
+                        while at != end {
+                            let next = forward ? nextVertex[at] : prevVertex[at]
+                            s += (workingPositions[next] - workingPositions[at]).length; at = next
+                            tent.append((at, Swift.max(0, 1 - s / arm)))
+                        }
+                    }
+                    for (v, phi) in tent where phi > 0 && !pressed(v) {
+                        let d = move * phi
+                        workingPositions[v] += d; workingPreviousPositions[v] += d
+                    }
+                    continue
+                }
                 n = 0
                 add(i, 1)
                 add(sa.j, -0.5 * (1 - sa.f)); add(sa.k, -0.5 * sa.f); add(sb.j, -0.5 * (1 - sb.f)); add(sb.k, -0.5 * sb.f)
