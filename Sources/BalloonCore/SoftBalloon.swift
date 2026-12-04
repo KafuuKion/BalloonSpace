@@ -283,13 +283,17 @@ public final class SoftBalloon {
     /// Local fill (Q63/R09, Q82/R10; see `localFillPoints`): switch for A/B diagnosis only.
     public static var localFillEnabled = true
     /// Local fill from the latex pressure response (see `advanceLocalFillPressure`) instead
-    /// of the arrival-delay field. Off until its goal passes the fast fills: filling Notes by
-    /// puffs it keeps the outline clean (no corner over 60 degrees beyond the authored one),
-    /// but an inflate-to-standard ramp from empty still adds neck-junction teeth (sidepress-probe
-    /// reqj cycle, frames over 150 degrees: Notes 18-23 vs 14, Bunny 4-6 vs 0) and near empty
-    /// the closed head can overlap the open stem, because every vertex sits on its own authored
-    /// path. Public for A/B diagnosis.
-    public static var localFillPressureModel = false
+    /// of the arrival-delay field (public for A/B diagnosis; the arrival model is
+    /// `localFillPressureModel = false` with `localFillChainPlacement = false`). Notes nozzle
+    /// puffs open LH, LS, BL, BR, RS, RH in turn (lobe stretch crossing half way at 5.2, 5.3,
+    /// 5.6, 5.7, 6.0, 6.9 s; arrival model: all within 0.6 s, RH third); the cursor at the right
+    /// head opens RH, RS, BR, BL, LS, LH. With chain placement, the edge limit of 0.2 and the
+    /// slack ramp no fill frame of the seven families has an outline corner over 60 degrees
+    /// beyond the authored one, and the neck-junction teeth (frames over 150 degrees) stay at
+    /// the arrival model's count but for one frame of Notes puffs (sidepress-probe reqj cycle,
+    /// injectn, inject, injecthold, injectsave). Below standard a part filled first stays fuller
+    /// at rest (history, R09); at and above standard the authored path is the rest shape.
+    public static var localFillPressureModel = true
     /// How far (coordinate) a part looks for its balance point in one substep: with the
     /// material response time this bounds how fast a part opens or closes (0.5: a whole part,
     /// deflated to standard, takes at least about a quarter second).
@@ -342,8 +346,10 @@ public final class SoftBalloon {
     /// (pure function of the geometry and the reach).
     private var localFillReachCache: (key: Int, reach: Double, near: [[Int]])?
     private var localFillScratch: [Vector2] = []
+    private var localFillEdgeScratch: [Vector2] = []
+    private var localFillWalkCoordinate: [Double] = [], localFillWalkPressure: [Double] = []
     /// Last local-fill goal and the exact inputs it came from (a pure function of them).
-    private var localFillGoalCache: (s0: Double, lag: [Double], mode: Int, edge: Double, region: ObjectIdentifier,
+    private var localFillGoalCache: (s0: Double, lag: [Double], mode: Int, chain: Bool, edge: Double, region: ObjectIdentifier,
                                      keyframes: [[Vector2]], result: (points: [Vector2], area: Double, offsets: [Double]))?
     /// Time scale of the delay (public for A/B diagnosis only): the gas reaches a vertex
     /// one cavity size (sqrt of the standard area) away, through parts as wide as the
@@ -378,14 +384,25 @@ public final class SoftBalloon {
     /// the neck rule, and 0.1 delays the narrow left stem of Notes behind the beam
     /// (nozzle order LH>BL>LS instead of LH>LS>BL).
     public static var localFillEdgeChange = 0.15
-    /// The same limit for the pressure model (its parts differ more): 0.25 is the largest with
-    /// no outline corner over 60 degrees beyond the authored one while filling Notes by puffs
-    /// (0.4: neck-junction teeth to 128 degrees; 0: folds), 0.15 flattens the order.
-    public static var localFillPressureEdgeChange = 0.25
+    /// The same limit for the pressure model (its parts differ more). With chain placement
+    /// 0.2 keeps the Notes order (RH opens 1.6 s after LH; 0.15: 0.85 s) and an inflate-to-
+    /// standard ramp from empty without corners over 60 degrees (0.25: one Notes frame at
+    /// 71-81 degrees at the neck flare).
+    public static var localFillPressureEdgeChange = 0.2
+    /// Pressure model: share of the way from deflated to standard over which the goal's
+    /// edge-change allowance grows from 0 to its full value (see `localFillPoints`). Without it
+    /// the first puff from empty buckled a hook into the slack neck (Bunny cursor puffs: 4
+    /// frames over 150 degrees vs 0); 0.25 still left 4, 0.5 and 1 none.
+    public static var localFillSlackRamp = 0.5
     static var localFillEdgeNow: Double { localFillPressureModel ? localFillPressureEdgeChange : localFillEdgeChange }
     /// Pressure model goal: how far ahead of the cavity a part may be shown, as a share of
     /// the cavity's own fill (see `localFillPoints`).
     public static var localFillAhead = 1.0
+    /// Goal from the coordinate field by chain placement (`localFillPlace`) instead of every
+    /// vertex on its own authored path (public for A/B diagnosis only). With the pressure model
+    /// the per-vertex goal put Notes' closed right head across the open left stem and added
+    /// teeth to fast fills (reqj cycle, frames over 150 degrees: Notes 23 vs 14, Bunny 6 vs 0).
+    public static var localFillChainPlacement = true
     /// How the neck tube takes the area-keeping shift (public for A/B diagnosis only; see
     /// `localFillPoints`): 0 like the body, 1 never, 2 only up to the standard shape.
     public static var localFillNeckShiftMode = 2
@@ -13977,7 +13994,13 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         if s0 < 0 { sLoad = solve(-1, 0, from: s0, want: want) }
         if sLoad >= 0 && s0 < 1 { sLoad = solve(0, 1, from: max(sLoad, 0), want: want) }
         // A local fill in progress keeps its per-vertex offsets along the loaded path.
-        var loaded = localOffsets.map { d in (0..<vertexCount).map { keyframes.position($0, s: min(max(sLoad + d[$0], -1), 1)) } } ?? frame(sLoad)
+        func offsetFrame(_ s: Double, _ d: [Double]) -> [Vector2] {
+            guard Self.localFillChainPlacement else { return (0..<vertexCount).map { keyframes.position($0, s: min(max(s + d[$0], -1), 1)) } }
+            var points: [Vector2] = []
+            localFillPlace(d.map { min(max(s + $0, -1), 1) }, keyframes: keyframes, into: &points)
+            return points
+        }
+        var loaded = localOffsets.map { offsetFrame(sLoad, $0) } ?? frame(sLoad)
         let uniformArea = sLoad == s0 && localOffsets == nil ? pathArea : region.signedBoundaryArea(in: loaded)
         guard uniformArea.isFinite, uniformArea > 0 else { return nil }
         let compliance = 1 / max(localNeckEffectiveGain(options: options), 1e-6)
@@ -13986,7 +14009,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             // coordinates at the free coordinate, so the compliance does not also scale
             // a neck vertex's local-fill lead or lag (that folded the flare at neck
             // softness 100 while gas arrived under a load).
-            let p0 = localOffsets.map { d in (0..<vertexCount).map { keyframes.position($0, s: min(max(s0 + d[$0], -1), 1)) } } ?? frame(s0)
+            let p0 = localOffsets.map { offsetFrame(s0, $0) } ?? frame(s0)
             let pMax = keyframes.max
             func axis(_ p: [Vector2]) -> (j: Vector2, u: Vector2, length: Double) {
                 let k = (p[neck.rootA] + p[neck.rootB]) * 0.5, j = (p[neck.endA] + p[neck.endB]) * 0.5
@@ -14272,11 +14295,8 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         guard Self.localFillEnabled, let state = localFillLag, state.count == vertexCount,
               keyframes.standard.count == vertexCount, localFillCoordinate.isFinite else { return nil }
         let s0 = localFillCoordinate, n = vertexCount
-        // Pressure model: every vertex sits on its own authored path, which places a part by its
-        // own fill only, not by the parts between it and the knot. A part far ahead of the
-        // cavity next to one far behind it therefore overlapped it (Notes' closed head across
-        // the open stem near empty). The goal shows the state within what that placement can
-        // carry: no part more than its own fill ahead of the cavity, none below
+        // Pressure model: the goal shows the state within what the outline can carry without
+        // folding: no part more than its own fill ahead of the cavity, none below
         // `localFillLeastShare` of it (the arrival model's bound).
         let lag: [Double]
         if Self.localFillPressureModel {
@@ -14284,16 +14304,25 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             lag = state.map { min(max($0, lower), upper) }
         } else { lag = state }
         let mode = Self.localFillNeckShiftMode
+        let chain = Self.localFillChainPlacement
         // The goal is rebuilt several times per substep from the same inputs.
         let paths = [keyframes.deflated, keyframes.standard, keyframes.max]
-        if let cache = localFillGoalCache, cache.s0.bitPattern == s0.bitPattern, cache.mode == mode,
+        if let cache = localFillGoalCache, cache.s0.bitPattern == s0.bitPattern, cache.mode == mode, cache.chain == chain,
            cache.edge.bitPattern == Self.localFillEdgeNow.bitPattern, cache.region == ObjectIdentifier(region),
            cache.lag == lag, cache.keyframes == paths { return cache.result }
         if localFillScratch.count != n { localFillScratch = [Vector2](repeating: .zero, count: n) }
         for i in 0..<n { localFillScratch[i] = keyframes.position(i, s: s0) }
         let want = region.signedBoundaryArea(in: localFillScratch)
         guard want.isFinite, want > 0 else { return nil }
-        let limits = localFillEdgeLimits(uniform: localFillScratch, keyframes: keyframes)
+        var limits = localFillEdgeLimits(uniform: localFillScratch, keyframes: keyframes)
+        // Pressure model: near empty the latex is slack and buckles (neck hooks in the first
+        // puff) where the goal asks for different edge lengths, so the edge change it may show
+        // grows with the stretch, reaching its full share `localFillSlackRamp` of the way to
+        // standard.
+        if Self.localFillPressureModel, Self.localFillSlackRamp > 0, s0 < Self.localFillSlackRamp - 1 {
+            let scale = max(s0 + 1, 0) / Self.localFillSlackRamp
+            for i in 0..<n { limits[i] *= scale }
+        }
         let tube = mode != 0 ? (gasLoadNeck(keyframes)?.weights ?? []) : []
         let weight = (0..<n).map { i in i < tube.count ? min(max(tube[i], 0), 1) : 0 }
         // One set of buffers for every evaluation of the bisection.
@@ -14310,7 +14339,9 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         }
         func excess(_ shift: Double) -> Double {
             field(shift)
-            for i in 0..<n { localFillScratch[i] = keyframes.position(i, s: c[i]) }
+            if chain { localFillPlace(c, keyframes: keyframes, into: &localFillScratch) } else {
+                for i in 0..<n { localFillScratch[i] = keyframes.position(i, s: c[i]) }
+            }
             return region.signedBoundaryArea(in: localFillScratch) - want
         }
         // The neck does not move with the shift, so the bracket reaches past the
@@ -14344,11 +14375,67 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         }
         field(shift)
         let offsets = (0..<n).map { c[$0] - s0 }
-        let points = (0..<n).map { keyframes.position($0, s: s0 + offsets[$0]) }
+        var points: [Vector2]
+        if chain { points = localFillScratch; localFillPlace(c, keyframes: keyframes, into: &points) } else {
+            points = (0..<n).map { keyframes.position($0, s: s0 + offsets[$0]) }
+        }
         let area = region.signedBoundaryArea(in: points)
         guard area.isFinite, area > 0, shift.isFinite, points.allSatisfy({ $0.x.isFinite && $0.y.isFinite }) else { return nil }
-        localFillGoalCache = (s0, lag, mode, Self.localFillEdgeNow, ObjectIdentifier(region), paths, (points, area, offsets))
+        localFillGoalCache = (s0, lag, mode, chain, Self.localFillEdgeNow, ObjectIdentifier(region), paths, (points, area, offsets))
         return (points, area, offsets)
+    }
+
+    /// Chain placement of a coordinate field (`localFillChainPlacement`): every outline edge
+    /// takes its authored vector at its own coordinate (the mean of its ends) and the
+    /// outline is the chain of those edges from the mouth, so a part is carried by the
+    /// inflation of the parts between it and the knot and keeps its own fill's shape where
+    /// it sits (a closed head hangs, small, at the end of its opened stem instead of at
+    /// its own deflated place across that stem). Where the field varies, the two sides of
+    /// a part disagree by its width change; that closure is spread over the body edges in
+    /// proportion to their length (the mouth and the neck tube keep their authored edges:
+    /// spreading it there too put a hook at the knot lip in the first frames from empty,
+    /// where the nozzle terminal is fitted to the mouth). A loop without the mouth (a hole)
+    /// keeps the mean place of its per-vertex positions. A uniform field gives exactly the
+    /// authored shape at that coordinate.
+    private func localFillPlace(_ c: [Double], keyframes: KeyframeSet, into points: inout [Vector2]) {
+        let n = vertexCount
+        guard c.count == n else { return }
+        if points.count != n { points = [Vector2](repeating: .zero, count: n) }
+        if localFillEdgeScratch.count != n { localFillEdgeScratch = [Vector2](repeating: .zero, count: n) }
+        let mouth = nozzle.flatMap { regions.indices.contains($0.regionIndex) ? regions[$0.regionIndex].vertexIDs.first : nil }
+        let tube = gasLoadNeck(keyframes)?.weights ?? []
+        func share(_ i: Int, _ d: Vector2) -> Double {
+            let j = nextVertex[i], w = i < tube.count && j < tube.count ? max(tube[i], tube[j]) : 0
+            return d.length * (1 - min(max(w, 0), 1))
+        }
+        for range in loopRanges where range.count >= 2 {
+            let end = range.start + range.count
+            let anchored = mouth.map { $0 >= range.start && $0 < end } ?? false
+            let a = anchored ? mouth! : range.start
+            var closure = Vector2.zero, length = 0.0, i = a
+            for _ in 0..<range.count {
+                let j = nextVertex[i], s = 0.5 * (c[i] + c[j])
+                let d = keyframes.position(j, s: s) - keyframes.position(i, s: s)
+                localFillEdgeScratch[i] = d; closure = closure + d; length += share(i, d)
+                i = j
+            }
+            // The mouth and the neck tube keep their authored edges (the nozzle terminal is
+            // fitted to the mouth); the closure goes to the body.
+            var x = keyframes.position(a, s: c[a])
+            i = a
+            for _ in 0..<range.count {
+                points[i] = x
+                let d = localFillEdgeScratch[i]
+                x = x + d - closure * (length > 0 ? share(i, d) / length : 1 / Double(range.count))
+                i = nextVertex[i]
+            }
+            if !anchored {
+                var mean = Vector2.zero
+                for v in range.start..<end { mean = mean + (keyframes.position(v, s: c[v]) - points[v]) }
+                mean = mean * (1 / Double(range.count))
+                for v in range.start..<end { points[v] = points[v] + mean }
+            }
+        }
     }
 
     /// Largest coordinate difference along each edge (edge i -> nextVertex[i]) of the
@@ -14629,19 +14716,51 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         // material response time; the balance is looked for within `localFillReach` of the
         // part, which bounds how fast it opens (a whole part takes at least a quarter second).
         let pStd = tables.pStd, follow = -expm1(-dt / Self.localFillResponseSeconds), inc = 0.01
+        // Each reached part walks from its coordinate in steps of `inc` up and down to the end
+        // of its reach and stops before the first step whose pressure crosses the trial
+        // pressure. That step is the first where the running maximum (up) or minimum (down) of
+        // the pressure crosses it, so the walks are taken once per substep and every trial
+        // pressure of the search below is a binary search along them.
+        let steps = Int((Self.localFillReach / inc).rounded(.up)) + 2, stride = 2 * steps
+        if localFillWalkCoordinate.count < n * stride {
+            localFillWalkCoordinate = [Double](repeating: 0, count: n * stride); localFillWalkPressure = localFillWalkCoordinate
+        }
+        var startPressure = [Double](repeating: 0, count: n), upCount = [Int](repeating: 0, count: n), downCount = upCount
+        for i in 0..<n where reach[i] && !tables.conduct[i] {
+            let row = tables.pressure[i], c0 = q[i], base = i * stride
+            startPressure[i] = Self.localFillTable(row, c0)
+            var c = c0, k = 0, running = -Double.infinity
+            let top = min(c0 + Self.localFillReach, 1)
+            while c < top && k < steps {
+                let next = min(c + inc, top)
+                running = max(running, Self.localFillTable(row, next))
+                localFillWalkCoordinate[base + k] = next; localFillWalkPressure[base + k] = running
+                k += 1; c = next
+            }
+            upCount[i] = k
+            c = c0; k = 0; running = .infinity
+            let bottom = max(c0 - Self.localFillReach, -1)
+            while c > bottom && k < steps {
+                let next = max(c - inc, bottom)
+                running = min(running, Self.localFillTable(row, next))
+                localFillWalkCoordinate[base + steps + k] = next; localFillWalkPressure[base + steps + k] = running
+                k += 1; c = next
+            }
+            downCount[i] = k
+        }
         var moved = q
         func advance(_ p: Double) {
             for i in 0..<n {
                 // The neck tube carries the gas and follows the cavity with the material response.
                 guard reach[i], !tables.conduct[i] else { moved[i] = tables.conduct[i] ? q[i] + (s0 - q[i]) * follow : q[i]; continue }
-                let row = tables.pressure[i], c0 = q[i], up = p > Self.localFillTable(row, c0)
-                let end = up ? min(c0 + Self.localFillReach, 1) : max(c0 - Self.localFillReach, -1)
-                var c = c0
-                while up ? c < end : c > end {
-                    let next = up ? min(c + inc, end) : max(c - inc, end)
-                    if up ? Self.localFillTable(row, next) > p : Self.localFillTable(row, next) < p { break }
-                    c = next
+                let c0 = q[i], up = p > startPressure[i]
+                let base = i * stride + (up ? 0 : steps), count = up ? upCount[i] : downCount[i]
+                var lo = 0, hi = count   // first step whose running pressure crosses p (count: none)
+                while lo < hi {
+                    let mid = (lo + hi) / 2, value = localFillWalkPressure[base + mid]
+                    if up ? value > p : value < p { hi = mid } else { lo = mid + 1 }
                 }
+                let c = lo == 0 ? c0 : localFillWalkCoordinate[base + lo - 1]
                 moved[i] = c0 + (c - c0) * follow
             }
         }

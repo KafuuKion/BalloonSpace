@@ -83,6 +83,8 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     case "lftube": SoftBalloon.localFillTubeWeight = value
     case "lfpedge": SoftBalloon.localFillPressureEdgeChange = value
     case "lfahead": SoftBalloon.localFillAhead = value
+    case "lfchain": SoftBalloon.localFillChainPlacement = value != 0   // goal by chain placement from the mouth (not per-vertex paths)
+    case "lfslack": SoftBalloon.localFillSlackRamp = value   // pressure model: edge allowance grows over this share of deflated->standard (0 off)
     case "lfwidth": SoftBalloon.localFillWidthExponent = value
     case "lfchan": SoftBalloon.localFillChannel = value   // internal gas channel (Q82): localFillSeconds per ln(chamber/own width), 0 off
     case "lfreach": SoftBalloon.localFillChannelReach = value   // channel: how far the wider chamber may lie, own widths
@@ -1816,7 +1818,8 @@ if args.count > 7 && args[7] == "reqj" {
             var csv = "frame,t,phase,fill,moles,dP,tied,layer,area,cx,cy,jump_mm,jumpabs_mm,rigiddev_mm,lenA,lenB,wMin,wKnot,wLip,bodyW,dip,nearRatio,matLen,matMid,matEnd,jag,jagN,"
                 + fixedS.map { "w\(Int(($0 * 1000).rounded()))" }.joined(separator: ",") + ",g," + groupNames.joined(separator: ",")
                 + ",jagI,jagS_mm,jumpI,shapejump_mm,rot_deg,knotturn,knotturnI,knotface,knotfaceLen_mm,jagH_mm,"
-                + groupNames.map { "p_" + $0 }.joined(separator: ",") + ",spike_deg,spikeI\n"
+                + groupNames.map { "p_" + $0 }.joined(separator: ",") + ",spike_deg,spikeI,"
+                + groupNames.map { "l_" + $0 }.joined(separator: ",") + "\n"
             var prevO: [P]? = nil, prevC = P(0, 0), refO: [P]? = nil
             var last: (fill: Double, moles: Double, dP: Double, tied: Bool, area: Double, neck: NeckM, dev: Double, g: Double, groups: [Double])? = nil
             var phase = "birth", failure: String? = nil
@@ -1894,6 +1897,23 @@ if args.count > 7 && args[7] == "reqj" {
                         for i in 0..<m { let e = turn(o, i) - turn(u, i); if e > worst { worst = e; worstI = Double(i) } }
                     }
                     csv += "," + fm(worst) + "," + fm(worstI)
+                }
+                // Lobe stretch: each group's own outline length (edges with both ends in it) between
+                // its deflated (0) and standard (1) lengths. Unlike p_ it does not depend on where the
+                // lobe sits, so a closed lobe carried outward by the parts before it reads as closed.
+                do {
+                    let m = o.count
+                    func length(_ l: [P], _ g: [Int]) -> Double {
+                        let inside = Set(g)
+                        return g.reduce(0.0) { s, i in inside.contains((i + 1) % m) ? s + simd_distance(l[i], l[(i + 1) % m]) : s }
+                    }
+                    let D = asset.keyframes.deflated.prefix(m).map { P($0.x, $0.y) }, S = asset.keyframes.standard.prefix(m).map { P($0.x, $0.y) }
+                    let ls = groups.map { g -> Double in
+                        guard o.count == nOuter, D.count == m, S.count == m else { return .nan }
+                        let d = length(D, g), s = length(S, g)
+                        return s - d > 1e-9 ? (length(o, g) - d) / (s - d) : .nan
+                    }
+                    csv += "," + ls.map(fm).joined(separator: ",")
                 }
                 csv += "\n"
                 if let d = frameDir, n % 2 == 0 {
