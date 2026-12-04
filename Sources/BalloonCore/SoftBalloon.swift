@@ -258,8 +258,15 @@ public final class SoftBalloon {
     private var localFillCoordinate: Double = .nan
     private var localFillLastCoordinate: Double = .nan
     /// Standard-keyframe geometry of the cavity (pure function of the immutable keyframes).
-    struct LocalFillGeometry { let width: [Double]; let neighbours: [[(Int, Double)]]; let size: Double }
+    struct LocalFillGeometry {
+        let width: [Double]; let neighbours: [[(Int, Double)]]; let size: Double
+        /// Plain lengths of the same graph (outline edges and inscribed-circle chords).
+        let lengths: [[(Int, Double)]]
+    }
     private var localFillGeometryCache: (key: Int, geometry: LocalFillGeometry?)?
+    /// Vertices within `localFillChannelReach` own widths of each vertex through the cavity
+    /// (pure function of the geometry and the reach).
+    private var localFillReachCache: (key: Int, reach: Double, near: [[Int]])?
     private var localFillScratch: [Vector2] = []
     /// Last local-fill goal and the exact inputs it came from (a pure function of them).
     private var localFillGoalCache: (s0: Double, lag: [Double], mode: Int, edge: Double, region: ObjectIdentifier,
@@ -300,6 +307,27 @@ public final class SoftBalloon {
     /// How the neck tube takes the area-keeping shift (public for A/B diagnosis only; see
     /// `localFillPoints`): 0 like the body, 1 never, 2 only up to the standard shape.
     public static var localFillNeckShiftMode = 2
+    /// Internal gas channel (Q82; public for A/B, off by default; see `localFillChannelDelays`):
+    /// a part narrower than a wider chamber the gas reaches after it, close by, passes the gas
+    /// on and swells only later, by this many `localFillSeconds` per unit of ln(chamber width /
+    /// own width). 0 is off. At 2 the Notes nozzle order read on the authored path (probe
+    /// p_* columns) is LH=LS > BL > BR > RH > RS (base: RS 0.33 s before RH), but with the
+    /// probe's blend-aligned lobe progress RS still leads RH by 0.07 s and BL passes LS by one
+    /// frame, and the cursor-minus-nozzle contrast falls in every family (Heart 0.056 ->
+    /// 0.044, sidepress-probe reqj inject/injectn). Not the default for that reason.
+    public static var localFillChannel = 0.0
+    /// How far (multiples of the part's own width, through the cavity) the wider chamber of
+    /// `localFillChannel` may lie (public for A/B diagnosis only).
+    public static var localFillChannelReach = 1.5
+    /// No part waits longer than this multiple of its own arrival delay (0: no cap; public
+    /// for A/B diagnosis only). 1 keeps the cursor contrast of Round/Heart/Notes within 2 %
+    /// and raises it for Rabbit-Cookie and Treble (a cursor in a narrow tip no longer holds
+    /// back the injected part itself), but Bunny still loses 7.5 % and the Notes left stem
+    /// falls behind the beam.
+    public static var localFillChannelCap = 0.0
+    /// The neck tube and flare (`gasLoadNeck` weight > 0) take no channel delay (A/B only;
+    /// measured to change little).
+    public static var localFillChannelSkipsNeck = false
     /// The lag is dropped once every vertex is within this of the uniform coordinate
     /// (1e-4 of the deflated -> standard path, a few micrometres of outline).
     private static let localFillSettled = 1e-4
@@ -14000,7 +14028,8 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             done[u] = true
             for (v, c) in geometry.neighbours[u] where best + c < distance[v] { distance[v] = best + c }
         }
-        localFillDelay = distance.map { $0.isFinite ? Self.localFillSeconds * $0 / geometry.size : 0 }
+        let arrival = distance.map { $0.isFinite ? Self.localFillSeconds * $0 / geometry.size : 0 }
+        localFillDelay = localFillChannelDelays(geometry, arrival: arrival, key: localFillGeometryCache?.key ?? 0) ?? arrival
         localFillSourceIdle = 0
     }
 
@@ -14040,18 +14069,70 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         let size = abs(regions[installed.bodyIndex].signedBoundaryArea(in: S)).squareRoot()
         guard widest > 0, size.isFinite, size > 0 else { return nil }
         func cost(_ w: Double) -> Double { pow(widest / w, Self.localFillNarrowExponent) }
-        var neighbours = [[(Int, Double)]](repeating: [], count: n)
+        var neighbours = [[(Int, Double)]](repeating: [], count: n), lengths = neighbours
         for i in 0..<n {
-            let j = nextVertex[i], e = S[i].distance(to: S[j]) * cost(0.5 * (width[i] + width[j]))
+            let j = nextVertex[i], l = S[i].distance(to: S[j]), e = l * cost(0.5 * (width[i] + width[j]))
             neighbours[i].append((j, e)); neighbours[j].append((i, e))
+            lengths[i].append((j, l)); lengths[j].append((i, l))
             let k = touch[i]
             if k != i {
-                let c = S[i].distance(to: S[k]) * cost(width[i])
+                let lk = S[i].distance(to: S[k]), c = lk * cost(width[i])
                 neighbours[i].append((k, c)); neighbours[k].append((i, c))
+                lengths[i].append((k, lk)); lengths[k].append((i, lk))
             }
         }
-        geometry = LocalFillGeometry(width: width, neighbours: neighbours, size: size)
+        geometry = LocalFillGeometry(width: width, neighbours: neighbours, size: size, lengths: lengths)
         return geometry
+    }
+
+    /// Internal gas channel (Q82): extra delay (s) before each vertex follows the gas that
+    /// has reached it. The arrival itself is unchanged (the gas passes on to the parts beyond
+    /// at its own delay); a part narrower than a wider chamber that the gas reaches after it,
+    /// within `localFillChannelReach` own widths through the cavity, swells only later, by
+    /// `localFillChannel` x `localFillSeconds` x ln(chamber width / own width): the chamber,
+    /// which needs less pressure to stretch (Laplace), takes the gas first. Parts with no
+    /// wider chamber beyond them (along a narrowing channel, at the far end, at the source)
+    /// keep their arrival. Everything comes from the standard keyframe and the source.
+    private func localFillChannelDelays(_ geometry: LocalFillGeometry, arrival delay: [Double], key: Int) -> [Double]? {
+        let n = vertexCount, reach = Self.localFillChannelReach
+        guard Self.localFillChannel > 0, reach > 0, delay.count == n, geometry.width.count == n else { return nil }
+        let near: [[Int]]
+        if let cache = localFillReachCache, cache.key == key, cache.reach.bitPattern == reach.bitPattern, cache.near.count == n {
+            near = cache.near
+        } else {
+            // Bounded Dijkstra in plain length from every vertex (each touches a few dozen).
+            var lists = [[Int]](repeating: [], count: n)
+            var distance = [Double](repeating: .infinity, count: n)
+            for i in 0..<n {
+                let radius = reach * geometry.width[i]
+                var open = [i], seen = [i]
+                distance[i] = 0
+                while let u = open.min(by: { distance[$0] < distance[$1] }) {
+                    open.removeAll { $0 == u }
+                    for (v, l) in geometry.lengths[u] where distance[u] + l <= radius && distance[u] + l < distance[v] {
+                        if distance[v] == .infinity { seen.append(v) }
+                        distance[v] = distance[u] + l
+                        if !open.contains(v) { open.append(v) }
+                    }
+                }
+                lists[i] = seen
+                for v in seen { distance[v] = .infinity }
+            }
+            near = lists
+            localFillReachCache = (key, reach, lists)
+        }
+        let unit = Self.localFillChannel * Self.localFillSeconds, cap = Self.localFillChannelCap
+        // Options (A/B): the neck tube and its flare keep their own timing (neck rules); near
+        // the source the injected gas is there at once (no part waits longer than `cap` times
+        // the time the gas took to reach it).
+        let neck = Self.localFillChannelSkipsNeck ? (localNeckKeyframes.flatMap { gasLoadNeck($0)?.weights } ?? []) : []
+        return (0..<n).map { i in
+            if i < neck.count, neck[i] > 0 { return delay[i] }
+            var chamber = geometry.width[i]
+            for j in near[i] where delay[j] > delay[i] { chamber = max(chamber, geometry.width[j]) }
+            let wait = unit * log(chamber / geometry.width[i])
+            return delay[i] + (cap > 0 ? min(wait, cap * delay[i]) : wait)
+        }
     }
 
     /// The body goal with the local fill: every vertex at its own coordinate (its lag
