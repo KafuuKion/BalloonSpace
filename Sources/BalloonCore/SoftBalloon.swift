@@ -675,7 +675,15 @@ public final class SoftBalloon {
         get { provenanceLease.lock(); defer { provenanceLease.unlock() }; return provenanceStoredWitness }
         set { provenanceLease.lock(); defer { provenanceLease.unlock() }; provenanceStoredWitness = newValue }
     }
-    private var provenanceStoredFailure: String?
+    private var provenanceStoredFailure: String? {
+        // Every non-nil write (first failure, setter, transactional restore) advances the
+        // process-wide failure epoch; see `provenanceFailureEpoch`.
+        didSet { if provenanceStoredFailure != nil { _ = SoftBalloon.provenanceFailureEpoch.wrappingAdd(1, ordering: .releasing) } }
+    }
+    /// Count of non-nil writes to any body's stored provenance failure. A body's failure can only
+    /// become non-nil through such a write, so bodies all found clean at one epoch value are still
+    /// clean while the epoch keeps that value (`PhysicsWorld.checkProvenanceBodyFailures`).
+    static let provenanceFailureEpoch = Atomic<UInt64>(0)
     public private(set) var provenanceFailureReason: String? {
         get { provenanceLease.lock(); defer { provenanceLease.unlock() }; return provenanceStoredFailure }
         set { provenanceLease.lock(); defer { provenanceLease.unlock() }; provenanceStoredFailure = newValue }

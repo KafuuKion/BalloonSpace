@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 
 /// 一只气球在世界中的实例（世界内部状态）。
 final class BalloonInstance {
@@ -1250,6 +1251,10 @@ public final class PhysicsWorld {
     private let provenanceExecutionLock = NSRecursiveLock()
     private var provenanceStepInProgress = false
     private var provenanceReentryFailure: ContactLifecycleFailure?
+    /// The failure epoch and the bodies (in balloon order) of the last body-failure scan that found
+    /// every body clean. Only a fact about those bodies at that epoch, so it stays valid across a
+    /// rollback; any later non-nil failure write moves the epoch and forces the next full scan.
+    private var provenanceCleanScan: (epoch: UInt64, bodies: [ObjectIdentifier])?
     private var provenanceAttemptedFrame: UInt64 = 0
     private var provenanceCompletedSubsteps = 0
     private var provenancePhase = "idle"
@@ -1405,12 +1410,21 @@ public final class PhysicsWorld {
 
     private func checkProvenanceBodyFailures(phase: String) throws {
         if let failure = provenanceReentryFailure { throw failure }
+        // Same bodies, no failure write since they were all found clean: still clean, without
+        // taking every body's lease lock again (this check runs per body and per wall each substep).
+        let epoch = SoftBalloon.provenanceFailureEpoch.load(ordering: .acquiring)
+        if let clean = provenanceCleanScan, clean.epoch == epoch, clean.bodies.count == balloons.count {
+            var same = true
+            for (k, b) in balloons.enumerated() where clean.bodies[k] != ObjectIdentifier(b.body) { same = false; break }
+            if same { return }
+        }
         for b in balloons {
             if let reason = b.body.provenanceFailureReason {
                 provenancePhase = phase; provenanceBodyID = b.id; provenanceBody = b.body
                 throw ContactLifecycleFailure(reason: reason)
             }
         }
+        provenanceCleanScan = (epoch, balloons.map { ObjectIdentifier($0.body) })
     }
 
     private func provenanceGenerationRecords() -> [WorldBodyGeneration] {
