@@ -5159,7 +5159,7 @@ public final class PhysicsWorld {
             let maxStep = 10.0 * dt
             if e.length > maxStep {
                 e = e * (maxStep / e.length)
-                for i in 0..<b.body.vertexCount { b.body.shiftPrevious(vertex: i, by: e) }
+                b.body.shiftPreviousAll(by: e)
                 try checkProvenanceBodyFailures(phase: "history_transport")
             }
             b.body.translate(by: e)
@@ -5292,7 +5292,7 @@ public final class PhysicsWorld {
                 let len = s.length
                 if len <= 0 { continue }
                 if len > PhysicsWorld.deepOverlapTotalStep { s = s * (PhysicsWorld.deepOverlapTotalStep / len) }
-                for vi in 0..<body.vertexCount { body.shiftPrevious(vertex: vi, by: s) }
+                body.shiftPreviousAll(by: s)
                 try checkProvenanceBodyFailures(phase: "history_transport")
                 body.translate(by: s)
                 try checkProvenanceBodyFailures(phase: "shared_transport")
@@ -5331,7 +5331,7 @@ public final class PhysicsWorld {
                 let len = s.length
                 if len <= 0 { continue }
                 if len > PhysicsWorld.deepOverlapTotalStep { s = s * (PhysicsWorld.deepOverlapTotalStep / len) }
-                for vi in 0..<body.vertexCount { body.shiftPrevious(vertex: vi, by: s) }
+                body.shiftPreviousAll(by: s)
                 try checkProvenanceBodyFailures(phase: "history_transport")
                 body.translate(by: s)
                 try checkProvenanceBodyFailures(phase: "shared_transport")
@@ -5724,7 +5724,7 @@ public final class PhysicsWorld {
                     (b.body.solverCentroid-recovery.materialCenter).dot(recovery.normal)))
                 if achieved>0 {
                     let shift=recovery.normal*achieved
-                    for i in 0..<b.body.vertexCount {b.body.shiftPrevious(vertex:i,by:shift)}
+                    b.body.shiftPreviousAll(by:shift)
                     try checkProvenanceBodyFailures(phase:"window_recovery_history_transport")
                 }
             }

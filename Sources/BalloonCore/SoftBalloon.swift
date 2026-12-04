@@ -129,7 +129,46 @@ public struct KeyframeSet: Equatable, Sendable {
 /// 子步拆成`beginSubstep`（预测与积分）、接触投影（由调用方在两段之间完成）、`projectInternalConstraints`、
 /// 附着（调用方）、`endSubstep`（速度回算）；`substep`是单气球场景的便捷封装，参考试验用它。
 /// 单位SI；只在物理线程上使用。
+/// The body as seen from closures that its own provenance objects store (coverage owner,
+/// work budget): `body` is nil once the body deinitializes, as `[weak self]` was. A weak
+/// reference gives the body a refcount side table, and every retain and release of a body
+/// with one takes the slow side-table path (about a tenth of the 20-balloon physics step).
+/// Per-thread contact-provenance scope state: observation and projection depths, the first
+/// failure reported inside them, and the thread's own `Thread` object. These were three
+/// `Thread.current.threadDictionary` entries (bridged String keys) read on every pose write;
+/// thread-specific storage keeps the same per-thread values without the dictionary lookups.
+final class ProvenanceThreadState {
+    var observationDepth = 0
+    var projectionDepth = 0
+    var observationFailure: String?
+    let thread: Thread
+    private init() { thread = Thread.current }
+    private static let key: pthread_key_t = {
+        var key = pthread_key_t()
+        let status = pthread_key_create(&key) { Unmanaged<ProvenanceThreadState>.fromOpaque($0).release() }
+        precondition(status == 0, "contact provenance thread state key")
+        return key
+    }()
+    static var current: ProvenanceThreadState {
+        if let raw = pthread_getspecific(key) { return Unmanaged<ProvenanceThreadState>.fromOpaque(raw).takeUnretainedValue() }
+        let state = ProvenanceThreadState()
+        pthread_setspecific(key, Unmanaged.passRetained(state).toOpaque())
+        return state
+    }
+}
+final class SoftBalloonBackReference {
+    unowned(unsafe) var body: SoftBalloon?
+    init(_ body: SoftBalloon) { self.body = body }
+}
 public final class SoftBalloon {
+    private var provenanceBackStorage: SoftBalloonBackReference?
+    private var provenanceBack: SoftBalloonBackReference {
+        if let back = provenanceBackStorage { return back }
+        let back = SoftBalloonBackReference(self)
+        provenanceBackStorage = back
+        return back
+    }
+    deinit { provenanceBackStorage?.body = nil }
     // Owned construction is internal and unpublished until installation. Once
     // installed these APIs always return accepted values, including after poison.
     public var positions: [Vector2] { workingPositions }
@@ -557,18 +596,14 @@ public final class SoftBalloon {
     private var provenanceThread: Thread?
     private var provenanceCallback = false
     private var provenanceProjectionCallback = false
-    private static let provenanceObservationKey = "BalloonCore.contactProvenance.observationDepth"
-    private static let provenanceProjectionKey = "BalloonCore.contactProvenance.projectionDepth"
-    private static let provenanceObservationFailureKey = "BalloonCore.contactProvenance.observationFailure"
     static func withProvenanceObservation<T>(_ action: () -> T) -> T {
-        let dictionary = Thread.current.threadDictionary
-        let old = (dictionary[provenanceObservationKey] as? Int) ?? 0
-        if old == 0 && ((dictionary[provenanceProjectionKey] as? Int) ?? 0) == 0 {
-            dictionary.removeObject(forKey:provenanceObservationFailureKey)
+        let state = ProvenanceThreadState.current
+        let old = state.observationDepth
+        if old == 0 && state.projectionDepth == 0 {
+            state.observationFailure = nil
         }
-        dictionary[provenanceObservationKey] = old + 1
-        defer { if old == 0 { dictionary.removeObject(forKey:provenanceObservationKey) }
-                else { dictionary[provenanceObservationKey] = old } }
+        state.observationDepth = old + 1
+        defer { state.observationDepth = old }
         return action()
     }
     private var provenanceRevision: UInt64 = 0
@@ -595,10 +630,9 @@ public final class SoftBalloon {
 
     private func provenanceFail(_ reason: String) -> ContactLifecycleFailure {
         provenanceLease.lock(); defer { provenanceLease.unlock() }
-        if (((Thread.current.threadDictionary[SoftBalloon.provenanceObservationKey] as? Int) ?? 0) > 0
-            || ((Thread.current.threadDictionary[SoftBalloon.provenanceProjectionKey] as? Int) ?? 0) > 0),
-           Thread.current.threadDictionary[SoftBalloon.provenanceObservationFailureKey] == nil {
-            Thread.current.threadDictionary[SoftBalloon.provenanceObservationFailureKey] = reason
+        let state = ProvenanceThreadState.current
+        if (state.observationDepth > 0 || state.projectionDepth > 0), state.observationFailure == nil {
+            state.observationFailure = reason
         }
         if provenanceStoredFailure == nil { provenanceStoredFailure = reason }
         let firstReason = provenanceStoredFailure ?? reason
@@ -612,10 +646,11 @@ public final class SoftBalloon {
     }
     private func provenanceCheckThread() throws {
         provenanceLease.lock(); defer { provenanceLease.unlock() }
-        if let owner = provenanceThread, owner !== Thread.current {
+        let state = ProvenanceThreadState.current
+        if let owner = provenanceThread, owner !== state.thread {
             throw provenanceFail("contact_provenance_wrong_executor")
         }
-        if provenanceCallback || ((Thread.current.threadDictionary[SoftBalloon.provenanceObservationKey] as? Int) ?? 0) > 0 {
+        if provenanceCallback || state.observationDepth > 0 {
             throw provenanceFail("contact_provenance_reentrant_mutation")
         }
     }
@@ -623,25 +658,24 @@ public final class SoftBalloon {
         provenanceLease.lock(); defer { provenanceLease.unlock() }
         try provenanceCheckThread()
         guard !provenanceProjectionCallback,
-              ((Thread.current.threadDictionary[SoftBalloon.provenanceProjectionKey] as? Int) ?? 0) == 0 else {
+              ProvenanceThreadState.current.projectionDepth == 0 else {
             throw provenanceFail("contact_provenance_projection_lifecycle_reentry")
         }
     }
     private func provenanceProject(_ action: () -> Void) {
         provenanceLease.lock(); let old = provenanceProjectionCallback; provenanceProjectionCallback = true; provenanceLease.unlock()
-        let dictionary = Thread.current.threadDictionary
-        let depth = (dictionary[SoftBalloon.provenanceProjectionKey] as? Int) ?? 0
-        if depth == 0 && ((dictionary[SoftBalloon.provenanceObservationKey] as? Int) ?? 0) == 0 {
-            dictionary.removeObject(forKey:SoftBalloon.provenanceObservationFailureKey)
+        let state = ProvenanceThreadState.current
+        let depth = state.projectionDepth
+        if depth == 0 && state.observationDepth == 0 {
+            state.observationFailure = nil
         }
-        dictionary[SoftBalloon.provenanceProjectionKey] = depth + 1
+        state.projectionDepth = depth + 1
         defer {
-            if depth == 0 { dictionary.removeObject(forKey:SoftBalloon.provenanceProjectionKey) }
-            else { dictionary[SoftBalloon.provenanceProjectionKey] = depth }
+            state.projectionDepth = depth
             provenanceLease.lock(); provenanceProjectionCallback = old; provenanceLease.unlock()
         }
         action()
-        if let reason = dictionary[SoftBalloon.provenanceObservationFailureKey] as? String {
+        if let reason = state.observationFailure {
             _ = provenanceFail(reason)
         }
     }
@@ -659,7 +693,7 @@ public final class SoftBalloon {
         provenanceLease.lock(); let old = provenanceCallback; provenanceCallback = true; provenanceLease.unlock()
         defer { provenanceLease.lock(); provenanceCallback = old; provenanceLease.unlock() }
         let result = SoftBalloon.withProvenanceObservation(action)
-        if let reason = Thread.current.threadDictionary[SoftBalloon.provenanceObservationFailureKey] as? String {
+        if let reason = ProvenanceThreadState.current.observationFailure {
             _ = provenanceFail(reason)
         }
         return result
@@ -811,8 +845,8 @@ public final class SoftBalloon {
               provenanceFrameID == domain.frameID, provenanceBudget === domain.budget,
               provenanceThread === domain.executor, domain.executor === Thread.current,
               !provenanceCallback, !provenanceProjectionCallback,
-              ((Thread.current.threadDictionary[SoftBalloon.provenanceObservationKey] as? Int) ?? 0) == 0,
-              ((Thread.current.threadDictionary[SoftBalloon.provenanceProjectionKey] as? Int) ?? 0) == 0,
+              ProvenanceThreadState.current.observationDepth == 0,
+              ProvenanceThreadState.current.projectionDepth == 0,
               provenanceStoredFailure == nil,
               let current = provenanceDomainMetadata, current.key == domain.metadata.key,
               current.policyRevision == domain.metadata.policyRevision,
@@ -957,11 +991,12 @@ public final class SoftBalloon {
         let temporary = RestorationWorkBudget()
         provenanceBudget = temporary
         do {
+            let back = provenanceBack
             let owner = try selectedProvenanceCoverage(pose:provenancePoints(workingPositions),pairs:pairs,
                 policy:policy,
-                chargeExternalAttempt:{ [weak self] in self?.provenanceBudget?.consumeMotionCall() ?? false },
-                chargeExternalNodes:{ [weak self] n in
-                    guard let self else { return false }; self.provenanceCurrentNodes += n; return true
+                chargeExternalAttempt:{ back.body?.provenanceBudget?.consumeMotionCall() ?? false },
+                chargeExternalNodes:{ n in
+                    guard let body = back.body else { return false }; body.provenanceCurrentNodes += n; return true
                 })
             let initialPose = workingPositions
             let stage = try owner.propose(provenancePoints(initialPose)) { input in
@@ -1029,9 +1064,10 @@ public final class SoftBalloon {
         try provenanceValidateRoot(workingPositions)
         provenancePhase = .open; provenancePending = nil
         let budget = RestorationWorkBudget()
-        budget.physicalCertifier = { [weak self] a,b,proved in
-            guard let self else { return RestorationMotionResult(accepted:false,blockedPair:nil,reason:"missing_provenance_owner",nodes:0) }
-            return self.provenanceCertify(from:a,to:b,proved:proved)
+        let back = provenanceBack
+        budget.physicalCertifier = { a,b,proved in
+            guard let body = back.body else { return RestorationMotionResult(accepted:false,blockedPair:nil,reason:"missing_provenance_owner",nodes:0) }
+            return body.provenanceCertify(from:a,to:b,proved:proved)
         }
         provenanceBudget = budget
     }
@@ -10331,6 +10367,15 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         do { try provenanceCheckThread() } catch { return }
         workingPreviousPositions[i] += d
     }
+    /// `shiftPrevious(vertex:by:)` on every vertex in order, with one thread check for the
+    /// run: the per-vertex checks repeated the same check with the same outcome (a failed
+    /// check records the same first failure however often it is repeated).
+    public func shiftPreviousAll(by d: Vector2) {
+        let n = vertexCount
+        guard n > 0 else { return }
+        do { try provenanceCheckThread() } catch { return }
+        for i in 0..<n { workingPreviousPositions[i] += d }
+    }
 
     /// 采样间扫掠修正：把顶点搬到新位置，并把子步起点同步搬动，使速度回算只保留`velocity`（不把瞬移当成速度）。
     public func teleport(vertex i: Int, to p: Vector2, velocity v: Vector2, dt: Double) {
@@ -14444,8 +14489,8 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         guard commandThread === Thread.current,
               provenanceThread == nil || provenanceThread === Thread.current,
               !provenanceCallback, !provenanceProjectionCallback,
-              ((Thread.current.threadDictionary[Self.provenanceObservationKey] as? Int) ?? 0) == 0,
-              ((Thread.current.threadDictionary[Self.provenanceProjectionKey] as? Int) ?? 0) == 0,
+              ProvenanceThreadState.current.observationDepth == 0,
+              ProvenanceThreadState.current.projectionDepth == 0,
               provenancePhase == .ready, provenanceOwner != nil,
               provenanceFrameID == nil, provenancePending == nil,
               provenanceFailureReason == nil, localNeckMaterialIdentity != nil else {
