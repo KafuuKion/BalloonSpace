@@ -11508,6 +11508,8 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         let stretchDenominator: Double
         /// The goal's position of the vertex along its span chord (0 at p, 1 at q).
         let targetAlong: Double
+        /// Line force of the row's vertex times its loop's stride weight (fixed for the solve).
+        let force: Double
     }
 
     func projectMembraneBending(dt: Double, options: SolverOptions) {
@@ -11525,34 +11527,49 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         let inverseMasses = workingMasses.map { 1.0 / $0 }
         // The authored pose, masses and span coefficients stay fixed throughout
         // this solve. Only the working contour changes between iterations.
+        // The row inputs are read once here (same values and the same arithmetic as
+        // `bendingSpanWeight`, `arcLength` and `hasCoherentBendingSpan`, which is true
+        // for every vertex of a selected-reference body).
+        let selectedReference = hasSelectedDryGasReference
+        let fade = Double(SoftBalloon.bendingFadeVertices)
+        let deadBandScale = options.membraneDeadBand
+        let goal = bendingGoal, goalScale = bendingScale, rowStretch = bendingLineStretch
+        let rowForce = bendingLineForce, throatDistance = bendingThroatDistance
+        let arcPrefix = restArcPrefix, loopRest = loopRestLength
+        let rowLoops = loopRanges, rowLoopOf = loopOfVertex
         let spans = strides.map { stride in
             var rows: [IterativeMembraneSpan] = []
             rows.reserveCapacity(vertexCount)
             for i in 0..<vertexCount {
-                let li = loopOfVertex[i]
-                let range = loopRanges[li]
+                let li = rowLoopOf[i]
+                let range = rowLoops[li]
                 if range.count < 4 * stride { continue }
                 let k0 = i - range.start
-                let p = range.start + positiveModulo(k0 - stride, range.count)
-                let q = range.start + (k0 + stride) % range.count
-                if !hasCoherentBendingSpan(i, stride: stride) { continue }
-                let goalChord = bendingGoal[q] - bendingGoal[p]
+                // stride <= count / 4, so k0 -+ stride lies within one loop length of
+                // [0, count): the positiveModulo / % indices without the divisions.
+                let kp = k0 - stride, kq = k0 + stride
+                let p = range.start + (kp < 0 ? kp + range.count : kp)
+                let q = range.start + (kq >= range.count ? kq - range.count : kq)
+                if !selectedReference && !hasCoherentBendingSpan(i, stride: stride) { continue }
+                let goalChord = goal[q] - goal[p]
                 let goalLength = goalChord.length
                 if goalLength < 1e-9 { continue }
-                let sigma = bendingScale[i]
-                let reliability = bendingSpanWeight(i, stride: stride)
-                let band = (1.0 - reliability) * options.membraneDeadBand * goalLength * sigma
+                let sigma = goalScale[i]
+                let reliability = min(max(Double(throatDistance[i] - stride) / fade, 0.0), 1.0)
+                let band = (1.0 - reliability) * deadBandScale * goalLength * sigma
                 let goalTangent = goalChord * (1.0 / goalLength)
                 let goalNormal = Vector2(x: goalTangent.y, y: -goalTangent.x)
-                let goalMidpoint = (bendingGoal[p] + bendingGoal[q]) * 0.5
-                let stretch = bendingLineStretch[i] * loopPerScale[li]
-                let restArc = arcLength(restArcPrefix, loopRestLength, from: p, to: q, in: li)
+                let goalMidpoint = (goal[p] + goal[q]) * 0.5
+                let stretch = rowStretch[i] * loopPerScale[li]
+                var restArc = arcPrefix[q] - arcPrefix[p]
+                if q - range.start < p - range.start { restArc += loopRest[li] }
                 let stretchDenominator = stretch > 0 && restArc > 1e-9
                     ? inverseMasses[p] + inverseMasses[q] + (restArc / stretch) / dt2 : 0
                 rows.append(IterativeMembraneSpan(vertex: i, previous: p, next: q,
-                    targetSagitta: (bendingGoal[i] - goalMidpoint).dot(goalNormal) * sigma,
+                    targetSagitta: (goal[i] - goalMidpoint).dot(goalNormal) * sigma,
                     targetChord: goalLength * sigma, band: band, stretchDenominator: stretchDenominator,
-                    targetAlong: (bendingGoal[i] - bendingGoal[p]).dot(goalTangent) / goalLength))
+                    targetAlong: (goal[i] - goal[p]).dot(goalTangent) / goalLength,
+                    force: rowForce[i] * loopPerScale[li]))
             }
             return rows
         }
@@ -11584,12 +11601,11 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         // 修正顶点i要把两个邻点往外推，下一个约束再把邻点拉回来并把i往外推，扫掠顺序本身就在激励
         // 波长为2个顶点的锯齿模态（静置气球在2 s内抖到12 m/s、边λ到17，本机复现）。
         // The accumulated corrections live in a local buffer for the whole solve
-        // (returned, all zero, on exit); line forces and loop owners are fixed here.
+        // (returned, all zero, on exit); line forces and loop owners are fixed here
+        // (each row carries its vertex's line force times the loop's stride weight).
         let relaxBase = options.membraneRelax
         var relax = relaxBase
         let transport = options.membraneTransport
-        let lineForce = bendingLineForce
-        let loopOf = loopOfVertex
         var delta: [Vector2] = []
         swap(&delta, &bendingDelta)
         defer { swap(&delta, &bendingDelta) }
@@ -11648,7 +11664,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                     // 矢高：顶点相对两端弦的法向偏移。
                     let mid = (pos[p] + pos[q]) * 0.5
                     let c = deadBand((pos[i] - mid).dot(nrm) - row.targetSagitta, row.band)
-                    let f = lineForce[i] * loopPerScale[loopOf[i]]
+                    let f = row.force
                     if c != 0 && f > 0 {
                         let alpha = 1.0 / (f * (1.0 / l1 + 1.0 / l2))
                         let denom = wi + 0.25 * (wp + wq) + alpha / dt2
