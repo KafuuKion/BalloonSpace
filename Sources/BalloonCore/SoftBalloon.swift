@@ -1914,6 +1914,8 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     /// that slid past a neighbour along their chord gets the along-chord part of its
     /// similarity row. Diagnosis A/B switch.
     public static var membraneOrderGuard = true
+    /// Diagnosis: call `diagnosticAnyStageHook` after each stride of each iterative membrane sweep.
+    public static var diagnosticMembraneStages = false
     /// 膜跨度与弯曲约束的每子步扫掠次数与Jacobi欠松弛系数（决策79；标定期间可由工具改写）。
     static var bendingIterations = 2
     static var bendingRelax = 0.3
@@ -10764,11 +10766,39 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     /// force or torque on the body), which leaves the area change unchanged to first order.
     /// With equal vertex masses this is the mass-weighted projection. Diagnosis A/B switch.
     public static var gasAreaResponseUniform = false
-    private func projectGasAreaUniform(ids: [Int], grads: [Vector2], mouthIDs: [Int], mouthGrads: [Vector2],
+    /// With the uniform area response: the correction field is the area gradient averaged over
+    /// the outline neighbours within this many vertices (a smoothed, Sobolev-type gradient),
+    /// scaled to remove the same area error. The plain gradient moves a concave corner less
+    /// than its two neighbours, whose normals converge on it, so each push deepens the corner
+    /// (the swallowtail of an outward offset); averaged, the corner moves with its neighbours.
+    /// 0 is the plain gradient. Diagnosis A/B switch.
+    public static var gasAreaSmoothHalfWidth = 0
+    private func projectGasAreaUniform(ids: [Int], grads gradsIn: [Vector2], mouthIDs: [Int], mouthGrads mouthGradsIn: [Vector2],
                                        error c: Double, maxCorrection: Double) {
+        var grads = gradsIn, mouthGrads = mouthGradsIn
         var g2 = 0.0
-        for g in grads { g2 += g.lengthSquared }
-        for g in mouthGrads { g2 += g.lengthSquared }
+        let h = Self.gasAreaSmoothHalfWidth
+        if h > 0 {
+            var field = [Vector2](repeating: .zero, count: vertexCount)
+            var member = [Bool](repeating: false, count: vertexCount)
+            for k in ids.indices { field[ids[k]] += gradsIn[k]; member[ids[k]] = true }
+            for k in mouthIDs.indices { field[mouthIDs[k]] += mouthGradsIn[k]; member[mouthIDs[k]] = true }
+            func smoothed(_ v: Int) -> Vector2 {
+                var sum = field[v], n = 1.0, a = v, b = v
+                for _ in 0..<h {
+                    a = prevVertex[a]; b = nextVertex[b]
+                    if member[a] { sum += field[a]; n += 1 }
+                    if member[b] { sum += field[b]; n += 1 }
+                }
+                return sum * (1.0 / n)
+            }
+            // The area change per unit step is the plain gradient dotted with the smoothed field.
+            for k in ids.indices { grads[k] = smoothed(ids[k]); g2 += gradsIn[k].dot(grads[k]) }
+            for k in mouthIDs.indices { mouthGrads[k] = smoothed(mouthIDs[k]); g2 += mouthGradsIn[k].dot(mouthGrads[k]) }
+        } else {
+            for g in grads { g2 += g.lengthSquared }
+            for g in mouthGrads { g2 += g.lengthSquared }
+        }
         guard g2 > 1e-18 else { return }
         var dl = -c / g2
         if maxCorrection.isFinite {
@@ -11595,10 +11625,13 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         // 由粗到细：宽跨度先把大波长的偏离拉回来，再逐级细化。单尺度时局部算子是高通的，宽凹坑属于它的慢模态
         // （每次扫掠只收敛不到两成，实测按压2 cm仍只需0.09 N），多尺度等价于一次V循环的粗网格修正。
         let orderGuard = SoftBalloon.membraneOrderGuard
-        for _ in 0..<iterations {
+        for it in 0..<iterations {
             for (k, rows) in spans.enumerated() {
                 if !accumulateSpans(rows, neighbourSpan: orderGuard && strides[k] == 1) { continue }
                 applyBendingDelta()
+                if SoftBalloon.diagnosticMembraneStages, let hook = SoftBalloon.diagnosticAnyStageHook {
+                    hook("1膜 s\(strides[k]) i\(it)", self)
+                }
             }
             if !crossRows.isEmpty {
                 var moved = false
