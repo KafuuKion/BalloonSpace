@@ -175,6 +175,37 @@ final class BalloonRenderer {
     private var assets: [String: BalloonMeshAsset] = [:]
     /// Per-shape constants of `BalloonMeshBuffers.build`, made with the asset at registration.
     private var meshPlans: [String: BalloonMeshBuffers.Plan] = [:]
+    /// Last prepared reference geometry per balloon with the exact inputs it was made from
+    /// (`prepareGeometry` reuses it only for bit-identical inputs). Entries unused for 512
+    /// `prepareGeometry` calls are dropped.
+    private var referenceGeometryCache: [BalloonID: ReferenceGeometryCacheEntry] = [:]
+    private var referenceGeometryClock = 0
+    private struct ReferenceGeometryCacheEntry {
+        let plan: BalloonMeshBuffers.Plan
+        let boundaryCount: Int
+        let vertices: [SIMD2<Float>]
+        let lambda: [Float]
+        let regionShape: [Float]
+        let loopSizes: [Int]
+        let refinesInterior: Bool
+        let geometry: PreparedGeometry
+        let contour: (buffer: MTLBuffer, count: Int)?
+        var lastUsed: Int
+
+        func matches(plan: BalloonMeshBuffers.Plan, boundaryCount: Int, snapshot: BalloonSnapshot,
+                     refinesInterior: Bool) -> Bool {
+            self.plan === plan && self.boundaryCount == boundaryCount && self.refinesInterior == refinesInterior
+                && loopSizes == snapshot.loopSizes && Self.sameBits(vertices, snapshot.vertices)
+                && Self.sameBits(lambda, snapshot.lambdaPerVertex) && Self.sameBits(regionShape, snapshot.regionShape)
+        }
+
+        /// Bitwise equality (`==` would equate -0 with +0, which reach the vertex buffer as they are).
+        static func sameBits<T>(_ a: [T], _ b: [T]) -> Bool {
+            a.count == b.count && a.withUnsafeBytes { x in
+                b.withUnsafeBytes { y in x.count == 0 || memcmp(x.baseAddress!, y.baseAddress!, x.count) == 0 }
+            }
+        }
+    }
     /// 复用的顶点暂存与GPU缓冲（每帧重写，避免每帧分配）。
     private var scratch: [BalloonMeshBuffers.Vertex] = []
     private var vertexBuffers: [MTLBuffer] = []
@@ -1063,13 +1094,31 @@ final class BalloonRenderer {
         // after any wet sample insertion. Skip its otherwise discarded asset-gradient pass.
         let buildInPlaneNormals = !asset.usesNC7OrdinaryExactBoundary
         let plan = meshPlans[asset.shape].flatMap { $0.matches(asset) ? $0 : nil }
+        let refinesInterior = snapshot.liquidSurfaces?.isEmpty == false
+        referenceGeometryClock &+= 1
+        if referenceGeometryClock % 512 == 0 {
+            let clock = referenceGeometryClock
+            referenceGeometryCache = referenceGeometryCache.filter { clock &- $0.value.lastUsed < 512 }
+        }
+        // The reference path below reads only these inputs (and the asset): when they are
+        // bit-identical to this balloon's last prepared frame (a resting or asleep balloon),
+        // the same result is reused instead of recomputed.
+        if asset.usesNC7OrdinaryExactBoundary, let plan, let cached = referenceGeometryCache[snapshot.id],
+           cached.matches(plan: plan, boundaryCount: mesh.boundaryCount, snapshot: appearanceSnapshot,
+                          refinesInterior: refinesInterior) {
+            precondition(mesh.level == 0 && mesh.inserted.isEmpty,
+                         "NC7 ordinary candidate requires an unsubdivided mesh")
+            referenceGeometryCache[snapshot.id]?.lastUsed = referenceGeometryClock
+            if let contour = cached.contour { r141ReferenceContourIndices[snapshot.id] = contour }
+            return cached.geometry
+        }
         var vertices = BalloonMeshBuffers.build(snapshot: appearanceSnapshot, asset: asset, windows: windows,
                                                  indices: [], buildInPlaneNormals: buildInPlaneNormals,
                                                  plan: plan).vertices
         let physicalBoundary = Array(vertices.prefix(mesh.boundaryCount).map(\.position))
         if asset.usesNC7OrdinaryExactBoundary {
             var currentTriangles = asset.interior.triangles
-            let addedInteriorSamples = snapshot.liquidSurfaces?.isEmpty == false &&
+            let addedInteriorSamples = refinesInterior &&
                 ReferenceInteriorSampling.refine(vertices: &vertices, triangles: &currentTriangles, asset: asset)
             // In-plane normals of the drawn (deformed asset atlas) mesh.
             r141ApplyCoherentReferenceNormals(to: &vertices, triangles: currentTriangles,
@@ -1097,8 +1146,16 @@ final class BalloonRenderer {
             precondition(mesh.level == 0 && mesh.inserted.isEmpty,
                          "NC7 ordinary candidate requires an unsubdivided mesh")
             // Same Float boundary as the physical snapshot and BalloonHitTest.
-            return PreparedGeometry(vertices: vertices, physicalBoundary: physicalBoundary,
+            let geometry = PreparedGeometry(vertices: vertices, physicalBoundary: physicalBoundary,
                 outlineVertices: physicalBoundary, outlineLoopSizes: snapshot.loopSizes)
+            if let plan {
+                referenceGeometryCache[snapshot.id] = ReferenceGeometryCacheEntry(
+                    plan: plan, boundaryCount: mesh.boundaryCount, vertices: snapshot.vertices,
+                    lambda: appearanceSnapshot.lambdaPerVertex, regionShape: snapshot.regionShape,
+                    loopSizes: snapshot.loopSizes, refinesInterior: refinesInterior, geometry: geometry,
+                    contour: r141ReferenceContourIndices[snapshot.id], lastUsed: referenceGeometryClock)
+            }
+            return geometry
         }
         let strengths = Array(vertices.prefix(mesh.boundaryCount).map { min(max(-$0.regionShape, 0), 1) })
         let nozzle = Set(asset.nozzle.vertices)
