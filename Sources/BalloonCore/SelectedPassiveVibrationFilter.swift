@@ -37,16 +37,17 @@ enum SelectedPassiveVibrationFilter {
         guard total.isFinite, total > 0, finite(c), finite(vc) else { throw Failure.arithmeticUnresolved }
         c = mul(c, 1 / total); vc = mul(vc, 1 / total)
         var inertia = 0.0, angular = 0.0
-        var r = [Vector2](); r.reserveCapacity(n)
         for i in 0..<n {
-            let x = sub(sub(q[i], base), c), dv = sub(v[i], vc); r.append(x)
+            let x = sub(sub(q[i], base), c), dv = sub(v[i], vc)
             inertia += m[i] * dot(x, x); angular += m[i] * (x.x * dv.y - x.y * dv.x)
         }
         guard inertia.isFinite, inertia >= 0, angular.isFinite else { throw Failure.arithmeticUnresolved }
         let w = inertia > 0 ? angular / inertia : 0
         var u = [Vector2](); u.reserveCapacity(n)
         for i in 0..<n {
-            let uv = sub(v[i], add(vc, Vector2(x: -w * r[i].y, y: w * r[i].x)))
+            // The same offset as above, recomputed with the same operations instead of stored.
+            let r = sub(sub(q[i], base), c)
+            let uv = sub(v[i], add(vc, Vector2(x: -w * r.y, y: w * r.x)))
             guard finite(uv) else { throw Failure.arithmeticUnresolved }
             u.append(uv)
         }

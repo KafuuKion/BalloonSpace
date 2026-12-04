@@ -13293,13 +13293,29 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         if bendingTargetReusePassActive { bendingTargetsPreparedInPass = true }
     }
 
+    /// Whether `ids` has no repeated entry, for ids that all lie in `0..<count` (no hashing). False
+    /// when an id lies outside; every caller's guard also requires each id to index its arrays, so
+    /// that guard fails exactly as it did with `Set(ids).count == ids.count`.
+    static func distinctIndices(_ ids: [Int], count: Int) -> Bool {
+        guard count > 0 else { return ids.isEmpty }
+        return withUnsafeTemporaryAllocation(of: Bool.self, capacity: count) { seen -> Bool in
+            seen.initialize(repeating: false)
+            defer { seen.deinitialize() }
+            for id in ids {
+                guard id >= 0, id < count, !seen[id] else { return false }
+                seen[id] = true
+            }
+            return true
+        }
+    }
+
     /// 分簇形状匹配：目标 = 参考形状按√(A_target/A_rest)缩放的刚体拟合；质量加权、共享顶点取平均、去整体动量。
     /// A single orientation-preserving rigid fit of a coherent selected target.
     /// Unique vertices carry mass once; this constructs goals, never admissions.
     static func selectedUniqueRigidShapeGoal(positions workingPositions: [Vector2], goal: [Vector2],
         masses workingMasses: [Double], vertexIDs: [Int]) throws -> [Vector2] {
         guard workingPositions.count == goal.count, workingMasses.count == workingPositions.count,
-              !vertexIDs.isEmpty, Set(vertexIDs).count == vertexIDs.count,
+              !vertexIDs.isEmpty, SoftBalloon.distinctIndices(vertexIDs, count: workingPositions.count),
               vertexIDs.allSatisfy({ workingPositions.indices.contains($0) && workingMasses[$0].isFinite && workingMasses[$0] > 0
                   && workingPositions[$0].x.isFinite && workingPositions[$0].y.isFinite
                   && goal[$0].x.isFinite && goal[$0].y.isFinite }) else {
