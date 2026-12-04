@@ -190,8 +190,11 @@ public final class PhysicsWorld {
     /// terminal speed of gravity against the velocity retention (about 0.25 m/s), the push lifts
     /// it back by the same millimetre every substep, and the prediction drives its knot and
     /// contact corners into the neighbours each substep (20-balloon piles: 0.2-0.5 mm per frame
-    /// left, the pile never sleeps).
-    public static var deepPairCancelsApproach = false
+    /// left, the pile never sleeps). 1: every push; 2: only a push that closes the pair's whole
+    /// remaining gap (at most `deepOverlapStep`: a resting support); a deeper overlap, such as a
+    /// window driving one balloon into another, stays pure transport (mode 1 there made side
+    /// press frames jump: Heart 0.6 max per-frame centroid jump 18.5 -> 27.7 mm). 0: off.
+    public static var deepPairCancelsApproach = 0
 
     static func deepPairCentrePoint(of body: SoftBalloon) -> Vector2 {
         deepPairCentre == 0 ? body.solverCentroid : areaCentroid(of: body)
@@ -5381,7 +5384,7 @@ public final class PhysicsWorld {
             let centroids = bodies.map { PhysicsWorld.deepPairCentrePoint(of: $0) }
             // See `deepPairCancelsApproach`: each paired body's mass-weighted motion so far in
             // this substep, and the history share of its push.
-            let inelastic = PhysicsWorld.deepPairCancelsApproach
+            let inelastic = PhysicsWorld.deepPairCancelsApproach > 0
             var historyShift = inelastic ? [Vector2](repeating: .zero, count: bodies.count) : []
             var motion = inelastic ? [Vector2?](repeating: nil, count: bodies.count) : []
             func bodyMotion(_ k: Int) -> Vector2 {
@@ -5416,7 +5419,10 @@ public final class PhysicsWorld {
                 shift[i] += dir * (-step * fa)
                 shift[j] += dir * (step * fb)
                 if inelastic {
-                    let approach = Swift.max(0, -(bodyMotion(j) - bodyMotion(i)).dot(dir))
+                    // Mode 2: only a push that closes the pair's whole remaining gap (a resting
+                    // support) cancels the approach; a deeper overlap stays pure transport.
+                    let cancels = PhysicsWorld.deepPairCancelsApproach == 1 || gap <= PhysicsWorld.deepOverlapStep
+                    let approach = cancels ? Swift.max(0, -(bodyMotion(j) - bodyMotion(i)).dot(dir)) : 0
                     let kept = Swift.max(0, step - approach)
                     historyShift[i] += dir * (-kept * fa)
                     historyShift[j] += dir * (kept * fb)

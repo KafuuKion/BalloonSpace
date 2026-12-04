@@ -140,9 +140,9 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     case "nmsamples": SoftBalloon.nearestMembraneSamples = Int(value)   // gasmass=5 area samples per region
     case "rubber": SoftBalloon.latexMassByThickness = value != 0   // gasmass=5: latex per rest length x thickness (knot/lip thickening)
     case "cndleft": ContactSolver.contactNormalDampingOnLeftVelocity = value != 0   // contact normal damping on the velocity the substep leaves (0: start-of-substep velocity via history)
-    case "bfavg": ContactSolver.contactFrictionAveraging = Int(value)   // inter-balloon friction as a Jacobi average: 1 per vertex, 2 per row (0 off)
+    case "bfavg": ContactSolver.contactFrictionAveraging = Int(value)   // inter-balloon friction as a Jacobi average: 1 per vertex, 2 per row; 3 sequential (Gauss-Seidel) friction (0 off)
     case "bfric": settings.balloonFrictionSlider = value   // balloon friction slider (default 80: mu 1)
-    case "deepv": PhysicsWorld.deepPairCancelsApproach = value != 0   // deep-pair separation cancels the pair's approach (inelastic), not pure transport
+    case "deepv": PhysicsWorld.deepPairCancelsApproach = Int(value)   // deep-pair separation cancels the pair's approach (inelastic): 1 always, 2 resting supports only (gap within one step); 0 pure transport
     case "cornerrows": ContactSolver.contactConcaveCornerRows = value != 0   // a point in a peer's concave corner gets a row against both walls
     case "spawnbox": PhysicsWorld.spawnPlacesCheckedBox = value != 0   // 0: vertex mean on the checked box centre (old birth placement)
     case "l3centre": PhysicsWorld.l3DiscCentre = Int(value)   // L3 wall/window disc centre: 0 vertex mean (old), 1 area centroid
