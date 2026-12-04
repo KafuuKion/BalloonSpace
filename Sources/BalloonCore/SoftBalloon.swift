@@ -1923,6 +1923,12 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     /// squeeze/hold get jag > 150 frames; a shared 0.2 instead worsens the deep heart
     /// side-press seam (mean 2.7 -> 5.9 mm) and changes drag feel.
     public static var membraneSkipNotesRelax = false
+    /// Iterative membrane: relax multiplied by this for strides >= `membraneCoarseRelaxFromStride`
+    /// (1 is off). 2/3 from stride 16 with `membraneSkipNotesRelax` replaces the Notes-only relax:
+    /// Notes 0 frames over 60 deg in every reqj phase (was 99 in squeeze/hold), all families 1012 ->
+    /// 842 frames over 60 deg and 264 -> 201 jag > 150, but gdonut seam means move (see HANDOFF). A/B.
+    public static var membraneCoarseRelaxScale = 1.0
+    public static var membraneCoarseRelaxFromStride = 16
     /// Iterative membrane: box-average each coarse stride's correction field along the
     /// outline (half width = fraction * stride, for strides >= 2, `passes` times: 2 is a
     /// triangle kernel) before applying it, blended in by (1 - slack) of each vertex's region
@@ -11516,7 +11522,8 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         // 波长为2个顶点的锯齿模态（静置气球在2 s内抖到12 m/s、边λ到17，本机复现）。
         // The accumulated corrections live in a local buffer for the whole solve
         // (returned, all zero, on exit); line forces and loop owners are fixed here.
-        let relax = options.membraneRelax
+        let relaxBase = options.membraneRelax
+        var relax = relaxBase
         let transport = options.membraneTransport
         let lineForce = bendingLineForce
         let loopOf = loopOfVertex
@@ -11693,7 +11700,9 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             for (k, rows) in spans.enumerated() {
                 if !accumulateSpans(rows, neighbourSpan: orderGuard && strides[k] == 1) { continue }
                 if smoothFraction > 0 { smoothDelta(stride: strides[k]) }
+                relax = strides[k] >= SoftBalloon.membraneCoarseRelaxFromStride ? relaxBase * SoftBalloon.membraneCoarseRelaxScale : relaxBase
                 applyBendingDelta()
+                relax = relaxBase
                 if SoftBalloon.diagnosticMembraneStages, let hook = SoftBalloon.diagnosticAnyStageHook {
                     hook("1膜 s\(strides[k]) i\(it)", self)
                 }

@@ -113,6 +113,8 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     case "areauni": SoftBalloon.gasAreaResponseUniform = value != 0   // chamber area pass: pressure-uniform correction (momentum kept), not divided by vertex mass
     case "areasmooth": SoftBalloon.gasAreaSmoothHalfWidth = Int(value)   // with areauni: area correction = gradient averaged over +-n outline neighbours
     case "relax": PhysicsWorld.membraneRelax = value   // iterative membrane Jacobi under-relaxation (all families)
+    case "crelax": SoftBalloon.membraneCoarseRelaxScale = value   // relax factor for coarse strides
+    case "crelaxfrom": SoftBalloon.membraneCoarseRelaxFromStride = Int(value)   // first stride the coarse relax factor applies to
     case "nonotesrelax": SoftBalloon.membraneSkipNotesRelax = value != 0
     case "mgsmooth": SoftBalloon.membraneCoarseSmoothFraction = value   // iterative membrane: coarse stride corrections box-averaged over +-value*stride vertices
     case "mggate": SoftBalloon.membraneCoarseSmoothSlackGated = value != 0   // mgsmooth blended in by (1 - membrane slack fade): taut membranes unchanged
