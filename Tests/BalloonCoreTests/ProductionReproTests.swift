@@ -1,0 +1,848 @@
+import Testing
+import Foundation
+@testable import BalloonCore
+
+/// The reference-backend known issues replayed on the World the App actually runs:
+/// R141OwnedAppRuntime.makeRuntimeWorld (makeSharedWetReferenceFuture with the daily NC7
+/// material selection, `.ownedProduction`), with the general single-cavity Donut and the
+/// approved Treble registered as the App registers them, transactional frames, the display
+/// pixel size, four substeps and the material tail-row candidate on (as the side-press probe).
+///
+/// Each test keeps its reference twin's scenario and expectations. Differences forced by the
+/// construction: births are `positionedBirth` (the App normalizes every birth to one) at the
+/// spot the reference test then moves the body to; the mesh catalog is the App's (NC7 assets,
+/// approved Donut/Treble), not Resources/meshes; bodies and gas networks are read again after a
+/// command that may replace them (first water rebuilds the body in this construction).
+/// A variant wrapped in withKnownIssue("production: ...") fails on this construction; the reason
+/// names how (the reference failure itself, or a different one).
+final class ProductionWorld {
+    static let resources = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Resources")
+
+    let world: PhysicsWorld
+    let settings: PhysicsSettings
+    let display: DisplayRegion
+    let assets: [BalloonMeshAsset]
+    let substeps = 4
+    let dt = 1.0 / 60.0
+
+    /// NC7 daily selection (NC7OrdinaryWorldConstruction.prepareDaily) plus Donut (general
+    /// single-cavity route) and Treble from R141Owned, as R141OwnedAppRuntime registers them.
+    static func catalog() throws -> (policies: [BalloonShape: OrdinaryBirthMaterialPolicy], assets: [BalloonMeshAsset]) {
+        let index = try Data(contentsOf: resources.appendingPathComponent("NC7/accepted-index.json"))
+        var policies: [BalloonShape: OrdinaryBirthMaterialPolicy] = [:]
+        var assets: [BalloonMeshAsset] = []
+        for policy in [NC7LegacyGeometryAdapter.CompatibilityPolicy.current1xSingleBodyV1] + NC7OrdinaryFamilyGeometry.addedPolicies {
+            let family = policy.descriptor.family
+            let recipe = try LocalNeckMaterialRecipe.prepare(indexData: index,
+                resourceData: Data(contentsOf: resources.appendingPathComponent("NC7/assets/\(family).nc7geometry.json")),
+                family: family, policy: policy)
+            policies[BalloonShape(rawValue: family)!] = .authenticatedLocalNeck(recipe)
+            assets.append(recipe.sourceBoundAsset)
+        }
+        let r141 = resources.appendingPathComponent("R141Owned")
+        let r141Index = try Data(contentsOf: r141.appendingPathComponent("accepted-index.json"))
+        func payload(_ prepared: PreparedApprovedHoleGeometry) throws -> BalloonMeshAsset {
+            let raw = try JSONSerialization.jsonObject(with: prepared.content.rawResource) as! [String: Any]
+            return try BalloonMeshAsset.load(JSONSerialization.data(withJSONObject: raw["geometry_payload"]!))
+        }
+        let donut = try payload(PreparedApprovedHoleGeometry.prepare(indexData: r141Index,
+            resourceData: Data(contentsOf: r141.appendingPathComponent("donut.nc7geometry.json")), family: .donut))
+        assets.append(donut.singleCavity() ?? donut)
+        assets.append(try payload(PreparedApprovedHoleGeometry.prepare(indexData: r141Index,
+            resourceData: Data(contentsOf: r141.appendingPathComponent("treble.nc7geometry.json")), family: .treble)))
+        return (policies, assets)
+    }
+
+    init(_ settings: PhysicsSettings, seed: UInt64, display: DisplayRegion, windows: [WindowObstacle] = []) throws {
+        let catalog = try Self.catalog()
+        self.settings = settings
+        self.display = display
+        self.assets = catalog.assets
+        world = PhysicsWorld.makeSharedWetReferenceFuture(settings: settings, rng: RandomSource(seed: seed),
+            birthMaterialPolicies: catalog.policies, selectedEmptyExperimentPolicy: .completionInstantaneous,
+            selectedPresetInflationExperimentPolicy: .quinticCompensatedFromEmpty)
+        world.transactionalFrames = true
+        // Typical 1512 pt wide display mapped to the board width, backing scale 2.
+        world.numericalContactMetersPerPixel = 1 / (1512.0 / display.frame.width * 2)
+        _ = try world.stepOwned(realElapsed: 0, obstacles: obstacles(windows),
+            commands: assets.map { .registerMesh($0) }, substepsPerFrame: substeps)
+        world.setMaterialTailRowCandidateEnabled(true)
+    }
+
+    func obstacles(_ windows: [WindowObstacle] = [], timestamp: Double = 0) -> ObstacleSnapshot {
+        ObstacleSnapshot(timestamp: timestamp, displays: [display], windows: windows)
+    }
+
+    @discardableResult
+    func step(_ commands: [WorldCommand] = [], _ obstacles: ObstacleSnapshot? = nil) throws -> WorldSnapshot {
+        try world.stepOwned(realElapsed: dt, obstacles: obstacles ?? self.obstacles(), commands: commands,
+                            substepsPerFrame: substeps).metadata
+    }
+
+    func asset(_ shape: BalloonShape) -> BalloonMeshAsset? { assets.first { $0.shape == shape.rawValue } }
+
+    func birth(_ shape: BalloonShape, at position: Vector2, layer: BalloonLayer = .normal) -> WorldCommand {
+        .positionedBirth(shape: shape, color: .ice, decor: .none, placement: .init(position: position, layer: layer,
+            neckSoftnessDefault: settings.neckSoftnessDefault(for: shape.rawValue),
+            sizeScale: settings.sizeScale(for: shape.rawValue)))
+    }
+
+    /// The App's own normalization of `.addBalloon` (NC7BirthCommandNormalizer): placement
+    /// from BalloonStartupPlacement over displays, windows and occupied balloon bounds.
+    func appBirths(_ shape: BalloonShape, count: Int, obstacles: ObstacleSnapshot) -> [WorldCommand] {
+        guard let asset = asset(shape) else { return [] }
+        let scale = settings.sizeScale(for: shape.rawValue)
+        let bounds = BalloonStartupPlacement.assetBounds(asset: asset, sizeScale: scale)
+        var occupied: [BoardRect] = []
+        var out: [WorldCommand] = []
+        for _ in 0..<count {
+            let chosen = BalloonStartupPlacement.choose(bounds: bounds, preferred: nil, layer: .normal,
+                layerIsExplicit: false, retreatDisabled: false, displays: obstacles.displays,
+                windows: obstacles.windows, occupied: occupied, index: occupied.count)
+            occupied.append(BoardRect(x: chosen.position.x + bounds.x, y: chosen.position.y + bounds.y,
+                                      width: bounds.width, height: bounds.height))
+            out.append(.positionedBirth(shape: shape, color: .ice, decor: .none,
+                placement: .init(position: chosen.position, layer: chosen.layer,
+                    neckSoftnessDefault: settings.neckSoftnessDefault(for: shape.rawValue), sizeScale: scale)))
+        }
+        return out
+    }
+
+    /// Births one balloon and waits until it exists; returns the newest id.
+    func spawn(_ shape: BalloonShape, at position: Vector2, obstacles: ObstacleSnapshot? = nil) throws -> BalloonID {
+        let before = Set(world.allIDs)
+        var snap = try step([birth(shape, at: position)], obstacles)
+        var guardCount = 0
+        while !snap.balloons.contains(where: { !before.contains($0.id) }) && guardCount < 30 {
+            snap = try step([], obstacles)
+            guardCount += 1
+        }
+        return try #require(snap.balloons.last(where: { !before.contains($0.id) })?.id, "\(shape.rawValue) was not born")
+    }
+
+    func body(_ id: BalloonID) throws -> SoftBalloon { try #require(world.body(of: id)) }
+    func gas(_ id: BalloonID) throws -> GasNetwork { try #require(world.gasNetwork(of: id)) }
+}
+
+private let board13 = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.317, height: 1.506))
+private let board24 = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.4, height: 1.6))
+
+@Suite(.serialized) final class ProductionReproTests {
+
+    // MARK: - 1. budget exhaustion cases
+
+    /// AssetRuntimeTests.testInflateDeflateSnapshotsAreContinuous on the App's World.
+    @Test func prodInflateDeflateSnapshotsAreContinuous() throws {
+        for shape in [BalloonShape.round, .heart, .bunny, .donut, .treble, .notes, .rabbitCookie] {
+            var settings = PhysicsSettings()
+            settings.skinLeakEnabled = false
+            settings.nozzleLeakEnabled = false
+            settings.overInflationRecoverySlider = 0
+            let p = try ProductionWorld(settings, seed: 7, display: board24)
+            let asset = try #require(p.asset(shape))
+            let id = try p.spawn(shape, at: board24.frame.center)
+            var snapshot = try p.step()
+            for _ in 0..<120 { snapshot = try p.step() }
+            var previous = try #require(snapshot.balloons.first { $0.id == id })
+            let stages: [(String, InflateMode, Int)] = [
+                ("toMax", .toMax, 300), ("toStandard", .toStandard, 240),
+                ("toEmpty", .toEmpty, 300), ("retie toStandard", .toStandard, 300),
+            ]
+            func centroid(_ v: [SIMD2<Float>]) -> SIMD2<Float> {
+                var c = SIMD2<Float>(0, 0)
+                for p in v { c += p }
+                return c / Float(max(v.count, 1))
+            }
+            for (label, mode, frames) in stages {
+                var commands: [WorldCommand] = [.tieNozzle(id: id), .inflate(id: id, mode: mode, cursor: nil)]
+                var worstStep = 0.0, worstChamberShape = 0.0, worstLambda = 0.0
+                let chamberCount = asset.chambers.count
+                for _ in 0..<frames {
+                    snapshot = try p.step(commands)
+                    commands = []
+                    guard let b = snapshot.balloons.first(where: { $0.id == id }) else { Issue.record("\(shape) vanished"); break }
+                    for (i, v) in b.vertices.enumerated() {
+                        #expect(v.x.isFinite && v.y.isFinite, "\(shape) \(label) vertex \(i) not finite")
+                    }
+                    worstLambda = max(worstLambda, Double(b.lambdaPerVertex.max() ?? 0))
+                    if previous.vertices.count == b.vertices.count {
+                        let ca = centroid(previous.vertices), cb = centroid(b.vertices)
+                        for (a, c) in zip(previous.vertices, b.vertices) {
+                            let d = (a - ca) - (c - cb)
+                            worstStep = max(worstStep, Double((d.x * d.x + d.y * d.y).squareRoot()))
+                        }
+                        for (ri, pair) in zip(previous.regionShape, b.regionShape).enumerated() where ri < chamberCount {
+                            worstChamberShape = max(worstChamberShape, abs(Double(pair.0 - pair.1)))
+                        }
+                    }
+                    previous = b
+                }
+                print(String(format: "[prod] %@ %@: step %.1f mm/frame chamber shape jump %.3f lambda max %.2f",
+                             shape.rawValue, label, worstStep * 1000, worstChamberShape, worstLambda))
+                #expect(worstStep < (label == "retie toStandard" ? 0.15 : 0.06), "\(shape) \(label) per-frame deformation too large")
+                #expect(worstChamberShape < 0.35, "\(shape) \(label) chamber shape jump")
+                #expect(worstLambda <= LatexLaw.calibrated.lambdaMax, "\(shape) \(label) stretch over lambdaMax")
+            }
+            if let b = snapshot.balloons.first(where: { $0.id == id }) {
+                for (ri, s) in b.regionShape.enumerated() where ri < asset.chambers.count {
+                    #expect(abs(Double(s)) <= 0.4, "\(shape) chamber \(ri) did not return to standard")
+                }
+            }
+        }
+    }
+
+    /// CollapseResistanceTests.testDensePackOfComplexShapesDoesNotCollapse on the App's World.
+    @Test func prodDensePackOfComplexShapesDoesNotCollapse() throws {
+        var s = PhysicsSettings()
+        s.skinLeakEnabled = false
+        s.nozzleLeakEnabled = false
+        s.maxBalloonCount = 50
+        let p = try ProductionWorld(s, seed: 11, display: board24)
+        let shapes: [BalloonShape] = [.round, .heart, .bunny, .notes, .round, .heart, .bunny, .notes]
+        for (k, shape) in shapes.enumerated() {
+            let center = Vector2(x: 0.7 + Double(k % 4) * 0.35, y: 0.6 + Double(k / 4) * 0.35)
+            let id = try p.spawn(shape, at: center)
+            try p.world.translate(id: id, by: center - p.body(id).centroid)
+            p.world.setVelocity(of: id, .zero)
+        }
+        for f in 0..<300 {
+            let snap = try p.step()
+            for b in snap.balloons {
+                for (i, v) in b.vertices.enumerated() { #expect(v.x.isFinite && v.y.isFinite, "dense frame \(f) vertex \(i) not finite") }
+                #expect(Double(b.lambdaPerVertex.max() ?? 0) <= LatexLaw.calibrated.lambdaMax, "dense frame \(f) stretch over lambdaMax")
+                guard let body = p.world.body(of: b.id) else { continue }
+                for region in body.regions where !region.isThroat {
+                    let target = max(region.targetArea ?? region.standardArea, region.deflatedArea)
+                    let ratio = region.area / max(target, 1e-9)
+                    #expect(ratio > 0.5, "dense frame \(f) region \(region.name) collapsed to \(ratio) of target")
+                }
+            }
+        }
+    }
+
+    /// DeflatedGrabTests: spawn, place, deflate, settle (pinned to the spot each frame).
+    /// `pinned: false` is the floor variant: the App's World refuses the reference test's
+    /// translation of a standard-size body to centroid height 0.14 m (world_hard_wall_penetration
+    /// at external_transport, before any grab), so the body is born above `position` and lands on
+    /// the floor under gravity while it deflates.
+    private func deflatedSpawn(_ p: ProductionWorld, shape: BalloonShape, at position: Vector2,
+                               deflate: Bool, settle: Int = 420, pinned: Bool = true) throws -> BalloonID {
+        let id = try p.spawn(shape, at: Vector2(x: position.x, y: max(position.y, pinned ? 0.6 : 0.4)))
+        if pinned { try p.world.translate(id: id, by: position - p.body(id).centroid) }
+        p.world.setVelocity(of: id, .zero)
+        var cmds: [WorldCommand] = [.tieNozzle(id: id)]
+        if deflate { cmds.append(.inflate(id: id, mode: .toEmpty, cursor: nil)) }
+        for _ in 0..<settle {
+            try p.step(cmds)
+            cmds = []
+            guard pinned else { continue }
+            p.world.setVelocity(of: id, .zero)
+            try p.world.translate(id: id, by: position - p.body(id).centroid)
+        }
+        return id
+    }
+
+    private func deflatedGrabWorld(gravity: Double) throws -> ProductionWorld {
+        var s = PhysicsSettings()
+        s.gravity = gravity
+        s.skinLeakEnabled = false
+        s.nozzleLeakEnabled = false
+        return try ProductionWorld(s, seed: 20260918, display: board13)
+    }
+
+    /// DeflatedGrabTests.testTwoDeflatedBalloonsAreNotClassifiedAsWrapped on the App's World.
+    @Test func prodTwoDeflatedBalloonsAreNotClassifiedAsWrapped() throws {
+        let p = try deflatedGrabWorld(gravity: 0)
+        let posB = Vector2(x: 1.15, y: 0.62)
+        let posA = Vector2(x: 1.15, y: 1.05)
+        let idB = try deflatedSpawn(p, shape: .bunny, at: posB, deflate: true)
+        let idA = try deflatedSpawn(p, shape: .rabbitCookie, at: posA, deflate: true)
+        for _ in 0..<60 {
+            try p.step()
+            p.world.setVelocity(of: idA, .zero); p.world.setVelocity(of: idB, .zero)
+            try p.world.translate(id: idA, by: posA - p.body(idA).centroid)
+            try p.world.translate(id: idB, by: posB - p.body(idB).centroid)
+        }
+        p.world.setVelocity(of: idA, Vector2(x: 0, y: -0.6))
+        ContactSolver.diagnosticCounters = true
+        ContactSolver.diagnosticWrapHits = 0
+        defer { ContactSolver.diagnosticCounters = false }
+        for _ in 0..<300 { try p.step() }
+        let hits = ContactSolver.diagnosticWrapHits
+        #expect(hits == 0, "two deflated balloons classified as wrapped \(hits) times")
+    }
+
+    // DeflatedIdleStabilityTests helpers (same measures as the reference suite).
+    private func deformationVelocityRMS(_ body: SoftBalloon) -> Double {
+        let (_, centerVelocity, omega) = body.rigidVelocity()
+        let totalMass = body.masses.reduce(0, +)
+        guard totalMass > 1e-12 else { return 0 }
+        var sum = 0.0
+        for i in body.positions.indices {
+            let r = body.positions[i] - body.centroid
+            let residual = body.velocities[i] - (centerVelocity + Vector2(x: -omega * r.y, y: omega * r.x))
+            sum += body.masses[i] * residual.dot(residual)
+        }
+        return (sum / totalMass).squareRoot()
+    }
+
+    private func alignedDisplacement(_ positions: [Vector2], reference: [Vector2], masses: [Double]) -> [Vector2] {
+        let totalMass = masses.reduce(0, +)
+        guard positions.count == reference.count, positions.count == masses.count, totalMass > 1e-12 else { return [] }
+        var currentCenter = Vector2.zero, referenceCenter = Vector2.zero
+        for i in positions.indices {
+            currentCenter += positions[i] * masses[i]
+            referenceCenter += reference[i] * masses[i]
+        }
+        currentCenter *= 1.0 / totalMass
+        referenceCenter *= 1.0 / totalMass
+        var cross = 0.0, dot = 0.0
+        for i in positions.indices {
+            let p = positions[i] - currentCenter, q = reference[i] - referenceCenter
+            cross += masses[i] * (q.x * p.y - q.y * p.x)
+            dot += masses[i] * q.dot(p)
+        }
+        let angle = atan2(cross, dot)
+        let c = cos(angle), s = sin(angle)
+        var displacement = Array(repeating: Vector2.zero, count: positions.count)
+        var mean = Vector2.zero
+        for i in positions.indices {
+            let p = positions[i] - currentCenter
+            displacement[i] = referenceCenter + Vector2(x: c * p.x + s * p.y, y: -s * p.x + c * p.y) - reference[i]
+            mean += displacement[i] * masses[i]
+        }
+        mean *= 1.0 / totalMass
+        return displacement.map { $0 - mean }
+    }
+
+    private func weightedRMS(_ values: [Vector2], masses: [Double]) -> Double {
+        let totalMass = masses.reduce(0, +)
+        guard totalMass > 1e-12 else { return 0 }
+        return (zip(values, masses).reduce(0) { $0 + $1.1 * $1.0.dot($1.0) } / totalMass).squareRoot()
+    }
+
+    private func idleWorld(_ shape: BalloonShape) throws -> (ProductionWorld, BalloonID) {
+        var settings = PhysicsSettings()
+        settings.gravity = 0
+        settings.skinLeakEnabled = false
+        settings.nozzleLeakEnabled = false
+        let p = try ProductionWorld(settings, seed: 7, display: board13)
+        let target = Vector2(x: 1.15, y: 0.75)
+        let id = try p.spawn(shape, at: target)
+        try p.world.translate(id: id, by: target - p.body(id).centroid)
+        p.world.setVelocity(of: id, .zero)
+        for frame in 1...240 { try p.step(frame == 1 ? [.tieNozzle(id: id)] : []) }
+        for frame in 1...480 { try p.step(frame == 1 ? [.inflate(id: id, mode: .toEmpty, cursor: nil)] : []) }
+        return (p, id)
+    }
+
+    /// DeflatedIdleStabilityTests.testDeflatedIdleStability on the App's World.
+    @Test func prodDeflatedIdleStability() throws {
+        for shape in [BalloonShape.treble, .notes] {
+            let (p, id) = try idleWorld(shape)
+            var reference: [Vector2]?, previous: [Vector2]?, previousPrevious: [Vector2]?
+            var maxVelocity = 0.0, maxSecondDifference = 0.0
+            for _ in 1...600 {
+                try p.step()
+                let body = try p.body(id)
+                maxVelocity = max(maxVelocity, deformationVelocityRMS(body))
+                if reference == nil { reference = body.positions }
+                let displacement = alignedDisplacement(body.positions, reference: reference!, masses: body.masses)
+                if let previous, let previousPrevious {
+                    let second = zip(displacement, zip(previous, previousPrevious)).map { $0.0 - $0.1.0 * 2 + $0.1.1 }
+                    maxSecondDifference = max(maxSecondDifference, weightedRMS(second, masses: body.masses))
+                }
+                previousPrevious = previous
+                previous = displacement
+            }
+            print("[prod C2] \(shape.rawValue) deformation velocity RMS peak \(maxVelocity) m/s, second difference RMS peak \(maxSecondDifference) m")
+            #expect(maxVelocity < 0.002, "\(shape.rawValue) idle deformation velocity RMS peak \(maxVelocity) m/s")
+            #expect(maxSecondDifference < 0.0001, "\(shape.rawValue) idle second difference RMS peak \(maxSecondDifference) m")
+        }
+    }
+
+    /// DeflatedIdleStabilityTests.testDeflatedReinflateRecovery on the App's World.
+    @Test func prodDeflatedReinflateRecovery() throws {
+        try withKnownIssue("production: treble idle deformation velocity RMS 0.0053 m/s after deflate and reinflate exceeds 0.005 (no throw)") {
+            for shape in [BalloonShape.treble, .notes] {
+                let (p, id) = try idleWorld(shape)
+                for _ in 1...300 { try p.step() }
+                for frame in 1...480 { try p.step(frame == 1 ? [.inflate(id: id, mode: .toStandard, cursor: nil)] : []) }
+                var crossingFrames = 0, maxVelocity = 0.0
+                for _ in 1...600 {
+                    try p.step()
+                    let body = try p.body(id)
+                    if body.hasTrueSelfIntersection() { crossingFrames += 1 }
+                    maxVelocity = max(maxVelocity, deformationVelocityRMS(body))
+                }
+                let body = try p.body(id)
+                var area = 0.0, standard = 0.0
+                for region in body.regions where !region.isThroat { area += max(region.area, 0); standard += max(region.standardArea, 0) }
+                let ratio = standard > 1e-12 ? area / standard : 0
+                #expect(crossingFrames == 0, "\(shape.rawValue) \(crossingFrames) of 600 idle frames after reinflate self-intersect")
+                #expect(ratio >= 0.999, "\(shape.rawValue) chamber area ratio after reinflate \(ratio)")
+                #expect(maxVelocity < 0.005, "\(shape.rawValue) idle deformation velocity RMS peak after reinflate \(maxVelocity) m/s")
+            }
+        }
+    }
+
+    // LiquidCommandTests helpers.
+    private func liquidWorld(shape: BalloonShape, gravity: Bool = false,
+                             configure: ((inout PhysicsSettings) -> Void)? = nil) throws -> (ProductionWorld, BalloonID) {
+        var settings = PhysicsSettings()
+        settings.gravity = gravity ? PhysicsConstants.standardGravity : 0
+        settings.skinLeakEnabled = false
+        settings.nozzleLeakEnabled = false
+        settings.overInflationRecoverySlider = 0
+        configure?(&settings)
+        let p = try ProductionWorld(settings, seed: 20260919, display: board13)
+        let id = try p.spawn(shape, at: board13.frame.center)
+        try p.step([.tieNozzle(id: id)])
+        for _ in 0..<60 { try p.step() }
+        return (p, id)
+    }
+
+    private func run(_ p: ProductionWorld, seconds: Double, commands: [WorldCommand] = []) throws {
+        var pending = commands
+        for _ in 0..<max(Int((seconds * 60).rounded()), 1) { try p.step(pending); pending = [] }
+    }
+
+    private func targetGeometricVolume(_ p: ProductionWorld, _ id: BalloonID) throws -> Double {
+        let body = try p.body(id), gas = try p.gas(id)
+        var total = 0.0
+        for ci in gas.chamberIndices {
+            let region = body.regions[ci]
+            total += region.volume(area: region.deflatedArea * region.lambdaStd * region.lambdaStd)
+        }
+        return total
+    }
+
+    /// The App refuses setGas(.liquidWater) ("replacing existing contents with water is not
+    /// implemented"), and filling an emptied body to standard with water throws capacityExceeded
+    /// here; the App's own water fixture adds water as single puffs (setNextGas(.liquidWater) +
+    /// inflate .once) on the air balloon. Used where the reference test replaces the contents with
+    /// water, so these bodies hold air and water.
+    /// Each puff first passes the App's admission check (R141OwnedAppRuntime runs
+    /// validateSharedWaterInput before accepting a water inflate), so a refusal there is a
+    /// refused command in the App, and anything thrown afterwards is a failed frame.
+    enum WaterRoute: Error { case admissionRefused(String), frameFailed(String) }
+    static func addWater(_ p: ProductionWorld, _ id: BalloonID, puffs: Int = 3) throws {
+        for k in 0..<puffs {
+            do { try p.world.validateSharedWaterInput(balloonID: id) }
+            catch { throw WaterRoute.admissionRefused("puff \(k): \(error)") }
+            do {
+                try p.step([.setNextGas(species: .liquidWater), .inflate(id: id, mode: .once, cursor: nil)])
+                for _ in 0..<59 { try p.step() }
+            } catch { throw WaterRoute.frameFailed("puff \(k): \(error)") }
+        }
+        print("[prod] water fill: liquid \(try p.gas(id).totalLiquidVolume) m^3, moles \(try p.gas(id).totalMoles)")
+    }
+    private func fillWithWater(_ p: ProductionWorld, _ id: BalloonID) throws { try Self.addWater(p, id) }
+
+    /// LiquidCommandTests.testFullDeflateEmptiesMultiChamberWater on the App's World
+    /// (the App's Donut is the general single-cavity Donut; water by the App's fill route).
+    @Test func prodFullDeflateEmptiesMultiChamberWater() throws {
+        try withKnownIssue("production: the first water puff into the Donut throws intersectingBoundary in the frame after admission accepted it") {
+            let (p, id) = try liquidWorld(shape: .donut, gravity: true)
+            try fillWithWater(p, id)
+            #expect(try p.gas(id).totalLiquidVolume > 0)
+            let standardVolume = try p.gas(id).standardVolume
+            try run(p, seconds: 4.0, commands: [.inflate(id: id, mode: .toEmpty, cursor: nil)])
+            let gas = try p.gas(id)
+            #expect(gas.totalLiquidVolume < (standardVolume * 1e-3), "water left after a full deflate")
+            #expect(gas.totalMoles < (gas.standardMoles * 1e-3), "gas left after a full deflate")
+        }
+    }
+
+    /// LiquidCommandTests.testFullDeflateCancelsPendingWaterPuff on the App's World.
+    @Test func prodFullDeflateCancelsPendingWaterPuff() throws {
+        let (p, id) = try liquidWorld(shape: .round) { $0.singlePuffSmoothingDuration = 2.0 }
+        try run(p, seconds: 3.0, commands: [.setNextGas(species: .liquidWater),
+                                            .inflate(id: id, mode: .once, cursor: nil),
+                                            .inflate(id: id, mode: .toEmpty, cursor: nil)])
+        let standardVolume = try targetGeometricVolume(p, id)
+        let gas = try p.gas(id)
+        #expect(gas.totalLiquidVolume < (standardVolume * 1e-3), "the pending water puff survived a full deflate")
+        #expect(gas.totalMoles < (gas.standardMoles * 1e-3), "gas left after a full deflate")
+    }
+
+    /// LiquidCommandTests.testWaterPuffAfterFullDeflateStillWorks on the App's World.
+    @Test func prodWaterPuffAfterFullDeflateStillWorks() throws {
+        try withKnownIssue("production: a water puff into a fully deflated Round throws capacityExceeded in the frame after admission accepted it") {
+            let (p, id) = try liquidWorld(shape: .round)
+            try fillWithWater(p, id)
+            #expect(try p.gas(id).totalLiquidVolume > 0)
+            try run(p, seconds: 2.0, commands: [.inflate(id: id, mode: .toEmpty, cursor: nil)])
+            #expect(try p.gas(id).totalLiquidVolume < p.world.settings.singleInflateVolume * 0.05, "water left after a full deflate")
+            let puff = p.world.settings.singleInflateVolume
+            let before = try p.gas(id).totalLiquidVolume
+            try Self.addWater(p, id, puffs: 1)
+            let liquid = try p.gas(id).totalLiquidVolume - before
+            #expect(abs(liquid - puff) <= puff * 0.05, "a new water puff after a full deflate did not take effect (\(liquid) vs \(puff))")
+        }
+    }
+
+    // LiquidCommandTests.testFullDeflateEmptiesChamberThatReceivesTransferredWater has no variant: it
+    // needs water moving between chambers, and every family the App registers (NC7 five, general
+    // single-cavity Donut, approved Treble) has a single chamber on this World.
+
+    // NeckRootStretchTests / NozzleSqueezeTests helpers.
+    private func squeezeSettings() -> PhysicsSettings {
+        var s = PhysicsSettings()
+        s.maxBalloonCount = 4
+        s.skinLeakEnabled = false
+        s.nozzleLeakEnabled = false
+        s.retreatBehindEnabled = false
+        s.retreatFrontEnabled = false
+        s.maxSqueezeSlider = 100
+        s.maxAreaDeficitSlider = 100
+        s.maxBalloonSqueezeSlider = 100
+        return s
+    }
+
+    private func mainChamberArea(_ body: SoftBalloon) -> Double {
+        var best = -Double.infinity, area = 0.0
+        for r in body.regions where !r.isThroat && r.standardArea > best { best = r.standardArea; area = r.area }
+        return area
+    }
+
+    /// Born, fallen to the floor, centred, settled (NozzleSqueezeTests.settledWorld).
+    private func settledRound(_ p: ProductionWorld) throws -> BalloonID {
+        let id = try p.spawn(.round, at: board13.frame.center)
+        for _ in 0..<240 { try p.step() }
+        let box = try p.body(id).boundingBox
+        let f = board13.frame
+        try p.world.translate(id: id, by: Vector2(x: f.minX + f.width / 2 - (box.minX + box.width / 2), y: 0))
+        p.world.setVelocity(of: id, .zero)
+        for _ in 0..<180 { try p.step() }
+        return id
+    }
+
+    /// Window grows down from the top, proportional control on the main chamber area ratio.
+    private func pressFromTop(_ p: ProductionWorld, _ id: BalloonID, to target: Double,
+                              sample: (Int, SoftBalloon) -> Void) throws -> (ratio: Double, base: Double) {
+        let f = board13.frame
+        var baseArea = 0.0
+        for _ in 0..<60 { try p.step(); baseArea += mainChamberArea(try p.body(id)) }
+        baseArea /= 60
+        var edge = try p.body(id).boundingBox.maxY + 0.02
+        var previous: BoardRect? = nil
+        let maxStep = (200.0 / 642.86) / 60.0
+        var ratio = 1.0
+        for k in 0..<630 {
+            let rect = BoardRect(x: f.minX, y: edge, width: f.width, height: Swift.max(f.maxY - edge, 0.001))
+            let v = previous.map { Vector2(x: 0, y: (rect.minY - $0.minY) * 60) } ?? Vector2.zero
+            let window = WindowObstacle(id: 900, frame: rect, previousFrame: previous, velocity: v,
+                                        layer: .normal, cornerRadius: 0.0012)
+            previous = rect
+            try p.step([], p.obstacles([window], timestamp: Double(k) / 60.0))
+            let body = try p.body(id)
+            ratio = mainChamberArea(body) / Swift.max(baseArea, 1e-18)
+            sample(k, body)
+            if k < 480 {
+                edge -= Swift.max(-maxStep, Swift.min(maxStep, 0.05 * (ratio - target)))
+                edge = Swift.max(edge, f.minY + 0.010)
+            }
+        }
+        return (ratio, baseArea)
+    }
+
+    /// NeckRootStretchTests.testWindowPressDoesNotStretchNeckRootPastLambdaMax on the App's World.
+    @Test func prodWindowPressDoesNotStretchNeckRootPastLambdaMax() throws {
+        let settings = squeezeSettings()
+        let p = try ProductionWorld(settings, seed: 20260917, display: board13)
+        let asset = try #require(p.asset(.round))
+        let id = try settledRound(p)
+        let body0 = try p.body(id)
+        try #require(body0.vertexCount == asset.vertexCount, "App round body does not match its asset's vertex count")
+        let n = body0.vertexCount
+        let lipA = asset.nozzle.lips[0], lipB = asset.nozzle.lips[1]
+        var set = Set<Int>()
+        for j in 0...4 { set.insert(((lipA - j) % n + n) % n); set.insert(((lipB + j) % n + n) % n) }
+        let neckEdges = (0..<n).filter { set.contains($0) && set.contains(body0.nextVertex[$0]) }
+        #expect(!neckEdges.isEmpty, "neck-root edge set is empty")
+        let lambdaMax = settings.latex.law.lambdaMax
+        var peak = 0.0
+        let (held, _) = try pressFromTop(p, id, to: 0.95) { k, body in
+            if k >= 120 { for e in neckEdges { peak = Swift.max(peak, body.edgeLength(e) / body.restEdgeLengths[e]) } }
+        }
+        #expect(abs(held - 0.95) <= 0.01, "window did not hold the main chamber at the target area ratio (\(held))")
+        #expect(peak <= (lambdaMax * 1.001), Comment(rawValue: String(format: "neck-root edge lambda peak %.3f over lambdaMax %.3f (ratio %.4f)", peak, lambdaMax, held)))
+    }
+
+    /// NozzleSqueezeTests.testKnotWidthDoesNotFollowFlaredNeckRoot on the App's World.
+    @Test func prodKnotWidthDoesNotFollowFlaredNeckRoot() throws {
+        let p = try ProductionWorld(squeezeSettings(), seed: 20260918, display: board13)
+        let asset = try #require(p.asset(.round))
+        let id = try settledRound(p)
+        let body0 = try p.body(id)
+        try #require(body0.vertexCount == asset.vertexCount, "App round body does not match its asset's vertex count")
+        let kA = asset.nozzle.knot[0], kB = asset.nozzle.knot[1]
+        let free = body0.positions[kA].distance(to: body0.positions[kB])
+        #expect(free > (1e-4), "free knot width unreadable")
+        var peak = 0.0
+        let (ratio, _) = try pressFromTop(p, id, to: 0.90) { k, b in
+            if k >= 570 { peak = Swift.max(peak, b.positions[kA].distance(to: b.positions[kB])) }
+        }
+        #expect(abs(ratio - 0.90) <= 0.02, "window did not hold the main chamber at the target area ratio (\(ratio))")
+        #expect((peak / free) <= 1.40, Comment(rawValue: String(format: "knot width %.2f mm -> %.2f mm (+%.0f%%)", free * 1000, peak * 1000, (peak / free - 1) * 100)))
+    }
+
+    /// NozzleSqueezeTests.testNozzleAgainstWallDoesNotOscillate on the App's World.
+    @Test func prodNozzleAgainstWallDoesNotOscillate() throws {
+        try withKnownIssue("production: nozzle tip peak-to-peak 5.4 mm against the wall exceeds 5 mm") {
+            let p = try ProductionWorld(squeezeSettings(), seed: 20260918, display: board13)
+            let asset = try #require(p.asset(.round))
+            let id = try p.spawn(.round, at: board13.frame.center)
+            for _ in 0..<240 { try p.step() }
+            let body = try p.body(id)
+            var c = Vector2.zero
+            for q in body.positions { c += q }
+            c *= 1.0 / Double(body.vertexCount)
+            let cs = Foundation.cos(-Double.pi / 2), sn = Foundation.sin(-Double.pi / 2)
+            try body.beginExplicitRebuild(reason: "nozzle_wall_orientation_setup")
+            body.setPositions(body.positions.map { q in
+                let d = q - c
+                return Vector2(x: c.x + cs * d.x - sn * d.y, y: c.y + sn * d.x + cs * d.y)
+            }, resetVelocity: true)
+            try body.sealColdProvenance(reason: "nozzle_wall_orientation_setup")
+            for _ in 0..<60 { try p.step() }
+            let box = try p.body(id).boundingBox
+            let f = board13.frame
+            try p.world.translate(id: id, by: Vector2(x: f.minX + 0.002 - box.minX, y: f.minY + 0.002 - box.minY))
+            p.world.setVelocity(of: id, .zero)
+            for _ in 0..<300 { try p.step() }
+            let lA = asset.nozzle.lips[0], lB = asset.nozzle.lips[1]
+            var samples: [Vector2] = []
+            for _ in 0..<600 {
+                try p.step()
+                let b = try p.body(id)
+                var cc = Vector2.zero
+                for q in b.positions { cc += q }
+                cc *= 1.0 / Double(b.vertexCount)
+                samples.append((b.positions[lA] + b.positions[lB]) * 0.5 - cc)
+            }
+            var mean = Vector2.zero
+            for s in samples { mean += s }
+            mean *= 1.0 / Double(samples.count)
+            let peakToPeak = samples.map { ($0 - mean).length }.max() ?? 0
+            #expect((peakToPeak * 1000) <= 5.0, "\(String(format: "nozzle tip peak-to-peak %.2f mm relative to the centre", peakToPeak * 1000))")
+        }
+    }
+
+    // MARK: - 2. grabbing a balloon resting on the floor
+
+    /// DeflatedGrabTests.testDeflatedBalloonOnFloorFollowsTheCursor on the App's World.
+    @Test func prodDeflatedBalloonOnFloorFollowsTheCursor() throws {
+        for shape in [BalloonShape.bunny, .donut, .notes] {
+            let p = try deflatedGrabWorld(gravity: PhysicsConstants.standardGravity)
+            let id = try deflatedSpawn(p, shape: shape, at: Vector2(x: 0.7, y: 0.14), deflate: true, pinned: false)
+            #expect(try p.body(id).boundingBox.minY < 0.01, "\(shape.rawValue) is not resting on the floor")
+            for _ in 0..<120 { try p.step() }
+            var point = try p.body(id).centroid
+            var cmds: [WorldCommand] = [.grabBegin(id: id, worldPoint: point)]
+            for _ in 0..<30 { try p.step(cmds); cmds = [] }
+            let start = try p.body(id).centroid
+            let travel = 0.3, frames = 60
+            for _ in 0..<frames {
+                point = point + Vector2(x: travel / Double(frames), y: 0)
+                try p.step([.grabMove(worldPoint: point)])
+            }
+            let moved = (try p.body(id).centroid - start).x
+            #expect((moved / travel) > 0.5, "\(shape.rawValue) deflated on the floor does not follow: ratio \(moved / travel)")
+            try p.step([.grabEnd])
+        }
+    }
+
+    /// WaterGrabTests.followRatio on the App's World.
+    private func waterFollowRatio(shape: BalloonShape, liquid: Bool) throws -> Double {
+        var settings = PhysicsSettings()
+        settings.gravity = PhysicsConstants.standardGravity
+        settings.skinLeakEnabled = false
+        settings.nozzleLeakEnabled = false
+        let p = try ProductionWorld(settings, seed: 20260918, display: board13)
+        let startPosition = Vector2(x: 0.7, y: 0.14)
+        let id = try p.spawn(shape, at: Vector2(x: 0.7, y: liquid ? 0.4 : 0.75))
+        if liquid {
+            // The App refuses setGas(.liquidWater) ("replacing existing contents with water is
+            // not implemented"); its water route is setNextGas(.liquidWater) + inflate .once puffs
+            // (see addWater). The pinned translation to centroid height
+            // 0.14 m is refused for the taller families (world_hard_wall_penetration at
+            // external_transport), so the body lands on the floor under gravity instead.
+            try p.step([.tieNozzle(id: id)])
+            for _ in 0..<59 { try p.step() }
+            try Self.addWater(p, id)
+            for _ in 0..<180 { try p.step() }
+            print("[prod] water \(shape.rawValue) liquid \(try p.gas(id).totalLiquidVolume) m^3, moles \(try p.gas(id).totalMoles), minY \(try p.body(id).boundingBox.minY)")
+            #expect(try p.gas(id).totalLiquidVolume > 0, "\(shape.rawValue) holds no water")
+        } else {
+            try p.world.translate(id: id, by: startPosition - p.body(id).centroid)
+            p.world.setVelocity(of: id, .zero)
+            var commands: [WorldCommand] = [.tieNozzle(id: id)]
+            for _ in 0..<420 {
+                try p.step(commands)
+                commands = []
+                p.world.setVelocity(of: id, .zero)
+                try p.world.translate(id: id, by: startPosition - p.body(id).centroid)
+            }
+        }
+        for _ in 0..<120 { try p.step() }
+        var commands: [WorldCommand]
+        var cursor = try p.body(id).centroid
+        commands = [.grabBegin(id: id, worldPoint: cursor)]
+        for _ in 0..<30 { try p.step(commands); commands = [] }
+        let centroidStart = try p.body(id).centroid
+        let travel = 0.3
+        for _ in 0..<60 {
+            cursor += Vector2(x: travel / 60.0, y: 0)
+            try p.step([.grabMove(worldPoint: cursor)])
+        }
+        let ratio = (try p.body(id).centroid - centroidStart).x / travel
+        try p.step([.grabEnd])
+        return ratio
+    }
+
+    /// WaterGrabTests.testAllWaterBalloonsFollowCursorAtDefaultGrabLimit on the App's World.
+    @Test func prodAllWaterBalloonsFollowCursorAtDefaultGrabLimit() throws {
+        try withKnownIssue("production: water puffs into Heart, Round, Notes and Treble throw intersectingBoundary in the frame after admission accepted them") {
+            for shape in [BalloonShape.bunny, .rabbitCookie, .heart, .round, .donut, .notes, .treble] {
+                let ratio: Double
+                do { ratio = try waterFollowRatio(shape: shape, liquid: true) }
+                catch { Issue.record("\(shape.rawValue): \(error)"); continue }
+                print("[prod] water \(shape.rawValue) follow ratio \(ratio)")
+                #expect(ratio >= 0.3, "\(shape.rawValue) water balloon follow ratio \(ratio) below 0.3")
+            }
+        }
+    }
+
+    /// WaterGrabTests.testDryAirGrabIsUnchangedByWeightScaling on the App's World.
+    @Test func prodDryAirGrabIsUnchangedByWeightScaling() throws {
+        let original = PhysicsWorld.grabMaxForceWeightMultiple
+        defer { PhysicsWorld.grabMaxForceWeightMultiple = original }
+        PhysicsWorld.grabMaxForceWeightMultiple = 0
+        let disabled = try waterFollowRatio(shape: .round, liquid: false)
+        PhysicsWorld.grabMaxForceWeightMultiple = 1
+        let enabled = try waterFollowRatio(shape: .round, liquid: false)
+        #expect(disabled > 0.8, "dry air grab does not follow the cursor (\(disabled))")
+        #expect(abs(enabled - disabled) <= 1e-12, "weight multiple changed a dry air grab (\(disabled) vs \(enabled))")
+    }
+
+    // MARK: - 3. behaviour changes
+
+    /// SpawnFitTests.testSquashedRoundStaysInTheNormalLayer on the App's World: a round born
+    /// under a centred window covering 0.8 of the screen. `appPlacement` births it where the App's
+    /// birth normalization puts it; otherwise it is born at the screen centre in the normal layer
+    /// (under the window, as the reference grid scan puts it).
+    @Test(arguments: [true, false])
+    func prodSquashedRoundStaysInTheNormalLayer(appPlacement: Bool) throws {
+        try withKnownIssue("production: a round born under a 0.8 coverage window ends in the behind layer, unsquashed") {
+            let board = board13.frame
+            let side = 0.8.squareRoot()
+            let w = board.width * side, h = board.height * side
+            var win = WindowObstacle(id: 1, frame: BoardRect(x: (board.width - w) / 2, y: (board.height - h) / 2, width: w, height: h),
+                                     velocity: .zero, layer: .normal, cornerRadius: 0.01)
+            win.previousFrame = win.frame
+            var settings = PhysicsSettings()
+            settings.maxBalloonCount = 8
+            let p = try ProductionWorld(settings, seed: 7, display: board13, windows: [win])
+            let obstacles = p.obstacles([win])
+            let births = appPlacement ? p.appBirths(.round, count: 1, obstacles: obstacles) : [p.birth(.round, at: board.center)]
+            if let first = births.first, case let .positionedBirth(_, _, _, placement) = first {
+                print("[prod] squashed round birth (appPlacement \(appPlacement)) at \(placement.position) layer \(placement.layer)")
+            }
+            var s = try p.step(births, obstacles)
+            var guardCount = 0
+            while s.balloons.isEmpty && guardCount < 8 { s = try p.step([], obstacles); guardCount += 1 }
+            let id = try #require(s.balloons.first?.id)
+            for _ in 0..<120 { s = try p.step([], obstacles) }
+            #expect(s.balloons.first?.layer == .normal, "a squashed, non-self-intersecting round left the normal layer (\(String(describing: s.balloons.first?.layer)))")
+            let deficit = try p.body(id).standardAreaDeficit()
+            #expect(deficit > 0.02, "and it really is squashed (deficit \(deficit))")
+        }
+    }
+
+    private func worldTestsWorld(_ configure: (inout PhysicsSettings) -> Void) throws -> ProductionWorld {
+        var s = PhysicsSettings()
+        s.maxBalloonCount = 200
+        configure(&s)
+        return try ProductionWorld(s, seed: 1, display: board24)
+    }
+
+    /// WorldTests.testSingleDeepSampleDoesNotImmediatelyRetreat on the App's World.
+    @Test func prodSingleDeepSampleDoesNotImmediatelyRetreat() throws {
+        let p = try worldTestsWorld { $0.maxSqueezeSlider = 0 }
+        let center = Vector2(x: 1.2, y: 0.8)
+        let id = try p.spawn(.round, at: center)
+        try p.world.translate(id: id, by: center - p.body(id).centroid)
+        p.world.setVelocity(of: id, .zero)
+        let covering = WindowObstacle(id: 42, frame: BoardRect(x: 1.1, y: 0.7, width: 0.2, height: 0.2), velocity: Vector2(x: 3, y: 0))
+        let snap = try p.step([], p.obstacles([covering]))
+        #expect(snap.balloons[0].layer == .normal, "layer after one deep sample: \(snap.balloons[0].layer)")
+        #expect(!(p.world.retreatState(of: id)!.isRetreated), "retreated after one deep sample")
+    }
+
+    /// WorldTests.testSustainedCompressionRetreatsThenReturns on the App's World.
+    @Test func prodSustainedCompressionRetreatsThenReturns() throws {
+        try withKnownIssue("production: the balloon returns to the normal layer before the minimum retreat dwell") {
+            let p = try worldTestsWorld { s in
+                s.gravity = 0
+                s.maxSqueezeSlider = 20
+                s.retreatBehindEnabled = true
+                s.retreatBehindProbability = 100
+                s.retreatFrontEnabled = false
+            }
+            let center = Vector2(x: 1.15, y: 0.8)
+            let id = try p.spawn(.round, at: center)
+            try p.world.translate(id: id, by: center - p.body(id).centroid)
+            p.world.setVelocity(of: id, .zero)
+            let left = WindowObstacle(id: 41, frame: BoardRect(x: 0.9, y: 0.5, width: 0.15, height: 0.6))
+            let right = WindowObstacle(id: 42, frame: BoardRect(x: 1.25, y: 0.5, width: 0.15, height: 0.6))
+            func run(_ windows: [WindowObstacle], frames: Int) throws -> WorldSnapshot {
+                var snap = try p.step([], p.obstacles(windows))
+                for _ in 1..<max(frames, 1) { snap = try p.step([], p.obstacles(windows)) }
+                return snap
+            }
+            var snap = try run([left, right], frames: 20)
+            #expect(snap.balloons[0].layer == .behind, "layer after 20 squeezed frames: \(snap.balloons[0].layer)")
+            #expect((p.world.retreatState(of: id)!.blockerIDs) == ([41, 42]))
+            let movedLeft = WindowObstacle(id: 41, frame: BoardRect(x: 0.1, y: 1.2, width: 0.15, height: 0.3))
+            let movedRight = WindowObstacle(id: 42, frame: BoardRect(x: 2.0, y: 1.2, width: 0.15, height: 0.3))
+            let dwellFrames = Int((RetreatStateMachine.minRetreatDwellSeconds * 60).rounded(.up))
+            snap = try run([movedLeft, movedRight], frames: 2)
+            #expect(snap.balloons[0].layer == .behind, "returned before the minimum dwell")
+            snap = try run([movedLeft, movedRight], frames: dwellFrames)
+            #expect(snap.balloons[0].layer == .normal, "not back in the normal layer after the minimum dwell")
+        }
+    }
+
+    /// WindowCrowdingUnionTests.testTrulyFullScreenStillCrowds on the App's World
+    /// (births through the App's placement; waits until they exist).
+    /// `appPlacement: false` births the three rounds in the normal layer at fixed spots instead.
+    @Test(arguments: [true, false])
+    func prodTrulyFullScreenStillCrowds(appPlacement: Bool) throws {
+        try withKnownIssue("production: windowLayerCrowding() is 0 with the screen fully covered (all three rounds end behind)") {
+            let board = board13.frame
+            func window(_ id: Int, _ r: BoardRect) -> WindowObstacle {
+                WindowObstacle(id: id, frame: r, previousFrame: r, velocity: .zero, layer: .normal, cornerRadius: 0.0012)
+            }
+            let hw = board.width / 2, hh = board.height / 2
+            let windows = [window(1, BoardRect(x: 0, y: 0, width: hw, height: hh)),
+                           window(2, BoardRect(x: hw, y: 0, width: hw, height: hh)),
+                           window(3, BoardRect(x: 0, y: hh, width: hw, height: hh)),
+                           window(4, BoardRect(x: hw, y: hh, width: hw, height: hh))]
+            var settings = PhysicsSettings()
+            settings.maxBalloonCount = 12
+            let p = try ProductionWorld(settings, seed: 7, display: board13, windows: windows)
+            let obstacles = p.obstacles(windows, timestamp: 1)
+            let births = appPlacement ? p.appBirths(.round, count: 3, obstacles: obstacles)
+                : [0.25, 0.5, 0.75].map { p.birth(.round, at: Vector2(x: board.width * $0, y: board.height * 0.5)) }
+            var s = try p.step(births, obstacles)
+            var guardCount = 0
+            while s.balloons.count < 3 && guardCount < 8 { s = try p.step([], obstacles); guardCount += 1 }
+            print("[prod] full screen (appPlacement \(appPlacement)): \(s.balloons.count) balloons, layers \(s.balloons.map(\.layer)), crowding \(p.world.windowLayerCrowding())")
+            #expect(abs(PhysicsWorld.rectUnionArea(windows.map { $0.frame }, clippedTo: board) - (board.width * board.height)) <= 1e-9)
+            #expect(p.world.windowLayerCrowding() > 1.0, "crowding must hold when windows cover the whole screen (\(p.world.windowLayerCrowding()))")
+        }
+    }
+}
