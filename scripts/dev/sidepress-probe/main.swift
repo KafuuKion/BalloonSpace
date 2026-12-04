@@ -98,6 +98,7 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     case "cndleft": ContactSolver.contactNormalDampingOnLeftVelocity = value != 0   // contact normal damping on the velocity the substep leaves (0: start-of-substep velocity via history)
     case "spawnbox": PhysicsWorld.spawnPlacesCheckedBox = value != 0   // 0: vertex mean on the checked box centre (old birth placement)
     case "l3centre": PhysicsWorld.l3DiscCentre = Int(value)   // L3 wall/window disc centre: 0 vertex mean (old), 1 area centroid
+    case "emptyease": GasNetwork.emptyEndProfileMode = Int(value)   // gas ramp timing near empty: 0 old, 1 ramps from/to zero, 2 all dry ramps below standard
     default: print("unknown knob \(key)"); exit(2)
     }
 }

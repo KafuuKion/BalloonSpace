@@ -154,9 +154,23 @@ extension Region {
         guard let binding = selectedDryBinding, release.duration > 0 else { return free }
         let f = min(max(release.elapsed / release.duration, 0), 1)
         guard f < 1 else { return free }
-        let area = release.from + (free.area - release.from) * f
-        guard area.isFinite, area > 0, free.area > 0 else { throw SelectedDryReferenceFailure.unavailableEOS }
         let reference = binding.evaluator
+        var area = release.from + (free.area - release.from) * f
+        // Empty-end profile (BS_KNOBS emptyease, `EmptyEndProfile`): the same visible
+        // coordinate as the gas ramps, on the stock fraction this area holds at low
+        // pressure (V ∝ ((A - A_deflated) / (A_normal - A_deflated))^1.5, `volume(area:)`),
+        // so a release towards the empty shape slows into it instead of stopping at speed.
+        let ad = reference.deflatedArea.midpoint, span = reference.normalArea.midpoint - ad
+        if GasNetwork.emptyEndProfileMode > 0, span > 0, release.from >= ad, free.area >= ad {
+            func fraction(_ a: Double) -> Double { let x = (a - ad) / span; return x * x.squareRoot() }
+            let x0 = fraction(release.from), x1 = fraction(free.area)
+            if let p = EmptyEndProfile(start: x0, delta: x1 - x0, knee: 1, mode: GasNetwork.emptyEndProfileMode) {
+                let x = max(x0 + (x1 - x0) * (1 - p.remaining(f, delta: x1 - x0)), 0)
+                let eased = ad + span * Foundation.pow(x, 2.0 / 3.0)
+                if eased.isFinite { area = eased }
+            }
+        }
+        guard area.isFinite, area > 0, free.area > 0 else { throw SelectedDryReferenceFailure.unavailableEOS }
         // A frozen area below the deflated anchor (a squeezed empty body) names the
         // deflated shape; the goal is scaled to the target area by its owner.
         let shapeArea = max(area, reference.deflatedArea.hi)

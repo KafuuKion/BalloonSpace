@@ -178,6 +178,15 @@ struct GasRamp: Equatable, Codable {
     // Old mixed checkpoints omit this marker. A prepared ramp keeps its
     // accumulator even if a later user cadence differs from its first step.
     var sharedWetInputClockPrepared: Bool? = nil
+    /// Empty-end time profile (BS_KNOBS emptyease); nil keeps the ramp's own profile.
+    /// Optional so older checkpoints decode and ramps without it encode unchanged.
+    var emptyEnd: EmptyEndProfile? = nil
+
+    /// Fraction of `deltaMoles` not yet applied at normalized time u (0...1).
+    func remainingFraction(_ u: Double) -> Double {
+        if let p = emptyEnd { return p.remaining(u, delta: deltaMoles) }
+        return selectedDryQuinticArrival ? Self.quinticRemaining(u) : 1 - u
+    }
 
     /// 推进dt，返回本步应施加的份额比例。
     mutating func advance(_ dt: Double, compensatedLinearTime: Bool = false) -> Double {
@@ -197,11 +206,17 @@ struct GasRamp: Equatable, Codable {
             selectedDryElapsedCompensation = (sum - elapsed) - increment
             elapsed = min(sum, duration)
             if elapsed >= duration { selectedDryElapsedCompensation = 0 }
+            if let p = emptyEnd {
+                return p.remaining(before / duration, delta: deltaMoles) - p.remaining(elapsed / duration, delta: deltaMoles)
+            }
             return selectedDryQuinticArrival
                 ? Self.quinticRemaining(before / duration) - Self.quinticRemaining(elapsed / duration)
                 : (elapsed-before)/duration
         }
         elapsed = min(elapsed + dt, duration)
+        if let p = emptyEnd {
+            return p.remaining(before / duration, delta: deltaMoles) - p.remaining(elapsed / duration, delta: deltaMoles)
+        }
         return (elapsed - before) / duration
     }
 
@@ -259,7 +274,64 @@ struct GasRamp: Equatable, Codable {
     var progress: Double {
         if duration <= 0 { return 0 }
         let u = min(elapsed / duration, 1.0)
+        if let p = emptyEnd { return 1 - p.remaining(u, delta: deltaMoles) }
         return selectedDryQuinticArrival ? 1-Self.quinticRemaining(u) : u
+    }
+}
+
+/// Time profile of a gas ramp near the empty end (Q20/Q21, "no visible snaps").
+///
+/// A 2D outline's enclosed area grows with the 2/3 power of the gas it holds
+/// (V ∝ (A - A_deflated)^1.5, `targetVolume`), and out of the crumpled empty shape
+/// the outline moves further per unit of area than near the standard shape; measured
+/// over all families, the outline's displacement from the empty shape grows close to
+/// the square root of the stock. A ramp linear in moles therefore moves the outline
+/// faster and faster as it approaches zero and stops it abruptly at the empty shape
+/// (deflating), or throws it out of the empty shape in its first frame (inflating).
+///
+/// The ramp is instead scheduled along the visible coordinate c(x), x = stock / standard
+/// stock of the chamber: c = √x up to the standard amount, continued linearly with the
+/// same slope above it (c = (1 + x) / 2), so ramps that stay at or above standard keep
+/// their linear schedule. c moves from its start to its end value with a smoothstep in
+/// time, weighted by how far the ramp reaches into the crumpled range
+/// (w = 1 - c_low / min(c_high, 1): 1 for a ramp from or to empty, about 0 for a small
+/// puff near standard). The gas transferred is exactly `deltaMoles`; only its timing
+/// within the same duration changes.
+struct EmptyEndProfile: Equatable, Codable {
+    /// Chamber stock when the ramp was made (actual plus the other queued ramps), mol.
+    var start: Double
+    /// Chamber standard stock, mol.
+    var knee: Double
+    /// Smoothstep weight (0 linear in c, 1 full smoothstep).
+    var weight: Double
+
+    static func c(_ x: Double) -> Double { x <= 1 ? x.squareRoot() : 0.5 * (1 + x) }
+    static func cInverse(_ c: Double) -> Double { c <= 1 ? c * c : 2 * c - 1 }
+
+    init?(start: Double, delta: Double, knee: Double, mode: Int) {
+        guard mode > 0, start.isFinite, start >= 0, delta.isFinite, delta != 0, knee.isFinite, knee > 0 else { return nil }
+        let end = max(start + delta, 0)
+        let lo = min(start, end), hi = max(start, end)
+        // At or above standard the schedule stays linear (the old ramp, unchanged).
+        guard lo < knee, hi > lo else { return nil }
+        if mode == 1 && lo > 0 { return nil }
+        let cLo = Self.c(lo / knee), cHi = Self.c(hi / knee)
+        let w = 1 - cLo / min(cHi, 1)
+        guard w.isFinite else { return nil }
+        self.start = start; self.knee = knee; self.weight = min(max(w, 0), 1)
+    }
+
+    func remaining(_ u: Double, delta: Double) -> Double {
+        guard u.isFinite else { return .nan }
+        if u <= 0 { return 1 }
+        if u >= 1 { return 0 }
+        let end = max(start + delta, 0)
+        let ca = Self.c(start / knee), cb = Self.c(end / knee)
+        let e = u + weight * (u * u * (3 - 2 * u) - u)
+        let n = knee * Self.cInverse(ca + (cb - ca) * e)
+        let done = (n - start) / delta
+        guard done.isFinite else { return 1 - u }
+        return min(max(1 - done, 0), 1)
     }
 }
 
@@ -406,6 +478,35 @@ public final class GasNetwork {
             storedOrificeDischargeCoefficient=newValue
         }
     }
+    /// Empty-end gas ramp profile (BS_KNOBS emptyease, `EmptyEndProfile`): 0 off (each ramp
+    /// linear in moles, or the quintic of a preset from empty), 1 only ramps that start
+    /// from or end at zero stock, 2 every timed dry gas ramp reaching below the standard amount.
+    /// Default 2 (AE 2026-12-04: deflate-to-empty max per-frame outline move 24-35 mm -> 9-12 mm,
+    /// frame-to-frame change 14-18 mm -> 2-4 mm over all seven families; gas totals unchanged).
+    public static var emptyEndProfileMode = 2
+
+    /// Attach the empty-end profile to the dry gas ramps appended to chamber `ci` from
+    /// index `first` on. The start stock is the chamber's actual stock plus what its
+    /// older queued ramps still bring.
+    private func profileNewDryRamps(chamber ci: Int, from first: Int) {
+        let mode = Self.emptyEndProfileMode
+        // Gas alone sets the shape only in a dry chamber; liquid keeps its own schedule.
+        guard mode > 0, ramps.indices.contains(ci), first < ramps[ci].count,
+              standardMolesPerChamber.indices.contains(ci), mixtures.indices.contains(ci),
+              mixtures[ci].liquidVolume == 0, pendingLiquid(chamber: ci) == 0 else { return }
+        let knee = standardMolesPerChamber[ci]
+        var older = 0.0
+        for k in 0..<first { older += ramps[ci][k].deltaMoles * (ramps[ci][k].duration <= 0 ? 1 : ramps[ci][k].remainingFraction(min(ramps[ci][k].elapsed / ramps[ci][k].duration, 1))) }
+        var start = mixtures[ci].totalMoles + older
+        for k in first..<ramps[ci].count {
+            let r = ramps[ci][k]
+            guard r.emptyEnd == nil, r.deltaLiquid == 0, !r.drainsLiquidToEmpty, r.duration > 0 else { continue }
+            let s = max(start, 0)
+            ramps[ci][k].emptyEnd = EmptyEndProfile(start: s, delta: r.deltaMoles, knee: knee, mode: mode)
+            start += r.deltaMoles
+        }
+    }
+
     /// 上一子步各腔的平衡压差（读数缓存）。
     public private(set) var chamberPressures: [Double]
     /// 最近一次喷流状态。
@@ -871,6 +972,7 @@ public final class GasNetwork {
                 var copy = ramp
                 copy.deltaMoles *= moleFactor
                 copy.deltaLiquid *= volumeFactor
+                if var p = copy.emptyEnd { p.start *= moleFactor; p.knee *= moleFactor; copy.emptyEnd = p }
                 return copy
             }
         }
@@ -1195,15 +1297,20 @@ public final class GasNetwork {
             }
         }
         for (ci, amount) in shares {
+            let first = ramps[ci].count
             ramps[ci].append(GasRamp(deltaMoles: -amount, species: nil, deltaLiquid: 0,
                                      duration: max(duration, 0), elapsed: 0, vented: vented))
+            profileNewDryRamps(chamber: ci, from: first)
         }
     }
 
     /// 某腔尚未生效的扣减量（正数）。
     private func pendingRemoval(chamber ci: Int) -> Double {
         var s = 0.0
-        for r in ramps[ci] where r.deltaMoles < 0 { s += -r.deltaMoles * (r.selectedDryQuinticArrival && r.duration > 0 ? GasRamp.quinticRemaining(min(r.elapsed / r.duration, 1.0)) : (1.0 - r.progress)) }
+        for r in ramps[ci] where r.deltaMoles < 0 {
+            if r.emptyEnd != nil, r.duration > 0 { s += -r.deltaMoles * r.remainingFraction(min(r.elapsed / r.duration, 1.0)); continue }
+            s += -r.deltaMoles * (r.selectedDryQuinticArrival && r.duration > 0 ? GasRamp.quinticRemaining(min(r.elapsed / r.duration, 1.0)) : (1.0 - r.progress))
+        }
         return s
     }
 
@@ -1318,9 +1425,11 @@ public final class GasNetwork {
                             duration:duration,elapsed:0,drainsLiquidToEmpty:true))
                     }
                 } catch { selectedDryMutationFailure=error; return }
+                let first = ramps[ci].count
                 ramps[ci].append(GasRamp(deltaMoles:-mixtures[ci].totalMoles,species:nil,deltaLiquid:0,
                     duration:duration,elapsed:0,selectedDryEmptyGoal:goal,
                     selectedDryQuinticArrival:balloon.selectedEmptyExperimentPolicy.quinticEmpty))
+                profileNewDryRamps(chamber: ci, from: first)
             }
             return
         }
@@ -1344,10 +1453,12 @@ public final class GasNetwork {
                 let smoothPreset = hasSelectedDryGasReference && delta > 0 && target != .empty
                     && mixtures[ci].totalMoles == 0 && ramps[ci].isEmpty && !autoInflateEnabled
                     && balloon.selectedPresetInflationExperimentPolicy == .quinticCompensatedFromEmpty
+                let first = ramps[ci].count
                 ramps[ci].append(GasRamp(deltaMoles: delta, species: delta > 0 ? species : nil, deltaLiquid: 0,
                                          duration: max(duration, 0), elapsed: 0,
                                          selectedDryQuinticArrival: smoothPreset,
                                          isStandardReturn: target == .standard && delta < 0 ? true : nil))
+                profileNewDryRamps(chamber: ci, from: first)
             }
         } else {
             for ci in chamberIndices {
@@ -1526,6 +1637,9 @@ public final class GasNetwork {
 
     func pendingMoles(chamber ci: Int) -> Double {
         ramps[ci].reduce(0.0) { acc, r in
+            if r.emptyEnd != nil, r.duration > 0 {
+                return acc + r.deltaMoles * r.remainingFraction(min(r.elapsed / r.duration, 1.0))
+            }
             if r.selectedDryQuinticArrival, r.duration > 0 {
                 return acc + r.deltaMoles * GasRamp.quinticRemaining(min(r.elapsed / r.duration, 1.0))
             }
@@ -1573,8 +1687,10 @@ public final class GasNetwork {
             shares = chamberIndices.map { ($0, regionStandardVolume(at:$0) / max(vTotal, 1e-12)) }
         }
         for (ci, f) in shares {
+            let first = ramps[ci].count
             ramps[ci].append(GasRamp(deltaMoles: n * f, species: species, deltaLiquid: 0,
                                      duration: max(duration, 0), elapsed: 0, vented: vented))
+            profileNewDryRamps(chamber: ci, from: first)
         }
     }
 
@@ -2445,7 +2561,15 @@ extension GasNetwork {
         }
         let pending = ramps.map { regionRamps in
             regionRamps.map { ramp in
-                Ordinary1xFluidArchive.Ramp(deltaMoles: ramp.deltaMoles, speciesID: ramp.species?.rawValue,
+                // The ordinary archive has no profile field: an empty-end ramp is stored as
+                // its exact remaining gas spread linearly over its remaining time.
+                if ramp.emptyEnd != nil, ramp.duration > 0, ramp.elapsed > 0, ramp.elapsed < ramp.duration {
+                    return Ordinary1xFluidArchive.Ramp(deltaMoles: ramp.deltaMoles * ramp.remainingFraction(ramp.elapsed / ramp.duration),
+                        speciesID: ramp.species?.rawValue, deltaLiquid: ramp.deltaLiquid,
+                        duration: ramp.duration - ramp.elapsed, elapsed: 0,
+                        vented: ramp.vented, drainsLiquidToEmpty: ramp.drainsLiquidToEmpty)
+                }
+                return Ordinary1xFluidArchive.Ramp(deltaMoles: ramp.deltaMoles, speciesID: ramp.species?.rawValue,
                     deltaLiquid: ramp.deltaLiquid, duration: ramp.duration, elapsed: ramp.elapsed,
                     vented: ramp.vented, drainsLiquidToEmpty: ramp.drainsLiquidToEmpty)
             }
