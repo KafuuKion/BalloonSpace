@@ -76,6 +76,10 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     case "lfleast": SoftBalloon.localFillLeastShare = value
     case "lfedge": SoftBalloon.localFillEdgeChange = value
     case "lfneck": SoftBalloon.localFillNeckShiftMode = Int(value)
+    case "lfchan": SoftBalloon.localFillChannel = value   // internal gas channel (Q82): localFillSeconds per ln(chamber/own width), 0 off
+    case "lfreach": SoftBalloon.localFillChannelReach = value   // channel: how far the wider chamber may lie, own widths
+    case "lfchcap": SoftBalloon.localFillChannelCap = value   // channel: wait at most this x own arrival delay (0: no cap)
+    case "lfchneck": SoftBalloon.localFillChannelSkipsNeck = value != 0   // channel: neck tube/flare keep their arrival
     case "tensonly": SoftBalloon.chamberEdgesTensionOnly = value != 0
     case "orderguard": SoftBalloon.membraneOrderGuard = value != 0
     case "sleepv": PhysicsWorld.sleepMaxSpeed = value   // idle sleep still threshold, m/s (0: never still)
@@ -1587,8 +1591,38 @@ if args.count > 7 && args[7] == "reqj" {
         }
         return (g, groups.map { gr in let v = gr.compactMap { pi[$0] }; return v.isEmpty ? .nan : v.reduce(0, +) / Double(v.count) })
     }
-    func renderPanel(_ f: OwnedWorldFrame, windows: [WindowObstacle], url: URL, label: String, knot: [Int], sides: ([Int], [Int])) {
-        let pw = 300, header = 30
+    /// The authored path shape (deflated -> standard -> MAX, the uniform goal) with the
+    /// outline's own area.
+    func uniformOfArea(_ o: [P], _ a: BalloonMeshAsset) -> [P] {
+        let n = o.count
+        let D = a.keyframes.deflated.prefix(n).map { P($0.x, $0.y) }, S = a.keyframes.standard.prefix(n).map { P($0.x, $0.y) }
+        let M = a.keyframes.max.prefix(n).map { P($0.x, $0.y) }
+        func path(_ s: Double) -> [P] { (0..<n).map { s <= 0 ? D[$0] + (s + 1) * (S[$0] - D[$0]) : S[$0] + s * (M[$0] - S[$0]) } }
+        let want = abs(shoelace(o))
+        var lo = -1.0, hi = 1.0
+        for _ in 0..<40 { let mid = 0.5 * (lo + hi); if abs(shoelace(path(mid))) < want { lo = mid } else { hi = mid } }
+        return path(0.5 * (lo + hi))
+    }
+    /// The same per-vertex progress as `progress`, but aligned onto `uniformOfArea` instead of
+    /// the linear area blend: a uniformly filling outline then reads the same progress
+    /// everywhere (CSV columns p_<group>). The blend at g is smaller than the uniform shape of
+    /// the same area, so `progress` ranks the lobes of a uniform fill by where they lie: with
+    /// local fill off, Notes nozzle puffs cross 0.5 as BR 2.10 > BL 2.42 ~ RS 2.42 > LH 2.43 >
+    /// RH 2.48 > LS 2.82 s, while the p_ columns cross 0.62 within one frame (2.817-2.833 s).
+    func pathProgress(_ o: [P], _ a: BalloonMeshAsset, groups: [[Int]]) -> [Double] {
+        let n = o.count
+        let D = a.keyframes.deflated.prefix(n).map { P($0.x, $0.y) }, S = a.keyframes.standard.prefix(n).map { P($0.x, $0.y) }
+        let al = align(o, uniformOfArea(o, a))
+        let pi = (0..<n).map { i -> Double? in
+            let d = S[i] - D[i], l2 = simd_length_squared(d)
+            return l2 > 1e-6 ? simd_dot(al[i] - D[i], d) / l2 : nil
+        }
+        return groups.map { gr in let v = gr.compactMap { pi[$0] }; return v.isEmpty ? .nan : v.reduce(0, +) / Double(v.count) }
+    }
+    func renderPanel(_ f: OwnedWorldFrame, windows: [WindowObstacle], url: URL, label: String, knot: [Int], sides: ([Int], [Int]), ghost: [P]? = nil) {
+        // BS_PW=<px>: panel size (default 300). BS_VIEW=<span m>: left panel span (default 1.4 m)
+        // around the stage home; BS_VIEW_MEAN=1 centres it on the outline's vertex mean instead.
+        let pw = Int(env["BS_PW"] ?? "") ?? 300, header = 30
         guard let ctx = CGContext(data: nil, width: 2 * pw, height: pw + header, bitsPerComponent: 8, bytesPerRow: 0,
             space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue), let b = f.metadata.balloons.first else { return }
         ctx.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1)); ctx.fill(CGRect(x: 0, y: 0, width: 2 * pw, height: pw + header))
@@ -1596,7 +1630,9 @@ if args.count > 7 && args[7] == "reqj" {
         // BS_KNOT_ZOOM=<span m>: right panel centred on the knot at that span, with vertex dots
         // and a red ring on every vertex turning more than 150 deg (a fold back along the outline).
         let knotZoom = env["BS_KNOT_ZOOM"].flatMap(Double.init)
-        for (x0, center, span) in [(0, home, 1.4), (pw, knotZoom == nil ? base + 0.07 * u : base + 0.01 * u, knotZoom ?? 0.22)] {
+        let view = env["BS_VIEW"].flatMap(Double.init)
+        let outer = rjLoops(b)[0], mean = outer.reduce(P(0, 0), +) / Double(max(outer.count, 1))
+        for (x0, center, span) in [(0, env["BS_VIEW_MEAN"] == nil ? home : mean, view ?? 1.4), (pw, knotZoom == nil ? base + 0.07 * u : base + 0.01 * u, knotZoom ?? 0.22)] {
             let sc = Double(pw) / span
             func pt(_ p: P) -> CGPoint { CGPoint(x: Double(x0) + (p.x - center.x) * sc + Double(pw) / 2, y: (p.y - center.y) * sc + Double(pw) / 2) }
             ctx.saveGState(); ctx.clip(to: CGRect(x: x0, y: 0, width: pw, height: pw))
@@ -1608,6 +1644,12 @@ if args.count > 7 && args[7] == "reqj" {
             for l in rjLoops(b) { for (i, p) in l.enumerated() { if i == 0 { ctx.move(to: pt(p)) } else { ctx.addLine(to: pt(p)) } }; ctx.closePath() }
             ctx.setFillColor(CGColor(red: 0.95, green: 0.25, blue: 0.25, alpha: 0.45)); ctx.setStrokeColor(CGColor(red: 0, green: 0, blue: 0, alpha: 0.9))
             ctx.setLineWidth(x0 == 0 ? 1.2 : 1.6); ctx.drawPath(using: .eoFillStroke)
+            if let gh = ghost, gh.count > 2 {
+                // BS_GHOST=1: the uniform goal of the same area, rigidly fitted (blue): where the
+                // outline is outside it that part is ahead of a uniform fill, inside behind.
+                ctx.beginPath(); ctx.move(to: pt(gh[0])); for p in gh.dropFirst() { ctx.addLine(to: pt(p)) }; ctx.closePath()
+                ctx.setStrokeColor(CGColor(red: 0.1, green: 0.3, blue: 0.95, alpha: 0.9)); ctx.setLineWidth(1); ctx.strokePath()
+            }
             if x0 == pw {   // 1 cm scale bar
                 ctx.setFillColor(CGColor(red: 0, green: 0, blue: 0, alpha: 1)); ctx.fill(CGRect(x: Double(x0) + 10, y: 10, width: 0.01 * sc, height: 3))
             }
@@ -1744,7 +1786,8 @@ if args.count > 7 && args[7] == "reqj" {
             if let d = frameDir { try FileManager.default.createDirectory(at: d, withIntermediateDirectories: true) }
             var csv = "frame,t,phase,fill,moles,dP,tied,layer,area,cx,cy,jump_mm,jumpabs_mm,rigiddev_mm,lenA,lenB,wMin,wKnot,wLip,bodyW,dip,nearRatio,matLen,matMid,matEnd,jag,jagN,"
                 + fixedS.map { "w\(Int(($0 * 1000).rounded()))" }.joined(separator: ",") + ",g," + groupNames.joined(separator: ",")
-                + ",jagI,jagS_mm,jumpI,shapejump_mm,rot_deg,knotturn,knotturnI,knotface,knotfaceLen_mm,jagH_mm\n"
+                + ",jagI,jagS_mm,jumpI,shapejump_mm,rot_deg,knotturn,knotturnI,knotface,knotfaceLen_mm,jagH_mm,"
+                + groupNames.map { "p_" + $0 }.joined(separator: ",") + "\n"
             var prevO: [P]? = nil, prevC = P(0, 0), refO: [P]? = nil
             var last: (fill: Double, moles: Double, dP: Double, tied: Bool, area: Double, neck: NeckM, dev: Double, g: Double, groups: [Double])? = nil
             var phase = "birth", failure: String? = nil
@@ -1806,10 +1849,14 @@ if args.count > 7 && args[7] == "reqj" {
                     }
                 }
                 csv += "," + [kfN, kfLen * 1000, m.jagH * 1000].map(fm).joined(separator: ",")
+                // Bias-free lobe progress (see `pathProgress`).
+                let pp = o.count == nOuter ? pathProgress(o, asset, groups: groups) : groups.map { _ in Double.nan }
+                csv += "," + pp.map(fm).joined(separator: ",")
                 csv += "\n"
                 if let d = frameDir, n % 2 == 0 {
+                    let ghost = env["BS_GHOST"] != nil && o.count == nOuter ? align(uniformOfArea(o, asset), o) : nil
                     renderPanel(f, windows: windows, url: d.appendingPathComponent(String(format: "%05d.png", n / 2)),
-                        label: (env["BS_LABEL"].map { $0 + "  " } ?? "") + String(format: "%@ %@ %@ t=%5.2f fill=%.2f", shape.rawValue, scen, phase, t, b.fillRatio), knot: knot, sides: sides)
+                        label: (env["BS_LABEL"].map { $0 + "  " } ?? "") + String(format: "%@ %@ %@ t=%5.2f fill=%.2f", shape.rawValue, scen, phase, t, b.fillRatio), knot: knot, sides: sides, ghost: ghost)
                 }
             }
             func sample(_ label: String) {
