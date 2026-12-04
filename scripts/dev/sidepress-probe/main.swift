@@ -185,6 +185,25 @@ func birth(_ shape: BalloonShape, _ p: Vector2) -> WorldCommand {
         sizeScale: settings.sizeScale(for: shape.rawValue), initialFill: 1))
 }
 
+// BS_HASH=1 (many, drag): FNV-1a over every published vertex bit pattern of every frame, and over the
+// final checkpoint bytes (full double state), printed at the end (bit-identity checks of solver changes).
+let traceHashOn = ProcessInfo.processInfo.environment["BS_HASH"] == "1"
+var traceHash: UInt64 = 0xcbf29ce484222325, traceFrames = 0
+func foldTrace(_ f: OwnedWorldFrame) {
+    guard traceHashOn else { return }
+    traceFrames += 1
+    for b in f.metadata.balloons {
+        traceHash = (traceHash ^ UInt64(b.id)) &* 0x100000001b3
+        for v in b.vertices { traceHash = (traceHash ^ UInt64(v.x.bitPattern)) &* 0x100000001b3; traceHash = (traceHash ^ UInt64(v.y.bitPattern)) &* 0x100000001b3 }
+    }
+}
+func printTraceHash(_ w: PhysicsWorld) {
+    guard traceHashOn else { return }
+    var h: UInt64 = 0xcbf29ce484222325
+    if let data = try? w.captureOwnedCheckpoint() { for byte in data { h = (h ^ UInt64(byte)) &* 0x100000001b3 } }
+    print(String(format: "trace hash: %d frames vertices %016llx checkpoint %016llx", traceFrames, traceHash, h))
+}
+
 var t = 0.0
 // With BS_PRESS_SHAPE and a ceiling, births start under the ceiling (inside the corridor).
 let birthY = pressShape != nil && channel > 0 ? channel * 0.5 : display.height * 0.5
@@ -1023,7 +1042,7 @@ if args.count > 7 && args[7].hasPrefix("drag") {
     let trace = ProcessInfo.processInfo.environment["BS_DRAG_TRACE"] == "1"
     var traceLast: [BalloonID: [SIMD2<Float>]] = [:], tracePeak: [BalloonID: Float] = [:]
     for k in 0..<settleFrames {
-        tt += dt; f = try w.stepOwned(realElapsed: dt, obstacles: snapshot(tt, []), commands: [], substepsPerFrame: substeps)
+        tt += dt; f = try w.stepOwned(realElapsed: dt, obstacles: snapshot(tt, []), commands: [], substepsPerFrame: substeps); foldTrace(f)
         if trace {
             for b in f.metadata.balloons {
                 if let a = traceLast[b.id], a.count == b.vertices.count { tracePeak[b.id] = max(tracePeak[b.id] ?? 0, zip(a, b.vertices).map { simd_distance($0, $1) }.max()! / Float(dt) * 1000) }
@@ -1106,7 +1125,7 @@ if args.count > 7 && args[7].hasPrefix("drag") {
         tt += dt
         let t0 = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
         f = try w.stepOwned(realElapsed: dt, obstacles: snapshot(tt, []), commands: [cmd], substepsPerFrame: substeps)
-        costs.append(Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - t0) / 1e6)
+        costs.append(Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - t0) / 1e6); foldTrace(f)
         asleep += w.sleepingBalloonIDs.count
         if let path = ProcessInfo.processInfo.environment["BS_DRAG_TRACK"], let b = f.metadata.balloons.first(where: { $0.id == id }) {
             dragTrack += String(format: "%d,%.9f,%.9f,%d\n", k, Double(b.centroid.x), Double(b.centroid.y), w.sleepingBalloonIDs.count)
@@ -1117,6 +1136,7 @@ if args.count > 7 && args[7].hasPrefix("drag") {
     print(String(format: "drag%d: %d balloons, asleep after %.0f s settle %d; while dragging one for 20 s: physics CPU mean %.2f, median %.2f, p95 %.2f, max %.2f ms/frame; mean asleep %.1f",
         count, f.metadata.balloons.count, Double(settleFrames) / 60, settledAsleep, costs.reduce(0, +) / Double(costs.count), sorted[sorted.count / 2], sorted[Int(Double(sorted.count) * 0.95)], sorted.last!,
         Double(asleep) / Double(costs.count)))
+    printTraceHash(w)
     exit(0)
 }
 if args.count > 7 && args[7].hasPrefix("stack") {
@@ -1184,17 +1204,18 @@ if args.count > 7 && args[7].hasPrefix("many") {
     let extra = (0..<max(0, count - 2)).map { k in
         birth(families[(k + 2) % families.count], Vector2(x: 0.3 + Double(k % 6) * 0.45, y: 0.5 + Double(k / 6) * 0.5)) }
     frame = try world.stepOwned(realElapsed: 0, obstacles: snapshot(t, []), commands: extra, substepsPerFrame: substeps)
-    for _ in 0..<120 { t += dt; frame = try world.stepOwned(realElapsed: dt, obstacles: snapshot(t, []), commands: [], substepsPerFrame: substeps) }
+    for _ in 0..<120 { t += dt; frame = try world.stepOwned(realElapsed: dt, obstacles: snapshot(t, []), commands: [], substepsPerFrame: substeps); foldTrace(frame) }
     var total = 0.0, worst = 0.0
     for _ in 0..<300 {
         t += dt
         let c0 = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
         frame = try world.stepOwned(realElapsed: dt, obstacles: snapshot(t, []), commands: [], substepsPerFrame: substeps)
         let ms = Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - c0) / 1e6
-        total += ms; worst = max(worst, ms)
+        total += ms; worst = max(worst, ms); foldTrace(frame)
     }
     print(String(format: "%d balloons (%@): physics CPU %.2f ms/frame mean, %.2f max over 300 frames",
         frame.metadata.balloons.count, frame.metadata.balloons.map(\.shape.rawValue).joined(separator: ","), total / 300, worst))
+    printTraceHash(world)
     exit(0)
 }
 if args.count > 7 && args[7] == "refuse" {
