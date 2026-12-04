@@ -447,57 +447,105 @@ public struct OrientedBoundaryDomain: Equatable, Sendable {
     /// total orders, so the result does not depend on the sort used; the fallback conditions (more
     /// than `workLimit` overlap tests in total, more than `capacity` pairs) do not depend on the order
     /// of the active list either.
+    ///
+    /// The boxes, their sorted copy and the active list live in one temporary allocation. The
+    /// boxes are sorted by merging their natural runs (an outline's x extents rise and fall in a
+    /// few long runs; a falling run is reversed, which is exact because the order is total).
     private func uncollectedEndpointCandidates(in q: [Vector2], tolerance: Double) -> [(Int, Int)]? {
-        let (scaled, overflow) = edges.count.multipliedReportingOverflow(by: 8)
+        let edgeCount = edges.count
+        let (scaled, overflow) = edgeCount.multipliedReportingOverflow(by: 8)
         guard !overflow else { return nil }
         let capacity = max(256, scaled)
-        struct Box { let index: Int; let lx: Double; let ux: Double; let ly: Double; let uy: Double }
-        var boxes: [Box] = []; boxes.reserveCapacity(edges.count)
-        for (index, e) in edges.enumerated() {
-            let a = q[e.a], b = q[e.b]
-            let magnitude = max(abs(a.x), abs(a.y), abs(b.x), abs(b.y), tolerance)
-            let dx = abs(b.x-a.x), dy = abs(b.y-a.y)
-            guard magnitude <= 1e100, magnitude == 0 || magnitude >= 1e-100,
-                  dx == 0 || (dx >= 1e-100 && dx <= 1e100),
-                  dy == 0 || (dy >= 1e-100 && dy <= 1e100) else { return nil }
-            let lx = (min(a.x,b.x)-tolerance).nextDown, ux = (max(a.x,b.x)+tolerance).nextUp
-            let ly = (min(a.y,b.y)-tolerance).nextDown, uy = (max(a.y,b.y)+tolerance).nextUp
-            guard lx.isFinite,ux.isFinite,ly.isFinite,uy.isFinite,lx<=ux,ly<=uy else {return nil}
-            boxes.append(Box(index:index,lx:lx,ux:ux,ly:ly,uy:uy))
-        }
-        boxes.sort { $0.lx == $1.lx ? $0.index < $1.index : $0.lx < $1.lx }
         let (workLimit, workOverflow) = capacity.multipliedReportingOverflow(by:8)
         guard !workOverflow else {return nil}
+        guard edgeCount > 0 else { return [] }
+        struct Box { let index: Int; let lx: Double; let ux: Double; let ly: Double; let uy: Double }
+        @inline(__always) func before(_ a: Box, _ b: Box) -> Bool { a.lx == b.lx ? a.index < b.index : a.lx < b.lx }
+        let edges = self.edges
         // Pairs are packed as i * edgeCount + j (i < j < edgeCount): sorting the packed keys is
         // the (i, j) lexicographic order.
-        let edgeCount = edges.count
         var keys: [Int] = []
-        var comparisons = 0
-        var failed = false
-        edges.withUnsafeBufferPointer { edges in
-        boxes.withUnsafeBufferPointer { boxes in
-            var active = [Box](); active.reserveCapacity(boxes.count)
-            for b in boxes {
+        let found = withUnsafeTemporaryAllocation(of: Box.self, capacity: 3 * edgeCount) { storage -> Bool in
+            let empty = Box(index: 0, lx: 0, ux: 0, ly: 0, uy: 0)
+            storage.initialize(repeating: empty)
+            defer { storage.deinitialize() }
+            var src = UnsafeMutableBufferPointer(rebasing: storage[0..<edgeCount])
+            var dst = UnsafeMutableBufferPointer(rebasing: storage[edgeCount..<(2 * edgeCount)])
+            let active = UnsafeMutableBufferPointer(rebasing: storage[(2 * edgeCount)..<(3 * edgeCount)])
+            for (index, e) in edges.enumerated() {
+                let a = q[e.a], b = q[e.b]
+                let magnitude = max(abs(a.x), abs(a.y), abs(b.x), abs(b.y), tolerance)
+                let dx = abs(b.x-a.x), dy = abs(b.y-a.y)
+                guard magnitude <= 1e100, magnitude == 0 || magnitude >= 1e-100,
+                      dx == 0 || (dx >= 1e-100 && dx <= 1e100),
+                      dy == 0 || (dy >= 1e-100 && dy <= 1e100) else { return false }
+                let lx = (min(a.x,b.x)-tolerance).nextDown, ux = (max(a.x,b.x)+tolerance).nextUp
+                let ly = (min(a.y,b.y)-tolerance).nextDown, uy = (max(a.y,b.y)+tolerance).nextUp
+                guard lx.isFinite,ux.isFinite,ly.isFinite,uy.isFinite,lx<=ux,ly<=uy else {return false}
+                src[index] = Box(index:index,lx:lx,ux:ux,ly:ly,uy:uy)
+            }
+            let n = edgeCount
+            // Every maximal falling run becomes a rising one.
+            var s = 0
+            while s < n {
+                var e = s + 1
+                if e < n && before(src[e], src[s]) {
+                    while e < n && before(src[e], src[e - 1]) { e += 1 }
+                    var lo = s, hi = e - 1
+                    while lo < hi { src.swapAt(lo, hi); lo += 1; hi -= 1 }
+                } else {
+                    while e < n && before(src[e - 1], src[e]) { e += 1 }
+                }
+                s = e
+            }
+            // Merge neighbouring rising runs, pass by pass, until one run is left.
+            while true {
+                var first = 1
+                while first < n && before(src[first - 1], src[first]) { first += 1 }
+                if first == n { break }
+                s = 0
+                while s < n {
+                    var m = s + 1
+                    while m < n && before(src[m - 1], src[m]) { m += 1 }
+                    var e = m
+                    if m < n {
+                        e = m + 1
+                        while e < n && before(src[e - 1], src[e]) { e += 1 }
+                    }
+                    var i = s, j = m, k = s
+                    while i < m && j < e {
+                        if before(src[j], src[i]) { dst[k] = src[j]; j += 1 } else { dst[k] = src[i]; i += 1 }
+                        k += 1
+                    }
+                    while i < m { dst[k] = src[i]; i += 1; k += 1 }
+                    while j < e { dst[k] = src[j]; j += 1; k += 1 }
+                    s = e
+                }
+                swap(&src, &dst)
+            }
+            var activeCount = 0, comparisons = 0
+            for b in src {
                 var kept = 0
-                for k in active.indices where !(active[k].ux < b.lx) {
+                for k in 0..<activeCount where !(active[k].ux < b.lx) {
                     active[kept] = active[k]; kept += 1
                 }
-                active.removeLast(active.count - kept)
-                for a in active {
+                activeCount = kept
+                for k in 0..<activeCount {
+                    let a = active[k]
                     comparisons += 1
-                    if comparisons > workLimit { failed = true; return }
+                    if comparisons > workLimit { return false }
                     if a.uy < b.ly || b.uy < a.ly {continue}
                     let i = min(a.index,b.index), j = max(a.index,b.index)
                     let e = edges[i], f = edges[j]
                     if e.cycle == f.cycle && (e.a == f.b || e.b == f.a) {continue}
-                    guard keys.count < capacity else { failed = true; return }
+                    guard keys.count < capacity else { return false }
                     keys.append(i * edgeCount + j)
                 }
-                active.append(b)
+                active[activeCount] = b; activeCount += 1
             }
+            return true
         }
-        }
-        if failed { return nil }
+        if !found { return nil }
         keys.sort()
         return keys.map { ($0 / edgeCount, $0 % edgeCount) }
     }
