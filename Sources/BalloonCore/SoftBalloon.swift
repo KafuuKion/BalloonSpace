@@ -10800,6 +10800,13 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     /// 0 is the plain gradient. 4 by default: first-puff corners from 64-113 deg to 32-49 deg;
     /// 8 is better still there but worsens the deep heart side-press seam (mean 2.3 -> 4.6 mm).
     public static var gasAreaSmoothHalfWidth = 4
+    /// Option (off by default, probe knob `asarc=1`): the averaging window spans
+    /// `gasAreaSmoothHalfWidth` mean edge lengths of outline on each side instead of that many
+    /// vertices. Counted by vertices, a run of gathered vertices (a crushed neck wall on a
+    /// window: Heart v12-v24, Rabbit-Cookie v210-v218, edges 0.01 mm) has no area gradient of
+    /// its own and dilutes every window that reaches it, so the gas pressure cannot round the
+    /// sharp tip where the neck meets the face.
+    public static var gasAreaSmoothByArcLength = false
     private func projectGasAreaUniform(ids: [Int], grads gradsIn: [Vector2], mouthIDs: [Int], mouthGrads mouthGradsIn: [Vector2],
                                        error c: Double, maxCorrection: Double) {
         var grads = gradsIn, mouthGrads = mouthGradsIn
@@ -10819,9 +10826,41 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                 }
                 return sum * (1.0 / n)
             }
+            // Arc-length window (`gasAreaSmoothByArcLength`): each side covers h mean edge lengths
+            // of the current outline, the last vertex weighted by the part of its edge inside, and
+            // the sum is divided by the covered length in mean edges. With even edges this is the
+            // window above; gathered vertices (zero-length edges) neither stretch nor dilute it.
+            var meanEdge = 0.0
+            if Self.gasAreaSmoothByArcLength {
+                var total = 0.0, count = 0
+                for v in 0..<vertexCount where member[v] && member[nextVertex[v]] {
+                    total += (workingPositions[nextVertex[v]] - workingPositions[v]).length; count += 1
+                }
+                meanEdge = count > 0 ? total / Double(count) : 0
+            }
+            let reach = Double(h) * meanEdge
+            func smoothedByArc(_ v: Int) -> Vector2 {
+                var sum = field[v], covered = 0.0
+                for forward in [false, true] {
+                    var at = v, arc = 0.0
+                    for _ in 0..<vertexCount {
+                        let next = forward ? nextVertex[at] : prevVertex[at]
+                        guard next != v else { break }
+                        let e = (workingPositions[next] - workingPositions[at]).length
+                        let w = e > 1e-12 ? Swift.min(1, (reach - arc) / e) : 1
+                        if w <= 0 { break }
+                        if member[next] { sum += field[next] * w }
+                        arc += Swift.min(e, reach - arc); at = next
+                        if arc >= reach { break }
+                    }
+                    covered += arc
+                }
+                return sum * (1.0 / (1 + covered / meanEdge))
+            }
+            let smooth: (Int) -> Vector2 = meanEdge > 1e-12 ? smoothedByArc : smoothed
             // The area change per unit step is the plain gradient dotted with the smoothed field.
-            for k in ids.indices { grads[k] = smoothed(ids[k]); g2 += gradsIn[k].dot(grads[k]) }
-            for k in mouthIDs.indices { mouthGrads[k] = smoothed(mouthIDs[k]); g2 += mouthGradsIn[k].dot(mouthGrads[k]) }
+            for k in ids.indices { grads[k] = smooth(ids[k]); g2 += gradsIn[k].dot(grads[k]) }
+            for k in mouthIDs.indices { mouthGrads[k] = smooth(mouthIDs[k]); g2 += mouthGradsIn[k].dot(mouthGrads[k]) }
         } else {
             for g in grads { g2 += g.lengthSquared }
             for g in mouthGrads { g2 += g.lengthSquared }
