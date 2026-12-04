@@ -4750,13 +4750,15 @@ public struct ContactSolver {
         wrappedPairs.removeAll(keepingCapacity: true)
         // Indexed by the unchanged candidate order. Only inter-body entries
         // are filled; both passes read the same pose before Jacobi writeback.
-        let nearest = Self.interBodyNearestEdges(candidates, balloons: balloons)
+        var nearest: [NearestEdge] = []
         let rPair = capsuleRadius
         for (index, c) in candidates.enumerated() where c.vertexBalloon != c.edgeBalloon {
             let a = balloons[c.vertexBalloon]
             let b = balloons[c.edgeBalloon]
             let p = a.solverPositions[c.vertex]
-            let raw = nearest[index]
+            if nearest.isEmpty { nearest = Array(repeating: NearestEdge(), count: candidates.count) }
+            let raw = Self.nearestEdge(point: p, on: b, edges: c.edges)
+            nearest[index] = raw
             guard let f = Self.nearestFeature(point: p, on: b, nearest: raw) else { continue }
             if f.side >= 0 { continue }
             let depth = f.distance + rPair
@@ -4826,62 +4828,17 @@ public struct ContactSolver {
     /// Fewest bodies in one layer for which `buildCandidates` queries the bodies in parallel.
     static var parallelCandidateQueryMinBodies = 6
 
-    /// Fewest edge tests (summed over the inter-body rows) for which `interBodyNearestEdges` splits
-    /// the scan over workers; below it the dispatch costs more than the scan.
-    static var parallelNearestEdgeMinTests = 16_384
-
-    /// The nearest edge of every inter-body row, indexed like `candidates` (empty when there is no
-    /// inter-body row; self rows keep the empty entry). Every entry is a pure read of the current
-    /// poses, which nothing writes before the Jacobi writeback, so a large scan is split over
-    /// workers (with `PhysicsWorld.parallelBodyStages`) in contiguous row ranges of about equal edge
-    /// count, with the same per-row result.
-    private static func interBodyNearestEdges(_ candidates: [ContactCandidate], balloons: [SoftBalloon]) -> [NearestEdge] {
-        var tests = 0, any = false
-        for c in candidates where c.vertexBalloon != c.edgeBalloon { tests += c.edges.count; any = true }
-        guard any else { return [] }
-        var nearest = Array(repeating: NearestEdge(), count: candidates.count)
-        let positions = balloons.map { $0.solverPositions }, next = balloons.map { $0.nextVertex }
-        nearest.withUnsafeMutableBufferPointer { buffer in
-            let out = buffer
-            func scan(_ rows: Range<Int>) {
-                for index in rows {
-                    let c = candidates[index]
-                    if c.vertexBalloon == c.edgeBalloon { continue }
-                    out[index] = nearestEdge(point: positions[c.vertexBalloon][c.vertex],
-                        positions: positions[c.edgeBalloon], next: next[c.edgeBalloon], edges: c.edges)
-                }
-            }
-            let workers = ProcessInfo.processInfo.activeProcessorCount
-            guard PhysicsWorld.parallelBodyStages, tests >= parallelNearestEdgeMinTests, workers > 1, candidates.count > 1 else {
-                scan(0..<candidates.count); return
-            }
-            // Row ranges of about equal edge-test count (a material-interior row tests a whole outline).
-            let chunks = min(candidates.count, 2 * workers)
-            var bounds = [0], done = 0
-            for (index, c) in candidates.enumerated() where c.vertexBalloon != c.edgeBalloon {
-                done += c.edges.count
-                if bounds.count < chunks && done * chunks >= tests * bounds.count { bounds.append(index + 1) }
-            }
-            bounds.append(candidates.count)
-            DispatchQueue.concurrentPerform(iterations: bounds.count - 1) { k in scan(bounds[k]..<bounds[k + 1]) }
-        }
-        return nearest
-    }
-
     // Keep the original edge order and strict comparison, including ties and
     // an invalid result. The intrusion-only normal guard must not discard a
     // raw feature that the main projection previously retained.
     @inline(__always)
     private static func nearestEdge(point p: Vector2, on b: SoftBalloon, edges: [Int]) -> NearestEdge {
-        // Read the body's arrays once, not through the class on every edge.
-        nearestEdge(point: p, positions: b.solverPositions, next: b.nextVertex, edges: edges)
-    }
-    @inline(__always)
-    private static func nearestEdge(point p: Vector2, positions: [Vector2], next: [Int], edges: [Int]) -> NearestEdge {
         var bestEdge = -1
         var bestT = 0.0
         var bestQ = Vector2.zero
         var bestDist = Double.infinity
+        // Read the body's arrays once, not through the class on every edge.
+        let positions = b.solverPositions, next = b.nextVertex
         for e in edges {
             let pa = positions[e], pb = positions[next[e]]
             let ab = pb - pa
