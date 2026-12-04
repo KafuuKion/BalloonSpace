@@ -293,6 +293,8 @@ func renderPNG(_ f: OwnedWorldFrame, window: BoardRect?, name: String) {
     guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
         space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return }
     ctx.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1)); ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
+    // Round joins: the app fills the outline without a stroke, so miter joins would draw needles it never shows.
+    ctx.setLineJoin(.round)
     for c in ceiling {
         ctx.setFillColor(CGColor(red: 0.75, green: 0.75, blue: 0.75, alpha: 1))
         ctx.fill(CGRect(x: c.frame.x * scale, y: c.frame.y * scale, width: c.frame.width * scale, height: c.frame.height * scale))
@@ -965,6 +967,7 @@ if args.count > 7 && args[7] == "wgone" {
             guard let ctx = CGContext(data: nil, width: px, height: px + header, bitsPerComponent: 8, bytesPerRow: 0,
                 space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return }
             ctx.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1)); ctx.fill(CGRect(x: 0, y: 0, width: px, height: px + header))
+            ctx.setLineJoin(.round)
             func pt(_ p: P) -> CGPoint { CGPoint(x: (p.x - v.c.x) * sc + Double(px) / 2, y: (p.y - v.c.y) * sc + Double(px) / 2) }
             ctx.saveGState(); ctx.clip(to: CGRect(x: 0, y: 0, width: px, height: px))
             ctx.setFillColor(CGColor(red: 0.3, green: 0.3, blue: 0.3, alpha: 1)); ctx.fill(CGRect(x: 0, y: 0, width: CGFloat(px), height: pt(P(0, 0)).y))
@@ -1784,6 +1787,7 @@ if args.count > 7 && args[7] == "reqj" {
         guard let ctx = CGContext(data: nil, width: 2 * pw, height: pw + header, bitsPerComponent: 8, bytesPerRow: 0,
             space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue), let b = f.metadata.balloons.first else { return }
         ctx.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1)); ctx.fill(CGRect(x: 0, y: 0, width: 2 * pw, height: pw + header))
+        ctx.setLineJoin(.round)
         let (base, u) = neckFrame(rjLoops(b)[0], knot: knot, sides: sides)
         // BS_KNOT_ZOOM=<span m>: right panel centred on the knot at that span, with vertex dots
         // and a red ring on every vertex turning more than 150 deg (a fold back along the outline).
@@ -2504,6 +2508,7 @@ func renderVideoFrame(_ f: OwnedWorldFrame, window: BoardRect, time: Double, ove
     guard let ctx = CGContext(data: nil, width: w, height: h + header, bitsPerComponent: 8, bytesPerRow: 0,
         space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return }
     ctx.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1)); ctx.fill(CGRect(x: 0, y: 0, width: w, height: h + header))
+    ctx.setLineJoin(.round)
     func pt(_ p: Vector2) -> CGPoint { CGPoint(x: (p.x - x0) * scale, y: (p.y - y0) * scale) }
     func rect(_ r: BoardRect) -> CGRect { CGRect(x: (r.x - x0) * scale, y: (r.y - y0) * scale, width: r.width * scale, height: r.height * scale) }
     ctx.saveGState(); ctx.clip(to: CGRect(x: 0, y: 0, width: w, height: h))
@@ -2722,6 +2727,7 @@ func renderFeelFrame(dir: URL, index: Int, label: String, time: Double, phase: S
     guard let ctx = CGContext(data: nil, width: w, height: h + header, bitsPerComponent: 8, bytesPerRow: 0,
         space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return }
     ctx.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1)); ctx.fill(CGRect(x: 0, y: 0, width: w, height: h + header))
+    ctx.setLineJoin(.round)
     func pt(_ p: SIMD2<Double>) -> CGPoint { CGPoint(x: (p.x - x0) * scale, y: p.y * scale) }
     ctx.saveGState(); ctx.clip(to: CGRect(x: 0, y: 0, width: w, height: h))
     ctx.setStrokeColor(CGColor(red: 0.85, green: 0.85, blue: 0.85, alpha: 1)); ctx.setLineWidth(1)
