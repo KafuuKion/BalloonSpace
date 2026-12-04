@@ -1770,6 +1770,16 @@ if args.count > 7 && args[7] == "reqj" {
                     if !dumpedMasses {
                         dumpedMasses = true
                         print("stagedump masses mg: " + m.enumerated().map { String(format: "%d:%.1f", $0.offset, $0.element * 1e6) }.joined(separator: " "))
+                        // Area push per unit pressure: half chord / mass (mm per mg) at the current outline.
+                        do {
+                            let next = body.nextVertex
+                            var prev = [Int](repeating: -1, count: next.count)
+                            for (i, j) in next.enumerated() where j >= 0 && j < prev.count { prev[j] = i }
+                            print("stagedump push mm/mg: " + x.indices.map { i -> String in
+                                guard prev[i] >= 0, next[i] >= 0, m[i] > 0 else { return "\(i):-" }
+                                return String(format: "%d:%.2f", i, 0.5 * x[next[i]].distance(to: x[prev[i]]) * 1000 / (m[i] * 1e6))
+                            }.joined(separator: " "))
+                        }
                         print(String(format: "stagedump nearest-membrane partition time so far %.2f ms", SoftBalloon.diagnosticNearestMembraneSeconds * 1000))
                         // Mass centre relative to the outer outline's area centroid, along the body axis
                         // (vertex mean -> area centroid, i.e. from the dense neck towards the body).
@@ -1799,9 +1809,29 @@ if args.count > 7 && args[7] == "reqj" {
                     var best = 0.0, bi = -1
                     for i in x.indices { let d = x[i].distance(to: stagePrev[i]); if d > best { best = d; bi = i } }
                     var line = String(format: "stagedump f%d %@ max %.2f mm @v%d (m %.1f mg)", stageFrameNow, name, best * 1000, bi, bi >= 0 ? m[bi] * 1e6 : 0)
+                    // Sharpest outline turn after this stage (degrees) and where: which stage folds.
+                    do {
+                        let next = body.nextVertex
+                        var prev = [Int](repeating: -1, count: next.count)
+                        for (i, j) in next.enumerated() where j >= 0 && j < prev.count { prev[j] = i }
+                        // beyond the turn the deflated keyframe has at that vertex
+                        let ref = asset.keyframes.deflated.map { Vector2(x: $0.x, y: $0.y) }
+                        func turn(_ p: [Vector2], _ i: Int) -> Double {
+                            let a = p[i] - p[prev[i]], b = p[next[i]] - p[i]
+                            return abs(atan2(a.x * b.y - a.y * b.x, a.dot(b))) * 180 / .pi
+                        }
+                        var worst = 0.0, wi = -1
+                        for i in x.indices where prev[i] >= 0 && next[i] >= 0 {
+                            let t = turn(x, i) - (i < ref.count && ref.count == x.count ? turn(ref, i) : 0)
+                            if t > worst { worst = t; wi = i }
+                        }
+                        line += String(format: " turn %.0f @v%d", worst, wi)
+                    }
                     for wv in watch where wv < x.count {
                         let d = x[wv] - stagePrev[wv]
-                        line += String(format: " v%d(%.2f,%.2f)", wv, d.x * 1000, d.y * 1000)
+                        // move (mm) and signed turn after the stage (degrees, + toward the body's inside)
+                        let a = x[wv] - x[body.prevVertex[wv]], b = x[body.nextVertex[wv]] - x[wv]
+                        line += String(format: " v%d(%.2f,%.2f|%+.0f)", wv, d.x * 1000, d.y * 1000, atan2(a.x * b.y - a.y * b.x, a.dot(b)) * 180 / .pi)
                     }
                     if name == "8终" {
                         let v = body.velocities
