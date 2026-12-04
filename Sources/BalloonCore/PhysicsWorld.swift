@@ -4529,6 +4529,8 @@ public final class PhysicsWorld {
     }
 
     private var frameCandidates: [ContactCandidate] = []
+    /// Each body's last time (ns) in each parallel per-body stage, for largest-first scheduling only.
+    var parallelStageCosts = [[UInt64]](repeating: [], count: ParallelBodyStage.allCases.count)
     /// 本帧处于L3降级的层级（诊断可读）。
     public private(set) var l3ActiveLayers: Set<BalloonLayer> = []
     /// 本帧深度重叠的气球对（数组下标，i<j）。
@@ -5158,10 +5160,30 @@ public final class PhysicsWorld {
         // The begin consumer rebinds them after its actual geometry preparation.
         var preparedWetFields:[BalloonID:PreparedWetPhysicalField]=[:]
         // 1. 气体网络（含喷射推力）、喷流对他球、广域吸引
+        if PhysicsWorld.parallelBodyStages && balloons.count >= PhysicsWorld.parallelBodyStagesMinBalloons {
+            // Each network updates only its own gas, regions and body forces (a shared reference
+            // gas memo is locked and pure). The prepared wet fields go to per-body slots first.
+            let gases = balloons.map { $0.gas }, nozzleOpen = balloons.map { !$0.body.isTied }
+            let settings = self.settings, tensionScale = opts.tensionScale
+            var fields = [PreparedWetPhysicalField?](repeating: nil, count: balloons.count)
+            let errors = fields.withUnsafeMutableBufferPointer { buffer in
+                let slots = buffer
+                return forEachBodyConcurrently(.gas) { _, k in
+                    try gases[k].updateChecked(dt: dt, env: env, settings: settings,
+                        tensionScale: tensionScale, nozzleOpen: nozzleOpen[k],
+                        preparedWetField: { slots[k] = $0 })
+                }
+            }
+            for (k, b) in balloons.enumerated() {
+                if let error = errors[k] { throw error }
+                if let field = fields[k] { preparedWetFields[b.id] = field }
+            }
+        } else {
         for b in balloons {
             try b.gas.updateChecked(dt: dt, env: env, settings: settings,
                 tensionScale:opts.tensionScale,nozzleOpen:!b.body.isTied,
                 preparedWetField:{preparedWetFields[b.id]=$0})
+        }
         }
         // A Command patch may move the temporary hand mass in this frame.
         // Prepare the same legal mass field before forces subtract/distribute it,
@@ -5215,7 +5237,7 @@ public final class PhysicsWorld {
                 try checkProvenanceFailureInjection()
             }
             let wet = balloons.map { preparedWetFields[$0.id] }
-            let errors = forEachBodyConcurrently { body, k in
+            let errors = forEachBodyConcurrently(.begin) { body, k in
                 try body.beginSubstep(dt: dt, env: env, options: opts, preparedWetField: wet[k])
             }
             for (k, b) in balloons.enumerated() {
@@ -5452,7 +5474,7 @@ public final class PhysicsWorld {
         noteAngular("接触")
         if PhysicsWorld.parallelBodyStages && balloons.count >= PhysicsWorld.parallelBodyStagesMinBalloons {
             let empty = balloons.map { presetEmptyIDs.contains($0.id) }
-            _ = forEachBodyConcurrently { body, k in
+            _ = forEachBodyConcurrently(.internalConstraints) { body, k in
                 body.projectInternalConstraints(dt: dt, env: env, options: opts, presetEmpty: empty[k])
             }
             try checkProvenanceBodyFailures(phase: "internal_constraints")
@@ -5555,7 +5577,7 @@ public final class PhysicsWorld {
                     for wall in substepWalls[b.id] ?? [] {projectWallRecording(wall,on:b,dt:dt,normalOnly:true)}
                     try b.body.projectStaticWallMaterialOrder()
                 }
-                let errors = forEachBodyConcurrently { body, _ in
+                let errors = forEachBodyConcurrently(.endpointPreparation) { body, _ in
                     try body.prepareEndpointForSharedFinalContact()
                     body.noteReferenceBendingStage("6.25.prepared-endpoint")
                 }
@@ -5980,7 +6002,30 @@ public final class PhysicsWorld {
         // each body reconstructs and filters its velocity in `endSubstep`.
         contactSolver.applyContactNormalDamping(balloons: bodies, dt: dt)
         try checkProvenanceBodyFailures(phase: "contact_normal_damping")
-        for b in balloons {
+        // With the parallel body stages, each body's end of substep stops at its committed pose, in
+        // balloon order as before (the hard-contact check reads the other bodies' poses), and the
+        // velocity part that follows, which reads and writes only its own body, runs for every body
+        // after the loop, one body per worker. The final stage hook keeps the whole serial order.
+        let deferVelocities = PhysicsWorld.parallelBodyStages
+            && balloons.count >= PhysicsWorld.parallelBodyStagesMinBalloons && SoftBalloon.diagnosticAnyStageHook == nil
+        var deferredVelocityOptions = [SolverOptions?](repeating: nil, count: deferVelocities ? balloons.count : 0)
+        /// Throws the first failure of the deferred velocity parts of bodies before `limit`, run in
+        /// balloon order: in the serial order each of them came before the failure being handled
+        /// (a body's own deferred part came before the checks after its `endSubstep`).
+        func finishDeferredVelocitiesSerially(before limit: Int) throws {
+            for k in 0..<min(limit, deferredVelocityOptions.count) {
+                guard let o = deferredVelocityOptions[k] else { continue }
+                deferredVelocityOptions[k] = nil
+                let b = balloons[k]
+                provenancePhase = "end_substep"; provenanceBodyID = b.id; provenanceBody = b.body
+                try b.body.finishDeferredSubstepVelocity(dt: dt, options: o)
+                try checkProvenanceBodyFailures(phase: "end_substep")
+            }
+        }
+        var endIndex = 0
+        do {
+        for (bodyIndex, b) in balloons.enumerated() {
+            endIndex = bodyIndex
             // 速度上限逐只给：气量低的气球收紧，避免松弛的球皮被墙顶得边缘乱跳（需求方2026-09-16）
             var o = opts
             o.maxVertexSpeed = vertexSpeedLimit(for: b)
@@ -6029,6 +6074,7 @@ public final class PhysicsWorld {
                       grab?.balloonID == b.id, pins[b.id] == nil else { return nil }
                 return state.heldBodyWeights
             }()
+            let deferVelocity = deferVelocities && bodyConstraintWeights == nil && b.body.canDeferSubstepVelocity
             try b.body.endSubstep(dt: dt, options: o,
                               constrainedBodyWeights: bodyConstraintWeights,
                               contactCorrectionLimit: contactSolver.maxCorrectionEffective,
@@ -6038,7 +6084,8 @@ public final class PhysicsWorld {
             }, hardContactFeatureQuery: { [self] q, moved in
                 let result = queryHardContactFeatures(q, moved: moved, for: b, walls: substepWalls[b.id] ?? [])
                 return (result.features, provenanceCallbackFailureReason() ?? result.rejection)
-            })
+            }, deferVelocity: deferVelocity)
+            if deferVelocity { deferredVelocityOptions[bodyIndex] = o }
             // Once the accepted contour has separated, the support no longer
             // carries load and the body continues under the real screen walls.
             if let floor = b.retreat.topWindowRelease?.floor,
@@ -6058,6 +6105,22 @@ public final class PhysicsWorld {
             }
             // Clear this substep's value so a later refusal reports only its own.
             _ = b.body.takeTerminalDisplacementBudgetDiagnostic()
+        }
+        } catch {
+            try finishDeferredVelocitiesSerially(before: endIndex + 1)
+            throw error
+        }
+        if deferredVelocityOptions.contains(where: { $0 != nil }) {
+            let options = deferredVelocityOptions
+            let errors = forEachBodyConcurrently(.velocity) { body, k in
+                guard let o = options[k] else { return }
+                try body.finishDeferredSubstepVelocity(dt: dt, options: o)
+            }
+            for (k, b) in balloons.enumerated() where options[k] != nil {
+                provenancePhase = "end_substep"; provenanceBodyID = b.id; provenanceBody = b.body
+                if let error = errors[k] { throw error }
+            }
+            try checkProvenanceBodyFailures(phase: "end_substep")
         }
         clampSurfaceForceSpeed()
 
@@ -9656,18 +9719,38 @@ extension PhysicsWorld {
 // MARK: - Parallel per-body stages (option `parallelBodyStages`)
 
 extension PhysicsWorld {
+    /// The per-body stages that run one body per worker; the raw value indexes `parallelStageCosts`.
+    enum ParallelBodyStage: Int, CaseIterable { case gas, begin, internalConstraints, endpointPreparation, velocity }
+
     /// Runs `stage` for every balloon body, one body per worker; returns each body's error in balloon order.
-    func forEachBodyConcurrently(_ stage: (SoftBalloon, Int) throws -> Void) -> [Error?] {
+    ///
+    /// Bodies start largest first, by each body's time in the same stage last time (vertex count before
+    /// that): workers take the next body as they free up, so a costly body taken last no longer keeps
+    /// the others waiting. Every body's stage reads and writes only that body, so the order changes the
+    /// scheduling, never a result.
+    func forEachBodyConcurrently(_ stageID: ParallelBodyStage, _ stage: (SoftBalloon, Int) throws -> Void) -> [Error?] {
         let bodies = balloons.map { $0.body }
-        var errors = [Error?](repeating: nil, count: bodies.count)
+        let n = bodies.count
+        var errors = [Error?](repeating: nil, count: n)
+        var costs = parallelStageCosts[stageID.rawValue]
+        if costs.count != n { costs = bodies.map { UInt64($0.vertexCount) } }
+        let order = (0..<n).sorted { costs[$0] != costs[$1] ? costs[$0] > costs[$1] : $0 < $1 }
         errors.withUnsafeMutableBufferPointer { errs in
-            DispatchQueue.concurrentPerform(iterations: bodies.count) { k in
-                let body = bodies[k]
-                let owner = body.lendProvenanceExecutor()
-                defer { body.returnProvenanceExecutor(owner) }
-                do { try stage(body, k) } catch { errs[k] = error }
+            costs.withUnsafeMutableBufferPointer { cost in
+                DispatchQueue.concurrentPerform(iterations: n) { slot in
+                    let k = order[slot]
+                    let body = bodies[k]
+                    let t0 = DispatchTime.now().uptimeNanoseconds
+                    let owner = body.lendProvenanceExecutor()
+                    defer {
+                        body.returnProvenanceExecutor(owner)
+                        cost[k] = DispatchTime.now().uptimeNanoseconds &- t0
+                    }
+                    do { try stage(body, k) } catch { errs[k] = error }
+                }
             }
         }
+        parallelStageCosts[stageID.rawValue] = costs
         return errors
     }
 }

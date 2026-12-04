@@ -9816,6 +9816,23 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     public func endSubstep(dt: Double, options: SolverOptions, contactCorrectionLimit: Double? = nil,
                            hardContactValidator: (([Vector2], [Int]) -> String?)? = nil,
                            hardContactFeatureQuery: HardContactFeatureQuery? = nil) throws {
+        try endSubstep(dt: dt, options: options, contactCorrectionLimit: contactCorrectionLimit,
+            hardContactValidator: hardContactValidator, hardContactFeatureQuery: hardContactFeatureQuery,
+            deferVelocity: false)
+    }
+    /// Whether `endSubstep(..., deferVelocity: true)` may stop at the committed pose: not for a
+    /// standalone body (its frame ledger retires at the end of the substep), nor under a body-frame
+    /// constraint (its weights live only inside the call).
+    var canDeferSubstepVelocity: Bool {
+        !provenanceStandaloneMode && constrainedVelocityWeights == nil && ownedTerminalValueCapture == nil
+    }
+    /// With `deferVelocity` the substep stops once the accepted pose is committed and checked, and
+    /// `finishDeferredSubstepVelocity` runs the rest (velocity, filters, region geometry) later. That
+    /// rest reads and writes only this body and no other body's end of substep reads it, so the world
+    /// runs it for all bodies after their commits. Without it, the same statements run in the same order.
+    func endSubstep(dt: Double, options: SolverOptions, contactCorrectionLimit: Double?,
+                    hardContactValidator: (([Vector2], [Int]) -> String?)?,
+                    hardContactFeatureQuery: HardContactFeatureQuery?, deferVelocity: Bool) throws {
         do {
             // Installed-reference goal validation begins with the same material
             // check. No state change occurs between these adjacent calls.
@@ -9827,7 +9844,11 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         try provenanceCheckLifecycleControl()
         guard provenancePhase == .open else { throw provenanceFail("contact_provenance_end_without_epoch") }
         if let reason = provenanceFailureReason { abortOpenSubstep(cause:reason); throw ContactLifecycleFailure(reason:reason) }
-        defer { selectedEmptyFreeContext = nil }
+        if deferVelocity && !canDeferSubstepVelocity { throw provenanceFail("deferred_substep_velocity_unsupported") }
+        // Set once the pose is committed and the velocity is left to `finishDeferredSubstepVelocity`,
+        // which then clears the selected empty context (the frame ledger and capture are inactive).
+        var velocityDeferred = false
+        defer { if !velocityDeferred { selectedEmptyFreeContext = nil } }
         let standaloneFrame = provenanceStandaloneMode ? provenanceFrameID : nil
         defer { if let frame = standaloneFrame { retireFrameLedger(frameID:frame) } }
         provenanceStageHook("7附着+再兜底后")
@@ -9847,6 +9868,16 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         // The existing final-position hook now includes the transactional contact closure.
         provenanceStageHook("7.5夹持后")
         guard provenanceFailureReason == nil else { throw provenanceFail(provenanceFailureReason!) }
+        if deferVelocity { velocityDeferred = true; return }
+        try finishSubstepVelocity(dt: dt, options: options)
+    }
+    /// The rest of a substep whose `endSubstep` deferred it, as one body's task.
+    func finishDeferredSubstepVelocity(dt: Double, options: SolverOptions) throws {
+        defer { selectedEmptyFreeContext = nil }
+        try finishSubstepVelocity(dt: dt, options: options)
+    }
+    /// Velocity from the accepted pose, the passive filters and the region geometry of the substep end.
+    private func finishSubstepVelocity(dt: Double, options: SolverOptions) throws {
         // 滚动穿透记录：没接触到的顶点自然归零，接触解除后不会留下陈值
         if lastPenetration.count == vertexCount {
             for i in 0..<vertexCount { lastPenetration[i] = penetrationNow[i]; penetrationNow[i] = 0 }
@@ -15636,7 +15667,7 @@ extension SoftBalloon {
     /// velocity constraint (pointer grab). Same endSubstep for every body.
     func endSubstep(dt:Double,options:SolverOptions,constrainedBodyWeights: [Double]?,
         contactCorrectionLimit:Double?,hardContactValidator:(([Vector2],[Int])->String?)?,
-        hardContactFeatureQuery:HardContactFeatureQuery?) throws {
+        hardContactFeatureQuery:HardContactFeatureQuery?,deferVelocity:Bool=false) throws {
         guard constrainedVelocityWeights == nil else {throw OwnedRuntimeFailure.unsupportedTransition("nested_body_constraint_weights")}
         if let weights = constrainedBodyWeights {
             guard weights.count == vertexCount, weights.allSatisfy({ $0.isFinite && $0 >= 0 }),
@@ -15647,7 +15678,8 @@ extension SoftBalloon {
         }
         defer { constrainedVelocityWeights = nil }
         try endSubstep(dt:dt,options:options,contactCorrectionLimit:contactCorrectionLimit,
-            hardContactValidator:hardContactValidator,hardContactFeatureQuery:hardContactFeatureQuery)
+            hardContactValidator:hardContactValidator,hardContactFeatureQuery:hardContactFeatureQuery,
+            deferVelocity:deferVelocity)
     }
     /// Numerical contact can place a short connected hole arc outside the outer
     /// surface or against it. The hole keeps the ball-to-ball contact radius
