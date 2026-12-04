@@ -872,6 +872,9 @@ if args.count > 7 && args[7] == "wgone" {
     // BS_WGONE_SHELF=1: the balloon rests on a window top (a shelf) instead, which then disappears:
     // the centroid's fall after 5/10/15/20/30 frames (a support that is gone must not hold it up).
     let shelf = env["BS_WGONE_SHELF"] == "1"
+    // BS_WGONE_MOVE=<m/s>: instead of disappearing, the pressing window moves away (up, or right
+    // with BS_WGONE_SIDE) at that speed, as a dragged window (velocity and previous frame set).
+    let moveAway = Double(env["BS_WGONE_MOVE"] ?? "")
     let frameRoot = env["BS_FRAMES"].map { URL(fileURLWithPath: $0, isDirectory: true) }
     var s = settings; s.balloonSleepOptions = BalloonSleepOptions(enabled: false)
     let catalog = assets.filter { $0.shape != "donut" } + [try generalDonutAsset()]
@@ -962,7 +965,23 @@ if args.count > 7 && args[7] == "wgone" {
         let pressed = try stepMeasured(10, draw: true)
         let pressedY = pressed.last!.cy
         windows = []; phase = "gone"
-        let gone = try stepMeasured(90, draw: true)
+        var gone: [(move: Double, shape: Double, cy: Double)] = []
+        if let v = moveAway, let w0 = pressed.isEmpty ? nil : Optional(WindowObstacle(id: 31, frame: side
+                ? BoardRect(x: xs.max()! - depth, y: -0.05, width: 0.5, height: ys.max()! + 0.3)
+                : BoardRect(x: xs.min()! - 0.05, y: ys.max()! - depth, width: xs.max()! - xs.min()! + 0.1, height: 0.5), layer: .normal, cornerRadius: 10 / 455.4)) {
+            phase = String(format: "moves away %.1f m/s", v)
+            let u = side ? P(1, 0) : P(0, 1)
+            for k in 0..<90 {
+                var w = w0
+                func at(_ n: Int) -> BoardRect { BoardRect(x: w0.frame.x + u.x * v * dt * Double(n), y: w0.frame.y + u.y * v * dt * Double(n), width: w0.frame.width, height: w0.frame.height) }
+                w.frame = at(k + 1); w.previousFrame = at(k); w.velocity = Vector2(x: u.x * v, y: u.y * v)
+                windows = [w]
+                gone += try stepMeasured(1, draw: true)
+            }
+            windows = []
+        } else {
+            gone = try stepMeasured(90, draw: true)
+        }
         let settleAt = (gone.lastIndex { $0.move >= 0.0005 } ?? -1) + 1
         let fail = f.metadata.balloons.first == nil ? " (balloon lost)" : ""
         print(String(format: "%@ %@: appear max %.2f mm (shape %.2f); pressed centroid %+.1f mm; gone max %.2f mm (shape %.2f) at frame %d, frame 0 %.2f mm, frames >5 mm %d; rise above rest %.1f mm (above pressed %.1f); settled after %d frames%@",
