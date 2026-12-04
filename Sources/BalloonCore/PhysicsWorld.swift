@@ -162,15 +162,23 @@ public final class PhysicsWorld {
     /// 深度重叠判定：两球质心距离小于等效半径之和的该比例时，改用整体（刚体）分离，不做顶点对胶囊接触。
     public static let deepOverlapRatio = 0.85
     /// Upper bound on late peer/environment closure passes per substep; each
-    /// pass runs only while some point is still inside its peer.
-    public static var latePeerClosurePasses = 4
+    /// pass runs only while some point is still inside its peer. 8 (was 4): one pass moves a
+    /// vertex at most `ContactSolver.maxCorrection` (10 mm), and a pair pressed in a corridor
+    /// (side press 0.55-0.6) can start the closure 50-60 mm deep. Passes beyond the 4th ran
+    /// only there; measured cost unchanged (10-20 balloon scenes, 10-balloon drag).
+    public static var latePeerClosurePasses = 8
     /// Centre used by the deep-pair rule (detection, whole-body separation direction and the
-    /// sleep reach that mirrors it): 0 the vertex mean (old), 1 the outline's area centroid.
-    /// The rule compares the distance of two centres with their equal-area radii, so it means
-    /// "the bodies' areas overlap deeply" only when the centre is the area's own centre. The
-    /// vertex mean follows how densely the outline is sampled: on the NC7 Round it sits about
+    /// sleep reach that mirrors it): 0 the vertex mean (default), 1 the outline's area centroid.
+    /// The vertex mean follows how densely the outline is sampled: on the NC7 Round it sits about
     /// 106 mm below the area centroid, by the knot, so whether a pressed pair counted as deep
-    /// (and which way it was pushed) depended on where the knots happened to point.
+    /// depended on where the knots pointed (Round+Donut side press 0.6, hold: vertex means
+    /// 0.207 m apart with current masses, deep; 0.342 m with gasmass=5, not deep; area centroids
+    /// 0.211-0.213 m in both, threshold 0.241-0.247). 1 is not the default: the rule compares
+    /// centres with equal-area radii, a round-body test, and on the area centroid a Heart
+    /// resting on a Treble sits exactly at the threshold (0.258 m), so the whole-body push
+    /// cycles and that pile never sleeps (drag10 layout 4, 160 mm/s after 60 s). The side
+    /// press no longer depends on this rule (late peer closure, `ContactSolver`
+    /// `closureCancelsApproach`/`seamSeparationAreaCentroid`).
     public static var deepPairCentre = 0
 
     static func deepPairCentrePoint(of body: SoftBalloon) -> Vector2 {

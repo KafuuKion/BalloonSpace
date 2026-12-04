@@ -247,20 +247,24 @@ public struct ContactSolver {
     ///   乙与丙的这几个数是在门槛 8／0.5 下量的（见 `earWrapMinVertices`），没有按定案门槛重跑。
     public static var earFixMode = "a"
     /// Late peer closure (`currentInteriors` seam rows): the pair's shared separation line runs
-    /// between the two bodies' area centroids (true) instead of their vertex means (false, old).
-    /// The vertex mean of an NC7 outline sits by its densely sampled knot, so the old line could
-    /// tilt far from the seam normal and a push along it by the nearest-boundary distance left
-    /// the point inside.
-    public static var seamSeparationAreaCentroid = false
+    /// between the two bodies' area centroids (true, default) instead of their vertex means
+    /// (false, old). The vertex mean of an NC7 outline sits by its densely sampled knot (Round:
+    /// ~106 mm below its area centroid), so the old line tilted with wherever the knots pointed;
+    /// a push along it by the nearest-boundary distance left points inside, and with the gas
+    /// mass where the gas is (gasmass=5) the Donut 0.6 side press kept 65 pt² against 2 on the
+    /// area-centroid line (with `closureCancelsApproach` and 8 passes).
+    public static var seamSeparationAreaCentroid = true
     /// Per-vertex limit of one late peer closure pass, m (0: the solver's `maxCorrection`).
     public static var closureMaxCorrection = 0.0
-    /// Late peer closure rows are inelastic like the regular contact rows: the part of a
-    /// correction that undoes the pair's relative approach along the push in this substep is
-    /// not transported into the history, so the reconstructed velocity loses that approach.
-    /// Off (old): the whole correction is transport, the velocity the internal passes gave the
-    /// seam into the peer survives, and the next prediction carries the seam ~45 mm back inside
-    /// (side press, every substep).
-    public static var closureCancelsApproach = false
+    /// Late peer closure rows are inelastic like the regular contact rows (default on): the part
+    /// of a correction that undoes the pair's relative approach along the push in this substep
+    /// is not transported into the history, so the reconstructed velocity loses that approach.
+    /// Off (old): the whole correction was transport, the velocity the internal passes gave the
+    /// seam into the peer survived, and every substep's prediction carried the seam back inside
+    /// (side press, Round+Donut 0.6: 0 -> 43 mm with current masses, 24 -> 70 mm with gasmass=5,
+    /// then 76-103 mm after the area pass for the closure to remove again). A hidden fight the
+    /// closure only won while its budget lasted (4 passes x 10 mm per vertex).
+    public static var closureCancelsApproach = true
     var marginEffective: Double { ContactSolver.diagnosticMargin ?? margin }
     var maxCorrectionEffective: Double { ContactSolver.diagnosticMaxCorrection ?? maxCorrection }
     /// 自碰撞专用的胶囊半径，m（决策122）。<=0表示沿用`capsuleRadius`。
