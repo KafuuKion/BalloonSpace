@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 #if canImport(Accelerate)
 import Accelerate
 #endif
@@ -971,33 +972,43 @@ public final class SoftBalloon {
         // Match existing commit lock order. Derived metadata never substitutes
         // for dynamic root/pose/owner validation or complete physical coverage.
         provenanceLease.lock(); defer { provenanceLease.unlock() }
-        SoftBalloon.provenancePolicyLock.lock(); defer { SoftBalloon.provenancePolicyLock.unlock() }
+        // The root pose and the owner's own epoch check read only this body, which its
+        // lease holds; they run outside the shared policy lock (every body validates its
+        // root at the same time in the parallel body stages). The checks and their order
+        // are unchanged.
         guard let owner = provenanceOwner, let root = owner.committed,
               provenancePoseBitsEqual(root.poseBits, expected) else {
             throw provenanceFail("contact_provenance_stale_root")
         }
-        let key = ProvenanceDomainKey(body: ObjectIdentifier(self), owner: ObjectIdentifier(owner),
-            incarnation: root.bodyIncarnation, topologyVersion: root.topologyVersion,
-            schema: "v2-shared-endpoint-exclusion", vertexCount: vertexCount,
-            successors: nextVertex, regionOwners: regionOfVertex, regionNames: regions.map { $0.name },
-            minimumRing: SoftBalloon.provenanceStoredMinRing,
-            maximumPairCount: SparseContactCoverage.maximumPairCount)
-        let cached = provenanceDomainMetadata.flatMap { $0.key == key ? $0 : nil }
-        let revision = SoftBalloon.provenanceStoredPolicyRevision
-        let policy = cached?.policyRevision == revision ? cached!.policy : provenancePolicy()
-        guard root.eligibilityPolicy == policy else {
-            throw provenanceFail("contact_provenance_stale_root")
+        let (key, revision, policy) = try SoftBalloon.withDonutPublicationPolicyLock {
+            () throws -> (ProvenanceDomainKey, UInt64, [UInt8]) in
+            let key = ProvenanceDomainKey(body: ObjectIdentifier(self), owner: ObjectIdentifier(owner),
+                incarnation: root.bodyIncarnation, topologyVersion: root.topologyVersion,
+                schema: "v2-shared-endpoint-exclusion", vertexCount: vertexCount,
+                successors: nextVertex, regionOwners: regionOfVertex, regionNames: regions.map { $0.name },
+                minimumRing: SoftBalloon.provenanceStoredMinRing,
+                maximumPairCount: SparseContactCoverage.maximumPairCount)
+            let cached = provenanceDomainMetadata.flatMap { $0.key == key ? $0 : nil }
+            let revision = SoftBalloon.provenanceStoredPolicyRevision
+            let policy = cached?.policyRevision == revision ? cached!.policy : provenancePolicy()
+            guard root.eligibilityPolicy == policy else {
+                throw provenanceFail("contact_provenance_stale_root")
+            }
+            let pairs: [CoveragePair]
+            do { pairs = try cached?.pairs ?? provenancePairs() }
+            catch { throw provenanceFail("contact_provenance_topology_capacity_\(error)") }
+            guard root.pairs == pairs else { throw provenanceFail("contact_provenance_stale_root") }
+            return (key, revision, policy)
         }
-        let pairs: [CoveragePair]
-        do { pairs = try cached?.pairs ?? provenancePairs() }
-        catch { throw provenanceFail("contact_provenance_topology_capacity_\(error)") }
-        guard root.pairs == pairs else { throw provenanceFail("contact_provenance_stale_root") }
         _ = try owner.begin(epoch:provenancePoints(expected))
         // Publish only after the unchanged dynamic checks succeed. The policy
-        // lock spans snapshot, comparison and publication; concurrent writes
-        // serialize with validation and cannot create a mixed-revision cache.
-        provenanceDomainMetadata = ProvenanceDomainMetadata(key: key, policyRevision: revision,
-            policy: policy, pairs: root.pairs)
+        // lock spans snapshot, comparison and publication of one snapshot: the
+        // published key, revision and policy are the ones compared above, so a
+        // concurrent write cannot create a mixed-revision cache.
+        SoftBalloon.withDonutPublicationPolicyLock {
+            provenanceDomainMetadata = ProvenanceDomainMetadata(key: key, policyRevision: revision,
+                policy: policy, pairs: root.pairs)
+        }
     }
     public func beginExplicitRebuild(reason: String) throws {
         try checkLocalMaterialState()
@@ -1957,8 +1968,13 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     /// 只能在子步内部逐阶段读数——`PhysicsWorld`把各阶段拆开逐球调用，从外面看不到中间态。
     private static var donutStored_diagnosticStageHook: ((String, SoftBalloon) -> Void)?
     public static var diagnosticStageHook: ((String, SoftBalloon) -> Void)? {
-        get { withDonutPublicationPolicyLock { donutStored_diagnosticStageHook } }
-        set { mutateDonutPublicationPolicy { donutStored_diagnosticStageHook = newValue } }
+        get {
+            // Lock-free while no hook is installed (see `PolicyMirror`).
+            guard PolicyMirror.stageHookInstalled.load(ordering: .acquiring) else { return nil }
+            return withDonutPublicationPolicyLock { donutStored_diagnosticStageHook }
+        }
+        set { mutateDonutPublicationPolicy { donutStored_diagnosticStageHook = newValue
+            PolicyMirror.stageHookInstalled.store(newValue != nil, ordering: .releasing) } }
     }
     /// Per-stage diagnosis hook that also runs on the owned production backend (probe only;
     /// nil in the app, so each stage costs one nil check). Called with the stage name and body.
@@ -2714,8 +2730,9 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     /// 只有被外力撑开时才咬住。`keyframeSet` 或 `nozzle` 为空（参考试验A到E、程序化几何）时整条不执行。
     private static var donutStored_neckWidthClampEnabled = true
     public static var neckWidthClampEnabled: Bool {
-        get { withDonutPublicationPolicyLock { donutStored_neckWidthClampEnabled } }
-        set { mutateDonutPublicationPolicy(advancesPhysicalProvenance: true) { donutStored_neckWidthClampEnabled = newValue } }
+        get { PolicyMirror.neckWidthClampEnabled.load(ordering: .acquiring) }
+        set { mutateDonutPublicationPolicy(advancesPhysicalProvenance: true) { donutStored_neckWidthClampEnabled = newValue
+            PolicyMirror.neckWidthClampEnabled.store(newValue, ordering: .releasing) } }
     }
     /// 上限相对关键形态宽度的倍数。**取 1.20**：这两个参数与边界接触是耦合的，
     /// 1.10 配 6 站时 round 气嘴朝下顶在左下角会激起 359° 的极限环（第3条的同一族），
@@ -2732,8 +2749,9 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     /// 被压弯（六条距离都在上限之内时这条约束一点不动），因此「软」的部分完全保留。
     private static var donutStored_knotBeyondClampEnabled = true
     public static var knotBeyondClampEnabled: Bool {
-        get { withDonutPublicationPolicyLock { donutStored_knotBeyondClampEnabled } }
-        set { mutateDonutPublicationPolicy(advancesPhysicalProvenance: true) { donutStored_knotBeyondClampEnabled = newValue } }
+        get { PolicyMirror.knotBeyondClampEnabled.load(ordering: .acquiring) }
+        set { mutateDonutPublicationPolicy(advancesPhysicalProvenance: true) { donutStored_knotBeyondClampEnabled = newValue
+            PolicyMirror.knotBeyondClampEnabled.store(newValue, ordering: .releasing) } }
     }
     /// 上限相对关键形态（标准帧与极限帧取大者）的倍数。
     public static var knotBeyondAllowance = 1.02
@@ -2742,8 +2760,9 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     /// 腔被压到标准面积以下时，气嘴区的目标面积封顶在标准面积（见 `projectGasArea`）。
     private static var donutStored_nozzleTargetSqueezeCapEnabled = true
     public static var nozzleTargetSqueezeCapEnabled: Bool {
-        get { withDonutPublicationPolicyLock { donutStored_nozzleTargetSqueezeCapEnabled } }
-        set { mutateDonutPublicationPolicy(advancesPhysicalProvenance: true) { donutStored_nozzleTargetSqueezeCapEnabled = newValue } }
+        get { PolicyMirror.nozzleTargetSqueezeCapEnabled.load(ordering: .acquiring) }
+        set { mutateDonutPublicationPolicy(advancesPhysicalProvenance: true) { donutStored_nozzleTargetSqueezeCapEnabled = newValue
+            PolicyMirror.nozzleTargetSqueezeCapEnabled.store(newValue, ordering: .releasing) } }
     }
     /// 气嘴区只有**真的翻转**（有向面积 ≤ 0）时才走决策123 的翻转兜底，压扁不算（见 `unfoldInvertedRegions`）。
     public static var unfoldSkipsFlatNozzle = true
@@ -6370,8 +6389,13 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     /// capture window. The callback receives value snapshots, never a live body.
     private static var donutStored_diagnosticTerminalReplayHook: ((ObjectIdentifier, String, [String: Any]) -> Void)?
     public static var diagnosticTerminalReplayHook: ((ObjectIdentifier, String, [String: Any]) -> Void)? {
-        get { withDonutPublicationPolicyLock { donutStored_diagnosticTerminalReplayHook } }
-        set { mutateDonutPublicationPolicy { donutStored_diagnosticTerminalReplayHook = newValue } }
+        get {
+            // Lock-free while no hook is installed (see `PolicyMirror`).
+            guard PolicyMirror.terminalReplayHookInstalled.load(ordering: .acquiring) else { return nil }
+            return withDonutPublicationPolicyLock { donutStored_diagnosticTerminalReplayHook }
+        }
+        set { mutateDonutPublicationPolicy { donutStored_diagnosticTerminalReplayHook = newValue
+            PolicyMirror.terminalReplayHookInstalled.store(newValue != nil, ordering: .releasing) } }
     }
 
     private static func replayBits(_ x: Double) -> String {
@@ -15486,6 +15510,18 @@ extension SoftBalloon {
     static func withDonutPublicationPolicyLock<T>(_ read: () throws -> T) rethrows -> T {
         provenancePolicyLock.lock(); defer { provenancePolicyLock.unlock() }
         return try read()
+    }
+
+    /// Atomic mirrors of policy values read by every body on every substep (parallel body
+    /// stages): a hook's presence and three clamp switches. Each is stored inside the same
+    /// `mutateDonutPublicationPolicy` mutation as its value, so a reader sees a value some locked
+    /// read could also have returned; readers no longer queue on the shared policy lock.
+    enum PolicyMirror {
+        static let stageHookInstalled = Atomic<Bool>(false)
+        static let terminalReplayHookInstalled = Atomic<Bool>(false)
+        static let neckWidthClampEnabled = Atomic<Bool>(true)
+        static let knotBeyondClampEnabled = Atomic<Bool>(true)
+        static let nozzleTargetSqueezeCapEnabled = Atomic<Bool>(true)
     }
 
     /// A setter takes only the policy lock.
