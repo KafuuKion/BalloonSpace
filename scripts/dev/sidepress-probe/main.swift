@@ -84,6 +84,8 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     case "ordb": SoftBalloon.contactOrderBridgesNearFace = value != 0   // flat-face order runs include vertices resting just off the face next to a contact
     case "ordl": SoftBalloon.contactOrderLaysBridgedOnFace = value != 0   // a resting vertex put back in order is laid on the face
     case "wload": SoftBalloon.windowContactFrictionFromLoad = value != 0   // late window contact keeps no velocity into the window; friction from its own load
+    case "wloadabs": SoftBalloon.windowContactLoadIgnoresWindowAdvance = value != 0   // wload: the late pass does not give a vertex the speed of a window advancing on it
+    case "wloadmov": SoftBalloon.windowContactLoadMovingOnly = value != 0   // wload only at moving windows; static windows keep the transport
     case "wgone": PhysicsWorld.departedWindowWithdraws = value != 0   // a window that disappears while pressing a balloon withdraws from it at a bounded speed
     case "wgonev": PhysicsWorld.departedWindowSpeedScale = value   // that speed as a multiple of retreatMaxSpeed (default 0.25)
     case "pinhold": PhysicsWorld.pinHoldsTouchedMaterial = value != 0   // pin holds the touched membrane where it is

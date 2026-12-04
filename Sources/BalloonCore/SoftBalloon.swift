@@ -10066,7 +10066,36 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     /// neck/body junction (Heart held 23 -> 109 frames, Donut unheld 26 -> 110), and a
     /// moving window now pushes at its full speed, so a deep side press overlaps more
     /// (Donut gap 0.55: 35 -> 113 pt2).
+    /// Re-measured on 57b261c3 (after the hand-orientation grip and the mouth fix; off -> on):
+    /// the side press no longer blocks it (peak overlap Donut 0.55 0 -> 2 pt2, 0.6 3 -> 0,
+    /// others 0 -> 0; no centroid jump > 10 pt either way), but it has nothing left to win in a
+    /// held squeeze: the Heart knot already lies on no window face (0.0 mm in hsqz, hsqz0,
+    /// hsqz100) and the hold jumps are 1.4-3.6 mm. It still adds junction teeth there (Heart
+    /// hold frames with a > 150 deg turn 1 -> 120 at 3.5 mm, hsqz0 2 -> 85, hsqz100 3 -> 41;
+    /// Round, Rabbit-Cookie, Donut 0 -> 5-12 at 1-2 mm), raises those hold jumps (Heart hsqz100
+    /// 1.7 -> 4.8 mm, Round hsqz0 0.9 -> 4.0, Rabbit-Cookie 1.6 -> 4.4) and worsens a balloon
+    /// pressed against a standing window (wrest press: Notes 3.0 -> 20.0 mm, Bunny 0.4 -> 6.5 mm
+    /// with 22 knot folds). Its one gain, the unheld squeeze phase (Heart cycle 25.6 -> 6.1 mm,
+    /// Treble 16.3 -> 4.1), is the unheld body rolling between the closing windows (up to 6 deg
+    /// per frame), which it turns into a slower roll that carries on through the hold (Heart
+    /// cycle hold frames > 5 mm 11 -> 45, Treble hold 7.7 -> 10.8 mm). Still off.
     public static var windowContactFrictionFromLoad = false
+    /// With `windowContactFrictionFromLoad`: the velocity into the window that the late pass
+    /// removes is measured against `min(window normal velocity, 0)` instead of the window's own
+    /// normal velocity (probe knob `wloadabs=1`). The late pass then never gives a vertex the
+    /// speed of a window advancing on it (the early contact already makes that contact
+    /// inelastic each substep; the late one only re-projects after the internal passes), and
+    /// still lets a vertex follow a window moving away. Static windows: identical. Measured
+    /// (57b261c3): the same as `windowContactFrictionFromLoad` alone within noise (teeth Heart
+    /// hold 120, side press 0-2 pt2), so the teeth come from the static-window part. Off.
+    public static var windowContactLoadIgnoresWindowAdvance = false
+    /// With `windowContactFrictionFromLoad`: only windows that move (non-zero velocity) get the
+    /// load-based late contact; a static window keeps the transport (probe knob `wloadmov=1`).
+    /// Measured (57b261c3): the teeth go (Heart hold 120 -> 4) and window rest is unchanged, but
+    /// the moment the squeezing windows stop the contact model switches and the hold starts
+    /// with a jump (Heart hsqz hold 3.6 -> 8.1 mm, Donut 1.5 -> 8.2, Heart unheld 14.9 -> 32.4).
+    /// Off.
+    public static var windowContactLoadMovingOnly = false
     func resolveContactPositionOnly(vertex i:Int,penetration d:Double,normal n:Vector2,
                                     fromWindow:Bool=false,hardContactOffset:Double?=nil,
                                     obstacleVelocity:Vector2?=nil,friction:Double=0,dt:Double=0) {
@@ -10077,9 +10106,11 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         let depth = -d
         let shift=n*depth
         workingPositions[i] += shift;workingPreviousPositions[i] += shift
-        if SoftBalloon.windowContactFrictionFromLoad, let w=obstacleVelocity, dt>0 {
+        if SoftBalloon.windowContactFrictionFromLoad, let w=obstacleVelocity, dt>0,
+           !(SoftBalloon.windowContactLoadMovingOnly && w == .zero) {
             // No velocity into the obstacle remains (relative to its own velocity).
-            let approach=(workingPositions[i]-workingPreviousPositions[i]).dot(n)-w.dot(n)*dt
+            let wn=SoftBalloon.windowContactLoadIgnoresWindowAdvance ? Swift.min(w.dot(n),0):w.dot(n)
+            let approach=(workingPositions[i]-workingPreviousPositions[i]).dot(n)-wn*dt
             if approach<0 {workingPreviousPositions[i] += n*approach}
             if friction>0 {
                 // Coulomb friction bounded by this correction's own normal load.
