@@ -229,7 +229,7 @@ final class GasNetworkTests: XCTestCase {
         XCTAssertLessThan(gas.jet.axis.y, -0.9, "nozzle points down")
     }
 
-    func testRampToStandardIsLinearOverTransition() throws {
+    func testRampToStandardCompletesOverTransition() throws {
         let derived = DerivedDefaults.derive(law: Self.law, lambdaStd: BalloonCalibration.lambdaStd)
         let puff = DerivedDefaults.moles(ambientVolume: derived.singleInflateVolume)
         let (balloon, gas) = try makeRound { balloon, gas in
@@ -241,11 +241,47 @@ final class GasNetworkTests: XCTestCase {
         }
         gas.rampTotal(to: .standard, species: .air, duration: 0.5, env: .standardAir)
         try settle(balloon, gas, seconds: 0.25)
+        // Q20 sets the transition time, not a profile: linear in moles (emptyease 0) puts the
+        // midpoint here; the empty-end profile (EmptyEndProfile) is slower out of the
+        // near-empty start in moles. Either way the gas is between start and goal.
         let mid = puff + 0.5 * (gas.standardMoles - puff)
-        XCTAssertEqual(gas.totalMoles, mid, accuracy: gas.standardMoles * 0.01)
+        if GasNetwork.emptyEndProfileMode == 0 {
+            XCTAssertEqual(gas.totalMoles, mid, accuracy: gas.standardMoles * 0.01)
+        } else {
+            XCTAssertGreaterThan(gas.totalMoles, puff + 0.1 * (gas.standardMoles - puff))
+            XCTAssertLessThan(gas.totalMoles, mid)
+        }
         try settle(balloon, gas, seconds: 0.3)
         XCTAssertEqual(gas.totalMoles, gas.standardMoles, accuracy: gas.standardMoles * 1e-9)
         XCTAssertLessThan(balloon.maxSpeed(), 1.5, "0.5 s过渡后顶点速度应在容差内")
+    }
+
+    /// Empty-end ramp profile: the full delta arrives within the duration, monotonically,
+    /// with zero rate at a zero end; ramps at or above standard keep the linear schedule.
+    func testEmptyEndProfileDeliversExactDeltaSmoothly() throws {
+        let knee = 0.74
+        XCTAssertNil(EmptyEndProfile(start: knee, delta: 1.5 * knee, knee: knee, mode: 2), "at/above standard stays linear")
+        XCTAssertNil(EmptyEndProfile(start: 0.5 * knee, delta: -0.4 * knee, knee: knee, mode: 1), "mode 1 only touches zero ends")
+        for (start, delta) in [(knee, -knee), (0.0, knee), (0.0, 0.043 * knee), (0.957 * knee, -0.937 * knee), (0.5 * knee, 0.05 * knee), (0.2 * knee, 2 * knee)] {
+            let p = try XCTUnwrap(EmptyEndProfile(start: start, delta: delta, knee: knee, mode: 2))
+            var ramp = GasRamp(deltaMoles: delta, species: nil, deltaLiquid: 0, duration: 0.5, elapsed: 0)
+            ramp.emptyEnd = p
+            var applied = 0.0, previous = 1.0, rates: [Double] = []
+            for _ in 0..<120 {
+                let f = ramp.advance(0.5 / 120)
+                XCTAssertGreaterThanOrEqual(f, 0)
+                applied += f; rates.append(f)
+                let r = ramp.remainingFraction(min(ramp.elapsed / ramp.duration, 1))
+                XCTAssertLessThanOrEqual(r, previous); previous = r
+            }
+            XCTAssertTrue(ramp.isFinished)
+            XCTAssertEqual(applied, 1, accuracy: 1e-12)
+            if start == 0 || start + delta == 0 {
+                // Rate at the zero end is a small fraction of the peak (no snap into/out of empty).
+                let end = start == 0 ? rates.first! : rates.last!
+                XCTAssertLessThan(end, 0.05 * rates.max()!)
+            }
+        }
     }
 
     func testPuffRespectsOverInflationSetting() throws {
