@@ -84,7 +84,8 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     case "ordb": SoftBalloon.contactOrderBridgesNearFace = value != 0   // flat-face order runs include vertices resting just off the face next to a contact
     case "ordl": SoftBalloon.contactOrderLaysBridgedOnFace = value != 0   // a resting vertex put back in order is laid on the face
     case "wload": SoftBalloon.windowContactFrictionFromLoad = value != 0   // late window contact keeps no velocity into the window; friction from its own load
-    case "wgone": PhysicsWorld.departedWindowFade = value != 0   // a window that disappears while pressing a balloon fades out over the new-window ramp
+    case "wgone": PhysicsWorld.departedWindowWithdraws = value != 0   // a window that disappears while pressing a balloon withdraws from it at a bounded speed
+    case "wgonev": PhysicsWorld.departedWindowSpeedScale = value   // that speed as a multiple of retreatMaxSpeed (default 0.25)
     case "pinhold": PhysicsWorld.pinHoldsTouchedMaterial = value != 0   // pin holds the touched membrane where it is
     case "handgrip": PhysicsWorld.handOrientationGrip = Int(value)   // hand-orientation hold: 0 P-D on the velocity field (old), 1 grip (achieved rotation, strength-bounded slip)
     case "gripfreq": PhysicsWorld.handGripFrequencyScale = value   // grip stiffness as a multiple of the grab frequency
@@ -866,6 +867,9 @@ if args.count > 7 && args[7] == "wgone" {
     let fams = (env["BS_WGONE_FAMILIES"] ?? "round,heart,donut,bunny,notes,rabbit-cookie,treble").split(separator: ",").compactMap { BalloonShape(rawValue: String($0)) }
     let depth = Double(env["BS_WGONE_DEPTH"] ?? "") ?? 0.03
     let side = env["BS_WGONE_SIDE"] == "1"
+    // BS_WGONE_SHELF=1: the balloon rests on a window top (a shelf) instead, which then disappears:
+    // the centroid's fall after 5/10/15/20/30 frames (a support that is gone must not hold it up).
+    let shelf = env["BS_WGONE_SHELF"] == "1"
     let frameRoot = env["BS_FRAMES"].map { URL(fileURLWithPath: $0, isDirectory: true) }
     var s = settings; s.balloonSleepOptions = BalloonSleepOptions(enabled: false)
     let catalog = assets.filter { $0.shape != "donut" } + [try generalDonutAsset()]
@@ -873,8 +877,8 @@ if args.count > 7 && args[7] == "wgone" {
         let w = appLikeWorld(); w.setMaterialTailRowCandidateEnabled(true)
         var tt = 0.0
         var f = try w.stepOwned(realElapsed: 0, obstacles: snapshot(0, []), commands: catalog.map { .registerMesh($0) } + [.applySettings(s)], substepsPerFrame: substeps)
-        f = try w.stepOwned(realElapsed: 0, obstacles: snapshot(0, []), commands: [birth(shape, Vector2(x: side ? 0.2 : 1.6, y: 0.4))], substepsPerFrame: substeps)
-        var windows: [WindowObstacle] = []
+        f = try w.stepOwned(realElapsed: 0, obstacles: snapshot(0, []), commands: [birth(shape, Vector2(x: side ? 0.2 : 1.6, y: shelf ? 0.75 : 0.4))], substepsPerFrame: substeps)
+        var windows: [WindowObstacle] = shelf ? [WindowObstacle(id: 32, frame: BoardRect(x: 1.0, y: -0.5, width: 1.2, height: 0.8), layer: .normal, cornerRadius: 10 / 455.4)] : []
         var view: (c: P, span: Double)? = nil, frameNo = 0, phase = "rest"
         let dir = frameRoot.map { $0.appendingPathComponent(shape.rawValue, isDirectory: true) }
         if let d = dir { try FileManager.default.createDirectory(at: d, withIntermediateDirectories: true) }
@@ -939,6 +943,15 @@ if args.count > 7 && args[7] == "wgone" {
         let o = pose(), xs = o.map(\.x), ys = o.map(\.y)
         let restY = o.reduce(P(0, 0), +).y / Double(o.count)
         view = (P(0.5 * (xs.min()! + xs.max()!), 0.5 * (ys.min()! + ys.max()!)), 1.15 * max(xs.max()! - xs.min()!, ys.max()! - ys.min()!) + 0.1)
+        if shelf {
+            let held = try stepMeasured(10, draw: true)
+            windows = []; phase = "shelf gone"
+            let gone = try stepMeasured(60, draw: true)
+            let y0 = held.last!.cy
+            print(String(format: "%@ shelf gone: centroid fall after 5/10/15/20/30 frames %@ mm; max per-frame vertex move %.2f mm (shape %.2f)", shape.rawValue,
+                [4, 9, 14, 19, 29].map { String(format: "%.1f", (y0 - gone[$0].cy) * 1000) }.joined(separator: "/"), gone.map(\.move).max()! * 1000, gone.map(\.shape).max()! * 1000))
+            continue
+        }
         windows = [side
             ? WindowObstacle(id: 31, frame: BoardRect(x: xs.max()! - depth, y: -0.05, width: 0.5, height: ys.max()! + 0.3), layer: .normal, cornerRadius: 10 / 455.4)
             : WindowObstacle(id: 31, frame: BoardRect(x: xs.min()! - 0.05, y: ys.max()! - depth, width: xs.max()! - xs.min()! + 0.1, height: 0.5), layer: .normal, cornerRadius: 10 / 455.4)]

@@ -6444,61 +6444,93 @@ public final class PhysicsWorld {
 
     /// 刚出现的窗口把接触修正从0渐进到满的时长（秒，决策173）。设0即退回原行为。
     public static var newWindowRampSeconds = 0.25
-    /// A window that disappears while it presses a balloon is withdrawn over the same ramp a
-    /// new window is brought in with (`newWindowRampSeconds`), in reverse. While a window holds
-    /// a squashed membrane, every substep the membrane pass moves the pressed vertices back
-    /// towards their unpressed shape and the window projection puts them back (Bunny pressed
-    /// 30 mm by a window over its top, held: 13 mm and 13.5 mm per substep at the pressed
-    /// vertex; the floor side the same). With the window gone that whole step lands in the
-    /// first substep: 21 mm on one vertex in one frame (17 mm of it shape), and the stored
-    /// compression launches the body off the floor (8 cm hop after a 13 mm push-down). With
-    /// this switch the balloons the window touched in its last frame keep it, where it was,
-    /// as a contact whose correction fades from 1 to 0 over the ramp (the ramped contact path
-    /// an appearing window uses: not in the hard gate, joint static solve or material run
-    /// response); the squashed side comes back over those frames. Only balloons that touched
-    /// it; dropped when the ramp ends, the window id returns, or the balloon leaves the
-    /// window's layer. Probe knob `wgone=0` turns it off.
-    public static var departedWindowFade = true
-    private struct DepartedWindow { let obstacle: WindowObstacle; let sdf: RoundedRectSDF; let goneAt: Double }
-    /// Windows that disappeared while touching a balloon, per balloon (see `departedWindowFade`).
+    /// A window that disappears while it presses a balloon is taken away from it at a bounded
+    /// speed, not at once. While a window holds a squashed membrane, every substep the membrane
+    /// pass moves the pressed vertices back towards their unpressed shape and the window
+    /// projection puts them back (Bunny pressed 30 mm by a window over its top, held: 13 mm and
+    /// 13.5 mm per substep at the pressed vertex; the floor side the same). With the window gone
+    /// that whole step lands in the first substep: 21 mm on one vertex in one frame (17 mm of it
+    /// shape), and the stored compression launches the body off the floor (8 cm rise after a
+    /// 13 mm push-down). With this switch the balloons the window touched in its last frame keep
+    /// it as an obstacle that withdraws from them along their mean contact normal at
+    /// `departedWindowSpeedScale` x `retreatMaxSpeed` (the user's vertex speed bound for window
+    /// events; 0.25 x 0.9 = 0.225 m/s, 3.75 mm per 60 Hz frame, under the 6 mm per frame an
+    /// appearing window pushes with), through the moving-window contact path (inelastic
+    /// against the window's velocity; not in the hard gate, joint static solve or material run
+    /// response). The squashed side
+    /// follows it at that speed; a balloon resting on it falls freely, since its fall stays
+    /// slower than the withdrawal. Dropped as soon as the balloon no longer touches it, after
+    /// `departedWindowMaxSeconds`, when the window id returns, or when the balloon leaves the
+    /// window's layer; no sleep while it lasts; part of the frame transaction. Probe knob
+    /// `wgone=0` turns it off, `wgonev=<scale>` sets the speed scale.
+    /// Rejected: keeping it in place with its correction fading over the new-window ramp (the
+    /// appear ramp reversed): the squashed side came back the same, but a balloon resting on a
+    /// window that closed hung for the ramp (1 mm fall after 10 frames instead of 15-21 mm).
+    /// Speed scale measured (window over the top pressing 30 mm, then gone; largest per-frame
+    /// vertex move / rise above the pre-press rest): 0.25: 3.8-4.5 mm / -3 to 9 mm; 0.4: 6-7 mm /
+    /// 4-22 mm; 0.5: 7.5-8.7 mm / 11-23 mm; 1.0: 11.5-15 mm / 19-48 mm (off: 11.5-20.5 / 19-49).
+    public static var departedWindowWithdraws = true
+    public static var departedWindowSpeedScale = 0.25
+    /// Longest a departed window is kept while the balloon still touches it (s): 0.225 m of
+    /// withdrawal at the default speed, deeper than any press it can hold.
+    public static var departedWindowMaxSeconds = 1.0
+    private struct DepartedWindow {
+        let original: WindowObstacle
+        /// Unit direction away from the balloon (minus its mean contact normal on this window).
+        let direction: Vector2
+        let goneAt: Double
+        /// This frame's position, velocity and translation.
+        var current: WindowObstacle
+        var movement: Vector2
+    }
+    /// Windows that disappeared while touching a balloon, per balloon (see `departedWindowWithdraws`).
     private var departedWindows: [BalloonID: [DepartedWindow]] = [:]
 
     /// Record the windows that disappeared since the last stepped frame while touching a
     /// balloon (its last frame's contacts; a woken sleeper keeps the contacts it fell asleep
-    /// with), and retire the finished ones. Runs at frame start, before the contacts are cleared
-    /// and `frameWindows` is replaced.
+    /// with), retire the ones it no longer touches, and move the rest to this frame's position.
+    /// Runs at frame start, before the contacts are cleared and `frameWindows` is replaced.
     private func noteDepartedWindows(frameDt: Double) {
-        guard PhysicsWorld.departedWindowFade, PhysicsWorld.newWindowRampSeconds > 0 else {
+        guard PhysicsWorld.departedWindowWithdraws, PhysicsWorld.departedWindowSpeedScale > 0 else {
             if !departedWindows.isEmpty { departedWindows.removeAll() }
             return
         }
         let present = Set(lastObstacles.windows.map(\.id))
+        let speed = Swift.max(settings.retreatMaxSpeed, 1e-3) * PhysicsWorld.departedWindowSpeedScale
         var next: [BalloonID: [DepartedWindow]] = [:]
         for b in balloons where !b.isRemoving {
-            var list = (departedWindows[b.id] ?? []).filter {
-                !present.contains($0.obstacle.id) && $0.obstacle.layer == b.layer &&
-                    simTime - $0.goneAt + frameDt < PhysicsWorld.newWindowRampSeconds
+            func touched(_ id: Int) -> Bool { b.frameContacts.contains { $0.windowID == id && !$0.isBalloon } }
+            var list = (departedWindows[b.id] ?? []).filter { d in
+                !present.contains(d.original.id) && d.original.layer == b.layer && touched(d.original.id) &&
+                    simTime - d.goneAt + frameDt <= PhysicsWorld.departedWindowMaxSeconds
             }
             for c in b.frameContacts {
                 guard let id = c.windowID, !c.isBalloon, !present.contains(id),
-                      !list.contains(where: { $0.obstacle.id == id }),
+                      departedWindows[b.id]?.contains(where: { $0.original.id == id }) != true,
+                      !list.contains(where: { $0.original.id == id }),
                       let last = frameWindows.first(where: { $0.obstacle.id == id })?.obstacle,
                       last.layer == b.layer else { continue }
-                // It stays where it was, still: no sweep, no window velocity.
-                var w = last; w.previousFrame = w.frame; w.velocity = .zero
-                list.append(DepartedWindow(obstacle: w, sdf: w.sdf, goneAt: simTime))
+                var sum = Vector2.zero
+                for (_, n) in b.contactNormals where n.windowID == id { sum = sum + Vector2(x: Double(n.normal.x), y: Double(n.normal.y)) }
+                if sum.length < 1e-9 { sum = c.normal }
+                guard sum.length > 1e-9 else { continue }
+                list.append(DepartedWindow(original: last, direction: sum * (-1 / sum.length), goneAt: simTime,
+                                           current: last, movement: .zero))
+            }
+            for k in list.indices {
+                let d = list[k], r = d.original.frame
+                func shifted(_ t: Double) -> BoardRect {
+                    BoardRect(x: r.x + d.direction.x * speed * t, y: r.y + d.direction.y * speed * t, width: r.width, height: r.height)
+                }
+                let t0 = simTime - d.goneAt, t1 = t0 + frameDt
+                var w = d.original
+                w.frame = shifted(t1); w.previousFrame = shifted(t0); w.velocity = d.direction * speed
+                list[k].current = w
+                list[k].movement = d.direction * (speed * frameDt)
             }
             if !list.isEmpty { next[b.id] = list }
         }
         departedWindows = next
-    }
-
-    /// Contact correction factor of a departed window for this balloon (nil: not departed):
-    /// 1 - elapsed / ramp, counting this frame, kept below 1 so it always takes the ramped path.
-    private func departedWindowFade(_ w: WindowObstacle, for b: BalloonInstance) -> Double? {
-        guard !departedWindows.isEmpty, let d = departedWindows[b.id]?.first(where: { $0.obstacle.id == w.id }) else { return nil }
-        let fade = 1 - (simTime - d.goneAt + contactRampFrame.dt) / PhysicsWorld.newWindowRampSeconds
-        return Swift.min(normalEntryContactRamp(b), Swift.max(0, Swift.min(fade, 1.0.nextDown)))
     }
     /// 新静态窗口深压、移动窗口安全区相交即退避；沿用名称以兼容既有诊断 harness。
     public static var newWindowRetreatEnabled = true
@@ -6863,9 +6895,9 @@ public final class PhysicsWorld {
         let mu = normalOnly ? 0:settings.windowFriction
         let departed = departedWindows.isEmpty ? [] : departedWindows[b.id] ?? []
         let windowsHere = departed.isEmpty ? frameWindows
-            : frameWindows + departed.map { (obstacle: $0.obstacle, sdf: $0.sdf, movement: Vector2.zero) }
+            : frameWindows + departed.map { (obstacle: $0.current, sdf: $0.current.sdf, movement: $0.movement) }
         for (w, sdf, movement) in windowsHere where w.layer == b.layer {
-            let ramp = departedWindowFade(w, for: b) ?? windowContactRamp(w, for: b)
+            let ramp = windowContactRamp(w, for: b)
             // A covered material domain is prepared intact. Its rigid recovery
             // target and ALL static windows meet in late contact, rather than
             // flattening its rings separately before selected-area evaluation.
