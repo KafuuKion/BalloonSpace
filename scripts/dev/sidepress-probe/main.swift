@@ -1798,6 +1798,13 @@ if args.count > 7 && args[7] == "reqj" {
                             }.joined(separator: " "))
                         }
                         print(String(format: "stagedump nearest-membrane partition time so far %.2f ms", SoftBalloon.diagnosticNearestMembraneSeconds * 1000))
+                        // Regions: kind, vertices (count, first..last), deflated/standard area (mm2).
+                        if let rs = try? body.regionSnapshots() {
+                            for (k, r) in rs.enumerated() {
+                                let ids = r.construction.vertexIDs
+                                print(String(format: "stagedump region %d %@ %@ %d verts %d..%d deflated %.0f std %.0f mm2", k, r.construction.name, "\(r.construction.kind)", ids.count, ids.first ?? -1, ids.last ?? -1, r.construction.deflatedArea * 1e6, r.construction.standardArea * 1e6))
+                            }
+                        }
                         // Topology: outline loops (first-last vertex) and the mouth's vertices.
                         do {
                             var seen = Set<Int>(), loops: [String] = []
@@ -1870,6 +1877,13 @@ if args.count > 7 && args[7] == "reqj" {
                         line += " | pos"
                         for wv in watch where wv < x.count {
                             line += String(format: " v%d(%.2f,%.2f e%.2f)", wv, x[wv].x * 1000, x[wv].y * 1000, x[wv].distance(to: x[body.nextVertex[wv]]) * 1000)
+                        }
+                        // each region's area / target area (mm2) as last accepted
+                        if let rs = try? body.regionSnapshots() {
+                            line += " | reg"
+                            for (k, r) in rs.enumerated() {
+                                line += String(format: " r%d %.0f/%@", k, r.state.area * 1e6, r.state.targetArea.map { String(format: "%.0f", $0 * 1e6) } ?? "-")
+                            }
                         }
                     }
                     print(line)
