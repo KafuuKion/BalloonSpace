@@ -347,6 +347,7 @@ public struct OrientedBoundaryDomain: Equatable, Sendable {
     /// Candidate limits are memory/work thresholds, never physical refusal budgets.
     private func endpointCandidates(in q: [Vector2], tolerance: Double,
                                     collection: ConflictCollection?) throws -> [(Int, Int)]? {
+        if collection == nil { return uncollectedEndpointCandidates(in: q, tolerance: tolerance) }
         try collection?.charge(.metadata)
         let (scaled, overflow) = edges.count.multipliedReportingOverflow(by: 8)
         guard !overflow else { return nil }
@@ -438,6 +439,67 @@ public struct OrientedBoundaryDomain: Equatable, Sendable {
             return $0.0 == $1.0 ? $0.1 < $1.1 : $0.0 < $1.0
         }
         return pairs
+    }
+
+    /// `endpointCandidates` without a conflict collection (every endpoint validation and repair
+    /// scan): the same boxes, the same sweep, the same fallbacks and the same sorted pairs, without
+    /// the per-comparison budget closure. Boxes sort by (lx, edge index) and pairs by (i, j), both
+    /// total orders, so the result does not depend on the sort used; the fallback conditions (more
+    /// than `workLimit` overlap tests in total, more than `capacity` pairs) do not depend on the order
+    /// of the active list either.
+    private func uncollectedEndpointCandidates(in q: [Vector2], tolerance: Double) -> [(Int, Int)]? {
+        let (scaled, overflow) = edges.count.multipliedReportingOverflow(by: 8)
+        guard !overflow else { return nil }
+        let capacity = max(256, scaled)
+        struct Box { let index: Int; let lx: Double; let ux: Double; let ly: Double; let uy: Double }
+        var boxes: [Box] = []; boxes.reserveCapacity(edges.count)
+        for (index, e) in edges.enumerated() {
+            let a = q[e.a], b = q[e.b]
+            let magnitude = max(abs(a.x), abs(a.y), abs(b.x), abs(b.y), tolerance)
+            let dx = abs(b.x-a.x), dy = abs(b.y-a.y)
+            guard magnitude <= 1e100, magnitude == 0 || magnitude >= 1e-100,
+                  dx == 0 || (dx >= 1e-100 && dx <= 1e100),
+                  dy == 0 || (dy >= 1e-100 && dy <= 1e100) else { return nil }
+            let lx = (min(a.x,b.x)-tolerance).nextDown, ux = (max(a.x,b.x)+tolerance).nextUp
+            let ly = (min(a.y,b.y)-tolerance).nextDown, uy = (max(a.y,b.y)+tolerance).nextUp
+            guard lx.isFinite,ux.isFinite,ly.isFinite,uy.isFinite,lx<=ux,ly<=uy else {return nil}
+            boxes.append(Box(index:index,lx:lx,ux:ux,ly:ly,uy:uy))
+        }
+        boxes.sort { $0.lx == $1.lx ? $0.index < $1.index : $0.lx < $1.lx }
+        let (workLimit, workOverflow) = capacity.multipliedReportingOverflow(by:8)
+        guard !workOverflow else {return nil}
+        // Pairs are packed as i * edgeCount + j (i < j < edgeCount): sorting the packed keys is
+        // the (i, j) lexicographic order.
+        let edgeCount = edges.count
+        var keys: [Int] = []
+        var comparisons = 0
+        var failed = false
+        edges.withUnsafeBufferPointer { edges in
+        boxes.withUnsafeBufferPointer { boxes in
+            var active = [Box](); active.reserveCapacity(boxes.count)
+            for b in boxes {
+                var kept = 0
+                for k in active.indices where !(active[k].ux < b.lx) {
+                    active[kept] = active[k]; kept += 1
+                }
+                active.removeLast(active.count - kept)
+                for a in active {
+                    comparisons += 1
+                    if comparisons > workLimit { failed = true; return }
+                    if a.uy < b.ly || b.uy < a.ly {continue}
+                    let i = min(a.index,b.index), j = max(a.index,b.index)
+                    let e = edges[i], f = edges[j]
+                    if e.cycle == f.cycle && (e.a == f.b || e.b == f.a) {continue}
+                    guard keys.count < capacity else { failed = true; return }
+                    keys.append(i * edgeCount + j)
+                }
+                active.append(b)
+            }
+        }
+        }
+        if failed { return nil }
+        keys.sort()
+        return keys.map { ($0 / edgeCount, $0 % edgeCount) }
     }
 
     /// Calls unchanged narrow predicates in original pair order on all retained candidates.
