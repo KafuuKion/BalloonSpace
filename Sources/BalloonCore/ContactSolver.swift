@@ -4777,6 +4777,45 @@ public struct ContactSolver {
         return NearestEdge(edge: bestEdge, t: bestT, q: bestQ, distance: bestDist)
     }
 
+    /// Inter-balloon point rows in a peer's concave corner get a second row (default off). A
+    /// row pushes a point out along its single nearest edge. Outside a peer, inside the contact
+    /// band of both walls of a concave corner (a Heart's tip in another Heart's top notch), the
+    /// nearest wall changes from substep to substep, so the push alternates between two
+    /// directions about 80 degrees apart and the point never comes to rest (a strict
+    /// 2-frame cycle of 0.2-0.3 mm per frame; with the other pile options on, the last thing
+    /// keeping 20-balloon piles awake). With this option the early pass adds a row against the
+    /// adjacent wall when the point lies outside the peer within the band of both walls and its
+    /// nearest point on each is inside the edge (at a convex corner both clamp to the shared
+    /// vertex, so convex corners get no second row), and the walls differ by more than 20 degrees.
+    public static var contactConcaveCornerRows = false
+
+    private func concaveCornerRows(_ candidates: [ContactCandidate], balloons: [SoftBalloon]) -> [ContactCandidate] {
+        var extra: [ContactCandidate] = []
+        let r = capsuleRadius, corner = Foundation.cos(20.0 * Double.pi / 180)
+        for c in candidates where c.vertexBalloon != c.edgeBalloon && c.edges.count > 1 && !c.materialInterior {
+            let a = balloons[c.vertexBalloon], b = balloons[c.edgeBalloon]
+            let p = a.solverPositions[c.vertex]
+            let raw = Self.nearestEdge(point: p, on: b, edges: c.edges)
+            guard raw.edge >= 0, raw.distance < r, raw.t > 0, raw.t < 1 else { continue }
+            let x = b.solverPositions, next = b.nextVertex, prev = b.prevVertex
+            func outward(_ e: Int) -> Vector2? {
+                let ab = x[next[e]] - x[e], len = ab.length
+                return len > 1e-12 ? Vector2(x: ab.y / len, y: -ab.x / len) : nil
+            }
+            guard let n0 = outward(raw.edge), (p - raw.q).dot(n0) > 0 else { continue }
+            for g in [prev[raw.edge], next[raw.edge]] where g >= 0 && g != raw.edge && c.edges.contains(g) {
+                let pa = x[g], ab = x[next[g]] - pa, l2 = ab.lengthSquared
+                if l2 < 1e-24 { continue }
+                let t = (p - pa).dot(ab) / l2
+                if t <= 0 || t >= 1 { continue }
+                let q = pa + ab * t
+                guard q.distance(to: p) < r, let ng = outward(g), (p - q).dot(ng) > 0, ng.dot(n0) < corner else { continue }
+                extra.append(ContactCandidate(vertexBalloon: c.vertexBalloon, vertex: c.vertex, edgeBalloon: c.edgeBalloon, edges: [g]))
+            }
+        }
+        return extra
+    }
+
     /// 顶点对一组候选边的最近特征（与 `project` 里第 1、2 步同一套算法，供预扫复用）。
     static func nearestFeature(point p: Vector2, on b: SoftBalloon, edges: [Int])
         -> (edge: Int, t: Double, distance: Double, normal: Vector2, side: Double)? {
@@ -4865,6 +4904,12 @@ public struct ContactSolver {
         }
 
         guard balloons.allSatisfy({ $0.provenanceFailureReason == nil }) else { return }
+        // Second rows for points in a peer's concave corner (`contactConcaveCornerRows`).
+        var candidates = candidates
+        if ContactSolver.contactConcaveCornerRows && !normalPositionOnly && !Self.materialRunResponseEnabled {
+            let extra = concaveCornerRows(candidates, balloons: balloons)
+            if !extra.isEmpty { candidates += extra }
+        }
         if !normalPositionOnly { normalDampingRows.removeAll(keepingCapacity: true) }
         if balloonContactNormals.count != balloons.count {
             balloonContactNormals = Array(repeating: [], count: balloons.count)

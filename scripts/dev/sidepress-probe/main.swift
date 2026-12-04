@@ -143,6 +143,7 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     case "bfavg": ContactSolver.contactFrictionAveraging = Int(value)   // inter-balloon friction as a Jacobi average: 1 per vertex, 2 per row (0 off)
     case "bfric": settings.balloonFrictionSlider = value   // balloon friction slider (default 80: mu 1)
     case "deepv": PhysicsWorld.deepPairCancelsApproach = value != 0   // deep-pair separation cancels the pair's approach (inelastic), not pure transport
+    case "cornerrows": ContactSolver.contactConcaveCornerRows = value != 0   // a point in a peer's concave corner gets a row against both walls
     case "spawnbox": PhysicsWorld.spawnPlacesCheckedBox = value != 0   // 0: vertex mean on the checked box centre (old birth placement)
     case "l3centre": PhysicsWorld.l3DiscCentre = Int(value)   // L3 wall/window disc centre: 0 vertex mean (old), 1 area centroid
     case "deeparea": PhysicsWorld.deepPairCentre = Int(value)   // deep-pair rule centre: 0 vertex mean (old), 1 area centroid
@@ -1124,14 +1125,31 @@ if args.count > 7 && args[7].hasPrefix("drag") {
         let f0 = fr.first ?? 0, f1 = fr.last ?? Int.max
         let ids = Dictionary(uniqueKeysWithValues: f.metadata.balloons.compactMap { b in w.debugBody(of: b.id).map { (ObjectIdentifier($0), "\(b.shape.rawValue)\(b.id)") } })
         var prev: [Vector2] = [], prevHist: [Vector2] = []
+        // BS_PILESTAGE_ALL=1: also every other body's mass-weighted move per stage ("pall" lines, um and mg).
+        let all = ProcessInfo.processInfo.environment["BS_PILESTAGE_ALL"] == "1"
+        var allPrev: [ObjectIdentifier: [Vector2]] = [:]
         SoftBalloon.diagnosticAnyStageHook = { name, b in
-            guard b === body, pileStageFrame >= f0, pileStageFrame <= f1 else { return }
+            guard pileStageFrame >= f0, pileStageFrame <= f1 else { return }
+            if all {
+                let x = b.positions, ms = b.masses, key = ObjectIdentifier(b)
+                if name != "0外力", let p = allPrev[key], p.count == x.count {
+                    var cm = Vector2.zero, mt = 0.0
+                    for i in x.indices where i < ms.count { cm += (x[i] - p[i]) * ms[i]; mt += ms[i] }
+                    if mt > 0 { print(String(format: "pall f%d %@ %@ %+.3f %+.3f %.3f", pileStageFrame, name, ids[key] ?? "?", cm.x / mt * 1e6, cm.y / mt * 1e6, mt * 1e6)) }
+                }
+                allPrev[key] = x
+            }
+            guard b === body else { return }
             let x = b.positions, h = b.previousPositions
             if name == "0外力" { prev = x; prevHist = h; return }
             guard prev.count == x.count, prevHist.count == h.count else { prev = x; prevHist = h; return }
             var best = 0.0, bv = -1
             for i in x.indices { let d = x[i].distance(to: prev[i]); if d > best { best = d; bv = i } }
-            var line = String(format: "pstage f%d %@ max %.3f @v%d", pileStageFrame, name, best * 1000, bv)
+            // the body's mass-weighted mean move in this stage (um)
+            let ms = b.masses; var cm = Vector2.zero, mt = 0.0
+            for i in x.indices where i < ms.count { cm += (x[i] - prev[i]) * ms[i]; mt += ms[i] }
+            if mt > 0 { cm = cm * (1 / mt) }
+            var line = String(format: "pstage f%d %@ max %.3f @v%d com(%+.2f,%+.2f)um", pileStageFrame, name, best * 1000, bv, cm.x * 1e6, cm.y * 1e6)
             for v in watch where v < x.count { let d = x[v] - prev[v]; line += String(format: " v%d(%+.3f,%+.3f)", v, d.x * 1000, d.y * 1000) }
             // history (previous position) shifts of the watched vertices in this stage
             for v in watch where v < h.count { let d = h[v] - prevHist[v]; if d.length > 1e-7 { line += String(format: " h%d(%+.3f,%+.3f)", v, d.x * 1000, d.y * 1000) } }
