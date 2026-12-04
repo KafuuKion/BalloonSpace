@@ -310,21 +310,22 @@ public final class SoftBalloon {
     /// Internal gas channel (Q82; public for A/B, off by default; see `localFillChannelDelays`):
     /// a part narrower than a wider chamber the gas reaches after it, close by, passes the gas
     /// on and swells only later, by this many `localFillSeconds` per unit of ln(chamber width /
-    /// own width). 0 is off. At 2 the Notes nozzle order read on the authored path (probe
-    /// p_* columns) is LH=LS > BL > BR > RH > RS (base: RS 0.33 s before RH), but with the
-    /// probe's blend-aligned lobe progress RS still leads RH by 0.07 s and BL passes LS by one
-    /// frame, and the cursor-minus-nozzle contrast falls in every family (Heart 0.056 ->
-    /// 0.044, sidepress-probe reqj inject/injectn). Not the default for that reason.
+    /// own width). 0 is off. At 2 (with the cap of 3) the Notes nozzle order read on the
+    /// authored path (probe p_* columns, crossing 0.62) is LH=LS 2.08 > BL 2.48 > BR 2.85 >
+    /// RH 3.12 > RS 3.22 s (base: RS 2.90 before RH 3.23), but with the probe's blend-aligned
+    /// lobe progress RS still leads RH by 0.05 s and BL passes LS by 0.03 s, and the cursor-
+    /// minus-nozzle contrast falls by 1-5 % in six families (sidepress-probe reqj
+    /// inject/injectn). Not the default for that reason.
     public static var localFillChannel = 0.0
     /// How far (multiples of the part's own width, through the cavity) the wider chamber of
     /// `localFillChannel` may lie (public for A/B diagnosis only).
     public static var localFillChannelReach = 1.5
     /// No part waits longer than this multiple of its own arrival delay (0: no cap; public
-    /// for A/B diagnosis only). 1 keeps the cursor contrast of Round/Heart/Notes within 2 %
-    /// and raises it for Rabbit-Cookie and Treble (a cursor in a narrow tip no longer holds
-    /// back the injected part itself), but Bunny still loses 7.5 % and the Notes left stem
-    /// falls behind the beam.
-    public static var localFillChannelCap = 0.0
+    /// for A/B diagnosis only): near the source the injected gas is there at once. Without a
+    /// cap a cursor in a narrow tip held back the injected part itself (cursor contrast Heart
+    /// -21 %, Bunny -12 %, Rabbit-Cookie -15 % at lfchan 2); 3 leaves -1..-5 % (Rabbit-Cookie
+    /// +14 %); 1 moved the Notes left stem behind the beam.
+    public static var localFillChannelCap = 3.0
     /// The neck tube and flare (`gasLoadNeck` weight > 0) take no channel delay (A/B only;
     /// measured to change little).
     public static var localFillChannelSkipsNeck = false
