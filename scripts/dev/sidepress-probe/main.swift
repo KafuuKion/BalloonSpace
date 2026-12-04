@@ -140,7 +140,8 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     case "nmsamples": SoftBalloon.nearestMembraneSamples = Int(value)   // gasmass=5 area samples per region
     case "rubber": SoftBalloon.latexMassByThickness = value != 0   // gasmass=5: latex per rest length x thickness (knot/lip thickening)
     case "cndleft": ContactSolver.contactNormalDampingOnLeftVelocity = value != 0   // contact normal damping on the velocity the substep leaves (0: start-of-substep velocity via history)
-    case "bfavg": ContactSolver.contactFrictionAveraging = Int(value)   // inter-balloon friction as a Jacobi average: 1 per vertex, 2 per row; 3 sequential (Gauss-Seidel) friction (0 off)
+    case "bfavg": ContactSolver.contactFrictionAveraging = Int(value)   // inter-balloon friction as a Jacobi average: 1 per vertex, 2 per row; 3 sequential (Gauss-Seidel) friction; 9 sequential between balloons at rest, default while moving (0 off)
+    case "bfbody": ContactSolver.contactFrictionJacobiBodySpeed = value / 1000   // mode 9: body mean speed (mm/s) above which a row keeps Jacobi friction
     case "bfric": settings.balloonFrictionSlider = value   // balloon friction slider (default 80: mu 1)
     case "deepv": PhysicsWorld.deepPairCancelsApproach = Int(value)   // deep-pair separation cancels the pair's approach (inelastic): 1 always, 2 resting supports only (gap within one step); 0 pure transport
     case "cornerrows": ContactSolver.contactConcaveCornerRows = value != 0   // a point in a peer's concave corner gets a row against both walls
@@ -214,6 +215,32 @@ let display = BoardRect(x: 0, y: 0, width: 3.32, height: 2.16)
 let pointsPerMeter = 1512.0 / display.width
 world.numericalContactMetersPerPixel = 1 / (pointsPerMeter * 2)
 let dt = 1.0 / 60, substeps = knobSubsteps
+// BS_ROWSTAT=<frames>: inter-balloon contact rows of the early (friction) pass per block of
+// frames (drag settle and side press): rows per frame, depth mean/max, |slide| mean, the share
+// clamped at the Coulomb bound, and the share whose slide reverses its sign from the row's
+// previous substep at the same vertex (a period-2 dither).
+var rowStatFrame = 0
+if let spec = ProcessInfo.processInfo.environment["BS_ROWSTAT"], let block = Int(spec), block > 0 {
+    var bucket = -1, rows = 0, penSum = 0.0, penMax = 0.0, slideSum = 0.0, clamped = 0, flips = 0, paired = 0
+    var frames = Set<Int>(), lastSlide: [ObjectIdentifier: [Int: (Int, Double)]] = [:]
+    ContactSolver.diagnosticPairRowHook = { a, v, e, e0, e1, t, pen, n, slide, corr, kind in
+        guard kind == 0, a !== e else { return }
+        let b = rowStatFrame / block
+        if b != bucket {
+            if rows > 0 {
+                print(String(format: "rowstat f%d-%d rows/frame %.1f pen mean %.3f max %.3f mm |slide| mean %.3f mm clamped %.0f%% flips %.0f%%",
+                    bucket * block, bucket * block + block - 1, Double(rows) / Double(max(frames.count, 1)), penSum / Double(rows) * 1000, penMax * 1000,
+                    slideSum / Double(rows) * 1000, 100 * Double(clamped) / Double(rows), 100 * Double(flips) / Double(max(paired, 1))))
+            }
+            bucket = b; rows = 0; penSum = 0; penMax = 0; slideSum = 0; clamped = 0; flips = 0; paired = 0; frames = []
+        }
+        rows += 1; penSum += abs(pen); penMax = max(penMax, abs(pen)); slideSum += abs(slide); frames.insert(rowStatFrame)
+        if abs(corr) < abs(slide) - 1e-12 { clamped += 1 }
+        let key = ObjectIdentifier(a), stamp = rowStatFrame * 8
+        if let last = lastSlide[key]?[v], abs(last.1) > 1e-6, abs(slide) > 1e-6 { paired += 1; if last.1 * slide < 0 { flips += 1 } }
+        lastSlide[key, default: [:]][v] = (stamp, slide)
+    }
+}
 
 let ceiling: [WindowObstacle] = channel > 0
     ? [WindowObstacle(id: 2, frame: BoardRect(x: -0.5, y: channel, width: display.width + 1, height: 1), layer: .normal, cornerRadius: 10 / 455.4)] : []
@@ -1168,7 +1195,7 @@ if args.count > 7 && args[7].hasPrefix("drag") {
         }
     }
     for k in 0..<settleFrames {
-        pileStageFrame = k
+        pileStageFrame = k; rowStatFrame = k
         if k == pileStageStart { installPileStage() }
         tt += dt; f = try w.stepOwned(realElapsed: dt, obstacles: snapshot(tt, []), commands: [], substepsPerFrame: substeps); foldTrace(f)
         if trace && k % 120 == 119 && PhysicsWorld.diagnosticSleepHook != nil {
@@ -2651,7 +2678,7 @@ while true {
     let win = BoardRect(x: windowX, y: -0.5, width: windowWidth, height: display.height + 1)
     let obstacle = WindowObstacle(id: 1, frame: win, previousFrame: prev, velocity: Vector2(x: vx, y: 0), layer: .normal, cornerRadius: 10 / pointsPerMeter)
     t += dt
-    pressDumpFrame = n + 1
+    pressDumpFrame = n + 1; rowStatFrame = n
     let stepStarted = DispatchTime.now().uptimeNanoseconds, cpuStarted = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
     frame = try world.stepOwned(realElapsed: dt, obstacles: snapshot(t, [obstacle]), commands: [], substepsPerFrame: substeps)
     let stepMS = Double(DispatchTime.now().uptimeNanoseconds - stepStarted) / 1e6

@@ -314,7 +314,26 @@ public struct ContactSolver {
     /// the rows keep their order, inputs and Coulomb bound, but each row's relative slide is read
     /// from velocities that already carry the friction corrections of the rows before it, so a
     /// shared vertex is not cancelled twice and an unshared row is unchanged.
+    /// 9: mode 3 for rows between balloons at rest, the default friction while either balloon of
+    /// the row moves (`contactFrictionJacobiBodySpeed`). The default's overshoot is a period-2
+    /// tangential dither of up to mu x depth per substep: in a settled pile it is the buzz that
+    /// keeps piles awake (rows about 1 mm deep, |slide| 1.4 mm per substep, 68% reverse sign
+    /// every substep; mode 3: 0.23 mm, 0%), but in the side press it is what keeps the seam
+    /// smooth. The Heart pair, carried by the window and then pressed into the wall, dithers
+    /// 1.3 mm per substep on every row while carried and about 8 mm on 9 mm deep rows while
+    /// pressed; without it the Heart outline buckles into teeth on the Round (every other Heart
+    /// vertex on the Round, the ones between 5-8 mm back; gap 0.6 seam jag 2.7 -> 4.5 mm).
+    /// Measured at Heart gap 0.6: exact friction (mode 3, several symmetric projected
+    /// Gauss-Seidel sweeps, per-pair patch friction), any mu up to infinite, an over-relaxed
+    /// mode 3 (gain 1.5-3) and a row criterion by closing speed or depth all leave the teeth
+    /// (seam jag 3-5.4 mm); the default's own gain sets it (Jacobi gain 0.5: 5.0, 1: 2.7, 1.5:
+    /// 1.5 mm). The buzz needs no body motion (zero net momentum), so balloons at rest switch it
+    /// off and moving ones keep the default.
     public static var contactFrictionAveraging = 0
+    /// Mode 9 of `contactFrictionAveraging`: a row keeps the default (Jacobi) friction while
+    /// either balloon's mass-weighted mean velocity at the substep start exceeds this (m/s).
+    public static var contactFrictionJacobiBodySpeed = 0.05
+    private var bodyMeanSpeed: [Double] = []
     private var frictionVelocity: [Vector2] = []
     private var frictionRows: [(p: Int, a: Int, b: Int, t: Double, dP: Vector2, dA: Vector2, dB: Vector2, shift: Double)] = []
     private var frictionShare: [Double] = []
@@ -4950,7 +4969,18 @@ public struct ContactSolver {
         for i in 0..<total { accum[i] = .zero; accumShift[i] = .zero; pairPenetrationNow[i] = 0 }
         let frictionMode = !normalPositionOnly && friction > 0 ? ContactSolver.contactFrictionAveraging : 0
         let averageFriction = frictionMode == 1 || frictionMode == 2
-        let sequentialFriction = frictionMode == 3
+        let sequentialFriction = frictionMode == 3 || frictionMode == 9
+        let movingJacobi = frictionMode == 9
+        if movingJacobi {
+            // Mode 9: each balloon's mass-weighted mean velocity at the substep start.
+            if bodyMeanSpeed.count < balloons.count { bodyMeanSpeed = [Double](repeating: 0, count: balloons.count) }
+            for (bi, b) in balloons.enumerated() {
+                let v = b.solverVelocities, m = b.solverMasses
+                var p = Vector2.zero, mt = 0.0
+                for i in 0..<b.vertexCount { p += v[i] * m[i]; mt += m[i] }
+                bodyMeanSpeed[bi] = mt > 0 ? (p * (1.0 / mt)).length : 0
+            }
+        }
         if sequentialFriction {
             if frictionVelocity.count < total { frictionVelocity = [Vector2](repeating: .zero, count: total) }
             for (bi, b) in balloons.enumerated() {
@@ -5389,7 +5419,11 @@ public struct ContactSolver {
             // 库仑摩擦：切向相对位移限制在μ·|穿透|内
             if !normalPositionOnly && friction > 0 {
                 let tan = Vector2(x: -n.y, y: n.x)
-                let sequential = sequentialFriction && !isSelf
+                var sequential = sequentialFriction && !isSelf
+                if sequential && movingJacobi
+                    && Swift.max(bodyMeanSpeed[c.vertexBalloon], bodyMeanSpeed[c.edgeBalloon]) > ContactSolver.contactFrictionJacobiBodySpeed {
+                    sequential = false
+                }
                 let kP = accumOffsets[c.vertexBalloon] + c.vertex, kA = accumOffsets[c.edgeBalloon] + e0, kB = accumOffsets[c.edgeBalloon] + e1
                 let vEdge0 = sequential ? frictionVelocity[kA] * (1.0 - t) + frictionVelocity[kB] * t
                     : b.solverVelocities[e0] * (1.0 - t) + b.solverVelocities[e1] * t
