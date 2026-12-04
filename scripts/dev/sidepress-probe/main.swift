@@ -1862,6 +1862,15 @@ if args.count > 7 && args[7] == "reqj" {
                         }
                         line += String(format: " turn %.0f @v%d", worst, wi)
                     }
+                    // throat polygon area from the current positions (mm2)
+                    if let rs = try? body.regionSnapshots() {
+                        for r in rs where "\(r.construction.kind)" == "throat" {
+                            let ids = r.construction.vertexIDs
+                            var a2 = 0.0
+                            for k in ids.indices { let p = x[ids[k]], q = x[ids[(k + 1) % ids.count]]; a2 += p.cross(q) }
+                            line += String(format: " thr %.1f", 0.5 * a2 * 1e6)
+                        }
+                    }
                     for wv in watch where wv < x.count {
                         let d = x[wv] - stagePrev[wv]
                         // move (mm) and signed turn after the stage (degrees, + toward the body's inside)
