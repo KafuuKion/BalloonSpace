@@ -6011,7 +6011,7 @@ public final class PhysicsWorld {
             for b in balloons { b.body.limitVisibleTurns() }
             try checkProvenanceBodyFailures(phase: "visible_turn_limit")
         }
-        // Option, off by default: facing walls of a cleft stop closing at a visible gap.
+        // Free wall gap (default 2.5 mm since 2026-12-05): facing walls of a cleft stop closing at a visible gap.
         if SoftBalloon.freeWallGapFloor > 0 {
             let wallGapStart = DispatchTime.now().uptimeNanoseconds
             // Each body reads and moves only its own outline (its diagnostic counts are taken under
