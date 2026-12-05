@@ -181,6 +181,9 @@ struct GasRamp: Equatable, Codable {
     /// Empty-end time profile (BS_KNOBS emptyease); nil keeps the ramp's own profile.
     /// Optional so older checkpoints decode and ramps without it encode unchanged.
     var emptyEnd: EmptyEndProfile? = nil
+    /// Profile of a drain-to-empty ramp in a chamber whose water alone sets the shape
+    /// (GasNetwork.liquidDrainProfile); nil keeps the drain uniform over the remaining time.
+    var liquidEmptyEnd: EmptyEndProfile? = nil
 
     /// Fraction of `deltaMoles` not yet applied at normalized time u (0...1).
     func remainingFraction(_ u: Double) -> Double {
@@ -269,6 +272,16 @@ struct GasRamp: Equatable, Codable {
     }
 
     var isFinished: Bool { duration <= 0 || elapsed >= duration }
+
+    /// Share of the current liquid a profiled drain-to-empty step removes, from time
+    /// fraction `u0` to the ramp's current time; nil without a liquid profile.
+    func liquidDrainTake(from u0: Double) -> Double? {
+        guard let p = liquidEmptyEnd, duration > 0 else { return nil }
+        let u1 = min(elapsed / duration, 1)
+        let before = p.remaining(u0, delta: -p.start), after = p.remaining(u1, delta: -p.start)
+        guard before > 0 else { return 1 }
+        return min(max(1 - after / before, 0), 1)
+    }
 
     /// 已生效的份额（duration为0的一次性斜坡在施加前记作0）。
     var progress: Double {
@@ -513,6 +526,20 @@ public final class GasNetwork {
         let region = regions[ci]
         if let b = region.selectedDryBinding { return (b.evaluator.deflatedArea.midpoint, b.evaluator.normalArea.midpoint) }
         return (region.deflatedArea, region.deflatedArea * region.lambdaStd * region.lambdaStd)
+    }
+
+    /// Empty-end profile of a drain to empty in a chamber that holds only water. The water
+    /// then sets the shape alone, on the same visible-size law as gas (the pure-water cavity
+    /// holds V ∝ (A - A_deflated)^1.5), so a drain uniform in volume moves the outline faster
+    /// and faster toward empty and stops it in the last frame, as a linear gas ramp did. It is
+    /// scheduled like a dry gas ramp to empty (`EmptyEndProfile`, x = water / standard volume
+    /// of the chamber); the water removed and the duration are unchanged. A chamber with gas
+    /// keeps the uniform drain, as its gas keeps its own schedule (`profileNewDryRamps`).
+    private func liquidDrainProfile(chamber ci: Int, water: Double) -> EmptyEndProfile? {
+        let mode = Self.emptyEndProfileMode
+        guard mode > 0, water > 0, mixtures.indices.contains(ci), mixtures[ci].totalMoles == 0,
+              !ramps[ci].contains(where: { $0.deltaMoles > 0 }) else { return nil }
+        return EmptyEndProfile(start: water, delta: -water, knee: regionStandardVolume(at: ci), mode: mode)
     }
 
     /// Attach the empty-end profile to the dry gas ramps appended to chamber `ci` from
@@ -1470,9 +1497,11 @@ public final class GasNetwork {
                         // This absolute empty request supersedes older water
                         // inputs, including those restored from a checkpoint.
                         ramps[ci].removeAll { $0.deltaLiquid != 0 || $0.drainsLiquidToEmpty }
-                        region.selectedWetCavity=wet.replacingStock(try wet.stock.cancellingQueuedWater())
+                        let drained=try wet.stock.cancellingQueuedWater()
+                        region.selectedWetCavity=wet.replacingStock(drained)
                         ramps[ci].append(GasRamp(deltaMoles:0,species:nil,deltaLiquid:0,
-                            duration:duration,elapsed:0,drainsLiquidToEmpty:true))
+                            duration:duration,elapsed:0,drainsLiquidToEmpty:true,
+                            liquidEmptyEnd:liquidDrainProfile(chamber:ci,water:drained.volume.value)))
                     }
                 } catch { selectedDryMutationFailure=error; return }
                 let first = ramps[ci].count
@@ -1578,7 +1607,8 @@ public final class GasNetwork {
                 for ci in chamberIndices {
                     ramps[ci].append(GasRamp(deltaMoles: 0, species: nil, deltaLiquid: -mixtures[ci].liquidVolume,
                                              duration: max(duration, 0), elapsed: 0, vented: false,
-                                             drainsLiquidToEmpty: true))
+                                             drainsLiquidToEmpty: true,
+                                             liquidEmptyEnd: liquidDrainProfile(chamber: ci, water: mixtures[ci].liquidVolume)))
                 }
             }
         }
@@ -1847,6 +1877,8 @@ public final class GasNetwork {
                             // algebraic ledger removes its entire remainder.
                             stock=try stock.beginEmpty()
                             output=stock.volume.value
+                        } else if let take=r.liquidDrainTake(from:progressBefore) {
+                            output=stock.volume.value*take
                         } else {
                             let remaining=1-progressBefore
                             guard remaining > 0 else {throw SelectedDryFailure.invalidInventory}
@@ -1878,7 +1910,8 @@ public final class GasNetwork {
                     if r.drainsLiquidToEmpty {
                         // 按剩余时长把当前水量匀速排空：最后一步`take`恰为1，无论中途被搬进来多少水都归零
                         let remainingBefore = max(1.0 - progressBefore, 0)
-                        let take = remainingBefore > 1e-12 ? min(f / remainingBefore, 1.0) : 1.0
+                        let take = r.liquidDrainTake(from: progressBefore)
+                            ?? (remainingBefore > 1e-12 ? min(f / remainingBefore, 1.0) : 1.0)
                         mixtures[ci].liquidVolume = max(before * (1.0 - take), 0)
                     } else {
                         mixtures[ci].liquidVolume = max(before + r.deltaLiquid * f, 0)
@@ -2162,7 +2195,8 @@ public final class GasNetwork {
                     if r.drainsLiquidToEmpty {
                         // 按剩余时长把当前水量匀速排空：最后一步`take`恰为1，无论中途被搬进来多少水都归零
                         let remainingBefore = max(1.0 - progressBefore, 0)
-                        let take = remainingBefore > 1e-12 ? min(f / remainingBefore, 1.0) : 1.0
+                        let take = r.liquidDrainTake(from: progressBefore)
+                            ?? (remainingBefore > 1e-12 ? min(f / remainingBefore, 1.0) : 1.0)
                         mixtures[ci].liquidVolume = max(before * (1.0 - take), 0)
                     } else {
                         mixtures[ci].liquidVolume = max(before + r.deltaLiquid * f, 0)

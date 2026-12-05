@@ -367,27 +367,27 @@ extension LiquidCommandTests {
     /// 完全放空期间`transferLiquid`会把水搬进命令时原本没水的腔。只给当时有水的腔建清空段，
     /// 接收腔就会留下残水。这里用`setMixture`把水只放在donut的一部分腔里（准备阶段直接设置mixture，
     /// 被测动作仍是真实命令），再开重力让它往下搬。
+    /// 纯水腔的排空按空端曲线（GasNetwork.liquidDrainProfile）走；匀速排空时这里第177帧曾抛出
+    /// terminal_motion_certificate_budget_exhausted（已知问题，2026-12-05 解除）。
     @Test func testFullDeflateEmptiesChamberThatReceivesTransferredWater() throws {
-        try withKnownIssue("World step throws terminal_motion_certificate_budget_exhausted during a full water deflate") {
-            let (world, id, obstacles) = try makeWorld(shape: .donut, gravity: true)
-            let gas = try #require(world.gasNetwork(of: id))
-            try run(world, obstacles, seconds: 1.0, commands: [.setGas(id: id, species: .liquidWater)])
-            // 只留一半的腔有水，另一半清空：排空期间重力会把水搬进后者
-            let chambers = gas.chamberIndices
-            #expect(chambers.count > 1)
-            var moved = 0.0
-            for (k, ci) in chambers.enumerated() where k % 2 == 1 {
-                var mix = gas.mixtures[ci]
-                moved += mix.liquidVolume
-                mix.liquidVolume = 0
-                gas.setMixture(mix, chamber: ci)
-            }
-            #expect(moved > 0, "应当确实腾空了一部分腔")
-            #expect(gas.totalLiquidVolume > 0, "另一部分腔仍应有水")
-            let standardVolume = try targetGeometricVolume(world, id, standard: true)
-            try run(world, obstacles, seconds: 4.0, commands: [.inflate(id: id, mode: .toEmpty, cursor: nil)])
-            #expect(gas.totalLiquidVolume < (standardVolume * 1e-3), "排空期间收到转移水的腔也必须归零")
+        let (world, id, obstacles) = try makeWorld(shape: .donut, gravity: true)
+        let gas = try #require(world.gasNetwork(of: id))
+        try run(world, obstacles, seconds: 1.0, commands: [.setGas(id: id, species: .liquidWater)])
+        // 只留一半的腔有水，另一半清空：排空期间重力会把水搬进后者
+        let chambers = gas.chamberIndices
+        #expect(chambers.count > 1)
+        var moved = 0.0
+        for (k, ci) in chambers.enumerated() where k % 2 == 1 {
+            var mix = gas.mixtures[ci]
+            moved += mix.liquidVolume
+            mix.liquidVolume = 0
+            gas.setMixture(mix, chamber: ci)
         }
+        #expect(moved > 0, "应当确实腾空了一部分腔")
+        #expect(gas.totalLiquidVolume > 0, "另一部分腔仍应有水")
+        let standardVolume = try targetGeometricVolume(world, id, standard: true)
+        try run(world, obstacles, seconds: 4.0, commands: [.inflate(id: id, mode: .toEmpty, cursor: nil)])
+        #expect(gas.totalLiquidVolume < (standardVolume * 1e-3), "排空期间收到转移水的腔也必须归零")
     }
 
     /// 纯水欠量时的「标准充气」要补到标准形态的几何容量。

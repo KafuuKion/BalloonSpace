@@ -236,6 +236,47 @@ import Foundation
         try deflate("second deflate")
         print("[waterfix] emptied \(family): first puff \(first) m^3 of \(puff), two puffs \(water) m^3, pure-water frames \(pureWaterFrames) of \(frames)")
     }
+    /// Every family on the App's World: fill with water, full deflate, two water puffs into the emptied body (it now
+    /// holds only water), 120 frames, then a full deflate of the pure-water body. No frame may be refused; it ends at 0
+    /// water and 0 gas. The drain of a chamber holding only water follows the empty-end profile of a gas ramp
+    /// (GasNetwork.liquidDrainProfile): before it, the uniform drain moved the walls faster and faster and the peak
+    /// vertex speed (0.72-0.92 m/s, air 0.29-0.69 m/s) fell in the drain's last frame.
+    @Test(arguments: ["round", "heart", "donut", "bunny", "notes", "rabbit-cookie", "treble"])
+    func pureWaterFullDeflateEmptiesWithoutRefusal(family: String) throws {
+        let (p, id) = try Self.grabRouteWorld(family)
+        var frames = 0
+        func step(_ commands: [WorldCommand] = [], _ phase: String) throws {
+            do { try p.step(commands) }
+            catch {
+                let crossings = p.world.body(of: id).map(Self.outlineCrossings) ?? []
+                throw FrameRefused(description: "\(family) \(phase) frame \(frames): \(error) in phase \(p.world.lastRefusal?.phase ?? "-"); outline crossings \(crossings)")
+            }
+            frames += 1
+        }
+        func waterPuff(_ phase: String) throws {
+            try p.world.validateSharedWaterInput(balloonID: id)
+            try step([.setNextGas(species: .liquidWater), .inflate(id: id, mode: .once, cursor: nil)], phase)
+            for _ in 0..<59 { try step([], phase) }
+        }
+        for k in 0..<3 { try waterPuff("fill \(k)") }
+        try step([.inflate(id: id, mode: .toEmpty, cursor: nil)], "first deflate")
+        for _ in 0..<239 { try step([], "first deflate") }
+        for k in 0..<2 { try waterPuff("water puff \(k)") }
+        for _ in 0..<120 { try step([], "settle") }
+        let water = try p.gas(id).totalLiquidVolume, moles = try p.gas(id).totalMoles
+        #expect(water > 0 && moles == 0, "\(family): not a pure-water body before the deflate")
+        var peak = 0.0
+        try step([.inflate(id: id, mode: .toEmpty, cursor: nil)], "pure-water deflate")
+        for _ in 0..<239 {
+            try step([], "pure-water deflate")
+            peak = max(peak, try p.body(id).velocities.map(\.length).max() ?? 0)
+        }
+        let gas = try p.gas(id)
+        #expect(gas.totalLiquidVolume == 0, "\(family): water left after the pure-water deflate: \(gas.totalLiquidVolume)")
+        #expect(gas.totalMoles == 0, "\(family): gas left after the pure-water deflate: \(gas.totalMoles)")
+        print("[waterfix] pure-water deflate \(family): water \(water) m^3 emptied, peak vertex speed \(peak) m/s")
+    }
+
     /// A window lowered onto a body holding water (three App water puffs, 120 frames) presses it against the floor toward
     /// 80 % of its outline area, holds, lifts, and 120 frames follow (window edge as ProductionReproTests.pressFromTop:
     /// at most 200 points per second). The pressed wall crosses itself far apart along one loop for a substep (Notes:
