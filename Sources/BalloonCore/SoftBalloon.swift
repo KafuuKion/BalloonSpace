@@ -9204,10 +9204,23 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                             trial[id]=q[first]+Vector2(x:real*d.x-imag*d.y,y:imag*d.x+real*d.y)
                         }
                         let amount=ids.map{trial[$0].distance(to:q[$0])}.max() ?? 0
-                        try consider(trial,amount:amount,observation:["kind":"conflict-local-curve","vertices":ids,
-                            "fixedEndpoints":[first,last],"reference":"accepted-local-curve/current-endpoints",
-                            "maximumMovementM":amount,"scale":hypot(real,imag),
-                            "initialSupportCount":initialSupport.count])
+                        // The similarity is fixed by the two end vertices only, so
+                        // its error grows with arc extent / end chord. A long arc
+                        // over a short chord swings far beyond anything this
+                        // substep moved (Notes window press with water: 48-50
+                        // vertex arcs, 160-180 mm over a 5-9 mm chord, swung
+                        // 34/64/130 mm, then unvalidated zero-velocity commits and
+                        // an inward notch). The accepted curve carried by its end
+                        // displacements would move no vertex more than twice the
+                        // arc's substep motion; a similarity past that bound is not
+                        // a repair of this substep and is not offered.
+                        let substepMotion=ids.map{q[$0].distance(to:selfCCDStartPositions[$0])}.max() ?? 0
+                        if amount<=2*substepMotion {
+                            try consider(trial,amount:amount,observation:["kind":"conflict-local-curve","vertices":ids,
+                                "fixedEndpoints":[first,last],"reference":"accepted-local-curve/current-endpoints",
+                                "maximumMovementM":amount,"scale":hypot(real,imag),
+                                "initialSupportCount":initialSupport.count])
+                        }
                         if best != nil {break}
                         var expanded=support
                         for (i,j) in try crossingPairs(trial) {
