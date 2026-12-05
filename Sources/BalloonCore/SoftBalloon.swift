@@ -16711,6 +16711,11 @@ extension SoftBalloon {
     /// by a wall or window this substep or the last are left alone, as are pairs within
     /// `freeWallGapMinRing` vertices along the loop.
     public static var freeWallGapFloor = 0.0025
+    /// The pass also leaves alone a vertex another balloon's contact moved this substep or the last
+    /// (default off; probe `wallgappeer`), as it does one pressed by a wall or window. The pass is
+    /// for clefts in free space; a cleft wall a neighbour presses is held by that contact, and
+    /// reopening it (positions only, after the late contacts) moves it back into the neighbour.
+    public static var freeWallGapLeavesPeerContact = false
     public static var freeWallGapMinRing = 3
     public static var freeWallGapPasses = 2
     /// A facing pair is at least this many floors apart along the outline (probe `wallgaparc`).
@@ -16733,10 +16738,13 @@ extension SoftBalloon {
         let masses = workingMasses, pressNow = penetrationNow, pressLast = lastPenetration
         let mouthRegions = regions.indices.filter { regions[$0].name == "nozzle" }
         var fixed = [Bool](repeating: false, count: n), mouth = [Bool](repeating: false, count: n)
+        // Option: a vertex another balloon's contact moved this substep or the last is pressed too.
+        let peerBits: [UInt8] = Self.freeWallGapLeavesPeerContact && gasLoadContactBits.count == n ? gasLoadContactBits : []
         for v in 0..<n {
             mouth[v] = mouthRegions.contains(regionOfVertex[v])
             if mouth[v] || masses[v] <= 0
-                || (pressedKnown && (pressNow[v] > 0 || pressLast[v] > 0)) { fixed[v] = true }
+                || (pressedKnown && (pressNow[v] > 0 || pressLast[v] > 0))
+                || (!peerBits.isEmpty && peerBits[v] & (Self.gasLoadPeerNow | Self.gasLoadPeerNow << 1) != 0) { fixed[v] = true }
         }
         let start = selfCCDStartPositions
         // Local copy: the stored property costs an exclusivity check per read; written back once.

@@ -199,6 +199,52 @@ public final class PhysicsWorld {
     static func deepPairCentrePoint(of body: SoftBalloon) -> Vector2 {
         deepPairCentre == 0 ? body.solverCentroid : areaCentroid(of: body)
     }
+    /// The deep-pair rule needs the outlines to overlap (default off): outside an L3 layer a pair
+    /// whose centres are within the deep-overlap reach is deep only while a vertex of one lies
+    /// inside the other's outer loop. The rule exists for overlaps deeper than the per-vertex
+    /// contact can undo (crowded births, a window driving one balloon into another); the centre
+    /// distance only stands in for that depth and is a round-body test. Non-round bodies that
+    /// merely touch reach it: in a resting 10-balloon pile (drag10 layouts 3 and 5) every pair the
+    /// rule held had no vertex inside the other outline (vertex means 0.259-0.266 m apart at
+    /// thresholds 0.259-0.272 m; area centroids 0.265-0.354 m), and its whole-body push (0.15-2 mm
+    /// per substep, pure transport) kept the supported balloon's fall velocity alive (Round
+    /// 0.2 m/s, Treble 0.05 m/s hidden, 18-36 mm/s visible): the pile never slept. Contour
+    /// contact already holds touching outlines apart. L3 layers keep the disc rule (there it is the
+    /// whole ball-ball contact). Probe knob `deepover`.
+    public static var deepPairNeedsOverlap = false
+    /// L3 balloon-balloon disc centre (default 0): in an L3 layer the deep-pair rule is the whole
+    /// ball-ball contact (ratio 1: two discs of the equal-area radii). 0 centres those discs where
+    /// the deep-pair rule does (`deepPairCentre`), 1 on the area centroid, as the L3 wall/window
+    /// disc (`l3DiscCentre`). Probe knob `l3pair`.
+    public static var l3PairDiscCentre = 0
+    /// L3 wall/window contact by the deepest outline vertex (default off): the body is still
+    /// pushed out as a whole (`pushOutRigid`), but by how far its deepest outline vertex is past
+    /// the wall or into the window, along that vertex's normal, instead of by the equal-area disc
+    /// around `l3DiscCentre`. The disc reaches past the outline where the body is not round (the
+    /// Heart's lobes 28 mm under the disc's top) and falls short where it sticks out (ears, knot).
+    /// Probe knob `l3deep`.
+    public static var l3WallByDeepestVertex = false
+    /// Diagnostics (default nil): every deep pair of the substep's whole-body separation, with the
+    /// centre distance, the target distance (ratio x radii sum), the pair's push (m, 0 when the
+    /// pair is held only by the exit band) and, per body, how many of its vertices lie inside the
+    /// other's outer loop. Reading only.
+    public static var diagnosticDeepPairHook: ((_ a: SoftBalloon, _ b: SoftBalloon, _ distance: Double, _ target: Double,
+                                                _ step: Double, _ insideA: Int, _ insideB: Int) -> Void)?
+    /// Number of `a`'s vertices inside `b`'s outer loop (diagnostics).
+    static func diagnosticVerticesInside(_ a: SoftBalloon, _ b: SoftBalloon) -> Int {
+        let host = b.solverPositions, next = b.nextVertex
+        let outer = b.loopRanges.first.map { $0.start..<($0.start + $0.count) } ?? 0..<host.count
+        var count = 0
+        for p in a.solverPositions {
+            var inside = false
+            for e in outer {
+                let q0 = host[e], q1 = host[next[e]]
+                if (q0.y > p.y) != (q1.y > p.y), p.x < (q1.x - q0.x) * (p.y - q0.y) / (q1.y - q0.y) + q0.x { inside.toggle() }
+            }
+            if inside { count += 1 }
+        }
+        return count
+    }
     /// Outward acceleration of a removed balloon when gravity is off (m/s²).
     static let retirementDriftAcceleration = 1.5
 
@@ -5040,10 +5086,10 @@ public final class PhysicsWorld {
             return (a / Double.pi).squareRoot()
         }
         let n = bodies.count
-        let centroids = bodies.map { PhysicsWorld.deepPairCentrePoint(of: $0) }
         // L3判定：按层统计标准面积填充率
         let l3Layers = l3FillLayers()
         l3ActiveLayers = l3Layers
+        let centroids = deepPairCentres(bodies)
         #if DEBUG
         for (body, expected) in parityContexts {
             let dragged = (drag?.id == body.id) || (grab?.balloonID == body.id)
@@ -5069,7 +5115,8 @@ public final class PhysicsWorld {
                 let keepsContour = !ContactSolver.materialRunResponseEnabled && runtimeBackend == .ownedProduction
                     && (bodies[i].runtimeBackend == .reference || bodies[j].runtimeBackend == .reference)
                 let band = keepsContour && deepPairIDs.contains(key) ? PhysicsWorld.deepOverlapExitBand : 0
-                if d < ratio * (radii[i] + radii[j]) + band {
+                if d < ratio * (radii[i] + radii[j]) + band,
+                   !PhysicsWorld.deepPairNeedsOverlap || l3Layers.contains(layers[i]) || outlinesOverlap(bodies[i], bodies[j]) {
                     deepPairs.append((i, j))
                     deepPairMatrix[i * n + j] = true
                     deepPairMatrix[j * n + i] = true
@@ -5405,7 +5452,7 @@ public final class PhysicsWorld {
         // 每只气球累计后限幅到deepOverlapTotalStep
         if !deepPairs.isEmpty {
             var shift = [Vector2](repeating: .zero, count: bodies.count)
-            let centroids = bodies.map { PhysicsWorld.deepPairCentrePoint(of: $0) }
+            let centroids = deepPairCentres(bodies)
             // See `deepPairCancelsApproach`: each paired body's mass-weighted motion so far in
             // this substep, and the history share of its push.
             let inelastic = PhysicsWorld.deepPairCancelsApproach > 0
@@ -5436,6 +5483,10 @@ public final class PhysicsWorld {
                 let ratio = l3ActiveLayers.contains(balloons[i].layer) ? 1.0 : PhysicsWorld.deepOverlapRatio
                 let target = ratio * ((ra / Double.pi).squareRoot() + (rb / Double.pi).squareRoot())
                 let gap = target - d
+                if let hook = PhysicsWorld.diagnosticDeepPairHook {
+                    hook(a, b, d, target, gap <= 0 ? 0 : min(gap, PhysicsWorld.deepOverlapStep),
+                         PhysicsWorld.diagnosticVerticesInside(a, b), PhysicsWorld.diagnosticVerticesInside(b, a))
+                }
                 if gap <= 0 { continue }
                 let step = min(gap, PhysicsWorld.deepOverlapStep)
                 let ma = a.solverTotalMass, mb = b.solverTotalMass
@@ -6663,6 +6714,23 @@ public final class PhysicsWorld {
         PhysicsWorld.l3DiscCentre == 0 ? body.solverCentroid : Self.areaCentroid(of: body)
     }
 
+    /// Whether some vertex of either body lies inside the other's outer loop (`deepPairNeedsOverlap`).
+    private func outlinesOverlap(_ a: SoftBalloon, _ b: SoftBalloon) -> Bool {
+        let boxA = a.solverBoundingBox, boxB = b.solverBoundingBox
+        guard rectsIntersect(boxA, boxB) else { return false }
+        return Self.vertexInside(a, boxA, peer: b, boxB) || Self.vertexInside(b, boxB, peer: a, boxA)
+    }
+
+    /// Deep-pair rule centres of `bodies` (in `balloons` order): `deepPairCentrePoint`, or in an
+    /// L3 layer with `l3PairDiscCentre` 1 the area centroid (see there).
+    private func deepPairCentres(_ bodies: [SoftBalloon]) -> [Vector2] {
+        guard PhysicsWorld.l3PairDiscCentre != 0, !l3ActiveLayers.isEmpty else { return bodies.map { PhysicsWorld.deepPairCentrePoint(of: $0) } }
+        return bodies.indices.map { k in
+            k < balloons.count && l3ActiveLayers.contains(balloons[k].layer) ? Self.areaCentroid(of: bodies[k])
+                : PhysicsWorld.deepPairCentrePoint(of: bodies[k])
+        }
+    }
+
     /// Area centroid of a body's outline: the outer loop minus the holes, whatever their winding
     /// (as `BalloonSnapshot.areaCentroid`); the vertex mean when the outline is degenerate.
     static func areaCentroid(of body: SoftBalloon) -> Vector2 {
@@ -6685,8 +6753,15 @@ public final class PhysicsWorld {
 
     private func projectWallRigid(_ wall: HalfPlaneWall, on b: BalloonInstance, dt: Double) {
         let body = b.body
-        let c = l3DiscCentrePoint(of: body)
-        let d = c.dot(wall.normal) - wall.offset - equivalentRadius(body)
+        var d: Double
+        if PhysicsWorld.l3WallByDeepestVertex {
+            // The deepest outline vertex past the wall (see `l3WallByDeepestVertex`).
+            d = .infinity
+            for p in body.solverPositions { d = Swift.min(d, p.dot(wall.normal) - wall.offset) }
+        } else {
+            let c = l3DiscCentrePoint(of: body)
+            d = c.dot(wall.normal) - wall.offset - equivalentRadius(body)
+        }
         if d < 0 {
             pushOutRigid(b, normal: wall.normal, penetration: d, bodyVelocity: wall.velocity, dt: dt); guard body.provenanceFailureReason == nil else { return }
             if !b.frameContacts.contains(where: { $0.windowID == nil && $0.normal == wall.normal }) {
@@ -6698,9 +6773,19 @@ public final class PhysicsWorld {
     private func projectWindowsRigid(on b: BalloonInstance, dt: Double) {
         let body = b.body
         for (w, sdf, _) in frameWindows where w.layer == b.layer {
-            let c = l3DiscCentrePoint(of: body)
-            let (dist, n) = sdf.evaluate(c)
-            let d = dist - equivalentRadius(body)
+            var d: Double, n: Vector2
+            if PhysicsWorld.l3WallByDeepestVertex {
+                // The outline vertex deepest into the window, along its own normal there.
+                d = .infinity; n = .zero
+                for p in body.solverPositions {
+                    let (dist, normal) = sdf.evaluate(p)
+                    if dist < d { d = dist; n = normal }
+                }
+            } else {
+                let c = l3DiscCentrePoint(of: body)
+                let (dist, normal) = sdf.evaluate(c)
+                d = dist - equivalentRadius(body); n = normal
+            }
             if d < 0 {
                 pushOutRigid(b, normal: n, penetration: d, bodyVelocity: w.velocity, dt: dt); guard body.provenanceFailureReason == nil else { return }
                 if !b.frameContacts.contains(where: { $0.windowID == w.id }) {

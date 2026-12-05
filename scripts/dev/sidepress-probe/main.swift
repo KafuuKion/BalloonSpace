@@ -105,6 +105,7 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     case "wallgapring": SoftBalloon.freeWallGapMinRing = Int(value)
     case "wallgappasses": SoftBalloon.freeWallGapPasses = Int(value)
     case "wallgaparc": SoftBalloon.freeWallGapMinArc = value
+    case "wallgappeer": SoftBalloon.freeWallGapLeavesPeerContact = value != 0   // wall gap also leaves vertices another balloon's contact moved alone
     case "areabridge": SoftBalloon.gasAreaBridgeVertexOnce = value != 0   // holed chamber: the bridge vertex takes its area push once (0 off)
     case "vturn": SoftBalloon.visibleTurnLimit = value   // visible turn (2 mm arms) may exceed the goal shape's by at most this many degrees (0 off)
     case "vturnarm": SoftBalloon.visibleTurnArm = value / 1000   // arm of that turn, mm
@@ -174,6 +175,9 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     case "spawnbox": PhysicsWorld.spawnPlacesCheckedBox = value != 0   // 0: vertex mean on the checked box centre (old birth placement)
     case "l3centre": PhysicsWorld.l3DiscCentre = Int(value)   // L3 wall/window disc centre: 0 vertex mean (old), 1 area centroid
     case "deeparea": PhysicsWorld.deepPairCentre = Int(value)   // deep-pair rule centre: 0 vertex mean (old), 1 area centroid
+    case "deepover": PhysicsWorld.deepPairNeedsOverlap = value != 0   // deep pairs (outside L3) only while a vertex of one is inside the other
+    case "l3pair": PhysicsWorld.l3PairDiscCentre = Int(value)   // L3 ball-ball disc centre: 0 as the deep-pair rule (deeparea), 1 area centroid
+    case "l3deep": PhysicsWorld.l3WallByDeepestVertex = value != 0   // L3 wall/window contact by the deepest outline vertex (0: equal-area disc)
     case "closurepasses": PhysicsWorld.latePeerClosurePasses = Int(value)   // late peer closure passes per substep (4)
     case "seamarea": ContactSolver.seamSeparationAreaCentroid = value != 0   // closure separation line between area centroids
     case "closuremax": ContactSolver.closureMaxCorrection = value   // per-vertex limit of one closure pass, m (0: maxCorrection 0.01)
@@ -1181,7 +1185,7 @@ if args.count > 7 && args[7].hasPrefix("drag") {
         let watch = spec[2].split(separator: "/").compactMap { Int($0) }
         let f0 = fr.first ?? 0, f1 = fr.last ?? Int.max
         let ids = Dictionary(uniqueKeysWithValues: f.metadata.balloons.compactMap { b in w.debugBody(of: b.id).map { (ObjectIdentifier($0), "\(b.shape.rawValue)\(b.id)") } })
-        var prev: [Vector2] = [], prevHist: [Vector2] = []
+        var prev: [Vector2] = [], prevHist: [Vector2] = [], massPrinted = false
         // BS_PILESTAGE_ALL=1: also every other body's mass-weighted move per stage ("pall" lines, um and mg).
         let all = ProcessInfo.processInfo.environment["BS_PILESTAGE_ALL"] == "1"
         var allPrev: [ObjectIdentifier: [Vector2]] = [:]
@@ -1211,6 +1215,12 @@ if args.count > 7 && args[7].hasPrefix("drag") {
             // history (previous position) shifts of the watched vertices in this stage
             for v in watch where v < h.count { let d = h[v] - prevHist[v]; if d.length > 1e-7 { line += String(format: " h%d(%+.3f,%+.3f)", v, d.x * 1000, d.y * 1000) } }
             if name == "8终" { let vv = b.velocities; for v in watch where v < x.count { line += String(format: " vel%d(%+.1f,%+.1f)", v, vv[v].x * 1000, vv[v].y * 1000) } }
+            // BS_PILESTAGE_MASS=1: the watched vertices' masses (mg) and the body's mean vertex mass, once.
+            if name == "8终" && ProcessInfo.processInfo.environment["BS_PILESTAGE_MASS"] == "1" && !massPrinted {
+                massPrinted = true
+                line += String(format: " mean-mass %.1fmg", ms.reduce(0, +) / Double(max(ms.count, 1)) * 1e6)
+                for v in watch where v < ms.count { line += String(format: " m%d %.1fmg", v, ms[v] * 1e6) }
+            }
             print(line); prev = x; prevHist = h
         }
         ContactSolver.diagnosticPairRowHook = { a, v, e, e0, e1, t, pen, n, slide, corr, kind in
@@ -1219,6 +1229,17 @@ if args.count > 7 && args[7].hasPrefix("drag") {
             guard onA || onE else { return }
             let na = ids[ObjectIdentifier(a)] ?? "?", ne = ids[ObjectIdentifier(e)] ?? "?"
             print(String(format: "   prow f%d k%d %@ v%d -> %@ e%d-%d t%.2f pen %.3f n(%+.2f,%+.2f) slide %+.3f corr %+.3f", pileStageFrame, kind, na, v, ne, e0, e1, t, pen * 1000, n.x, n.y, slide * 1000, corr * 1000))
+        }
+    }
+    // BS_DEEPDIAG=<frame0>-<frame1>: during those settle frames, every deep pair of every substep
+    // (bodies, centre distance and target in mm, push in um, vertices inside the other outline).
+    let deepDiag = ProcessInfo.processInfo.environment["BS_DEEPDIAG"]?.split(separator: "-").compactMap { Int($0) } ?? []
+    if deepDiag.count == 2 {
+        let ids = Dictionary(uniqueKeysWithValues: f.metadata.balloons.compactMap { x in w.debugBody(of: x.id).map { (ObjectIdentifier($0), "\(x.shape.rawValue)\(x.id)") } })
+        PhysicsWorld.diagnosticDeepPairHook = { a, b, d, target, step, ina, inb in
+            guard pileStageFrame >= deepDiag[0], pileStageFrame <= deepDiag[1] else { return }
+            print(String(format: "deep f%d %@ %@ d %.1f target %.1f push %.0f um inside %d/%d", pileStageFrame, ids[ObjectIdentifier(a)] ?? "?", ids[ObjectIdentifier(b)] ?? "?",
+                         d * 1000, target * 1000, step * 1e6, ina, inb))
         }
     }
     for k in 0..<settleFrames {
