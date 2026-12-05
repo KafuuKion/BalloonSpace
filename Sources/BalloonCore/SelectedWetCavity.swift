@@ -46,7 +46,7 @@ struct SelectedWetEvaluationRequest: Sendable {
     let rt: Double
     let ambientPressure: Double
     let context: HydrostaticEvaluationContext
-    let localFoldRing: Int
+    let crossingResolution: WetCrossingResolution
     /// `capacity` is the water's own volume (SelectedWetCavity.makeEvaluationRequest).
     let waterFillsCavity: Bool
 
@@ -55,7 +55,7 @@ struct SelectedWetEvaluationRequest: Sendable {
             positions:positions,outer:outer,holes:holes,knots:knots,lips:lips,nozzleVertices:nozzleVertices,
             capacity:capacity,capacityGradient:capacityGradient,up:up,
             density:density,gravity:gravity,rt:rt,ambientPressure:ambientPressure,context:context,
-            localFoldRing:localFoldRing,waterFillsCavity:waterFillsCavity)
+            crossings:crossingResolution,waterFillsCavity:waterFillsCavity)
     }
 }
 
@@ -78,11 +78,16 @@ final class SelectedWetCavity {
     // approximation does not simulate independent trapped-pool hydraulics.
     // No command-end context switch or second stock owner.
     let evaluationContext:HydrostaticEvaluationContext
-    /// The wet outline shares the dry membrane's self-crossing invariant: a
-    /// crossing of one material loop at most this many edges apart is a local
-    /// material fold, resolved geometrically (LocalFoldResolution); remote
-    /// crossings refuse. 0: the strict simple-outline cavity only.
-    static var localFoldRing: Int = SoftBalloon.numericalSelfContactLocalRing
+    /// What the wet cavity does with a crossing of its outline. `.withinLoop`:
+    /// every crossing within one material loop is resolved, shorter side cut
+    /// out at the crossing point (LoopFoldResolution); a crossing between loops
+    /// refuses. This goes beyond the dry membrane's invariant (only crossings at
+    /// most SoftBalloon.numericalSelfContactLocalRing edges apart), because a
+    /// body pressed flat under water (a window onto the floor) can carry a
+    /// remote crossing of one loop for a substep (Notes: ring 13-30).
+    /// `.localRing(_:)` limits the resolution to that ring; `.strictOutline`
+    /// keeps the strict simple-outline cavity only.
+    static var crossingResolution: WetCrossingResolution = .withinLoop
     // One exact memo of a pure inventory/material demand, not live geometry.
     // Replacing stock/reference creates a new cavity and an empty memo.
     var resolvedMaterialDemand: (key: [UInt64], target: SelectedDryTarget)?
@@ -165,7 +170,7 @@ final class SelectedWetCavity {
             positions:p,outer:outer,holes:holes,knots:knots,lips:lips,nozzleVertices:nozzleVertices,
             capacity:fills ? water:volume,capacityGradient:gradient,up:up,
             density:PhysicsConstants.waterDensity,gravity:gravity,rt:env.rt,ambientPressure:env.pressure,context:evaluationContext,
-            localFoldRing:Self.localFoldRing,waterFillsCavity:fills)
+            crossingResolution:Self.crossingResolution,waterFillsCavity:fills)
     }
     /// Ledger capacity for a water piece of this cavity's stock. The water
     /// holds its own volume (makeEvaluationRequest): the cavity is never

@@ -13,8 +13,10 @@ import Foundation
 ///   transverse crossing of the outline. The dry solver lets local folds near the neck/knot (and Donut body folds)
 ///   happen routinely: its self-crossing invariant only counts pairs more than numericalSelfContactLocalRing (12)
 ///   edges apart, outside the nozzle. Admission evaluates the accepted pre-command geometry only, so it cannot see a
-///   fold that the following substeps make. Fix: the wet cavity shares the dry rule; a local crossing is resolved
-///   geometrically (LocalFoldResolution: the short fold loop is cut out at the crossing point), remote ones refuse.
+///   fold that the following substeps make. Fix: a crossing within one material loop is resolved geometrically
+///   (LoopFoldResolution: the shorter side is cut out at the crossing point). That covers the dry rule's local folds
+///   and the remote crossings of a body pressed flat under water (SelectedWetCavity.crossingResolution, default
+///   .withinLoop); a crossing between loops refuses.
 /// - capacityExceeded: after a full deflate the cavity capacity is ~0 and the gas stock is 0. Admission evaluated the
 ///   empty pre-command stock (valid), the first ramp piece of the puff then exceeded the capacity in the frame. Fix:
 ///   admission checks the stock after the puff's first piece (GasNetwork.requireRoomForWaterInput), and the water
@@ -81,11 +83,11 @@ import Foundation
     /// the neck root. The wet cavity now resolves those local folds.
     @Test(arguments: ["heart", "round", "notes", "treble"])
     func wetCavityResolvesALocalFoldAfterAdmission(family: String) throws {
-        let before = LocalFoldStatistics.snapshot
+        let before = LoopFoldStatistics.snapshot
         let (p, id) = try Self.grabRouteWorld(family)
         for k in 0..<3 { try Self.waterPuff(p, id, label: "\(family) puff \(k)") }
         #expect(try p.gas(id).totalLiquidVolume > 0)
-        let after = LocalFoldStatistics.snapshot
+        let after = LoopFoldStatistics.snapshot
         print("[waterpuff] \(family): \(after.evaluations - before.evaluations) wet evaluations resolved \(after.folds - before.folds) local folds")
     }
 
@@ -138,21 +140,21 @@ import Foundation
     /// Every family on the App's World and water route: three water puffs, 180 settle frames, a grab that follows
     /// the cursor (ProductionReproTests.waterFollowRatio: 120 more frames, hold 30, move 0.3 m in 60), then a full
     /// deflate that empties water and gas. No frame may be refused. Prints how many frames and wet evaluations
-    /// resolved local folds.
+    /// resolved loop folds.
     @Test(arguments: ["round", "heart", "donut", "bunny", "notes", "rabbit-cookie", "treble"])
     func waterPuffsSettleGrabAndEmptyWithoutRefusal(family: String) throws {
-        let start = LocalFoldStatistics.snapshot
+        let start = LoopFoldStatistics.snapshot
         let (p, id) = try Self.grabRouteWorld(family)
         var frames = 0, foldFrames = 0
         func step(_ commands: [WorldCommand] = [], _ phase: String) throws {
-            let before = LocalFoldStatistics.snapshot.evaluations
+            let before = LoopFoldStatistics.snapshot.evaluations
             do { try p.step(commands) }
             catch {
                 let crossings = p.world.body(of: id).map(Self.outlineCrossings) ?? []
                 throw FrameRefused(description: "\(family) \(phase) frame \(frames): \(error) in phase \(p.world.lastRefusal?.phase ?? "-"); outline crossings \(crossings)")
             }
             frames += 1
-            if LocalFoldStatistics.snapshot.evaluations > before { foldFrames += 1 }
+            if LoopFoldStatistics.snapshot.evaluations > before { foldFrames += 1 }
         }
         for k in 0..<3 {
             try p.world.validateSharedWaterInput(balloonID: id)
@@ -179,26 +181,19 @@ import Foundation
         let gas = try p.gas(id)
         #expect(gas.totalLiquidVolume < standardVolume * 1e-3, "\(family) water left after a full deflate: \(gas.totalLiquidVolume)")
         #expect(gas.totalMoles < gas.standardMoles * 1e-3, "\(family) gas left after a full deflate: \(gas.totalMoles)")
-        let end = LocalFoldStatistics.snapshot
+        let end = LoopFoldStatistics.snapshot
         let evaluations = end.evaluations - start.evaluations
         let micros = evaluations == 0 ? 0 : Double(end.nanoseconds - start.nanoseconds) / Double(evaluations) / 1000
-        print("[waterfix] \(family): water \(water) m^3, follow ratio \(ratio), after deflate water \(gas.totalLiquidVolume) m^3 gas \(gas.totalMoles) mol; local folds resolved in \(foldFrames) of \(frames) frames, \(evaluations) wet evaluations, \(end.folds - start.folds) folds, \(micros) us per resolution")
+        print("[waterfix] \(family): water \(water) m^3, follow ratio \(ratio), after deflate water \(gas.totalLiquidVolume) m^3 gas \(gas.totalMoles) mol; loop folds resolved in \(foldFrames) of \(frames) frames, \(evaluations) wet evaluations, \(end.folds - start.folds) folds, \(micros) us per resolution")
     }
 
     /// Every family on the App's World and water route: fill, full deflate, then water into the emptied body. The
     /// water holds its own volume: the puff takes effect, the pure-water body settles under gravity, a second water
     /// puff and an air puff are taken, and a full deflate empties it again. No command or frame may be refused.
     /// Notes: while the water opens the collapsed body, an accepted substep can end with a remote wall crossing
-    /// (ring 30, gone again by the frame's end); the wet cavity refuses remote crossings (open question, waterfix
-    /// 2026-12-05).
+    /// (ring 29-30, gone again by the frame's end); the wet cavity resolves it (WetCrossingResolution.withinLoop).
     @Test(arguments: ["round", "heart", "donut", "bunny", "notes", "rabbit-cookie", "treble"])
     func waterIntoAnEmptiedBodyHoldsTheWater(family: String) throws {
-        try withKnownIssue("Notes: a remote wall crossing at a substep end while the water opens the emptied body", isIntermittent: true) {
-            try emptiedBodyRoute(family)
-        } when: { family == "notes" }
-    }
-
-    private func emptiedBodyRoute(_ family: String) throws {
         let (p, id) = try Self.grabRouteWorld(family)
         var frames = 0, pureWaterFrames = 0
         func step(_ commands: [WorldCommand] = [], _ phase: String) throws {
@@ -240,5 +235,61 @@ import Foundation
         #expect(try p.gas(id).totalMoles > 0, "\(family): the air puff into the pure-water body took no gas")
         try deflate("second deflate")
         print("[waterfix] emptied \(family): first puff \(first) m^3 of \(puff), two puffs \(water) m^3, pure-water frames \(pureWaterFrames) of \(frames)")
+    }
+    /// A window lowered onto a body holding water (three App water puffs, 120 frames) presses it against the floor toward
+    /// 80 % of its outline area, holds, lifts, and 120 frames follow (window edge as ProductionReproTests.pressFromTop:
+    /// at most 200 points per second). The pressed wall crosses itself far apart along one loop for a substep (Notes:
+    /// ring 13-29; with only the dry invariant's local folds resolved, 511 of 840 frames were refused and the App's
+    /// recovery stalled; rabbit-cookie: one at ring 23). The wet cavity resolves crossings within one loop
+    /// (WetCrossingResolution.withinLoop). No frame may be refused. The window reaches 82 % (Notes) and 80 %
+    /// (rabbit-cookie) of the outline area.
+    @Test(arguments: ["notes", "rabbit-cookie"])
+    func windowPressesAWaterBalloonWithoutRefusal(family: String) throws {
+        let start = LoopFoldStatistics.snapshot
+        let (p, id) = try Self.grabRouteWorld(family)
+        var frames = 0, foldFrames = 0
+        func step(_ commands: [WorldCommand] = [], _ obstacles: ObstacleSnapshot? = nil, _ phase: String) throws {
+            let before = LoopFoldStatistics.snapshot.evaluations
+            do { try p.step(commands, obstacles) }
+            catch {
+                let crossings = p.world.body(of: id).map(Self.outlineCrossings) ?? []
+                throw FrameRefused(description: "\(family) \(phase) frame \(frames): \(error) in phase \(p.world.lastRefusal?.phase ?? "-"); outline crossings \(crossings)")
+            }
+            frames += 1
+            if LoopFoldStatistics.snapshot.evaluations > before { foldFrames += 1 }
+        }
+        for k in 0..<3 {
+            try p.world.validateSharedWaterInput(balloonID: id)
+            try step([.setNextGas(species: .liquidWater), .inflate(id: id, mode: .once, cursor: nil)], nil, "puff \(k)")
+            for _ in 0..<59 { try step([], nil, "puff \(k)") }
+        }
+        for _ in 0..<120 { try step([], nil, "settle") }
+        func outerArea() throws -> Double {
+            let b = try p.body(id), l = b.loopRanges[0]
+            return abs(PolygonMath.signedArea(of: b.positions, indices: Array(l.start..<(l.start + l.count))))
+        }
+        let f = p.display.frame
+        let area0 = try outerArea()
+        var edge = try p.body(id).boundingBox.maxY + 0.02
+        var previous: BoardRect? = nil
+        let maxStep = (200.0 / 642.86) / 60.0
+        var smallest = 1.0
+        for k in 0..<420 {
+            let rect = BoardRect(x: f.minX, y: edge, width: f.width, height: max(f.maxY - edge, 0.001))
+            let v = previous.map { Vector2(x: 0, y: (rect.minY - $0.minY) * 60) } ?? .zero
+            let window = WindowObstacle(id: 900, frame: rect, previousFrame: previous, velocity: v, layer: .normal,
+                                        cornerRadius: 0.0012)
+            previous = rect
+            try step([], p.obstacles([window], timestamp: Double(k) / 60), k < 300 ? "press" : "lift")
+            let ratio = try outerArea() / area0
+            smallest = min(smallest, ratio)
+            if k < 300 { edge -= max(-maxStep, min(maxStep, 0.05 * (ratio - 0.8))); edge = max(edge, f.minY + 0.010) }
+            else { edge = min(edge + maxStep, f.maxY) }
+        }
+        for _ in 0..<120 { try step([], nil, "after the press") }
+        #expect(smallest <= 0.85, "\(family): the window pressed the water balloon only to \(smallest) of its area")
+        #expect(try p.gas(id).totalLiquidVolume > 0)
+        let end = LoopFoldStatistics.snapshot
+        print("[waterfix] press \(family): smallest area ratio \(smallest); loop folds resolved in \(foldFrames) of \(frames) frames, \(end.evaluations - start.evaluations) wet evaluations, \(end.folds - start.folds) folds")
     }
 }

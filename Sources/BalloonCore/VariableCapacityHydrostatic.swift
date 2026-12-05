@@ -16,9 +16,11 @@ public enum VariableCapacityHydrostatic {
 
     /// Keep all material before the knot, including the neck. Only the
     /// explicitly nozzle-owned outlet arc is replaced by the existing seal.
-    /// `localFoldRing` > 0: an outline the strict seal refuses for a crossing is
-    /// evaluated with its local material folds resolved (LocalFoldResolution);
-    /// 0 keeps the strict outline only.
+    /// `crossings`: what to do with an outline the strict seal refuses for a
+    /// crossing. `.strictOutline` refuses it; otherwise the knot-sealed outline
+    /// is evaluated with the crossings the option admits resolved, shorter side
+    /// cut out (LoopFoldResolution). The App's World passes
+    /// SelectedWetCavity.crossingResolution.
     public static func evaluateLocallySealed(proposal: LiquidInventoryProposal,
         positions: [HydroPoint], outer: [Int], holes: [[Int]] = [],
         knots: [Int], lips: [Int], nozzleVertices: Set<Int>,
@@ -27,22 +29,22 @@ public enum VariableCapacityHydrostatic {
         gravity: Double = 9.80665, rt: Double = 2437.384716,
         ambientPressure: Double = 0,
         context:HydrostaticEvaluationContext = .physicalConnectedPools,
-        localFoldRing: Int = 0, waterFillsCavity: Bool = false) throws -> Evaluation {
+        crossings: WetCrossingResolution = .strictOutline, waterFillsCavity: Bool = false) throws -> Evaluation {
         let domain: FixedDepthCavity
-        var folds: LocalFoldResolution?
+        var folds: LoopFoldResolution?
         var foldSeal: [Int]?
         do {
             domain = try FixedDepthCavity.locallySealed(positions: positions,
                 outer: outer, holes: holes, knots: knots, lips: lips,
                 nozzleVertices: nozzleVertices, depth: .fixed(1))
-        } catch HydrostaticRefusal.intersectingBoundary where localFoldRing > 0 {
+        } catch HydrostaticRefusal.intersectingBoundary where crossings != .strictOutline {
             let start = DispatchTime.now().uptimeNanoseconds
-            defer { if let folds { LocalFoldStatistics.record(folds:folds.folds,
+            defer { if let folds { LoopFoldStatistics.record(folds:folds.folds,
                 nanoseconds:DispatchTime.now().uptimeNanoseconds &- start) } }
-            // The knot seal, as the strict path's first choice; its local folds cut out.
+            // The knot seal, as the strict path's first choice; its loop folds cut out.
             let sealed = try FixedDepthCavity.knotSealedOuter(outer:outer,knots:knots,lips:lips,nozzleVertices:nozzleVertices)
-            let resolved = try FixedDepthCavity.resolvingLocalFolds(positions:positions,loops:[sealed]+holes,
-                rings:[outer]+holes,localRing:localFoldRing)
+            let resolved = try FixedDepthCavity.resolvingLoopFolds(positions:positions,loops:[sealed]+holes,
+                rings:[outer]+holes,resolution:crossings)
             guard resolved.folds > 0 else { throw HydrostaticRefusal.intersectingBoundary }
             domain = try FixedDepthCavity(positions:resolved.positions,outer:resolved.outer,holes:resolved.holes,depth:.fixed(1))
             folds = resolved
@@ -108,7 +110,7 @@ public enum VariableCapacityHydrostatic {
     private static func evaluateValidated(proposal:LiquidInventoryProposal,unit:FixedDepthCavity,
         capacity:Double,capacityGradient:[HydroPoint],up:HydroPoint,density:Double,
         gravity:Double,rt:Double,ambientPressure:Double,context:HydrostaticEvaluationContext,
-        folds:LocalFoldResolution? = nil,waterFillsCavity:Bool = false) throws -> Evaluation {
+        folds:LoopFoldResolution? = nil,waterFillsCavity:Bool = false) throws -> Evaluation {
         let positions=unit.positions
         if capacity == 0 {
             // V(A) is exactly zero at/below the existing deflated reference.

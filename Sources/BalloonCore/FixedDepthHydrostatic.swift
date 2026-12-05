@@ -503,29 +503,46 @@ public enum FixedDepthHydrostatic {
     }
 }
 
-// MARK: - Local material folds
+// MARK: - Material loop folds
 
-/// A wet outline with its local material folds resolved.
+/// What the wet cavity does with an outline the strict simple-outline seal
+/// refuses for a crossing (FixedDepthCavity.resolvingLoopFolds).
+public enum WetCrossingResolution: Sendable, Equatable {
+    /// The strict simple-outline cavity only: every crossing refuses.
+    case strictOutline
+    /// Crossings of one material loop whose nearest endpoints are at most
+    /// `ring` edges apart along that loop (the dry membrane's local ring,
+    /// SoftBalloon.numericalSelfContactLocalRing) are resolved, shorter side
+    /// first; farther crossings and crossings between loops refuse.
+    case localRing(Int)
+    /// Every crossing within one material loop is resolved, shorter side first,
+    /// however far apart along the loop; crossings between loops still refuse.
+    case withinLoop
+}
+
+/// A wet outline with the crossings of its material loops resolved.
 ///
 /// The dry membrane solver keeps one self-crossing invariant: two edges of one
 /// material loop may cross when they are at most a local ring apart
 /// (`SoftBalloon.numericalSelfContactLocalRing`, measured along the material
 /// loop, nozzle included); only remote pairs count. Local folds therefore
-/// occur in accepted frames. The wet cavity uses the same rule: a local
-/// crossing cuts its loop into a short fold loop and the rest. The fold loop's
-/// membrane has the same fluid (an inward curl) or none (an outward twist) on
-/// both sides, so it holds no cavity water and carries no cavity load. Each
-/// local crossing is resolved by cutting the short side out at the crossing
-/// point, innermost first, until the outline is simple; level, pressure and
-/// load then come from that current outline. A crossing between different
-/// loops, or farther apart than the local ring, still refuses.
+/// occur in accepted frames, and a body pressed flat under water can carry a
+/// remote crossing of one loop for a substep. A crossing of one loop cuts it
+/// into a fold loop and the rest. The fold loop's membrane has the same fluid
+/// (an inward curl) or none (an outward twist) on both sides, so it holds no
+/// cavity water and carries no cavity load. Each crossing the resolution
+/// admits (WetCrossingResolution) is resolved by cutting the shorter side (in
+/// edges) out at the crossing point, innermost first, until the outline is
+/// simple; level, pressure and load then come from that current outline. A
+/// crossing between different loops, or one the resolution does not admit,
+/// still refuses.
 ///
 /// The crossing point is stored twice, once per crossing edge, joined by a
 /// zero-length edge, so its load returns to the endpoints of the edge it lies
 /// on with that edge's linear shape functions. That is the exact derivative of
 /// the resolved cavity's energy: the cut point slides along both edges, which
 /// moves no boundary to first order.
-struct LocalFoldResolution {
+struct LoopFoldResolution {
     /// Material positions, then the crossing points.
     let positions: [HydroPoint]
     let outer: [Int]
@@ -553,9 +570,9 @@ struct LocalFoldResolution {
     }
 }
 
-/// Diagnostic counts of wet evaluations that resolved local folds, and the
+/// Diagnostic counts of wet evaluations that resolved loop folds, and the
 /// time spent resolving and validating their outlines.
-enum LocalFoldStatistics {
+enum LoopFoldStatistics {
     private static let lock = NSLock()
     private static var storedEvaluations = 0, storedFolds = 0
     private static var storedNanoseconds: UInt64 = 0
@@ -571,27 +588,35 @@ enum LocalFoldStatistics {
 extension FixedDepthCavity {
     /// `loops`: the sealed outer loop, then the holes (the seal is an edge
     /// between its two knots). `rings`: the material loops that define ring
-    /// distance (full outer loop including the nozzle, then the holes). Two
-    /// edges are local when they lie on one ring and their nearest endpoints are
-    /// at most `localRing` steps apart, as the dry invariant measures
-    /// (SoftBalloon.isMaterialRemoteSelfIntersectionPair). Refuses with
-    /// intersectingBoundary on any other crossing. A crossing is what the
-    /// simple-outline validator refuses: transverse, or through a vertex that
-    /// lies exactly on another edge with its neighbours on both sides (the cut
-    /// point is that vertex). The caller validates the result as a simple outline.
-    static func resolvingLocalFolds(positions: [HydroPoint], loops: [[Int]], rings: [[Int]],
-                                    localRing: Int) throws -> LocalFoldResolution {
-        guard localRing > 0 else { throw HydrostaticRefusal.intersectingBoundary }
+    /// distance (full outer loop including the nozzle, then the holes). A
+    /// crossing is resolved when both edges lie on one ring and `resolution`
+    /// admits their ring distance (nearest endpoints, as the dry invariant
+    /// measures it: SoftBalloon.isMaterialRemoteSelfIntersectionPair); it
+    /// refuses with intersectingBoundary on any other crossing. A crossing is
+    /// what the simple-outline validator refuses: transverse, or through a
+    /// vertex that lies exactly on another edge with its neighbours on both
+    /// sides (the cut point is that vertex). The caller validates the result as
+    /// a simple outline.
+    static func resolvingLoopFolds(positions: [HydroPoint], loops: [[Int]], rings: [[Int]],
+                                   resolution: WetCrossingResolution) throws -> LoopFoldResolution {
+        let maximumRing: Int
+        switch resolution {
+        case .strictOutline: throw HydrostaticRefusal.intersectingBoundary
+        case .localRing(let ring):
+            guard ring > 0 else { throw HydrostaticRefusal.intersectingBoundary }
+            maximumRing = ring
+        case .withinLoop: maximumRing = .max
+        }
         var slot: [Int:(ring: Int, index: Int, count: Int)] = [:]
         for (r,ids) in rings.enumerated() { for (k,v) in ids.enumerated() { slot[v] = (r,k,ids.count) } }
-        func isLocal(_ e: (Int,Int), _ f: (Int,Int)) -> Bool {
+        func admits(_ e: (Int,Int), _ f: (Int,Int)) -> Bool {
             var nearest = Int.max
             for u in [e.0,e.1] { for v in [f.0,f.1] {
                 guard let a = slot[u], let b = slot[v], a.ring == b.ring else { return false }
                 let d = abs(a.index-b.index)
                 nearest = min(nearest,d,a.count-d)
             } }
-            return nearest <= localRing
+            return nearest <= maximumRing
         }
         let materialCount = positions.count
         var points = positions
@@ -645,7 +670,7 @@ extension FixedDepthCavity {
                     let throughT = !transverse && !throughS && crossesThroughStart(t,s)
                     guard transverse || throughS || throughT else { continue }
                     let e = on[s.loop][s.k]!, f = on[t.loop][t.k]!
-                    guard s.loop == t.loop, isLocal(e,f) else { throw HydrostaticRefusal.intersectingBoundary }
+                    guard s.loop == t.loop, admits(e,f) else { throw HydrostaticRefusal.intersectingBoundary }
                     let k = s.k, l = t.k, m = ids[s.loop].count, span = min(l-k-1, m-(l-k)-1)
                     if let best = cut, (best.span,best.loop,best.k) <= (span,s.loop,k) { continue }
                     let ab = b-a, cd = d-c
@@ -682,7 +707,7 @@ extension FixedDepthCavity {
             ids[c.loop] = Array(loop[...k])+[enter,leave]+Array(loop[(l+1)...])
             on[c.loop] = Array(edges[..<k])+[ek,nil,el]+Array(edges[(l+1)...])
         }
-        return LocalFoldResolution(positions:points,outer:ids[0],holes:Array(ids.dropFirst()),
+        return LoopFoldResolution(positions:points,outer:ids[0],holes:Array(ids.dropFirst()),
             materialCount:materialCount,carriers:carriers)
     }
 }
