@@ -131,6 +131,24 @@ import Foundation
         }
     }
 
+    /// A local fold that crosses an edge exactly through a vertex (a contact-plane coincidence; Notes' neck vertex
+    /// on the knot chord under a water shake). The strict cavity refuses it as a crossing, so the fold rule must see
+    /// it too: the cut point is that vertex. Exact dyadic coordinates at the bottom of the circle: edge 22 is
+    /// horizontal, vertex 25 lies on it, its neighbours 24 and 26 are above and below.
+    @Test func wetCavityResolvesALocalFoldThroughAVertex() throws {
+        var p = Self.foldCircle()
+        p[22] = HydroPoint(-0.03125, -0.09375); p[23] = HydroPoint(0.03125, -0.09375)
+        p[24] = HydroPoint(0.015625, -0.078125); p[25] = HydroPoint(0, -0.09375)
+        p[26] = HydroPoint(0.046875, -0.109375)
+        #expect(throws: HydrostaticRefusal.intersectingBoundary) { try self.sealedFoldEvaluation(p, ring: 0) }
+        let before = LocalFoldStatistics.snapshot
+        let e = try sealedFoldEvaluation(p, ring: SoftBalloon.numericalSelfContactLocalRing)
+        let after = LocalFoldStatistics.snapshot
+        #expect(after.folds == before.folds + 1)
+        #expect(e.waterGradient.count == p.count)
+        #expect(Set(e.sealVertexIndices) == Set([p.count - 2, 1]))
+    }
+
     /// The load of the resolved outline, returned to the material vertices through the crossing edges, is
     /// the derivative of the resolved cavity's energy at fixed stock (central differences).
     @Test func localFoldLoadIsTheResolvedEnergyGradient() throws {

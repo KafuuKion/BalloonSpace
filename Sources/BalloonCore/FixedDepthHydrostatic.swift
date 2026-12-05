@@ -535,8 +535,10 @@ extension FixedDepthCavity {
     /// edges are local when they lie on one ring and their nearest endpoints are
     /// at most `localRing` steps apart, as the dry invariant measures
     /// (SoftBalloon.isMaterialRemoteSelfIntersectionPair). Refuses with
-    /// intersectingBoundary on any other crossing. Only transverse crossings
-    /// are resolved; the caller validates the result as a simple outline.
+    /// intersectingBoundary on any other crossing. A crossing is what the
+    /// simple-outline validator refuses: transverse, or through a vertex that
+    /// lies exactly on another edge with its neighbours on both sides (the cut
+    /// point is that vertex). The caller validates the result as a simple outline.
     static func resolvingLocalFolds(positions: [HydroPoint], loops: [[Int]], rings: [[Int]],
                                     localRing: Int) throws -> LocalFoldResolution {
         guard localRing > 0 else { throw HydrostaticRefusal.intersectingBoundary }
@@ -562,6 +564,16 @@ extension FixedDepthCavity {
         }
         let limit = loops.reduce(0) { $0+$1.count }
         struct Segment { let loop: Int, k: Int, p0: Int, p1: Int, minX: Double, maxX: Double, minY: Double, maxY: Double }
+        // The start vertex of `s` lies on `t` and its neighbours are on both sides
+        // (the validator's crossing through a vertex).
+        func crossesThroughStart(_ s: Segment, _ t: Segment) -> Bool {
+            let v = points[s.p0], c = points[t.p0], d = points[t.p1], cd = d-c
+            guard HydroPoint.cross(cd,v-c) == 0, v.x >= min(c.x,d.x), v.x <= max(c.x,d.x),
+                  v.y >= min(c.y,d.y), v.y <= max(c.y,d.y) else { return false }
+            let loop = ids[s.loop]
+            let x = HydroPoint.cross(cd,points[loop[(s.k+loop.count-1)%loop.count]]-c), y = HydroPoint.cross(cd,points[s.p1]-c)
+            return (x < 0 && y > 0) || (x > 0 && y < 0)
+        }
         while true {
             // Every transverse crossing, by a sweep over segments sorted by their
             // left end (a crossing point lies in both bounding boxes).
@@ -588,17 +600,29 @@ extension FixedDepthCavity {
                     let (s,t) = (si.loop,si.k) < (sj.loop,sj.k) ? (si,sj) : (sj,si)
                     if s.p0 == t.p0 || s.p0 == t.p1 || s.p1 == t.p0 || s.p1 == t.p1 { continue }
                     let a = points[s.p0], b = points[s.p1], c = points[t.p0], d = points[t.p1]
-                    guard Self.intersects(a,b,c,d) else { continue }
+                    let transverse = Self.intersects(a,b,c,d)
+                    let throughS = !transverse && crossesThroughStart(s,t)
+                    let throughT = !transverse && !throughS && crossesThroughStart(t,s)
+                    guard transverse || throughS || throughT else { continue }
                     let e = on[s.loop][s.k]!, f = on[t.loop][t.k]!
                     guard s.loop == t.loop, isLocal(e,f) else { throw HydrostaticRefusal.intersectingBoundary }
                     let k = s.k, l = t.k, m = ids[s.loop].count, span = min(l-k-1, m-(l-k)-1)
                     if let best = cut, (best.span,best.loop,best.k) <= (span,s.loop,k) { continue }
-                    let ab = b-a, cd = d-c, den = HydroPoint.cross(ab,cd)
-                    let u = min(max(HydroPoint.cross(c-a,cd)/den,0),1)
-                    let v = min(max(HydroPoint.cross(c-a,ab)/den,0),1)
+                    let ab = b-a, cd = d-c
+                    let u: Double, v: Double, x: HydroPoint
+                    if throughS {
+                        u = 0; v = min(max(HydroPoint.dot(a-c,cd)/HydroPoint.dot(cd,cd),0),1); x = a
+                    } else if throughT {
+                        v = 0; u = min(max(HydroPoint.dot(c-a,ab)/HydroPoint.dot(ab,ab),0),1); x = c
+                    } else {
+                        let den = HydroPoint.cross(ab,cd)
+                        u = min(max(HydroPoint.cross(c-a,cd)/den,0),1)
+                        v = min(max(HydroPoint.cross(c-a,ab)/den,0),1)
+                        x = a+ab*u
+                    }
                     let tk = parameter(s.p0,e)+u*(parameter(s.p1,e)-parameter(s.p0,e))
                     let tl = parameter(t.p0,f)+v*(parameter(t.p1,f)-parameter(t.p0,f))
-                    cut = (s.loop,k,l,span,a+ab*u,tk,tl)
+                    cut = (s.loop,k,l,span,x,tk,tl)
                 }
             }
             guard let c = cut else { break }
