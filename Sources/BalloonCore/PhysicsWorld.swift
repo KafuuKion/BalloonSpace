@@ -6014,7 +6014,13 @@ public final class PhysicsWorld {
         // Option, off by default: facing walls of a cleft stop closing at a visible gap.
         if SoftBalloon.freeWallGapFloor > 0 {
             let wallGapStart = DispatchTime.now().uptimeNanoseconds
-            for b in balloons { b.body.keepFreeWallGap() }
+            // Each body reads and moves only its own outline (its diagnostic counts are taken under
+            // the counter lock); the failure check below follows every body, as before.
+            if PhysicsWorld.parallelBodyStages && balloons.count >= PhysicsWorld.parallelBodyStagesMinBalloons {
+                _ = forEachBodyConcurrently { body, _ in body.keepFreeWallGap() }
+            } else {
+                for b in balloons { b.body.keepFreeWallGap() }
+            }
             SoftBalloon.diagnosticCounterLock.lock()
             SoftBalloon.diagnosticFreeWallGapSeconds += Double(DispatchTime.now().uptimeNanoseconds - wallGapStart) * 1e-9
             SoftBalloon.diagnosticCounterLock.unlock()

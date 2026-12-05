@@ -16642,13 +16642,14 @@ extension SoftBalloon {
                     pos[e] -= dir * ((1 - t) * wa * lambda)
                     pos[f] -= dir * (t * wb * lambda)
                     any = true; moved = true
+                    // The count is read under the lock too: bodies run this pass on several workers.
+                    Self.diagnosticCounterLock.lock()
                     if Self.diagnosticFreeWallGapCount >= 0 {
-                        Self.diagnosticCounterLock.lock()
                         Self.diagnosticFreeWallGapCount += 1
                         Self.diagnosticFreeWallGapMax = Swift.max(Self.diagnosticFreeWallGapMax, c)
                         Self.diagnosticFreeWallGapVertices[v, default: 0] += 1
-                        Self.diagnosticCounterLock.unlock()
                     }
+                    Self.diagnosticCounterLock.unlock()
                   }
                 }
             }
