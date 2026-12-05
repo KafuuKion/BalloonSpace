@@ -6006,6 +6006,11 @@ public final class PhysicsWorld {
             for b in balloons { b.body.keepMouthSolidArea() }
             try checkProvenanceBodyFailures(phase: "mouth_solid_area_floor")
         }
+        // Option, off by default: a window-pressed tied mouth piece keeps its solid shape.
+        if SoftBalloon.mouthSolidCap > 0, SoftBalloon.mouthSolidCapStages & 2 != 0 {
+            for b in balloons { b.body.keepMouthSolidCap() }
+            try checkProvenanceBodyFailures(phase: "mouth_solid_cap")
+        }
         // Option, off by default: cap the outline's visible turn against the goal shape's.
         if SoftBalloon.visibleTurnLimit > 0 {
             for b in balloons { b.body.limitVisibleTurns() }

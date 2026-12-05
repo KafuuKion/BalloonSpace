@@ -9826,6 +9826,9 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     var mouthFloorContactStamp: [Int] = []
     /// What pressed it: 1 screen wall, 2 window, 3 another balloon.
     var mouthFloorContactKind: [UInt8] = []
+    /// `mouthSolidCap`: the contact plane's offset along that normal (n . x right after the
+    /// projection put the vertex on the face).
+    var mouthFloorContactOffset: [Double] = []
     var mouthFloorSubstep = 0
 
 
@@ -9898,7 +9901,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         if lastPenetration.count == vertexCount {
             for i in 0..<vertexCount { lastPenetration[i] = penetrationNow[i]; penetrationNow[i] = 0 }
         }
-        if SoftBalloon.mouthSolidAreaFloor > 0 { mouthFloorSubstep &+= 1 }
+        if SoftBalloon.mouthContactNotesWanted { mouthFloorSubstep &+= 1 }
         if windowPenetrationNow.count == vertexCount {
             for i in 0..<vertexCount { windowPenetrationNow[i] = 0 }
         }
@@ -10403,7 +10406,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             }
         }
         penetrationNow[i]=max(penetrationNow[i],depth)
-        if SoftBalloon.mouthSolidAreaFloor > 0 { noteMouthFloorContact(i, n, kind: fromWindow ? 2 : 1) }
+        if SoftBalloon.mouthContactNotesWanted { noteMouthFloorContact(i, n, kind: fromWindow ? 2 : 1) }
         if fromWindow,windowPenetrationNow.count==vertexCount {
             windowPenetrationNow[i]=max(windowPenetrationNow[i],depth)
         }
@@ -10560,7 +10563,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         let newlyAdded = SoftBalloon.transportOnlyNewPenetration
             ? Swift.max(0, depth - lastPenetration[i]) : depth
         penetrationNow[i] = Swift.max(penetrationNow[i], depth)
-        if SoftBalloon.mouthSolidAreaFloor > 0 { noteMouthFloorContact(i, n, kind: fromWindow ? 2 : 1) }
+        if SoftBalloon.mouthContactNotesWanted { noteMouthFloorContact(i, n, kind: fromWindow ? 2 : 1) }
         if fromWindow, windowPenetrationNow.count == vertexCount {
             windowPenetrationNow[i] = Swift.max(windowPenetrationNow[i], depth)
         }
@@ -10613,7 +10616,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         if d.x != 0 || d.y != 0 {
             if gasLoadContactBits.count != vertexCount { gasLoadContactBits = [UInt8](repeating: 0, count: vertexCount) }
             gasLoadContactBits[i] |= Self.gasLoadPeerNow
-            if SoftBalloon.mouthSolidAreaFloor > 0 { noteMouthFloorContact(i, d * (1 / d.length), kind: 3) }
+            if SoftBalloon.mouthContactNotesWanted { noteMouthFloorContact(i, d * (1 / d.length), kind: 3) }
         }
     }
 
@@ -10913,6 +10916,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             }
         }
         if SoftBalloon.mouthSolidAreaFloor > 0, SoftBalloon.mouthSolidAreaFloorStages & 1 != 0 { keepMouthSolidArea() }
+        if SoftBalloon.mouthSolidCap > 0, SoftBalloon.mouthSolidCapStages & 1 != 0 { keepMouthSolidCap() }
     }
 
     /// The chamber area pass as the gas pressure acts: the same normal correction per unit of
@@ -16219,11 +16223,223 @@ extension SoftBalloon {
             mouthFloorContactNormal = [Vector2](repeating: .zero, count: vertexCount)
             mouthFloorContactStamp = [Int](repeating: Int.min / 2, count: vertexCount)
             mouthFloorContactKind = [UInt8](repeating: 0, count: vertexCount)
+            mouthFloorContactOffset = [Double](repeating: 0, count: vertexCount)
         }
         guard n.x.isFinite, n.y.isFinite, n.lengthSquared > 0 else { return }
         mouthFloorContactNormal[i] = n
         mouthFloorContactStamp[i] = mouthFloorSubstep
         mouthFloorContactKind[i] = kind
+        // Called right after the projection put the vertex on the face: this is the face's offset.
+        mouthFloorContactOffset[i] = workingPositions[i].dot(n)
+    }
+
+    /// Whether contact corrections note their normal and plane per vertex (the mouth options read them).
+    static var mouthContactNotesWanted: Bool { mouthSolidAreaFloor > 0 || mouthSolidCap > 0 }
+
+    /// Option (stiffness per application, 0 = off; probe knob `mcap`): the tied mouth piece
+    /// (rootA, knotA, lipA, lipB, knotB, rootB) is solid rubber and keeps its shape while a window
+    /// presses it. Stage dumps (Treble cycle f180-f182, Rabbit-Cookie cycle f160-f165) show how a
+    /// pressed piece becomes the knot needle: the window passes lay the pressed top on the face,
+    /// edges and shape matching push the top back out (into the window again) and the late window
+    /// pass flattens it once more, so each substep the restoring motion is lost on the face and
+    /// never reaches the roots, which are not in contact. Within one frame the root chord turns
+    /// onto the face (Treble 60 -> 8.5 mm2, chord turned 36 deg) and the stem rootA-knotA, with
+    /// no bending stiffness, swings out along the face (knotA 3 mm past rootA): a needle. Window
+    /// friction is not the cause (friction 0: 162 -> 147 needle frames on three families).
+    /// Each application fits the six points rigidly (mass-weighted centroid and best rotation) to
+    /// the piece's keyframe shape at the nozzle's current shape parameter, moves that fit out of
+    /// every contact plane noted on the piece in this or the previous substep (the window face
+    /// each pressed vertex was projected onto), and moves the points toward it by this fraction,
+    /// at most `mouthSolidCapMaxStep` per application. So the window's push on the top reaches the
+    /// roots as it would through a solid piece. The neck wall beyond each root follows the root's
+    /// move with a tent weight over `mouthSolidCapSpread` of arc; a vertex pressed by something in
+    /// this or the previous substep keeps only the part of its move that leaves that obstacle.
+    public static var mouthSolidCap = 0.0
+    /// Where: bit 1 at the end of the chamber area pass, bit 2 after the late contacts (probe `mcapat`).
+    public static var mouthSolidCapStages = 3
+    /// Largest move (m) of a mouth vertex in one application (0: none; probe `mcapmax`, mm).
+    public static var mouthSolidCapMaxStep = 0.001
+    /// Arc (m) over which the neck wall beyond each root follows it (0: roots alone; probe `mcapsp`, mm).
+    public static var mouthSolidCapSpread = 0.008
+    /// Which contacts make it act: 1 windows (default), 2 windows and other balloons, 0 always
+    /// (probe `mcapscope`). Screen walls are left out as for `mouthSolidAreaFloorScope` (the tuned
+    /// floor drop and drag rest on the knot).
+    public static var mouthSolidCapScope = 1
+    /// Screen-wall planes noted on the piece also keep the fit out (they do not trigger it; probe `mcapwall`).
+    public static var mouthSolidCapWallPlanes = true
+    /// The correction moves position and history together (probe `mcaptr`).
+    public static var mouthSolidCapTransport = false
+    /// A piece whose signed area is below -this x its keyframe area (turned inside out) is left alone.
+    public static var mouthSolidCapInversionTolerance = 0.1
+    /// Act only while the piece's area is below this fraction of its keyframe area (0: always while
+    /// pressed; probe `mcapcomp`).
+    public static var mouthSolidCapCompressedBelow = 0.0
+    /// Leave the piece alone while this many neck vertices beyond a root, on either side, are
+    /// pressed by a window (the neck lies flat on the face; 0: no such test; probe `mcapneck`).
+    public static var mouthSolidCapFlatNeck = 0
+    /// The contact part leaves the faces as one body by the full penetration, after the capped
+    /// shape correction (probe `mcapct`). Stage dumps (Donut cycle hold f200): every substep the
+    /// chamber area pass, whose gradient runs along the mouth outline, carries the whole piece,
+    /// roots included, 4.5-7.3 mm into the window (the chamber is short of its target area while
+    /// squeezed), and the window pass lays each point on the face; with the contact part inside the
+    /// step cap the roots got back only ~0.9 mm per application and the piece stayed crushed.
+    public static var mouthSolidCapContactWhole = false
+    /// That contact part moves position and history together, like the window passes' own
+    /// correction of newly added penetration (probe `mcapctr`).
+    public static var mouthSolidCapContactTransport = true
+    /// Below this fraction of its keyframe area the piece is oriented by its root chord instead
+    /// of the best-fit rotation, and the inversion test is replaced by a chord-length test (0: never; probe `mcapchord`).
+    public static var mouthSolidCapChordBelow = 0.0
+
+    func keepMouthSolidCap() {
+        let stiffness = Swift.min(Self.mouthSolidCap, 1)
+        guard stiffness > 0, let nz = nozzle, let kf = keyframeSet, provenancePoseMutationAllowed() else { return }
+        let ids = [nz.rootA, nz.knotA, nz.lipA, nz.lipB, nz.knotB, nz.rootB]
+        guard ids.allSatisfy({ $0 >= 0 && $0 < vertexCount }), Set(ids).count == ids.count,
+              kf.deflated.count == vertexCount, kf.standard.count == vertexCount, kf.max.count == vertexCount else { return }
+        let have = mouthFloorContactNormal.count == vertexCount && mouthFloorContactOffset.count == vertexCount
+        func pressed(_ v: Int) -> Bool { have && mouthFloorContactStamp[v] >= mouthFloorSubstep - 1 }
+        if Self.mouthSolidCapScope > 0 {
+            guard have, ids.contains(where: { v in
+                pressed(v) && (mouthFloorContactKind[v] == 2 || (Self.mouthSolidCapScope == 2 && mouthFloorContactKind[v] == 3))
+            }) else { return }
+        }
+        guard let s = try? checkedNozzleShapeParameter(), s.isFinite else { return }
+        let count = ids.count
+        let rest = ids.map { kf.position($0, s: s) }
+        let cur = ids.map { workingPositions[$0] }
+        func signedArea(_ p: [Vector2]) -> Double {
+            var a = 0.0
+            for k in 0..<p.count { a += (p[k] - p[0]).cross(p[(k + 1) % p.count] - p[0]) }
+            return 0.5 * a
+        }
+        let restArea = signedArea(rest)
+        guard abs(restArea) > 1e-12 else { return }
+        let areaRatio = signedArea(cur) / restArea
+        // A crushed piece (area below `mouthSolidCapChordBelow` of its keyframe's) is oriented by its
+        // root chord: a flat piece has no rotation of its own, and the chamber area pass shears a
+        // flat piece on a face into a slightly inverted polygon every substep.
+        let byChord = Self.mouthSolidCapChordBelow > 0 && areaRatio < Self.mouthSolidCapChordBelow
+        let restChord = rest[count - 1] - rest[0], curChord = cur[count - 1] - cur[0]
+        if byChord {
+            let ratio = curChord.length / Swift.max(restChord.length, 1e-12)
+            guard ratio > 0.5, ratio < 2 else { return }
+        } else {
+            guard areaRatio > -Self.mouthSolidCapInversionTolerance else { return }
+        }
+        if Self.mouthSolidCapCompressedBelow > 0, areaRatio >= Self.mouthSolidCapCompressedBelow { return }
+        if Self.mouthSolidCapFlatNeck > 0, have {
+            for forward in [false, true] {
+                var at = forward ? nz.rootB : nz.rootA, flat = 0
+                for _ in 0..<Self.mouthSolidCapFlatNeck {
+                    at = forward ? nextVertex[at] : prevVertex[at]
+                    if pressed(at) && mouthFloorContactKind[at] == 2 { flat += 1 } else { break }
+                }
+                if flat >= Self.mouthSolidCapFlatNeck { return }
+            }
+        }
+        var mass = 0.0, c = Vector2.zero, rc = Vector2.zero
+        for k in 0..<count {
+            let m = workingMasses[ids[k]]
+            mass += m; c += cur[k] * m; rc += rest[k] * m
+        }
+        guard mass > 0 else { return }
+        c = c * (1 / mass); rc = rc * (1 / mass)
+        var sn = 0.0, sd = 0.0
+        for k in 0..<count {
+            let m = workingMasses[ids[k]], p = rest[k] - rc, q = cur[k] - c
+            sn += m * p.cross(q); sd += m * p.dot(q)
+        }
+        guard sn != 0 || sd != 0 else { return }
+        let angle = byChord ? atan2(restChord.cross(curChord), restChord.dot(curChord)) : atan2(sn, sd)
+        let co = cos(angle), si = sin(angle)
+        var goal = rest.map { r -> Vector2 in
+            let p = r - rc
+            return c + Vector2(x: co * p.x - si * p.y, y: si * p.x + co * p.y)
+        }
+        // The faces that pressed the piece: the latest plane per normal.
+        var planes: [(n: Vector2, o: Double, stamp: Int)] = []
+        for v in ids where pressed(v) {
+            let kind = mouthFloorContactKind[v]
+            guard kind == 2 || (kind == 1 && Self.mouthSolidCapWallPlanes) else { continue }
+            let n = mouthFloorContactNormal[v], o = mouthFloorContactOffset[v], st = mouthFloorContactStamp[v]
+            if let j = planes.firstIndex(where: { $0.n == n }) {
+                if st > planes[j].stamp || (st == planes[j].stamp && o > planes[j].o) { planes[j] = (n, o, st) }
+            } else { planes.append((n, o, st)) }
+        }
+        func outOfPlanes(_ points: [Vector2]) -> Vector2 {
+            var shift = Vector2.zero
+            for _ in 0..<2 {
+                for f in planes {
+                    var depth = 0.0
+                    for p in points { depth = Swift.max(depth, f.o - (p + shift).dot(f.n)) }
+                    if depth > 0 { shift += f.n * depth }
+                }
+            }
+            return shift
+        }
+        func leaving(_ v: Int, _ d: Vector2) -> Vector2 {
+            guard pressed(v) else { return d }
+            let n = mouthFloorContactNormal[v], out = d.dot(n)
+            return out >= 0 ? d : d - n * out
+        }
+        var moves: [Vector2]
+        var contactShift = Vector2.zero
+        if Self.mouthSolidCapContactWhole {
+            // The shape correction is capped; the piece then leaves the faces as one body, by the
+            // deepest penetration (a contact projection of the solid piece, not capped).
+            moves = (0..<count).map { (goal[$0] - cur[$0]) * stiffness }
+            var most = 0.0
+            for d in moves { most = Swift.max(most, d.length) }
+            if Self.mouthSolidCapMaxStep > 0, most > Self.mouthSolidCapMaxStep {
+                let scale = Self.mouthSolidCapMaxStep / most
+                for k in 0..<count { moves[k] = moves[k] * scale }
+            }
+            for k in 0..<count { moves[k] = leaving(ids[k], moves[k]) }
+            contactShift = outOfPlanes((0..<count).map { cur[$0] + moves[$0] })
+        } else {
+            let shift = outOfPlanes(goal)
+            for k in 0..<count { goal[k] += shift }
+            moves = (0..<count).map { (goal[$0] - cur[$0]) * stiffness }
+            var most = 0.0
+            for d in moves { most = Swift.max(most, d.length) }
+            if Self.mouthSolidCapMaxStep > 0, most > Self.mouthSolidCapMaxStep {
+                let scale = Self.mouthSolidCapMaxStep / most
+                for k in 0..<count { moves[k] = moves[k] * scale }
+            }
+            for k in 0..<count { moves[k] = leaving(ids[k], moves[k]) }
+        }
+        var most = contactShift.length
+        for d in moves { most = Swift.max(most, d.length) }
+        guard most > 1e-12 else { return }
+        let transport = Self.mouthSolidCapTransport, spread = Self.mouthSolidCapSpread
+        let contactTransport = Self.mouthSolidCapContactTransport
+        let inPiece = Set(ids)
+        for k in 0..<count {
+            let v = ids[k]
+            let d = moves[k] + contactShift
+            if spread > 0, v == nz.rootA || v == nz.rootB {
+                // The neck wall beyond the root follows it, tapering to nothing over `spread` of arc.
+                let forward = v == nz.rootB
+                var at = v, arc = 0.0, atBefore = cur[k]
+                for _ in 0..<(vertexCount / 4) {
+                    let next = forward ? nextVertex[at] : prevVertex[at]
+                    if inPiece.contains(next) { break }
+                    let nextBefore = workingPositions[next]
+                    arc += (nextBefore - atBefore).length
+                    let w = 1 - arc / spread
+                    if w <= 0 { break }
+                    let fShape = leaving(next, moves[k] * w), fContact = leaving(next, contactShift * w)
+                    workingPositions[next] += fShape + fContact
+                    if transport { workingPreviousPositions[next] += fShape }
+                    if contactTransport { workingPreviousPositions[next] += fContact }
+                    at = next; atBefore = nextBefore
+                }
+            }
+            workingPositions[v] += d
+            if transport { workingPreviousPositions[v] += moves[k] }
+            if contactTransport { workingPreviousPositions[v] += contactShift }
+        }
     }
 
     func keepMouthSolidArea() {
