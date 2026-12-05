@@ -189,27 +189,43 @@ import Foundation
         #expect(crowdedOut.isEmpty, "不该有球因「拥挤」退避（实测 \(crowdedOut.count) 只）")
     }
 
-    /// 反向守门：窗口**真的**把屏幕铺满时，拥挤判据还得成立。
-    /// 换成并集口径之后最怕的是「再也压不出拥挤」，这一条钉住那一头。
-    @Test func testTrulyFullScreenStillCrowds() throws {
-        try withKnownIssue("windowLayerCrowding() reports 0 for a truly full-screen window") {
-            var settings = PhysicsSettings()
-            settings.maxBalloonCount = 12
-            let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 7))
-            // 四块拼满整屏，互不重叠：并集就是一整屏
-            let windows = [window(1, BoardRect(x: 0, y: 0, width: board.width / 2, height: board.height / 2)),
-                           window(2, BoardRect(x: board.width / 2, y: 0,
-                                               width: board.width / 2, height: board.height / 2)),
-                           window(3, BoardRect(x: 0, y: board.height / 2,
-                                               width: board.width / 2, height: board.height / 2)),
-                           window(4, BoardRect(x: board.width / 2, y: board.height / 2,
-                                               width: board.width / 2, height: board.height / 2))]
-            let obstacles = ObstacleSnapshot(timestamp: 1, displays: [DisplayRegion(id: 1, frame: board)],
-                                             windows: windows)
-            _ = try world.step(realElapsed: dt, obstacles: obstacles,
-                           commands: [.addBalloon(shape: .round, color: .ice, count: 3)])
-            #expect(abs(PhysicsWorld.rectUnionArea(windows.map { $0.frame }, clippedTo: board) - (board.width * board.height)) <= 1e-9)
-            #expect(world.windowLayerCrowding() > 1.0, "铺满整屏时拥挤判据必须成立")
+    /// 反向守门：窗口**真的**把屏幕铺满时，每只气球都得离开普通层并一直待在外面。
+    /// 换成并集口径之后最怕的是「再也退不走」，这一条钉住那一头。
+    ///
+    /// 现行需求：窗口层没有空闲面积时气球退避（需求方2026-09-16 拥挤退避）、Q64「完全覆盖也退」、
+    /// 用户 2026-10-30「被覆盖就直接触发退避」。（2026-12-05 改判据：原用例断言
+    /// `windowLayerCrowding() > 1`，那是诊断数值——被盖满的球按「遮盖」退避，不计入拥挤度，
+    /// 于是它为 0，而用户可见的要求已经满足。按 11-27「测试把诊断数值误当目标须改判据」改为断言层级。）
+    @Test func testTrulyFullScreenMovesEveryBalloonOutOfTheNormalLayer() throws {
+        var settings = PhysicsSettings()
+        settings.maxBalloonCount = 12
+        let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 7))
+        // 四块拼满整屏，互不重叠：并集就是一整屏
+        let windows = [window(1, BoardRect(x: 0, y: 0, width: board.width / 2, height: board.height / 2)),
+                       window(2, BoardRect(x: board.width / 2, y: 0,
+                                           width: board.width / 2, height: board.height / 2)),
+                       window(3, BoardRect(x: 0, y: board.height / 2,
+                                           width: board.width / 2, height: board.height / 2)),
+                       window(4, BoardRect(x: board.width / 2, y: board.height / 2,
+                                           width: board.width / 2, height: board.height / 2))]
+        let obstacles = ObstacleSnapshot(timestamp: 1, displays: [DisplayRegion(id: 1, frame: board)],
+                                         windows: windows)
+        #expect(abs(PhysicsWorld.rectUnionArea(windows.map { $0.frame }, clippedTo: board) - (board.width * board.height)) <= 1e-9)
+        var snap = try world.step(realElapsed: dt, obstacles: obstacles,
+                                  commands: [.addBalloon(shape: .round, color: .ice, count: 3)])
+        var guardCount = 0
+        while snap.balloons.count < 3 && guardCount < 8 {
+            #expect(snap.balloons.allSatisfy { $0.layer != .normal }, "出生中就有球留在普通层：\(snap.balloons.map(\.layer))")
+            snap = try world.step(realElapsed: dt, obstacles: obstacles, commands: [])
+            guardCount += 1
+        }
+        try #require(snap.balloons.count == 3, "三只没有全部出生（\(snap.balloons.count)）")
+        print("[crowding] full screen: layers \(snap.balloons.map(\.layer)), crowding \(world.windowLayerCrowding())")
+        for f in 0...120 {
+            if f > 0 { snap = try world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+            let inNormal = snap.balloons.filter { $0.layer == .normal }
+            #expect(inNormal.isEmpty, "铺满整屏的第 \(f) 帧仍有 \(inNormal.count) 只在普通层")
+            if !inNormal.isEmpty { break }
         }
     }
 }

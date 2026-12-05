@@ -98,34 +98,47 @@ import Foundation
     }
 
     // 5. 持续挤压退避后返回
+    /// 现行需求：用户 2026-10-30「被覆盖就直接触发退避」——两扇窗口在第一帧就出现并深压，属新窗口，
+    /// 当帧就退避，不再等定时挤压；决策216 的最短停留 `minRetreatDwellSeconds` 是内部防闪机制，
+    /// 从**进入退避那一帧**起算，仍须遵守；窗口挪走后回普通层。
+    /// （2026-12-05 改判据：原用例在固定的第 20 帧才挪窗、再隔 2 帧断言仍在后层，
+    /// 默认了旧的约 0.16 s 定时挤压入口；入口提前到第 1 帧后停留早已走满。现在挪窗紧接在进入退避之后。）
     @Test func testSustainedCompressionRetreatsThenReturns() throws {
-        try withKnownIssue("Sustained compression no longer leaves the balloon in the behind layer when checked") {
-            let world = makeWorld { s in
-                s.gravity = 0
-                s.maxSqueezeSlider = 20
-                s.retreatBehindEnabled = true
-                s.retreatBehindProbability = 100
-                s.retreatFrontEnabled = false
-            }
-            let id = try spawn(world, at: Vector2(x: 1.15, y: 0.8))
-            let left = WindowObstacle(id: 41, frame: BoardRect(x: 0.9, y: 0.5, width: 0.15, height: 0.6))
-            let right = WindowObstacle(id: 42, frame: BoardRect(x: 1.25, y: 0.5, width: 0.15, height: 0.6))
-            var snap = try step(world, obstacles([left, right]), frames: 20)
-            #expect(snap.balloons[0].layer == .behind)
-            #expect((world.retreatState(of: id)!.blockerIDs) == ([41, 42]))
-            let movedLeft = WindowObstacle(id: 41, frame: BoardRect(x: 0.1, y: 1.2, width: 0.15, height: 0.3))
-            let movedRight = WindowObstacle(id: 42, frame: BoardRect(x: 2.0, y: 1.2, width: 0.15, height: 0.3))
-            // 决策216 给「挤压／压扁／遮盖」三条退避加了最短停留 `minRetreatDwellSeconds`（0.35 s ＝ 21 帧）：
-            // 几何说可以回了也要等满这段时间。本用例原来只走 2 帧就断言回到普通层，钉的是 1.1.0 那条
-            // 「窗口一挪走就回去」的旧契约，决策216 之后不再成立（轨三改了 `ClickFlickerTests` 四条判据，
-            // 漏了这一条）。实测 A/B：把 `minRetreatDwellSeconds` 摁回 0 本用例立刻转绿，其余判据一个不动。
-            // 改判据之后钉住的是决策216 定的新契约——闸没到期时留在后层、到期后回普通层，两头都验。
-            let dwellFrames = Int((RetreatStateMachine.minRetreatDwellSeconds * 60).rounded(.up))
-            snap = try step(world, obstacles([movedLeft, movedRight]), frames: 2)
-            #expect(snap.balloons[0].layer == .behind, "最短停留还没走满，窗口挪走也不该马上换层")
-            snap = try step(world, obstacles([movedLeft, movedRight]), frames: dwellFrames)
-            #expect(snap.balloons[0].layer == .normal, "最短停留走满之后应当回到普通层")
+        let world = makeWorld { s in
+            s.gravity = 0
+            s.maxSqueezeSlider = 20
+            s.retreatBehindEnabled = true
+            s.retreatBehindProbability = 100
+            s.retreatFrontEnabled = false
         }
+        let id = try spawn(world, at: Vector2(x: 1.15, y: 0.8))
+        let left = WindowObstacle(id: 41, frame: BoardRect(x: 0.9, y: 0.5, width: 0.15, height: 0.6))
+        let right = WindowObstacle(id: 42, frame: BoardRect(x: 1.25, y: 0.5, width: 0.15, height: 0.6))
+        var entryFrame = -1
+        for f in 1...60 {
+            let snap = try step(world, obstacles([left, right]), frames: 1)
+            if snap.balloons[0].layer == .behind { entryFrame = f; break }
+            #expect(snap.balloons[0].layer == .normal, "第 \(f) 帧换到了 \(snap.balloons[0].layer)")
+        }
+        try #require(entryFrame > 0, "两窗夹住 60 帧仍未退到后方层")
+        #expect((world.retreatState(of: id)!.blockerIDs) == ([41, 42]))
+
+        let movedLeft = WindowObstacle(id: 41, frame: BoardRect(x: 0.1, y: 1.2, width: 0.15, height: 0.3))
+        let movedRight = WindowObstacle(id: 42, frame: BoardRect(x: 2.0, y: 1.2, width: 0.15, height: 0.3))
+        let dwell = RetreatStateMachine.minRetreatDwellSeconds
+        let dt = 1.0 / 60.0
+        var returnFrame = -1
+        for f in 1...(Int((dwell / dt).rounded(.up)) + 60) {
+            let snap = try step(world, obstacles([movedLeft, movedRight]), frames: 1)
+            if snap.balloons[0].layer == .normal { returnFrame = f; break }
+            #expect(snap.balloons[0].layer == .behind, "退避后第 \(f) 帧换到了 \(snap.balloons[0].layer)")
+        }
+        print("[world] sustained compression: entry frame \(entryFrame), return \(returnFrame) frames after entry")
+        try #require(returnFrame > 0, "窗口挪走后仍没回到普通层")
+        // 退避在进入那一帧的帧首（子步之前）生效，回层在回层那一帧的帧末判定，
+        // 所以在后层模拟过的时间是进入帧本身加之后的 returnFrame 帧。
+        #expect(Double(returnFrame + 1) * dt >= dwell - 1e-9,
+                "最短停留 \(dwell) s 未满就回了普通层（进入后第 \(returnFrame) 帧）")
     }
 
     // 确定性：同一命令与障碍物序列产生逐位相同的快照

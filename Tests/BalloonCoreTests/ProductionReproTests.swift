@@ -730,36 +730,49 @@ private let board24 = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2
 
     // MARK: - 3. behaviour changes
 
-    /// SpawnFitTests.testSquashedRoundStaysInTheNormalLayer on the App's World: a round born
-    /// under a centred window covering 0.8 of the screen. `appPlacement` births it where the App's
-    /// birth normalization puts it; otherwise it is born at the screen centre in the normal layer
-    /// (under the window, as the reference grid scan puts it).
+    /// SpawnFitTests.testRoundWithNoRoomUnderAWindowRetreatsUnsquashedAndReturns on the App's World:
+    /// a round born under a centred window covering 0.8 of the screen. `appPlacement` births it where
+    /// the App's birth normalization puts it; otherwise it is born at the screen centre in the normal
+    /// layer (under the window, as the reference grid scan puts it).
+    /// Current requirement: v1 max squeeze, Q64 "fully covered also retreats", user 2026-10-30
+    /// "covered triggers retreat directly" (superseding decision 169). The 79 mm margin cannot hold the
+    /// 281 mm round within the default max squeeze, so it must end behind (or be born behind) unsquashed
+    /// and return to the normal layer once the window leaves.
     @Test(arguments: [true, false])
-    func prodSquashedRoundStaysInTheNormalLayer(appPlacement: Bool) throws {
-        try withKnownIssue("production: a round born under a 0.8 coverage window ends in the behind layer, unsquashed") {
-            let board = board13.frame
-            let side = 0.8.squareRoot()
-            let w = board.width * side, h = board.height * side
-            var win = WindowObstacle(id: 1, frame: BoardRect(x: (board.width - w) / 2, y: (board.height - h) / 2, width: w, height: h),
-                                     velocity: .zero, layer: .normal, cornerRadius: 0.01)
-            win.previousFrame = win.frame
-            var settings = PhysicsSettings()
-            settings.maxBalloonCount = 8
-            let p = try ProductionWorld(settings, seed: 7, display: board13, windows: [win])
-            let obstacles = p.obstacles([win])
-            let births = appPlacement ? p.appBirths(.round, count: 1, obstacles: obstacles) : [p.birth(.round, at: board.center)]
-            if let first = births.first, case let .positionedBirth(_, _, _, placement) = first {
-                print("[prod] squashed round birth (appPlacement \(appPlacement)) at \(placement.position) layer \(placement.layer)")
-            }
-            var s = try p.step(births, obstacles)
-            var guardCount = 0
-            while s.balloons.isEmpty && guardCount < 8 { s = try p.step([], obstacles); guardCount += 1 }
-            let id = try #require(s.balloons.first?.id)
-            for _ in 0..<120 { s = try p.step([], obstacles) }
-            #expect(s.balloons.first?.layer == .normal, "a squashed, non-self-intersecting round left the normal layer (\(String(describing: s.balloons.first?.layer)))")
-            let deficit = try p.body(id).standardAreaDeficit()
-            #expect(deficit > 0.02, "and it really is squashed (deficit \(deficit))")
+    func prodRoundWithNoRoomUnderAWindowRetreatsUnsquashedAndReturns(appPlacement: Bool) throws {
+        let board = board13.frame
+        let side = 0.8.squareRoot()
+        let w = board.width * side, h = board.height * side
+        var win = WindowObstacle(id: 1, frame: BoardRect(x: (board.width - w) / 2, y: (board.height - h) / 2, width: w, height: h),
+                                 velocity: .zero, layer: .normal, cornerRadius: 0.01)
+        win.previousFrame = win.frame
+        var settings = PhysicsSettings()
+        settings.maxBalloonCount = 8
+        let p = try ProductionWorld(settings, seed: 7, display: board13, windows: [win])
+        let obstacles = p.obstacles([win])
+        let births = appPlacement ? p.appBirths(.round, count: 1, obstacles: obstacles) : [p.birth(.round, at: board.center)]
+        if let first = births.first, case let .positionedBirth(_, _, _, placement) = first {
+            print("[prod] no-room round birth (appPlacement \(appPlacement)) at \(placement.position) layer \(placement.layer)")
         }
+        var s = try p.step(births, obstacles)
+        var guardCount = 0
+        while s.balloons.isEmpty && guardCount < 8 { s = try p.step([], obstacles); guardCount += 1 }
+        let id = try #require(s.balloons.first?.id)
+        var worstDeficit = try p.body(id).standardAreaDeficit()
+        for _ in 0..<120 {
+            s = try p.step([], obstacles)
+            worstDeficit = max(worstDeficit, try p.body(id).standardAreaDeficit())
+        }
+        print("[prod] no-room round (appPlacement \(appPlacement)): layer \(s.balloons.first!.layer), worst deficit \(worstDeficit)")
+        #expect(s.balloons.first?.layer == .behind, "a round with no room under the window did not end behind (\(String(describing: s.balloons.first?.layer)))")
+        #expect(worstDeficit < 0.02, "it was squashed on the way (worst area deficit \(worstDeficit))")
+        let clear = p.obstacles([], timestamp: 10)
+        var back = -1
+        for f in 0..<60 {
+            s = try p.step([], clear)
+            if s.balloons.first?.layer == .normal { back = f; break }
+        }
+        #expect(back >= 0, "not back in the normal layer 60 frames after the window left")
     }
 
     private func worldTestsWorld(_ configure: (inout PhysicsSettings) -> Void) throws -> ProductionWorld {
@@ -783,66 +796,87 @@ private let board24 = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2
     }
 
     /// WorldTests.testSustainedCompressionRetreatsThenReturns on the App's World.
+    /// Current requirement: user 2026-10-30 "covered triggers retreat directly" (the two windows are new
+    /// and press deep on the first frame, so the balloon retreats at once); the decision-216 minimum
+    /// dwell is an internal anti-flicker rule measured from the retreat-entry frame; the balloon returns
+    /// to the normal layer after the windows leave.
     @Test func prodSustainedCompressionRetreatsThenReturns() throws {
-        try withKnownIssue("production: the balloon returns to the normal layer before the minimum retreat dwell") {
-            let p = try worldTestsWorld { s in
-                s.gravity = 0
-                s.maxSqueezeSlider = 20
-                s.retreatBehindEnabled = true
-                s.retreatBehindProbability = 100
-                s.retreatFrontEnabled = false
-            }
-            let center = Vector2(x: 1.15, y: 0.8)
-            let id = try p.spawn(.round, at: center)
-            try p.world.translate(id: id, by: center - p.body(id).centroid)
-            p.world.setVelocity(of: id, .zero)
-            let left = WindowObstacle(id: 41, frame: BoardRect(x: 0.9, y: 0.5, width: 0.15, height: 0.6))
-            let right = WindowObstacle(id: 42, frame: BoardRect(x: 1.25, y: 0.5, width: 0.15, height: 0.6))
-            func run(_ windows: [WindowObstacle], frames: Int) throws -> WorldSnapshot {
-                var snap = try p.step([], p.obstacles(windows))
-                for _ in 1..<max(frames, 1) { snap = try p.step([], p.obstacles(windows)) }
-                return snap
-            }
-            var snap = try run([left, right], frames: 20)
-            #expect(snap.balloons[0].layer == .behind, "layer after 20 squeezed frames: \(snap.balloons[0].layer)")
-            #expect((p.world.retreatState(of: id)!.blockerIDs) == ([41, 42]))
-            let movedLeft = WindowObstacle(id: 41, frame: BoardRect(x: 0.1, y: 1.2, width: 0.15, height: 0.3))
-            let movedRight = WindowObstacle(id: 42, frame: BoardRect(x: 2.0, y: 1.2, width: 0.15, height: 0.3))
-            let dwellFrames = Int((RetreatStateMachine.minRetreatDwellSeconds * 60).rounded(.up))
-            snap = try run([movedLeft, movedRight], frames: 2)
-            #expect(snap.balloons[0].layer == .behind, "returned before the minimum dwell")
-            snap = try run([movedLeft, movedRight], frames: dwellFrames)
-            #expect(snap.balloons[0].layer == .normal, "not back in the normal layer after the minimum dwell")
+        let p = try worldTestsWorld { s in
+            s.gravity = 0
+            s.maxSqueezeSlider = 20
+            s.retreatBehindEnabled = true
+            s.retreatBehindProbability = 100
+            s.retreatFrontEnabled = false
         }
+        let center = Vector2(x: 1.15, y: 0.8)
+        let id = try p.spawn(.round, at: center)
+        try p.world.translate(id: id, by: center - p.body(id).centroid)
+        p.world.setVelocity(of: id, .zero)
+        let left = WindowObstacle(id: 41, frame: BoardRect(x: 0.9, y: 0.5, width: 0.15, height: 0.6))
+        let right = WindowObstacle(id: 42, frame: BoardRect(x: 1.25, y: 0.5, width: 0.15, height: 0.6))
+        var entryFrame = -1
+        for f in 1...60 {
+            let snap = try p.step([], p.obstacles([left, right]))
+            if snap.balloons[0].layer == .behind { entryFrame = f; break }
+            #expect(snap.balloons[0].layer == .normal, "frame \(f): layer \(snap.balloons[0].layer)")
+        }
+        try #require(entryFrame > 0, "not behind after 60 squeezed frames")
+        #expect((p.world.retreatState(of: id)!.blockerIDs) == ([41, 42]))
+        let movedLeft = WindowObstacle(id: 41, frame: BoardRect(x: 0.1, y: 1.2, width: 0.15, height: 0.3))
+        let movedRight = WindowObstacle(id: 42, frame: BoardRect(x: 2.0, y: 1.2, width: 0.15, height: 0.3))
+        let dwell = RetreatStateMachine.minRetreatDwellSeconds
+        let dt = p.dt
+        var returnFrame = -1
+        for f in 1...(Int((dwell / dt).rounded(.up)) + 60) {
+            let snap = try p.step([], p.obstacles([movedLeft, movedRight]))
+            if snap.balloons[0].layer == .normal { returnFrame = f; break }
+            #expect(snap.balloons[0].layer == .behind, "frame \(f) after entry: layer \(snap.balloons[0].layer)")
+        }
+        print("[prod] sustained compression: entry frame \(entryFrame), return \(returnFrame) frames after entry")
+        try #require(returnFrame > 0, "not back in the normal layer after the windows left")
+        // Retreat takes effect at the start of the entry frame (before substeps) and the return is
+        // decided at the end of a frame, so the simulated time behind is the entry frame plus returnFrame.
+        #expect(Double(returnFrame + 1) * dt >= dwell - 1e-9, "returned \(returnFrame) frames after entry, before the \(dwell) s minimum dwell")
     }
 
-    /// WindowCrowdingUnionTests.testTrulyFullScreenStillCrowds on the App's World
+    /// WindowCrowdingUnionTests.testTrulyFullScreenMovesEveryBalloonOutOfTheNormalLayer on the App's World
     /// (births through the App's placement; waits until they exist).
     /// `appPlacement: false` births the three rounds in the normal layer at fixed spots instead.
+    /// Current requirement: with no free window-layer area every balloon leaves the normal layer
+    /// (crowding retreat 2026-09-16, Q64, user 2026-10-30) and stays out while the screen is covered.
+    /// The former assertion on `windowLayerCrowding()` was a diagnostic number: covered retreats are
+    /// counted as covered, not crowded, so it reads 0 here (11-27 rule: fix such criteria).
     @Test(arguments: [true, false])
-    func prodTrulyFullScreenStillCrowds(appPlacement: Bool) throws {
-        try withKnownIssue("production: windowLayerCrowding() is 0 with the screen fully covered (all three rounds end behind)") {
-            let board = board13.frame
-            func window(_ id: Int, _ r: BoardRect) -> WindowObstacle {
-                WindowObstacle(id: id, frame: r, previousFrame: r, velocity: .zero, layer: .normal, cornerRadius: 0.0012)
-            }
-            let hw = board.width / 2, hh = board.height / 2
-            let windows = [window(1, BoardRect(x: 0, y: 0, width: hw, height: hh)),
-                           window(2, BoardRect(x: hw, y: 0, width: hw, height: hh)),
-                           window(3, BoardRect(x: 0, y: hh, width: hw, height: hh)),
-                           window(4, BoardRect(x: hw, y: hh, width: hw, height: hh))]
-            var settings = PhysicsSettings()
-            settings.maxBalloonCount = 12
-            let p = try ProductionWorld(settings, seed: 7, display: board13, windows: windows)
-            let obstacles = p.obstacles(windows, timestamp: 1)
-            let births = appPlacement ? p.appBirths(.round, count: 3, obstacles: obstacles)
-                : [0.25, 0.5, 0.75].map { p.birth(.round, at: Vector2(x: board.width * $0, y: board.height * 0.5)) }
-            var s = try p.step(births, obstacles)
-            var guardCount = 0
-            while s.balloons.count < 3 && guardCount < 8 { s = try p.step([], obstacles); guardCount += 1 }
-            print("[prod] full screen (appPlacement \(appPlacement)): \(s.balloons.count) balloons, layers \(s.balloons.map(\.layer)), crowding \(p.world.windowLayerCrowding())")
-            #expect(abs(PhysicsWorld.rectUnionArea(windows.map { $0.frame }, clippedTo: board) - (board.width * board.height)) <= 1e-9)
-            #expect(p.world.windowLayerCrowding() > 1.0, "crowding must hold when windows cover the whole screen (\(p.world.windowLayerCrowding()))")
+    func prodTrulyFullScreenMovesEveryBalloonOutOfTheNormalLayer(appPlacement: Bool) throws {
+        let board = board13.frame
+        func window(_ id: Int, _ r: BoardRect) -> WindowObstacle {
+            WindowObstacle(id: id, frame: r, previousFrame: r, velocity: .zero, layer: .normal, cornerRadius: 0.0012)
+        }
+        let hw = board.width / 2, hh = board.height / 2
+        let windows = [window(1, BoardRect(x: 0, y: 0, width: hw, height: hh)),
+                       window(2, BoardRect(x: hw, y: 0, width: hw, height: hh)),
+                       window(3, BoardRect(x: 0, y: hh, width: hw, height: hh)),
+                       window(4, BoardRect(x: hw, y: hh, width: hw, height: hh))]
+        var settings = PhysicsSettings()
+        settings.maxBalloonCount = 12
+        let p = try ProductionWorld(settings, seed: 7, display: board13, windows: windows)
+        let obstacles = p.obstacles(windows, timestamp: 1)
+        #expect(abs(PhysicsWorld.rectUnionArea(windows.map { $0.frame }, clippedTo: board) - (board.width * board.height)) <= 1e-9)
+        let births = appPlacement ? p.appBirths(.round, count: 3, obstacles: obstacles)
+            : [0.25, 0.5, 0.75].map { p.birth(.round, at: Vector2(x: board.width * $0, y: board.height * 0.5)) }
+        var s = try p.step(births, obstacles)
+        var guardCount = 0
+        while s.balloons.count < 3 && guardCount < 8 {
+            #expect(s.balloons.allSatisfy { $0.layer != .normal }, "a balloon is in the normal layer while births complete: \(s.balloons.map(\.layer))")
+            s = try p.step([], obstacles); guardCount += 1
+        }
+        try #require(s.balloons.count == 3, "only \(s.balloons.count) of 3 balloons were born")
+        print("[prod] full screen (appPlacement \(appPlacement)): layers \(s.balloons.map(\.layer)), crowding \(p.world.windowLayerCrowding())")
+        for f in 0...120 {
+            if f > 0 { s = try p.step([], obstacles) }
+            let inNormal = s.balloons.filter { $0.layer == .normal }
+            #expect(inNormal.isEmpty, "frame \(f): \(inNormal.count) balloons in the normal layer with the screen fully covered")
+            if !inNormal.isEmpty { break }
         }
     }
 }

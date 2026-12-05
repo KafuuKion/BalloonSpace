@@ -13,6 +13,8 @@ import Foundation
 /// 281 mm 的 round，但 round 只是被压扁、不自交，而那正是需求方已验收的互动（决策169）。
 /// 两者按「装不下的比例」排序还是反的（notes 0.63 只压掉 9%，round 0.8 压掉 56%），
 /// 所以判据落在**结果**上：压出真自交的才躲到后面去。
+/// （2026-12-05：上一段的 round 例已被 v1 最大挤压、Q64 与用户 2026-10-30「被覆盖就直接触发退避」取代——
+/// 超出最大挤压的 round 退到后方层；最大挤压以内才先压窄。见下面两条 round 用例。）
 ///
 /// 这一组用例钉的是几何判据，不是观感：轮廓两段之间真正相交的边对数。
 @Suite final class SpawnFitTests {
@@ -130,19 +132,67 @@ import Foundation
         #expect(noteCrossings(body) == 0, "换到后方层 2 秒之后仍然有真交错")
     }
 
-    /// **反面守门：只是被压扁、没有自交的球不许躲到后面去**（决策169 需求方已验收的互动）。
-    /// 覆盖 0.8 的居中窗口留白只有 122×79 mm，同样「装不下」281 mm 的 round，
-    /// 但 round 压扁了也不自交，必须留在普通层。这条就是纯几何判据过不去的那一关。
-    @Test func testSquashedRoundStaysInTheNormalLayer() throws {
-        try withKnownIssue("A squashed but non-self-intersecting round now retreats behind; decision 169 says it stays normal") {
-            let obstacles = snapshot([centredWindow(coverage: 0.8)])
-            let (world, snap, id) = try spawn(.round, asset: nil, obstacles: obstacles)
-            var s = snap
-            for _ in 0..<120 { s = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
-            #expect(s.balloons.first?.layer == .normal, "被压扁但不自交的 round 不该躲到后方层")
-            let body = try #require(world.body(of: id))
-            #expect(body.standardAreaDeficit() > 0.02, "而且它确实被压到了（实测亏空\(body.standardAreaDeficit())），这正是需求方要的互动")
+    /// **没有空间的球退到（或生在）后方层、不被压扁，窗口撤走后回普通层。**
+    ///
+    /// 现行需求：v1 最大挤压（默认滑块 50＝最多压窄一半，再深就退避）、Q64「完全覆盖也退」、
+    /// 用户 2026-10-30「被覆盖就直接触发退避」；取代了旧判据所依据的决策169「压扁不自交就留在普通层」。
+    /// 覆盖 0.8 的居中窗口留白只有 122×79 mm，281 mm 的 round 要压掉七成以上才放得进去，
+    /// 超出最大挤压，不属于「有空间先压窄」。（2026-12-05 改判据：原断言要求它留在普通层并被压扁。）
+    @Test func testRoundWithNoRoomUnderAWindowRetreatsUnsquashedAndReturns() throws {
+        let obstacles = snapshot([centredWindow(coverage: 0.8)])
+        let (world, snap, id) = try spawn(.round, asset: nil, obstacles: obstacles)
+        var s = snap
+        var worstDeficit = try #require(world.body(of: id)).standardAreaDeficit()
+        for _ in 0..<120 {
+            s = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [])
+            worstDeficit = max(worstDeficit, try #require(world.body(of: id)).standardAreaDeficit())
         }
+        print("[spawnfit] round under 0.8 window: birth layer \(snap.balloons.first!.layer), after 120 frames \(s.balloons.first!.layer), worst deficit \(worstDeficit)")
+        #expect(s.balloons.first?.layer == .behind, "没有空间的 round 应退到或生在后方层（实为 \(String(describing: s.balloons.first?.layer))）")
+        #expect(worstDeficit < 0.02, "退避不该先把它压扁（最大面积亏空 \(worstDeficit)）")
+
+        let clear = snapshot([], timestamp: 10)
+        var back = -1
+        for f in 0..<60 {
+            s = try world.step(realElapsed: 1.0 / 60.0, obstacles: clear, commands: [])
+            if s.balloons.first?.layer == .normal { back = f; break }
+        }
+        #expect(back >= 0, "窗口撤走 60 帧后仍没回到普通层")
+    }
+
+    /// **有空间先压窄：留白放得下压窄后的球，就留在普通层被压窄，不退避。**
+    ///
+    /// 现行需求：v1 最大挤压——压窄量在最大挤压（默认滑块 50＝最多压窄一半）以内时先压窄，超出才退避。
+    /// 覆盖 0.72 的全宽横带留白 211 mm，302 mm 高的 round 压窄约三成即可放进去，在最大挤压以内。
+    /// 横带「早就在」：先让世界看见它 10 帧再出生，否则它对世界是新窗口，按用户 2026-10-30
+    /// 「被覆盖就直接触发退避」走新窗口深压退避（那是另一条要求，这里不测）。
+    /// （2026-12-05 从原「压扁的 round 留在普通层」拆出：原用例的 79 mm 留白超出最大挤压，不属本条。）
+    @Test func testRoundWithRoomWithinMaxSqueezeIsNarrowedInTheNormalLayer() throws {
+        let obstacles = snapshot([band(0.72)])
+        var settings = PhysicsSettings()
+        settings.maxBalloonCount = 8
+        let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 7))
+        for _ in 0..<10 { _ = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+        var s = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
+                               commands: [.addBalloon(shape: .round, color: .ice, count: 1)])
+        var guardCount = 0
+        while s.balloons.isEmpty && guardCount < 8 {
+            s = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [])
+            guardCount += 1
+        }
+        let id = try #require(s.balloons.first?.id)
+        #expect(s.balloons.first?.layer == .normal, "留白 211 mm 放得下压窄后的 round，该生在普通层")
+        for f in 1...180 {
+            s = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [])
+            if s.balloons.first?.layer != .normal {
+                Issue.record("第 \(f) 帧换到了 \(String(describing: s.balloons.first?.layer))：在最大挤压以内不该退避")
+                break
+            }
+        }
+        let body = try #require(world.body(of: id))
+        print("[spawnfit] round in 211 mm margin: deficit \(body.standardAreaDeficit()), box \(body.solverBoundingBox)")
+        #expect(body.standardAreaDeficit() > 0.02, "它确实被压窄了（面积亏空 \(body.standardAreaDeficit())）")
+        #expect(body.solverBoundingBox.height <= board.height * (1 - 0.72) / 2 + 0.003, "压窄后放在留白里（高 \(body.solverBoundingBox.height) m）")
     }
 
     /// **留白装得下的照旧生在普通层；被压出自交换到后层的，窗口撤走后要回得来。**
