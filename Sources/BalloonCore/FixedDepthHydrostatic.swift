@@ -463,43 +463,91 @@ public enum FixedDepthHydrostatic {
         let edges=loops.flatMap { loop in loop.indices.map { (loop[$0],loop[($0+1)%loop.count]) } }
         var boundaryParent=Array(edges.indices)
         func boundaryRoot(_ i:Int)->Int {var j=i;while boundaryParent[j] != j {j=boundaryParent[j]};return j}
-        var incident:[Int:Int]=[:]
+        // First edge seen at each vertex (-1: none yet); vertex ids index p.
+        var incident=[Int](repeating:-1,count:p.count)
         for (i,e) in edges.enumerated() { for v in [e.0,e.1] where ceiling == nil || p[v].y <= ceiling! {
-            if let other=incident[v] {boundaryParent[boundaryRoot(i)]=boundaryRoot(other)} else {incident[v]=i}
+            let other=incident[v]
+            if other >= 0 {boundaryParent[boundaryRoot(i)]=boundaryRoot(other)} else {incident[v]=i}
         } }
-        func intervals(_ y:Double) throws -> [(Double,Double,[Int])] {
-            var events:[(Double,Int,Int)]=[]
-            for (i,e) in edges.enumerated() {
-                let a=p[e.0],b=p[e.1]
-                if min(a.y,b.y)<y && y<max(a.y,b.y) {events.append((a.x+(y-a.y)*(b.x-a.x)/(b.y-a.y),b.y<a.y ? 1 : -1,i))}
+        // A sample y crosses edge i exactly when spanLow[i] < y < spanHigh[i] (the same min/max and
+        // strict comparisons as a scan of every edge). The samples rise, so the crossing set is kept
+        // as a sweep over the edges sorted by spanLow; a sample below the previous one (or NaN)
+        // restarts it. Crossings are then visited in edge order, as a full scan would visit them,
+        // so the sorted events, groups, windings and intervals are the same values.
+        var spanLow:[Double]=[],spanHigh:[Double]=[],byLow:[Int]=[]
+        spanLow.reserveCapacity(edges.count);spanHigh.reserveCapacity(edges.count)
+        for (i,e) in edges.enumerated() {
+            let a=p[e.0],b=p[e.1],lo=min(a.y,b.y),hi=max(a.y,b.y)
+            spanLow.append(lo);spanHigh.append(hi)
+            if lo<hi {byLow.append(i)}
+        }
+        byLow.sort{spanLow[$0]<spanLow[$1]}
+        var nextLow=0,sweepY = -Double.infinity
+        var crossing:[Int]=[],events:[(Double,Int,Int)]=[],groups:[(Double,Int,Int,Int)]=[]
+        // Writes this sample's positive-winding intervals as (start, end, first id, end id), where
+        // ids[first..<end] lists the start group's edges, then the end group's edges.
+        func intervals(_ y:Double,_ result:inout [(Double,Double,Int,Int)],_ ids:inout [Int]) throws {
+            if !(y >= sweepY) {nextLow=0;crossing.removeAll(keepingCapacity:true)}
+            sweepY=y
+            while nextLow < byLow.count && spanLow[byLow[nextLow]]<y {crossing.append(byLow[nextLow]);nextLow+=1}
+            crossing.removeAll{!(y<spanHigh[$0])}
+            crossing.sort()
+            events.removeAll(keepingCapacity:true)
+            for i in crossing {
+                let e=edges[i],a=p[e.0],b=p[e.1]
+                events.append((a.x+(y-a.y)*(b.x-a.x)/(b.y-a.y),b.y<a.y ? 1 : -1,i))
             }
             events.sort{$0.0<$1.0}
-            let eps=64*max(1,events.map{abs($0.0)}.max() ?? 1).ulp
-            var groups:[(Double,Int,[Int])]=[]
-            for e in events {if let last=groups.last, e.0-last.0<=eps {groups[groups.count-1]=(e.0,last.1+e.1,last.2+[e.2])} else {groups.append((e.0,e.1,[e.2]))}}
-            var winding=0,start=0.0,result:[(Double,Double,[Int])]=[];var startEdges:[Int]=[]
-            for (x,delta,ids) in groups {let old=winding;winding+=delta;if old<=0 && winding>0 {start=x;startEdges=ids} else if old>0 && winding<=0 && x>start {result.append((start,x,startEdges+ids))}}
-            guard winding == 0 else {throw HydrostaticRefusal.invalidGeometry};return result
+            // Sequence.max(): the first element, replaced by each later one that is larger.
+            var largest=1.0
+            if !events.isEmpty {largest=abs(events[0].0);for k in 1..<events.count {let v=abs(events[k].0);if largest<v {largest=v}}}
+            let eps=64*max(1,largest).ulp
+            // A group is a run of events: (x of its last event, winding change, first event, end event).
+            groups.removeAll(keepingCapacity:true)
+            for (k,e) in events.enumerated() {if let last=groups.last, e.0-last.0<=eps {groups[groups.count-1]=(e.0,last.1+e.1,last.2,k+1)} else {groups.append((e.0,e.1,k,k+1))}}
+            result.removeAll(keepingCapacity:true);ids.removeAll(keepingCapacity:true)
+            var winding=0,start=0.0,startEvents=0..<0
+            for (x,delta,from,to) in groups {
+                let old=winding;winding+=delta
+                if old<=0 && winding>0 {start=x;startEvents=from..<to}
+                else if old>0 && winding<=0 && x>start {
+                    let first=ids.count
+                    for k in startEvents {ids.append(events[k].2)}
+                    for k in from..<to {ids.append(events[k].2)}
+                    result.append((start,x,first,ids.count))
+                }
+            }
+            guard winding == 0 else {throw HydrostaticRefusal.invalidGeometry}
         }
-        var parent:[Int]=[],previous:[(Int,(Double,Double))]=[];var boundaryOwner:[Int:Int]=[:]
+        var parent:[Int]=[],previous:[(Int,(Double,Double))]=[],current:[(Int,(Double,Double))]=[]
+        // Interval that first reached each boundary chain root (-1: none yet).
+        var boundaryOwner=[Int](repeating:-1,count:edges.count)
         func root(_ i:Int)->Int {var j=i;while parent[j] != j {j=parent[j]};return j}
+        func claim(_ edge:Int,_ index:Int) {
+            let chain=boundaryRoot(edge),other=boundaryOwner[chain]
+            if other >= 0 {parent[root(index)]=root(other)} else {boundaryOwner[chain]=index}
+        }
+        var first:[(Double,Double,Int,Int)]=[],second:[(Double,Double,Int,Int)]=[],firstIds:[Int]=[],secondIds:[Int]=[]
         for k in 0..<(heights.count-1) {
-            let low=heights[k],high=heights[k+1],first=try intervals(low+(high-low)/3),second=try intervals(low+2*(high-low)/3)
+            let low=heights[k],high=heights[k+1]
+            try intervals(low+(high-low)/3,&first,&firstIds)
+            try intervals(low+2*(high-low)/3,&second,&secondIds)
             guard first.count == second.count else {throw HydrostaticRefusal.invalidGeometry}
-            var current:[(Int,(Double,Double))]=[]
+            current.removeAll(keepingCapacity:true)
             for (a,b) in zip(first,second) {
                 let bottom=(2*a.0-b.0,2*a.1-b.1),top=(2*b.0-a.0,2*b.1-a.1),index=parent.count
                 parent.append(index)
-                for edge in a.2+b.2 {
-                    let chain=boundaryRoot(edge)
-                    if let other=boundaryOwner[chain] {parent[root(index)]=root(other)} else {boundaryOwner[chain]=index}
-                }
+                for edge in firstIds[a.2..<a.3] {claim(edge,index)}
+                for edge in secondIds[b.2..<b.3] {claim(edge,index)}
                 for (old,t) in previous {let overlap=min(bottom.1,t.1)-max(bottom.0,t.0);if overlap>1e-12*max(1,abs(bottom.0),abs(bottom.1),abs(t.0),abs(t.1)) {parent[root(index)]=root(old)}}
                 current.append((index,top))
             }
-            previous=current
+            swap(&previous,&current)
         }
-        return Set(parent.indices.map{root($0)}).count
+        // Each distinct root is the one index that is its own parent.
+        var count=0
+        for i in parent.indices where parent[i] == i {count+=1}
+        return count
     }
 }
 
