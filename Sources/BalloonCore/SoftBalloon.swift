@@ -10959,6 +10959,102 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     /// bridge vertex v100 (outer ring, opposite the knot) fell behind its neighbours into a
     /// 6 px needle. With the option every vertex takes its push once.
     public static var gasAreaBridgeVertexOnce = true
+    /// Option (off by default; probe knob `areafoldclip=1`): the uniform area pass does not move
+    /// two edges of one outline loop through each other. Its step pushes both faces of a concave
+    /// corner along their converging normals. Rabbit-Cookie under a window press: the membrane
+    /// reopens its -80 deg corner (v71) 29.7 mm per substep and this pass recloses it 26.3 mm into
+    /// a self-crossing (edges 67-68 x 74-75, 68-69 x 72-73), held for 270 frames as a 12 px notch.
+    /// Each edge pair (up to `gasAreaFoldClipRing` edges apart) that starts at least the two-layer
+    /// contact gap apart and that the full step would newly cross keeps `gasAreaFoldClipKeep` of
+    /// its first-contact fraction on its four vertices (repeated, since a clipped vertex can meet
+    /// a neighbour that still moves fully). Every other vertex takes its step unchanged; the
+    /// momentum removal uses the clipped steps. Pairs already within the contact gap (gathered knot
+    /// and neck vertices) belong to the contact stages: clipping them too changed the feel drop
+    /// and Heart's cycle (24 -> 136 outward spike frames). Measured and rejected as part of it:
+    /// carrying a clipped step into the velocity reference like a membrane correction (no gain),
+    /// and tapering each clip over the smoothing window (Rabbit-Cookie press frames with a spike
+    /// >= 4 px 8 -> 101 at its v155-159 corner).
+    public static var gasAreaFoldClip = false
+    /// With `gasAreaFoldClip` (probe knob `areafoldring`): pairs of edges up to this many edges
+    /// apart along the loop are checked; 0 checks every pair of the loop.
+    public static var gasAreaFoldClipRing = numericalSelfContactLocalRing
+    /// With `gasAreaFoldClip` (probe knob `areafoldkeep`): the share of the distance to first
+    /// contact a clipped pair keeps.
+    public static var gasAreaFoldClipKeep = 0.5
+
+    /// Per-vertex fractions of the area pass's `step` that make no new local crossing, or nil
+    /// when the whole step makes none. Pairs that already cross before the pass are left alone.
+    private func gasAreaLocalFoldScales(_ step: [Vector2]) -> [Double]? {
+        let n = vertexCount, q = workingPositions
+        let ring = Self.gasAreaFoldClipRing > 0 ? Self.gasAreaFoldClipRing : n
+        guard n >= 4, ring >= 2 else { return nil }
+        var scale = [Double](repeating: 1, count: n), end = q
+        var lo = [Vector2](repeating: .zero, count: n), hi = lo
+        var clipped = false
+        /// First time in [0, 1] at which a vertex of one edge touches the other edge, both moving
+        /// linearly from (a0, a1, b0, b1) to (c0, c1, d0, d1); 0 if no touch is resolved.
+        func firstContact(_ a0: Vector2, _ a1: Vector2, _ b0: Vector2, _ b1: Vector2,
+                          _ c0: Vector2, _ c1: Vector2, _ d0: Vector2, _ d1: Vector2) -> Double {
+            var best = Double.infinity
+            for (p0, p1, e0, e1, f0, f1) in [(a0, c0, b0, d0, b1, d1), (a1, c1, b0, d0, b1, d1),
+                                             (b0, d0, a0, c0, a1, c1), (b1, d1, a0, c0, a1, c1)] {
+                let ea = f0 - e0, eb = (f1 - e1) - ea, pc = p0 - e0, pd = (p1 - e1) - pc
+                let k0 = ea.cross(pc), k1 = ea.cross(pd) + eb.cross(pc), k2 = eb.cross(pd)
+                var roots: [Double] = []
+                if k2 == 0 { if k1 != 0 { roots.append(-k0 / k1) } }
+                else {
+                    let disc = k1 * k1 - 4 * k2 * k0
+                    if disc >= 0 {
+                        let s = disc.squareRoot(), h = -0.5 * (k1 + (k1 >= 0 ? s : -s))
+                        if h != 0 { roots.append(k0 / h) }
+                        roots.append(h / k2)
+                    }
+                }
+                for t in roots where t >= 0 && t <= 1 && t < best {
+                    let e = e0 + (e1 - e0) * t, f = f0 + (f1 - f0) * t, p = p0 + (p1 - p0) * t
+                    let ef = f - e, l2 = ef.lengthSquared
+                    let u = l2 > 0 ? (p - e).dot(ef) / l2 : 0
+                    if u >= -1e-9 && u <= 1 + 1e-9 { best = t }
+                }
+            }
+            return best.isFinite ? best : 0
+        }
+        for pass in 0..<n {
+            for i in 0..<n { end[i] = q[i] + step[i] * scale[i] }
+            for i in 0..<n {
+                let j = nextVertex[i]
+                lo[i] = Vector2(x: Swift.min(q[i].x, q[j].x, end[i].x, end[j].x), y: Swift.min(q[i].y, q[j].y, end[i].y, end[j].y))
+                hi[i] = Vector2(x: Swift.max(q[i].x, q[j].x, end[i].x, end[j].x), y: Swift.max(q[i].y, q[j].y, end[i].y, end[j].y))
+            }
+            var next = scale, changed = false
+            for a in 0..<n {
+                let a1 = nextVertex[a]
+                var b = a1
+                for _ in 2...ring {
+                    b = nextVertex[b]
+                    let b1 = nextVertex[b]
+                    if b == a || b1 == a { break }
+                    if step[a] == .zero && step[a1] == .zero && step[b] == .zero && step[b1] == .zero { continue }
+                    guard lo[a].x <= hi[b].x, lo[b].x <= hi[a].x, lo[a].y <= hi[b].y, lo[b].y <= hi[a].y,
+                          PolygonMath.segmentsIntersect(end[a], end[a1], end[b], end[b1]),
+                          !PolygonMath.segmentsIntersect(q[a], q[a1], q[b], q[b1]) else { continue }
+                    // Two faces already within the two-layer contact gap are in contact; the
+                    // contact stages own them (gathered knot and neck vertices, µm apart).
+                    func gap(_ p: Vector2, _ e: Vector2, _ f: Vector2) -> Double { (p - PolygonMath.closestPoint(on: e, f, to: p)).length }
+                    guard Swift.min(gap(q[a], q[b], q[b1]), gap(q[a1], q[b], q[b1]), gap(q[b], q[a], q[a1]), gap(q[b1], q[a], q[a1]))
+                            >= ContactSolver.selfContactGapFloor else { continue }
+                    // After a few rounds the remaining pairs simply keep their place.
+                    let keep = pass < 8 ? firstContact(q[a], q[a1], q[b], q[b1], end[a], end[a1], end[b], end[b1]) * Self.gasAreaFoldClipKeep : 0
+                    for v in [a, a1, b, b1] { next[v] = Swift.min(next[v], scale[v] * keep) }
+                    changed = true
+                }
+            }
+            if !changed { break }
+            scale = next; clipped = true
+        }
+        return clipped ? scale : nil
+    }
+
     private func projectGasAreaUniform(ids: [Int], grads gradsIn: [Vector2], mouthIDs: [Int], mouthGrads mouthGradsIn: [Vector2],
                                        error c: Double, maxCorrection: Double) {
         var grads = gradsIn, mouthGrads = mouthGradsIn
@@ -11029,19 +11125,38 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         for i in 0..<vertexCount { mass += workingMasses[i]; com += workingPositions[i] * workingMasses[i] }
         guard mass > 0 else { return }
         com *= 1.0 / mass
+        // `gasAreaFoldClip`: the clipped per-vertex step, nil when the full step folds nothing.
+        var clippedStep: [Vector2]? = nil
+        if Self.gasAreaFoldClip {
+            var step = [Vector2](repeating: .zero, count: vertexCount)
+            for k in ids.indices { step[ids[k]] += grads[k] * dl }
+            for k in mouthIDs.indices { step[mouthIDs[k]] += mouthGrads[k] * dl }
+            if let scale = gasAreaLocalFoldScales(step) {
+                for i in 0..<vertexCount { step[i] *= scale[i] }
+                clippedStep = step
+            }
+        }
         var p = Vector2.zero, l = 0.0
         func note(_ vid: Int, _ d: Vector2) {
             let m = workingMasses[vid]
             p += d * m
             l += m * (workingPositions[vid] - com).cross(d)
         }
-        for k in ids.indices { note(ids[k], grads[k] * dl) }
-        for k in mouthIDs.indices { note(mouthIDs[k], mouthGrads[k] * dl) }
+        if let step = clippedStep {
+            for i in 0..<vertexCount where step[i] != .zero { note(i, step[i]) }
+        } else {
+            for k in ids.indices { note(ids[k], grads[k] * dl) }
+            for k in mouthIDs.indices { note(mouthIDs[k], mouthGrads[k] * dl) }
+        }
         var inertia = 0.0
         for i in 0..<vertexCount { inertia += workingMasses[i] * (workingPositions[i] - com).lengthSquared }
         let v = p * (1.0 / mass), omega = inertia > 1e-18 ? l / inertia : 0.0
-        for k in ids.indices { workingPositions[ids[k]] += grads[k] * dl }
-        for k in mouthIDs.indices { workingPositions[mouthIDs[k]] += mouthGrads[k] * dl }
+        if let step = clippedStep {
+            for i in 0..<vertexCount { workingPositions[i] += step[i] }
+        } else {
+            for k in ids.indices { workingPositions[ids[k]] += grads[k] * dl }
+            for k in mouthIDs.indices { workingPositions[mouthIDs[k]] += mouthGrads[k] * dl }
+        }
         for i in 0..<vertexCount {
             let r = workingPositions[i] - com
             workingPositions[i] -= v + Vector2(x: -omega * r.y, y: omega * r.x)
