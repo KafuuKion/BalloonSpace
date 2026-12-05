@@ -16448,7 +16448,8 @@ extension SoftBalloon {
     /// below min(this, their gap in the goal shape, their gap at the substep start) within a
     /// substep. It is a contact between the walls: the closing motion stops (positions only, so
     /// the approach velocity is gone), nothing is pushed apart beyond where the substep began, and
-    /// a pair already crossed is left to the endpoint's own checks.
+    /// a pair already crossed is left to the endpoint's own checks: the vertex is on the material
+    /// side of the edge, or an edge at the vertex passes through the edge or its neighbours.
     ///
     /// Why: the production endpoint keeps no self-contact rows and admits a same-loop crossing
     /// whose shallowest end is within sqrt(2) px of the other edge as surface contact, so walls
@@ -16617,6 +16618,20 @@ extension SoftBalloon {
                     // Open side only: a vertex on the material side (crossed, or a locally folded
                     // edge whose open side has turned over) is left to the endpoint's own checks.
                     guard side > 0, d < target, d > 1e-12 else { continue }
+                    // A pair inside a crossing: an edge at v already passes through the edge or
+                    // one of its neighbours, so v is the far end of a crossing (the endpoint admits
+                    // local ones), not a facing wall. Pushing it out stretches the crossing deeper
+                    // (and fights the endpoint every substep); the crossing stays the endpoint's.
+                    do {
+                        let pv = pos[prevVertex[v]], nv = pos[nextVertex[v]]
+                        let pe = pos[prevVertex[e]], nf = pos[nextVertex[f]]
+                        var crossed = false
+                        for (s0, s1) in [(pe, a), (a, b), (b, nf)] where !crossed {
+                            crossed = PolygonMath.segmentsIntersect(pv, p, s0, s1)
+                                || PolygonMath.segmentsIntersect(p, nv, s0, s1)
+                        }
+                        if crossed { continue }
+                    }
                     let dir = rel * (1 / d), c = target - d
                     let wv = fixed[v] ? 0 : 1 / masses[v]
                     let wa = fixed[e] ? 0 : 1 / masses[e], wb = fixed[f] ? 0 : 1 / masses[f]
