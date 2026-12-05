@@ -2048,7 +2048,12 @@ public final class GasNetwork {
                 } else {
                     var dv = min(q * dt, mix.liquidVolume)
                     if let wet=regions[ci].selectedWetCavity {
-                        let proposal=try wet.stock.proposeBookkeepingPiece(pump:.zero,requestedOutput:CubicMetres(dv),
+                        // Request the jet's own volume: the exact ledger clamps an
+                        // output that reaches the whole stock to that stock. Clamped
+                        // to the rounded volume first, the request left the stock's
+                        // sub-ULP tail (round pure-water deflate: 6.6e-24 m^3), a
+                        // layer the hydrostatic solve refuses as unresolved.
+                        let proposal=try wet.stock.proposeBookkeepingPiece(pump:.zero,requestedOutput:CubicMetres(q * dt),
                             unverifiedCavityCapacity:SelectedWetCavity.waterHeldCapacity)
                         let candidate=wet.replacingStock(proposal.candidate)
                         _ = try candidate.evaluate(points:balloon.positions,env:env)
