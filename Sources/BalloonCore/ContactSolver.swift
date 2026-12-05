@@ -685,8 +685,14 @@ public struct ContactSolver {
                 cellCounts = [Int32](repeating: 0, count: cellCount + 1)
                 cellStart = [Int32](repeating: 0, count: cellCount + 1)
             } else {
-                for i in 0...cellCount { cellCounts[i] = 0 }
+                cellCounts.withUnsafeMutableBufferPointer { counts in for i in 0...cellCount { counts[i] = 0 } }
             }
+            // Each member edge's cell range, in member and edge order, computed once for both
+            // passes. The counts, prefix sums and entries are written through buffers (as array
+            // subscripts every store re-checked uniqueness and bounds); every index is in range by
+            // construction: cells from the clamped cx/cy, entries from the prefix sums.
+            var ranges: [(x0: Int32, x1: Int32, y0: Int32, y1: Int32)] = []
+            ranges.reserveCapacity(members.reduce(0) { $0 + counts[$1] })
             var insertions = 0
             for bi in members {
                 let b = balloons[bi]
@@ -698,34 +704,41 @@ public struct ContactSolver {
                     let p = pos[e], q = pos[nxt[e]]
                     let x0 = cx(min(p.x, q.x) - r), x1 = cx(max(p.x, q.x) + r)
                     let y0 = cy(min(p.y, q.y) - r), y1 = cy(max(p.y, q.y) + r)
-                    for ix in x0...x1 { for iy in y0...y1 { cellCounts[iy * nx + ix] += 1; insertions += 1 } }
+                    precondition(x0 <= x1 && y0 <= y1)
+                    ranges.append((Int32(x0), Int32(x1), Int32(y0), Int32(y1)))
+                    insertions += (x1 - x0 + 1) * (y1 - y0 + 1)
                 }
             }
-            cellStart[0] = 0
-            for i in 0..<cellCount { cellStart[i + 1] = cellStart[i] + cellCounts[i] }
-            if cellEdges.count < insertions { cellEdges = [Int32](repeating: 0, count: insertions) }
-            for i in 0..<cellCount { cellCounts[i] = cellStart[i] }  // 复用为写指针
-            for bi in members {
-                let b = balloons[bi]
-                let r = capsuleRadius + marginEffective + speedMargin[bi]
-                let n = b.vertexCount
-                let base = offsets[bi]
-                let pos = b.solverPositions
-                let nxt = b.nextVertex
-                for e in 0..<n {
-                    let p = pos[e], q = pos[nxt[e]]
-                    let x0 = cx(min(p.x, q.x) - r), x1 = cx(max(p.x, q.x) + r)
-                    let y0 = cy(min(p.y, q.y) - r), y1 = cy(max(p.y, q.y) + r)
-                    let g = Int32(base + e)
-                    for ix in x0...x1 {
-                        for iy in y0...y1 {
-                            let c = iy * nx + ix
-                            cellEdges[Int(cellCounts[c])] = g
-                            cellCounts[c] += 1
-                        }
+            cellCounts.withUnsafeMutableBufferPointer { cellCounts in
+                for range in ranges {
+                    for ix in Int(range.x0)...Int(range.x1) {
+                        for iy in Int(range.y0)...Int(range.y1) { cellCounts[iy * nx + ix] += 1 }
                     }
                 }
             }
+            if cellEdges.count < insertions { cellEdges = [Int32](repeating: 0, count: insertions) }
+            cellStart.withUnsafeMutableBufferPointer { cellStart in
+            cellCounts.withUnsafeMutableBufferPointer { cellCounts in
+            cellEdges.withUnsafeMutableBufferPointer { cellEdges in
+                cellStart[0] = 0
+                for i in 0..<cellCount { cellStart[i + 1] = cellStart[i] + cellCounts[i] }
+                for i in 0..<cellCount { cellCounts[i] = cellStart[i] }  // 复用为写指针
+                var k = 0
+                for bi in members {
+                    let base = offsets[bi]
+                    for e in 0..<counts[bi] {
+                        let range = ranges[k]; k += 1
+                        let g = Int32(base + e)
+                        for ix in Int(range.x0)...Int(range.x1) {
+                            for iy in Int(range.y0)...Int(range.y1) {
+                                let c = iy * nx + ix
+                                cellEdges[Int(cellCounts[c])] = g
+                                cellCounts[c] += 1
+                            }
+                        }
+                    }
+                }
+            }}}
             // 3. 逐顶点查询（各气球位置数组先取到局部，避免每个元素访问都做类属性的动态独占检查）
             // The per-edge reads and stamp stores go through buffer pointers: as
             // array subscripts each compiled to out-of-line uniqueness/bounds
