@@ -182,9 +182,7 @@ public enum KeyframeGenerator {
                 try balloon.substep(dt: dt, env: env, options: opts)
                 var p = balloon.positions
                 for (i, q) in pinnedPositions { p[i] = q }
-                guard zip(p, balloon.positions).allSatisfy({ $0.x.bitPattern == $1.x.bitPattern && $0.y.bitPattern == $1.y.bitPattern }) else {
-                    throw ContactLifecycleFailure(reason: "unsupported_keyframe_committed_pin_restore")
-                }
+                try commitGeneratorPose(balloon, p, reason: "keyframe_deflated_pin_restore")
                 try smoothBending(balloon, amount: options.bendingSmoothing, excluding: pinned)
                 // 准静态：只保留位置投影，不让修正变成速度（零气体时顶点只有微克级乳胶质量，动力学松弛会振荡）
                 balloon.setUniformVelocity(.zero)
@@ -340,6 +338,19 @@ public enum KeyframeGenerator {
         return out
     }
 
+    /// A generator-owned pose write (pin restore, bending smoothing) between quasi-static substeps.
+    /// Keyframe generation is offline geometry construction on a standalone body, not World
+    /// physics: the write goes through Core's explicit named rebuild, like any other fixture setup,
+    /// instead of mutating committed positions (which Core refuses). Unchanged poses are not rebuilt.
+    static func commitGeneratorPose(_ balloon: SoftBalloon, _ positions: [Vector2], reason: String) throws {
+        if zip(positions, balloon.positions).allSatisfy({ $0.x.bitPattern == $1.x.bitPattern && $0.y.bitPattern == $1.y.bitPattern }) {
+            return
+        }
+        try balloon.beginExplicitRebuild(reason: reason)
+        balloon.setPositions(positions, resetVelocity: false)
+        try balloon.sealColdProvenance(reason: reason)
+    }
+
     /// 只对给定顶点集做弯曲平滑。
     static func smoothBending(_ balloon: SoftBalloon, amount: Double, only set: Set<Int>) throws {
         var target = balloon.positions
@@ -347,9 +358,7 @@ public enum KeyframeGenerator {
             let mid = (balloon.positions[balloon.prevVertex[i]] + balloon.positions[balloon.nextVertex[i]]) * 0.5
             target[i] = balloon.positions[i] + (mid - balloon.positions[i]) * amount
         }
-        guard zip(target, balloon.positions).allSatisfy({ $0.x.bitPattern == $1.x.bitPattern && $0.y.bitPattern == $1.y.bitPattern }) else {
-            throw ContactLifecycleFailure(reason: "unsupported_keyframe_committed_bending")
-        }
+        try commitGeneratorPose(balloon, target, reason: "keyframe_bending_smoothing")
     }
 
     /// 弯曲平滑：每个顶点向两邻点中点靠一小步（沿各自的环），保持整体质心。
@@ -359,9 +368,7 @@ public enum KeyframeGenerator {
             let mid = (balloon.positions[balloon.prevVertex[i]] + balloon.positions[balloon.nextVertex[i]]) * 0.5
             target[i] = balloon.positions[i] + (mid - balloon.positions[i]) * amount
         }
-        guard zip(target, balloon.positions).allSatisfy({ $0.x.bitPattern == $1.x.bitPattern && $0.y.bitPattern == $1.y.bitPattern }) else {
-            throw ContactLifecycleFailure(reason: "unsupported_keyframe_committed_bending")
-        }
+        try commitGeneratorPose(balloon, target, reason: "keyframe_bending_smoothing")
     }
 
     /// 把一帧刚体对齐到标准形态（去掉准静态求解中产生的整体平移与转动，Procrustes无缩放）：

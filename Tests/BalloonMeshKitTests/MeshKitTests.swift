@@ -113,36 +113,34 @@ import Foundation
     // MARK: 三帧形态与面积表
 
     @Test func testRoundKeyframesAndAreaTables() throws {
-        try withKnownIssue("KeyframeGenerator throws unsupported_keyframe_committed_pin_restore for the round input") {
-            let plan = try Partitioner.partition(Self.roundInput())
-            var opts = KeyframeGenerator.Options()
-            opts.maxSettleSeconds = 1.0
-            opts.deflatedRelaxSeconds = 0.8
-            let kf = try KeyframeGenerator.generate(plan: plan, options: opts)
-            let body = plan.chambers[0].vertexIDs
-            let aStd = PolygonMath.signedArea(of: kf.standard, indices: body)
-            let aMax = PolygonMath.signedArea(of: kf.max, indices: body)
-            let aDefl = PolygonMath.signedArea(of: kf.deflated, indices: body)
-            let lamStd = BalloonCalibration.lambdaStd, lamMax = BalloonCalibration.lambdaMax
-            // 极限：λ≈0.985λ_max → 面积比≈(0.985λ_max/λ_std)²
-            let expectedMaxRatio = pow(0.985 * lamMax / lamStd, 2)
-            #expect(abs((aMax / aStd) - expectedMaxRatio) <= expectedMaxRatio * 0.06)
-            // 未充气：面积远小于标准，周长接近ℓ0
-            #expect(aDefl < (0.12 * aStd))
-            #expect(aDefl > 0)
-            let (balloon, _) = try KeyframeGenerator.makeBalloon(plan: plan)
-            var perimeterDefl = 0.0
-            for e in balloon.regions[0].edgeIDs { perimeterDefl += kf.deflated[e].distance(to: kf.deflated[balloon.nextVertex[e]]) }
-            #expect(abs(perimeterDefl - balloon.regions[0].perimeter0) <= balloon.regions[0].perimeter0 * 0.08)
-            for p in kf.deflated + kf.max { #expect(p.x.isFinite && p.y.isFinite) }
-            let tables = try AreaTableBuilder.build(plan: plan, keyframes: kf)
-            #expect(tables.count == 2)
-            let bodyTable = tables[0]
-            #expect(abs(bodyTable.values[32] - aStd) <= aStd * 1e-9, "s_key = 0 is the standard keyframe")
-            #expect(abs(bodyTable.shapeParameter(forArea: aStd) - 0) <= 1e-6)
-            #expect(abs(bodyTable.shapeParameter(forArea: aDefl) - (-1)) <= 1e-6)
-            #expect(abs(bodyTable.shapeParameter(forArea: aMax) - 1) <= 1e-6)
-        }
+        let plan = try Partitioner.partition(Self.roundInput())
+        var opts = KeyframeGenerator.Options()
+        opts.maxSettleSeconds = 1.0
+        opts.deflatedRelaxSeconds = 0.8
+        let kf = try KeyframeGenerator.generate(plan: plan, options: opts)
+        let body = plan.chambers[0].vertexIDs
+        let aStd = PolygonMath.signedArea(of: kf.standard, indices: body)
+        let aMax = PolygonMath.signedArea(of: kf.max, indices: body)
+        let aDefl = PolygonMath.signedArea(of: kf.deflated, indices: body)
+        let lamStd = BalloonCalibration.lambdaStd, lamMax = BalloonCalibration.lambdaMax
+        // 极限：λ≈0.985λ_max → 面积比≈(0.985λ_max/λ_std)²
+        let expectedMaxRatio = pow(0.985 * lamMax / lamStd, 2)
+        #expect(abs((aMax / aStd) - expectedMaxRatio) <= expectedMaxRatio * 0.06)
+        // 未充气：面积远小于标准，周长接近ℓ0
+        #expect(aDefl < (0.12 * aStd))
+        #expect(aDefl > 0)
+        let (balloon, _) = try KeyframeGenerator.makeBalloon(plan: plan)
+        var perimeterDefl = 0.0
+        for e in balloon.regions[0].edgeIDs { perimeterDefl += kf.deflated[e].distance(to: kf.deflated[balloon.nextVertex[e]]) }
+        #expect(abs(perimeterDefl - balloon.regions[0].perimeter0) <= balloon.regions[0].perimeter0 * 0.08)
+        for p in kf.deflated + kf.max { #expect(p.x.isFinite && p.y.isFinite) }
+        let tables = try AreaTableBuilder.build(plan: plan, keyframes: kf)
+        #expect(tables.count == 2)
+        let bodyTable = tables[0]
+        #expect(abs(bodyTable.values[32] - aStd) <= aStd * 1e-9, "s_key = 0 is the standard keyframe")
+        #expect(abs(bodyTable.shapeParameter(forArea: aStd) - 0) <= 1e-6)
+        #expect(abs(bodyTable.shapeParameter(forArea: aDefl) - (-1)) <= 1e-6)
+        #expect(abs(bodyTable.shapeParameter(forArea: aMax) - 1) <= 1e-6)
     }
 
     // MARK: 三角化与均值坐标
@@ -190,46 +188,44 @@ import Foundation
     // MARK: 资产与加载
 
     @Test func testAssetRoundTripAndHoverStability() throws {
-        try withKnownIssue("KeyframeGenerator throws unsupported_keyframe_committed_pin_restore for the round input") {
-            var kfOpts = KeyframeGenerator.Options()
-            kfOpts.maxSettleSeconds = 1.0
-            kfOpts.deflatedRelaxSeconds = 0.8
-            let result = try MeshPipeline.build(shape: "round", input: Self.roundInput(), keyframes: kfOpts)
-            let data = try result.asset.jsonData()
-            let decoded = try BalloonMeshAsset.load(data)
-            #expect(decoded == result.asset)
-            #expect(decoded.schema == ("balloonmesh/1.1"))
-            #expect(decoded.unstretchedEdgeLength.count == 96)
-            // 加载为软体，标准气量、无碰撞、无重力环境悬停60 s
-            let (balloon, gas) = try MeshInstantiation.makeBalloon(asset: decoded)
-            #expect(balloon.keyframeSet != nil)
-            #expect(balloon.nozzle != nil)
-            let env = GasEnvironment.standardAir
-            var opts = SolverOptions()
-            opts.gravityEnabled = false
-            opts.buoyancyEnabled = false
-            opts.velocityRetentionPerSecond = 0.4
-            try balloon.beginExplicitRebuild(reason: "testAssetRoundTripAndHoverStability_initial_fixture")
-            balloon.rescaleToGas(env: env, options: opts)
-            try balloon.sealColdProvenance(reason: "testAssetRoundTripAndHoverStability_initial_fixture")
-            let c0 = balloon.centroid
-            let dt = 1.0 / 240.0
-            var maxV = 0.0
-            for _ in 0..<(60 * 240) {
-                gas.update(dt: dt, env: env, settings: PhysicsSettings(), tensionScale: 1.0, nozzleOpen: false)
-                try balloon.substep(dt: dt, env: env, options: opts)
-                maxV = max(maxV, balloon.maxSpeed())
-            }
-            let body = balloon.regions[0]
-            #expect(balloon.centroid.distance(to: c0) < 0.01, "no drift while hovering")
-            #expect(body.lambdaMean > 4.0)
-            #expect(body.lambdaMean < 4.6)
-            #expect(balloon.maxSpeed() < 0.05)
-            #expect(maxV < 2.0)
-            for p in balloon.positions { #expect(p.x.isFinite && p.y.isFinite) }
-            let lams = balloon.edgeLambdas()
-            #expect((lams.max()!) < BalloonCalibration.lambdaMax)
-            #expect(abs(gas.totalMoles - gas.standardMoles) <= gas.standardMoles * 1e-9)
+        var kfOpts = KeyframeGenerator.Options()
+        kfOpts.maxSettleSeconds = 1.0
+        kfOpts.deflatedRelaxSeconds = 0.8
+        let result = try MeshPipeline.build(shape: "round", input: Self.roundInput(), keyframes: kfOpts)
+        let data = try result.asset.jsonData()
+        let decoded = try BalloonMeshAsset.load(data)
+        #expect(decoded == result.asset)
+        #expect(decoded.schema == ("balloonmesh/1.1"))
+        #expect(decoded.unstretchedEdgeLength.count == 96)
+        // 加载为软体，标准气量、无碰撞、无重力环境悬停60 s
+        let (balloon, gas) = try MeshInstantiation.makeBalloon(asset: decoded)
+        #expect(balloon.keyframeSet != nil)
+        #expect(balloon.nozzle != nil)
+        let env = GasEnvironment.standardAir
+        var opts = SolverOptions()
+        opts.gravityEnabled = false
+        opts.buoyancyEnabled = false
+        opts.velocityRetentionPerSecond = 0.4
+        try balloon.beginExplicitRebuild(reason: "testAssetRoundTripAndHoverStability_initial_fixture")
+        balloon.rescaleToGas(env: env, options: opts)
+        try balloon.sealColdProvenance(reason: "testAssetRoundTripAndHoverStability_initial_fixture")
+        let c0 = balloon.centroid
+        let dt = 1.0 / 240.0
+        var maxV = 0.0
+        for _ in 0..<(60 * 240) {
+            gas.update(dt: dt, env: env, settings: PhysicsSettings(), tensionScale: 1.0, nozzleOpen: false)
+            try balloon.substep(dt: dt, env: env, options: opts)
+            maxV = max(maxV, balloon.maxSpeed())
         }
+        let body = balloon.regions[0]
+        #expect(balloon.centroid.distance(to: c0) < 0.01, "no drift while hovering")
+        #expect(body.lambdaMean > 4.0)
+        #expect(body.lambdaMean < 4.6)
+        #expect(balloon.maxSpeed() < 0.05)
+        #expect(maxV < 2.0)
+        for p in balloon.positions { #expect(p.x.isFinite && p.y.isFinite) }
+        let lams = balloon.edgeLambdas()
+        #expect((lams.max()!) < BalloonCalibration.lambdaMax)
+        #expect(abs(gas.totalMoles - gas.standardMoles) <= gas.standardMoles * 1e-9)
     }
 }
