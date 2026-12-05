@@ -101,6 +101,11 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     case "marea": SoftBalloon.chamberAreaFollowsMouthOutline = value != 0   // chamber area gradient at the mouth follows the outline, not the root chord
     case "ordb": SoftBalloon.contactOrderBridgesNearFace = value != 0   // flat-face order runs include vertices resting just off the face next to a contact
     case "ordl": SoftBalloon.contactOrderLaysBridgedOnFace = value != 0   // a resting vertex put back in order is laid on the face
+    case "wallgap": SoftBalloon.freeWallGapFloor = value / 1000   // facing cleft walls stop closing at min(this mm, goal gap, start gap) (0 off)
+    case "wallgapring": SoftBalloon.freeWallGapMinRing = Int(value)
+    case "wallgappasses": SoftBalloon.freeWallGapPasses = Int(value)
+    case "wallgaparc": SoftBalloon.freeWallGapMinArc = value
+    case "areabridge": SoftBalloon.gasAreaBridgeVertexOnce = value != 0   // holed chamber: the bridge vertex takes its area push once (0 off)
     case "vturn": SoftBalloon.visibleTurnLimit = value   // visible turn (2 mm arms) may exceed the goal shape's by at most this many degrees (0 off)
     case "vturnarm": SoftBalloon.visibleTurnArm = value / 1000   // arm of that turn, mm
     case "vturnpass": SoftBalloon.visibleTurnPasses = Int(value)   // Gauss-Seidel sweeps of the limit per substep (8)
@@ -1391,6 +1396,9 @@ if args.count > 7 && args[7].hasPrefix("many") {
     }
     print(String(format: "%d balloons (%@): physics CPU %.2f ms/frame mean, %.2f max over 300 frames",
         frame.metadata.balloons.count, frame.metadata.balloons.map(\.shape.rawValue).joined(separator: ","), total / 300, worst))
+    if SoftBalloon.freeWallGapFloor > 0 {
+        print(String(format: "free wall gap pass %.3f ms/frame mean over all 421 frames, %ld corrections", SoftBalloon.diagnosticFreeWallGapSeconds * 1000 / 421, SoftBalloon.diagnosticFreeWallGapCount))
+    }
     printTraceHash(world)
     exit(0)
 }
@@ -2020,6 +2028,26 @@ if args.count > 7 && args[7] == "reqj" {
                             for k in ids.indices { let p = x[ids[k]], q = x[ids[(k + 1) % ids.count]]; a2 += p.cross(q) }
                             line += String(format: " thr %.1f", 0.5 * a2 * 1e6)
                         }
+                    }
+                    // Outline self-crossings after this stage: pairs of non-adjacent edges that
+                    // intersect (count, and the first four as first-edge/second-edge vertex pairs).
+                    do {
+                        let nx = body.nextVertex, nv = x.count
+                        func sx(_ a: Vector2, _ b: Vector2, _ c: Vector2, _ d: Vector2) -> Bool {
+                            func cr(_ o: Vector2, _ p: Vector2, _ q: Vector2) -> Double { (p.x - o.x) * (q.y - o.y) - (p.y - o.y) * (q.x - o.x) }
+                            let d1 = cr(c, d, a), d2 = cr(c, d, b), d3 = cr(a, b, c), d4 = cr(a, b, d)
+                            return (d1 > 0) != (d2 > 0) && (d3 > 0) != (d4 > 0) && d1 != 0 && d2 != 0 && d3 != 0 && d4 != 0
+                        }
+                        var pairs: [String] = [], count = 0
+                        for i in 0..<nv where nx[i] >= 0 {
+                            for j in (i + 2)..<max(i + 2, nv) where nx[j] >= 0 && nx[j] != i && nx[i] != j {
+                                if sx(x[i], x[nx[i]], x[j], x[nx[j]]) { count += 1; if pairs.count < 4 { pairs.append("\(i)/\(j)") } }
+                            }
+                        }
+                        line += " X\(count)" + (pairs.isEmpty ? "" : "[" + pairs.joined(separator: " ") + "]")
+                    }
+                    if name == "8终" {
+                        line += String(format: " term %@ ccd %.3f mm", body.terminalLastReason, body.terminalLastCCDDisplacement * 1000)
                     }
                     for wv in watch where wv < x.count {
                         let d = x[wv] - stagePrev[wv]
@@ -2838,6 +2866,11 @@ func feelReport(_ name: String, drop: [FeelSample], drag: [FeelSample], cursor: 
         lags.reduce(0, +) / Double(max(lags.count, 1)) * 1000, (lags.max() ?? 0) * 1000, overshoot * 1000,
         drag[min(dragSettle, drag.count - 1)].t - drag[moveEnd].t,
         ((release..<drag.count).map { abs(drag[$0].c.x - holdRest) }.max() ?? 0) * 1000))
+    if SoftBalloon.freeWallGapFloor > 0 {
+        let top = SoftBalloon.diagnosticFreeWallGapVertices.sorted { $0.value > $1.value }.prefix(12)
+        print(String(format: "%@ free wall gap: %d corrections, largest %.3f mm; by vertex ", name, SoftBalloon.diagnosticFreeWallGapCount, SoftBalloon.diagnosticFreeWallGapMax * 1000)
+            + top.map { "v\($0.key):\($0.value)" }.joined(separator: " "))
+    }
     // Like-for-like landing: the values above are relative to the final rest, which is
     // lying on its side once the balloon tips over (min h/w then reads the tip, not the
     // impact). Floor contact = outline within 1 mm of the floor; hops = floor clearance.

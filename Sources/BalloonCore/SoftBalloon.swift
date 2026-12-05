@@ -10833,13 +10833,21 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             }
             let c = a - aTarget
             if c > 0 && aTarget <= selectedShapeMinimum(region) * (1.0 + 1e-5) { continue }
+            // A holed region lists its bridge vertex twice; each occurrence got the vertex's whole
+            // boundary gradient, so the push was applied twice there (`gasAreaBridgeVertexOnce`).
+            let gIDs: [Int]
+            if Self.gasAreaBridgeVertexOnce, let cycles = region.boundaryDomain?.cycles, cycles.count > 1 {
+                var seen = Set<Int>()
+                gIDs = ids.filter { seen.insert($0).inserted }
+            } else { gIDs = ids }
+            let gCount = gIDs.count
             let boundaryGradient = region.boundaryAreaGradient(in: workingPositions)
-            var grads = [Vector2](repeating: .zero, count: count)
+            var grads = [Vector2](repeating: .zero, count: gCount)
             var wsum = 0.0
-            for idx in 0..<count {
-                let g = boundaryGradient[ids[idx]]
+            for idx in 0..<gCount {
+                let g = boundaryGradient[gIDs[idx]]
                 grads[idx] = g
-                wsum += g.lengthSquared / workingMasses[ids[idx]]
+                wsum += g.lengthSquared / workingMasses[gIDs[idx]]
             }
             // A holed region's gas area belongs to its outer loop. The hole keeps its
             // material place: pushing the hole loop by the ring's area error is what
@@ -10847,23 +10855,23 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             if let cycles = region.boundaryDomain?.cycles, cycles.count > 1 {
                 let outer = Set(cycles[0])
                 wsum = 0
-                for idx in 0..<count {
-                    if !outer.contains(ids[idx]) { grads[idx] = .zero }
-                    wsum += grads[idx].lengthSquared / workingMasses[ids[idx]]
+                for idx in 0..<gCount {
+                    if !outer.contains(gIDs[idx]) { grads[idx] = .zero }
+                    wsum += grads[idx].lengthSquared / workingMasses[gIDs[idx]]
                 }
             }
             var mouthIDs: [Int] = [], mouthGrads: [Vector2] = []
             if let mouth = mouthOutlineAreaGradient(chamber: region) {
                 for (vid, g) in mouth {
-                    if let idx = ids.firstIndex(of: vid) { grads[idx] += g } else { mouthIDs.append(vid); mouthGrads.append(g) }
+                    if let idx = gIDs.firstIndex(of: vid) { grads[idx] += g } else { mouthIDs.append(vid); mouthGrads.append(g) }
                 }
                 wsum = 0
-                for idx in 0..<count { wsum += grads[idx].lengthSquared / workingMasses[ids[idx]] }
+                for idx in 0..<gCount { wsum += grads[idx].lengthSquared / workingMasses[gIDs[idx]] }
                 for k in mouthIDs.indices { wsum += mouthGrads[k].lengthSquared / workingMasses[mouthIDs[k]] }
             }
             if wsum < 1e-18 { continue }
             if SoftBalloon.gasAreaResponseUniform && !referenceNetVelocityBlendEnabled {
-                projectGasAreaUniform(ids: ids, grads: grads, mouthIDs: mouthIDs, mouthGrads: mouthGrads,
+                projectGasAreaUniform(ids: gIDs, grads: grads, mouthIDs: mouthIDs, mouthGrads: mouthGrads,
                                       error: c, maxCorrection: options.maxAreaCorrection)
                 continue
             }
@@ -10875,12 +10883,12 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             }
             if options.maxAreaCorrection.isFinite {
                 var maxDisp = 0.0
-                for idx in 0..<count { maxDisp = max(maxDisp, grads[idx].length * abs(dl) / workingMasses[ids[idx]]) }
+                for idx in 0..<gCount { maxDisp = max(maxDisp, grads[idx].length * abs(dl) / workingMasses[gIDs[idx]]) }
                 for k in mouthIDs.indices { maxDisp = max(maxDisp, mouthGrads[k].length * abs(dl) / workingMasses[mouthIDs[k]]) }
                 if maxDisp > options.maxAreaCorrection { dl *= options.maxAreaCorrection / maxDisp }
             }
-            for idx in 0..<count {
-                let vid = ids[idx]
+            for idx in 0..<gCount {
+                let vid = gIDs[idx]
                 workingPositions[vid] += grads[idx] * (dl / workingMasses[vid])
             }
             for k in mouthIDs.indices {
@@ -10924,6 +10932,13 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     /// its own and dilutes every window that reaches it, so the gas pressure cannot round the
     /// sharp tip where the neck meets the face.
     public static var gasAreaSmoothByArcLength = false
+    /// Option (off by default, probe knob `areabridge=1`): a holed chamber's vertex list names
+    /// its bridge vertex twice (outer loop -> hole and back), and each occurrence received that
+    /// vertex's whole boundary gradient, so the area pass moved it twice (the smoothed field also
+    /// counted it twice): about 2.2x its neighbours' push. Over a fast deflation the Donut's
+    /// bridge vertex v100 (outer ring, opposite the knot) fell behind its neighbours into a
+    /// 6 px needle. With the option every vertex takes its push once.
+    public static var gasAreaBridgeVertexOnce = false
     private func projectGasAreaUniform(ids: [Int], grads gradsIn: [Vector2], mouthIDs: [Int], mouthGrads mouthGradsIn: [Vector2],
                                        error c: Double, maxCorrection: Double) {
         var grads = gradsIn, mouthGrads = mouthGradsIn
@@ -16419,5 +16434,208 @@ extension SoftBalloon {
                 }
             }
         }
+    }
+}
+
+// MARK: - Free wall gap (option, default off)
+
+extension SoftBalloon {
+    /// Option (metres, 0 = off; probe knob `wallgap` in mm). Two walls of one outline loop that
+    /// face each other across open space (a cleft between ears, lobes or curls) may not close
+    /// below min(this, their gap in the goal shape, their gap at the substep start) within a
+    /// substep. It is a contact between the walls: the closing motion stops (positions only, so
+    /// the approach velocity is gone), nothing is pushed apart beyond where the substep began, and
+    /// a pair already crossed is left to the endpoint's own checks.
+    ///
+    /// Why: the production endpoint keeps no self-contact rows and admits a same-loop crossing
+    /// whose shallowest end is within sqrt(2) px of the other edge as surface contact, so walls
+    /// that keep closing (the inertia at the end of a fast deflation; the gas area push, which
+    /// moves both walls of a narrow cleft into it, at the first puff from empty) walk through
+    /// each other a little every substep. Where they meet above the bottom of the cleft, the
+    /// bottom becomes a closed pocket of winding 0, a pinhole in the fill (soft100 Bunny ears,
+    /// Notes lobes, Treble waist; Treble's 3 mm empty waist also at the default softness).
+    /// A gap the screen cannot show as open (about 2 px) seals the pocket just as well, hence
+    /// the floor; walls authored closer than it keep their goal gap.
+    ///
+    /// Only open-space pairs: a vertex on the material side of the opposite edge (the two walls
+    /// of a thin part such as the neck tube, with gas between them) is not a facing pair. The
+    /// mouth region (its vertices and edges, so the knot/body crotch too) and vertices pressed
+    /// by a wall or window this substep or the last are left alone, as are pairs within
+    /// `freeWallGapMinRing` vertices along the loop.
+    public static var freeWallGapFloor = 0.0
+    public static var freeWallGapMinRing = 3
+    public static var freeWallGapPasses = 2
+    /// A facing pair is at least this many floors apart along the outline (probe `wallgaparc`).
+    public static var freeWallGapMinArc = 3.0
+    /// Diagnosis: corrections applied since the last reset (count, largest metres).
+    public static var diagnosticFreeWallGapCount = 0
+    public static var diagnosticFreeWallGapMax = 0.0
+    /// Diagnosis: corrections per moved vertex since the last reset.
+    public static var diagnosticFreeWallGapVertices: [Int: Int] = [:]
+    /// Diagnosis: time spent in the pass since the last reset, seconds.
+    public static var diagnosticFreeWallGapSeconds = 0.0
+
+    func keepFreeWallGap() {
+        let floor = Self.freeWallGapFloor
+        let n = vertexCount
+        guard floor > 0, n >= 8, provenancePoseMutationAllowed(),
+              selfCCDStartPositions.count == n, workingMasses.count == n else { return }
+        let goal: [Vector2]? = selfContactGoal.flatMap { $0.count == n ? $0 : nil }
+        let pressedKnown = penetrationNow.count == n && lastPenetration.count == n
+        let masses = workingMasses, pressNow = penetrationNow, pressLast = lastPenetration
+        let mouthRegions = regions.indices.filter { regions[$0].name == "nozzle" }
+        var fixed = [Bool](repeating: false, count: n), mouth = [Bool](repeating: false, count: n)
+        for v in 0..<n {
+            mouth[v] = mouthRegions.contains(regionOfVertex[v])
+            if mouth[v] || masses[v] <= 0
+                || (pressedKnown && (pressNow[v] > 0 || pressLast[v] > 0)) { fixed[v] = true }
+        }
+        let start = selfCCDStartPositions
+        // Local copy: the stored property costs an exclusivity check per read; written back once.
+        var pos = workingPositions, moved = false
+        let reach = floor * 1.5
+        let minArc = Self.freeWallGapMinArc * floor
+        // Broad phase: runs of `chunk` consecutive vertices of a loop, the box of their edges.
+        // Two runs are tested pair by pair only if their boxes come within the reach. The same
+        // or neighbouring runs also need their edge directions to spread wider than a cone of
+        // half-angle acos(reach / minArc): inside such a cone a path of length s spans a chord of
+        // at least s * reach / minArc, so no pair along it is both minArc apart along the outline
+        // and nearer than the reach.
+        let chunk = 8
+        var cStart: [Int] = [], cCount: [Int] = [], cLoop: [Int] = []
+        for (li, r) in loopRanges.enumerated() {
+            var k = 0
+            while k < r.count { cStart.append(r.start + k); cCount.append(Swift.min(chunk, r.count - k)); cLoop.append(li); k += chunk }
+        }
+        let nc = cStart.count
+        var unit = [Vector2](repeating: .zero, count: n), edgeLength = [Double](repeating: 0, count: n)
+        var bLo = [Vector2](repeating: .zero, count: nc), bHi = [Vector2](repeating: .zero, count: nc)
+        var uSum = [Vector2](repeating: .zero, count: nc)
+        for c in 0..<nc {
+            var lo = pos[cStart[c]], hi = lo, sum = Vector2.zero
+            for v in cStart[c]..<(cStart[c] + cCount[c]) {
+                let d = pos[nextVertex[v]] - pos[v], l = d.length
+                edgeLength[v] = l
+                if l > 1e-15 { unit[v] = d * (1 / l) }
+                sum += unit[v]
+                let q = pos[nextVertex[v]]
+                lo = Vector2(x: Swift.min(lo.x, q.x), y: Swift.min(lo.y, q.y))
+                hi = Vector2(x: Swift.max(hi.x, q.x), y: Swift.max(hi.y, q.y))
+            }
+            guard lo.x.isFinite, lo.y.isFinite, hi.x.isFinite, hi.y.isFinite else { return }
+            bLo[c] = lo; bHi[c] = hi; uSum[c] = sum
+        }
+        let coneCos = minArc > reach ? reach / minArc : 2.0   // > 1: every run pair is tested
+        func straight(_ c0: Int, _ c1: Int) -> Bool {
+            var m = uSum[c0] + (c1 == c0 ? .zero : uSum[c1])
+            let ml = m.length
+            guard ml > 1e-15 else { return false }
+            m = m * (1 / ml)
+            for v in cStart[c0]..<(cStart[c0] + cCount[c0]) where unit[v].dot(m) < coneCos { return false }
+            if c1 != c0 { for v in cStart[c1]..<(cStart[c1] + cCount[c1]) where unit[v].dot(m) < coneCos { return false } }
+            return true
+        }
+        // Partner runs of each run, ascending (so the pairs come in the order v, then e).
+        var runPairs: [(Int, Int)] = []
+        for c0 in 0..<nc {
+            for c1 in c0..<nc where cLoop[c1] == cLoop[c0] {
+                guard bLo[c0].x - bHi[c1].x < reach, bLo[c1].x - bHi[c0].x < reach,
+                      bLo[c0].y - bHi[c1].y < reach, bLo[c1].y - bHi[c0].y < reach else { continue }
+                let r = loopRanges[cLoop[c0]], runs = (r.count + chunk - 1) / chunk
+                let i0 = (cStart[c0] - r.start) / chunk, i1 = (cStart[c1] - r.start) / chunk
+                let gap = Swift.min(abs(i0 - i1), runs - abs(i0 - i1))
+                if gap <= 1 && straight(c0, c1) { continue }
+                runPairs.append((c0, c1))
+            }
+        }
+        var pStart = [Int](repeating: 0, count: nc + 1)
+        for (a, b) in runPairs { pStart[a + 1] += 1; if b != a { pStart[b + 1] += 1 } }
+        for c in 0..<nc { pStart[c + 1] += pStart[c] }
+        var pFill = pStart, pList = [Int](repeating: 0, count: pStart[nc])
+        for (a, b) in runPairs { pList[pFill[a]] = b; pFill[a] += 1; if b != a { pList[pFill[b]] = a; pFill[b] += 1 } }
+        var runOf = [Int](repeating: 0, count: n)
+        for c in 0..<nc { for v in cStart[c]..<(cStart[c] + cCount[c]) { runOf[v] = c } }
+        let minRing = Swift.max(Self.freeWallGapMinRing, 2)
+        // Arc length along each loop (current pose): a facing pair is far apart along the
+        // outline compared with its gap; the two sides of the round bottom of a cleft are not.
+        var arcAt = [Double](repeating: 0, count: n), loopLength = [Double](repeating: 0, count: loopRanges.count)
+        for (li, r) in loopRanges.enumerated() {
+            var acc = 0.0
+            for k in 0..<r.count {
+                let v = r.start + k
+                arcAt[v] = acc
+                acc += edgeLength[v]
+            }
+            loopLength[li] = acc
+        }
+        for _ in 0..<Swift.max(Self.freeWallGapPasses, 1) {
+            var any = false
+            for v in 0..<n where !fixed[v] {
+                for pi in pStart[runOf[v]]..<pStart[runOf[v] + 1] {
+                  let run = pList[pi]
+                  let p0 = pos[v], rc = loopRanges[cLoop[run]].count
+                  guard p0.x > bLo[run].x - reach, p0.x < bHi[run].x + reach,
+                        p0.y > bLo[run].y - reach, p0.y < bHi[run].y + reach else { continue }
+                  for e in cStart[run]..<(cStart[run] + cCount[run]) {
+                    let f = nextVertex[e]
+                    // Same loop, contiguous indices: ring distance without the modulo.
+                    let de = abs(v - e), df = abs(v - f)
+                    guard f >= 0, !(fixed[e] && fixed[f]), !mouth[e], !mouth[f],
+                          Swift.min(de, rc - de) >= minRing, Swift.min(df, rc - df) >= minRing else { continue }
+                    let p = pos[v], a = pos[e], b = pos[f]
+                    let ab = b - a, l2 = ab.lengthSquared
+                    guard l2 > 1e-18 else { continue }
+                    let len = l2.squareRoot()
+                    let t = Swift.min(Swift.max((p - a).dot(ab) / l2, 0), 1)
+                    let q = a + ab * t
+                    let rel = p - q, d = rel.length
+                    guard d < reach else { continue }
+                    do {
+                        let L = loopLength[loopOfVertex[v]], sq = arcAt[e] + t * len
+                        let da = abs(arcAt[v] - sq)
+                        guard Swift.min(da, L - da) >= minArc else { continue }
+                    }
+                    // Open side of the edge: the right of its direction (outer loops run
+                    // counterclockwise, holes clockwise), away from the material.
+                    let open = Vector2(x: ab.y / len, y: -ab.x / len)
+                    let side = rel.dot(open)
+                    // Where the pair stood at the substep start (same edge parameter).
+                    let sa = start[e], sb = start[f], sp = start[v]
+                    let sab = sb - sa, sl2 = sab.lengthSquared
+                    guard sl2 > 1e-18 else { continue }
+                    let st = Swift.min(Swift.max((sp - sa).dot(sab) / sl2, 0), 1)
+                    let srel = sp - (sa + sab * st)
+                    let sOpen = Vector2(x: sab.y, y: -sab.x) * (1 / sl2.squareRoot())
+                    guard srel.dot(sOpen) > 0 else { continue }   // not a facing pair at the start
+                    var target = Swift.min(floor, srel.length)
+                    if let g = goal {
+                        target = Swift.min(target, g[v].distance(to: PolygonMath.closestPoint(on: g[e], g[f], to: g[v])))
+                    }
+                    // Open side only: a vertex on the material side (crossed, or a locally folded
+                    // edge whose open side has turned over) is left to the endpoint's own checks.
+                    guard side > 0, d < target, d > 1e-12 else { continue }
+                    let dir = rel * (1 / d), c = target - d
+                    let wv = fixed[v] ? 0 : 1 / masses[v]
+                    let wa = fixed[e] ? 0 : 1 / masses[e], wb = fixed[f] ? 0 : 1 / masses[f]
+                    let den = wv + (1 - t) * (1 - t) * wa + t * t * wb
+                    guard den > 0, c > 0 else { continue }
+                    let lambda = c / den
+                    pos[v] += dir * (wv * lambda)
+                    pos[e] -= dir * ((1 - t) * wa * lambda)
+                    pos[f] -= dir * (t * wb * lambda)
+                    any = true; moved = true
+                    if Self.diagnosticFreeWallGapCount >= 0 {
+                        Self.diagnosticCounterLock.lock()
+                        Self.diagnosticFreeWallGapCount += 1
+                        Self.diagnosticFreeWallGapMax = Swift.max(Self.diagnosticFreeWallGapMax, c)
+                        Self.diagnosticFreeWallGapVertices[v, default: 0] += 1
+                        Self.diagnosticCounterLock.unlock()
+                    }
+                  }
+                }
+            }
+            if !any { break }
+        }
+        if moved { workingPositions = pos }
     }
 }

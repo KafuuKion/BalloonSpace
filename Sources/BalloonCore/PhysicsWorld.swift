@@ -5995,6 +5995,16 @@ public final class PhysicsWorld {
             for b in balloons { b.body.limitVisibleTurns() }
             try checkProvenanceBodyFailures(phase: "visible_turn_limit")
         }
+        // Option, off by default: facing walls of a cleft stop closing at a visible gap.
+        if SoftBalloon.freeWallGapFloor > 0 {
+            let wallGapStart = DispatchTime.now().uptimeNanoseconds
+            for b in balloons { b.body.keepFreeWallGap() }
+            SoftBalloon.diagnosticCounterLock.lock()
+            SoftBalloon.diagnosticFreeWallGapSeconds += Double(DispatchTime.now().uptimeNanoseconds - wallGapStart) * 1e-9
+            SoftBalloon.diagnosticCounterLock.unlock()
+            try checkProvenanceBodyFailures(phase: "free_wall_gap")
+            if let hook = SoftBalloon.diagnosticAnyStageHook { for b in balloons { hook("6.7墙隙", b.body) } }
+        }
         for b in balloons {b.body.noteReferenceBendingStage("6.5.after-late-normal-contact")}
         // Contact viscosity (decision 141) on the relative velocity this substep leaves, before
         // each body reconstructs and filters its velocity in `endSubstep`.
