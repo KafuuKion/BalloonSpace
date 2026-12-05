@@ -4083,7 +4083,10 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         if let wet=regions.compactMap({$0.selectedWetCavity}).first {
             // Existing gravity pass already adds latex and gas weight. Water is
             // included only by this shared-domain gradient, never again per region.
-            if options.gravityEnabled {
+            // No water, no water load: with an empty water stock the gradient is
+            // identically zero, so the cavity is not evaluated (as lipDischarge:
+            // no liquid, no head). An emptied body keeps the dry invariant alone.
+            if options.gravityEnabled && wet.stock.volume.value > 0 {
                 let evaluation=try wet.evaluate(points:workingPositions,env:env,preparedField:preparedWetField)
                 for i in workingExternalForces.indices {
                     workingExternalForces[i] -= Vector2(x:evaluation.waterGradient[i].x,y:evaluation.waterGradient[i].y)

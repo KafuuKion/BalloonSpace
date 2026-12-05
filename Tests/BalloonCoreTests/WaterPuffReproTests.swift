@@ -159,4 +159,54 @@ import Foundation
         try Self.waterPuff(p, id, label: "reopened round")
         #expect(try p.gas(id).totalLiquidVolume > 0)
     }
+
+    /// Every family on the App's World and water route: three water puffs, 180 settle frames, a grab that follows
+    /// the cursor (ProductionReproTests.waterFollowRatio: 120 more frames, hold 30, move 0.3 m in 60), then a full
+    /// deflate that empties water and gas. No frame may be refused. Prints how many frames and wet evaluations
+    /// resolved local folds.
+    @Test(arguments: ["round", "heart", "donut", "bunny", "notes", "rabbit-cookie", "treble"])
+    func waterPuffsSettleGrabAndEmptyWithoutRefusal(family: String) throws {
+        let start = LocalFoldStatistics.snapshot
+        let (p, id) = try Self.grabRouteWorld(family)
+        var frames = 0, foldFrames = 0
+        func step(_ commands: [WorldCommand] = [], _ phase: String) throws {
+            let before = LocalFoldStatistics.snapshot.evaluations
+            do { try p.step(commands) }
+            catch {
+                let crossings = p.world.body(of: id).map(Self.outlineCrossings) ?? []
+                throw FrameRefused(description: "\(family) \(phase) frame \(frames): \(error) in phase \(p.world.lastRefusal?.phase ?? "-"); outline crossings \(crossings)")
+            }
+            frames += 1
+            if LocalFoldStatistics.snapshot.evaluations > before { foldFrames += 1 }
+        }
+        for k in 0..<3 {
+            try p.world.validateSharedWaterInput(balloonID: id)
+            try step([.setNextGas(species: .liquidWater), .inflate(id: id, mode: .once, cursor: nil)], "puff \(k)")
+            for _ in 0..<59 { try step([], "puff \(k)") }
+        }
+        let water = try p.gas(id).totalLiquidVolume
+        #expect(water > 0, "\(family) holds no water")
+        for _ in 0..<300 { try step([], "settle") }
+        var cursor = try p.body(id).centroid
+        try step([.grabBegin(id: id, worldPoint: cursor)], "grab")
+        for _ in 0..<29 { try step([], "grab") }
+        let grabStart = try p.body(id).centroid
+        for _ in 0..<60 {
+            cursor += Vector2(x: 0.3 / 60, y: 0)
+            try step([.grabMove(worldPoint: cursor)], "grab")
+        }
+        let ratio = (try p.body(id).centroid - grabStart).x / 0.3
+        try step([.grabEnd], "grab")
+        #expect(ratio >= 0.3, "\(family) water balloon follow ratio \(ratio) below 0.3")
+        let standardVolume = try p.gas(id).standardVolume
+        try step([.inflate(id: id, mode: .toEmpty, cursor: nil)], "deflate")
+        for _ in 0..<239 { try step([], "deflate") }
+        let gas = try p.gas(id)
+        #expect(gas.totalLiquidVolume < standardVolume * 1e-3, "\(family) water left after a full deflate: \(gas.totalLiquidVolume)")
+        #expect(gas.totalMoles < gas.standardMoles * 1e-3, "\(family) gas left after a full deflate: \(gas.totalMoles)")
+        let end = LocalFoldStatistics.snapshot
+        let evaluations = end.evaluations - start.evaluations
+        let micros = evaluations == 0 ? 0 : Double(end.nanoseconds - start.nanoseconds) / Double(evaluations) / 1000
+        print("[waterfix] \(family): water \(water) m^3, follow ratio \(ratio), after deflate water \(gas.totalLiquidVolume) m^3 gas \(gas.totalMoles) mol; local folds resolved in \(foldFrames) of \(frames) frames, \(evaluations) wet evaluations, \(end.folds - start.folds) folds, \(micros) us per resolution")
+    }
 }
