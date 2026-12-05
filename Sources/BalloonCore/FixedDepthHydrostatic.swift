@@ -83,27 +83,7 @@ public struct FixedDepthCavity: Sendable {
             materialNormalized.append((n == 0 ? a > 0 : a < 0) ? ids : ids.reversed())
         }
         // Conservative finite-scale simple polygon validation, including the new seal chord.
-        let edges = normalized.flatMap { ids in ids.indices.map { (ids[$0], ids[($0+1)%ids.count]) } }
-        var neighbors:[Int:(Int,Int)]=[:]
-        for ids in normalized {for k in ids.indices {neighbors[ids[k]]=(ids[(k+ids.count-1)%ids.count],ids[(k+1)%ids.count])}}
-        func crossesAtVertex(_ v:Int,_ edge:(Int,Int))->Bool {
-            let a=positions[edge.0],b=positions[edge.1],p=positions[v]
-            guard HydroPoint.cross(b-a,p-a)==0,
-                  p.x>=min(a.x,b.x),p.x<=max(a.x,b.x),p.y>=min(a.y,b.y),p.y<=max(a.y,b.y),
-                  let adjacent=neighbors[v] else {return false}
-            let u=HydroPoint.cross(b-a,positions[adjacent.0]-a),w=HydroPoint.cross(b-a,positions[adjacent.1]-a)
-            return (u<0 && w>0)||(u>0 && w<0)
-        }
-        for (i,e) in edges.enumerated() {
-            let a = positions[e.0], b = positions[e.1]
-            guard HydroPoint.dot(b-a,b-a) > 1e-24 else { throw HydrostaticRefusal.invalidGeometry }
-            for f in edges.dropFirst(i+1) {
-                if e.0 == f.0 || e.0 == f.1 || e.1 == f.0 || e.1 == f.1 { continue }
-                if Self.intersects(a,b,positions[f.0],positions[f.1]) || crossesAtVertex(e.0,f) || crossesAtVertex(e.1,f) || crossesAtVertex(f.0,e) || crossesAtVertex(f.1,e) {
-                    throw HydrostaticRefusal.intersectingBoundary
-                }
-            }
-        }
+        if let refusal = Self.outlineRefusal(positions, normalized) { throw refusal }
         for hole in normalized.dropFirst() {
             guard Self.contains(positions[hole[0]], positions, normalized[0]) else { throw HydrostaticRefusal.invalidGeometry }
             for other in normalized.dropFirst() where other != hole {
@@ -145,6 +125,66 @@ public struct FixedDepthCavity: Sendable {
     private init(validatedGeometry source:Self,loops:[[Int]],area:Double,depth:Double) {
         self.positions=source.positions;self.loops=loops
         self.area=area;self.depth=depth
+    }
+
+    /// The strict simple-outline test of `init` over its normalized loops: the refusal that the
+    /// scan of every edge pair in edge order meets first, or nil. That scan takes edge i
+    /// (invalidGeometry if it is degenerate), then each later edge j (intersectingBoundary at the
+    /// first pair that crosses, or touches across a vertex). So the answer is invalidGeometry when
+    /// the first degenerate edge comes no later than the earlier edge of every conflicting pair,
+    /// otherwise intersectingBoundary if any pair conflicts.
+    ///
+    /// Only edges whose bounding boxes, widened by `pad`, overlap can conflict: `intersects`
+    /// rejects boxes apart by more than its eps, and its eps is at most `pad` (the same factor of a
+    /// coordinate no larger than the largest); a vertex touching an edge lies in both boxes. So
+    /// the pairs come from a sweep over the boxes sorted by their left side, and each pair is
+    /// tested with the scan's own predicate, earlier edge first: the same answer on every input
+    /// without testing all pairs (the wet cavity is validated on every wet evaluation).
+    static func outlineRefusal(_ positions: [HydroPoint], _ loops: [[Int]]) -> HydrostaticRefusal? {
+        let edges = loops.flatMap { ids in ids.indices.map { (ids[$0], ids[($0+1)%ids.count]) } }
+        var neighbors:[Int:(Int,Int)]=[:]
+        for ids in loops {for k in ids.indices {neighbors[ids[k]]=(ids[(k+ids.count-1)%ids.count],ids[(k+1)%ids.count])}}
+        func crossesAtVertex(_ v:Int,_ edge:(Int,Int))->Bool {
+            let a=positions[edge.0],b=positions[edge.1],p=positions[v]
+            guard HydroPoint.cross(b-a,p-a)==0,
+                  p.x>=min(a.x,b.x),p.x<=max(a.x,b.x),p.y>=min(a.y,b.y),p.y<=max(a.y,b.y),
+                  let adjacent=neighbors[v] else {return false}
+            let u=HydroPoint.cross(b-a,positions[adjacent.0]-a),w=HydroPoint.cross(b-a,positions[adjacent.1]-a)
+            return (u<0 && w>0)||(u>0 && w<0)
+        }
+        func conflict(_ e:(Int,Int),_ f:(Int,Int))->Bool {
+            if e.0 == f.0 || e.0 == f.1 || e.1 == f.0 || e.1 == f.1 { return false }
+            return Self.intersects(positions[e.0],positions[e.1],positions[f.0],positions[f.1]) || crossesAtVertex(e.0,f) || crossesAtVertex(e.1,f) || crossesAtVertex(f.0,e) || crossesAtVertex(f.1,e)
+        }
+        let firstDegenerate = edges.firstIndex { e in
+            let a = positions[e.0], b = positions[e.1]
+            return !(HydroPoint.dot(b-a,b-a) > 1e-24)
+        } ?? edges.count
+        // Every loop vertex starts one edge.
+        var scale = 1.0
+        for e in edges { scale = max(scale, abs(positions[e.0].x), abs(positions[e.0].y)) }
+        let pad = 1e-12 * scale
+        struct Box { let edge: Int, minX: Double, maxX: Double, minY: Double, maxY: Double }
+        var boxes = edges.indices.map { k -> Box in
+            let a = positions[edges[k].0], b = positions[edges[k].1]
+            return Box(edge: k, minX: min(a.x,b.x), maxX: max(a.x,b.x), minY: min(a.y,b.y), maxY: max(a.y,b.y))
+        }
+        boxes.sort { $0.minX < $1.minX }
+        // The earlier edge of the first conflicting pair; pairs from the first degenerate edge on
+        // cannot change the answer.
+        var first = firstDegenerate
+        for i in boxes.indices {
+            let s = boxes[i]
+            var j = i+1
+            while j < boxes.count, boxes[j].minX <= s.maxX+pad {
+                let t = boxes[j]; j += 1
+                guard t.minY <= s.maxY+pad, s.minY <= t.maxY+pad else { continue }
+                let (k, l) = s.edge < t.edge ? (s.edge, t.edge) : (t.edge, s.edge)
+                if k < first && conflict(edges[k], edges[l]) { first = k }
+            }
+        }
+        if firstDegenerate < edges.count && first == firstDegenerate { return .invalidGeometry }
+        return first < edges.count ? .intersectingBoundary : nil
     }
 
     /// A weakly-simple material boundary may contain exactly collinear
