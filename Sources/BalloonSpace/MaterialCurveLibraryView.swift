@@ -53,7 +53,7 @@ struct MaterialCurveLibraryView: View {
                 HStack {
                     Button(L("新建示例曲线")) { session.newExample() }
                     .disabled(model.settings.materialCurves.configurations.count >= 64)
-                    Button(L("导入曲线库…")) {
+                    Button(L("导入曲线库或 CSV…")) {
                         importCompletion = session.prepareImport()
                         importing = importCompletion != nil
                     }
@@ -72,7 +72,8 @@ struct MaterialCurveLibraryView: View {
             requiresDecision: session.editor != nil || session.pendingImport != nil))
         .onAppear { session.appear() }
         .onDisappear { session.disappear() }
-        .fileImporter(isPresented: $importing, allowedContentTypes: MaterialCurveLibraryDocument.readableContentTypes,
+        .fileImporter(isPresented: $importing,
+                      allowedContentTypes: MaterialCurveLibraryDocument.readableContentTypes + [.commaSeparatedText],
                       allowsMultipleSelection: false) { result in
             completeImport?(result.flatMap { urls in
                 guard let url = urls.first else { return .failure(CocoaError(.fileReadUnknown)) }
@@ -97,6 +98,9 @@ struct MaterialCurveLibraryView: View {
             Text(String(format: L("文件中有 %d 条曲线。勾选只影响添加副本；替换会导入整个备份并移除现有曲线。不会启用自定义物理。"),
                         request.count))
                 .font(.callout).fixedSize(horizontal: false, vertical: true)
+            if let note = request.note {
+                Text(note).font(.callout).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
+            }
             ScrollView {
                 VStack(alignment: .leading, spacing: 10) {
                     ForEach(configurations, id: \.id) { curve in
@@ -129,6 +133,7 @@ struct MaterialCurveLibraryView: View {
                 Button(L("添加为副本")) { session.confirmImport(requestID: request.id, appendCopies: true) }
                     .disabled(!request.canAppendCopies)
                 Button(L("替换曲线库"), role: .destructive) { session.confirmImport(requestID: request.id) }
+                    .disabled(request.note != nil)
             }
         }
     }
@@ -214,6 +219,8 @@ final class MaterialCurveLibrarySession: ObservableObject {
         let original: MaterialCurveLibrary
         let imported: MaterialCurveLibrary
         var copyIDs: Set<String>
+        /// Set for a CSV import: how the knots were read. Such a file is only added as a copy.
+        var note: String? = nil
 
         var count: Int { imported.configurations.count }
         var canAppendCopies: Bool { !copyIDs.isEmpty && original.configurations.count + copyIDs.count <= 64 }
@@ -302,28 +309,16 @@ final class MaterialCurveLibrarySession: ObservableObject {
                 registerUndo(restoring: expected.original, replacing: current, change: .edit)
             }
         }
-        status = saved ? L("曲线已保存到库；气球物理未改变。") : ""
+        status = saved ? L("曲线已保存到库；气球物理未改变。")
+            + (expected.lastBackup.map { " " + L("原曲线库已自动备份：") + $0 } ?? "") : ""
         presentExternalImportIfReady()
     }
-    /// Undo only lives while this sheet is open. Before a remove or a replace,
-    /// keep the previous library as an automatic .bscurve backup (newest 10) so
-    /// long-term curves are never lost for good. Returns the backup's file name.
+    /// Undo only lives while this sheet is open. Before a remove, a replace or
+    /// an edit that overwrites a curve, keep the previous library as an
+    /// automatic .bscurve backup (newest 10) so long-term curves are never lost
+    /// for good. Returns the backup's file name.
     private func backupLibrary(_ library: MaterialCurveLibrary) -> String? {
-        guard !library.configurations.isEmpty, let root = LiquidReleaseBootstrap.dataRoot else { return nil }
-        let folder = root.appendingPathComponent("curve-backups", isDirectory: true)
-        let formatter = DateFormatter(); formatter.dateFormat = "yyyyMMdd-HHmmss-SSS"
-        let url = folder.appendingPathComponent("material-curves-" + formatter.string(from: Date()) + "-"
-            + UUID().uuidString.prefix(8) + ".bscurve")
-        do {
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            try library.savedData().write(to: url, options: .withoutOverwriting)
-            let backups = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
-            for old in backups.filter({ $0.pathExtension == "bscurve" && $0.lastPathComponent.hasPrefix("material-curves-") })
-                .sorted(by: { $0.lastPathComponent > $1.lastPathComponent }).dropFirst(10) {
-                try? FileManager.default.removeItem(at: old)
-            }
-            return url.lastPathComponent
-        } catch { return nil }
+        MaterialCurveLibraryFile.backup(library, root: LiquidReleaseBootstrap.dataRoot)
     }
     func remove(_ curve: MaterialCurveConfiguration) {
         guard canReplayChange else { return }
@@ -353,8 +348,13 @@ final class MaterialCurveLibrarySession: ObservableObject {
                 let url = try result.get()
                 let access = url.startAccessingSecurityScopedResource()
                 defer { if access { url.stopAccessingSecurityScopedResource() } }
-                let library = try MaterialCurveLibraryFile.readLibrary(url)
-                self.stageImport(library, id: id, original: original)
+                if url.pathExtension.lowercased() == "csv" {
+                    let csv = try MaterialCurveCSV.read(url)
+                    self.stageImport(csv.library, id: id, original: original, note: materialCurveCSVNote(csv))
+                } else {
+                    let library = try MaterialCurveLibraryFile.readLibrary(url)
+                    self.stageImport(library, id: id, original: original)
+                }
             } catch {
                 if (error as NSError).domain != NSCocoaErrorDomain || (error as NSError).code != CocoaError.Code.userCancelled.rawValue {
                     self.status = materialCurveMessage(error)
@@ -398,10 +398,11 @@ final class MaterialCurveLibrarySession: ObservableObject {
         externalImport = nil
         request.decision.resume(returning: true)
     }
-    private func stageImport(_ library: MaterialCurveLibrary, id: UUID, original: MaterialCurveLibrary) {
+    private func stageImport(_ library: MaterialCurveLibrary, id: UUID, original: MaterialCurveLibrary,
+                             note: String? = nil) {
         status = ""
         pendingImport = PendingImport(id: id, original: original, imported: library,
-                                      copyIDs: Set(library.configurations.map(\.id)))
+                                      copyIDs: Set(library.configurations.map(\.id)), note: note)
     }
     func selectImportCopy(_ curveID: String, included: Bool, requestID: UUID) {
         guard var request = pendingImport, request.id == requestID else { return }
@@ -423,7 +424,7 @@ final class MaterialCurveLibrarySession: ObservableObject {
         guard isActive, editor == nil, let requestID, let pending = pendingImport,
               pending.id == requestID else { return }
         do {
-            if appendCopies {
+            if appendCopies || pending.note != nil {
                 guard pending.canAppendCopies else { return }
                 let updated = try MaterialCurveLibraryFile.appendCopies(from: pending.imported, to: pending.original,
                                                                        selecting: pending.copyIDs)
@@ -548,6 +549,7 @@ private struct MaterialCurveDraftView: View {
     @State private var status = ""
     @State private var showsEndpointDetail = false
     @State private var lastInsertedPoint: UUID?
+    @State private var confirmsDiscard = false
 
     init(editor: MaterialCurveSettingsEditor, duplicateLabel: String?, onDone: @escaping (Bool) -> Void) {
         self.editor = editor
@@ -653,22 +655,34 @@ private struct MaterialCurveDraftView: View {
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             if !status.isEmpty { Text(status).foregroundStyle(.red).font(.callout) }
             HStack {
-                Button(L("取消")) { editor.cancel(); onDone(false) }.keyboardShortcut(.cancelAction)
+                Button(L("取消")) {
+                    if form.isDirty { confirmsDiscard = true } else { editor.cancel(); onDone(false) }
+                }.keyboardShortcut(.cancelAction)
+                Button(L("还原到已保存")) { form.revert(); lastInsertedPoint = nil; status = "" }
+                    .disabled(!form.isDirty)
                 Spacer()
                 Button(L("应用于气球（尚不可用）")) {}.disabled(true)
-                Button(L("保存到曲线库")) {
-                    do {
-                        editor.draft = try form.draft()
-                        _ = try editor.preview()
-                        try editor.save()
-                        onDone(true)
-                    } catch { status = materialCurveMessage(error) }
-                }
+                Button(L("另存为新曲线")) { save(asNewCurve: true) }
+                    .disabled(!isValid(preview) || editor.original.configurations.count >= 64)
+                Button(L("保存到曲线库")) { save(asNewCurve: false) }
                 .disabled(!isValid(preview))
                 .keyboardShortcut(.defaultAction)
             }
         }
+        .alert(L("放弃未保存的修改？"), isPresented: $confirmsDiscard) {
+            Button(L("放弃修改"), role: .destructive) { editor.cancel(); onDone(false) }
+            Button(L("继续编辑"), role: .cancel) {}
+        }
         .onDisappear { editor.cancel() }
+    }
+
+    private func save(asNewCurve: Bool) {
+        do {
+            editor.draft = try form.draft()
+            _ = try editor.preview()
+            try editor.save(asNewCurve: asNewCurve)
+            onDone(true)
+        } catch { status = materialCurveMessage(error) }
     }
 
     private func insertPoint(after rowID: UUID? = nil) {
@@ -777,6 +791,16 @@ private struct MaterialCurveLibraryDocument: FileDocument {
 }
 
 private func materialCurveMessage(_ error: Error) -> String {
+    if let error = error as? MaterialCurveCSV.Failure {
+        switch error {
+        case .header: return L("CSV 首行须含 lambda 与 dP_Pa 列（可选 T_N_per_m）。原文件未改变。")
+        case .row(let line, _):
+            return String(format: L("CSV 第 %d 行无效：须为有限数字，λ ≥ 1 且递增，张力不得下降。原文件未改变。"), line)
+        case .pressureMismatch(let line, let relative):
+            return String(format: L("CSV 第 %d 行的 ΔP 与 2T × 倍率 / (λr₀) 相差 %.3g（允许 %.0e）。未导入。"),
+                          line, relative, MaterialCurveCSV.pressureTolerance)
+        }
+    }
     if error is MaterialCurveEditorForm.InputFailure {
         return L("请输入有限数字；添加点前请先修正曲线。")
     }
@@ -791,6 +815,22 @@ private func materialCurveMessage(_ error: Error) -> String {
         }
     }
     return error.localizedDescription
+}
+
+/// Shown in the import preview: what was kept, what was derived and how ΔP was checked.
+func materialCurveCSVNote(_ csv: MaterialCurveCSV.Result) -> String {
+    let preview = csv.curve.pressurePreview
+    var note = String(format: L("CSV：逐行保留 %d 个节点，未重采样或平滑。"), csv.fileKnots)
+    if csv.addedStartKnot { note += " " + L("另补固定首点 λ = 1, T = 0。") }
+    if csv.tensionFromFile {
+        note += " " + String(format: L("T 取自文件。由各行得出 r₀/倍率 = %.9g m；采用 r₀ = %.9g m、倍率 %.9g。ΔP 与 2T × 倍率 / (λr₀) 最大相对偏差 %.3g。"),
+                             csv.derivedRadiusPerScale ?? preview.unstretchedRadiusM, preview.unstretchedRadiusM,
+                             preview.tensionScale, csv.maxRelativePressureError ?? 0)
+    } else {
+        note += " " + String(format: L("文件无 T 列：按 T = ΔP × λ × r₀ / (2 × 倍率) 换算，r₀ = %.9g m、倍率 %.9g。"),
+                             preview.unstretchedRadiusM, preview.tensionScale)
+    }
+    return note + " " + L("只能添加为副本。")
 }
 
 /// A saved library browser has no unsaved document to protect. AppKit otherwise

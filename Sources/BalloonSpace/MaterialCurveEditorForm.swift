@@ -21,6 +21,8 @@ struct MaterialCurveEditorForm: Equatable {
     var ambient: String
     var scale: String
     var rows: [Row]
+    /// The draft the editor was opened with; `isDirty` and `revert()` compare against it.
+    private let opened: MaterialCurveEditorDraft
     private enum PointEdit: Equatable {
         case insert(Row, at: Int)
         case remove(at: Int)
@@ -38,14 +40,31 @@ struct MaterialCurveEditorForm: Equatable {
         ambient = String(draft.ambientPressurePa)
         scale = String(draft.tensionScale)
         rows = draft.points.map { Row(stretch: $0.stretch, tension: $0.tensionNPerM) }
+        opened = draft
     }
+
+    /// True when the form no longer describes the opened draft. Unparsable or
+    /// invalid text always counts as an unsaved change.
+    var isDirty: Bool {
+        guard let current = try? draft() else { return true }
+        return current != opened
+    }
+
+    /// Resets every field and the point history to the opened draft.
+    mutating func revert() {
+        self = Self(opened)
+    }
+
+    /// Preview defaults of a new curve; CSV import uses the same values.
+    static let defaultRadiusM = 0.035
+    static let defaultTensionScale = 1.0
 
     static func example(name: String) throws -> MaterialCurveConfiguration {
         // Explicitly labelled uncalibrated example, not an approximation of the
         // shipping law or a mutation of LatexProperties/calibrated defaults.
         try .init(id: UUID().uuidString, name: name, maxStretch: 2,
                   points: [.init(stretch: 1, tensionNPerM: 0), .init(stretch: 2, tensionNPerM: 100)],
-                  pressurePreview: .init(unstretchedRadiusM: 0.035))
+                  pressurePreview: .init(unstretchedRadiusM: defaultRadiusM, tensionScale: defaultTensionScale))
     }
 
     private func number(_ text: String) throws -> Double {
@@ -203,7 +222,7 @@ enum MaterialCurveLibraryFile {
         try MaterialCurveLibrary.read(readBytes(url))
     }
 
-    private static func readBytes(_ url: URL) throws -> Data {
+    static func readBytes(_ url: URL) throws -> Data {
         let fileURL = try BalloonSpaceDocumentLocation.resolvingFinderAlias(url).resolvingSymlinksInPath()
         guard try fileURL.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else {
             throw MaterialCurveFailure.corruptArchive
@@ -216,5 +235,139 @@ enum MaterialCurveLibraryFile {
             data.append(chunk)
         }
         return data
+    }
+}
+
+/// Long measured curves arrive as `lambda,dP_Pa[,T_N_per_m]` CSV. Every file
+/// row becomes one knot exactly as written (no resampling or smoothing); only
+/// the fixed (1, 0) start knot is added when the file does not contain it.
+/// The source file is only read.
+enum MaterialCurveCSV {
+    enum Failure: Error, Equatable {
+        case header
+        case row(line: Int, reason: String)
+        case pressureMismatch(line: Int, relativeError: Double)
+    }
+    struct Result {
+        let curve: MaterialCurveConfiguration
+        let fileKnots: Int
+        let addedStartKnot: Bool
+        let tensionFromFile: Bool
+        /// Largest |2T·scale/(λr₀) − ΔP| / ΔP over the rows (T column only).
+        let maxRelativePressureError: Double?
+        /// Median of 2T/(λ·ΔP) over the rows, i.e. the file's r₀/scale (T column only).
+        let derivedRadiusPerScale: Double?
+        var library: MaterialCurveLibrary { try! MaterialCurveLibrary(configurations: [curve]) }
+    }
+    /// Agreement required between ΔP and the preview formula (the real file is ~3e-6).
+    static let pressureTolerance = 1e-4
+
+    static func read(_ url: URL, radius: Double = MaterialCurveEditorForm.defaultRadiusM,
+                     scale: Double = MaterialCurveEditorForm.defaultTensionScale) throws -> Result {
+        let data = try MaterialCurveLibraryFile.readBytes(url)
+        guard data.count <= MaterialCurveLibrary.archiveByteLimit, let text = String(data: data, encoding: .utf8) else {
+            throw MaterialCurveFailure.corruptArchive
+        }
+        let name = url.deletingPathExtension().lastPathComponent
+        return try parse(text, name: name.isEmpty ? "CSV" : name, radius: radius, scale: scale)
+    }
+
+    static func parse(_ text: String, name: String, radius: Double, scale: Double) throws -> Result {
+        var lines = text.components(separatedBy: "\n").enumerated().map { ($0.offset + 1, $0.element
+            .trimmingCharacters(in: .whitespacesAndNewlines)) }.filter { !$0.1.isEmpty }
+        guard !lines.isEmpty else { throw Failure.header }
+        let header = lines.removeFirst().1.replacingOccurrences(of: "\u{FEFF}", with: "")
+            .split(separator: ",", omittingEmptySubsequences: false).map { $0.trimmingCharacters(in: .whitespaces) }
+        guard let lambdaColumn = header.firstIndex(of: "lambda"), let pressureColumn = header.firstIndex(of: "dP_Pa") else {
+            throw Failure.header
+        }
+        let tensionColumn = header.firstIndex(of: "T_N_per_m")
+        guard !lines.isEmpty, lines.count <= 4096 else { throw Failure.row(line: lines.first?.0 ?? 1, reason: "row count") }
+
+        var rows: [(line: Int, lambda: Double, dp: Double, t: Double?)] = []
+        for (line, content) in lines {
+            let cells = content.split(separator: ",", omittingEmptySubsequences: false)
+                .map { $0.trimmingCharacters(in: .whitespaces) }
+            guard cells.count == header.count else { throw Failure.row(line: line, reason: "column count") }
+            func value(_ column: Int) throws -> Double {
+                guard let v = Double(cells[column]), v.isFinite else { throw Failure.row(line: line, reason: "number") }
+                return v
+            }
+            let lambda = try value(lambdaColumn), dp = try value(pressureColumn)
+            let t = try tensionColumn.map(value)
+            guard lambda >= 1, dp >= 0, (t ?? 0) >= 0 else { throw Failure.row(line: line, reason: "range") }
+            rows.append((line, lambda, dp, t))
+        }
+
+        var ratio: Double?, maxError: Double?
+        var usedRadius = radius, usedScale = scale
+        if tensionColumn != nil {
+            // The file fixes r₀/scale; keep the editor default when it already matches.
+            let estimates = rows.filter { $0.dp > 0 && $0.t! > 0 }.map { 2 * $0.t! / ($0.lambda * $0.dp) }.sorted()
+            if !estimates.isEmpty {
+                let median = estimates[estimates.count / 2]
+                ratio = median
+                usedScale = MaterialCurveEditorForm.defaultTensionScale
+                usedRadius = abs(median / MaterialCurveEditorForm.defaultRadiusM - 1) <= pressureTolerance
+                    ? MaterialCurveEditorForm.defaultRadiusM : median
+            }
+            var worst = 0.0
+            for row in rows {
+                let predicted = try MaterialCurveConfiguration.overpressure(tension: row.t!, lambda: row.lambda,
+                                                                           radius: usedRadius, scale: usedScale)
+                let error = row.dp == 0 ? (predicted == 0 ? 0 : .infinity) : abs(predicted - row.dp) / row.dp
+                guard error <= pressureTolerance else { throw Failure.pressureMismatch(line: row.line, relativeError: error) }
+                worst = max(worst, error)
+            }
+            maxError = worst
+        }
+        guard usedScale > 0 else { throw MaterialCurveFailure.invalidConfiguration("tension scale") }
+
+        var points: [MaterialCurvePoint] = []
+        var previous: (line: Int, lambda: Double, t: Double)?
+        for row in rows {
+            let t = row.t ?? row.dp * row.lambda * usedRadius / (2 * usedScale)
+            if let p = previous {
+                guard row.lambda > p.lambda, t >= p.t, ((t - p.t) / (row.lambda - p.lambda)).isFinite else {
+                    throw Failure.row(line: row.line, reason: "nonmonotone")
+                }
+            } else if row.lambda == 1, t != 0 {
+                throw Failure.row(line: row.line, reason: "start")
+            }
+            guard t.isFinite else { throw Failure.row(line: row.line, reason: "number") }
+            points.append(try MaterialCurvePoint(stretch: row.lambda, tensionNPerM: t))
+            previous = (row.line, row.lambda, t)
+        }
+        let addsStart = points[0].stretch != 1
+        if addsStart { points.insert(try MaterialCurvePoint(stretch: 1, tensionNPerM: 0), at: 0) }
+        let curve = try MaterialCurveConfiguration(id: UUID().uuidString, name: String(name.prefix(200)),
+            maxStretch: points.last!.stretch, points: points,
+            pressurePreview: .init(unstretchedRadiusM: usedRadius, tensionScale: usedScale))
+        return Result(curve: curve, fileKnots: rows.count, addedStartKnot: addsStart,
+                      tensionFromFile: tensionColumn != nil, maxRelativePressureError: maxError,
+                      derivedRadiusPerScale: ratio)
+    }
+}
+
+extension MaterialCurveLibraryFile {
+    /// Keeps `library` as an automatic .bscurve backup (newest 10) under
+    /// `<root>/curve-backups`. Returns the backup's file name, or nil when
+    /// there is nothing to keep or the write failed.
+    static func backup(_ library: MaterialCurveLibrary, root: URL?) -> String? {
+        guard !library.configurations.isEmpty, let root else { return nil }
+        let folder = root.appendingPathComponent("curve-backups", isDirectory: true)
+        let formatter = DateFormatter(); formatter.dateFormat = "yyyyMMdd-HHmmss-SSS"
+        let url = folder.appendingPathComponent("material-curves-" + formatter.string(from: Date()) + "-"
+            + UUID().uuidString.prefix(8) + ".bscurve")
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try library.savedData().write(to: url, options: .withoutOverwriting)
+            let backups = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+            for old in backups.filter({ $0.pathExtension == "bscurve" && $0.lastPathComponent.hasPrefix("material-curves-") })
+                .sorted(by: { $0.lastPathComponent > $1.lastPathComponent }).dropFirst(10) {
+                try? FileManager.default.removeItem(at: old)
+            }
+            return url.lastPathComponent
+        } catch { return nil }
     }
 }
