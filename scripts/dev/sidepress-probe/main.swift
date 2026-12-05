@@ -175,7 +175,7 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     case "spawnbox": PhysicsWorld.spawnPlacesCheckedBox = value != 0   // 0: vertex mean on the checked box centre (old birth placement)
     case "l3centre": PhysicsWorld.l3DiscCentre = Int(value)   // L3 wall/window disc centre: 0 vertex mean (old), 1 area centroid
     case "deeparea": PhysicsWorld.deepPairCentre = Int(value)   // deep-pair rule centre: 0 vertex mean (old), 1 area centroid
-    case "deepover": PhysicsWorld.deepPairNeedsOverlap = value != 0   // deep pairs (outside L3) only while a vertex of one is inside the other
+    case "deepover": PhysicsWorld.deepPairNeedsOverlap = Int(value)   // deep pairs (outside L3) only while a vertex of one is inside the other (2: unless a window touched either)
     case "l3pair": PhysicsWorld.l3PairDiscCentre = Int(value)   // L3 ball-ball disc centre: 0 as the deep-pair rule (deeparea), 1 area centroid
     case "l3deep": PhysicsWorld.l3WallByDeepestVertex = value != 0   // L3 wall/window contact by the deepest outline vertex (0: equal-area disc)
     case "closurepasses": PhysicsWorld.latePeerClosurePasses = Int(value)   // late peer closure passes per substep (4)

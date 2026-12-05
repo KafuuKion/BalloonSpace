@@ -210,8 +210,10 @@ public final class PhysicsWorld {
     /// per substep, pure transport) kept the supported balloon's fall velocity alive (Round
     /// 0.2 m/s, Treble 0.05 m/s hidden, 18-36 mm/s visible): the pile never slept. Contour
     /// contact already holds touching outlines apart. L3 layers keep the disc rule (there it is the
-    /// whole ball-ball contact). Probe knob `deepover`.
-    public static var deepPairNeedsOverlap = false
+    /// whole ball-ball contact). 1: always; 2: except where a window touched either body in the
+    /// last frame (a window driving one balloon into another keeps the centre rule, as before).
+    /// 0: off. Probe knob `deepover`.
+    public static var deepPairNeedsOverlap = 0
     /// L3 balloon-balloon disc centre (default 0): in an L3 layer the deep-pair rule is the whole
     /// ball-ball contact (ratio 1: two discs of the equal-area radii). 0 centres those discs where
     /// the deep-pair rule does (`deepPairCentre`), 1 on the area centroid, as the L3 wall/window
@@ -5022,6 +5024,9 @@ public final class PhysicsWorld {
         noteDepartedWindows(frameDt: frameDt)
         // 刚体模式冻结/解冻
         let rigid = isRigid
+        // `deepPairNeedsOverlap` 2: the balloons a window touched in the last frame (read before the reset).
+        let windowTouched: Set<BalloonID> = PhysicsWorld.deepPairNeedsOverlap == 2
+            ? Set(balloons.filter { $0.frameContacts.contains { $0.windowID != nil } }.map { $0.id }) : []
         for b in balloons {
             b.body.updateWorldFreeze(rigid:rigid, frameDt:frameDt, releaseDuration:settings.effectiveTransitionDuration)
             b.frameContacts.removeAll(keepingCapacity: true)
@@ -5116,7 +5121,9 @@ public final class PhysicsWorld {
                     && (bodies[i].runtimeBackend == .reference || bodies[j].runtimeBackend == .reference)
                 let band = keepsContour && deepPairIDs.contains(key) ? PhysicsWorld.deepOverlapExitBand : 0
                 if d < ratio * (radii[i] + radii[j]) + band,
-                   !PhysicsWorld.deepPairNeedsOverlap || l3Layers.contains(layers[i]) || outlinesOverlap(bodies[i], bodies[j]) {
+                   PhysicsWorld.deepPairNeedsOverlap == 0 || l3Layers.contains(layers[i])
+                    || (PhysicsWorld.deepPairNeedsOverlap == 2 && (windowTouched.contains(balloons[i].id) || windowTouched.contains(balloons[j].id)))
+                    || outlinesOverlap(bodies[i], bodies[j]) {
                     deepPairs.append((i, j))
                     deepPairMatrix[i * n + j] = true
                     deepPairMatrix[j * n + i] = true
