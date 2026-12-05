@@ -16254,6 +16254,15 @@ extension SoftBalloon {
     /// roots as it would through a solid piece. The neck wall beyond each root follows the root's
     /// move with a tent weight over `mouthSolidCapSpread` of arc; a vertex pressed by something in
     /// this or the previous substep keeps only the part of its move that leaves that obstacle.
+    /// Measured (vscore 7 scenes x 7 families against 66686b04; knot needle = visible outward
+    /// within 15 mm of the knot), mcap=1 with mcapsp=16: knot-needle frames 1728 -> 708, other
+    /// outward 121 -> 122, new inward notches 611 -> 259, peak 9.7 -> 10.0 px (Treble needles
+    /// 124 -> 0 in cycle, Rabbit-Cookie wrest peak 7.6 -> 4.1 px without a hook); feel unchanged.
+    /// Not default: side-press seams worsen (gdonut mean 1.85 -> 3.11 mm, 4 runs over the 10 pt
+    /// jump line at 27 mm; heart 1.64 -> 1.78, gap 0.8 means 0.84-0.88 -> 1.23-1.67). As transport
+    /// (mcaptr=1) the seams hold (heart 1.61, gdonut 1.86, 2 runs at 23.5 vs 21.9 mm) but new
+    /// inward notches rise to 1267. The window passes still crush a piece the chamber area pass
+    /// carries deep into the window (Donut cycle hold: roots stay ~0.9 mm off the face).
     public static var mouthSolidCap = 0.0
     /// Where: bit 1 at the end of the chamber area pass, bit 2 after the late contacts (probe `mcapat`).
     public static var mouthSolidCapStages = 3
@@ -16290,6 +16299,10 @@ extension SoftBalloon {
     /// Below this fraction of its keyframe area the piece is oriented by its root chord instead
     /// of the best-fit rotation, and the inversion test is replaced by a chord-length test (0: never; probe `mcapchord`).
     public static var mouthSolidCapChordBelow = 0.0
+    /// Leave the piece alone while another balloon or a screen wall also presses it (probe `mcapsolo`):
+    /// held between a window and a peer (gdonut press) or in a window/floor corner (heart side press),
+    /// a solid piece only passes the window's push on to that contact.
+    public static var mouthSolidCapWindowsOnly = false
 
     func keepMouthSolidCap() {
         let stiffness = Swift.min(Self.mouthSolidCap, 1)
@@ -16328,6 +16341,8 @@ extension SoftBalloon {
             guard areaRatio > -Self.mouthSolidCapInversionTolerance else { return }
         }
         if Self.mouthSolidCapCompressedBelow > 0, areaRatio >= Self.mouthSolidCapCompressedBelow { return }
+        // Windows only: a piece also pressed by another balloon or a screen wall is left to those contacts.
+        if Self.mouthSolidCapWindowsOnly, ids.contains(where: { pressed($0) && mouthFloorContactKind[$0] != 2 }) { return }
         if Self.mouthSolidCapFlatNeck > 0, have {
             for forward in [false, true] {
                 var at = forward ? nz.rootB : nz.rootA, flat = 0

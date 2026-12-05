@@ -156,6 +156,7 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     case "mcapct": SoftBalloon.mouthSolidCapContactWhole = value != 0   // mcap: piece leaves the faces whole by the full penetration (step cap on shape only)
     case "mcapctr": SoftBalloon.mouthSolidCapContactTransport = value != 0   // mcap: that contact part as transport (default on)
     case "mcapchord": SoftBalloon.mouthSolidCapChordBelow = value   // mcap: below this area fraction orient the piece by its root chord
+    case "mcapsolo": SoftBalloon.mouthSolidCapWindowsOnly = value != 0   // mcap: skip while a balloon or screen wall also presses the piece
     case "mcapneck": SoftBalloon.mouthSolidCapFlatNeck = Int(value)   // mcap skips while this many neck vertices beyond a root are window-pressed (0 off)
     case "mfloorscope": SoftBalloon.mouthSolidAreaFloorScope = Int(value)   // mfloor acts while pressed by: 1 a window, 2 a window or balloon, 0 always
     case "mgsmooth": SoftBalloon.membraneCoarseSmoothFraction = value   // iterative membrane: coarse stride corrections box-averaged over +-value*stride vertices
