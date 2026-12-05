@@ -1836,8 +1836,9 @@ public final class GasNetwork {
                         returnedRemainderRemoval:removed,returnedScheduledRemoval:selectedDryEmptyScheduledRemoval[ci,default:0]))
                 }
                 if r.deltaLiquid != 0 || r.drainsLiquidToEmpty, let wet=regions[ci].selectedWetCavity {
-                    let capacity=try CalibratedCavityCapacity.evaluate(reference:wet.reference,
-                        points:balloon.positions.map{HydroPoint($0.x,$0.y)},calibratedAreaCycles:[wet.bodyIndices])
+                    // The water holds its own volume: the ledger's capacity does
+                    // not bind; the candidate's evaluation below decides.
+                    let capacity=SelectedWetCavity.waterHeldCapacity
                     var stock=wet.stock
                     var output=max(-r.deltaLiquid*f,0)
                     if r.drainsLiquidToEmpty {
@@ -1857,10 +1858,10 @@ public final class GasNetwork {
                         // Floating ramp fractions need not sum exactly to one.
                         // The final scheduled completion consumes the exact FIFO
                         // remainder, not another rounded delta*f or extra water.
-                        proposal=try wet.stock.proposeCompletingQueuedInput(unverifiedCavityCapacity:CubicMetres(capacity.volume))
+                        proposal=try wet.stock.proposeCompletingQueuedInput(unverifiedCavityCapacity:capacity)
                     } else {
                         proposal=try stock.proposeBookkeepingPiece(pump:CubicMetres(max(r.deltaLiquid*f,0)),requestedOutput:CubicMetres(output),
-                            unverifiedCavityCapacity:CubicMetres(capacity.volume))
+                            unverifiedCavityCapacity:capacity)
                     }
 
                     let candidate=wet.replacingStock(proposal.candidate)
@@ -2014,10 +2015,8 @@ public final class GasNetwork {
                 } else {
                     var dv = min(q * dt, mix.liquidVolume)
                     if let wet=regions[ci].selectedWetCavity {
-                        let capacity=try CalibratedCavityCapacity.evaluate(reference:wet.reference,
-                            points:balloon.positions.map{HydroPoint($0.x,$0.y)},calibratedAreaCycles:[wet.bodyIndices])
                         let proposal=try wet.stock.proposeBookkeepingPiece(pump:.zero,requestedOutput:CubicMetres(dv),
-                            unverifiedCavityCapacity:CubicMetres(capacity.volume))
+                            unverifiedCavityCapacity:SelectedWetCavity.waterHeldCapacity)
                         let candidate=wet.replacingStock(proposal.candidate)
                         _ = try candidate.evaluate(points:balloon.positions,env:env)
                         regions[ci].selectedWetCavity=candidate
@@ -2991,23 +2990,18 @@ extension GasNetwork {
             lips:lips,nozzleVertices:nozzleVertices,env:env)
         try requireRoomForWaterInput(wet,firstPiece:firstPiece,env:env)
     }
-    /// Admission checks the stock after the input, not only before it. Water
-    /// needs a gas stock beside it (the wet model holds no water at zero
-    /// capacity; an emptied body has no gas and ~0 capacity), and the input's
-    /// first scheduled piece must pass the frame's own ledger and cavity check
-    /// (updateReferenceChecked, scheduled shared-water input) at the accepted
-    /// geometry. Only that first piece: later pieces meet a cavity the puff's
-    /// own gas has opened, so the whole puff against current room is too strict.
+    /// Admission checks the stock after the input, not only before it: the
+    /// input's first scheduled piece must pass the frame's own ledger and
+    /// cavity check (updateReferenceChecked, scheduled shared-water input) at
+    /// the accepted geometry. Only that first piece: later pieces meet a cavity
+    /// the input itself has opened, so the whole puff against current room is
+    /// too strict. The water holds its own volume, so an emptied body (no gas,
+    /// ~0 capacity) takes it as well.
     func requireRoomForWaterInput(_ wet:SelectedWetCavity,firstPiece:Double,env:GasEnvironment) throws {
         guard firstPiece > 0 else {return}
-        guard wet.stock.gasSpeciesMoles.reduce(0.0,{$0+$1.moles.value}) > 0 else {
-            throw HydrostaticRefusal.noDryGasVolume
-        }
-        let capacity=try CalibratedCavityCapacity.evaluate(reference:wet.reference,
-            points:balloon.positions.map{HydroPoint($0.x,$0.y)},calibratedAreaCycles:[wet.bodyIndices])
         let queued=try wet.stock.enqueueWater(CubicMetres(firstPiece))
         let proposal=try queued.proposeBookkeepingPiece(pump:CubicMetres(firstPiece),requestedOutput:CubicMetres(0),
-            unverifiedCavityCapacity:CubicMetres(capacity.volume))
+            unverifiedCavityCapacity:SelectedWetCavity.waterHeldCapacity)
         _ = try wet.replacingStock(proposal.candidate).evaluate(points:balloon.positions,env:env)
     }
     /// Water a `.once` puff adds in its first scheduled substep at the App's

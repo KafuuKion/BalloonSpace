@@ -27,7 +27,7 @@ public enum VariableCapacityHydrostatic {
         gravity: Double = 9.80665, rt: Double = 2437.384716,
         ambientPressure: Double = 0,
         context:HydrostaticEvaluationContext = .physicalConnectedPools,
-        localFoldRing: Int = 0) throws -> Evaluation {
+        localFoldRing: Int = 0, waterFillsCavity: Bool = false) throws -> Evaluation {
         let domain: FixedDepthCavity
         var folds: LocalFoldResolution?
         var foldSeal: [Int]?
@@ -54,7 +54,7 @@ public enum VariableCapacityHydrostatic {
         var result = try evaluateValidated(proposal:proposal,unit:normalizedDomain,
             capacity:capacity,capacityGradient:capacityGradient,
             up:up,density:density,gravity:gravity,rt:rt,
-            ambientPressure:ambientPressure,context:context,folds:folds)
+            ambientPressure:ambientPressure,context:context,folds:folds,waterFillsCavity:waterFillsCavity)
         // Loop winding/start normalization does not place the seal at last->first.
         // Identify the actual replacement edge, not an arbitrary material edge.
         // This also retains the locallySealed visible-chord fallback unchanged.
@@ -101,10 +101,14 @@ public enum VariableCapacityHydrostatic {
     // With `folds`, `unit` is the resolved outline over the material positions
     // plus its crossing points; every gradient returns to the material vertices
     // before it meets the material capacity gradient.
+    // `waterFillsCavity`: the capacity is the water's own volume, held by a
+    // gas-free stock (SelectedWetCavity.makeEvaluationRequest). The depth is
+    // the water's own depth over the actual area, rounded up so the cavity
+    // holds the exact stock; its level is the top of the cavity.
     private static func evaluateValidated(proposal:LiquidInventoryProposal,unit:FixedDepthCavity,
         capacity:Double,capacityGradient:[HydroPoint],up:HydroPoint,density:Double,
         gravity:Double,rt:Double,ambientPressure:Double,context:HydrostaticEvaluationContext,
-        folds:LocalFoldResolution? = nil) throws -> Evaluation {
+        folds:LocalFoldResolution? = nil,waterFillsCavity:Bool = false) throws -> Evaluation {
         let positions=unit.positions
         if capacity == 0 {
             // V(A) is exactly zero at/below the existing deflated reference.
@@ -128,8 +132,20 @@ public enum VariableCapacityHydrostatic {
                 gasPressure:nil,wetComponents:0,dryComponents:0)
             return Evaluation(reference:empty,depth:0,waterGradient:zero,totalGradient:total)
         }
-        let depth = capacity / unit.area
-        let cavity = try unit.replacingDepth(.fixed(depth))
+        var depth = capacity / unit.area
+        var cavity = try unit.replacingDepth(.fixed(depth))
+        if waterFillsCavity {
+            guard proposal.candidate.volume.value == capacity,
+                  proposal.candidate.gasSpeciesMoles.allSatisfy({$0.moles.value == 0}) else {
+                throw HydrostaticRefusal.invalidParameters
+            }
+            // Representation only: the smallest depth whose cavity exceeds the
+            // rounded water, hence holds the exact ledger stock.
+            while !(cavity.volume > capacity) {
+                depth = depth.nextUp
+                cavity = try unit.replacingDepth(.fixed(depth))
+            }
+        }
         let evaluated = try FixedDepthHydrostatic.evaluateWithAreaGradient(proposal: proposal, cavity: cavity,
             up: up, density: density, gravity: gravity, rt: rt, ambientPressure: ambientPressure, context:context)
         var fixed = evaluated.evaluation

@@ -17,8 +17,9 @@ import Foundation
 ///   geometrically (LocalFoldResolution: the short fold loop is cut out at the crossing point), remote ones refuse.
 /// - capacityExceeded: after a full deflate the cavity capacity is ~0 and the gas stock is 0. Admission evaluated the
 ///   empty pre-command stock (valid), the first ramp piece of the puff then exceeded the capacity in the frame. Fix:
-///   admission checks the stock after the puff's first piece and needs gas beside the water
-///   (GasNetwork.requireRoomForWaterInput), so the App reports the refused puff.
+///   admission checks the stock after the puff's first piece (GasNetwork.requireRoomForWaterInput), and the water
+///   holds its own volume (SelectedWetCavity.makeEvaluationRequest, WetBulkDemand.target without gas): an emptied
+///   body takes the puff and holds the water.
 @Suite(.serialized) final class WaterPuffReproTests {
     private static let board13 = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.317, height: 1.506))
 
@@ -134,32 +135,6 @@ import Foundation
         #expect(outcomes.isEmpty, "refused frames: \(outcomes), longest run of dropped frames \(longest)")
     }
 
-    /// Full deflate, then a water puff. At 73e3b288 admission accepted it and the first ramp piece threw
-    /// capacityExceeded in the frame. Now admission refuses it (no gas beside the water: noDryGasVolume), so the App
-    /// reports the refused puff. Once an air puff reopens the body, the same water puff is admitted and works.
-    @Test func emptiedBodyRefusesAWaterPuffAtAdmission() throws {
-        var settings = PhysicsSettings()
-        settings.gravity = 0
-        settings.skinLeakEnabled = false
-        settings.nozzleLeakEnabled = false
-        settings.overInflationRecoverySlider = 0
-        let p = try ProductionWorld(settings, seed: 20260919, display: Self.board13)
-        let id = try p.spawn(.round, at: Self.board13.frame.center)
-        try p.step([.tieNozzle(id: id)])
-        for _ in 0..<60 { try p.step() }
-        for k in 0..<3 { try Self.waterPuff(p, id, label: "round puff \(k)") }
-        try p.step([.inflate(id: id, mode: .toEmpty, cursor: nil)])
-        for _ in 0..<119 { try p.step() }
-        #expect(try p.gas(id).totalMoles == 0 && p.gas(id).totalLiquidVolume == 0)
-        #expect(throws: HydrostaticRefusal.noDryGasVolume, "admission accepted a water puff the emptied body cannot hold") {
-            try p.world.validateSharedWaterInput(balloonID: id)
-        }
-        try p.step([.setNextGas(species: .air), .inflate(id: id, mode: .once, cursor: nil)])
-        for _ in 0..<59 { try p.step() }
-        try Self.waterPuff(p, id, label: "reopened round")
-        #expect(try p.gas(id).totalLiquidVolume > 0)
-    }
-
     /// Every family on the App's World and water route: three water puffs, 180 settle frames, a grab that follows
     /// the cursor (ProductionReproTests.waterFollowRatio: 120 more frames, hold 30, move 0.3 m in 60), then a full
     /// deflate that empties water and gas. No frame may be refused. Prints how many frames and wet evaluations
@@ -208,5 +183,62 @@ import Foundation
         let evaluations = end.evaluations - start.evaluations
         let micros = evaluations == 0 ? 0 : Double(end.nanoseconds - start.nanoseconds) / Double(evaluations) / 1000
         print("[waterfix] \(family): water \(water) m^3, follow ratio \(ratio), after deflate water \(gas.totalLiquidVolume) m^3 gas \(gas.totalMoles) mol; local folds resolved in \(foldFrames) of \(frames) frames, \(evaluations) wet evaluations, \(end.folds - start.folds) folds, \(micros) us per resolution")
+    }
+
+    /// Every family on the App's World and water route: fill, full deflate, then water into the emptied body. The
+    /// water holds its own volume: the puff takes effect, the pure-water body settles under gravity, a second water
+    /// puff and an air puff are taken, and a full deflate empties it again. No command or frame may be refused.
+    /// Notes: while the water opens the collapsed body, an accepted substep can end with a remote wall crossing
+    /// (ring 30, gone again by the frame's end); the wet cavity refuses remote crossings (open question, waterfix
+    /// 2026-12-05).
+    @Test(arguments: ["round", "heart", "donut", "bunny", "notes", "rabbit-cookie", "treble"])
+    func waterIntoAnEmptiedBodyHoldsTheWater(family: String) throws {
+        try withKnownIssue("Notes: a remote wall crossing at a substep end while the water opens the emptied body", isIntermittent: true) {
+            try emptiedBodyRoute(family)
+        } when: { family == "notes" }
+    }
+
+    private func emptiedBodyRoute(_ family: String) throws {
+        let (p, id) = try Self.grabRouteWorld(family)
+        var frames = 0, pureWaterFrames = 0
+        func step(_ commands: [WorldCommand] = [], _ phase: String) throws {
+            do { try p.step(commands) }
+            catch {
+                let crossings = p.world.body(of: id).map(Self.outlineCrossings) ?? []
+                throw FrameRefused(description: "\(family) \(phase) frame \(frames): \(error) in phase \(p.world.lastRefusal?.phase ?? "-"); outline crossings \(crossings)")
+            }
+            frames += 1
+            let gas = try p.gas(id)
+            if gas.totalLiquidVolume > 0 && gas.totalMoles == 0 { pureWaterFrames += 1 }
+        }
+        func waterPuff(_ phase: String) throws {
+            try p.world.validateSharedWaterInput(balloonID: id)
+            try step([.setNextGas(species: .liquidWater), .inflate(id: id, mode: .once, cursor: nil)], phase)
+            for _ in 0..<59 { try step([], phase) }
+        }
+        func deflate(_ phase: String) throws {
+            try step([.inflate(id: id, mode: .toEmpty, cursor: nil)], phase)
+            for _ in 0..<239 { try step([], phase) }
+            let gas = try p.gas(id)
+            #expect(gas.totalLiquidVolume < gas.standardVolume * 1e-3, "\(family) \(phase): water left \(gas.totalLiquidVolume)")
+            #expect(gas.totalMoles < gas.standardMoles * 1e-3, "\(family) \(phase): gas left \(gas.totalMoles)")
+        }
+        for k in 0..<3 { try waterPuff("fill \(k)") }
+        try deflate("first deflate")
+        let puff = p.world.settings.singleInflateVolume
+        try waterPuff("water into the emptied body")
+        for _ in 0..<60 { try step([], "water into the emptied body") }
+        let first = try p.gas(id).totalLiquidVolume
+        #expect(abs(first - puff) <= puff * 0.05, "\(family): the water puff into the emptied body took \(first) of \(puff)")
+        #expect(try p.gas(id).totalMoles == 0, "\(family): gas appeared in the pure-water body")
+        try waterPuff("second water puff")
+        for _ in 0..<180 { try step([], "pure-water settle") }
+        let water = try p.gas(id).totalLiquidVolume
+        #expect(abs(water - 2 * puff) <= puff * 0.1, "\(family): two water puffs hold \(water) of \(2 * puff)")
+        try step([.setNextGas(species: .air), .inflate(id: id, mode: .once, cursor: nil)], "air into the pure-water body")
+        for _ in 0..<119 { try step([], "air into the pure-water body") }
+        #expect(try p.gas(id).totalMoles > 0, "\(family): the air puff into the pure-water body took no gas")
+        try deflate("second deflate")
+        print("[waterfix] emptied \(family): first puff \(first) m^3 of \(puff), two puffs \(water) m^3, pure-water frames \(pureWaterFrames) of \(frames)")
     }
 }

@@ -47,13 +47,15 @@ struct SelectedWetEvaluationRequest: Sendable {
     let ambientPressure: Double
     let context: HydrostaticEvaluationContext
     let localFoldRing: Int
+    /// `capacity` is the water's own volume (SelectedWetCavity.makeEvaluationRequest).
+    let waterFillsCavity: Bool
 
     func evaluate() throws -> VariableCapacityHydrostatic.Evaluation {
         try VariableCapacityHydrostatic.evaluateLocallySealed(proposal:proposal,
             positions:positions,outer:outer,holes:holes,knots:knots,lips:lips,nozzleVertices:nozzleVertices,
             capacity:capacity,capacityGradient:capacityGradient,up:up,
             density:density,gravity:gravity,rt:rt,ambientPressure:ambientPressure,context:context,
-            localFoldRing:localFoldRing)
+            localFoldRing:localFoldRing,waterFillsCavity:waterFillsCavity)
     }
 }
 
@@ -129,7 +131,7 @@ final class SelectedWetCavity {
         let capacity=try CalibratedCavityCapacity.evaluate(reference:reference,points:p,calibratedAreaCycles:calibratedAreaCycles)
         let displaced=try pressureDisplacement(points:points)
         let volume=capacity.volume-displaced
-        guard volume>=stock.volume.value, volume>=0 else {throw SelectedDryReferenceFailure.unavailableEOS}
+        guard volume>=0 else {throw SelectedDryReferenceFailure.unavailableEOS}
         var gradient=capacity.gradient
         if let field=pressureDepthField {
             let d=try field.displacedGradient(points:points,cycles:calibratedAreaCycles)
@@ -139,22 +141,37 @@ final class SelectedWetCavity {
         // zero. A newly requested gas stock first opens the existing material
         // target; no finite hydrostatic gas pressure exists at that instant.
         // Suppress only that evaluation, not the actual gas inventory/ledger.
-        // Water is never admitted at zero capacity. Positive capacity resumes
-        // the unchanged full gas/water EOS immediately.
-        let evaluationStock = volume == 0 && stock.volume.value == 0
+        // Positive capacity resumes the unchanged full gas/water EOS immediately.
+        //
+        // The same instant with water: the water holds its own volume. Where
+        // the geometry's capacity is not above the water, the water fills the
+        // cavity and leaves no dry room, so any gas has no finite pressure at
+        // that instant. The evaluation sees the water alone in a cavity of its
+        // own volume (no geometric capacity derivative); the material target,
+        // which holds the gas and the water, opens the body. An emptied body
+        // filled with water holds it.
+        let water=stock.volume.value
+        let fills=water > 0 && volume <= water
+        let evaluationStock = (volume == 0 && water == 0) || fills
             ? try stock.replacingGasSpecies([]) : stock
+        if fills { gradient=Array(repeating:.zero,count:gradient.count) }
         let proposal=try evaluationStock.proposeBookkeepingPiece(pump:.zero,requestedOutput:.zero,
-            unverifiedCavityCapacity:CubicMetres(volume))
+            unverifiedCavityCapacity:fills ? Self.waterHeldCapacity:CubicMetres(volume))
         let gravity=env.gravity.length
         // Zero-gravity level has no unique physical orientation. Retain a finite
         // reference plane but its hydrostatic force/energy is exactly zero.
         let up=gravity>0 ? HydroPoint(-env.gravity.x/gravity,-env.gravity.y/gravity):HydroPoint(0,1)
         return SelectedWetEvaluationRequest(proposal:proposal,
             positions:p,outer:outer,holes:holes,knots:knots,lips:lips,nozzleVertices:nozzleVertices,
-            capacity:volume,capacityGradient:gradient,up:up,
+            capacity:fills ? water:volume,capacityGradient:gradient,up:up,
             density:PhysicsConstants.waterDensity,gravity:gravity,rt:env.rt,ambientPressure:env.pressure,context:evaluationContext,
-            localFoldRing:Self.localFoldRing)
+            localFoldRing:Self.localFoldRing,waterFillsCavity:fills)
     }
+    /// Ledger capacity for a water piece of this cavity's stock. The water
+    /// holds its own volume (makeEvaluationRequest): the cavity is never
+    /// smaller than the water in it, so the ledger's capacity check does not
+    /// bind; the physical evaluation of the candidate stock decides.
+    static let waterHeldCapacity=try! CubicMetres(Double.greatestFiniteMagnitude)
     func validates(region: Region) -> Bool {
         region.liquidVolume == stock.volume.value &&
         region.moles == stock.gasSpeciesMoles.reduce(0){$0+$1.moles.value}

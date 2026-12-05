@@ -579,22 +579,19 @@ private let board24 = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2
     }
 
     /// LiquidCommandTests.testWaterPuffAfterFullDeflateStillWorks on the App's World.
+    /// (Known issue until waterfix 2026-12-05: the wet model held no water at zero capacity; the water now holds its
+    /// own volume, so the emptied body takes the puff.)
     @Test func prodWaterPuffAfterFullDeflateStillWorks() throws {
-        // The reference twin expects water to enter a fully emptied body. The wet model holds no water at zero
-        // capacity: since waterfix (2026-12-05) admission refuses the puff (no gas beside the water,
-        // noDryGasVolume) instead of the frame throwing capacityExceeded after admission accepted it.
-        try withKnownIssue("production: admission refuses a water puff into a fully deflated Round (no gas, ~0 capacity: the wet model holds no water at zero capacity)") {
-            let (p, id) = try liquidWorld(shape: .round)
-            try fillWithWater(p, id)
-            #expect(try p.gas(id).totalLiquidVolume > 0)
-            try run(p, seconds: 2.0, commands: [.inflate(id: id, mode: .toEmpty, cursor: nil)])
-            #expect(try p.gas(id).totalLiquidVolume < p.world.settings.singleInflateVolume * 0.05, "water left after a full deflate")
-            let puff = p.world.settings.singleInflateVolume
-            let before = try p.gas(id).totalLiquidVolume
-            try Self.addWater(p, id, puffs: 1)
-            let liquid = try p.gas(id).totalLiquidVolume - before
-            #expect(abs(liquid - puff) <= puff * 0.05, "a new water puff after a full deflate did not take effect (\(liquid) vs \(puff))")
-        }
+        let (p, id) = try liquidWorld(shape: .round)
+        try fillWithWater(p, id)
+        #expect(try p.gas(id).totalLiquidVolume > 0)
+        try run(p, seconds: 2.0, commands: [.inflate(id: id, mode: .toEmpty, cursor: nil)])
+        #expect(try p.gas(id).totalLiquidVolume < p.world.settings.singleInflateVolume * 0.05, "water left after a full deflate")
+        let puff = p.world.settings.singleInflateVolume
+        let before = try p.gas(id).totalLiquidVolume
+        try Self.addWater(p, id, puffs: 1)
+        let liquid = try p.gas(id).totalLiquidVolume - before
+        #expect(abs(liquid - puff) <= puff * 0.05, "a new water puff after a full deflate did not take effect (\(liquid) vs \(puff))")
     }
 
     // LiquidCommandTests.testFullDeflateEmptiesChamberThatReceivesTransferredWater has no variant: it

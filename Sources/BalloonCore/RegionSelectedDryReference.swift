@@ -399,8 +399,16 @@ extension Region {
         let state=try ref.evaluateBulkDemand(demand,area:scalar.area,environment:environment,
             tensionScale:tensionScale,thicknessScale:thicknessScale).state
         let volume=try ref.volume(area:BodyInterval(scalar.area)).midpoint-liquidVolume-displaced
-        guard volume>0 else {throw SelectedDryReferenceFailure.unavailableEOS}
-        let pressure=n*env.rt/volume-env.pressure
+        let pressure:Double
+        if n == 0 {
+            // Water alone holds its own volume at this area; its pressure is the
+            // membrane's (the n -> 0 limit of n*RT/V - p_env on the same root).
+            pressure=state.pressure.midpoint
+            guard pressure.isFinite else {throw SelectedDryReferenceFailure.unavailableEOS}
+        } else {
+            guard volume>0 else {throw SelectedDryReferenceFailure.unavailableEOS}
+            pressure=n*env.rt/volume-env.pressure
+        }
         let coordinate=try dryCoordinate(reference:ref,bracket:root,area:scalar.area)
         let result=SelectedDryTarget(area:scalar.area,pressure:pressure,bodyLambda:state.bodyLambda.midpoint,
             shapeCoordinate:coordinate.0,bracket:root,shapeAreaError:coordinate.1,demandConflictReceipt:nil)
