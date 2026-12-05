@@ -442,17 +442,17 @@ private let board24 = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2
 
     /// LiquidCommandTests.testFullDeflateEmptiesMultiChamberWater on the App's World
     /// (the App's Donut is the general single-cavity Donut; water by the App's fill route).
+    /// (Known issue until waterfix 2026-12-05: the first water puff into the Donut threw intersectingBoundary in the
+    /// frame after admission accepted it; the wet cavity now resolves local folds.)
     @Test func prodFullDeflateEmptiesMultiChamberWater() throws {
-        try withKnownIssue("production: the first water puff into the Donut throws intersectingBoundary in the frame after admission accepted it") {
-            let (p, id) = try liquidWorld(shape: .donut, gravity: true)
-            try fillWithWater(p, id)
-            #expect(try p.gas(id).totalLiquidVolume > 0)
-            let standardVolume = try p.gas(id).standardVolume
-            try run(p, seconds: 4.0, commands: [.inflate(id: id, mode: .toEmpty, cursor: nil)])
-            let gas = try p.gas(id)
-            #expect(gas.totalLiquidVolume < (standardVolume * 1e-3), "water left after a full deflate")
-            #expect(gas.totalMoles < (gas.standardMoles * 1e-3), "gas left after a full deflate")
-        }
+        let (p, id) = try liquidWorld(shape: .donut, gravity: true)
+        try fillWithWater(p, id)
+        #expect(try p.gas(id).totalLiquidVolume > 0)
+        let standardVolume = try p.gas(id).standardVolume
+        try run(p, seconds: 4.0, commands: [.inflate(id: id, mode: .toEmpty, cursor: nil)])
+        let gas = try p.gas(id)
+        #expect(gas.totalLiquidVolume < (standardVolume * 1e-3), "water left after a full deflate")
+        #expect(gas.totalMoles < (gas.standardMoles * 1e-3), "gas left after a full deflate")
     }
 
     /// LiquidCommandTests.testFullDeflateCancelsPendingWaterPuff on the App's World.
@@ -707,15 +707,15 @@ private let board24 = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2
     }
 
     /// WaterGrabTests.testAllWaterBalloonsFollowCursorAtDefaultGrabLimit on the App's World.
+    /// (Known issue until waterfix 2026-12-05: water puffs into Heart, Round, Notes and Treble threw
+    /// intersectingBoundary in the frame after admission accepted them; the wet cavity now resolves local folds.)
     @Test func prodAllWaterBalloonsFollowCursorAtDefaultGrabLimit() throws {
-        try withKnownIssue("production: water puffs into Heart, Round, Notes and Treble throw intersectingBoundary in the frame after admission accepted them") {
-            for shape in [BalloonShape.bunny, .rabbitCookie, .heart, .round, .donut, .notes, .treble] {
-                let ratio: Double
-                do { ratio = try waterFollowRatio(shape: shape, liquid: true) }
-                catch { Issue.record("\(shape.rawValue): \(error)"); continue }
-                print("[prod] water \(shape.rawValue) follow ratio \(ratio)")
-                #expect(ratio >= 0.3, "\(shape.rawValue) water balloon follow ratio \(ratio) below 0.3")
-            }
+        for shape in [BalloonShape.bunny, .rabbitCookie, .heart, .round, .donut, .notes, .treble] {
+            let ratio: Double
+            do { ratio = try waterFollowRatio(shape: shape, liquid: true) }
+            catch { Issue.record("\(shape.rawValue): \(error)"); continue }
+            print("[prod] water \(shape.rawValue) follow ratio \(ratio)")
+            #expect(ratio >= 0.3, "\(shape.rawValue) water balloon follow ratio \(ratio) below 0.3")
         }
     }
 

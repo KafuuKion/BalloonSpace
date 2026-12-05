@@ -7,15 +7,18 @@ import Foundation
 /// (validateSharedWaterInput, then setNextGas(.liquidWater) + inflate .once, cursor nil: menu, hotkey and context
 /// menu all send that).
 ///
-/// Two causes:
+/// Two causes, both fixed (waterfix, 2026-12-05):
 /// - intersectingBoundary: once a body holds water, GasNetwork.lipDischarge and SoftBalloon.beginSubstep evaluate the
-///   locally sealed wet cavity every substep (VariableCapacityHydrostatic -> FixedDepthCavity), which refuses any
+///   locally sealed wet cavity every substep (VariableCapacityHydrostatic -> FixedDepthCavity), which refused any
 ///   transverse crossing of the outline. The dry solver lets local folds near the neck/knot (and Donut body folds)
 ///   happen routinely: its self-crossing invariant only counts pairs more than numericalSelfContactLocalRing (12)
 ///   edges apart, outside the nozzle. Admission evaluates the accepted pre-command geometry only, so it cannot see a
-///   fold that the following substeps make.
-/// - capacityExceeded: after a full deflate the cavity capacity is ~0 and the gas stock is 0. Admission evaluates the
-///   empty pre-command stock (valid), the first ramp piece of the puff then exceeds the capacity in the frame.
+///   fold that the following substeps make. Fix: the wet cavity shares the dry rule; a local crossing is resolved
+///   geometrically (LocalFoldResolution: the short fold loop is cut out at the crossing point), remote ones refuse.
+/// - capacityExceeded: after a full deflate the cavity capacity is ~0 and the gas stock is 0. Admission evaluated the
+///   empty pre-command stock (valid), the first ramp piece of the puff then exceeded the capacity in the frame. Fix:
+///   admission checks the stock after the puff's first piece and needs gas beside the water
+///   (GasNetwork.requireRoomForWaterInput), so the App reports the refused puff.
 @Suite(.serialized) final class WaterPuffReproTests {
     private static let board13 = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.317, height: 1.506))
 
@@ -72,14 +75,17 @@ import Foundation
         }
     }
 
-    /// Heart, Round, Notes and Treble: three puffs. Each refusal is a local outline fold (ring <= 12) or, for
-    /// Treble, the knot-to-knot seal chord crossing the neck root (no material crossing listed), in a substep after an accepted frame (frames +11 to +41).
+    /// Heart, Round, Notes and Treble: three puffs. At 73e3b288 each was refused in a substep after an accepted
+    /// frame (+11 to +41): a local outline fold (ring <= 12) or, for Treble, the knot-to-knot seal chord crossing
+    /// the neck root. The wet cavity now resolves those local folds.
     @Test(arguments: ["heart", "round", "notes", "treble"])
-    func wetCavityRefusesALocalFoldAfterAdmission(family: String) throws {
-        try withKnownIssue("production: a water puff passes admission, then a later substep folds the outline locally and the wet cavity throws intersectingBoundary") {
-            let (p, id) = try Self.grabRouteWorld(family)
-            for k in 0..<3 { try Self.waterPuff(p, id, label: "\(family) puff \(k)") }
-        }
+    func wetCavityResolvesALocalFoldAfterAdmission(family: String) throws {
+        let before = LocalFoldStatistics.snapshot
+        let (p, id) = try Self.grabRouteWorld(family)
+        for k in 0..<3 { try Self.waterPuff(p, id, label: "\(family) puff \(k)") }
+        #expect(try p.gas(id).totalLiquidVolume > 0)
+        let after = LocalFoldStatistics.snapshot
+        print("[waterpuff] \(family): \(after.evaluations - before.evaluations) wet evaluations resolved \(after.folds - before.folds) local folds")
     }
 
     /// The same route with air puffs: dry bodies carry local outline crossings in many accepted frames and never a
@@ -102,31 +108,30 @@ import Foundation
         #expect(remoteFrames == 0)
     }
 
-    /// The App's frame loop after the Heart refusal: the Core policy it calls (recoverRefusedFrame with the refused
-    /// frame's inputs) retreats, tries the other layer, rolls back; the App drops the frame and steps again from the
-    /// same state. The refusal repeats every tick, so the World stands still and the App pauses through fail()
-    /// after ~3 s of consecutive drops (R141OwnedAppRuntime.droppedRefusedFrameLimit).
-    @Test func appCannotRecoverAWetFoldRefusal() throws {
-        try withKnownIssue("production: every tick after the wet fold refusal is refused again (alt_refused_again) and dropped") {
-            let (p, id) = try Self.grabRouteWorld("heart")
-            try p.world.validateSharedWaterInput(balloonID: id)
-            var pending: [WorldCommand] = [.setNextGas(species: .liquidWater), .inflate(id: id, mode: .once, cursor: nil)]
-            var consecutive = 0, longest = 0, outcomes: [String: Int] = [:]
-            for _ in 0..<260 {
-                let commands = pending; pending = []
-                do { try p.step(commands); consecutive = 0 }
-                catch {
-                    let r = p.world.recoverRefusedFrame(realElapsed: p.dt, obstacles: p.obstacles(), commands: commands,
-                                                        substepsPerFrame: p.substeps)
-                    outcomes[r.event.outcome, default: 0] += 1
-                    if r.frame != nil { consecutive = 0 }
-                    else if r.event.rolledBack { consecutive += 1; longest = max(longest, consecutive); pending = commands.filter(\.survivesDroppedFrame) }
-                    else { Issue.record("not recoverable: \(error)"); break }
-                }
+    /// The App's frame loop on the Heart route. At 73e3b288 the wet fold refusal repeated every tick: the Core
+    /// policy the App calls (recoverRefusedFrame with the refused frame's inputs) retreated, tried the other layer and
+    /// rolled back; the App dropped the frame and stepped again from the same state, so the World stood still and the
+    /// App paused through fail() after ~3 s of consecutive drops (R141OwnedAppRuntime.droppedRefusedFrameLimit).
+    /// Now no frame is refused.
+    @Test func appRunsTheHeartWaterPuffWithoutDroppedFrames() throws {
+        let (p, id) = try Self.grabRouteWorld("heart")
+        try p.world.validateSharedWaterInput(balloonID: id)
+        var pending: [WorldCommand] = [.setNextGas(species: .liquidWater), .inflate(id: id, mode: .once, cursor: nil)]
+        var consecutive = 0, longest = 0, outcomes: [String: Int] = [:]
+        for _ in 0..<260 {
+            let commands = pending; pending = []
+            do { try p.step(commands); consecutive = 0 }
+            catch {
+                let r = p.world.recoverRefusedFrame(realElapsed: p.dt, obstacles: p.obstacles(), commands: commands,
+                                                    substepsPerFrame: p.substeps)
+                outcomes[r.event.outcome, default: 0] += 1
+                if r.frame != nil { consecutive = 0 }
+                else if r.event.rolledBack { consecutive += 1; longest = max(longest, consecutive); pending = commands.filter(\.survivesDroppedFrame) }
+                else { Issue.record("not recoverable: \(error)"); break }
             }
-            print("[waterpuff] app recovery heart: longest run of dropped frames \(longest), outcomes \(outcomes)")
-            #expect(longest < 180, "the App would pause after 180 consecutive dropped frames (longest run \(longest))")
         }
+        print("[waterpuff] app recovery heart: longest run of dropped frames \(longest), outcomes \(outcomes)")
+        #expect(outcomes.isEmpty, "refused frames: \(outcomes), longest run of dropped frames \(longest)")
     }
 
     /// Full deflate, then a water puff. At 73e3b288 admission accepted it and the first ramp piece threw

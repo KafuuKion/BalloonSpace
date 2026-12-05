@@ -46,12 +46,14 @@ struct SelectedWetEvaluationRequest: Sendable {
     let rt: Double
     let ambientPressure: Double
     let context: HydrostaticEvaluationContext
+    let localFoldRing: Int
 
     func evaluate() throws -> VariableCapacityHydrostatic.Evaluation {
         try VariableCapacityHydrostatic.evaluateLocallySealed(proposal:proposal,
             positions:positions,outer:outer,holes:holes,knots:knots,lips:lips,nozzleVertices:nozzleVertices,
             capacity:capacity,capacityGradient:capacityGradient,up:up,
-            density:density,gravity:gravity,rt:rt,ambientPressure:ambientPressure,context:context)
+            density:density,gravity:gravity,rt:rt,ambientPressure:ambientPressure,context:context,
+            localFoldRing:localFoldRing)
     }
 }
 
@@ -74,6 +76,11 @@ final class SelectedWetCavity {
     // approximation does not simulate independent trapped-pool hydraulics.
     // No command-end context switch or second stock owner.
     let evaluationContext:HydrostaticEvaluationContext
+    /// The wet outline shares the dry membrane's self-crossing invariant: a
+    /// crossing of one material loop at most this many edges apart is a local
+    /// material fold, resolved geometrically (LocalFoldResolution); remote
+    /// crossings refuse. 0: the strict simple-outline cavity only.
+    static var localFoldRing: Int = SoftBalloon.numericalSelfContactLocalRing
     // One exact memo of a pure inventory/material demand, not live geometry.
     // Replacing stock/reference creates a new cavity and an empty memo.
     var resolvedMaterialDemand: (key: [UInt64], target: SelectedDryTarget)?
@@ -145,7 +152,8 @@ final class SelectedWetCavity {
         return SelectedWetEvaluationRequest(proposal:proposal,
             positions:p,outer:outer,holes:holes,knots:knots,lips:lips,nozzleVertices:nozzleVertices,
             capacity:volume,capacityGradient:gradient,up:up,
-            density:PhysicsConstants.waterDensity,gravity:gravity,rt:env.rt,ambientPressure:env.pressure,context:evaluationContext)
+            density:PhysicsConstants.waterDensity,gravity:gravity,rt:env.rt,ambientPressure:env.pressure,context:evaluationContext,
+            localFoldRing:Self.localFoldRing)
     }
     func validates(region: Region) -> Bool {
         region.liquidVolume == stock.volume.value &&

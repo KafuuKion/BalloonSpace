@@ -16,6 +16,9 @@ public enum VariableCapacityHydrostatic {
 
     /// Keep all material before the knot, including the neck. Only the
     /// explicitly nozzle-owned outlet arc is replaced by the existing seal.
+    /// `localFoldRing` > 0: an outline the strict seal refuses for a crossing is
+    /// evaluated with its local material folds resolved (LocalFoldResolution);
+    /// 0 keeps the strict outline only.
     public static func evaluateLocallySealed(proposal: LiquidInventoryProposal,
         positions: [HydroPoint], outer: [Int], holes: [[Int]] = [],
         knots: [Int], lips: [Int], nozzleVertices: Set<Int>,
@@ -23,16 +26,35 @@ public enum VariableCapacityHydrostatic {
         up: HydroPoint = HydroPoint(0,1), density: Double = 998.21,
         gravity: Double = 9.80665, rt: Double = 2437.384716,
         ambientPressure: Double = 0,
-        context:HydrostaticEvaluationContext = .physicalConnectedPools) throws -> Evaluation {
-        let domain = try FixedDepthCavity.locallySealed(positions: positions,
-            outer: outer, holes: holes, knots: knots, lips: lips,
-            nozzleVertices: nozzleVertices, depth: .fixed(1))
+        context:HydrostaticEvaluationContext = .physicalConnectedPools,
+        localFoldRing: Int = 0) throws -> Evaluation {
+        let domain: FixedDepthCavity
+        var folds: LocalFoldResolution?
+        var foldSeal: [Int]?
+        do {
+            domain = try FixedDepthCavity.locallySealed(positions: positions,
+                outer: outer, holes: holes, knots: knots, lips: lips,
+                nozzleVertices: nozzleVertices, depth: .fixed(1))
+        } catch HydrostaticRefusal.intersectingBoundary where localFoldRing > 0 {
+            let start = DispatchTime.now().uptimeNanoseconds
+            defer { if let folds { LocalFoldStatistics.record(folds:folds.folds,
+                nanoseconds:DispatchTime.now().uptimeNanoseconds &- start) } }
+            // The knot seal, as the strict path's first choice; its local folds cut out.
+            let sealed = try FixedDepthCavity.knotSealedOuter(outer:outer,knots:knots,lips:lips,nozzleVertices:nozzleVertices)
+            let resolved = try FixedDepthCavity.resolvingLocalFolds(positions:positions,loops:[sealed]+holes,
+                rings:[outer]+holes,localRing:localFoldRing)
+            guard resolved.folds > 0 else { throw HydrostaticRefusal.intersectingBoundary }
+            domain = try FixedDepthCavity(positions:resolved.positions,outer:resolved.outer,holes:resolved.holes,depth:.fixed(1))
+            folds = resolved
+            // The seal stays the knot chord, in the orientation the cavity normalized to.
+            foldSeal = domain.loops[0] == resolved.outer ? sealed : Array(sealed.reversed())
+        }
         try validateCapacity(capacity,gradient:capacityGradient,positionsCount:positions.count)
         let normalizedDomain=try domain.replacingDepth(.fixed(1))
         var result = try evaluateValidated(proposal:proposal,unit:normalizedDomain,
             capacity:capacity,capacityGradient:capacityGradient,
             up:up,density:density,gravity:gravity,rt:rt,
-            ambientPressure:ambientPressure,context:context)
+            ambientPressure:ambientPressure,context:context,folds:folds)
         // Loop winding/start normalization does not place the seal at last->first.
         // Identify the actual replacement edge, not an arbitrary material edge.
         // This also retains the locallySealed visible-chord fallback unchanged.
@@ -40,7 +62,7 @@ public enum VariableCapacityHydrostatic {
             let a=outer[i],b=outer[(i+1)%outer.count]
             return "\(min(a,b)):\(max(a,b))"
         })
-        let sealed=domain.loops[0]
+        let sealed=foldSeal ?? domain.loops[0]
         let replacementEdges=sealed.indices.compactMap { i -> [Int]? in
             let a=sealed[i],b=sealed[(i+1)%sealed.count]
             return originalEdges.contains("\(min(a,b)):\(max(a,b))") ? nil:[a,b]
@@ -76,9 +98,13 @@ public enum VariableCapacityHydrostatic {
     // Only values constructed by the complete public geometry validator enter
     // here. One current locally sealed domain serves capacity, pressure, force
     // and water level; no second geometry interpretation or persistent cache.
+    // With `folds`, `unit` is the resolved outline over the material positions
+    // plus its crossing points; every gradient returns to the material vertices
+    // before it meets the material capacity gradient.
     private static func evaluateValidated(proposal:LiquidInventoryProposal,unit:FixedDepthCavity,
         capacity:Double,capacityGradient:[HydroPoint],up:HydroPoint,density:Double,
-        gravity:Double,rt:Double,ambientPressure:Double,context:HydrostaticEvaluationContext) throws -> Evaluation {
+        gravity:Double,rt:Double,ambientPressure:Double,context:HydrostaticEvaluationContext,
+        folds:LocalFoldResolution? = nil) throws -> Evaluation {
         let positions=unit.positions
         if capacity == 0 {
             // V(A) is exactly zero at/below the existing deflated reference.
@@ -93,7 +119,7 @@ public enum VariableCapacityHydrostatic {
                   density>0,gravity>=0,rt>0,ambientPressure>=0 else {
                 throw HydrostaticRefusal.invalidParameters
             }
-            let zero=Array(repeating:HydroPoint.zero,count:positions.count)
+            let zero=Array(repeating:HydroPoint.zero,count:capacityGradient.count)
             let total=capacityGradient.map{$0 * ambientPressure}
             let level=unit.loops.flatMap{$0}.map{HydroPoint.dot(up,positions[$0])}.min()!
             let empty=HydrostaticEvaluation(cavityVolume:0,liquidVolume:0,dryGasVolume:0,
@@ -106,9 +132,13 @@ public enum VariableCapacityHydrostatic {
         let cavity = try unit.replacingDepth(.fixed(depth))
         let evaluated = try FixedDepthHydrostatic.evaluateWithAreaGradient(proposal: proposal, cavity: cavity,
             up: up, density: density, gravity: gravity, rt: rt, ambientPressure: ambientPressure, context:context)
-        let fixed = evaluated.evaluation
-        let areaGradient = materialAreaGradient(positions:positions,unitLoops:unit.loops,
+        var fixed = evaluated.evaluation
+        var areaGradient = materialAreaGradient(positions:positions,unitLoops:unit.loops,
             cavityLoops:cavity.loops,fixedGradient:evaluated.areaGradient)
+        if let folds {
+            fixed = folds.materialEvaluation(fixed)
+            areaGradient = folds.materialGradient(areaGradient)
+        }
         let depthGradient = zip(capacityGradient,areaGradient).map {
             ($0 - $1 * depth) * (1 / unit.area)
         }

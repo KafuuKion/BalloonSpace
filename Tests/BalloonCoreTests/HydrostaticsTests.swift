@@ -64,4 +64,101 @@ import Foundation
         let expected = -(Double.pi / 4.0) * (Double.pi / 4.0) * balloon.totalMass * 0.5
         #expect(abs(net.x - expected) <= abs(expected) * 0.05)
     }
+
+    // MARK: Wet cavity local material folds (LocalFoldResolution)
+
+    /// Circle, vertex 0 at the top, counter-clockwise; nozzle as NC7 (vertices n-3...2, knots n-2 and 1,
+    /// lips n-1 and 0).
+    static func foldCircle(n: Int = 48, radius: Double = 0.1) -> [HydroPoint] {
+        (0..<n).map { k in
+            let a = Double.pi / 2 + 2 * Double.pi * Double(k) / Double(n)
+            return HydroPoint(radius * cos(a), radius * sin(a))
+        }
+    }
+    /// Swapping vertices i+1 and i+2 twists the outline: edges i and i+2 cross (ring distance 2), and the
+    /// short loop between them is an outward fold.
+    static func twisted(_ p: [HydroPoint], at i: Int) -> [HydroPoint] {
+        var q = p; q.swapAt(i + 1, i + 2); return q
+    }
+    static let foldDepth = 0.05
+    static func foldProposal(water: Double = 2e-4, gas: Double = 0.01, capacity: Double) throws -> LiquidInventoryProposal {
+        let stock = try LiquidInventory(water: CubicMetres(water),
+                                        gases: [GasSpeciesAmount(speciesID: "air", moles: GasMoles(gas))])
+        return try stock.proposeBookkeepingPiece(pump: .zero, requestedOutput: .zero,
+                                                 unverifiedCavityCapacity: CubicMetres(capacity))
+    }
+    func sealedFoldEvaluation(_ p: [HydroPoint], ring: Int) throws -> VariableCapacityHydrostatic.Evaluation {
+        let n = p.count
+        let area = FixedDepthCavity.areaWithBound(p, Array(0..<n)).value
+        var gradient = Array(repeating: HydroPoint(0, 0), count: n)
+        for a in 0..<n {
+            let b = (a + 1) % n, e = p[b] - p[a], normal = HydroPoint(e.y, -e.x) * (0.5 * Self.foldDepth)
+            gradient[a] = gradient[a] + normal; gradient[b] = gradient[b] + normal
+        }
+        let capacity = area * Self.foldDepth
+        return try VariableCapacityHydrostatic.evaluateLocallySealed(proposal: Self.foldProposal(capacity: capacity),
+            positions: p, outer: Array(0..<n), knots: [n - 2, 1], lips: [n - 1, 0],
+            nozzleVertices: Set([n - 3, n - 2, n - 1, 0, 1, 2]), capacity: capacity, capacityGradient: gradient,
+            context: .uniformSharedCavityApproximation, localFoldRing: ring)
+    }
+
+    /// A local twist under water: the strict cavity refuses it; with the dry invariant's local ring it is
+    /// evaluated on the outline with the fold cut out (net water force still equals the water weight, checked
+    /// inside the evaluation); the seal stays the knot chord. A remote crossing still refuses.
+    @Test func wetCavityResolvesLocalFoldsAndRefusesRemoteCrossings() throws {
+        let circle = Self.foldCircle()
+        let n = circle.count
+        let plain = try sealedFoldEvaluation(circle, ring: SoftBalloon.numericalSelfContactLocalRing)
+        for twist in [[22], [20, 25]] {
+            var p = circle
+            for i in twist { p = Self.twisted(p, at: i) }
+            #expect(throws: HydrostaticRefusal.intersectingBoundary) { try self.sealedFoldEvaluation(p, ring: 0) }
+            let before = LocalFoldStatistics.snapshot
+            let e = try sealedFoldEvaluation(p, ring: SoftBalloon.numericalSelfContactLocalRing)
+            let after = LocalFoldStatistics.snapshot
+            #expect(after.evaluations == before.evaluations + 1)
+            #expect(after.folds == before.folds + twist.count)
+            #expect(e.waterGradient.count == n && e.totalGradient.count == n)
+            #expect(Set(e.sealVertexIndices) == Set([n - 2, 1]))
+            // The fold is a few square millimetres: the level moves by much less than a millimetre.
+            #expect(abs(e.reference.level - plain.reference.level) < 1e-3)
+        }
+        // A vertex pulled across the body crosses edges on the far side of the loop.
+        var remote = circle
+        remote[12] = HydroPoint(-remote[12].x * 1.6, remote[12].y)
+        #expect(throws: HydrostaticRefusal.intersectingBoundary) {
+            try self.sealedFoldEvaluation(remote, ring: SoftBalloon.numericalSelfContactLocalRing)
+        }
+    }
+
+    /// The load of the resolved outline, returned to the material vertices through the crossing edges, is
+    /// the derivative of the resolved cavity's energy at fixed stock (central differences).
+    @Test func localFoldLoadIsTheResolvedEnergyGradient() throws {
+        let p = Self.twisted(Self.twisted(Self.foldCircle(), at: 22), at: 26)
+        let n = p.count
+        let sealed = try FixedDepthCavity.knotSealedOuter(outer: Array(0..<n), knots: [n - 2, 1], lips: [n - 1, 0],
+                                                          nozzleVertices: Set([n - 3, n - 2, n - 1, 0, 1, 2]))
+        let proposal = try Self.foldProposal(capacity: 1)
+        func evaluate(_ q: [HydroPoint]) throws -> (energy: Double, gradient: [HydroPoint], folds: Int) {
+            let r = try FixedDepthCavity.resolvingLocalFolds(positions: q, loops: [sealed], rings: [Array(0..<n)],
+                                                             localRing: SoftBalloon.numericalSelfContactLocalRing)
+            let cavity = try FixedDepthCavity(positions: r.positions, outer: r.outer, depth: .fixed(Self.foldDepth))
+            let e = try FixedDepthHydrostatic.evaluate(proposal: proposal, cavity: cavity,
+                                                       context: .uniformSharedCavityApproximation)
+            return (e.energy, r.materialGradient(e.totalGradient), r.folds)
+        }
+        let base = try evaluate(p)
+        #expect(base.folds == 2)
+        let scale = base.gradient.map { max(abs($0.x), abs($0.y)) }.max()!
+        let h = 1e-7
+        for v in [21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 10, 40] {
+            for axis in 0..<2 {
+                var plus = p, minus = p
+                if axis == 0 { plus[v].x += h; minus[v].x -= h } else { plus[v].y += h; minus[v].y -= h }
+                let fd = (try evaluate(plus).energy - evaluate(minus).energy) / (2 * h)
+                let analytic = axis == 0 ? base.gradient[v].x : base.gradient[v].y
+                #expect(abs(fd - analytic) <= 1e-4 * scale, "vertex \(v) axis \(axis): fd \(fd) analytic \(analytic)")
+            }
+        }
+    }
 }

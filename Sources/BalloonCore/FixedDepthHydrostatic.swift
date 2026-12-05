@@ -180,11 +180,7 @@ public struct FixedDepthCavity: Sendable {
             while result.last != b { k = (k+1)%outer.count; result.append(outer[k]) }
             return result
         }
-        let candidates = [arc(knots[0],knots[1]),arc(knots[1],knots[0])].filter { Set(lips).isSubset(of:Set($0.dropFirst().dropLast())) }
-        guard candidates.count == 1 else { throw HydrostaticRefusal.ambiguousSeal }
-        let removed = Set(candidates[0].dropFirst().dropLast())
-        guard removed.isSubset(of:nozzleVertices) else { throw HydrostaticRefusal.ambiguousSeal }
-        let retained = outer.filter { !removed.contains($0) }
+        let retained = try knotSealedOuter(outer:outer,knots:knots,lips:lips,nozzleVertices:nozzleVertices)
         do { return try Self(positions:positions,outer:retained,holes:holes,depth:depth) }
         catch HydrostaticRefusal.intersectingBoundary {
             // A bent tied mouth can put the abstract knot-to-knot chord
@@ -218,6 +214,21 @@ public struct FixedDepthCavity: Sendable {
             guard let best else {throw HydrostaticRefusal.intersectingBoundary}
             return best
         }
+    }
+    /// The outer loop with the unique nozzle-owned outlet arc between the two
+    /// knots replaced by the knot-to-knot seal. Callers have validated that the
+    /// knots and lips lie on `outer` (locallySealed's guards).
+    static func knotSealedOuter(outer: [Int], knots: [Int], lips: [Int], nozzleVertices: Set<Int>) throws -> [Int] {
+        func arc(_ a: Int,_ b: Int) -> [Int] {
+            var k = outer.firstIndex(of:a)!, result = [a]
+            while result.last != b { k = (k+1)%outer.count; result.append(outer[k]) }
+            return result
+        }
+        let candidates = [arc(knots[0],knots[1]),arc(knots[1],knots[0])].filter { Set(lips).isSubset(of:Set($0.dropFirst().dropLast())) }
+        guard candidates.count == 1 else { throw HydrostaticRefusal.ambiguousSeal }
+        let removed = Set(candidates[0].dropFirst().dropLast())
+        guard removed.isSubset(of:nozzleVertices) else { throw HydrostaticRefusal.ambiguousSeal }
+        return outer.filter { !removed.contains($0) }
     }
     static func checkedArea(_ p:[HydroPoint],_ ids:[Int]) throws -> Double {
         let result=areaWithBound(p,ids)
@@ -449,5 +460,165 @@ public enum FixedDepthHydrostatic {
             previous=current
         }
         return Set(parent.indices.map{root($0)}).count
+    }
+}
+
+// MARK: - Local material folds
+
+/// A wet outline with its local material folds resolved.
+///
+/// The dry membrane solver keeps one self-crossing invariant: two edges of one
+/// material loop may cross when they are at most a local ring apart
+/// (`SoftBalloon.numericalSelfContactLocalRing`, measured along the material
+/// loop, nozzle included); only remote pairs count. Local folds therefore
+/// occur in accepted frames. The wet cavity uses the same rule: a local
+/// crossing cuts its loop into a short fold loop and the rest. The fold loop's
+/// membrane has the same fluid (an inward curl) or none (an outward twist) on
+/// both sides, so it holds no cavity water and carries no cavity load. Each
+/// local crossing is resolved by cutting the short side out at the crossing
+/// point, innermost first, until the outline is simple; level, pressure and
+/// load then come from that current outline. A crossing between different
+/// loops, or farther apart than the local ring, still refuses.
+///
+/// The crossing point is stored twice, once per crossing edge, joined by a
+/// zero-length edge, so its load returns to the endpoints of the edge it lies
+/// on with that edge's linear shape functions. That is the exact derivative of
+/// the resolved cavity's energy: the cut point slides along both edges, which
+/// moves no boundary to first order.
+struct LocalFoldResolution {
+    /// Material positions, then the crossing points.
+    let positions: [HydroPoint]
+    let outer: [Int]
+    let holes: [[Int]]
+    let materialCount: Int
+    /// positions[materialCount+k] lies on edge (a,b) at parameter t.
+    let carriers: [(a: Int, b: Int, t: Double)]
+    var folds: Int { carriers.count/2 }
+
+    func materialGradient(_ g: [HydroPoint]) -> [HydroPoint] {
+        var result = Array(g[0..<materialCount])
+        for (k,c) in carriers.enumerated() {
+            let value = g[materialCount+k]
+            result[c.a] = result[c.a]+value*(1-c.t)
+            result[c.b] = result[c.b]+value*c.t
+        }
+        return result
+    }
+    func materialEvaluation(_ e: HydrostaticEvaluation) -> HydrostaticEvaluation {
+        HydrostaticEvaluation(cavityVolume:e.cavityVolume,liquidVolume:e.liquidVolume,dryGasVolume:e.dryGasVolume,
+            level:e.level,hydrostaticEnergy:e.hydrostaticEnergy,hydrostaticDepthDerivative:e.hydrostaticDepthDerivative,
+            gasAndAmbientEnergy:e.gasAndAmbientEnergy,hydrostaticGradient:materialGradient(e.hydrostaticGradient),
+            totalGradient:materialGradient(e.totalGradient),gasPressure:e.gasPressure,
+            wetComponents:e.wetComponents,dryComponents:e.dryComponents)
+    }
+}
+
+/// Diagnostic counts of wet evaluations that resolved local folds, and the
+/// time spent resolving and validating their outlines.
+enum LocalFoldStatistics {
+    private static let lock = NSLock()
+    private static var storedEvaluations = 0, storedFolds = 0
+    private static var storedNanoseconds: UInt64 = 0
+    static func record(folds: Int, nanoseconds: UInt64) {
+        lock.lock(); storedEvaluations += 1; storedFolds += folds; storedNanoseconds &+= nanoseconds; lock.unlock()
+    }
+    static var snapshot: (evaluations: Int, folds: Int, nanoseconds: UInt64) {
+        lock.lock(); defer { lock.unlock() }
+        return (storedEvaluations, storedFolds, storedNanoseconds)
+    }
+}
+
+extension FixedDepthCavity {
+    /// `loops`: the sealed outer loop, then the holes (the seal is an edge
+    /// between its two knots). `rings`: the material loops that define ring
+    /// distance (full outer loop including the nozzle, then the holes). Two
+    /// edges are local when they lie on one ring and their nearest endpoints are
+    /// at most `localRing` steps apart, as the dry invariant measures
+    /// (SoftBalloon.isMaterialRemoteSelfIntersectionPair). Refuses with
+    /// intersectingBoundary on any other crossing. Only transverse crossings
+    /// are resolved; the caller validates the result as a simple outline.
+    static func resolvingLocalFolds(positions: [HydroPoint], loops: [[Int]], rings: [[Int]],
+                                    localRing: Int) throws -> LocalFoldResolution {
+        guard localRing > 0 else { throw HydrostaticRefusal.intersectingBoundary }
+        var slot: [Int:(ring: Int, index: Int, count: Int)] = [:]
+        for (r,ids) in rings.enumerated() { for (k,v) in ids.enumerated() { slot[v] = (r,k,ids.count) } }
+        func isLocal(_ e: (Int,Int), _ f: (Int,Int)) -> Bool {
+            var nearest = Int.max
+            for u in [e.0,e.1] { for v in [f.0,f.1] {
+                guard let a = slot[u], let b = slot[v], a.ring == b.ring else { return false }
+                let d = abs(a.index-b.index)
+                nearest = min(nearest,d,a.count-d)
+            } }
+            return nearest <= localRing
+        }
+        let materialCount = positions.count
+        var points = positions
+        var carriers: [(a: Int, b: Int, t: Double)] = []
+        var ids = loops
+        // The edge each segment ids[k] -> ids[k+1] lies on; nil for the zero-length joint at a cut.
+        var on: [[(Int,Int)?]] = loops.map { l in l.indices.map { (l[$0],l[($0+1)%l.count]) } }
+        func parameter(_ p: Int, _ e: (Int,Int)) -> Double {
+            p == e.0 ? 0 : p == e.1 ? 1 : carriers[p-materialCount].t
+        }
+        let limit = loops.reduce(0) { $0+$1.count }
+        struct Segment { let loop: Int, k: Int, p0: Int, p1: Int, minX: Double, maxX: Double, minY: Double, maxY: Double }
+        while true {
+            // Every transverse crossing, by a sweep over segments sorted by their
+            // left end (a crossing point lies in both bounding boxes).
+            var segments: [Segment] = []
+            for (la,loop) in ids.enumerated() {
+                let carried = on[la]
+                for k in loop.indices where carried[k] != nil {
+                    let p0 = loop[k], p1 = loop[(k+1)%loop.count], a = points[p0], b = points[p1]
+                    segments.append(Segment(loop:la,k:k,p0:p0,p1:p1,minX:min(a.x,b.x),maxX:max(a.x,b.x),
+                        minY:min(a.y,b.y),maxY:max(a.y,b.y)))
+                }
+            }
+            segments.sort { $0.minX < $1.minX }
+            let margin = 1e-9
+            var cut: (loop: Int, k: Int, l: Int, span: Int, x: HydroPoint, tk: Double, tl: Double)?
+            for i in segments.indices {
+                let si = segments[i]
+                var j = i+1
+                while j < segments.count, segments[j].minX <= si.maxX+margin {
+                    defer { j += 1 }
+                    let sj = segments[j]
+                    guard sj.minY <= si.maxY+margin, si.minY <= sj.maxY+margin else { continue }
+                    // Order the pair along the loops: first (loop, index) first.
+                    let (s,t) = (si.loop,si.k) < (sj.loop,sj.k) ? (si,sj) : (sj,si)
+                    if s.p0 == t.p0 || s.p0 == t.p1 || s.p1 == t.p0 || s.p1 == t.p1 { continue }
+                    let a = points[s.p0], b = points[s.p1], c = points[t.p0], d = points[t.p1]
+                    guard Self.intersects(a,b,c,d) else { continue }
+                    let e = on[s.loop][s.k]!, f = on[t.loop][t.k]!
+                    guard s.loop == t.loop, isLocal(e,f) else { throw HydrostaticRefusal.intersectingBoundary }
+                    let k = s.k, l = t.k, m = ids[s.loop].count, span = min(l-k-1, m-(l-k)-1)
+                    if let best = cut, (best.span,best.loop,best.k) <= (span,s.loop,k) { continue }
+                    let ab = b-a, cd = d-c, den = HydroPoint.cross(ab,cd)
+                    let u = min(max(HydroPoint.cross(c-a,cd)/den,0),1)
+                    let v = min(max(HydroPoint.cross(c-a,ab)/den,0),1)
+                    let tk = parameter(s.p0,e)+u*(parameter(s.p1,e)-parameter(s.p0,e))
+                    let tl = parameter(t.p0,f)+v*(parameter(t.p1,f)-parameter(t.p0,f))
+                    cut = (s.loop,k,l,span,a+ab*u,tk,tl)
+                }
+            }
+            guard let c = cut else { break }
+            guard carriers.count < 2*limit else { throw HydrostaticRefusal.intersectingBoundary }
+            var loop = ids[c.loop], edges = on[c.loop]
+            var k = c.k, l = c.l, tk = c.tk, tl = c.tl
+            let m = loop.count
+            if m-(l-k)-1 < l-k-1 {
+                // The short side runs past the loop start: rotate it inside.
+                loop = Array(loop[l...]+loop[..<l]); edges = Array(edges[l...]+edges[..<l])
+                (k,l) = (0,k+m-l); (tk,tl) = (tl,tk)
+            }
+            let ek = edges[k]!, el = edges[l]!
+            let enter = points.count, leave = enter+1
+            points.append(c.x); points.append(c.x)
+            carriers.append((ek.0,ek.1,tk)); carriers.append((el.0,el.1,tl))
+            ids[c.loop] = Array(loop[...k])+[enter,leave]+Array(loop[(l+1)...])
+            on[c.loop] = Array(edges[..<k])+[ek,nil,el]+Array(edges[(l+1)...])
+        }
+        return LocalFoldResolution(positions:points,outer:ids[0],holes:Array(ids.dropFirst()),
+            materialCount:materialCount,carriers:carriers)
     }
 }
