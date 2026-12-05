@@ -130,8 +130,24 @@ struct NC7DefaultStartupBirths {
     private var requests: [WorldCommand]
     private var blockedLayout: Layout?
     var hasPendingRequests: Bool { !requests.isEmpty }
+    /// Requests still waiting, in order, for the App's own checkpoint (nil when none).
+    var waitingRequests: [WorldCommand]? { requests.isEmpty ? nil : requests }
 
     init(_ requests: [WorldCommand]) { self.requests = requests }
+
+    /// Resume what a restored checkpoint was still waiting to place. Keeps only
+    /// single default births of a shape the current catalog can build (Donut is
+    /// born raw by Core), so a saved list never runs other commands or fails the
+    /// World over a removed shape. Nothing kept: no waiting births, as before.
+    init?(restoring saved: [WorldCommand], assets: [BalloonMeshAsset]) {
+        let shapes = Set(assets.map(\.shape))
+        let kept = saved.filter { command in
+            guard case let .addBalloon(shape, _, _, count) = command, count == 1 else { return false }
+            return shape == .donut || shapes.contains(shape.rawValue)
+        }
+        guard !kept.isEmpty else { return nil }
+        self.init(kept)
+    }
 
     mutating func attempt(world: PhysicsWorld, assets: [BalloonMeshAsset], obstacles: ObstacleSnapshot,
                           accepted: OwnedWorldFrame) throws -> OwnedWorldFrame {

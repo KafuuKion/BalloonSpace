@@ -2183,7 +2183,7 @@ final class R141OwnedAppRuntime {
         try queue.sync {
             guard generation == publicationGeneration else { throw IPCError(L("当前世界已切换，请重新执行另存。")) }
             guard !terminationPending else { throw IPCError("World is stopping") }
-            return try encodeCheckpointOnQueue().data
+            return try encodeCheckpointOnQueue(worldFile: true).data
         }
     }
 
@@ -2220,7 +2220,7 @@ final class R141OwnedAppRuntime {
         }
     }
 
-    private func encodeCheckpointOnQueue() throws -> (data: Data, session: R141OwnedSession) {
+    private func encodeCheckpointOnQueue(worldFile: Bool = false) throws -> (data: Data, session: R141OwnedSession) {
         drainWetPublicationsOnQueue()
         guard canWriteCheckpoint else {
             throw IPCError("Mixed fixtures require an absolute independent BALLOON_R141_CHECKPOINT_PATH to save; the default checkpoint is protected")
@@ -2234,6 +2234,9 @@ final class R141OwnedAppRuntime {
         saved.customAssetReferences = try CustomShapeWorldReferences.capture(
             shapeIDs: Array(ordinaryResourceIdentity.keys), loaded: customAssetReferences)
         saved.overlaySlotReferences = R141OwnedSession.overlayReferences(try NC7StableCheckpoint.readSettings())
+        // Release/resume, a reopen and failure recovery continue this launch's
+        // waiting births. A saved World copy holds only the World.
+        if !worldFile { saved.startupBirths = deferredStartupBirths?.waitingRequests }
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
         return (try encoder.encode(saved), saved)
@@ -2380,6 +2383,10 @@ final class R141OwnedAppRuntime {
         if saved.version == 3, let remapDecor {
             restoredCommands = try R141OwnedSession.remapPendingDecor(restoredCommands, frame: frame, using: remapDecor)
         }
+        // This App's own checkpoint resumes startup births still waiting for space;
+        // an opened World file never adds them. They retry from the next step.
+        let restoredStartupBirths = externalData == nil
+            ? try saved.waitingStartupBirths(assets: restoreAssets, frame: frame, remapDecor: remapDecor) : nil
         if pausedSelection != nil {
             restoredCommands.removeAll { if case .selectionChanged = $0 { return true }; return false }
         }
@@ -2421,7 +2428,7 @@ final class R141OwnedAppRuntime {
         refusalRecoveries = 0; lastRefusalRecovery = nil; droppedHoldID = nil   // Workflow 5: the replacement world carries fresh Core recovery state
         admittedWaterHold = nil
         pending = restoredCommands
-        deferredStartupBirths = nil
+        deferredStartupBirths = restoredStartupBirths
         setPausedOnQueue(userPaused)
         if recoveringFailedWorld {
             retireAdmittedPointerHoldOnQueue()

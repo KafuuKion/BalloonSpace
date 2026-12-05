@@ -24,6 +24,18 @@ struct R141OwnedSession: Codable {
     // Optional for old v3 archives. New snapshots bind numeric decor offsets to
     // existing slot UUIDs, so later reorder/delete cannot silently reinterpret them.
     var overlaySlotReferences: [String: [UUID]]? = nil
+    // Startup default births still waiting for a free spot, in the App's own
+    // checkpoint only. Absent when none wait, so such files keep their old bytes;
+    // older checkpoints without it restore exactly as before.
+    var startupBirths: [WorldCommand]? = nil
+
+    /// The waiting startup births a restore resumes; nil when none were saved.
+    func waitingStartupBirths(assets: [BalloonMeshAsset], frame: OwnedWorldFrame,
+                              remapDecor: ((BalloonShape, BalloonDecor) throws -> BalloonDecor)?) throws -> NC7DefaultStartupBirths? {
+        guard var requests = startupBirths, !requests.isEmpty else { return nil }
+        if let remapDecor { requests = try Self.remapPendingDecor(requests, frame: frame, using: remapDecor) }
+        return NC7DefaultStartupBirths(restoring: requests, assets: assets)
+    }
 
     func matchesConfiguration(resources: [String: String], settings currentSettings: PhysicsSettings,
                               reconcileCurrentSettings: Bool) -> Bool {
