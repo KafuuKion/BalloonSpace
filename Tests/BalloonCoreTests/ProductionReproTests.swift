@@ -15,6 +15,11 @@ import Foundation
 /// command that may replace them (first water rebuilds the body in this construction).
 /// A variant wrapped in withKnownIssue("production: ...") fails on this construction; the reason
 /// names how (the reference failure itself, or a different one).
+///
+/// 2026-12-05 (known-issue review, docs/reviews/known-issues-20261205.md): where the reference twin
+/// only failed for reasons of the reference backend (certificate budgets, the moving-window hard gate,
+/// fixtures translated into the floor, setGas(.liquidWater)), the reference twin was removed and the
+/// variant here is the guard for that scenario.
 final class ProductionWorld {
     static let resources = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
         .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Resources")
@@ -474,27 +479,38 @@ private let board24 = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2
     }
 
     /// DeflatedIdleStabilityTests.testDeflatedReinflateRecovery on the App's World.
+    ///
+    /// The idle deformation rate is measured from the frame-to-frame vertex displacement with the rigid
+    /// motion removed (what is drawn), not from `body.velocities`. (2026-12-05, known-issue review,
+    /// docs/reviews/known-issues-20261205.md: on this World the reinflated treble falls asleep after about 60
+    /// idle frames and the notes after about 20; `PhysicsWorld.commitIdleSleep` freezes the positions but
+    /// leaves the last velocity array in place. That stale array read 5.3 mm/s deformation RMS, a constant
+    /// from about frame 50 to frame 1200, while the drawn vertices did not move at all; awake, before sleeping,
+    /// the displacement-derived rate is 0.07 to 0.25 mm/s. The sleep rule itself is displacement-based
+    /// (`sleepMaxSpeed`, "Frame-to-frame vertex speed"). The 5 mm/s bound is unchanged.)
     @Test func prodDeflatedReinflateRecovery() throws {
-        try withKnownIssue("production: treble idle deformation velocity RMS 0.0053 m/s after deflate and reinflate exceeds 0.005 (no throw)") {
-            for shape in [BalloonShape.treble, .notes] {
-                let (p, id) = try idleWorld(shape)
-                for _ in 1...300 { try p.step() }
-                for frame in 1...480 { try p.step(frame == 1 ? [.inflate(id: id, mode: .toStandard, cursor: nil)] : []) }
-                var crossingFrames = 0, maxVelocity = 0.0
-                for _ in 1...600 {
-                    try p.step()
-                    let body = try p.body(id)
-                    if body.hasTrueSelfIntersection() { crossingFrames += 1 }
-                    maxVelocity = max(maxVelocity, deformationVelocityRMS(body))
-                }
+        for shape in [BalloonShape.treble, .notes] {
+            let (p, id) = try idleWorld(shape)
+            for _ in 1...300 { try p.step() }
+            for frame in 1...480 { try p.step(frame == 1 ? [.inflate(id: id, mode: .toStandard, cursor: nil)] : []) }
+            var crossingFrames = 0, maxVelocity = 0.0
+            var previous = try p.body(id).positions
+            for _ in 1...600 {
+                try p.step()
                 let body = try p.body(id)
-                var area = 0.0, standard = 0.0
-                for region in body.regions where !region.isThroat { area += max(region.area, 0); standard += max(region.standardArea, 0) }
-                let ratio = standard > 1e-12 ? area / standard : 0
-                #expect(crossingFrames == 0, "\(shape.rawValue) \(crossingFrames) of 600 idle frames after reinflate self-intersect")
-                #expect(ratio >= 0.999, "\(shape.rawValue) chamber area ratio after reinflate \(ratio)")
-                #expect(maxVelocity < 0.005, "\(shape.rawValue) idle deformation velocity RMS peak after reinflate \(maxVelocity) m/s")
+                if body.hasTrueSelfIntersection() { crossingFrames += 1 }
+                let frameMove = alignedDisplacement(body.positions, reference: previous, masses: body.masses)
+                maxVelocity = max(maxVelocity, weightedRMS(frameMove, masses: body.masses) * 60.0)
+                previous = body.positions
             }
+            let body = try p.body(id)
+            var area = 0.0, standard = 0.0
+            for region in body.regions where !region.isThroat { area += max(region.area, 0); standard += max(region.standardArea, 0) }
+            let ratio = standard > 1e-12 ? area / standard : 0
+            print("[prod C2] \(shape.rawValue) after reinflate: displacement-derived deformation RMS peak \(maxVelocity) m/s")
+            #expect(crossingFrames == 0, "\(shape.rawValue) \(crossingFrames) of 600 idle frames after reinflate self-intersect")
+            #expect(ratio >= 0.999, "\(shape.rawValue) chamber area ratio after reinflate \(ratio)")
+            #expect(maxVelocity < 0.005, "\(shape.rawValue) idle deformation velocity RMS peak after reinflate \(maxVelocity) m/s")
         }
     }
 
@@ -619,8 +635,8 @@ private let board24 = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2
     }
 
     /// Born, fallen to the floor, centred, settled (NozzleSqueezeTests.settledWorld).
-    private func settledRound(_ p: ProductionWorld) throws -> BalloonID {
-        let id = try p.spawn(.round, at: board13.frame.center)
+    private func settledRound(_ p: ProductionWorld, shape: BalloonShape = .round) throws -> BalloonID {
+        let id = try p.spawn(shape, at: board13.frame.center)
         for _ in 0..<240 { try p.step() }
         let box = try p.body(id).boundingBox
         let f = board13.frame
@@ -700,46 +716,80 @@ private let board24 = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2
         #expect((peak / free) <= 1.40, Comment(rawValue: String(format: "knot width %.2f mm -> %.2f mm (+%.0f%%)", free * 1000, peak * 1000, (peak / free - 1) * 100)))
     }
 
-    /// NozzleSqueezeTests.testNozzleAgainstWallDoesNotOscillate on the App's World.
-    @Test func prodNozzleAgainstWallDoesNotOscillate() throws {
-        try withKnownIssue("production: nozzle tip peak-to-peak 5.4 mm against the wall exceeds 5 mm") {
-            let p = try ProductionWorld(squeezeSettings(), seed: 20260918, display: board13)
-            let asset = try #require(p.asset(.round))
-            let id = try p.spawn(.round, at: board13.frame.center)
-            for _ in 0..<240 { try p.step() }
-            let body = try p.body(id)
-            var c = Vector2.zero
-            for q in body.positions { c += q }
-            c *= 1.0 / Double(body.vertexCount)
-            let cs = Foundation.cos(-Double.pi / 2), sn = Foundation.sin(-Double.pi / 2)
-            try body.beginExplicitRebuild(reason: "nozzle_wall_orientation_setup")
-            body.setPositions(body.positions.map { q in
-                let d = q - c
-                return Vector2(x: c.x + cs * d.x - sn * d.y, y: c.y + sn * d.x + cs * d.y)
-            }, resetVelocity: true)
-            try body.sealColdProvenance(reason: "nozzle_wall_orientation_setup")
-            for _ in 0..<60 { try p.step() }
-            let box = try p.body(id).boundingBox
-            let f = board13.frame
-            try p.world.translate(id: id, by: Vector2(x: f.minX + 0.002 - box.minX, y: f.minY + 0.002 - box.minY))
-            p.world.setVelocity(of: id, .zero)
-            for _ in 0..<300 { try p.step() }
-            let lA = asset.nozzle.lips[0], lB = asset.nozzle.lips[1]
-            var samples: [Vector2] = []
-            for _ in 0..<600 {
-                try p.step()
-                let b = try p.body(id)
-                var cc = Vector2.zero
-                for q in b.positions { cc += q }
-                cc *= 1.0 / Double(b.vertexCount)
-                samples.append((b.positions[lA] + b.positions[lB]) * 0.5 - cc)
-            }
-            var mean = Vector2.zero
-            for s in samples { mean += s }
-            mean *= 1.0 / Double(samples.count)
-            let peakToPeak = samples.map { ($0 - mean).length }.max() ?? 0
-            #expect((peakToPeak * 1000) <= 5.0, "\(String(format: "nozzle tip peak-to-peak %.2f mm relative to the centre", peakToPeak * 1000))")
+    /// NozzleSqueezeTests.testBeyondKnotEdgesDoNotStretchUnderSqueeze on the App's World (第2条下半：
+    /// 结口之后那一小片不膨胀). Moved 2026-12-05: the reference twin's moving-window press hits
+    /// unsupported_moving_window. The caps are the App heart asset's standard/max keyframe edge lengths.
+    @Test func prodBeyondKnotEdgesDoNotStretchUnderSqueeze() throws {
+        let p = try ProductionWorld(squeezeSettings(), seed: 20260918, display: board13)
+        let asset = try #require(p.asset(.heart))
+        let id = try settledRound(p, shape: .heart)
+        try #require(try p.body(id).vertexCount == asset.vertexCount, "App heart body does not match its asset's vertex count")
+        let kf = asset.keyframes
+        let kA = asset.nozzle.knot[0], kB = asset.nozzle.knot[1]
+        let lA = asset.nozzle.lips[0], lB = asset.nozzle.lips[1]
+        let pairs = [(kA, lA), (lA, lB), (lB, kB)]
+        func cap(_ a: Int, _ b: Int) -> Double {
+            Swift.max(kf.standard[a].distance(to: kf.standard[b]), kf.max[a].distance(to: kf.max[b]))
         }
+        var worst = 0.0, worstPair = 0
+        let (ratio, _) = try pressFromTop(p, id, to: 0.90) { k, b in
+            guard k >= 570 else { return }
+            for (i, pair) in pairs.enumerated() {
+                let r = b.positions[pair.0].distance(to: b.positions[pair.1]) / Swift.max(cap(pair.0, pair.1), 1e-12)
+                if r > worst { worst = r; worstPair = i }
+            }
+        }
+        #expect(abs(ratio - 0.90) <= 0.02, "window did not hold the main chamber at the target area ratio (\(ratio))")
+        // 封顶余量 `knotBeyondAllowance` = 1.02，投影是半步收回加三轮扫掠，留到 1.10 当判据。
+        #expect(worst <= 1.10, Comment(rawValue: String(format: "beyond-knot edge %d stretched to %.2f x its keyframe cap", worstPair, worst)))
+    }
+
+    /// NozzleSqueezeTests.testNozzleAgainstWallDoesNotOscillate on the App's World.
+    ///
+    /// The tip is measured once the balloon has come to rest against the wall: 600 frames after the
+    /// translate, then 600 frames. (2026-12-05, known-issue review, docs/reviews/known-issues-20261205.md: on
+    /// this World the translated body still travels about 180 mm and lands near frame 270, so the old 300-frame
+    /// wait put the landing bounce into the window, 5.4 mm. The full series decays monotonically: the tip's
+    /// distance from its final pose is 4.9 mm at frame 300, 0.29 mm at 420, 0.018 mm at 540, and the body is
+    /// still and asleep from frame 566 to 1500. A self-sustained nozzle oscillation keeps the vertices above
+    /// `sleepMaxSpeed`, keeps the body awake and shows in this window. The 5 mm bound is unchanged.)
+    @Test func prodNozzleAgainstWallDoesNotOscillate() throws {
+        let p = try ProductionWorld(squeezeSettings(), seed: 20260918, display: board13)
+        let asset = try #require(p.asset(.round))
+        let id = try p.spawn(.round, at: board13.frame.center)
+        for _ in 0..<240 { try p.step() }
+        let body = try p.body(id)
+        var c = Vector2.zero
+        for q in body.positions { c += q }
+        c *= 1.0 / Double(body.vertexCount)
+        let cs = Foundation.cos(-Double.pi / 2), sn = Foundation.sin(-Double.pi / 2)
+        try body.beginExplicitRebuild(reason: "nozzle_wall_orientation_setup")
+        body.setPositions(body.positions.map { q in
+            let d = q - c
+            return Vector2(x: c.x + cs * d.x - sn * d.y, y: c.y + sn * d.x + cs * d.y)
+        }, resetVelocity: true)
+        try body.sealColdProvenance(reason: "nozzle_wall_orientation_setup")
+        for _ in 0..<60 { try p.step() }
+        let box = try p.body(id).boundingBox
+        let f = board13.frame
+        try p.world.translate(id: id, by: Vector2(x: f.minX + 0.002 - box.minX, y: f.minY + 0.002 - box.minY))
+        p.world.setVelocity(of: id, .zero)
+        for _ in 0..<600 { try p.step() }
+        let lA = asset.nozzle.lips[0], lB = asset.nozzle.lips[1]
+        var samples: [Vector2] = []
+        for _ in 0..<600 {
+            try p.step()
+            let b = try p.body(id)
+            var cc = Vector2.zero
+            for q in b.positions { cc += q }
+            cc *= 1.0 / Double(b.vertexCount)
+            samples.append((b.positions[lA] + b.positions[lB]) * 0.5 - cc)
+        }
+        var mean = Vector2.zero
+        for s in samples { mean += s }
+        mean *= 1.0 / Double(samples.count)
+        let peakToPeak = samples.map { ($0 - mean).length }.max() ?? 0
+        #expect((peakToPeak * 1000) <= 5.0, "\(String(format: "nozzle tip peak-to-peak %.2f mm relative to the centre", peakToPeak * 1000))")
     }
 
     // MARK: - 2. grabbing a balloon resting on the floor
@@ -988,6 +1038,41 @@ private let board24 = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2
             let inNormal = s.balloons.filter { $0.layer == .normal }
             #expect(inNormal.isEmpty, "frame \(f): \(inNormal.count) balloons in the normal layer with the screen fully covered")
             if !inNormal.isEmpty { break }
+        }
+    }
+
+    // MARK: - 4. surface press calibration (SurfaceForceTests)
+
+    /// SurfaceForceTests.testPressIndentsAboutTwoCentimetres on the App's World: the default 1x force
+    /// (5 N) pressed on the side of a standard round, original (normal) ⌘ style, held 4 s with the grab.
+    /// Q44 (user acceptance 2026-09-15): the deformation magnitude is "2 cm for 20 N, not 2 to 3 N", and the
+    /// default force was calibrated to about 2 cm (19.9 mm at 5 N); Q84/R04 keep the local deformation in
+    /// both ⌘ modes. Open defect: see docs/reviews/known-issues-20261205.md.
+    @Test func prodPressIndentsAboutTwoCentimetres() throws {
+        try withKnownIssue("production: 5 N press indents 0.37 mm, not about 20 mm (local surface response far stiffer than the Q44 calibration)") {
+            var settings = PhysicsSettings()
+            settings.skinLeakEnabled = false
+            settings.nozzleLeakEnabled = false
+            settings.gravity = 0
+            settings.surfaceGestureStyle = .normalPress
+            let p = try ProductionWorld(settings, seed: 3, display: board24)
+            let centre = Vector2(x: 1.2, y: 0.8)
+            let id = try p.spawn(.round, at: centre)
+            try p.world.translate(id: id, by: centre - p.body(id).centroid)
+            p.world.setVelocity(of: id, .zero)
+            for _ in 0..<120 { try p.step() }
+            let body = try p.body(id)
+            let dir = Vector2(x: 1, y: 0)
+            let side = body.positions.map { ($0 - body.centroid).dot(dir) }.max()!
+            let point = body.centroid + dir * (side - 0.005)
+            let v = body.positions.indices.min { body.positions[$0].distance(to: point) < body.positions[$1].distance(to: point) }!
+            let r0 = body.positions[v].distance(to: body.centroid)
+            var commands: [WorldCommand] = [.grabBegin(id: id, worldPoint: point),
+                                            .surfaceForceBegin(id: id, worldPoint: point, mode: .press, boosted: false)]
+            for _ in 0..<240 { try p.step(commands); commands = [] }
+            let b = try p.body(id)
+            let depth = r0 - b.positions[v].distance(to: b.centroid)
+            #expect(abs(depth - 0.02) <= 0.008, "1x press indents \(depth * 1000) mm")
         }
     }
 }

@@ -51,20 +51,29 @@ import Foundation
     }
 
     /// 窗口横扫气球：窗口以0.6 m/s推过去，气球被挤压但不得塌缩。
+    ///
+    /// Runs on the App's World (ProductionWorld, moved 2026-12-05, known-issue review,
+    /// docs/reviews/known-issues-20261205.md): the reference backend rejects the moving window at frame 18
+    /// (unsupported_moving_window), a hard gate the App's `.ownedProduction` World does not have.
+    /// Scenario and per-frame checks are unchanged.
     @Test func testWindowSweepDoesNotCollapse() throws {
-        try withKnownIssue("Core rejects moving-window contact (unsupported_moving_window hard gate)") {
-            let world = makeWorld()
-            _ = try spawn(world, at: Vector2(x: 1.2, y: 0.8))
-            var x = 0.4
-            for f in 0..<240 {
-                x += 0.6 / 60.0
-                let previous = BoardRect(x: x - 0.6 / 60.0, y: 0.5, width: 0.5, height: 0.6)
-                let window = WindowObstacle(id: 1, frame: BoardRect(x: x, y: 0.5, width: 0.5, height: 0.6),
-                                            previousFrame: previous, velocity: Vector2(x: 0.6, y: 0),
-                                            layer: .normal, cornerRadius: 0.02)
-                let snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles([window]), commands: [])
-                assertHealthy(world, snap, minAreaRatio: 0.6, "窗口横扫第\(f)帧")
-            }
+        var settings = PhysicsSettings()
+        settings.skinLeakEnabled = false
+        settings.nozzleLeakEnabled = false
+        settings.maxBalloonCount = 50
+        let p = try ProductionWorld(settings, seed: 11, display: display)
+        let id = try p.spawn(.round, at: Vector2(x: 1.2, y: 0.8))
+        try p.world.translate(id: id, by: Vector2(x: 1.2, y: 0.8) - p.body(id).centroid)
+        p.world.setVelocity(of: id, .zero)
+        var x = 0.4
+        for f in 0..<240 {
+            x += 0.6 / 60.0
+            let previous = BoardRect(x: x - 0.6 / 60.0, y: 0.5, width: 0.5, height: 0.6)
+            let window = WindowObstacle(id: 1, frame: BoardRect(x: x, y: 0.5, width: 0.5, height: 0.6),
+                                        previousFrame: previous, velocity: Vector2(x: 0.6, y: 0),
+                                        layer: .normal, cornerRadius: 0.02)
+            let snap = try p.step([], p.obstacles([window], timestamp: Double(f) / 60.0))
+            assertHealthy(p.world, snap, minAreaRatio: 0.6, "窗口横扫第\(f)帧")
         }
     }
 
@@ -81,22 +90,11 @@ import Foundation
         }
     }
 
-    /// 复杂形状密排：8只不同形状挤在小区域里落到地面。
-    @Test func testDensePackOfComplexShapesDoesNotCollapse() throws {
-        try withKnownIssue("World step throws terminal_motion_certificate_budget_exhausted in a dense pack") {
-            let world = makeWorld()
-            let shapes: [BalloonShape] = [.round, .heart, .bunny, .notes, .round, .heart, .bunny, .notes]
-            for (k, shape) in shapes.enumerated() {
-                let asset = try? loadAsset(shape.rawValue)
-                if let asset { _ = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(), commands: [.registerMesh(asset)]) }
-                _ = try spawn(world, shape: shape, at: Vector2(x: 0.7 + Double(k % 4) * 0.35, y: 0.6 + Double(k / 4) * 0.35))
-            }
-            for f in 0..<300 {
-                let snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(), commands: [])
-                assertHealthy(world, snap, minAreaRatio: 0.5, "密排第\(f)帧")
-            }
-        }
-    }
+    // testDensePackOfComplexShapesDoesNotCollapse moved to the App's construction (2026-12-05): on the
+    // reference backend the world step throws terminal_motion_certificate_budget_exhausted, a certificate
+    // path the App's World (.ownedProduction via makeSharedWetReferenceFuture, HANDOFF 2026-12-05 06:50) does
+    // not run. The same eight-shape pack and the same per-frame checks run in
+    // ProductionReproTests.prodDensePackOfComplexShapesDoesNotCollapse.
 
     /// 挤压后回弹（需求方2026-09-15）：拖着A把角落里的B挤扁，松手后两只气球内的气体把彼此推开。
     /// 判据：挤压期间两只都明显形变；松手后相对分离速度与两心距都明显增大，并且形状恢复。
@@ -133,13 +131,6 @@ import Foundation
         #expect(peakSeparation > 0.25, "松手后两只气球的相对分离速度只有\(peakSeparation) m/s")
         #expect(releasedGap > (squeezedGap + 0.1), "松手后两只气球没有明显推开")
     }
-
-    func loadAsset(_ shape: String) throws -> BalloonMeshAsset {
-        let url = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("Resources/meshes/\(shape).balloonmesh")
-        return try BalloonMeshAsset.load(try Data(contentsOf: url))
-    }
 }
 
 /// 膜约束迭代降级的下限（首发验收，2026-09-15）。
@@ -147,70 +138,56 @@ import Foundation
 /// （本机实测40只资产气球加6个窗口，一轮时边λ在15 s内涨到3.5e58；两轮时稳定在41.8）。
 /// 这条测试把降级门限压到最低档、用真实资产形状复现同一场景，守住「不发散」。
 @Suite final class MembraneDegradationTests {
-    private func loadAssets() throws -> [BalloonMeshAsset] {
-        let dir = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("Resources/meshes")
-        let names = (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []
-        var out: [BalloonMeshAsset] = []
-        for name in names.sorted() where name.hasSuffix(".balloonmesh") {
-            if let data = try? Data(contentsOf: dir.appendingPathComponent(name)) {
-                out.append(try BalloonMeshAsset.load(data))
-            }
-        }
-        return out
-    }
-
+    /// Runs on the App's World (ProductionWorld with the App's catalog and the App's birth placement,
+    /// moved 2026-12-05, known-issue review, docs/reviews/known-issues-20261205.md): the reference backend
+    /// throws unsupported_rigid_contact_path at frame 18 (its L3 whole-body path), which the App's
+    /// `.ownedProduction` World does not run. Tier thresholds, windows and the divergence bound are unchanged;
+    /// the balloons are the seven App families, born where the App's placement puts them.
     @Test func testLowestQualityTierStaysBounded() throws {
-        try withKnownIssue("Core rejects the rigid contact path (unsupported_rigid_contact_path)") {
-            let assets = try loadAssets()
-            if assets.isEmpty { try Test.cancel("缺少Resources/meshes资产") }
-            let fullBefore = PhysicsWorld.membraneFullQualityCount
-            let halfBefore = PhysicsWorld.membraneHalfQualityCount
-            defer {
-                PhysicsWorld.membraneFullQualityCount = fullBefore
-                PhysicsWorld.membraneHalfQualityCount = halfBefore
-            }
-            // 把门限压到1，让这批气球直接走最低档
-            PhysicsWorld.membraneFullQualityCount = 1
-            PhysicsWorld.membraneHalfQualityCount = 1
-
-            var settings = PhysicsSettings()
-            settings.maxBalloonCount = 200
-            settings.skinLeakEnabled = false
-            settings.nozzleLeakEnabled = false
-            let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 20260914))
-            let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.317, height: 1.506))
-            var windows: [WindowObstacle] = []
-            for k in 0..<6 {
-                let c = k % 3, r = k / 3
-                let x = 0.15 + Double(c) * 2.317 / 3
-                let y = 0.15 + Double(r) * 1.506 / 2
-                windows.append(WindowObstacle(id: 200 + k, frame: BoardRect(x: x, y: y, width: 0.54, height: 0.52),
-                                              previousFrame: nil, velocity: .zero, layer: .normal, cornerRadius: 0.0012))
-            }
-            let obstacles = ObstacleSnapshot(timestamp: 0, displays: [display], windows: windows)
-            let count = 40
-            let shapes = assets.compactMap { BalloonShape(rawValue: $0.shape) }
-            var commands: [WorldCommand] = assets.map { .registerMesh($0) }
-            for k in 0..<count { commands.append(.addBalloon(shape: shapes[k % shapes.count], color: .ice, count: 1)) }
-            var snap = try world.step(realElapsed: 0, obstacles: obstacles, commands: commands)
-            while snap.balloons.count < count {
-                snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [])
-            }
-            var worstLambda = 0.0
-            // 300帧（5 s）足够：一轮时发散是指数的，本机实测这时已到1e19量级
-            for f in 0..<300 {
-                snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [])
-                guard f % 20 == 0 || f == 299 else { continue }
-                for b in snap.balloons {
-                    guard let body = world.debugBody(of: b.id) else { continue }
-                    worstLambda = max(worstLambda, body.edgeLambdas().max() ?? 0)
-                }
-            }
-            #expect(worstLambda.isFinite, "边λ出现非有限值，说明已经发散")
-            // 两轮时本机实测稳定在41.8；一轮时会涨到1e50量级
-            #expect(worstLambda < 1000, "最低档降级下不应发散：当前\(worstLambda)")
+        let fullBefore = PhysicsWorld.membraneFullQualityCount
+        let halfBefore = PhysicsWorld.membraneHalfQualityCount
+        defer {
+            PhysicsWorld.membraneFullQualityCount = fullBefore
+            PhysicsWorld.membraneHalfQualityCount = halfBefore
         }
+        // 把门限压到1，让这批气球直接走最低档
+        PhysicsWorld.membraneFullQualityCount = 1
+        PhysicsWorld.membraneHalfQualityCount = 1
+
+        var settings = PhysicsSettings()
+        settings.maxBalloonCount = 200
+        settings.skinLeakEnabled = false
+        settings.nozzleLeakEnabled = false
+        let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.317, height: 1.506))
+        var windows: [WindowObstacle] = []
+        for k in 0..<6 {
+            let c = k % 3, r = k / 3
+            let x = 0.15 + Double(c) * 2.317 / 3
+            let y = 0.15 + Double(r) * 1.506 / 2
+            windows.append(WindowObstacle(id: 200 + k, frame: BoardRect(x: x, y: y, width: 0.54, height: 0.52),
+                                          previousFrame: nil, velocity: .zero, layer: .normal, cornerRadius: 0.0012))
+        }
+        let p = try ProductionWorld(settings, seed: 20260914, display: display, windows: windows)
+        let obstacles = p.obstacles(windows)
+        let shapes: [BalloonShape] = [.round, .heart, .bunny, .donut, .treble, .notes, .rabbitCookie]
+        var births: [WorldCommand] = []
+        for k in 0..<40 { births += p.appBirths(shapes[k % shapes.count], count: 1, obstacles: obstacles) }
+        var snap = try p.step(births, obstacles)
+        for _ in 0..<60 { snap = try p.step([], obstacles) }
+        print("[tier] balloons born \(snap.balloons.count) of 40")
+        try #require(snap.balloons.count > PhysicsWorld.membraneHalfQualityCount, "too few balloons to reach the lowest tier")
+        var worstLambda = 0.0
+        // 300帧（5 s）足够：一轮时发散是指数的，本机实测这时已到1e19量级
+        for f in 0..<300 {
+            snap = try p.step([], obstacles)
+            guard f % 20 == 0 || f == 299 else { continue }
+            for b in snap.balloons {
+                guard let body = p.world.debugBody(of: b.id) else { continue }
+                worstLambda = max(worstLambda, body.edgeLambdas().max() ?? 0)
+            }
+        }
+        #expect(worstLambda.isFinite, "边λ出现非有限值，说明已经发散")
+        // 两轮时本机实测稳定在41.8；一轮时会涨到1e50量级
+        #expect(worstLambda < 1000, "最低档降级下不应发散：当前\(worstLambda)")
     }
 }

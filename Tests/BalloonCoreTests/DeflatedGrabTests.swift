@@ -91,37 +91,11 @@ import Foundation
         return id
     }
 
-    /// 放气态的球落在屏幕下沿上，光标以 0.3 m/s 横拖 0.3 m，质心必须跟上大半。
-    ///
-    /// 改前实测（贴地场景，七形状）：bunny 0.000、donut -0.001、notes 0.014、heart 0.094、treble 0.005，
-    /// 其中 bunny／donut／notes 的 `deformationBrake` 全程恒为 0.000（抓取合力恒为 0，字面意义上「拖不动」）。
-    /// 改后同一组：0.943／0.937／0.925／0.936／0.898。门限取 0.5，离改前的 0.09 与改后的 0.90 都够远。
-    @Test func testDeflatedBalloonOnFloorFollowsTheCursor() throws {
-        try withKnownIssue("Grab transport throws world_hard_wall_penetration on a balloon resting on the floor") {
-            for shape in [BalloonShape.bunny, .donut, .notes] {
-                let (world, obstacles) = try makeWorld(gravity: PhysicsConstants.standardGravity)
-                let id = try spawn(world, obstacles, shape: shape, at: Vector2(x: 0.7, y: 0.14), deflate: true)
-                for _ in 0..<120 { _ = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
-                var point = world.body(of: id)!.centroid
-                var cmds: [WorldCommand] = [.grabBegin(id: id, worldPoint: point)]
-                for _ in 0..<30 {
-                    _ = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: cmds)
-                    cmds = []
-                }
-                let start = world.body(of: id)!.centroid
-                let travel = 0.3
-                let frames = 60
-                for _ in 0..<frames {
-                    point = point + Vector2(x: travel / Double(frames), y: 0)
-                    _ = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
-                                   commands: [.grabMove(worldPoint: point)])
-                }
-                let moved = (world.body(of: id)!.centroid - start).x
-                #expect((moved / travel) > 0.5, "\(shape.rawValue) 放气态贴地时拖不动：跟随率 \(moved / travel)")
-                _ = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [.grabEnd])
-            }
-        }
-    }
+    // testDeflatedBalloonOnFloorFollowsTheCursor moved to the App's construction (2026-12-05): the reference
+    // fixture translated a standard-size body to centroid height 0.14 m, i.e. into the floor, and the grab
+    // transport then refused it (world_hard_wall_penetration at external_transport, before any grab). The
+    // App's World runs the same follow check (ratio > 0.5 over 0.3 m) with the body landing on the floor under
+    // gravity while it deflates: ProductionReproTests.prodDeflatedBalloonOnFloorFollowsTheCursor.
 
     /// 抓住最高点往主腔里压住不动，被拖处的膜不许高频抽动。
     ///

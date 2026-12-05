@@ -236,19 +236,17 @@ import Foundation
         #expect(snap.balloons.first?.layer == .behind, "用户手动摆的后方层被自动归还了")
     }
 
-    /// 关掉开关即退回决策164 的行为（压穿了也留在普通层），给编排者留的一条 A/B。
-    @Test func testSwitchingOffKeepsTheOldNormalLayerSpawn() throws {
-        try withKnownIssue("Balloon no longer stays in the normal layer with the switch off") {
-            PhysicsWorld.spawnBehindWhenNoRoom = false
-            defer { PhysicsWorld.spawnBehindWhenNoRoom = true }
-            let asset = try loadAsset("notes")
-            let obstacles = snapshot([band(0.82)])
-            let (world, snap, _) = try spawn(.notes, asset: asset, obstacles: obstacles)
-            var s = snap
-            for _ in 0..<30 { s = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
-            #expect(s.balloons.first?.layer == .normal)
-        }
-    }
+    // testSwitchingOffKeepsTheOldNormalLayerSpawn was retired 2026-12-05 (known-issue review,
+    // docs/reviews/known-issues-20261205.md). It was an A/B back to decision 164 (a balloon pressed past
+    // self-intersection at birth stays on the normal layer when `spawnBehindWhenNoRoom` is off). That
+    // behaviour is superseded: v1 max squeeze, Q64 (2026-09-24: a balloon fully covered by a window also
+    // retreats) and the user's 2026-10-30 rule "被覆盖就直接触发退避，不反复计算"
+    // (data/investigations/external-agent-handover-20261030/external-agent-progress-20261030/PROGRESS.md:12)
+    // send it behind through the ordinary retreat whatever this switch says. Measured on both backends with
+    // the switch off: the reference balloon leaves the normal layer within 30 frames, and on the App's World
+    // the App's placement already births it behind (retreated, spawned behind) under the 0.82 band.
+    // The switch's remaining effect (the post-birth self-intersection watch) is covered by
+    // testWatchWindowClosesAfterTheFirstFrames.
 
     /// 观察窗口只开这么几帧：窗口走完之后再自交就不归这条管了（免得运行期的自交把球莫名其妙送到后面）。
     @Test func testWatchWindowClosesAfterTheFirstFrames() throws {

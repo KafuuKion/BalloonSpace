@@ -69,27 +69,40 @@ import Foundation
     }
 
     // 3. 单次深度采样不立即退避
-    @Test func testSingleDeepSampleDoesNotImmediatelyRetreat() throws {
-        try withKnownIssue("A single deep sample now retreats the balloon at once (layer .front, isRetreated)") {
-            let world = makeWorld { $0.maxSqueezeSlider = 0 }
-            let id = try spawn(world, at: Vector2(x: 1.2, y: 0.8))
-            let covering = WindowObstacle(id: 42, frame: BoardRect(x: 1.1, y: 0.7, width: 0.2, height: 0.2), velocity: Vector2(x: 3, y: 0))
-            let snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles([covering]), commands: [])
-            #expect(snap.balloons[0].layer == .normal)
-            #expect(!(world.retreatState(of: id)!.isRetreated))
-        }
-    }
+    // testSingleDeepSampleDoesNotImmediatelyRetreat moved to the App's construction (2026-12-05, known-issue
+    // review, docs/reviews/known-issues-20261205.md). On the reference backend the single sample retreats the
+    // balloon at once (layer .front, reason 挤压, overlap 0.316); the App's World keeps it on the normal layer
+    // (overlap 0.281, reason 无) for that frame and the next ten. The same scenario runs in
+    // ProductionReproTests.prodSingleDeepSampleDoesNotImmediatelyRetreat (Q12: an anti-false-retreat delay is
+    // required for a single deep sample).
 
     // 4. 采样间穿越产生碰撞冲量
+    /// 决策172：两次采样之间整段扫过气球的窗口（0.9 m 一帧，60 Hz 采样下的快速甩窗）要把气球推到窗口前方，
+    /// 不能从球里穿过去。
+    /// (Rewritten 2026-12-05 on the App's World, known-issue review, docs/reviews/known-issues-20261205.md.
+    /// The window used to span y 0.6..1.0, sized for an older, smaller round. Today's round is 0.38 m tall
+    /// (y 0.688..1.070 at this centroid on the App's World, 0.58..0.97 after the step on the reference), so its
+    /// top lay outside the window's path and "every vertex past the window" was not a defined outcome. The
+    /// window now spans the balloon's whole height with 5 cm to spare; the expectations are unchanged.
+    /// Open defect on the App's World: with the whole-height window `stepOwned` throws selected_dry_reference
+    /// (refused "nonpositive numerical area"); with the old 0.4 m window the step pushes the body (vx 5.9 m/s)
+    /// but leaves 37 of 166 vertices behind the window and 9 inside it, the outline crossing the window faces.)
     @Test func testWindowCrossingBetweenSamplesProducesCollisionImpulse() throws {
-        try withKnownIssue("Window crossing between samples no longer pushes the body past x = 1.5") {
-            let world = makeWorld { $0.gravity = 0 }
-            let id = try spawn(world, at: Vector2(x: 1.2, y: 0.8))
-            let body = world.body(of: id)!
-            let crossing = WindowObstacle(id: 20, frame: BoardRect(x: 1.5, y: 0.6, width: 0.06, height: 0.4),
-                                          previousFrame: BoardRect(x: 0.6, y: 0.6, width: 0.06, height: 0.4),
+        try withKnownIssue("Open defect, App's World: a window sweeping the whole balloon in one frame makes stepOwned throw selected_dry_reference (nonpositive numerical area) (docs/reviews/known-issues-20261205.md)") {
+            var settings = PhysicsSettings()
+            settings.maxBalloonCount = 200
+            settings.gravity = 0
+            let p = try ProductionWorld(settings, seed: 1, display: display)
+            let centre = Vector2(x: 1.2, y: 0.8)
+            let id = try p.spawn(.round, at: centre)
+            try p.world.translate(id: id, by: centre - p.body(id).centroid)
+            p.world.setVelocity(of: id, .zero)
+            let box = try p.body(id).boundingBox
+            let crossing = WindowObstacle(id: 20, frame: BoardRect(x: 1.5, y: box.minY - 0.05, width: 0.06, height: box.height + 0.1),
+                                          previousFrame: BoardRect(x: 0.6, y: box.minY - 0.05, width: 0.06, height: box.height + 0.1),
                                           velocity: Vector2(x: 54, y: 0))
-            let snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles([crossing]), commands: [])
+            let snap = try p.step([], p.obstacles([crossing]))
+            let body = try p.body(id)
             #expect(body.centerVelocity.x > 0.1)
             #expect(snap.balloons[0].layer == .normal)
             // 顶点被搬到窗口前沿之外
@@ -142,34 +155,42 @@ import Foundation
     }
 
     // 确定性：同一命令与障碍物序列产生逐位相同的快照
+    //
+    // Runs on the App's World (ProductionWorld, moved 2026-12-05, known-issue review,
+    // docs/reviews/known-issues-20261205.md): the reference backend rejects the moving window at frame 17
+    // (unsupported_moving_window), a hard gate the App's `.ownedProduction` World does not have. Same seed,
+    // window path and commands (helium, one puff, a connection). Births are the App's positioned births at
+    // fixed spots. Besides the wall-clock `stepDuration`, each World carries its own random
+    // `ordinaryWorldEpoch` identity token (PhysicsWorld: `public let ordinaryWorldEpoch = UUID()`), which is
+    // not simulation state; both are equalised before comparing.
     @Test func testDeterministicTrajectories() throws {
-        try withKnownIssue("Core rejects moving-window contact (unsupported_moving_window hard gate)") {
-            func run() throws -> WorldSnapshot {
-                let world = makeWorld(seed: 99)
-                let window = WindowObstacle(id: 5, frame: BoardRect(x: 1.0, y: 0.2, width: 0.5, height: 0.5), cornerRadius: 0.01)
-                // 每tick最多出生2只，4只需要2个tick
-                var snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles([window]), commands: [.addBalloon(shape: .round, color: .ice, count: 4)])
-                snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles([window]), commands: [])
-                let ids = snap.balloons.map { $0.id }
-                #expect(ids.count == 4)
-                snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles([window]), commands: [.setGas(id: ids[0], species: .helium), .inflate(id: ids[1], mode: .once, cursor: nil), .connect(idA: ids[2], idB: ids[3])])
-                var prev = window.frame
-                for f in 0..<120 {
-                    let frame = BoardRect(x: 1.0 + 0.002 * Double(f + 1), y: 0.2, width: 0.5, height: 0.5)
-                    let w = WindowObstacle(id: 5, frame: frame, previousFrame: prev, velocity: Vector2(x: 0.12, y: 0), cornerRadius: 0.01)
-                    prev = frame
-                    snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles([w]), commands: [])
-                }
-                return snap
+        func run() throws -> WorldSnapshot {
+            var settings = PhysicsSettings()
+            settings.maxBalloonCount = 200
+            let p = try ProductionWorld(settings, seed: 99, display: DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.4, height: 1.6)))
+            let window = WindowObstacle(id: 5, frame: BoardRect(x: 1.0, y: 0.2, width: 0.5, height: 0.5), cornerRadius: 0.01)
+            var ids: [BalloonID] = []
+            for x in [0.5, 1.2, 1.8, 2.1] { ids.append(try p.spawn(.round, at: Vector2(x: x, y: 1.1), obstacles: p.obstacles([window]))) }
+            #expect(ids.count == 4)
+            var snap = try p.step([.setGas(id: ids[0], species: .helium), .inflate(id: ids[1], mode: .once, cursor: nil),
+                                   .connect(idA: ids[2], idB: ids[3])], p.obstacles([window]))
+            var prev = window.frame
+            for f in 0..<120 {
+                let frame = BoardRect(x: 1.0 + 0.002 * Double(f + 1), y: 0.2, width: 0.5, height: 0.5)
+                let w = WindowObstacle(id: 5, frame: frame, previousFrame: prev, velocity: Vector2(x: 0.12, y: 0), cornerRadius: 0.01)
+                prev = frame
+                snap = try p.step([], p.obstacles([w], timestamp: Double(f) / 60.0))
             }
-            var a = try run(), b = try run()
-            // stepDuration是墙上时钟耗时，不参与确定性比较
-            a.stepDuration = 0
-            b.stepDuration = 0
-            #expect(a == b)
-            #expect(a.balloons.count == 4)
-            for bl in a.balloons { #expect(bl.lambdaPerVertex.allSatisfy { $0.isFinite && $0 <= Float(BalloonCalibration.lambdaMax) + 1e-4 }) }
+            return snap
         }
+        var a = try run(), b = try run()
+        // stepDuration是墙上时钟耗时，不参与确定性比较；ordinaryWorldEpoch是每个世界实例自己的随机身份
+        a.stepDuration = 0
+        b.stepDuration = 0
+        b.ordinaryWorldEpoch = a.ordinaryWorldEpoch
+        #expect(a == b)
+        #expect(a.balloons.count == 4)
+        for bl in a.balloons { #expect(bl.lambdaPerVertex.allSatisfy { $0.isFinite && $0 <= Float(BalloonCalibration.lambdaMax) + 1e-4 }) }
     }
 
     // Q22：出生位置避开窗口，包围盒不与窗口相交；零初速度；标准气量

@@ -224,20 +224,11 @@ import Foundation
         #expect(abs(gas.totalMoles - 0) <= 1e-12, "选水时自动充气不该往水球里加空气")
     }
 
-    /// 完全放气之后不能剩水。多腔在排空期间还有腔间液体转移，与逐腔斜坡交错，
-    /// 这条钉住的是「交错之后最终仍然为空」，不预设它一定失败。
-    @Test func testFullDeflateEmptiesMultiChamberWater() throws {
-        try withKnownIssue("World step throws terminal_nonlinear_budget_exhausted during a full water deflate") {
-            let (world, id, obstacles) = try makeWorld(shape: .donut, gravity: true)
-            let gas = try #require(world.gasNetwork(of: id))
-            try run(world, obstacles, seconds: 1.0, commands: [.setGas(id: id, species: .liquidWater)])
-            #expect(gas.totalLiquidVolume > 0)
-            let standardVolume = gas.standardVolume
-            try run(world, obstacles, seconds: 4.0, commands: [.inflate(id: id, mode: .toEmpty, cursor: nil)])
-            #expect(gas.totalLiquidVolume < (standardVolume * 1e-3), "完全放气后不该剩水")
-            #expect(gas.totalMoles < (gas.standardMoles * 1e-3), "完全放气后也不该剩气")
-        }
-    }
+    // testFullDeflateEmptiesMultiChamberWater moved to the App's construction (2026-12-05): on the reference
+    // backend the legacy region model throws terminal_nonlinear_budget_exhausted during the full water
+    // deflate, and the fixture fills by setGas(.liquidWater), which the App refuses; the App's Donut is the
+    // general single-cavity Donut (R09/Q63: one shared cavity per balloon). The same emptiness checks run in
+    // ProductionReproTests.prodFullDeflateEmptiesMultiChamberWater with the App's water route.
 
     // MARK: - 干气路径不变
 
@@ -334,35 +325,16 @@ extension LiquidCommandTests {
         }
     }
 
-    /// 同一批命令里先安排慢平滑的单次充水、再完全放空。完全放空是绝对目标，
-    /// 必须覆盖命令时还在斜坡里、尚未生效的那口水，否则旧充水会在清空结束后继续灌回来。
-    /// 这条失败说明`rampTotal(.empty)`只看了`liquidVolume>0`的腔、没管待生效的正液体斜坡。
-    @Test func testFullDeflateCancelsPendingWaterPuff() throws {
-        try withKnownIssue("World step throws terminal_motion_certificate_budget_exhausted during a full water deflate") {
-            let (world, id, obstacles) = try makeWorld(shape: .round) { $0.singlePuffSmoothingDuration = 2.0 }
-            let gas = try #require(world.gasNetwork(of: id))
-            try run(world, obstacles, seconds: 3.0, commands: [.setNextGas(species: .liquidWater),
-                                                           .inflate(id: id, mode: .once, cursor: nil),
-                                                           .inflate(id: id, mode: .toEmpty, cursor: nil)])
-            let standardVolume = try targetGeometricVolume(world, id, standard: true)
-            #expect(gas.totalLiquidVolume < (standardVolume * 1e-3), "完全放空后不该剩下尚未生效的那口水")
-            #expect(gas.totalMoles < (gas.standardMoles * 1e-3), "完全放空后也不该剩气")
-        }
-    }
+    // testFullDeflateCancelsPendingWaterPuff moved to the App's construction (2026-12-05): the reference
+    // backend throws terminal_motion_certificate_budget_exhausted during the full deflate (legacy region
+    // model; HANDOFF 2026-12-05 15:15 item 3). The same command batch and checks run in
+    // ProductionReproTests.prodFullDeflateCancelsPendingWaterPuff.
 
-    /// 完全放空之后，用户再发的新充水命令不属于被取消的那批旧斜坡，应当照常生效。
-    @Test func testWaterPuffAfterFullDeflateStillWorks() throws {
-        try withKnownIssue("World step throws terminal_motion_certificate_budget_exhausted during a full water deflate") {
-            let (world, id, obstacles) = try makeWorld(shape: .round)
-            let gas = try #require(world.gasNetwork(of: id))
-            try run(world, obstacles, seconds: 2.0, commands: [.setGas(id: id, species: .liquidWater),
-                                                           .inflate(id: id, mode: .toEmpty, cursor: nil)])
-            let puff = world.settings.singleInflateVolume
-            try run(world, obstacles, seconds: 1.0, commands: [.setNextGas(species: .liquidWater),
-                                                           .inflate(id: id, mode: .once, cursor: nil)])
-            #expect(abs(gas.totalLiquidVolume - puff) <= puff * 0.05, "清空之后的新充水命令应当照常生效")
-        }
-    }
+    // testWaterPuffAfterFullDeflateStillWorks moved to the App's construction (2026-12-05): the reference
+    // fixture replaces the contents with setGas(.liquidWater) (refused by the App) and its legacy region
+    // model throws terminal_motion_certificate_budget_exhausted while the water empties (deterministic,
+    // HANDOFF 2026-12-05 15:15 item 3). ProductionReproTests.prodWaterPuffAfterFullDeflateStillWorks checks
+    // the same requirement on the App's World: after a full deflate a new water puff takes effect (within 5 %).
 
     /// 完全放空期间`transferLiquid`会把水搬进命令时原本没水的腔。只给当时有水的腔建清空段，
     /// 接收腔就会留下残水。这里用`setMixture`把水只放在donut的一部分腔里（准备阶段直接设置mixture，

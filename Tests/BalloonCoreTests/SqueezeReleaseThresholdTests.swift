@@ -66,113 +66,110 @@ import Foundation
     /// 然后分两段缩窗：先缩到仍压着球的一档（不许返回），再缩到离开球身的一档（必须返回）。
     ///
     /// 两段写在同一条用例里，是因为前半段的几何正是后半段的起点——分成两条要把700帧的前置跑两遍。
+    ///
+    /// Runs on the App's World (ProductionWorld, moved 2026-12-05, known-issue review,
+    /// docs/reviews/known-issues-20261205.md): the reference backend rejects the moving window that
+    /// builds the squeeze (unsupported_moving_window), a hard gate the App's `.ownedProduction` World
+    /// does not have. Scenario and expectations are unchanged.
     @Test func testRetreatedBalloonReturnsOnlyAfterTheWindowStopsPressingIt() throws {
-        try withKnownIssue("Core rejects moving-window contact (unsupported_moving_window hard gate)") {
-            var settings = PhysicsSettings()
-            settings.maxBalloonCount = 4
-            // Exercise the squeeze-specific release path using this fixture's supported settings.
-            // Its historical 50% trigger does not reliably reach squeezing in the current Release model.
-            settings.maxSqueezeSlider = 25
-            settings.maxAreaDeficitSlider = 100
-            let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 20260917))
-            let display = DisplayRegion(id: 1, frame: board)
-            let empty = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
-            _ = try world.step(realElapsed: 0, obstacles: empty,
-                           commands: [.addBalloon(shape: .round, color: .ice, count: 1)])
-            while world.balloonCount < 1 { _ = try world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: []) }
-            let id = world.allIDs[0]
-            let body = try #require(world.debugBody(of: id))
-            try world.translate(id: id, by: Vector2(x: board.width / 2, y: 0.20) - body.centroid)
-            world.setVelocity(of: id, .zero)
-            for _ in 0..<180 { _ = try world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: []) }
+        var settings = PhysicsSettings()
+        settings.maxBalloonCount = 4
+        // Exercise the squeeze-specific release path using this fixture's supported settings.
+        // Its historical 50% trigger does not reliably reach squeezing in the current Release model.
+        settings.maxSqueezeSlider = 25
+        settings.maxAreaDeficitSlider = 100
+        let p = try ProductionWorld(settings, seed: 20260917, display: DisplayRegion(id: 1, frame: board))
+        let world = p.world
+        let display = p.display
+        let id = try p.spawn(.round, at: Vector2(x: board.width / 2, y: 0.4))
+        try world.translate(id: id, by: Vector2(x: board.width / 2, y: 0.20) - p.body(id).centroid)
+        world.setVelocity(of: id, .zero)
+        for _ in 0..<180 { try p.step() }
 
-            // 第一段：把窗口压下来直到「挤压」退避成立，再等球落定。
-            // **必须等落定**：退避那一刻球还带着压强，之后几十帧里会飞出去（决策181 的位移上限只消掉单帧瞬移，
-            // 不消掉那股速度）。不等的话按飞行中的包围盒摆窗口，等于让窗口追着球，门限就形同虚设。
-            //
-            // 前置期间把两条返回门限都按成负数（重叠比恒 ≥ 0，于是永不返回）：要的是一个「已经退避、且站定了」
-            // 的确定起点，而不是让它在前置里自己跑掉——`--grow --pin-top` 实测球会被退避那下的压强弹出窗口、
-            // 第192帧自己回去，那样后面两段就无从摆窗口。门限只在缩窗那一刻恢复。
-            let savedSqueeze = RetreatStateMachine.squeezeReleaseMaxOverlap
-            let savedCrush = PhysicsWorld.crushReleaseMaxOverlap
-            RetreatStateMachine.squeezeReleaseMaxOverlap = -1
-            PhysicsWorld.crushReleaseMaxOverlap = -1
-            defer {
-                RetreatStateMachine.squeezeReleaseMaxOverlap = savedSqueeze
-                PhysicsWorld.crushReleaseMaxOverlap = savedCrush
-            }
-            let top = board.minY + (board.height + board.height * 0.60) / 2
-            var previous: BoardRect? = nil
-            var frozen: BoardRect? = nil
-            var retreatFrame = -1
-            var calm = 0
-            var k = 0
-            while retreatFrame < 0 || k < retreatFrame + 30 || calm < 30 {
-                let rect: BoardRect
-                if let fr = frozen {
-                    rect = fr
-                } else {
-                    let t = Swift.min(Double(k) / 240.0, 1.0)
-                    let h = board.height * (0.60 + (0.95 - 0.60) * t)
-                    rect = BoardRect(x: board.minX, y: top - h, width: board.width, height: h)
-                }
-                let win = WindowObstacle(id: 701, frame: rect, previousFrame: previous,
-                                         velocity: Vector2(x: 0, y: previous.map { (rect.minY - $0.minY) * 60 } ?? 0),
-                                         layer: .normal, cornerRadius: 0.0012)
-                previous = rect
-                _ = try world.step(realElapsed: 1.0 / 60.0,
-                               obstacles: ObstacleSnapshot(timestamp: Double(k) / 60.0, displays: [display], windows: [win]),
-                               commands: [])
-                if retreatFrame < 0, world.debugRetreatReason(of: id) == "挤压" {
-                    retreatFrame = k
-                    frozen = rect
-                }
-                if retreatFrame >= 0, let v = world.debugBody(of: id)?.centerVelocity.length {
-                    calm = v < 0.02 ? calm + 1 : 0
-                }
-                k += 1
-                if k > 900 { break }
-            }
-            #expect(retreatFrame >= 0, "前置没成立：这个几何应当走到「挤压」退避")
-            #expect(world.debugRetreatReason(of: id) == ("挤压"))
+        // 第一段：把窗口压下来直到「挤压」退避成立，再等球落定。
+        // **必须等落定**：退避那一刻球还带着压强，之后几十帧里会飞出去（决策181 的位移上限只消掉单帧瞬移，
+        // 不消掉那股速度）。不等的话按飞行中的包围盒摆窗口，等于让窗口追着球，门限就形同虚设。
+        //
+        // 前置期间把两条返回门限都按成负数（重叠比恒 ≥ 0，于是永不返回）：要的是一个「已经退避、且站定了」
+        // 的确定起点，而不是让它在前置里自己跑掉——`--grow --pin-top` 实测球会被退避那下的压强弹出窗口、
+        // 第192帧自己回去，那样后面两段就无从摆窗口。门限只在缩窗那一刻恢复。
+        let savedSqueeze = RetreatStateMachine.squeezeReleaseMaxOverlap
+        let savedCrush = PhysicsWorld.crushReleaseMaxOverlap
+        RetreatStateMachine.squeezeReleaseMaxOverlap = -1
+        PhysicsWorld.crushReleaseMaxOverlap = -1
+        defer {
             RetreatStateMachine.squeezeReleaseMaxOverlap = savedSqueeze
             PhysicsWorld.crushReleaseMaxOverlap = savedCrush
-
-            /// 上边缘不动、下边缘往上收，收到只盖住包围盒的 `cover`。
-            /// `previousFrame` 填成与当前相同即「窗口早就在这儿」，接触在返回那一帧全额施加（更严的一侧）。
-            func shrunkWindow(cover: Double) throws -> WindowObstacle {
-                let box = try #require(world.debugBody(of: id)?.boundingBox)
-                let bottom = box.maxY - cover * box.height
-                let rect = BoardRect(x: board.minX, y: bottom, width: board.width,
-                                     height: Swift.max(top - bottom, 1e-4))
-                return WindowObstacle(id: 701, frame: rect, previousFrame: rect, velocity: .zero,
-                                      layer: .normal, cornerRadius: 0.0012)
-            }
-
-            // 第二段：缩到只盖住包围盒40%——实测这一档放回去仍会被压出0.28的挤压量（门限0.50 的一半以上），
-            // 也就是「窗口还在挤它」，不许返回。
-            let pressing = ObstacleSnapshot(timestamp: 99, displays: [display],
-                                            windows: [try shrunkWindow(cover: 0.40)])
-            for _ in 0..<120 { _ = try world.step(realElapsed: 1.0 / 60.0, obstacles: pressing, commands: []) }
-            #expect(world.debugRetreatReason(of: id) == ("挤压"), "窗口还盖着包围盒四成、放回去就会被挤到0.28，这时候不该回普通层")
-            #expect(world.layer(of: id) == .behind)
-
-            // 第三段：再缩到只盖住20%——实测放回去的挤压量只有0.15，窗口边缘已经在球身之外，必须回去。
-            let released = ObstacleSnapshot(timestamp: 199, displays: [display],
-                                            windows: [try shrunkWindow(cover: 0.20)])
-            var returnDelay = -1
-            for j in 0..<60 {
-                _ = try world.step(realElapsed: 1.0 / 60.0, obstacles: released, commands: [])
-                if returnDelay < 0, world.debugRetreatReason(of: id) == "无" { returnDelay = j }
-            }
-            #expect(returnDelay >= 0, "窗口已经退到球身之外，60帧内必须回普通层")
-            #expect(returnDelay <= 5, "判据每帧都在算，不该拖到第\(returnDelay)帧")
-            #expect(world.layer(of: id) == .normal)
-
-            // 不振荡：回去之后120帧里不许再退避、也不许再换层。
-            for _ in 0..<120 { _ = try world.step(realElapsed: 1.0 / 60.0, obstacles: released, commands: []) }
-            #expect(world.debugRetreatReason(of: id) == ("无"), "回去之后又被赶走，就是换层闪烁")
-            #expect(world.layer(of: id) == .normal)
         }
+        let top = board.minY + (board.height + board.height * 0.60) / 2
+        var previous: BoardRect? = nil
+        var frozen: BoardRect? = nil
+        var retreatFrame = -1
+        var calm = 0
+        var k = 0
+        while retreatFrame < 0 || k < retreatFrame + 30 || calm < 30 {
+            let rect: BoardRect
+            if let fr = frozen {
+                rect = fr
+            } else {
+                let t = Swift.min(Double(k) / 240.0, 1.0)
+                let h = board.height * (0.60 + (0.95 - 0.60) * t)
+                rect = BoardRect(x: board.minX, y: top - h, width: board.width, height: h)
+            }
+            let win = WindowObstacle(id: 701, frame: rect, previousFrame: previous,
+                                     velocity: Vector2(x: 0, y: previous.map { (rect.minY - $0.minY) * 60 } ?? 0),
+                                     layer: .normal, cornerRadius: 0.0012)
+            previous = rect
+            try p.step([], ObstacleSnapshot(timestamp: Double(k) / 60.0, displays: [display], windows: [win]))
+            if retreatFrame < 0, world.debugRetreatReason(of: id) == "挤压" {
+                retreatFrame = k
+                frozen = rect
+            }
+            if retreatFrame >= 0, let v = world.debugBody(of: id)?.centerVelocity.length {
+                calm = v < 0.02 ? calm + 1 : 0
+            }
+            k += 1
+            if k > 900 { break }
+        }
+        #expect(retreatFrame >= 0, "前置没成立：这个几何应当走到「挤压」退避")
+        #expect(world.debugRetreatReason(of: id) == ("挤压"))
+        RetreatStateMachine.squeezeReleaseMaxOverlap = savedSqueeze
+        PhysicsWorld.crushReleaseMaxOverlap = savedCrush
+
+        /// 上边缘不动、下边缘往上收，收到只盖住包围盒的 `cover`。
+        /// `previousFrame` 填成与当前相同即「窗口早就在这儿」，接触在返回那一帧全额施加（更严的一侧）。
+        func shrunkWindow(cover: Double) throws -> WindowObstacle {
+            let box = try #require(world.debugBody(of: id)?.boundingBox)
+            let bottom = box.maxY - cover * box.height
+            let rect = BoardRect(x: board.minX, y: bottom, width: board.width,
+                                 height: Swift.max(top - bottom, 1e-4))
+            return WindowObstacle(id: 701, frame: rect, previousFrame: rect, velocity: .zero,
+                                  layer: .normal, cornerRadius: 0.0012)
+        }
+
+        // 第二段：缩到只盖住包围盒40%——实测这一档放回去仍会被压出0.28的挤压量（门限0.50 的一半以上），
+        // 也就是「窗口还在挤它」，不许返回。
+        let pressing = ObstacleSnapshot(timestamp: 99, displays: [display],
+                                        windows: [try shrunkWindow(cover: 0.40)])
+        for _ in 0..<120 { try p.step([], pressing) }
+        #expect(world.debugRetreatReason(of: id) == ("挤压"), "窗口还盖着包围盒四成、放回去就会被挤到0.28，这时候不该回普通层")
+        #expect(world.layer(of: id) == .behind)
+
+        // 第三段：再缩到只盖住20%——实测放回去的挤压量只有0.15，窗口边缘已经在球身之外，必须回去。
+        let released = ObstacleSnapshot(timestamp: 199, displays: [display],
+                                        windows: [try shrunkWindow(cover: 0.20)])
+        var returnDelay = -1
+        for j in 0..<60 {
+            try p.step([], released)
+            if returnDelay < 0, world.debugRetreatReason(of: id) == "无" { returnDelay = j }
+        }
+        #expect(returnDelay >= 0, "窗口已经退到球身之外，60帧内必须回普通层")
+        #expect(returnDelay <= 5, "判据每帧都在算，不该拖到第\(returnDelay)帧")
+        #expect(world.layer(of: id) == .normal)
+
+        // 不振荡：回去之后120帧里不许再退避、也不许再换层。
+        for _ in 0..<120 { try p.step([], released) }
+        #expect(world.debugRetreatReason(of: id) == ("无"), "回去之后又被赶走，就是换层闪烁")
+        #expect(world.layer(of: id) == .normal)
     }
 }

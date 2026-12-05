@@ -128,47 +128,13 @@ import Foundation
 
     // MARK: - 多腔：液体按重力再分布
 
-    /// 竖着放的哑铃：上腔的水应当流到下腔。改动前液体不在腔间流动，水永远留在上腔。
-    @Test func testLiquidFallsFromUpperChamberToLower() throws {
-        try withKnownIssue("Core now refuses this nozzle-less fixture (invalid_seed_no_nozzle)") {
-            let env = GasEnvironment.standardAir
-            let d = ShapeBuilders.dumbbell(verticesPerLobe: 30, radius: 0.09, neckHalfWidth: 0.025, gap: 0.05)
-            // 竖起来：左腔在上、右腔在下
-            let points = d.points.map { Vector2(x: -$0.y, y: $0.x) }
-            let lambdaStd = BalloonCalibration.lambdaStd
-            let upper = Region(name: "upper", kind: .chamber, vertexIDs: d.leftIDs,
-                               standardArea: PolygonMath.signedArea(of: points, indices: d.leftIDs), lambdaStd: lambdaStd)
-            let neck = Region(name: "neck", kind: .throat, vertexIDs: d.neckIDs,
-                              standardArea: PolygonMath.signedArea(of: points, indices: d.neckIDs), lambdaStd: lambdaStd)
-            let lower = Region(name: "lower", kind: .chamber, vertexIDs: d.rightIDs,
-                               standardArea: PolygonMath.signedArea(of: points, indices: d.rightIDs), lambdaStd: lambdaStd)
-            upper.clusterIDs = ShapeBuilders.mergedCluster(d.leftIDs, d.neckIDs)
-            lower.clusterIDs = ShapeBuilders.mergedCluster(d.rightIDs, d.neckIDs)
-            let balloon = SoftBalloon(positions: points, regions: [upper, neck, lower], law: Self.law)
-            try balloon.beginExplicitRebuild(reason: "testLiquidFallsFromUpperChamberToLower_initial_fixture")
-            let gas = try GasNetwork(balloon: balloon, law: Self.law,
-                                 links: [GasNetwork.Link(chamberA: 0, chamberB: 2, throat: 1,
-                                                         baseConductance: 1e-9)])
-            var opts = SolverOptions()
-            opts.gravityEnabled = true
-            opts.buoyancyEnabled = false
-            balloon.rescaleToGas(env: env, options: opts)
-            // 哪个腔在上由几何决定，取质心高的那个
-            let hUpper = d.leftIDs.reduce(0.0) { $0 + balloon.positions[$1].y } / Double(d.leftIDs.count)
-            let hLower = d.rightIDs.reduce(0.0) { $0 + balloon.positions[$1].y } / Double(d.rightIDs.count)
-            let top = hUpper > hLower ? 0 : 2
-            let bottom = top == 0 ? 2 : 0
-            var m = gas.mixtures[top]
-            let injected = 0.3 * balloon.regions[top].volume()
-            m.liquidVolume += injected
-            gas.setMixture(m, chamber: top)
-            try balloon.sealColdProvenance(reason: "testLiquidFallsFromUpperChamberToLower_initial_fixture")
-            try run(balloon, gas, seconds: 3.0, nozzleOpen: false, gravity: true)
-            #expect(abs(gas.totalLiquidVolume - injected) <= injected * 1e-9, "总水量守恒")
-            #expect(gas.mixtures[top].liquidVolume < (injected * 0.9), "上腔的水应当往下走")
-            #expect(gas.mixtures[bottom].liquidVolume > (injected * 0.1))
-        }
-    }
+    // testLiquidFallsFromUpperChamberToLower was retired 2026-12-05 (known-issue review,
+    // docs/reviews/known-issues-20261205.md). It moved water between two chambers of a nozzle-less
+    // dumbbell over a GasNetwork link. The multi-chamber gas network is no longer a requirement:
+    // R09 / Q63 (2026-09-24) give every balloon one shared cavity, gas amount and pressure, and say
+    // the old multi-chamber network is not restored as a 2.x requirement. Core also refuses the
+    // nozzle-less fixture (invalid_seed_no_nozzle). Water staying at the bottom of the one cavity
+    // is guarded by testLiquidSurfaceSnapshotIsOffByDefaultAndCanBeTurnedOn (surface normal up).
 
     // MARK: - 世界层：换水不应当自动解结
 

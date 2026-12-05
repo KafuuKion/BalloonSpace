@@ -9,6 +9,9 @@ import Foundation
 /// 第二批是靠「喂固定小 dt」绕开的，这个参数是更干净的入口。
 ///
 /// 这一组只钉两件事：**默认 nil 逐位不变**，以及**传下去真的生效**。
+/// The App's own substep parameter (`stepOwned(substepsPerFrame:)`) is checked by
+/// `testFewerOwnedSubstepsChangeTheTrajectory`; `step(maxSubsteps:)` stays covered for its remaining
+/// reference-World callers (PowerGovernor's benchmark).
 @Suite final class SubstepCapTests {
     private let board = BoardRect(x: 0, y: 0, width: 2.317, height: 1.506)
 
@@ -34,12 +37,35 @@ import Foundation
         #expect(a.balloons == b.balloons, "默认 nil 与显式传全局上限必须逐位相同")
     }
 
-    /// 参数真的传下去了：把上限压到 2，轨迹必须变（否则这个参数是摆设）。
-    @Test func testLoweringTheCapChangesTheTrajectory() throws {
-        try withKnownIssue("World step throws terminal_motion_certificate_budget_exhausted with a lowered substep cap") {
-            let a = try run(dt: 0.5, frames: 20, cap: nil)
-            let c = try run(dt: 0.5, frames: 20, cap: 2)
-            #expect(a.balloons != c.balloons, "把子步上限压到 2 之后轨迹没变，说明参数没接上")
+    /// The substep count really reaches the App's World (rewritten 2026-12-05, known-issue review,
+    /// docs/reviews/known-issues-20261205.md). The old variant fed 0.5 s frames to the reference World
+    /// with `maxSubsteps: 2` (0.25 s substeps), which the reference certificate path cannot finish
+    /// (terminal_motion_certificate_budget_exhausted at frame 3). The App never runs that: it launches
+    /// R141OwnedAppRuntime and steps `.ownedProduction` through `stepOwned(substepsPerFrame:)` (4 by
+    /// default, 1, 2 or 4 accepted); the AppDelegate `step(maxSubsteps:)` loop is unreachable after that
+    /// launch returns, and power tiers change the frame interval, not a substep cap. The guard "the
+    /// parameter is wired through, and the default is deterministic" moves to that parameter.
+    @Test func testFewerOwnedSubstepsChangeTheTrajectory() throws {
+        func run(substeps: Int) throws -> [BalloonSnapshot] {
+            var settings = PhysicsSettings()
+            settings.maxBalloonCount = 4
+            let display = DisplayRegion(id: 1, frame: board)
+            let p = try ProductionWorld(settings, seed: 5, display: display)
+            _ = try p.spawn(.round, at: Vector2(x: 1.1, y: 0.8))
+            var snap: WorldSnapshot?
+            for _ in 0..<20 {
+                snap = try p.world.stepOwned(realElapsed: 1.0 / 60.0, obstacles: p.obstacles(), commands: [],
+                                             substepsPerFrame: substeps).metadata
+            }
+            return try #require(snap).balloons
+        }
+        let four = try run(substeps: 4)
+        #expect(four == (try run(substeps: 4)), "same seed and substeps: bit-identical")
+        #expect(four != (try run(substeps: 2)), "2 substeps per frame left the trajectory unchanged; the parameter is not wired")
+        #expect(four != (try run(substeps: 1)), "1 substep per frame left the trajectory unchanged; the parameter is not wired")
+        let p = try ProductionWorld(PhysicsSettings(), seed: 5, display: DisplayRegion(id: 1, frame: board))
+        #expect(throws: (any Error).self, "only 1, 2 or 4 substeps per frame are accepted") {
+            _ = try p.world.stepOwned(realElapsed: 1.0 / 60.0, obstacles: p.obstacles(), commands: [], substepsPerFrame: 3)
         }
     }
 

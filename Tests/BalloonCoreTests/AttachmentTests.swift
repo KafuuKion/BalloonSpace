@@ -164,20 +164,56 @@ import Foundation
         #expect((looser - tight) > 0.05, "0.40与0的差要看得出来")
     }
 
-    /// 决策150的核心承诺：珠子链是单向的，气球轨迹不受它影响。
-    /// 同一个种子跑两遍，一遍连橡皮筋一遍不连，气球顶点应当逐位相同。
-    @Test func testRopeDoesNotMoveTheBalloons() throws {
-        try withKnownIssue("Connecting a rope now changes the balloon trajectories; decision 150 expects bit-identical vertices") { () throws in
-            func vertices(connected: Bool) throws -> [SIMD2<Float>] {
-                let (world, obstacles) = makeWorld()
-                var snap = try run(world, obstacles, seconds: 0.5, commands: [.addBalloon(shape: .round, color: .ice, count: 2)])
-                let ids = snap.balloons.map { $0.id }.sorted()
-                let commands: [WorldCommand] = connected ? [.connect(idA: ids[0], idB: ids[1])] : []
-                snap = try run(world, obstacles, seconds: 2.0, commands: commands)
-                return snap.balloons.sorted { $0.id < $1.id }.flatMap { $0.vertices }
-            }
-            #expect((try vertices(connected: false)) == (try vertices(connected: true)), "珠子链不进子步、不推气球，轨迹必须逐位相同")
+    // testRopeDoesNotMoveTheBalloons was retired 2026-12-05 (known-issue review,
+    // docs/reviews/known-issues-20261205.md). It pinned decision 150's one-way bead chain: the chain never
+    // entered the substeps, so a connected and an unconnected run stayed bit-identical. Ordinary connections
+    // now use the live material rope (PhysicsWorld `ensureMaterialRope`: "Ordinary connections use the same
+    // live chain before any pointer gesture"), and the current requirement R16
+    // (docs/requirements/confirmed-current.md) asks the rope to act on its ends: 「中段拖弯带动两端、松手回弹」.
+    // On the App's World connecting two rounds moves them (measured 419 mm centroid difference from the
+    // unconnected run after 2 s), as a two-way rope must. R16 is guarded by the test below.
+
+    /// R16「中段拖弯带动两端、松手回弹」on the App's World: drag the middle of the rope between two rounds
+    /// 0.25 m sideways and hold it; both balloons must be pulled along, and after release the bend must spring
+    /// back (the chord offset of the rope's middle falls below half of the held bend within one second).
+    @Test func testRopeMidpointDragPullsBothEndsAndSpringsBack() throws {
+        var settings = PhysicsSettings()
+        settings.gravity = 0
+        let p = try ProductionWorld(settings, seed: 7, display: DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.4, height: 1.6)))
+        let a = try p.spawn(.round, at: Vector2(x: 0.9, y: 0.8))
+        let b = try p.spawn(.round, at: Vector2(x: 1.6, y: 0.8))
+        for _ in 0..<30 { try p.step() }
+        var snap = try p.step([.connect(idA: a, idB: b)])
+        for _ in 0..<60 { snap = try p.step() }
+        let connection = try #require(snap.connections.first, "the rope was not created")
+        let cid = try #require(connection.id)
+        func chordOffset() -> Double {
+            let pts = p.world.ropeMidpointPositions(connectionID: cid)!
+            let e0 = pts.first!, e1 = pts.last!, m = pts[pts.count / 2]
+            let d = (e1 - e0).normalized(or: Vector2(x: 1, y: 0))
+            let r = m - e0
+            return abs(r.x * d.y - r.y * d.x)
         }
+        let ca = try p.body(a).centroid, cb = try p.body(b).centroid
+        let rope = try #require(p.world.ropeMidpointPositions(connectionID: cid), "no live rope chain")
+        let m0 = rope[rope.count / 2]
+        let lease = try #require(p.world.beginRopeMidpointDrag(connectionID: cid, materialS: 0.5, pointer: m0))
+        var sequence: UInt64 = 0
+        for k in 1...60 {
+            sequence += 1
+            _ = p.world.moveRopeMidpointDrag(lease, pointer: m0 + Vector2(x: 0, y: 0.25 * Swift.min(Double(k) / 30.0, 1.0)),
+                                             sequence: sequence)
+            try p.step()
+        }
+        let da = try p.body(a).centroid - ca, db = try p.body(b).centroid - cb
+        let held = chordOffset()
+        _ = p.world.endRopeMidpointDrag(lease)
+        var smallest = held
+        for _ in 0..<60 { try p.step(); smallest = Swift.min(smallest, chordOffset()) }
+        print("[rope] ends moved A \(da.y * 1000) mm, B \(db.y * 1000) mm; bend held \(held * 1000) mm, smallest within 1 s of release \(smallest * 1000) mm")
+        #expect(da.y > 0.05 && db.y > 0.05, "dragging the rope's middle did not pull both ends (A \(da.y * 1000) mm, B \(db.y * 1000) mm)")
+        #expect(held > 0.05, "the dragged rope is not bent (\(held * 1000) mm)")
+        #expect(smallest < held * 0.5, "the bend did not spring back after release (\(held * 1000) -> \(smallest * 1000) mm)")
     }
 
     /// IF-4：按种类解除。原来`disconnect(id:)`逐球一刀切，

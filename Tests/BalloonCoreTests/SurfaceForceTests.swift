@@ -84,7 +84,7 @@ import Foundation
 
     /// 1倍力度在标准形态侧面按压，受力点内陷约2 cm（需求方给的标定基准，允许±0.8 cm）。实测5 N → 19.9 mm。
     @Test func testPressIndentsAboutTwoCentimetres() throws {
-        try withKnownIssue("Surface press/pull response no longer matches the calibrated indent, bulge and follow amounts") {
+        try withKnownIssue("Open defect, both backends: the 1x (5 N) press indents 1.8 mm here and 0.37 mm on the App's World, not about 20 mm (Q44); no fade attenuates it, the local skin response is far stiffer (docs/reviews/known-issues-20261205.md)") {
             let r = try indent(force: .press)
             #expect(abs(r.depth - 0.02) <= 0.008, "1倍力度按压内陷\(r.depth * 1000) mm")
             #expect(abs(r.area - 1.0) <= 0.05, "按压时腔面积异常")
@@ -98,7 +98,7 @@ import Foundation
 
     /// 拉扯让受力点向外凸。
     @Test func testPullBulgesOutward() throws {
-        try withKnownIssue("Surface press/pull response no longer matches the calibrated indent, bulge and follow amounts") { () throws in
+        try withKnownIssue("Open defect, both backends: the 1x pull bulges less than 4 mm (0.68 mm on the App's World); same stiff local skin response as the press (docs/reviews/known-issues-20261205.md)") { () throws in
             #expect((try indent(force: .pull).depth) < (-0.004))
         }
     }
@@ -156,14 +156,13 @@ import Foundation
         #expect(omega < 3.0, "按住不放时气球自转到\(omega) rad/s")
     }
 
-    /// 按住期间同时拖动（需求方2026-09-15）：抓取与按压同时生效，气球跟着光标走且保持内陷，不发散。
-    // MARK: 光标拉扯（决策152的新默认）
+    // MARK: 光标拉扯（决策152的新默认；Q84 起按住时整只气球固定）
 
     /// 抓住光标下的那片球皮，以`offset`为**每秒速度**持续拖动，返回受力点相对质心的径向变化（向外为正）。
     ///
-    /// 必须是**持续**拖动：形变来自「球皮落在光标后面」的超前量，而抓取弹簧会把整只球拉到光标处，
-    /// 光标一停下来球就追上、超前量归零、形变也随之回弹（决策152）。这与真实的手感一致——
-    /// 捏住球皮不动，球皮当然会松回去。
+    /// 形变来自「球皮落在光标后面」的超前量（决策152 的力法则）。原来抓取弹簧会把整只球拉到光标处、
+    /// 光标一停球就追上；Q84 起⌘手势整体固定气球，光标移动只属于局部施力（见
+    /// `testCommandGestureHoldsTheBalloonWhileTheCursorMoves`）。
     func cursorPull(offset: Vector2, mode: SurfaceForceMode = .press, frames: Int = 240) throws
         -> (radial: Double, drift: Double, area: Double) {
         let (world, id) = try makeFloating { $0.surfaceGestureStyle = .cursorPull }
@@ -188,7 +187,7 @@ import Foundation
 
     /// 持续往球外拉，受力点相对质心变远；持续往球里推，变近。**方向只由光标怎么走决定**。
     @Test func testCursorPullFollowsTheCursorInBothDirections() throws {
-        try withKnownIssue("Surface press/pull response no longer matches the calibrated indent, bulge and follow amounts") {
+        try withKnownIssue("Open defect, both backends: pushing the cursor inward at 0.3 m/s moves the skin 1.7 mm here and 0.10 mm on the App's World, 2 mm needed; same stiff local skin response as the press (docs/reviews/known-issues-20261205.md)") {
             // 0.3 m/s是「甩一下」的量级。圆球的侧面很硬，80 mm/s那种慢拖只有0.05 mm，肉眼看不见——
             // 形变来自球体落在光标后面的超前量，拖得越快超前量越大（决策152）。
             let out = try cursorPull(offset: Vector2(x: 0.3, y: 0))
@@ -200,34 +199,15 @@ import Foundation
         }
     }
 
-    /// 光标停住之后形变回弹：球追上来、超前量归零（决策152的直接后果，也是真实手感）。
-    @Test func testCursorPullRelaxesWhenTheCursorStops() throws {
-        try withKnownIssue("Surface press/pull response no longer matches the calibrated indent, bulge and follow amounts") {
-            let (world, id) = try makeFloating { $0.surfaceGestureStyle = .cursorPull }
-            let dir = Vector2(x: 1, y: 0)
-            let body = world.body(of: id)!
-            let point = body.centroid + dir * (radius(world, id, towards: dir) - 0.005)
-            let p = probe(world, id, near: point)
-            let r0 = body.positions[p].distance(to: body.centroid)
-            var commands: [WorldCommand] = [.grabBegin(id: id, worldPoint: point),
-                                            .surfaceForceBegin(id: id, worldPoint: point, mode: .press, boosted: false)]
-            var moving = 0.0
-            for k in 0..<240 {
-                let target = point + dir * (0.3 * Swift.min(Double(k + 1) / 60.0, 1.0))
-                commands.append(contentsOf: [.grabMove(worldPoint: target), .surfaceForceMove(worldPoint: target)])
-                _ = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(), commands: commands)
-                commands = []
-                if k == 59 {
-                    let b = world.body(of: id)!
-                    moving = b.positions[p].distance(to: b.centroid) - r0
-                }
-            }
-            let b = world.body(of: id)!
-            let stopped = b.positions[p].distance(to: b.centroid) - r0
-            #expect(moving > 0.002, "拖动中应当有形变，实测\(moving * 1000) mm")
-            #expect(abs(stopped) < (abs(moving) * 0.5), "停住三秒后应当明显回弹（\(moving * 1000) → \(stopped * 1000) mm）")
-        }
-    }
+    // testCursorPullRelaxesWhenTheCursorStops was retired 2026-12-05 (known-issue review,
+    // docs/reviews/known-issues-20261205.md). It pinned decision 152's lag model: the grab spring drags the
+    // whole balloon to the cursor, so when the cursor stops the balloon catches up, the lead vanishes and the
+    // pulled skin relaxes. Q84 / R04 replaced that model: in both ⌘ modes the balloon is held fixed as a
+    // whole and the cursor motion belongs to the local force only (PhysicsWorld `.grabMove`: "Command cursor
+    // motion belongs to the local patch, not the body hold"; the default mode's force point follows the
+    // mouse). With the balloon held there is no catching up, so a resting cursor keeps its pull (measured:
+    // reference 2.47 -> 2.46 mm, App World 0.53 mm held). Release still restores the shape
+    // (testReleaseRestoresShape).
 
     /// 这一档下shift（`mode`）不该再改变方向：方向隐含在光标往哪走里。
     @Test func testCursorPullIgnoresTheShiftModifier() throws {
@@ -236,38 +216,48 @@ import Foundation
         #expect(abs(asPress.radial - asPull.radial) <= 1e-9, "光标拉扯档不看mode，两次应当逐位相同")
     }
 
-    /// 「抓住鼠标位置的那个点」：受力面在按下那一刻固定，光标移动不重选。
-    /// 法向档相反，它每次移动都重选（决策85的原行为）。
-    @Test func testCursorPullKeepsTheGrabbedPatch() throws {
-        try withKnownIssue("Surface press/pull response no longer matches the calibrated indent, bulge and follow amounts") {
-            func patchAfterMove(_ style: SurfaceGestureStyle) throws -> (before: [Int], after: [Int]) {
-                let (world, id) = try makeFloating { $0.surfaceGestureStyle = style }
-                let dir = Vector2(x: 1, y: 0)
-                let body = world.body(of: id)!
-                let point = body.centroid + dir * (radius(world, id, towards: dir) - 0.005)
+    /// 受力面在移动光标时怎么走（Q84／R04，docs/requirements/input-interaction-long-term-2026-10-14.md §一）：
+    /// 默认（光标）模式「施力点随鼠标位置移动」；原始（法向）模式「在最初点击的局部施力点施加固定的按压/拉扯力」，
+    /// 移动鼠标时保留首次点击的那片球皮。
+    /// (Rewritten 2026-12-05, known-issue review, docs/reviews/known-issues-20261205.md: the old
+    /// testCursorPullKeepsTheGrabbedPatch pinned decisions 152/85 the other way round — cursor style kept the
+    /// grabbed patch, normal style re-selected on every move. Q84 superseded that; PhysicsWorld
+    /// `.surfaceForceMove` re-selects only for `.cursorPull` and normal style keeps `clickedPatch`.)
+    @Test func testSurfacePatchFollowsTheCursorOnlyInCursorStyle() throws {
+        func patchAfterMove(_ style: SurfaceGestureStyle) throws -> (before: [Int], after: [Int]) {
+            let (world, id) = try makeFloating { $0.surfaceGestureStyle = style }
+            let dir = Vector2(x: 1, y: 0)
+            let body = world.body(of: id)!
+            let point = body.centroid + dir * (radius(world, id, towards: dir) - 0.005)
+            _ = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(),
+                           commands: [.surfaceForceBegin(id: id, worldPoint: point, mode: .press, boosted: false)])
+            let before = world.surfaceForcePatchForDiagnostics().map { $0.0 }
+            // 沿切向把光标挪开大半个受力面宽度
+            let moved = point + Vector2(x: 0, y: 0.05)
+            for _ in 0..<30 {
                 _ = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(),
-                               commands: [.surfaceForceBegin(id: id, worldPoint: point, mode: .press, boosted: false)])
-                let before = world.surfaceForcePatchForDiagnostics().map { $0.0 }
-                // 沿切向把光标挪开大半个受力面宽度，法向档会因此换一片球皮
-                let moved = point + Vector2(x: 0, y: 0.05)
-                for _ in 0..<30 {
-                    _ = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(),
-                                   commands: [.surfaceForceMove(worldPoint: moved)])
-                }
-                return (before, world.surfaceForcePatchForDiagnostics().map { $0.0 })
+                               commands: [.surfaceForceMove(worldPoint: moved)])
             }
-            let cursor = try patchAfterMove(.cursorPull)
-            #expect(!cursor.before.isEmpty)
-            #expect(cursor.before == cursor.after, "光标拉扯档：抓住的那片球皮不换")
-            let normal = try patchAfterMove(.normalPress)
-            #expect(normal.before != normal.after, "法向档：受力面随光标重选")
+            return (before, world.surfaceForcePatchForDiagnostics().map { $0.0 })
         }
+        let cursor = try patchAfterMove(.cursorPull)
+        #expect(!cursor.before.isEmpty)
+        #expect(cursor.before != cursor.after, "默认（光标）模式：施力点随鼠标移动")
+        let normal = try patchAfterMove(.normalPress)
+        #expect(!normal.before.isEmpty)
+        #expect(normal.before == normal.after, "原始（法向）模式：保留首次点击的局部施力点")
     }
 
-    @Test func testPressWhileDragging() throws {
-        try withKnownIssue("Surface press/pull response no longer matches the calibrated indent, bulge and follow amounts") {
-            // 「按压＋拖动同时进行」是法向按压那一档的语义（决策152把它做成了选项）
-            let (world, id) = try makeFloating { $0.surfaceGestureStyle = .normalPress }
+    /// ⌘手势按住期间移动光标（Q84／R04）：两种模式都先整体抓取固定气球，同时保留局部形变能力；
+    /// 光标移动只属于局部施力，不把整只气球拖走（PhysicsWorld `.grabMove`："Command cursor motion belongs
+    /// to the local patch, not the body hold"）。局部仍内陷、不发散。
+    /// (Rewritten 2026-12-05, known-issue review, docs/reviews/known-issues-20261205.md: the old
+    /// testPressWhileDragging expected the 2026-09-15 behaviour — grab and press at once, the balloon follows
+    /// the cursor more than 0.15 m — which Q84 replaced with the whole-body hold. Its 5 mm indent bound is the
+    /// press calibration, guarded by testPressIndentsAboutTwoCentimetres.)
+    @Test func testCommandGestureHoldsTheBalloonWhileTheCursorMoves() throws {
+        for style in [SurfaceGestureStyle.normalPress, .cursorPull] {
+            let (world, id) = try makeFloating { $0.surfaceGestureStyle = style }
             let body = world.body(of: id)!
             let c0 = body.centroid
             let point = c0 + Vector2(x: radius(world, id, towards: Vector2(x: 1, y: 0)) + 0.02, y: 0)
@@ -275,7 +265,7 @@ import Foundation
             let r0 = body.positions[p].distance(to: body.centroid)
             var commands: [WorldCommand] = [.grabBegin(id: id, worldPoint: point),
                                             .surfaceForceBegin(id: id, worldPoint: point, mode: .press, boosted: false)]
-            // 把光标沿-x方向拖0.3 m，气球应跟过去
+            // 把光标沿-x方向拖0.3 m：整只气球应当留在原地
             for k in 0..<180 {
                 let t = min(Double(k + 1) / 120.0, 1.0)
                 let target = point + Vector2(x: -0.3 * t, y: 0.1 * t)
@@ -285,11 +275,14 @@ import Foundation
             }
             let b = world.body(of: id)!
             let moved = b.centroid.distance(to: c0)
-            #expect(moved > 0.15, "抓取未把气球拖过去（只移动了\(moved * 1000) mm）")
-            let indent = r0 - b.positions[p].distance(to: b.centroid)
-            #expect(indent > 0.005, "拖动中按压没有内陷")
-            #expect((b.edgeLambdas().max() ?? 0) <= (LatexLaw.calibrated.lambdaMax * 1.25), "拖动加按压时发散")
-            #expect(abs((b.regions[0].area / b.regions[0].standardArea) - 1.0) <= 0.1, "腔面积异常")
+            print("[surface] \(style) hold: centroid moved \(moved * 1000) mm, probe radial change \((r0 - b.positions[p].distance(to: b.centroid)) * 1000) mm")
+            #expect(moved < 0.01, "\(style)：⌘手势按住时整只气球被光标拖走了\(moved * 1000) mm")
+            if style == .normalPress {
+                let indent = r0 - b.positions[p].distance(to: b.centroid)
+                #expect(indent > 0, "原始（法向）模式按住拖动时受力点没有内陷")
+            }
+            #expect((b.edgeLambdas().max() ?? 0) <= (LatexLaw.calibrated.lambdaMax * 1.25), "\(style)：按住拖动时发散")
+            #expect(abs((b.regions[0].area / b.regions[0].standardArea) - 1.0) <= 0.1, "\(style)：腔面积异常")
         }
     }
 

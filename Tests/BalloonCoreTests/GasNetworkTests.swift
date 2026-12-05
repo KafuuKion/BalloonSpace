@@ -263,30 +263,40 @@ import Foundation
 
     /// Empty-end ramp profile: the full delta arrives within the duration, monotonically,
     /// with zero rate at a zero end; ramps at or above standard keep the linear schedule.
+    ///
+    /// The dry ramp clock is plain binary64 accumulation (`GasRamp.advance`; only shared-water and
+    /// selected-dry ramps use the compensated clock, and the dry clock is kept bit-identical), so 120
+    /// steps of 0.5/120 s may end one rounding short of the duration. The ramp then finishes on the
+    /// next step, which carries no more than a rounding residue of the delta.
+    /// (2026-12-05: the former `#expect(ramp.isFinished)` right after the 120th step assumed exact
+    /// accumulation; it failed for all six profiles while the delta was already delivered to 1e-12.)
     @Test func testEmptyEndProfileDeliversExactDeltaSmoothly() throws {
-        try withKnownIssue("Empty-end ramp never reports isFinished within the expected steps") {
-            let knee = 0.74
-            #expect(EmptyEndProfile(start: knee, delta: 1.5 * knee, knee: knee, mode: 2) == nil, "at/above standard stays linear")
-            #expect(EmptyEndProfile(start: 0.5 * knee, delta: -0.4 * knee, knee: knee, mode: 1) == nil, "mode 1 only touches zero ends")
-            for (start, delta) in [(knee, -knee), (0.0, knee), (0.0, 0.043 * knee), (0.957 * knee, -0.937 * knee), (0.5 * knee, 0.05 * knee), (0.2 * knee, 2 * knee)] {
-                let p = try #require(EmptyEndProfile(start: start, delta: delta, knee: knee, mode: 2))
-                var ramp = GasRamp(deltaMoles: delta, species: nil, deltaLiquid: 0, duration: 0.5, elapsed: 0)
-                ramp.emptyEnd = p
-                var applied = 0.0, previous = 1.0, rates: [Double] = []
-                for _ in 0..<120 {
-                    let f = ramp.advance(0.5 / 120)
-                    #expect(f >= 0)
-                    applied += f; rates.append(f)
-                    let r = ramp.remainingFraction(min(ramp.elapsed / ramp.duration, 1))
-                    #expect(r <= previous); previous = r
-                }
-                #expect(ramp.isFinished)
-                #expect(abs(applied - 1) <= 1e-12)
-                if start == 0 || start + delta == 0 {
-                    // Rate at the zero end is a small fraction of the peak (no snap into/out of empty).
-                    let end = start == 0 ? rates.first! : rates.last!
-                    #expect(end < (0.05 * rates.max()!))
-                }
+        let knee = 0.74
+        #expect(EmptyEndProfile(start: knee, delta: 1.5 * knee, knee: knee, mode: 2) == nil, "at/above standard stays linear")
+        #expect(EmptyEndProfile(start: 0.5 * knee, delta: -0.4 * knee, knee: knee, mode: 1) == nil, "mode 1 only touches zero ends")
+        for (start, delta) in [(knee, -knee), (0.0, knee), (0.0, 0.043 * knee), (0.957 * knee, -0.937 * knee), (0.5 * knee, 0.05 * knee), (0.2 * knee, 2 * knee)] {
+            let p = try #require(EmptyEndProfile(start: start, delta: delta, knee: knee, mode: 2))
+            var ramp = GasRamp(deltaMoles: delta, species: nil, deltaLiquid: 0, duration: 0.5, elapsed: 0)
+            ramp.emptyEnd = p
+            var applied = 0.0, previous = 1.0, rates: [Double] = []
+            for _ in 0..<120 {
+                let f = ramp.advance(0.5 / 120)
+                #expect(f >= 0)
+                applied += f; rates.append(f)
+                let r = ramp.remainingFraction(min(ramp.elapsed / ramp.duration, 1))
+                #expect(r <= previous); previous = r
+            }
+            #expect(abs(applied - 1) <= 1e-12, "the full delta arrives within the duration")
+            if !ramp.isFinished {
+                #expect(ramp.duration - ramp.elapsed <= ramp.duration * 1e-12, "short of the duration by more than rounding")
+                let tail = ramp.advance(0.5 / 120)
+                #expect(ramp.isFinished, "the step after the duration finishes the ramp")
+                #expect(abs(tail) <= 1e-12, "the finishing step carries only a rounding residue (\(tail))")
+            }
+            if start == 0 || start + delta == 0 {
+                // Rate at the zero end is a small fraction of the peak (no snap into/out of empty).
+                let end = start == 0 ? rates.first! : rates.last!
+                #expect(end < (0.05 * rates.max()!))
             }
         }
     }

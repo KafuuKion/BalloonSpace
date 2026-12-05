@@ -73,28 +73,13 @@ import Foundation
         return ratio
     }
 
-    @Test func testAllWaterBalloonsFollowCursorAtDefaultGrabLimit() throws {
-        try withKnownIssue("Grab transport throws world_hard_wall_penetration on a balloon resting on the floor") {
-            let shapes: [BalloonShape] = [.bunny, .rabbitCookie, .heart, .round, .donut, .notes, .treble]
-            for shape in shapes {
-                let ratio = try followRatio(shape: shape, liquid: true)
-                #expect(ratio >= 0.3, "\(shape.rawValue)水球跟随率\(ratio)低于0.3")
-            }
-        }
-    }
+    // testAllWaterBalloonsFollowCursorAtDefaultGrabLimit moved to the App's construction (2026-12-05): the
+    // reference fixture translated standard-size bodies to centroid height 0.14 m (into the floor; refused as
+    // world_hard_wall_penetration at external_transport) and filled them with setGas(.liquidWater), which the
+    // App refuses. ProductionReproTests.prodAllWaterBalloonsFollowCursorAtDefaultGrabLimit runs all seven
+    // families with the App's water route and the same 0.3 follow threshold.
 
-    @Test func testDryAirGrabIsUnchangedByWeightScaling() throws {
-        try withKnownIssue("Grab transport throws world_hard_wall_penetration on a balloon resting on the floor") {
-            let original = PhysicsWorld.grabMaxForceWeightMultiple
-            defer { PhysicsWorld.grabMaxForceWeightMultiple = original }
-
-            PhysicsWorld.grabMaxForceWeightMultiple = 0
-            let disabled = try followRatio(shape: .round, liquid: false)
-            PhysicsWorld.grabMaxForceWeightMultiple = 1
-            let enabled = try followRatio(shape: .round, liquid: false)
-
-            #expect(disabled > 0.8, "空气球基线抓取本身未跟随光标")
-            #expect(abs(enabled - disabled) <= 1e-12, "自重倍率改变了仍受原2N上限控制的空气球抓取")
-        }
-    }
+    // testDryAirGrabIsUnchangedByWeightScaling moved to the App's construction (2026-12-05): same fixture
+    // problem as above (pinned translation into the floor). ProductionReproTests.prodDryAirGrabIsUnchangedByWeightScaling
+    // keeps both checks (follow > 0.8; weight multiple 0 and 1 give bit-identical dry-air follow).
 }
