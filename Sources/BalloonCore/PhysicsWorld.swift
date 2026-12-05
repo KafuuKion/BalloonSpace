@@ -4673,7 +4673,8 @@ public final class PhysicsWorld {
             let areaDeficit = b.body.standardAreaDeficit()
             b.frameWorstSqueeze = squeeze
             b.frameAreaDeficit = areaDeficit
-            let crushed = areaDeficit >= settings.areaDeficitThreshold
+            let crushHold = crushRetreatHold(b, areaDeficit: areaDeficit)
+            let crushed = areaDeficit >= settings.areaDeficitThreshold && crushHold != false
             if PhysicsWorld.diagnosticRetreatCountsEnabled {
                 PhysicsWorld.diagnosticWorstDeficit = Swift.max(PhysicsWorld.diagnosticWorstDeficit, areaDeficit)
                 if crowded { PhysicsWorld.diagnosticRetreatCounts["拥挤成立", default: 0] += 1 }
@@ -4736,8 +4737,8 @@ public final class PhysicsWorld {
                 // 施密特触发（决策164）：亏空刚好压在门限上的球会在门限两侧抖，
                 // 每次回落一帧都把0.6秒的驻留计时清零，于是永远攒不满、永远退不掉
                 // （debug档实测20只里有2只卡在0.353这个位置）。回落到门限的八成以内只是**不再累加**，
-                // 不清零；真的松开了才清。
-                if areaDeficit < settings.areaDeficitThreshold * 0.8 {
+                // 不清零；真的松开了才清。No window holding it (`crushRetreatNeedsWindowHold`) counts as released.
+                if areaDeficit < settings.areaDeficitThreshold * 0.8 || crushHold == false {
                     b.retreat.decayCrowd(frameDt)
                 }
                 continue
@@ -4767,6 +4768,34 @@ public final class PhysicsWorld {
             b.retreatEnteredTick = tick
             limitRetreatSpeed(b)
         }
+    }
+
+    /// The crush retreat only while a window would hold it (option, off by default; 0 off, 1 bodies that hold
+    /// liquid, 2 every body).
+    ///
+    /// The crush condition measures the area deficit against the standard area, whatever caused it, and its
+    /// release (`observeCrushRelease`) asks only whether the normal-layer windows still cover the body. A body
+    /// that holds less than its standard contents has that deficit with no window near it: a resting body of
+    /// two water puffs, or two air puffs after a full deflate, is at about a quarter of its standard area (a
+    /// deficit of about 0.75 against the default threshold 0.45). It crosses the crush dwell (3 s), retreats
+    /// to another layer, is released by the same windows test after the shortest stay, returns, and starts
+    /// over: a layer change about every 4 s, without end, and never asleep (the dwell and the retreat speed
+    /// limit keep it ineligible). With the option the deficit counts only while the crush release would be
+    /// blocked now (the same expression), so the crush never admits a retreat that its own release would end
+    /// at once; under that condition, no window holding counts as released (the dwell decays).
+    public static var crushRetreatNeedsWindowHold = 0
+    /// nil: the option does not apply to this body or the deficit is below the Schmitt band (not evaluated);
+    /// otherwise whether the crush release would be blocked now.
+    private func crushRetreatHold(_ b: BalloonInstance, areaDeficit: Double) -> Bool? {
+        switch PhysicsWorld.crushRetreatNeedsWindowHold {
+        case 2: break
+        case 1: guard b.gas.totalLiquidVolume > 0 else { return nil }
+        default: return nil
+        }
+        guard areaDeficit >= settings.areaDeficitThreshold * 0.8 else { return nil }
+        return RetreatStateMachine.crushReleaseBlocked(windows: lastObstacles.windows,
+            boundingBox: b.body.solverBoundingBox, restBox: restReleaseBox(b),
+            maxOverlap: PhysicsWorld.crushReleaseMaxOverlap)
     }
 
     // MARK: - Per-balloon idle sleep (Q65/R22 "idle sleep on by default", BalloonSleepOptions)
@@ -4820,7 +4849,11 @@ public final class PhysicsWorld {
         }
         if sharedNodes.contains(where: { $0.members.contains(id) }) { return "shared" }
         if b.gas.jet.isActive || b.gas.hasSharedWetTimedCapacityPreset || b.gas.hasSharedWetPositiveCapacityPreset { return "gas" }
-        if PhysicsWorld.liquidSurfacesEnabled && b.gas.totalLiquidVolume > 0 { return "liquid" }
+        if PhysicsWorld.liquidSurfacesEnabled && b.gas.totalLiquidVolume > 0 {
+            if !PhysicsWorld.liquidSurfaceSleepsSettled { return "liquid" }
+            if !b.body.liquidSurfacesSettled(env: environment.environment, maxOffset: PhysicsWorld.sleepMaxSpeed / 60,
+                                             maxSpeed: PhysicsWorld.sleepMaxSpeed) { return "liquidSurface" }
+        }
         let r = b.retreat
         if r.isRetreated { return "retreated" }
         if r.speedLimitRemaining > 0 { return "retreatSpeed" }
@@ -7731,6 +7764,17 @@ public final class PhysicsWorld {
     /// 水位可视化（IF提案）：算不算每腔液面并放进快照。默认**关**：渲染侧还没有接，
     /// 开着每帧多付一次逐腔的液面求解与一个四标量振子，关着这条路径一行不跑，既有测试与A到E逐位不变。
     public static var liquidSurfacesEnabled = false
+    /// With `liquidSurfacesEnabled`, a body that holds liquid may sleep once every chamber's surface has settled
+    /// (option, off by default; off: such a body never sleeps, as before).
+    ///
+    /// A sleeping body sits the frame out, so `endFrame` no longer advances its slosh oscillators
+    /// (`SoftBalloon.advanceLiquidSurfaces`): a body that fell asleep with its surface still moving would show
+    /// that surface frozen mid-slosh until it wakes. That is why every body with liquid was kept awake while the
+    /// surfaces are on. On a still body the oscillators' targets are level (no chamber acceleration) and they
+    /// decay towards them; with the option a body is eligible only while every surface is within the sleep
+    /// thresholds of level (edge offset at most one still frame's travel, `sleepMaxSpeed / 60`, and edge speed
+    /// at most `sleepMaxSpeed`), so the surface it keeps while asleep is the one it shows anyway.
+    public static var liquidSurfaceSleepsSettled = false
 
     /// 逐腔液面快照：水平液面由静压同一口径求出，法向与驻波由晃荡近似给出（`SoftBalloon.advanceLiquidSurfaces`）。
     private func liquidSurfaces(of body:SoftBalloon,env:GasEnvironment)->[LiquidSurfaceSnapshot]? {

@@ -518,11 +518,18 @@ public struct RetreatStateMachine: Equatable, Codable, Sendable {
                                              maxOverlap: Double = 0) -> Bool {
         guard isRetreated, isCrushed, !isCrowded else { return false }
         if !dwellSatisfied { return false }
-        if Self.releaseBlocked(windows: windows, boundingBox: boundingBox, restBox: restBox,
-                               maxOverlap: maxOverlap,
-                               include: { $0.layer == .normal }) { return false }
+        if Self.crushReleaseBlocked(windows: windows, boundingBox: boundingBox, restBox: restBox,
+                                    maxOverlap: maxOverlap) { return false }
         finishRetreat()
         return true
+    }
+
+    /// The windows still hold a crush retreat (`observeCrushRelease`): true = it would not return. The same
+    /// expression gates the crush entry under `PhysicsWorld.crushRetreatNeedsWindowHold`.
+    static func crushReleaseBlocked(windows: [WindowObstacle], boundingBox: BoardRect, restBox: BoardRect?,
+                                    maxOverlap: Double) -> Bool {
+        releaseBlocked(windows: windows, boundingBox: boundingBox, restBox: restBox,
+                       maxOverlap: maxOverlap, include: { $0.layer == .normal })
     }
 
     /// 「出生时留白装不下」那条的返回判定（交接段第十一节）：窗口让开了就回普通层。

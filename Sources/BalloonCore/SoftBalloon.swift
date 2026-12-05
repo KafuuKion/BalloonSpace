@@ -10255,6 +10255,22 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         }
     }
 
+    /// Every chamber's liquid surface is level within `maxOffset` (m, at the surface edge: tilt x half width,
+    /// plus the wave amplitude) and moves no faster than `maxSpeed` (m/s, the same at the edge)
+    /// (`PhysicsWorld.liquidSurfaceSleepsSettled`). Chambers whose surface cannot be found count as settled.
+    func liquidSurfacesSettled(env: GasEnvironment, maxOffset: Double, maxSpeed: Double) -> Bool {
+        let gMag = env.gravity.length
+        guard gMag > 0 else { return true }
+        let down = env.gravity * (1.0 / gMag)
+        for region in regions where !region.isThroat && region.liquidVolume > 0 {
+            guard let s = liquidSurface(region: region, down: down) else { continue }
+            let half = 0.5 * liquidSurfaceWidth(region: region, down: down, level: s.level)
+            if abs(region.surfaceTilt) * half + abs(region.surfaceWave) > maxOffset { return false }
+            if abs(region.surfaceTiltRate) * half + abs(region.surfaceWaveRate) > maxSpeed { return false }
+        }
+        return true
+    }
+
     /// 液面处腔多边形的水平跨度（晃荡模型的容器宽度L）。
     func liquidSurfaceWidth(region: Region, down: Vector2, level: Double) -> Double {
         let right = Vector2(x: -down.y, y: down.x)
