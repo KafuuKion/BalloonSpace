@@ -6743,7 +6743,8 @@ public final class PhysicsWorld {
         }
     }
 
-    /// Static friction over the whole substep (option, off by default; 0 off, 1 bodies that hold water, 2 every body).
+    /// Static friction over the whole substep (option, off by default; 0 off, 1 bodies that hold water, 2 every body,
+    /// 3 bodies that hold water and every body at rest).
     ///
     /// The first wall pass resolves a contact's friction against the vertex's predicted velocity only; the area,
     /// edge, shape and attachment passes that follow move the contact vertices along the wall with no friction.
@@ -6757,6 +6758,16 @@ public final class PhysicsWorld {
     /// x the penetration the first pass resolved, less the friction correction already applied). A sliding contact
     /// keeps its kinetic friction. 1 leaves every body without water bit-identical; 2 also stops the 1-2 mm/s creep
     /// of a dry body refilled after a full deflate, and changes dry results.
+    ///
+    /// The same slide moves a slack dry body (about a quarter of its standard area or less, whether refilled after a
+    /// full deflate or deflated that far): at rest the membrane pass before the contacts pushes the floor patch along
+    /// the floor every substep and the area and shape passes pull it most of the way back (Round, two puffs after a
+    /// full deflate: +27 um, -8 um, -13 um per substep, net 6.7 um = 1.6 mm/s); the first pass's friction acts on the
+    /// patch's stored velocity, 0.3 mm/s there against its true 1.6 mm/s, so nothing resists the net slide. A taut
+    /// body's passes agree on the patch (net 0) and it rests. 3: as 1, and every other body while the sleep logic
+    /// counts it still (`sleepQuietSeconds` > 0: eligible, its frame moves under `sleepMaxSpeed`, within
+    /// `sleepMaxDrift`); moving, held and newly woken bodies keep the first-pass friction alone, so the drop and drag
+    /// feel is unchanged, but resting piles and a window pressing a resting body change (no hold while sleep is off).
     public static var substepStaticFriction = 0
     /// With `substepStaticFriction`: false holds each contact vertex within its own budget; true holds only the
     /// contact patch's mean slide, one shift for all its vertices within the summed budget, and leaves the patch's
@@ -6766,6 +6777,7 @@ public final class PhysicsWorld {
         switch PhysicsWorld.substepStaticFriction {
         case 2: return true
         case 1: return b.gas.totalLiquidVolume > 0
+        case 3: return b.gas.totalLiquidVolume > 0 || b.sleepQuietSeconds > 0
         default: return false
         }
     }
