@@ -277,6 +277,44 @@ import Foundation
         print("[waterfix] pure-water deflate \(family): water \(water) m^3 emptied, peak vertex speed \(peak) m/s")
     }
 
+    /// Every family on the App's World: a body holding water comes to rest on the floor with
+    /// `PhysicsWorld.substepStaticFriction` (switched on here if it is off; the patch variant as set). Two routes:
+    /// three water puffs into the fresh body (water and gas), and fill, full deflate, two water puffs (only water).
+    /// After 600 frames the centroid may not drift more than 0.5 mm over the next 120 frames (Donut with water and
+    /// gas first rolls back and forth with a decaying amplitude, 61, 16, 4, 1.6 mm, and sleeps about 510 frames
+    /// after the puffs). Without the option the floor contact's friction holds the contact patch only against the
+    /// predicted velocity; the area, edge and shape passes then slide it along the floor under the water's
+    /// pressure, and the body slides without end at constant speed (only water 2-12 mm/s over the seven families,
+    /// Round 12 mm/s; water and gas 2-9 mm/s).
+    @Test(arguments: ["round", "heart", "donut", "bunny", "notes", "rabbit-cookie", "treble"])
+    func waterBalloonsComeToRestOnTheFloor(family: String) throws {
+        let saved = PhysicsWorld.substepStaticFriction
+        if saved == 0 { PhysicsWorld.substepStaticFriction = 1 }
+        defer { PhysicsWorld.substepStaticFriction = saved }
+        for onlyWater in [false, true] {
+            let (p, id) = try Self.grabRouteWorld(family)
+            func waterPuff() throws {
+                try p.world.validateSharedWaterInput(balloonID: id)
+                try p.step([.setNextGas(species: .liquidWater), .inflate(id: id, mode: .once, cursor: nil)])
+                for _ in 0..<59 { try p.step() }
+            }
+            for _ in 0..<3 { try waterPuff() }
+            if onlyWater {
+                try p.step([.inflate(id: id, mode: .toEmpty, cursor: nil)])
+                for _ in 0..<239 { try p.step() }
+                for _ in 0..<2 { try waterPuff() }
+                #expect(try p.gas(id).totalMoles == 0, "\(family): not a pure-water body")
+            }
+            #expect(try p.gas(id).totalLiquidVolume > 0)
+            for _ in 0..<600 { try p.step() }
+            let start = try p.body(id).centroid
+            for _ in 0..<120 { try p.step() }
+            let drift = (try p.body(id).centroid - start).length
+            #expect(drift < 0.0005, "\(family) \(onlyWater ? "only water" : "water and gas"): centroid drifted \(drift * 1000) mm in 120 frames")
+            print("[wetsettle] \(family) \(onlyWater ? "only water" : "water and gas"): centroid drift \(drift * 1000) mm in 120 frames after 600")
+        }
+    }
+
     /// A window lowered onto a body holding water (three App water puffs, 120 frames) presses it against the floor toward
     /// 80 % of its outline area, holds, lifts, and 120 frames follow (window edge as ProductionReproTests.pressFromTop:
     /// at most 200 points per second). The pressed wall crosses itself far apart along one loop for a substep (Notes:

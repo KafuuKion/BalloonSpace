@@ -1,6 +1,18 @@
 import Foundation
 import Synchronization
 
+/// One static-wall contact of a substep's first wall pass (`PhysicsWorld.substepStaticFriction`).
+struct HeldWallContact {
+    let vertex: Int
+    let normal: Vector2
+    let offset: Double
+    let friction: Double
+    /// Penetration the first pass resolved, m.
+    let depth: Double
+    /// Tangential friction correction applied so far this substep, m (signed along the wall tangent).
+    var used: Double
+}
+
 /// 一只气球在世界中的实例（世界内部状态）。
 final class BalloonInstance {
     let id: BalloonID
@@ -69,6 +81,9 @@ final class BalloonInstance {
     /// 决策173 的斜坡只认**新出现的窗口**，而需求方那条复现里窗口早就在、新的是气球，
     /// 于是接触在第0帧全额施加（交接段第十节怀疑2，人为让斜坡生效后首交错帧 0→2或3）。
     let bornAt: Double
+    /// This substep's static-wall contacts of the first wall pass (`PhysicsWorld.substepStaticFriction`): the
+    /// vertex, the wall, the penetration it resolved and the tangential friction correction applied so far.
+    var heldWallContacts: [HeldWallContact] = []
     /// Per-balloon idle sleep (Q65/R22, see `PhysicsWorld.prepareIdleSleep`): while true the balloon
     /// is left out of the frame's integration and keeps its exact state; frames still publish it.
     var isSleeping = false
@@ -5374,6 +5389,7 @@ public final class PhysicsWorld {
             }
             substepWalls[b.id] = walls
             b.body.currentNumericalEndpointWallPlanes=walls.filter{$0.velocity.lengthSquared==0}.map{($0.normal,$0.offset)}
+            b.heldWallContacts.removeAll(keepingCapacity: true)
             if !skipWalls {
                 for wall in walls {
                     if rigid { projectWallRigid(wall, on: b, dt: dt) } else { projectWallRecording(wall, on: b, dt: dt) }
@@ -6670,6 +6686,8 @@ public final class PhysicsWorld {
     private func projectWallRecording(_ wall: HalfPlaneWall, on b: BalloonInstance, dt: Double, normalOnly: Bool = false) {
         let body = b.body
         var touched = false
+        let holds = wall.velocity.lengthSquared == 0 && wall.friction > 0 && holdsSubstepStaticFriction(b)
+        let tangent = Vector2(x: -wall.normal.y, y: wall.normal.x)
         for i in 0..<body.vertexCount {
             let point = body.solverPositions[i]
             let distance = point.dot(wall.normal) - wall.offset
@@ -6680,10 +6698,82 @@ public final class PhysicsWorld {
                                     friction: normalOnly ? 0 : wall.friction, dt: dt,
                                     hardContactOffset: SoftBalloon.contactLambdaFalloff ? nil : wall.offset); guard body.provenanceFailureReason == nil else { return }
                 b.contactNormals[i] = ContactNormalSnapshot(vertex: i, normal: SIMD2(Float(wall.normal.x), Float(wall.normal.y)), windowID: nil)
+                if holds && !normalOnly {
+                    b.heldWallContacts.append(HeldWallContact(vertex: i, normal: wall.normal, offset: wall.offset,
+                        friction: wall.friction, depth: -distance, used: (body.solverPositions[i] - point).dot(tangent)))
+                }
             }
         }
+        if holds && normalOnly { holdStaticWallContacts(wall, on: b) }
         if touched && !b.frameContacts.contains(where: { $0.windowID == nil && $0.normal == wall.normal }) {
             b.frameContacts.append(WindowContactObservation(normal: wall.normal, windowID: nil))
+        }
+    }
+
+    /// Static friction over the whole substep (option, off by default; 0 off, 1 bodies that hold water, 2 every body).
+    ///
+    /// The first wall pass resolves a contact's friction against the vertex's predicted velocity only; the area,
+    /// edge, shape and attachment passes that follow move the contact vertices along the wall with no friction.
+    /// A load that those passes balance inside the body every substep then slides the contact patch: the
+    /// enclosed water's pressure pushes the contact vertices along the floor and the free vertices the other
+    /// way (zero net force); friction holds only the first part, so the floor gives the body a net push each
+    /// substep, and the body slides at the speed where velocity retention takes that push back (pure water 2-12
+    /// mm/s over the seven families, Round 12 mm/s; water and gas 2-9 mm/s; without end and without sleep). Each late
+    /// normal wall pass then holds the contacts that touched the static wall in the first pass and still touch it:
+    /// their tangential displacement since the substep start is cancelled within the same Coulomb budget (friction
+    /// x the penetration the first pass resolved, less the friction correction already applied). A sliding contact
+    /// keeps its kinetic friction. 1 leaves every body without water bit-identical; 2 also stops the 1-2 mm/s creep
+    /// of a dry body refilled after a full deflate, and changes dry results.
+    public static var substepStaticFriction = 0
+    /// With `substepStaticFriction`: false holds each contact vertex within its own budget; true holds only the
+    /// contact patch's mean slide, one shift for all its vertices within the summed budget, and leaves the patch's
+    /// deformation along the wall as before (a resting Notes knot corner is not squeezed).
+    public static var substepStaticFrictionPatch = false
+    func holdsSubstepStaticFriction(_ b: BalloonInstance) -> Bool {
+        switch PhysicsWorld.substepStaticFriction {
+        case 2: return true
+        case 1: return b.gas.totalLiquidVolume > 0
+        default: return false
+        }
+    }
+    private func holdStaticWallContacts(_ wall: HalfPlaneWall, on b: BalloonInstance) {
+        let body = b.body
+        let start = body.selfCCDStartPositions
+        guard start.count == body.vertexCount else { return }
+        let x = body.solverPositions
+        let tangent = Vector2(x: -wall.normal.y, y: wall.normal.x)
+        // Contacts of this wall that still touch it: no farther from it than the penetration this substep resolved.
+        var held: [(k: Int, slide: Double)] = []
+        for k in b.heldWallContacts.indices {
+            let c = b.heldWallContacts[k]
+            guard c.normal == wall.normal, c.offset == wall.offset else { continue }
+            let p = x[c.vertex]
+            guard p.dot(wall.normal) - wall.offset <= c.depth else { continue }
+            held.append((k, (p - start[c.vertex]).dot(tangent)))
+        }
+        guard !held.isEmpty else { return }
+        if PhysicsWorld.substepStaticFrictionPatch {
+            // The patch as a whole: its mean slide is cancelled within the patch's summed budget, one shift for all.
+            var used = 0.0, slide = 0.0, budget = 0.0
+            for h in held { let c = b.heldWallContacts[h.k]; used += c.used; slide += h.slide; budget += c.friction * c.depth }
+            let total = Swift.min(Swift.max(used - slide, -budget), budget)
+            let correction = (total - used) / Double(held.count)
+            guard correction != 0, correction.isFinite else { return }
+            for h in held {
+                body.holdWallContact(vertex: b.heldWallContacts[h.k].vertex, by: tangent * correction)
+                guard body.provenanceFailureReason == nil else { return }
+                b.heldWallContacts[h.k].used += correction
+            }
+            return
+        }
+        for h in held {
+            let c = b.heldWallContacts[h.k]
+            let budget = c.friction * c.depth
+            let total = c.friction.isInfinite ? c.used - h.slide : Swift.min(Swift.max(c.used - h.slide, -budget), budget)
+            let correction = total - c.used
+            guard correction != 0 else { continue }
+            body.holdWallContact(vertex: c.vertex, by: tangent * correction); guard body.provenanceFailureReason == nil else { return }
+            b.heldWallContacts[h.k].used = total
         }
     }
 

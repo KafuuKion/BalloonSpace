@@ -10608,6 +10608,12 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         gasLoadContactBits[i] |= Self.gasLoadSweepNow
     }
 
+    /// A static-friction hold along a wall (`PhysicsWorld.substepStaticFriction`): the position only, counted as
+    /// velocity like the first wall pass's friction; no contact bookkeeping.
+    func holdWallContact(vertex i: Int, by d: Vector2) {
+        guard provenancePoseMutationAllowed() else { return }
+        workingPositions[i] += d
+    }
     /// 顶点位移（跨气球接触与附着约束的最小写接口）。
     @inline(__always)
     public func displace(vertex i: Int, by d: Vector2) {
