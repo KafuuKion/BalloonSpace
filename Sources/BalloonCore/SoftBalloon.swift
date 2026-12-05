@@ -10932,13 +10932,13 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     /// its own and dilutes every window that reaches it, so the gas pressure cannot round the
     /// sharp tip where the neck meets the face.
     public static var gasAreaSmoothByArcLength = false
-    /// Option (off by default, probe knob `areabridge=1`): a holed chamber's vertex list names
+    /// Default on since 2026-12-05 (user decision; probe knob `areabridge=0` turns it off): a holed chamber's vertex list names
     /// its bridge vertex twice (outer loop -> hole and back), and each occurrence received that
     /// vertex's whole boundary gradient, so the area pass moved it twice (the smoothed field also
     /// counted it twice): about 2.2x its neighbours' push. Over a fast deflation the Donut's
     /// bridge vertex v100 (outer ring, opposite the knot) fell behind its neighbours into a
     /// 6 px needle. With the option every vertex takes its push once.
-    public static var gasAreaBridgeVertexOnce = false
+    public static var gasAreaBridgeVertexOnce = true
     private func projectGasAreaUniform(ids: [Int], grads gradsIn: [Vector2], mouthIDs: [Int], mouthGrads mouthGradsIn: [Vector2],
                                        error c: Double, maxCorrection: Double) {
         var grads = gradsIn, mouthGrads = mouthGradsIn
@@ -16437,10 +16437,10 @@ extension SoftBalloon {
     }
 }
 
-// MARK: - Free wall gap (option, default off)
+// MARK: - Free wall gap (default 2.5 mm since 2026-12-05, user decision)
 
 extension SoftBalloon {
-    /// Option (metres, 0 = off; probe knob `wallgap` in mm). Two walls of one outline loop that
+    /// Gap floor (metres, 0 = off; probe knob `wallgap` in mm, `wallgap=0` turns it off). Two walls of one outline loop that
     /// face each other across open space (a cleft between ears, lobes or curls) may not close
     /// below min(this, their gap in the goal shape, their gap at the substep start) within a
     /// substep. It is a contact between the walls: the closing motion stops (positions only, so
@@ -16462,7 +16462,7 @@ extension SoftBalloon {
     /// mouth region (its vertices and edges, so the knot/body crotch too) and vertices pressed
     /// by a wall or window this substep or the last are left alone, as are pairs within
     /// `freeWallGapMinRing` vertices along the loop.
-    public static var freeWallGapFloor = 0.0
+    public static var freeWallGapFloor = 0.0025
     public static var freeWallGapMinRing = 3
     public static var freeWallGapPasses = 2
     /// A facing pair is at least this many floors apart along the outline (probe `wallgaparc`).
