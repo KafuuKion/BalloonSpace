@@ -467,7 +467,8 @@ struct AppSettings: Codable, Equatable {
     /// 6：出厂预设颜色由三色扩到七色（决策153）。7：过充恢复拆成独立开关（决策157）。
     /// 8：把被`clamped()`钉在下限0.1%的「默认气球大小」放回哨兵值重新回填（决策183，0.10.0 的显示回归）。
     /// 9：Q65把旧的「只降频」改为放慢模拟时间，新默认性能动作改为减速。
-    static let currentSchemaVersion = 9
+    /// 10：按压力度默认5 N改为30 N、允许范围0到20 N改为0到50 N（用户2026-12-06）。
+    static let currentSchemaVersion = 10
     var schemaVersion = AppSettings.currentSchemaVersion
 
     // MARK: 通用
@@ -673,9 +674,11 @@ struct AppSettings: Codable, Equatable {
     /// 单次充气平滑时长，s（架构5节新增设置项），可为0。
     var singlePuffSmoothingSeconds: Double = 0.1
 
-    // MARK: 按压与拉扯（需求方2026-09-15的交互澄清，默认值见决策76、79、91）
-    /// 1倍力度的外力大小，N。0到20。
-    var surfaceForceNewtons: Double = 5.0
+    // MARK: 按压与拉扯（需求方2026-09-15的交互澄清，默认值见决策76、79、91；力度默认与范围见用户2026-12-06）
+    /// 1倍力度的外力大小，N。0到50。默认30 N：App的球皮局部很硬，5 N在Round最宽处只压进0.2 mm；
+    /// 30 N约1.3 mm、加力键1.5倍约2 mm。上限50 N是现有物理下结口不起折的上限（App世界实测，七个形状、
+    /// 按压／拉扯／光标两向，50 N都无折、70 N起拉扯时结口出现1到2 mm的折）。见`PhysicsSettings.surfaceForceNewtons`。
+    var surfaceForceNewtons: Double = 30.0
     /// 加力键的力度倍率，1到5。
     var surfaceForceBoostMultiplier: Double = 1.5
     /// 受力面宽度，mm（约三指并拢）。
@@ -939,7 +942,7 @@ struct AppSettings: Codable, Equatable {
         s.specularGain = min(max(s.specularGain, 0), 1)
         s.maxLightsPerBalloon = min(max(s.maxLightsPerBalloon, 0), 8)
         s.windowLightingMultiplier = min(max(s.windowLightingMultiplier, 0.5), 6.0)
-        s.surfaceForceNewtons = min(max(s.surfaceForceNewtons, 0), 20)
+        s.surfaceForceNewtons = min(max(s.surfaceForceNewtons, 0), 50)
         s.surfaceForceBoostMultiplier = min(max(s.surfaceForceBoostMultiplier, 1), 5)
         s.surfaceForcePatchWidthMM = min(max(s.surfaceForcePatchWidthMM, 1), 500)
         s.surfaceForceRampSeconds = min(max(s.surfaceForceRampSeconds, 0), 5)

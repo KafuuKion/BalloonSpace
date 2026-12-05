@@ -403,7 +403,7 @@ struct BalloonSettingsTab: View {
                 if model.handRotationControlsAvailable || model.grabSpinControlAvailable {
                     Toggle(L("抓取时允许气球自转"), isOn: $model.settings.allowSpinWhileGrabbed)
                 }
-                SliderWithField(title: L("按压力度"), value: $model.settings.surfaceForceNewtons, range: 0...20, suffix: "N", enabled: surfaceControlsAvailable)
+                SliderWithField(title: L("按压力度"), value: $model.settings.surfaceForceNewtons, range: 0...50, suffix: "N", enabled: surfaceControlsAvailable)
                 SliderWithField(title: L("加力键倍率"), value: $model.settings.surfaceForceBoostMultiplier, range: 1...5, suffix: L("倍"), enabled: surfaceControlsAvailable)
                 SliderWithField(title: L("受力面宽度"), value: $model.settings.surfaceForcePatchWidthMM, range: 1...500, suffix: "mm", enabled: surfaceControlsAvailable)
                 SliderWithField(title: L("力度斜坡时长"), value: $model.settings.surfaceForceRampSeconds, range: 0...5, suffix: L("秒"), enabled: surfaceControlsAvailable)

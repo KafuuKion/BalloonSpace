@@ -84,7 +84,7 @@ import Foundation
 
     /// 1倍力度在标准形态侧面按压，受力点内陷约2 cm（需求方给的标定基准，允许±0.8 cm）。实测5 N → 19.9 mm。
     @Test func testPressIndentsAboutTwoCentimetres() throws {
-        try withKnownIssue("Open defect, both backends: the 1x (5 N) press indents 1.8 mm here and 0.37 mm on the App's World, not about 20 mm (Q44); no fade attenuates it, the local skin response is far stiffer (docs/reviews/known-issues-20261205.md)") {
+        try withKnownIssue("Open defect, both backends: the 1x press (30 N since 2026-12-06, was 5 N) indents far less than 20 mm (Q44); the local skin response is far stiffer, and forces that would reach 2 cm fold the held knot (docs/requirements/confirmed-current.md 2026-12-06)") {
             let r = try indent(force: .press)
             #expect(abs(r.depth - 0.02) <= 0.008, "1倍力度按压内陷\(r.depth * 1000) mm")
             #expect(abs(r.area - 1.0) <= 0.05, "按压时腔面积异常")
@@ -96,11 +96,9 @@ import Foundation
         #expect((try indent(force: .press, boosted: true).depth) > (try indent(force: .press).depth * 1.3))
     }
 
-    /// 拉扯让受力点向外凸。
+    /// 拉扯让受力点向外凸。2026-12-06 默认力度改为30 N后通过（5 N时只有约0.7 mm，曾包为已知问题）。
     @Test func testPullBulgesOutward() throws {
-        try withKnownIssue("Open defect, both backends: the 1x pull bulges less than 4 mm (0.68 mm on the App's World); same stiff local skin response as the press (docs/reviews/known-issues-20261205.md)") { () throws in
-            #expect((try indent(force: .pull).depth) < (-0.004))
-        }
+        #expect((try indent(force: .pull).depth) < (-0.004))
     }
 
     /// 整体抓住：产品里的按压手势本身带抓取（需求方2026-09-15：左键一律抓住，按住期间可拖动），
@@ -187,16 +185,14 @@ import Foundation
 
     /// 持续往球外拉，受力点相对质心变远；持续往球里推，变近。**方向只由光标怎么走决定**。
     @Test func testCursorPullFollowsTheCursorInBothDirections() throws {
-        try withKnownIssue("Open defect, both backends: pushing the cursor inward at 0.3 m/s moves the skin 1.7 mm here and 0.10 mm on the App's World, 2 mm needed; same stiff local skin response as the press (docs/reviews/known-issues-20261205.md)") {
-            // 0.3 m/s是「甩一下」的量级。圆球的侧面很硬，80 mm/s那种慢拖只有0.05 mm，肉眼看不见——
-            // 形变来自球体落在光标后面的超前量，拖得越快超前量越大（决策152）。
-            let out = try cursorPull(offset: Vector2(x: 0.3, y: 0))
-            let into = try cursorPull(offset: Vector2(x: -0.3, y: 0))
-            #expect(out.radial > 0.002, "往外拉应当把球皮拉出去，实测\(out.radial * 1000) mm")
-            #expect(into.radial < (-0.002), "往里推应当把球皮压进去，实测\(into.radial * 1000) mm")
-            #expect(abs(out.area - 1.0) <= 0.05)
-            #expect(abs(into.area - 1.0) <= 0.05)
-        }
+        // 0.3 m/s是「甩一下」的量级。圆球的侧面很硬，80 mm/s那种慢拖只有0.05 mm，肉眼看不见——
+        // 形变来自球体落在光标后面的超前量，拖得越快超前量越大（决策152）。
+        let out = try cursorPull(offset: Vector2(x: 0.3, y: 0))
+        let into = try cursorPull(offset: Vector2(x: -0.3, y: 0))
+        #expect(out.radial > 0.002, "往外拉应当把球皮拉出去，实测\(out.radial * 1000) mm")
+        #expect(into.radial < (-0.002), "往里推应当把球皮压进去，实测\(into.radial * 1000) mm")
+        #expect(abs(out.area - 1.0) <= 0.05)
+        #expect(abs(into.area - 1.0) <= 0.05)
     }
 
     // testCursorPullRelaxesWhenTheCursorStops was retired 2026-12-05 (known-issue review,
@@ -287,9 +283,12 @@ import Foundation
     }
 
     /// 手势中途切换方向（需求方2026-09-15）：`surfaceForceSet`不重开手势，内陷应翻成外凸。
+    /// 量的是切换机制，力度钉在旧默认5 N：这只参考世界的圆球在不抓取（自平衡分支）时，30 N拉扯会把一条边
+    /// 拉到λ 7.55（上限6.97）；产品口径（App世界、默认力度、抓取与不抓取）见
+    /// `ProductionReproTests.prodSurfaceForceSetSwitchesDirection`。
     @Test func testSurfaceForceSetSwitchesDirection() throws {
         // shift切换按压与拉扯只在法向那一档有意义：光标拉扯档的方向由光标怎么走隐含决定（决策152）
-        let (world, id) = try makeFloating { $0.surfaceGestureStyle = .normalPress }
+        let (world, id) = try makeFloating { $0.surfaceGestureStyle = .normalPress; $0.surfaceForceNewtons = 5 }
         let dir = Vector2(x: 1, y: 0)
         let body = world.body(of: id)!
         let point = body.centroid + dir * (radius(world, id, towards: dir) + 0.02)

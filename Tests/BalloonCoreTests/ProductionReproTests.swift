@@ -1043,36 +1043,144 @@ private let board24 = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2
 
     // MARK: - 4. surface press calibration (SurfaceForceTests)
 
-    /// SurfaceForceTests.testPressIndentsAboutTwoCentimetres on the App's World: the default 1x force
-    /// (5 N) pressed on the side of a standard round, original (normal) ⌘ style, held 4 s with the grab.
+    /// The App's meshes carry a dense neck, so the vertex-mean centroid sits far below the main chamber
+    /// (Round: about 115 mm below its widest point). "Centroid plus half width" is then outside the balloon,
+    /// next to the neck; press where a user does: just inside the widest outline vertex along `dir`.
+    private func widestSide(_ body: SoftBalloon, _ dir: Vector2) -> (vertex: Int, point: Vector2) {
+        let outer = body.loopRanges[0]
+        let v = (outer.start..<(outer.start + outer.count)).max { body.positions[$0].dot(dir) < body.positions[$1].dot(dir) }!
+        return (v, body.positions[v] - dir * 0.005)
+    }
+
+    /// Per outline vertex: turn (degrees) with 3 mm arc arms, and its distance from the midpoint of the arm ends.
+    private func turnsAndFoldHeights(_ b: SoftBalloon) -> [(turn: Double, height: Double)] {
+        var out = [(turn: Double, height: Double)](repeating: (0, 0), count: b.vertexCount)
+        for r in b.loopRanges {
+            let n = r.count
+            func p(_ k: Int) -> Vector2 { b.positions[r.start + ((k % n) + n) % n] }
+            for k in 0..<n {
+                var back = k, acc = 0.0
+                while acc < 0.003 && k - back < n / 4 { acc += p(back).distance(to: p(back - 1)); back -= 1 }
+                var fwd = k; acc = 0
+                while acc < 0.003 && fwd - k < n / 4 { acc += p(fwd).distance(to: p(fwd + 1)); fwd += 1 }
+                let a = (p(k) - p(back)).normalized(or: .zero), c = (p(fwd) - p(k)).normalized(or: .zero)
+                out[r.start + k] = (acos(max(-1.0, min(1.0, a.dot(c)))) * 180 / .pi, p(k).distance(to: (p(back) + p(fwd)) * 0.5))
+            }
+        }
+        return out
+    }
+
+    /// Hold a side press or pull (original ⌘ normal style, with the grab, as the App sends it) for 4 s at
+    /// `force` on the widest side. Returns the dent depth (press positive) and the largest new fold away
+    /// from the dent: a vertex whose 3 mm turn rose by more than 60 degrees, measured by its fold height.
+    private func holdSideForce(_ shape: BalloonShape, force: Double, mode: SurfaceForceMode,
+                               boosted: Bool) throws -> (depth: Double, foldAway: Double) {
+        var settings = PhysicsSettings()
+        settings.skinLeakEnabled = false
+        settings.nozzleLeakEnabled = false
+        settings.gravity = 0
+        settings.surfaceGestureStyle = .normalPress
+        settings.surfaceForceNewtons = force
+        let p = try ProductionWorld(settings, seed: 3, display: board24)
+        let centre = Vector2(x: 1.2, y: 0.8)
+        let id = try p.spawn(shape, at: centre)
+        try p.world.translate(id: id, by: centre - p.body(id).centroid)
+        p.world.setVelocity(of: id, .zero)
+        for _ in 0..<120 { try p.step() }
+        let body = try p.body(id)
+        let dir = Vector2(x: 1, y: 0)
+        let (v, point) = widestSide(body, dir)
+        let r0 = (body.positions[v] - body.centroid).dot(dir)
+        let base = turnsAndFoldHeights(body)
+        let near = body.positions.map { $0.distance(to: body.positions[v]) < 0.1 }
+        var commands: [WorldCommand] = [.grabBegin(id: id, worldPoint: point),
+                                        .surfaceForceBegin(id: id, worldPoint: point, mode: mode, boosted: boosted)]
+        var foldAway = 0.0
+        for k in 0..<240 {
+            try p.step(commands); commands = []
+            if k % 4 == 3 {
+                let t = turnsAndFoldHeights(try p.body(id))
+                for i in t.indices where !near[i] && t[i].turn - base[i].turn > 60 {
+                    foldAway = max(foldAway, t[i].height - base[i].height)
+                }
+            }
+        }
+        let b = try p.body(id)
+        return (r0 - (b.positions[v] - b.centroid).dot(dir), foldAway)
+    }
+
+    /// SurfaceForceTests.testPressIndentsAboutTwoCentimetres on the App's World: the default 1x force pressed
+    /// on the widest side of a standard round, original (normal) ⌘ style, held 4 s with the grab.
     /// Q44 (user acceptance 2026-09-15): the deformation magnitude is "2 cm for 20 N, not 2 to 3 N", and the
-    /// default force was calibrated to about 2 cm (19.9 mm at 5 N); Q84/R04 keep the local deformation in
-    /// both ⌘ modes. Open defect: see docs/reviews/known-issues-20261205.md.
+    /// default force was calibrated to about 2 cm. 2026-12-06 the user raised the default (5 -> 30 N, range
+    /// 0-50 N) without redoing physics; 30 N reaches about 1.3 mm there and 2 cm would need about 450 N, where
+    /// the held body's knot folds (docs/requirements/confirmed-current.md 2026-12-06). Still open.
     @Test func prodPressIndentsAboutTwoCentimetres() throws {
-        try withKnownIssue("production: 5 N press indents 0.37 mm, not about 20 mm (local surface response far stiffer than the Q44 calibration)") {
-            var settings = PhysicsSettings()
-            settings.skinLeakEnabled = false
-            settings.nozzleLeakEnabled = false
-            settings.gravity = 0
-            settings.surfaceGestureStyle = .normalPress
-            let p = try ProductionWorld(settings, seed: 3, display: board24)
-            let centre = Vector2(x: 1.2, y: 0.8)
-            let id = try p.spawn(.round, at: centre)
-            try p.world.translate(id: id, by: centre - p.body(id).centroid)
-            p.world.setVelocity(of: id, .zero)
-            for _ in 0..<120 { try p.step() }
-            let body = try p.body(id)
-            let dir = Vector2(x: 1, y: 0)
-            let side = body.positions.map { ($0 - body.centroid).dot(dir) }.max()!
-            let point = body.centroid + dir * (side - 0.005)
-            let v = body.positions.indices.min { body.positions[$0].distance(to: point) < body.positions[$1].distance(to: point) }!
-            let r0 = body.positions[v].distance(to: body.centroid)
-            var commands: [WorldCommand] = [.grabBegin(id: id, worldPoint: point),
-                                            .surfaceForceBegin(id: id, worldPoint: point, mode: .press, boosted: false)]
-            for _ in 0..<240 { try p.step(commands); commands = [] }
+        let r = try holdSideForce(.round, force: PhysicsSettings().surfaceForceNewtons, mode: .press, boosted: false)
+        // The new default must at least make a dent the old 5 N did not (0.2 mm).
+        #expect(r.depth > 0.001, "default press indents \(r.depth * 1000) mm")
+        withKnownIssue("production: the 30 N default press indents about 1.3 mm on Round's widest side, not about 20 mm (local skin response far stiffer than the Q44 calibration; 2 cm needs ~450 N, where the held knot folds)") {
+            #expect(abs(r.depth - 0.02) <= 0.008, "1x press indents \(r.depth * 1000) mm")
+        }
+    }
+
+    /// SurfaceForceTests.testSurfaceForceSetSwitchesDirection on the App's World, widest side: switching press
+    /// to pull mid-gesture (`surfaceForceSet`) turns the dent into a bulge without over-stretching the skin.
+    /// The App always sends the grab with the press (InputRouter). A pinned balloon (context menu pin) takes the
+    /// free, self-balanced branch instead, and a side press swings it around its pin: at the 30 N default about
+    /// 55 degrees (centre 243 mm, dent 10.5 mm; 5 N: 1.7 degrees), as a hanging balloon pushed that hard would
+    /// (4.5 N m of press torque against about 0.06 N m from gravity). The dent is measured radially so the swing
+    /// does not count as depth; the stretch bound is the 1.25 lambda_max of SurfaceForceTests' held gestures
+    /// (pinned at 30 N peaks at 1.21).
+    @Test(arguments: [(false, 0.0), (true, 0.0)])
+    func prodSurfaceForceSetSwitchesDirection(pinned: Bool, force: Double) throws {
+        var settings = PhysicsSettings()
+        settings.skinLeakEnabled = false
+        settings.nozzleLeakEnabled = false
+        settings.gravity = 0
+        settings.surfaceGestureStyle = .normalPress
+        if force > 0 { settings.surfaceForceNewtons = force }
+        // A pinned balloon hangs from its pin under the App's gravity.
+        if pinned { settings.gravity = PhysicsSettings().gravity }
+        let p = try ProductionWorld(settings, seed: 3, display: board24)
+        let centre = Vector2(x: 1.2, y: 0.8)
+        let id = try p.spawn(.round, at: centre)
+        try p.world.translate(id: id, by: centre - p.body(id).centroid)
+        p.world.setVelocity(of: id, .zero)
+        for _ in 0..<120 { try p.step() }
+        if pinned {
             let b = try p.body(id)
-            let depth = r0 - b.positions[v].distance(to: b.centroid)
-            #expect(abs(depth - 0.02) <= 0.008, "1x press indents \(depth * 1000) mm")
+            let top = b.positions.indices.max { b.positions[$0].y < b.positions[$1].y }!
+            try p.step([.pin(id: id, worldPoint: b.positions[top] - Vector2(x: 0, y: 0.01))])
+            for _ in 0..<30 { try p.step() }
+        }
+        let body = try p.body(id)
+        let (v, point) = widestSide(body, Vector2(x: 1, y: 0))
+        let r0 = body.positions[v].distance(to: body.centroid)
+        func dent() throws -> Double { let b = try p.body(id); return r0 - b.positions[v].distance(to: b.centroid) }
+        var commands: [WorldCommand] = [.grabBegin(id: id, worldPoint: point),
+                                        .surfaceForceBegin(id: id, worldPoint: point, mode: .press, boosted: false)]
+        var lambda = 0.0
+        for _ in 0..<180 { try p.step(commands); commands = []; lambda = max(lambda, try p.body(id).edgeLambdas().max() ?? 0) }
+        let pressed = try dent()
+        #expect(pressed > 0.0005, "pinned \(pinned) force \(force): press phase \(pressed * 1000) mm")
+        commands = [.surfaceForceSet(mode: .pull, boosted: false)]
+        for _ in 0..<300 { try p.step(commands); commands = []; lambda = max(lambda, try p.body(id).edgeLambdas().max() ?? 0) }
+        let after = try dent()
+        #expect(after < pressed - 0.001, "pinned \(pinned) force \(force): after switching to pull \(pressed * 1000) -> \(after * 1000) mm")
+        #expect(lambda <= LatexLaw.calibrated.lambdaMax * 1.25, "pinned \(pinned) force \(force): edge stretch \(lambda)")
+    }
+
+    /// 2026-12-06 range: the default force, boosted (the strongest default gesture, 45 N), presses and pulls
+    /// the widest side without folding the knot or neck (spikes are unacceptable). Round and Heart folded
+    /// first in the sweep (Heart pull 0.9 mm at 70 N; Round and Heart 3.9 and 4.4 mm at 270 N).
+    @Test(arguments: [BalloonShape.round, .heart])
+    func prodBoostedDefaultForceKeepsTheKnotClean(shape: BalloonShape) throws {
+        let force = PhysicsSettings().surfaceForceNewtons
+        for mode in [SurfaceForceMode.press, .pull] {
+            let r = try holdSideForce(shape, force: force, mode: mode, boosted: true)
+            #expect(r.foldAway < 0.0005, "\(shape) \(mode) boosted: fold \(r.foldAway * 1000) mm away from the dent")
+            #expect(abs(r.depth) > 0.001, "\(shape) \(mode) boosted: dent \(r.depth * 1000) mm")
         }
     }
 }

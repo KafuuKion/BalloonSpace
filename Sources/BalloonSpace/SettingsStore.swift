@@ -117,6 +117,12 @@ final class SettingsStore {
         }
         // 第9版没有可安全迁移的既存值：旧文件中的.pause可能是用户明确选择。
         // 新默认仅用于新配置和缺字段配置；已有选择继续保留。
+        if s.schemaVersion < 10 {
+            // 按压力度默认由5 N改为30 N（用户2026-12-06「需要调整默认设置，以及设置允许的范围到你推荐的值」）。
+            // 与决策108、144、153同口径：只替换**恰好还是旧出厂值5 N**的那一份，用户自己调过的不动
+            // （超出新范围的由`clamped()`夹回0到50 N）。
+            if abs(s.surfaceForceNewtons - 5.0) < 1e-9 { s.surfaceForceNewtons = AppSettings().surfaceForceNewtons }
+        }
         s.schemaVersion = AppSettings.currentSchemaVersion
         return s
     }

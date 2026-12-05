@@ -1,3 +1,13 @@
+## 2026-12-06 用户对按压力度默认值与范围的裁决
+
+用户原话：「pressing a balloon with the cursor barely dents it：需要调整默认设置，以及设置允许的范围到你推荐的值。现实中，round normal也需要较大的力度才有明显的dent。假设5N的情况下，确实感知不强。我们可以不为了这个功能而重做物理，因为270N仍然是人类可以轻松做到的按压力」；随后「请你继续推进，不需要等我审阅或决策」。
+
+1. **已执行（开发方推荐值）**：`surfaceForceNewtons` 默认 5 N → **30 N**，设置允许范围 0–20 N → **0–50 N**（App `AppSettings`、设置页滑块、`clamped()`、Core `PhysicsSettings` 同步）；配置第 10 版迁移只把**恰好仍为旧出厂值 5 N** 的已存配置改为 30 N，用户调过的值不动（与决策 108、144、153 同口径）。加力键倍率默认 1.5 不变（30 N × 1.5 = 45 N）。
+2. **依据**（App 世界 `ProductionWorld`、无重力、按住 4 s，七个形状，按压／拉扯／光标往里／往外）：按压点取**轮廓最宽的顶点**——App 网格颈部顶点密，顶点平均质心在 Round 最宽处下方约 115 mm，旧用例「质心＋半宽」的按压点其实在球外约 38 mm、靠颈。Round 最宽处：5 N 0.2 mm、20 N 0.9 mm、50 N 2.1 mm、100 N 4.4 mm、270 N 12.0 mm（2 cm 约需 450 N）；270 N 时 heart 17、donut 17、bunny 26、notes 53、rabbit-cookie 24、treble 29 mm；凹坑本身平滑。**50 N 以内七个形状四种动作结口都不起折；70 N 起拉扯时 heart／donut／bunny 结口出现 0.9–2.0 mm 的折，100 N 时多数形状 1.6–2.5 mm，270 N 时 Round／Heart 结口缠成 3.9–4.4 mm 的折并在整个按住期间保持（可见尖刺，违反「spikes 不可接受」）**。故推荐 30 N／0–50 N。
+3. **与既有确认需求的冲突，待用户回来裁决**：Q44（2026-09-15 验收「2 cm 对应 20 N，不再是 2 到 3 N」、1 倍力度约 2 cm 的标定）在现有物理下要约 450 N，而 70 N 以上结口就起折。机理（读码，未证）：产品按压总带抓取，`applySurfaceForce` 在「整体按住」分支不做自平衡，净力让整只球加速、再由刚体按住平移拉回，轻的颈与结口因此受到约 F／(球＋手的质量) 的整体惯性（270 N 时约 80 g）。选项：(a) 维持 30 N／0–50 N（Round 只压进约 1.3 mm，notes 约 8 mm、treble 约 5 mm）；(b) 修「按住时结口受到的整体惯性」（属物理改动，先做默认关选项、按尖刺闸门量），修好后再把默认提到约 270 N、范围相应放宽。
+4. 用例：`ProductionReproTests.prodPressIndentsAboutTwoCentimetres` 改为在最宽处按、仍包已知问题（2 cm 未达）；新增 `prodBoostedDefaultForceKeepsTheKnotClean`（Round、Heart 默认力加力后按压与拉扯，结口折高 < 0.5 mm）、`prodSurfaceForceSetSwitchesDirection`（App 世界中途换向，抓取与钉住两种）与 `BalloonSpaceAppTests.PressForceSettingsTests`（默认、夹限、迁移）。参考世界 `SurfaceForceTests` 的拉扯外凸与光标两向两项在 30 N 下通过、已去掉已知问题包装；其中途换向一项钉回 5 N（参考世界不抓取时 30 N 拉扯把一条边拉到 λ 7.55，超出 1.2 倍上限；App 不会出现不抓取的按压）。
+5. **可见行为变化，供用户回来时看**：钉住的气球（右键菜单「钉住」）按压走自平衡分支，侧面 30 N 按压会让它绕钉点摆约 55°（中心移动约 243 mm、凹陷 10.5 mm；5 N 时约 1.7°），与真实挂着的气球被用力侧推一致（按压力矩约 4.5 N·m，重力回正约 0.06 N·m）；峰值边拉伸 1.21 倍 λ_max（在 1.25 倍的按住手势闸门内）。
+
 ## 2026-12-05 用户对缝隙针孔选项、过时测试与文件编辑范围的裁决
 
 本会话用户原话的整理（无 Sentinel 编号）：

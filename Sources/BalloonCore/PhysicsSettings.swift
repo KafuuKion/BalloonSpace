@@ -250,16 +250,24 @@ public struct PhysicsSettings: Equatable, Codable, Sendable {
     public var windowFriction: Double { SoftnessMapping.frictionCoefficient(windowFrictionSlider) }
 
     // MARK: 按压与拉扯（需求方2026-09-15）
-    /// 1倍力度的外力大小，N。默认由标定得出：round标准形态在主体侧面按压时内陷约2 cm（决策76的标定基准）。
+    /// 1倍力度的外力大小，N。早先的默认按「round标准形态在主体侧面按压时内陷约2 cm」标定（决策76的标定基准），现行默认见下。
     /// 按压与拉扯共用这一项，加力键按`surfaceForceBoostMultiplier`倍。
+    /// 2026-12-06（用户：「需要调整默认设置，以及设置允许的范围到你推荐的值……我们可以不为了这个功能而重做物理」）由5 N改为30 N，
+    /// 设置范围0到50 N。App世界（`ProductionWorld`、无重力、按住4 s）在**轮廓最宽的顶点**处实测：Round 5 N 0.2 mm、
+    /// 20 N 0.9 mm、50 N 2.1 mm、100 N 4.4 mm、270 N 12.0 mm（2 cm约需450 N），notes 50 N 13.7 mm；
+    /// 七个形状在按压、拉扯、光标往里与往外四种动作下50 N结口都不起折，70 N起拉扯时结口出现1到2 mm的折，
+    /// 270 N按压时结口缠成4到5 mm的折（可见尖刺）。故默认30 N（加力键1.5倍为45 N，仍在无折范围）、上限50 N；
+    /// 要在1倍力度上达到早先的2 cm标定，须先修按住时结口受到的整体惯性（见2026-12-06的需求记录）。
+    /// 以下为历史口径（参考世界、按压点在顶点平均质心的侧方）：
     /// 2026-09-15随局部刚度修复（决策79、Q44）由0.08 N重新标定为5 N：修复前的膜可以把弧长在环上自由重分配，
     /// 局部凹陷几乎不花力气。数量级也随之进入按膜张力估算的区间（T≈310 N/m、D≈0.3 m时2 cm量级为数十牛顿）。
     /// 实测口径是产品手势（左键一律抓住、光标落在球面上、按压同时抓着，`press_main.swift --quasi --grab`）：
     /// 4 N内陷16.7 mm、5 N内陷19.9 mm、6 N内陷23.1 mm、8 N内陷29.2 mm，20 N以上向深度上限饱和而不穿透；
     /// 拉扯6 N外凸13.6 mm。设置界面（P5）的取值范围建议0到20 N。
     /// 数值比早先记的20 N小，是因为那次测量里有很大一部分力被虚假自转吃掉了（决策88修掉之后同样的力形变更大）。
-    public var surfaceForceNewtons: Double = 5.0
-    /// 加力键（默认option）的力度倍率。1.5而不是2.0：5 N × 1.5 = 7.5 N已到2.6 cm。
+    public var surfaceForceNewtons: Double = 30.0
+    /// 加力键（默认option）的力度倍率。1.5：默认30 N × 1.5 = 45 N，仍在结口不起折的50 N以内（2026-12-06）；
+    /// 早先取1.5而不是2.0的理由是5 N × 1.5 = 7.5 N已到2.6 cm（参考世界、旧按压点口径）。
     public var surfaceForceBoostMultiplier: Double = 1.5
     /// 外力斜坡时长，s：力不是瞬时加满，与现实一致。
     public var surfaceForceRampSeconds: Double = 0.15

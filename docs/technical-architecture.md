@@ -129,7 +129,7 @@ Spike A的圆形刚体世界已改名`LegacyPhysicsWorld`（P1.6，2026-09-14）
 | 气球间摩擦 / 窗口摩擦 | μ | 0.25·(f/100)/(1 - f/100)，100为不滑动（Q13已确认） |
 | 气体类型配置 | 物种表 | 名称、摩尔质量、相态；默认四气一液 |
 | 球皮拉伸性质 | T(λ)参数 | 初版只读默认；后续曲线工具编辑单调T(λ) |
-| 按压与拉扯力度（新增设置项，决策76、79） | `surfaceForceNewtons` | 默认20 N（round标准形态侧面内陷约2 cm的标定值），建议范围0到40 N；加力键倍率`surfaceForceBoostMultiplier`默认1.5 |
+| 按压与拉扯力度（新增设置项，决策76、79；2026-12-06 用户改默认与范围） | `surfaceForceNewtons` | 默认30 N、范围0到50 N（App 世界 Round 最宽处约1.3 mm；50 N 以内结口不起折，见 confirmed-current 2026-12-06）；加力键倍率`surfaceForceBoostMultiplier`默认1.5。早先：20 N／0–40 N（2026-09-15 标定），后为5 N／0–20 N |
 | 按压受力面宽度 / 斜坡时长 / 深度上限 / 推进速度上限 / 局部阻尼（决策76） | `surfaceForcePatchWidth` `surfaceForceRampSeconds` `surfaceForceMaxDepthFraction` `surfaceForceMaxSpeed` `surfaceForceDamping` | 默认0.06 m / 0.15 s / 0.45 / 0.8 m/s / 60 s^-1 |
 | 按压「手的有效质量」（决策79） | `surfaceForceHandMass` | 默认0.3 kg，只进惯性不受重力；0时物理量级的力会在一个子步内把只有两克的受力面推穿球皮 |
 | 拖移过程中允许气球旋转、抓取时允许气球自转（Q62、决策284） | `AppSettings.allowRotationWhileMoving`、`allowSpinWhileGrabbed`→`PhysicsSettings.handRotationOptions`→2.x的`HandRotationSettings` | 两项默认开；关闭时分别为移动输入或抓取输入生成`OrientationHold`。App设置已持久化并进入`applySettings`整包，缺键的旧命令按两项都允许解码；当前`Sources/BalloonCore/PhysicsWorld.swift`仍为1.x路径且不消费这两项。2.x适配层接入后须在启动和设置变更时调用`World.setHandRotation`，届时开放界面开关。 |

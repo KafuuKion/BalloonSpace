@@ -31,6 +31,8 @@ After the review, 5 tests / 5 records stay known issues: SurfaceForceTests ×3,
 WorldTests.testWindowCrossingBetweenSamplesProducesCollisionImpulse and the new
 `ProductionReproTests.prodPressIndentsAboutTwoCentimetres` (the press defect on the App's World).
 
+
+**Update 2026-12-06 (press force).** The App-World twin pressed at "vertex-mean centroid + half width", which on the App's meshes is about 38 mm outside the balloon next to the neck (the dense neck pulls the vertex mean about 115 mm below Round's widest point). It now presses just inside the widest outline vertex. There Round indents 0.2 mm at 5 N, 12.0 mm at 270 N; 2 cm needs about 450 N. The user raised the default without redoing physics: 30 N, range 0-50 N, the largest range in which no family folds its knot (70 N pulls fold 0.9-2.0 mm, 270 N presses 3.9-4.4 mm). The 2 cm calibration stays open and wrapped; the held-press knot inertia is the recorded cause (docs/requirements/confirmed-current.md 2026-12-06). New passing guard: `prodBoostedDefaultForceKeepsTheKnotClean`. At 30 N the reference-world `testPullBulgesOutward` and `testCursorPullFollowsTheCursorInBothDirections` pass and are unwrapped, so 3 records stay known issues (both press-calibration tests and the window crossing). `testSurfaceForceSetSwitchesDirection` is pinned to 5 N: on the reference world an ungrabbed 30 N pull stretches an edge to lambda 7.55; its App twin `prodSurfaceForceSetSwitchesDirection` covers the grabbed and pinned paths.
 ## Inventory
 
 The "Tip failure" column gives the first recorded issue at 3a06d9ca.
