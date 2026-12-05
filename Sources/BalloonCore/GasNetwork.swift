@@ -2977,15 +2977,47 @@ extension GasNetwork {
         return (ci,region,wet)
     }
     /// Read-only admission for a cavity that already owns the water stock.
-    func validateSharedWaterInput(_ wet:SelectedWetCavity,env:GasEnvironment) throws {
+    /// `firstPiece` is the water the input adds in its first scheduled substep
+    /// (0: check the current stock only).
+    func validateSharedWaterInput(_ wet:SelectedWetCavity,env:GasEnvironment,firstPiece:Double=0) throws {
         try checkSharedWetReference(wet)
         _ = try wet.evaluate(points:balloon.positions,env:env)
+        try requireRoomForWaterInput(wet,firstPiece:firstPiece,env:env)
     }
     /// Before the first input, use the same geometry preparation as installation.
     func validateSharedWaterInput(outer:[Int],holes:[[Int]],knots:[Int],lips:[Int],
-        nozzleVertices:Set<Int>,env:GasEnvironment) throws {
-        _ = try prepareSharedWetReference(water:0,outer:outer,holes:holes,knots:knots,
+        nozzleVertices:Set<Int>,env:GasEnvironment,firstPiece:Double=0) throws {
+        let (_,_,wet)=try prepareSharedWetReference(water:0,outer:outer,holes:holes,knots:knots,
             lips:lips,nozzleVertices:nozzleVertices,env:env)
+        try requireRoomForWaterInput(wet,firstPiece:firstPiece,env:env)
+    }
+    /// Admission checks the stock after the input, not only before it. Water
+    /// needs a gas stock beside it (the wet model holds no water at zero
+    /// capacity; an emptied body has no gas and ~0 capacity), and the input's
+    /// first scheduled piece must pass the frame's own ledger and cavity check
+    /// (updateReferenceChecked, scheduled shared-water input) at the accepted
+    /// geometry. Only that first piece: later pieces meet a cavity the puff's
+    /// own gas has opened, so the whole puff against current room is too strict.
+    func requireRoomForWaterInput(_ wet:SelectedWetCavity,firstPiece:Double,env:GasEnvironment) throws {
+        guard firstPiece > 0 else {return}
+        guard wet.stock.gasSpeciesMoles.reduce(0.0,{$0+$1.moles.value}) > 0 else {
+            throw HydrostaticRefusal.noDryGasVolume
+        }
+        let capacity=try CalibratedCavityCapacity.evaluate(reference:wet.reference,
+            points:balloon.positions.map{HydroPoint($0.x,$0.y)},calibratedAreaCycles:[wet.bodyIndices])
+        let queued=try wet.stock.enqueueWater(CubicMetres(firstPiece))
+        let proposal=try queued.proposeBookkeepingPiece(pump:CubicMetres(firstPiece),requestedOutput:CubicMetres(0),
+            unverifiedCavityCapacity:CubicMetres(capacity.volume))
+        _ = try wet.replacingStock(proposal.candidate).evaluate(points:balloon.positions,env:env)
+    }
+    /// Water a `.once` puff adds in its first scheduled substep at the App's
+    /// cadence (60 Hz, 4 substeps), after addPuff's own no-over-inflation clamp.
+    func firstWaterPuffPiece(settings:PhysicsSettings) -> Double {
+        var v=settings.singleInflateVolume
+        if !settings.allowOverInflation { v=min(v,max(1.0-standardOccupancy(),0)*standardGoals().volume) }
+        guard v.isFinite, v > 0 else {return 0}
+        let smoothing=settings.singlePuffSmoothingDuration
+        return smoothing > 0 ? v*min(1,(1.0/240)/smoothing) : v
     }
     func installSharedWetReference(water:Double,outer:[Int],holes:[[Int]],knots:[Int],
         lips:[Int],nozzleVertices:Set<Int>,env:GasEnvironment) throws {

@@ -469,7 +469,10 @@ private let board24 = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2
 
     /// LiquidCommandTests.testWaterPuffAfterFullDeflateStillWorks on the App's World.
     @Test func prodWaterPuffAfterFullDeflateStillWorks() throws {
-        try withKnownIssue("production: a water puff into a fully deflated Round throws capacityExceeded in the frame after admission accepted it") {
+        // The reference twin expects water to enter a fully emptied body. The wet model holds no water at zero
+        // capacity: since waterfix (2026-12-05) admission refuses the puff (no gas beside the water,
+        // noDryGasVolume) instead of the frame throwing capacityExceeded after admission accepted it.
+        try withKnownIssue("production: admission refuses a water puff into a fully deflated Round (no gas, ~0 capacity: the wet model holds no water at zero capacity)") {
             let (p, id) = try liquidWorld(shape: .round)
             try fillWithWater(p, id)
             #expect(try p.gas(id).totalLiquidVolume > 0)

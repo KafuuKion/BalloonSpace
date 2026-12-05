@@ -9680,6 +9680,7 @@ extension PhysicsWorld {
     }
     /// Queue-local read-only target admission. Unsupported input can be reported
     /// before submission without poisoning an otherwise valid World.
+    /// Checks the stock after the input's first piece (GasNetwork.requireRoomForWaterInput).
     public func validateSharedWaterInput(balloonID:BalloonID) throws {
         provenanceExecutionLock.lock();defer {provenanceExecutionLock.unlock()}
         guard sharedWetReferenceBirths,!provenanceStepInProgress,ownedFailure==nil,
@@ -9687,22 +9688,26 @@ extension PhysicsWorld {
             throw OwnedRuntimeFailure.unsupportedTransition("water_input_body_scope")
         }
         let regions=try b.body.legacyRegionReferences()
+        let piece=b.gas.firstWaterPuffPiece(settings:settings)
         if let wet=regions.lazy.compactMap(\.selectedWetCavity).first {
-            try b.gas.validateSharedWaterInput(wet,env:currentEnvironment)
+            try b.gas.validateSharedWaterInput(wet,env:currentEnvironment,firstPiece:piece)
             return
         }
         guard let asset=meshes[b.shape] else {
             throw OwnedRuntimeFailure.unsupportedTransition("water_input_body_scope")
         }
         if !b.gas.hasSelectedDryGasReference {
-            _ = try prepareExistingBodyForFirstWater(b,asset:asset)
+            let (body,gas)=try prepareExistingBodyForFirstWater(b,asset:asset)
+            if let wet=try body.legacyRegionReferences().lazy.compactMap(\.selectedWetCavity).first {
+                try gas.requireRoomForWaterInput(wet,firstPiece:piece,env:currentEnvironment)
+            }
             return
         }
         let loops=asset.loops.map{Array($0.start..<($0.start+$0.count))}
         guard !loops.isEmpty else {throw OwnedRuntimeFailure.unsupportedTransition("shared_wet_cavity_missing")}
         let nz=asset.nozzle
         try b.gas.validateSharedWaterInput(outer:loops[0],holes:Array(loops.dropFirst()),knots:nz.knot,
-            lips:nz.lips,nozzleVertices:Set(nz.vertices),env:currentEnvironment)
+            lips:nz.lips,nozzleVertices:Set(nz.vertices),env:currentEnvironment,firstPiece:piece)
     }
     public func installSharedWetReference(balloonID:BalloonID,waterVolumeM3:Double) throws {
         provenanceExecutionLock.lock();defer {provenanceExecutionLock.unlock()}

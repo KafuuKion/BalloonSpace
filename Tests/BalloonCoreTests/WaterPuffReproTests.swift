@@ -129,9 +129,10 @@ import Foundation
         }
     }
 
-    /// Full deflate, then a water puff: admission accepts, the first ramp piece throws capacityExceeded in the frame.
-    /// Once an air puff reopens the body, the same water puff works at HEAD.
-    @Test func emptiedBodyWaterPuffFailsInTheFrameNotAtAdmission() throws {
+    /// Full deflate, then a water puff. At 73e3b288 admission accepted it and the first ramp piece threw
+    /// capacityExceeded in the frame. Now admission refuses it (no gas beside the water: noDryGasVolume), so the App
+    /// reports the refused puff. Once an air puff reopens the body, the same water puff is admitted and works.
+    @Test func emptiedBodyRefusesAWaterPuffAtAdmission() throws {
         var settings = PhysicsSettings()
         settings.gravity = 0
         settings.skinLeakEnabled = false
@@ -145,14 +146,8 @@ import Foundation
         try p.step([.inflate(id: id, mode: .toEmpty, cursor: nil)])
         for _ in 0..<119 { try p.step() }
         #expect(try p.gas(id).totalMoles == 0 && p.gas(id).totalLiquidVolume == 0)
-        withKnownIssue("production: admission accepts a water puff into an emptied body (no gas, ~0 capacity); the frame throws capacityExceeded") {
-            var admitted = true
-            do { try p.world.validateSharedWaterInput(balloonID: id) } catch { admitted = false }
-            #expect(!admitted, "admission accepted a water puff the emptied body cannot hold")
-            if admitted {
-                do { try Self.waterPuff(p, id, label: "emptied round") } catch { Issue.record(error) }
-                _ = p.world.rollbackRefusedFrame()
-            }
+        #expect(throws: HydrostaticRefusal.noDryGasVolume, "admission accepted a water puff the emptied body cannot hold") {
+            try p.world.validateSharedWaterInput(balloonID: id)
         }
         try p.step([.setNextGas(species: .air), .inflate(id: id, mode: .once, cursor: nil)])
         for _ in 0..<59 { try p.step() }
