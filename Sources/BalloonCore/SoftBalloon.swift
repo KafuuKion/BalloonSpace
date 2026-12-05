@@ -11061,6 +11061,55 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         return clipped ? scale : nil
     }
 
+    /// Option (off by default; probe knob `areamouthrigid=1`): the uniform area pass moves the
+    /// knot's whole mouth piece (rootA, knotA, lipA, lipB, knotB, rootB) as one rigid body. The
+    /// pass otherwise pushes each of its points along the mouth outline's own normals (the chamber
+    /// gradient follows the mouth outline, `chamberAreaFollowsMouthOutline`), which spreads the
+    /// solid knot: thread L's stage dumps (Donut cycle f200) show this pass carrying the piece
+    /// 4.5-7.3 mm into a pressing window each substep, then the window pass laying it back point
+    /// by point. With the option the piece's steps are replaced by their mass-weighted best rigid
+    /// motion (Procrustes fit). Measured (thread L's vscore set, 7 scenes x 7 families; knot
+    /// needle = visible outward within 15 mm of the knot): needle frames 1728 -> 1577, other
+    /// outward 121 -> 121, new inward notches 611 -> 611, needle peak 9.7 -> 7.7 px; Treble
+    /// 647 -> 417 frames (squeeze scenes ~124 -> 31-48), Bunny 70 -> 34, but Round 140 -> 200 and
+    /// Heart 231 -> 285 (wrest 98 -> 152, 113 -> 148). Dry feel unchanged (rebounds 37.1/18.5/
+    /// 15.6/13.0 mm, drag lag 19.2 mm); heart side-press seam mean 2.75 -> 2.75 mm, max 11.4 ->
+    /// 10.8 mm. Thread H's runset: outward frames 174 -> 97 (peak 7.9 -> 7.7 px), inward 65 -> 55.
+    /// Window press route: Rabbit-Cookie unchanged (air 269, water 41 frames >= 4 px, peak 12 px),
+    /// Notes water visible frames 162 -> 330 (peak 6.8 px unchanged), Notes air peak 2.2 -> 3.3 px.
+    /// A translation-only fit measured like the full fit (1550 frames, peak 7.8 px).
+    public static var gasAreaMouthRigid = false
+    /// With `gasAreaMouthRigid` (probe knob `areamouthroots`): on (default), the two roots belong
+    /// to the rigid piece. Off, they keep the chamber's smoothed step like the neck wall beyond:
+    /// 1470 needle frames but peak 9.9 px, Round wrest peak 7.6 -> 9.7 px, and the heart
+    /// side-press seam worsens (mean 2.75 -> 3.37 mm, max 11.4 -> 16.9 mm).
+    public static var gasAreaMouthRigidRoots = true
+
+    /// Replaces the mouth piece's steps by their best rigid motion; false when there is no piece.
+    private func gasAreaRigidMouthStep(_ step: inout [Vector2]) -> Bool {
+        guard let nz = nozzle, regions.indices.contains(nz.regionIndex) else { return false }
+        var piece = regions[nz.regionIndex].vertexIDs
+        if !Self.gasAreaMouthRigidRoots { piece.removeAll { $0 == nz.rootA || $0 == nz.rootB } }
+        guard piece.count >= 3, piece.allSatisfy({ $0 >= 0 && $0 < vertexCount }), Set(piece).count == piece.count else { return false }
+        var m = 0.0, c = Vector2.zero, t = Vector2.zero
+        for v in piece { let w = workingMasses[v]; m += w; c += workingPositions[v] * w; t += step[v] * w }
+        guard m > 0 else { return false }
+        c *= 1 / m; t *= 1 / m
+        // Best rotation of the piece about its moved centroid (2D Procrustes, mass-weighted).
+        var sDot = 0.0, sCross = 0.0
+        for v in piece {
+            let r = workingPositions[v] - c, moved = workingPositions[v] + step[v] - (c + t), w = workingMasses[v]
+            sDot += w * r.dot(moved); sCross += w * r.cross(moved)
+        }
+        let angle = (sDot != 0 || sCross != 0) ? atan2(sCross, sDot) : 0
+        let cs = cos(angle), sn = sin(angle)
+        for v in piece {
+            let r = workingPositions[v] - c
+            step[v] = t + Vector2(x: cs * r.x - sn * r.y, y: sn * r.x + cs * r.y) - r
+        }
+        return true
+    }
+
     private func projectGasAreaUniform(ids: [Int], grads gradsIn: [Vector2], mouthIDs: [Int], mouthGrads mouthGradsIn: [Vector2],
                                        error c: Double, maxCorrection: Double) {
         var grads = gradsIn, mouthGrads = mouthGradsIn
@@ -11131,16 +11180,19 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         for i in 0..<vertexCount { mass += workingMasses[i]; com += workingPositions[i] * workingMasses[i] }
         guard mass > 0 else { return }
         com *= 1.0 / mass
-        // `gasAreaFoldClip`: the clipped per-vertex step, nil when the full step folds nothing.
+        // `gasAreaMouthRigid` and `gasAreaFoldClip`: the adjusted per-vertex step, nil when
+        // neither changes the plain step.
         var clippedStep: [Vector2]? = nil
-        if Self.gasAreaFoldClip {
-            var step = [Vector2](repeating: .zero, count: vertexCount)
+        if Self.gasAreaFoldClip || Self.gasAreaMouthRigid {
+            var step = [Vector2](repeating: .zero, count: vertexCount), changed = false
             for k in ids.indices { step[ids[k]] += grads[k] * dl }
             for k in mouthIDs.indices { step[mouthIDs[k]] += mouthGrads[k] * dl }
-            if let scale = gasAreaLocalFoldScales(step) {
+            if Self.gasAreaMouthRigid, gasAreaRigidMouthStep(&step) { changed = true }
+            if Self.gasAreaFoldClip, let scale = gasAreaLocalFoldScales(step) {
                 for i in 0..<vertexCount { step[i] *= scale[i] }
-                clippedStep = step
+                changed = true
             }
+            if changed { clippedStep = step }
         }
         var p = Vector2.zero, l = 0.0
         func note(_ vid: Int, _ d: Vector2) {

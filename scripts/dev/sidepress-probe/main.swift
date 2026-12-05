@@ -132,6 +132,8 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     case "asarc": SoftBalloon.gasAreaSmoothByArcLength = value != 0   // that average spans n mean edge lengths of outline instead of n vertices
     case "areafoldclip": SoftBalloon.gasAreaFoldClip = value != 0   // uniform area pass: no new crossing of edges within the local ring
     case "areafoldring": SoftBalloon.gasAreaFoldClipRing = Int(value)   // with areafoldclip: edge pairs up to n apart along the loop (0 = all)
+    case "areamouthrigid": SoftBalloon.gasAreaMouthRigid = value != 0   // uniform area pass moves the knot's mouth piece as one rigid body
+    case "areamouthroots": SoftBalloon.gasAreaMouthRigidRoots = value != 0   // with areamouthrigid: roots in the rigid piece (1) or with the neck wall (0)
     case "areafoldkeep": SoftBalloon.gasAreaFoldClipKeep = value   // with areafoldclip: share of the distance to first contact a clipped pair keeps
     case "relax": PhysicsWorld.membraneRelax = value   // iterative membrane Jacobi under-relaxation (all families)
     case "crelax": SoftBalloon.membraneCoarseRelaxScale = value   // relax factor for coarse strides
