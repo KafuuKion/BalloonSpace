@@ -273,6 +273,117 @@ private let board24 = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2
         #expect(hits == 0, "two deflated balloons classified as wrapped \(hits) times")
     }
 
+    // EarCaptureTests measures (copied; counting identical to the reference suite).
+    private func earContour(_ b: SoftBalloon) -> [Int] {
+        var out: [Int] = []
+        var v = 0
+        for _ in 0..<b.vertexCount {
+            out.append(v)
+            v = b.nextVertex[v]
+            if v == 0 { break }
+        }
+        return out
+    }
+
+    private func earPointInside(_ p: Vector2, _ b: SoftBalloon, _ ring: [Int]) -> Bool {
+        var inside = false
+        var j = ring.count - 1
+        for i in 0..<ring.count {
+            let a = b.positions[ring[i]], c = b.positions[ring[j]]
+            if (a.y > p.y) != (c.y > p.y) {
+                let t = (p.y - a.y) / (c.y - a.y)
+                if a.x + t * (c.x - a.x) > p.x { inside = !inside }
+            }
+            j = i
+        }
+        return inside
+    }
+
+    private func earVerticesInside(_ a: SoftBalloon, _ b: SoftBalloon, _ ringA: [Int], _ ringB: [Int]) -> Int {
+        ringA.reduce(0) { $0 + (earPointInside(a.positions[$1], b, ringB) ? 1 : 0) }
+    }
+
+    private func earCrossPairs(_ a: SoftBalloon, _ b: SoftBalloon, _ ringA: [Int], _ ringB: [Int]) -> Int {
+        var n = 0
+        for i in 0..<ringA.count {
+            let p1 = a.positions[ringA[i]], p2 = a.positions[ringA[(i + 1) % ringA.count]]
+            for j in 0..<ringB.count {
+                let q1 = b.positions[ringB[j]], q2 = b.positions[ringB[(j + 1) % ringB.count]]
+                if PolygonMath.segmentsIntersect(p1, p2, q1, q2) { n += 1 }
+            }
+        }
+        return n
+    }
+
+    /// EarCaptureTests.runEarImpact(shape:deflated: true, speed:settle:frames:) on the App's World:
+    /// positioned births at the homes, the same pinned deflate-and-settle, then the other body is
+    /// launched at the bunny's right ear tip. The reference tip vertex 34 belongs to the
+    /// Resources/meshes bunny; here the tip is the NC7 bunny vertex farthest along the reference
+    /// tip's direction (as WallGapCertificateReproTests.productionEar). Returns (inside, cross)
+    /// after `frames` impact frames and at every multiple of 100 frames before it.
+    private func prodEarImpact(shape: BalloonShape, speed: Double, settle: Int, frames: Int) throws
+        -> (inside: Int, cross: Int, checkpoints: [(frame: Int, inside: Int, cross: Int)]) {
+        var settings = PhysicsSettings()
+        settings.gravity = 0
+        settings.skinLeakEnabled = false
+        settings.nozzleLeakEnabled = false
+        let p = try ProductionWorld(settings, seed: 20260918, display: board13)
+        let bunnyHome = Vector2(x: 1.15, y: 0.62), otherHome = Vector2(x: 1.95, y: 1.25)
+        let bunnyID = try p.spawn(.bunny, at: bunnyHome)
+        let otherID = try p.spawn(shape, at: otherHome)
+        var prep: [WorldCommand] = [.tieNozzle(id: bunnyID), .tieNozzle(id: otherID), .inflate(id: otherID, mode: .toEmpty, cursor: nil)]
+        for _ in 0..<settle {
+            try p.step(prep)
+            prep = []
+            p.world.setVelocity(of: bunnyID, .zero)
+            p.world.setVelocity(of: otherID, .zero)
+            try p.world.translate(id: bunnyID, by: bunnyHome - p.body(bunnyID).centroid)
+            try p.world.translate(id: otherID, by: otherHome - p.body(otherID).centroid)
+        }
+        func meanOf(_ q: [Vector2]) -> Vector2 { q.reduce(.zero, +) * (1 / Double(q.count)) }
+        let ref = try BalloonMeshAsset.load(Data(contentsOf: ProductionWorld.resources
+            .appendingPathComponent("meshes/bunny.balloonmesh"))).keyframes.standard
+        let refDir = (ref[34] - meanOf(ref)).normalized(or: Vector2(x: 0, y: 1))
+        let nc7 = try #require(p.asset(.bunny)).keyframes.standard
+        let nc7Mean = meanOf(nc7)
+        let tipVertex = try #require(nc7.indices.max { (nc7[$0] - nc7Mean).dot(refDir) < (nc7[$1] - nc7Mean).dot(refDir) })
+        let bun = try p.body(bunnyID), oth = try p.body(otherID)
+        let tip = bun.positions[tipVertex]
+        let dir = (bun.centroid - tip).normalized(or: Vector2(x: 0, y: -1))
+        let box = oth.boundingBox
+        let reach = (box.width * box.width + box.height * box.height).squareRoot() * 0.5 + 0.02
+        try p.world.translate(id: otherID, by: (tip - dir * reach) - oth.centroid)
+        p.world.setVelocity(of: otherID, dir * speed)
+        func measure() throws -> (inside: Int, cross: Int) {
+            let bun = try p.body(bunnyID), oth = try p.body(otherID)
+            let ringB = earContour(bun), ringO = earContour(oth)
+            return (earVerticesInside(oth, bun, ringO, ringB) + earVerticesInside(bun, oth, ringB, ringO),
+                    earCrossPairs(oth, bun, ringO, ringB))
+        }
+        var checkpoints: [(frame: Int, inside: Int, cross: Int)] = []
+        for f in 1...frames {
+            try p.step()
+            if f % 100 == 0 { let m = try measure(); checkpoints.append((f, m.inside, m.cross)) }
+        }
+        let m = try measure()
+        return (m.inside, m.cross, checkpoints)
+    }
+
+    /// EarCaptureTests.testDeflatedBalloonHittingBunnyEarSeparates on the App's World, its
+    /// product twin: a deflated balloon (rabbit-cookie, 1.2 m/s) hitting a bunny's ear must come
+    /// free, with no vertex left inside the other body's contour and no truly crossing edge pair
+    /// after 600 frames, and still none in a fresh 900-frame run (not a borderline pass).
+    @Test func prodDeflatedBalloonHittingBunnyEarSeparates() throws {
+        let r = try prodEarImpact(shape: .rabbitCookie, speed: 1.20, settle: 300, frames: 600)
+        #expect(r.inside == 0, "vertices still inside the other contour after 600 frames")
+        #expect(r.cross == 0, "edge pairs still crossing after 600 frames")
+        let later = try prodEarImpact(shape: .rabbitCookie, speed: 1.20, settle: 300, frames: 900)
+        print("[prod] ear 600: inside \(r.inside) cross \(r.cross); 900-frame run: "
+              + later.checkpoints.map { "\($0.frame):(\($0.inside),\($0.cross))" }.joined(separator: " "))
+        #expect(later.inside == 0, "vertices inside the other contour again after 900 frames")
+        #expect(later.cross == 0, "edge pairs crossing again after 900 frames")
+    }
+
     // DeflatedIdleStabilityTests helpers (same measures as the reference suite).
     private func deformationVelocityRMS(_ body: SoftBalloon) -> Double {
         let (_, centerVelocity, omega) = body.rigidVelocity()
