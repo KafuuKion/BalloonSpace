@@ -186,27 +186,28 @@ import Foundation
     /// 改前实测（放气 rabbit-cookie 撞放气 bunny，600 帧）：缠绕命中 88 次，
     /// 两球质心路程 3908.5／3396.6 mm、峰值质心速度 5606 mm/s；关掉修法则是 3053.3／2731.9 mm、4907.7 mm/s。
     /// 改后命中 0 次、逐位回到关掉修法的那一组。
+    ///
+    /// 2026-12-05：此前包着 withKnownIssue（参考后端世界步抛 terminal_motion_certificate_budget_exhausted）。
+    /// 自由墙隙 pass 不再推「邻边已穿过目标边」的点之后（17652aa1）不再抛、命中 0 次，包装去掉，恢复为守门用例。
     @Test func testTwoDeflatedBalloonsAreNotClassifiedAsWrapped() throws {
-        try withKnownIssue("World step throws terminal_motion_certificate_budget_exhausted") {
-            let (world, obstacles) = try makeWorld(gravity: 0)
-            let posB = Vector2(x: 1.15, y: 0.62)
-            let posA = Vector2(x: 1.15, y: 1.05)
-            let idB = try spawn(world, obstacles, shape: .bunny, at: posB, deflate: true)
-            let idA = try spawn(world, obstacles, shape: .rabbitCookie, at: posA, deflate: true)
-            for _ in 0..<60 {
-                _ = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [])
-                world.setVelocity(of: idA, .zero); world.setVelocity(of: idB, .zero)
-                try world.translate(id: idA, by: posA - world.body(of: idA)!.centroid)
-                try world.translate(id: idB, by: posB - world.body(of: idB)!.centroid)
-            }
-            world.setVelocity(of: idA, Vector2(x: 0, y: -0.6))
-            ContactSolver.diagnosticCounters = true
-            ContactSolver.diagnosticWrapHits = 0
-            for _ in 0..<300 { _ = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
-            let hits = ContactSolver.diagnosticWrapHits
-            ContactSolver.diagnosticCounters = false
-            #expect(hits == 0, "两只放气球被当成缠绕对 \(hits) 次")
+        let (world, obstacles) = try makeWorld(gravity: 0)
+        let posB = Vector2(x: 1.15, y: 0.62)
+        let posA = Vector2(x: 1.15, y: 1.05)
+        let idB = try spawn(world, obstacles, shape: .bunny, at: posB, deflate: true)
+        let idA = try spawn(world, obstacles, shape: .rabbitCookie, at: posA, deflate: true)
+        for _ in 0..<60 {
+            _ = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [])
+            world.setVelocity(of: idA, .zero); world.setVelocity(of: idB, .zero)
+            try world.translate(id: idA, by: posA - world.body(of: idA)!.centroid)
+            try world.translate(id: idB, by: posB - world.body(of: idB)!.centroid)
         }
+        world.setVelocity(of: idA, Vector2(x: 0, y: -0.6))
+        ContactSolver.diagnosticCounters = true
+        ContactSolver.diagnosticWrapHits = 0
+        for _ in 0..<300 { _ = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+        let hits = ContactSolver.diagnosticWrapHits
+        ContactSolver.diagnosticCounters = false
+        #expect(hits == 0, "两只放气球被当成缠绕对 \(hits) 次")
     }
 
     /// 放气态静置时多边形自身的顶点级锯齿量具（需求方 2026-09-18 第 9 条要的那把尺）。
