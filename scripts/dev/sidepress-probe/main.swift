@@ -12,6 +12,8 @@
 // per-frame samples, BS_KNOBS="vib=0,..." overrides public solver statics (diagnosis).
 // BS_GRAB_AT=area|h:<f> moves the grab from the vertex mean to the area centroid or a height
 // fraction; an extra "area-centroid drag:" line measures lag from the area centroid.
+// "wsweep" (mode 7, placeholders 0.6 0.4 3 0) runs the one-sample window sweep matrix on the
+// App's World (WindowSweep.swift; BS_WS_* env, knobs wsweep/wsweepk/wsweepbo).
 // Release build only. Writes nothing into the repository.
 import Foundation
 import CoreGraphics
@@ -194,6 +196,9 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     case "emptyease": GasNetwork.emptyEndProfileMode = Int(value)   // gas ramp timing near empty: 0 old, 1 ramps from/to zero, 2 all dry ramps below standard
     case "evspeed": GasNetwork.emptyEndVisibleSpeed = value   // gas-adding ramps lengthened so sqrt(cavity area) moves at most this fast, m/s (0 off)
     case "evscope": GasNetwork.emptyEndVisibleSpeedScope = Int(value)   // evspeed applies to 1 puffs, 2 also standard/MAX presets
+    case "wsweep": PhysicsWorld.windowSweepCarry = Int(value)   // window sweep carry: 0 off, 1 re-step of a refused swept frame (default), 2 every sweep
+    case "wsweepk": PhysicsWorld.windowSweepCarryCompression = value   // share of the body's depth the sweep may still press flat before carrying (0 = rigid carry, default)
+    case "wsweepbo": PhysicsWorld.windowSweepCarryOnBackoff = value != 0   // also re-step a swept frame whose endpoint backed off (off)
     default: print("unknown knob \(key)"); exit(2)
     }
 }
@@ -255,6 +260,12 @@ let display = BoardRect(x: 0, y: 0, width: 3.32, height: 2.16)
 let pointsPerMeter = 1512.0 / display.width
 world.numericalContactMetersPerPixel = 1 / (pointsPerMeter * 2)
 let dt = 1.0 / 60, substeps = knobSubsteps
+if args.count > 7 && args[7] == "wsweep" {
+    // Window crossing a balloon between two samples (WindowSweep.swift).
+    runWindowSweep(policies: policies, catalog: assets.filter { $0.shape != "donut" } + [try generalDonutAsset()],
+                   base: settings, substeps: substeps)
+    exit(0)
+}
 // BS_ROWSTAT=<frames>: inter-balloon contact rows of the early (friction) pass per block of
 // frames (drag settle and side press): rows per frame, depth mean/max, |slide| mean, the share
 // clamped at the Coulomb bound, and the share whose slide reverses its sign from the row's

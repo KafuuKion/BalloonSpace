@@ -33,6 +33,10 @@ WorldTests.testWindowCrossingBetweenSamplesProducesCollisionImpulse and the new
 
 
 **Update 2026-12-06 (press force).** The App-World twin pressed at "vertex-mean centroid + half width", which on the App's meshes is about 38 mm outside the balloon next to the neck (the dense neck pulls the vertex mean about 115 mm below Round's widest point). It now presses just inside the widest outline vertex. There Round indents 0.2 mm at 5 N, 12.0 mm at 270 N; 2 cm needs about 450 N. The user raised the default without redoing physics: 30 N, range 0-50 N, the largest range in which no family folds its knot (70 N pulls fold 0.9-2.0 mm, 270 N presses 3.9-4.4 mm). The 2 cm calibration stays open and wrapped; the held-press knot inertia is the recorded cause (docs/requirements/confirmed-current.md 2026-12-06). New passing guard: `prodBoostedDefaultForceKeepsTheKnotClean`. At 30 N the reference-world `testPullBulgesOutward` and `testCursorPullFollowsTheCursorInBothDirections` pass and are unwrapped, so 3 records stay known issues (both press-calibration tests and the window crossing). `testSurfaceForceSetSwitchesDirection` is pinned to 5 N: on the reference world an ungrabbed 30 N pull stretches an edge to lambda 7.55; its App twin `prodSurfaceForceSetSwitchesDirection` covers the grabbed and pinned paths.
+
+**Update 2026-12-06 (window crossing, thread S).** The window crossing test is fixed and unwrapped. The new
+`testWindowFlickAcrossEveryFamilyKnocksItAhead` wraps one open default (Donut and Treble left behind a flicked
+window, 4 records), so the known issues are the two press-calibration tests and that one. See "Window crossing".
 ## Inventory
 
 The "Tip failure" column gives the first recorded issue at 3a06d9ca.
@@ -94,7 +98,7 @@ The "Tip failure" column gives the first recorded issue at 3a06d9ca.
 
 | Test | Measurements | Diagnosis |
 |---|---|---|
-| WorldTests.testWindowCrossingBetweenSamplesProducesCollisionImpulse (decision 172) | ref and App: leftmost vertex not past x 1.5 | See "Window crossing" below. Rewritten on the App's World with a window spanning the balloon's height, still wrapped |
+| WorldTests.testWindowCrossingBetweenSamplesProducesCollisionImpulse (decision 172) | ref and App: leftmost vertex not past x 1.5 | See "Window crossing" below. Rewritten on the App's World with a window spanning the balloon's height. Fixed and unwrapped 2026-12-06 (thread S, see the update there) |
 | SurfaceForceTests.testPressIndentsAboutTwoCentimetres, testPullBulgesOutward, testCursorPullFollowsTheCursorInBothDirections; new ProductionReproTests.prodPressIndentsAboutTwoCentimetres | 1x side press, 240 frames: ref 1.81 mm, App 0.37 mm (calibration: 19.9 mm at 5 N, PhysicsSettings `surfaceForceNewtons`). 20 N: ref 5.38 mm, App 1.43 mm. Pull: App −0.68 mm (needs > 4 mm). Cursor push at 0.3 m/s: ref −1.73 mm, App −0.10 mm (needs −2 mm) | See below |
 
 Surface force: the fades do not explain it: fill fade 1 (fill 1 / 0.35, capped), deformation brake 1, self-penetration fade 1, width
@@ -116,13 +120,48 @@ the old window it does not throw and pushes the body at vx 5.9 m/s, but 37 of 16
 1.758). The reference World behaves the same way (9 behind, 15 inside). The sweep transport, area refusal and
 contact paths are in threads O/L/K's regions; not changed here.
 
+**Update 2026-12-06 (window crossing, thread S).** Measured on the App's World with the probe mode `wsweep`
+(`scripts/dev/sidepress-probe/WindowSweep.swift`: one balloon, seed 1, board 2.4 x 1.6 m, samples through
+`WindowFrameInterpolator`, refusals handled as `R141OwnedAppRuntime.advance` does; 840 cases: seven families, flick /
+snap / cover, one-frame travel 0.05-0.9 m, full or partial height, both directions, gravity 0/1).
+- Where it threw: only a thin window spanning the balloon's whole height and crossing all of it in one sample, at
+  0.4 and 0.9 m per frame: 54 of 840 cases (Round, Heart, Bunny, Notes, Rabbit-Cookie). Partial height and covers
+  never threw. Mechanism as above: the first-substep sweep puts every crossed vertex on the current leading face,
+  the outline collapses, `numericalPoseComponents` refuses "nonpositive numerical area".
+- What the App user saw: `recoverRefusedFrame` forced a retreat (seed 1 drew the front layer), the window passed
+  over the balloon, which came back to the normal layer 19-20 frames later; 0 dropped frames, 0 World failures.
+  With both retreat switches off, each throw dropped one frame (the interpolator had already moved on), the
+  balloon stayed where it was and the window landed beyond it; 0 failures.
+- Donut and Treble never threw: their endpoint commit (`finishReferenceCurrentEndpoint`) backs off to half of
+  the step toward the substep start, so they move about 0.35 m, the window lands beyond them and they are left
+  behind it, at rest, on the normal layer.
+- Fix (default, every accepted frame unchanged): `PhysicsWorld.windowSweepCarry` 1 re-steps a refused frame in
+  which a sweep crossed a balloon once, from the same pre-frame state, with the sweep carry: the body moves with
+  the leading face as one piece by the largest required advance (`windowSweepCarryCompression` 0) and gets the
+  window's speed along the sweep (capped by the vertex speed limit). All 54 cases: no refusal, normal layer,
+  knocked 0.41-1.03 m ahead, area at least 0.960 of the settled area, outline self-crossings at most 5 in a frame
+  and 0 at the end, clear of the window from the first or second still frame.
+- Options, off, pending the user's decision: `windowSweepCarryOnBackoff` also re-steps an accepted frame in which
+  a sweep advanced a body by at least half its depth and its endpoint then backed off (fixes the Donut/Treble
+  pass-through); `windowSweepCarry` 2 carries on every sweep (with compression 0.5 it also removes the
+  partial-height straddle below, but changes ordinary window pushes).
+- Still open (accepted frames, unchanged by the default): a partial-height window at 0.9 m per frame leaves up
+  to 102 vertices inside it and 19 outline self-crossings (the outline folds around the window); a covering
+  window landing on a resting Bunny (cover, full, gravity on, 0.4/0.9 m) is released from the covered retreat by
+  box coverage below 0.75 while 205 vertices are still inside the window, then is crushed to 0.54 of its area and
+  pops 132 mm in one frame (R15 「退避恢复不把球突然弹开」).
+- Tests: `testWindowCrossingBetweenSamplesProducesCollisionImpulse` unwrapped; new
+  `testWindowFlickAcrossEveryFamilyKnocksItAhead` (Donut and Treble "left behind" wrapped as the open default) and
+  `testWindowFlickAcrossEveryFamilyWithBackoffCarry` (the option, every family).
+
 ## Notes for other owners (not changed here)
 
 - Sleep (thread O): `commitIdleSleep` freezes a sleeping body's positions but leaves its `velocities` array in place
   (treble velMax 11 mm/s; deformation RMS 5.3 mm/s constant over 1100 frames). Even awake, the App's velocities read
   about 30 times the displacement rate of an idle body (11 mm/s versus 0.33 mm/s). Anything reading
   `body.velocities` as motion (diagnostics, snapshot consumers, wake-up) sees motion that is not drawn.
-- Window sweep (threads O/L/K): see "Window crossing" above. A whole-balloon one-frame sweep makes `stepOwned` throw.
+- Window sweep (threads O/L/K): see "Window crossing" above. Fixed 2026-12-06 (thread S): a whole-balloon one-frame
+  sweep no longer makes `stepOwned` refuse the frame; the open remainder is listed in the update there.
 
 ## Confirmed by running vs by reading
 

@@ -84,29 +84,109 @@ import Foundation
     /// (y 0.688..1.070 at this centroid on the App's World, 0.58..0.97 after the step on the reference), so its
     /// top lay outside the window's path and "every vertex past the window" was not a defined outcome. The
     /// window now spans the balloon's whole height with 5 cm to spare; the expectations are unchanged.
-    /// Open defect on the App's World: with the whole-height window `stepOwned` throws selected_dry_reference
-    /// (refused "nonpositive numerical area"); with the old 0.4 m window the step pushes the body (vx 5.9 m/s)
-    /// but leaves 37 of 166 vertices behind the window and 9 inside it, the outline crossing the window faces.)
+    /// Fixed 2026-12-06: with the whole-height window the per-vertex sweep pressed the whole outline onto the
+    /// window's leading face and `stepOwned` threw selected_dry_reference (refused "nonpositive numerical area").
+    /// That refused frame is now re-stepped with the window sweep carry (`PhysicsWorld.windowSweepCarry`,
+    /// default 1, `windowSweepCarryCompression` 0): the body moves with the face as one piece and lands clear
+    /// ahead of it.)
     @Test func testWindowCrossingBetweenSamplesProducesCollisionImpulse() throws {
-        try withKnownIssue("Open defect, App's World: a window sweeping the whole balloon in one frame makes stepOwned throw selected_dry_reference (nonpositive numerical area) (docs/reviews/known-issues-20261205.md)") {
-            var settings = PhysicsSettings()
-            settings.maxBalloonCount = 200
-            settings.gravity = 0
-            let p = try ProductionWorld(settings, seed: 1, display: display)
-            let centre = Vector2(x: 1.2, y: 0.8)
-            let id = try p.spawn(.round, at: centre)
-            try p.world.translate(id: id, by: centre - p.body(id).centroid)
-            p.world.setVelocity(of: id, .zero)
-            let box = try p.body(id).boundingBox
-            let crossing = WindowObstacle(id: 20, frame: BoardRect(x: 1.5, y: box.minY - 0.05, width: 0.06, height: box.height + 0.1),
-                                          previousFrame: BoardRect(x: 0.6, y: box.minY - 0.05, width: 0.06, height: box.height + 0.1),
-                                          velocity: Vector2(x: 54, y: 0))
-            let snap = try p.step([], p.obstacles([crossing]))
-            let body = try p.body(id)
-            #expect(body.centerVelocity.x > 0.1)
-            #expect(snap.balloons[0].layer == .normal)
-            // 顶点被搬到窗口前沿之外
-            #expect((body.positions.map { $0.x }.min()!) > 1.5)
+        var settings = PhysicsSettings()
+        settings.maxBalloonCount = 200
+        settings.gravity = 0
+        let p = try ProductionWorld(settings, seed: 1, display: display)
+        let centre = Vector2(x: 1.2, y: 0.8)
+        let id = try p.spawn(.round, at: centre)
+        try p.world.translate(id: id, by: centre - p.body(id).centroid)
+        p.world.setVelocity(of: id, .zero)
+        let box = try p.body(id).boundingBox
+        let crossing = WindowObstacle(id: 20, frame: BoardRect(x: 1.5, y: box.minY - 0.05, width: 0.06, height: box.height + 0.1),
+                                      previousFrame: BoardRect(x: 0.6, y: box.minY - 0.05, width: 0.06, height: box.height + 0.1),
+                                      velocity: Vector2(x: 54, y: 0))
+        let snap = try p.step([], p.obstacles([crossing]))
+        let body = try p.body(id)
+        #expect(body.centerVelocity.x > 0.1)
+        #expect(snap.balloons[0].layer == .normal)
+        // 顶点被搬到窗口前沿之外
+        #expect((body.positions.map { $0.x }.min()!) > 1.5)
+    }
+
+    /// Every family, both directions, on the App's World: a thin window spanning the balloon's height is
+    /// flicked across it within one 60 Hz sample (0.9 m, 54 m/s), then stands still. Per R15 「连续窗口路径」
+    /// and the v1 overview 「窗口的存在和运动会弹走气球」 the window knocks the balloon ahead; it neither passes
+    /// through nor makes the World refuse the frame (before 2026-12-06 Round, Heart, Bunny, Notes and
+    /// Rabbit-Cookie threw selected_dry_reference here). The balloon rests 20 frames first. It stays on the
+    /// normal layer with a whole outline, wholly past the window and moving away from it; on the next frame
+    /// no vertex is more than 1 mm inside the window. It then bounces off the screen edge back onto the
+    /// still window at about 1 m/s; that impact sinks Bunny and Donut up to 2.2 mm for two frames (static
+    /// window contact, not the sweep), so the rest of the second allows 3 mm.
+    /// Open with the defaults: Donut and Treble never threw; their endpoint commit backs off half way
+    /// toward the substep start, so they move about 0.35 m and the window lands beyond them (left behind).
+    /// `PhysicsWorld.windowSweepCarryOnBackoff` (off, pending the user's decision) re-steps that frame with
+    /// the carry; the next test checks it.
+    @Test func testWindowFlickAcrossEveryFamilyKnocksItAhead() throws {
+        try flickWindowAcrossEveryFamily(leftBehindByDefault: [.donut, .treble])
+    }
+
+    /// The same flick with `PhysicsWorld.windowSweepCarryOnBackoff` on: every family is knocked ahead.
+    @Test func testWindowFlickAcrossEveryFamilyWithBackoffCarry() throws {
+        let saved = PhysicsWorld.windowSweepCarryOnBackoff
+        PhysicsWorld.windowSweepCarryOnBackoff = true
+        defer { PhysicsWorld.windowSweepCarryOnBackoff = saved }
+        try flickWindowAcrossEveryFamily(leftBehindByDefault: [])
+    }
+
+    private func flickWindowAcrossEveryFamily(leftBehindByDefault: Set<BalloonShape>) throws {
+        var settings = PhysicsSettings()
+        settings.maxBalloonCount = 200
+        settings.gravity = 0
+        func area(_ p: [Vector2]) -> Double {
+            var a = 0.0
+            for i in p.indices { let q = p[(i + 1) % p.count]; a += p[i].x * q.y - q.x * p[i].y }
+            return 0.5 * a
+        }
+        for shape in BalloonShape.allCases {
+            for dir in [1.0, -1.0] {
+                let p = try ProductionWorld(settings, seed: 1, display: display)
+                let centre = Vector2(x: 1.2, y: 0.8)
+                let id = try p.spawn(shape, at: centre)
+                try p.world.translate(id: id, by: centre - p.body(id).centroid)
+                p.world.setVelocity(of: id, .zero)
+                for _ in 0..<20 { try p.step() }
+                let before = try p.body(id)
+                let box = before.boundingBox
+                let outer = before.loopRanges[0]
+                let area0 = area(Array(before.positions[outer.start..<(outer.start + outer.count)]))
+                let width = 0.06
+                let start = dir > 0 ? box.minX - 0.02 - width : box.maxX + 0.02
+                func rect(_ x: Double) -> BoardRect { BoardRect(x: x, y: box.minY - 0.05, width: width, height: box.height + 0.1) }
+                let landed = rect(start + dir * 0.9)
+                let flick = WindowObstacle(id: 20, frame: landed, previousFrame: rect(start), velocity: Vector2(x: 54 * dir, y: 0))
+                let label = "\(shape.rawValue) dir \(dir)"
+                let snap = try p.step([], p.obstacles([flick]))
+                let body = try p.body(id)
+                let xs = body.positions.map(\.x)
+                let velocity = body.centerVelocity.x * dir
+                #expect(snap.balloons[0].layer == .normal, "\(label)")
+                let ratio = area(Array(body.positions[outer.start..<(outer.start + outer.count)])) / area0
+                #expect(ratio > 0.8, "\(label): outer area ratio \(ratio)")
+                let still = WindowObstacle(id: 20, frame: landed, previousFrame: landed)
+                for k in 1...60 {
+                    let frame = try p.step([], p.obstacles([still]))
+                    guard frame.balloons[0].layer == .normal else { continue }
+                    let depth = try p.body(id).positions.map {
+                        min($0.x - landed.minX, landed.maxX - $0.x, $0.y - landed.minY, landed.maxY - $0.y)
+                    }.max()!
+                    #expect(depth <= (k == 1 ? 0.001 : 0.003), "\(label): \(depth * 1000) mm inside the window at frame \(k)")
+                }
+                if leftBehindByDefault.contains(shape) {
+                    withKnownIssue("Open, defaults: the endpoint back-off leaves \(shape.rawValue) behind a window flicked across it (PhysicsWorld.windowSweepCarryOnBackoff off; docs/reviews/known-issues-20261205.md)") {
+                        #expect(dir > 0 ? xs.min()! > landed.minX : xs.max()! < landed.maxX, "\(label): outline left behind the window")
+                    }
+                } else {
+                    #expect(dir > 0 ? xs.min()! > landed.minX : xs.max()! < landed.maxX, "\(label): outline left behind the window")
+                    #expect(velocity > 0.1, "\(label): velocity along the flick \(velocity)")
+                }
+            }
         }
     }
 

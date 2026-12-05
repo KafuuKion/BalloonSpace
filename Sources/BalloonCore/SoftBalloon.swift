@@ -6867,6 +6867,10 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     var currentOwnedEndpointDiagnostic: [String:Any] = [:]
     private var currentOwnedEndpointHolds = 0
     public private(set) var currentNumericalEndpointCommits = 0
+    /// Endpoint commits of `finishReferenceCurrentEndpoint` that fell back to a reduced step toward
+    /// the substep start or to the unvalidated proposal. Counted only; read by the window sweep carry
+    /// (`PhysicsWorld.windowSweepCarryOnBackoff`).
+    public private(set) var currentNumericalEndpointBackoffs = 0
     public private(set) var currentNumericalEndpointRepairs: [[String:Any]] = []
     public private(set) var currentNumericalEndpointFailure: [String:Any]?
     private var currentNumericalPhysicalDomain: OrientedBoundaryDomain?
@@ -9451,6 +9455,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                 // history so that transport does not become a false velocity.
                 workingPreviousPositions = safe
                 currentNumericalEndpointCommits += 1
+                currentNumericalEndpointBackoffs += 1
                 terminalLastReason = unvalidated ? "reference_current_endpoint_unvalidated_" + String(describing: error)
                     : "reference_current_endpoint_committed"
                 terminalLastEpochMotionReason = "discrete_endpoint_no_sweep"
@@ -10615,10 +10620,13 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     }
 
     /// 采样间扫掠修正：把顶点搬到新位置，并把子步起点同步搬动，使速度回算只保留`velocity`（不把瞬移当成速度）。
-    public func teleport(vertex i: Int, to p: Vector2, velocity v: Vector2, dt: Double) {
+    /// `marksSweepContact` false: the vertex is carried with a swept body without touching the window
+    /// (`PhysicsWorld.windowSweepCarry`), so it gets no swept-contact mark.
+    public func teleport(vertex i: Int, to p: Vector2, velocity v: Vector2, dt: Double, marksSweepContact: Bool = true) {
         guard provenancePoseMutationAllowed() else { return }
         workingPositions[i] = p
         workingPreviousPositions[i] = p - v * dt
+        guard marksSweepContact else { return }
         // A swept window contact moves the vertex here (no penetration record).
         if gasLoadContactBits.count != vertexCount { gasLoadContactBits = [UInt8](repeating: 0, count: vertexCount) }
         gasLoadContactBits[i] |= Self.gasLoadSweepNow

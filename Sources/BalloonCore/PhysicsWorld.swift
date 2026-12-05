@@ -7441,9 +7441,23 @@ public final class PhysicsWorld {
                 } == true
             let staticFlatEntry = movement == .zero && w.velocity == .zero && w.previousFrame == w.frame
             let throatBefore = SoftBalloon.throatMovesWholeAtWindow ? body.throatWindowSnapshot() : []
+            var sweepCarried = false
+            var sweepAdvance = 0.0, sweepLo = Double.infinity, sweepHi = -Double.infinity
+            if sweep {
+                for q in body.solverPositions { let s = q.dot(dir); sweepLo = min(sweepLo, s); sweepHi = max(sweepHi, s) }
+            }
+            if sweep, let prev = w.previousFrame,
+               PhysicsWorld.windowSweepCarry == 2 || (PhysicsWorld.windowSweepCarry == 1 && windowSweepCarryRetry) {
+                switch carryWindowSweep(on: b, window: w, sdf: sdf, previous: prev, sweepMovement: sweepMovement,
+                                        limitToTravel: limitSweepToTravel, dt: dt) {
+                case .failed: return
+                case .carried: sweepCarried = true; touchedNormal = dir
+                case .notNeeded: break
+                }
+            }
             for i in 0..<body.vertexCount {
                 var p = body.solverPositions[i]
-                if sweep, let prev = w.previousFrame {
+                if sweep, !sweepCarried, let prev = w.previousFrame {
                     // Sweep only the translation shared by opposite edges. The
                     // current SDF below handles the actual resized outline.
                     if segmentIntersectsRoundedWindow(from: p, to: p - sweepMovement, window: w, previous: prev),
@@ -7459,6 +7473,8 @@ public final class PhysicsWorld {
                             let wn = w.velocity.dot(dir)
                             if wn > vn { v += dir * (wn - vn) }
                             body.teleport(vertex: i, to: target, velocity: v, dt: dt); guard body.provenanceFailureReason == nil else { return }
+                            sweepAdvance = max(sweepAdvance, (target - p).dot(dir))
+                            noteWindowSweepHit(b, advance: sweepAdvance, depth: sweepHi - sweepLo)
                             p = target
                             touchedNormal = dir
                             b.contactNormals[i] = ContactNormalSnapshot(vertex: i, normal: SIMD2(Float(dir.x), Float(dir.y)), windowID: w.id)
@@ -7644,6 +7660,113 @@ public final class PhysicsWorld {
                 b.frameContacts.append(WindowContactObservation(normal: n, windowID: w.id))
             }
         }
+    }
+
+    /// Window sweep carry (2026-12-06). A window whose sampled path crosses a balloon between two
+    /// samples puts every crossed vertex on its leading face (the sampling-interval sweep, decision
+    /// P1.3: a moving window knocks the balloon ahead, it does not pass through). When the face
+    /// travels past the whole band it crossed, as a thin window flicked or snapped across a balloon
+    /// in one sample does, that per-vertex projection presses the band onto one line: the outline
+    /// collapses (nonpositive area, refused as `selected_dry_reference`); or the endpoint commit
+    /// backs off half way toward the substep start (`finishReferenceCurrentEndpoint`) and the window
+    /// lands beyond a balloon it never moved past (donut, treble); or, when the window covers only
+    /// part of the balloon's height, the outline folds around the window and is left straddling it.
+    ///
+    /// The carry moves the swept body with the face as one piece by the part of the required
+    /// advance beyond `windowSweepCarryCompression` of the body's depth along the sweep, and gives
+    /// it the window's speed along the sweep; the per-vertex projection then presses only the rest
+    /// onto the face. A sweep that needs no more than that share is left to the per-vertex
+    /// projection unchanged. The carry never exceeds the window's own travel, and it uses the same
+    /// crossing test and face clearance as the per-vertex sweep. One general rule for every family.
+    ///
+    /// 0: off, per-vertex sweep only (the behaviour before 2026-12-06).
+    /// 1 (default): only to re-step a frame that a transactional World refused after a window
+    ///   sweep crossed a balloon in it; every accepted frame is computed exactly as with 0
+    ///   (see also `windowSweepCarryOnBackoff`, off).
+    /// 2: every sweep. Also changes sweeps that are accepted today (the straddling partial-height
+    ///   cases); off by default pending the user's decision.
+    public static var windowSweepCarry = 1
+    /// Share of the swept body's depth along the sweep that the leading face may still press flat
+    /// in one sweep before the body is carried. 0 (default) carries every crossed body rigidly by
+    /// the whole required advance, so it lands clear ahead of the window's leading face; 0.5 lands
+    /// it half pressed and leaves it in the window for a few frames (wsweep matrix 2026-12-06).
+    public static var windowSweepCarryCompression = 0.0
+    /// Also re-step (once, with the carry) an accepted frame in which a window sweep advanced a body
+    /// by at least half its depth along the sweep and that body's endpoint then backed off toward the
+    /// substep start (`finishReferenceCurrentEndpoint`). That back-off is how a sweep through a whole
+    /// donut or treble is accepted today: the body keeps half of the swept advance, the window lands
+    /// beyond it, and it is left behind the window. Needs `windowSweepCarry` 1. Off by default: it
+    /// changes frames that are accepted today.
+    public static var windowSweepCarryOnBackoff = false
+    /// Bodies that a window sweep crossed in the current attempt: their endpoint back-off count when
+    /// first crossed, and whether a sweep advanced them by at least half their depth (re-step triggers).
+    private var windowSweepHitBodies: [BalloonID: (backoffs: Int, deep: Bool)] = [:]
+    private func noteWindowSweepHit(_ b: BalloonInstance, advance: Double, depth: Double) {
+        let deep = advance >= 0.5 * depth
+        if let hit = windowSweepHitBodies[b.id] {
+            if deep && !hit.deep { windowSweepHitBodies[b.id] = (hit.backoffs, true) }
+        } else {
+            windowSweepHitBodies[b.id] = (b.body.currentNumericalEndpointBackoffs, deep)
+        }
+    }
+    /// A body that a sweep advanced by at least half its depth in this attempt has since had its
+    /// endpoint backed off.
+    private var windowSweepBackedOff: Bool {
+        windowSweepHitBodies.contains { id, hit in
+            hit.deep && balloons.contains { $0.id == id && $0.body.currentNumericalEndpointBackoffs > hit.backoffs }
+        }
+    }
+    /// True while a refused frame is re-stepped with the sweep carry (`windowSweepCarry` 1).
+    private var windowSweepCarryRetry = false
+
+    private enum WindowSweepCarryResult { case notNeeded, carried, failed }
+
+    /// The carry of `windowSweepCarry` for one window sweep over one body (see there). `.notNeeded`
+    /// leaves the body untouched for the per-vertex sweep; `.carried` has done the whole sweep.
+    private func carryWindowSweep(on b: BalloonInstance, window w: WindowObstacle, sdf: RoundedRectSDF,
+                                  previous prev: BoardRect, sweepMovement: Vector2, limitToTravel: Bool,
+                                  dt: Double) -> WindowSweepCarryResult {
+        let body = b.body
+        let n = body.vertexCount
+        let sweepLength = sweepMovement.length
+        guard n > 0, sweepLength > 0 else { return .notNeeded }
+        let dir = sweepMovement * (1.0 / sweepLength)
+        // The per-vertex sweep's own crossing test and target: advance along the sweep to the
+        // leading face plus clearance, at most the window's travel. -1: not crossed.
+        var advance = [Double](repeating: -1, count: n)
+        var need = 0.0, lo = Double.infinity, hi = -Double.infinity
+        for i in 0..<n {
+            let p = body.solverPositions[i]
+            let s = p.dot(dir)
+            lo = Swift.min(lo, s); hi = Swift.max(hi, s)
+            guard segmentIntersectsRoundedWindow(from: p, to: p - sweepMovement, window: w, previous: prev),
+                  let boxExit = rayExit(from: p, dir: dir, rect: w.frame) else { continue }
+            let roundedOvershoot = limitToTravel && boxExit > sweepLength
+            guard let exit = roundedOvershoot ? roundedWindowRayExit(from: p, dir: dir, outline: sdf) : boxExit else { continue }
+            let clearance = exit + 1e-4
+            let a = limitToTravel ? Swift.min(clearance, sweepLength) : clearance
+            advance[i] = a
+            need = Swift.max(need, a)
+        }
+        if need > 0 { noteWindowSweepHit(b, advance: need, depth: hi - lo) }
+        let carry = need - Swift.max(0, PhysicsWorld.windowSweepCarryCompression) * (hi - lo)
+        guard carry > 0 else { return .notNeeded }
+        let wn = w.velocity.dot(dir)
+        let normal = SIMD2(Float(dir.x), Float(dir.y))
+        for i in 0..<n {
+            let pressed = advance[i] >= carry
+            let p = body.solverPositions[i]
+            var v = body.solverVelocities[i]
+            let vn = v.dot(dir)
+            if wn > vn { v += dir * (wn - vn) }
+            body.teleport(vertex: i, to: p + dir * (pressed ? advance[i] : carry), velocity: v, dt: dt,
+                          marksSweepContact: pressed)
+            guard body.provenanceFailureReason == nil else { return .failed }
+            if pressed {
+                b.contactNormals[i] = ContactNormalSnapshot(vertex: i, normal: normal, windowID: w.id)
+            }
+        }
+        return .carried
     }
 
     /// A resized edge can move the center while the opposite edge stays put.
@@ -8276,24 +8399,50 @@ public final class PhysicsWorld {
             try body(); return
         }
         var restore: (() -> Void)? = transactionalCapture()
-        let frameBefore = provenanceAttemptedFrame
+        var frameBefore = provenanceAttemptedFrame
         let t0 = DispatchTime.now().uptimeNanoseconds
-        do {
-            try body()
-            txnRestore = nil; txnRefusalDiagnostic = nil   // a dropped refused frame's kept JSON is stale now
-            if PhysicsWorld.transactionalBackgroundDrop, PhysicsWorld.txnDropSlots.wait(timeout: .now()) == .success {
-                let box = TxnDropBox(restore); restore = nil
-                PhysicsWorld.txnDropQueue.async { box.restore = nil; PhysicsWorld.txnDropSlots.signal() }
+        windowSweepHitBodies.removeAll(keepingCapacity: true)
+        windowSweepCarryRetry = false
+        defer { windowSweepCarryRetry = false }
+        while true {
+            do {
+                try body()
+                if PhysicsWorld.windowSweepCarry == 1, PhysicsWorld.windowSweepCarryOnBackoff, !windowSweepCarryRetry,
+                   let restore, windowSweepBackedOff {
+                    restore()
+                    windowSweepCarryRetry = true
+                    windowSweepCarryRetries += 1
+                    frameBefore = provenanceAttemptedFrame
+                    continue
+                }
+                txnRestore = nil; txnRefusalDiagnostic = nil   // a dropped refused frame's kept JSON is stale now
+                if PhysicsWorld.transactionalBackgroundDrop, PhysicsWorld.txnDropSlots.wait(timeout: .now()) == .success {
+                    let box = TxnDropBox(restore); restore = nil
+                    PhysicsWorld.txnDropQueue.async { box.restore = nil; PhysicsWorld.txnDropSlots.signal() }
+                }
+                return
+            } catch {
+                // A preflight throw (before the frame id moves) changed nothing: nothing to roll back.
+                let refused = provenanceAttemptedFrame != frameBefore && lastRefusal?.frame == provenanceAttemptedFrame
+                // A window sweep crossed a balloon in this refused frame: re-step it once from the
+                // same pre-frame state with the sweep carry (`windowSweepCarry` 1).
+                if refused, PhysicsWorld.windowSweepCarry == 1, !windowSweepCarryRetry,
+                   !windowSweepHitBodies.isEmpty, let restore {
+                    restore()
+                    windowSweepCarryRetry = true
+                    windowSweepCarryRetries += 1
+                    frameBefore = provenanceAttemptedFrame
+                    continue
+                }
+                txnRestore = refused ? restore : nil
+                txnRefusedFrame = refused ? provenanceAttemptedFrame : 0
+                txnFailedAttemptMs = Double(DispatchTime.now().uptimeNanoseconds - t0) / 1e6
+                throw error
             }
-        } catch {
-            // A preflight throw (before the frame id moves) changed nothing: nothing to roll back.
-            let refused = provenanceAttemptedFrame != frameBefore && lastRefusal?.frame == provenanceAttemptedFrame
-            txnRestore = refused ? restore : nil
-            txnRefusedFrame = refused ? provenanceAttemptedFrame : 0
-            txnFailedAttemptMs = Double(DispatchTime.now().uptimeNanoseconds - t0) / 1e6
-            throw error
         }
     }
+    /// Frames re-stepped with the window sweep carry (diagnostics; `windowSweepCarry` 1).
+    public private(set) var windowSweepCarryRetries = 0
     /// Owned catch: typed refusal for every owned refusal.
     private func txnNoteRefusal(_ reason: String) {
         lastRefusal = FrameRefusal(bodyID: provenanceBodyID, phase: provenancePhase, reason: reason,
