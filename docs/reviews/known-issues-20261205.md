@@ -41,6 +41,11 @@ window, 4 records), so the known issues are the two press-calibration tests and 
 (every family knocked ahead) and the separate option-on test is folded into it; the only known issues left are the
 two press-calibration tests. The reference DeflatedGrabTests two-deflated test was retired to its App-World twin
 (Inventory).
+**Update 2026-12-06 (retreat returns, thread U, then user decision).** Thread U added `RetreatReturnTests` with two
+known-issue wraps (the default return popped on the entry ramp's last frame: a deep-covered Bunny and a two-window
+squeeze, R15). The user turned `retreatReturnExtrusion` on by default, so both default tests are unwrapped and expect
+the eased exit; two option-off tests keep the old pop as the measured contrast. The known issues stay the two
+press-calibration tests.
 ## Inventory
 
 The "Tip failure" column gives the first recorded issue at 3a06d9ca.

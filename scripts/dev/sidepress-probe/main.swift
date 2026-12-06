@@ -202,7 +202,7 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     case "wsweep": PhysicsWorld.windowSweepCarry = Int(value)   // window sweep carry: 0 off, 1 re-step of a refused swept frame (default), 2 every sweep
     case "wsweepk": PhysicsWorld.windowSweepCarryCompression = value   // share of the body's depth the sweep may still press flat before carrying (0 = rigid carry, default)
     case "wsweepbo": PhysicsWorld.windowSweepCarryOnBackoff = value != 0   // also re-step a swept frame whose endpoint backed off (off)
-    case "rext": PhysicsWorld.retreatReturnExtrusion = value != 0   // normal-layer entry: window push bounded by retreatMaxSpeed, toward region sides with room but not against the exit; entry lasts while it binds (off)
+    case "rext": PhysicsWorld.retreatReturnExtrusion = value != 0   // normal-layer entry: window push bounded by retreatMaxSpeed, toward region sides with room but not against the exit; entry lasts while it binds (on since 2026-12-06; rext=0 for the old return)
     case "rcut": PhysicsWorld.retreatReturnMaxCut = value   // return from a retreat waits while windows cut the outline deeper than this share of its free width (0 off)
     default: print("unknown knob \(key)"); exit(2)
     }

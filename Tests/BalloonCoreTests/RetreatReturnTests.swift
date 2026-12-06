@@ -5,13 +5,15 @@ import Foundation
 /// Returns from a retreat on the App's World (`ProductionWorld`), R15 「退避恢复不把球突然弹开」 (thread U, 2026-12-06).
 ///
 /// The rpop mode of scripts/dev/sidepress-probe (RetreatPop.swift) maps returns to the normal layer over the seven
-/// families. By default every pop sits on the frame the 0.35 s entry ramp completes: the ramp pushes a fraction of the
-/// window cut per frame, which a body that can follow the push slides out with; a body the material holds against it
-/// keeps the cut, and the ramp's last frame applies all of it. The two cases here are the two ways that happened:
-/// a deep cover (a Bunny on the floor under a covering window that reaches below the floor; returned with 205 vertices
-/// inside: 128.8 mm/frame² and area 0.541) and two windows squeezing from both sides (Round: 23.8 mm/frame², area 0.961).
-/// `PhysicsWorld.retreatReturnExtrusion` (off by default) bounds that push by `retreatMaxSpeed` and pushes each vertex
-/// to the nearest region side with display room except the side opposite the body's exit.
+/// families. With the ramp-only return (`PhysicsWorld.retreatReturnExtrusion` off, the default before 2026-12-06) every
+/// pop sits on the frame the 0.35 s entry ramp completes: the ramp pushes a fraction of the window cut per frame, which a
+/// body that can follow the push slides out with; a body the material holds against it keeps the cut, and the ramp's
+/// last frame applies all of it. The two cases here are the two ways that happened: a deep cover (a Bunny on the floor
+/// under a covering window that reaches below the floor; returned with 205 vertices inside: 128.8 mm/frame² and area
+/// 0.541) and two windows squeezing from both sides (Round: 23.8 mm/frame², area 0.961).
+/// `retreatReturnExtrusion` (on by default since the user's 2026-12-06 decision) bounds that push by `retreatMaxSpeed`
+/// and pushes each vertex to the nearest region side with display room except the side opposite the body's exit; the
+/// default tests check it eases out, the option-off tests keep the old pop as the measured contrast.
 @Suite(.serialized) final class RetreatReturnTests {
     private static let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.4, height: 1.6))
     private let dt = 1.0 / 60.0
@@ -127,39 +129,37 @@ import Foundation
         return out + Array(repeating: r(0.5 * box.width), count: 150)
     }
 
-    @Test func deepCoverReturnPopsByDefault() throws {
-        let r = try run(.bunny, gravity: true, motion: Self.cover)
-        #expect(r.releases >= 1)
-        withKnownIssue("default return: the entry ramp's last frame applies the whole remaining cut (R15)") {
-            #expect(r.jerkMax < 20 && r.areaMin > 0.95, "jerk \(r.jerkMax) mm, area \(r.areaMin)")
-        }
+    private func withExtrusion<T>(_ on: Bool, _ body: () throws -> T) rethrows -> T {
+        let saved = PhysicsWorld.retreatReturnExtrusion
+        PhysicsWorld.retreatReturnExtrusion = on
+        defer { PhysicsWorld.retreatReturnExtrusion = saved }
+        return try body()
     }
 
-    @Test func deepCoverReturnEasesOutWithExtrusion() throws {
-        let saved = PhysicsWorld.retreatReturnExtrusion
-        PhysicsWorld.retreatReturnExtrusion = true
-        defer { PhysicsWorld.retreatReturnExtrusion = saved }
+    @Test func deepCoverReturnEasesOut() throws {
         let r = try run(.bunny, gravity: true, motion: Self.cover)
         #expect(r.releases >= 1)
         #expect(r.jerkMax < 20, "jerk \(r.jerkMax) mm")
         #expect(r.areaMin > 0.95, "area \(r.areaMin)")
     }
 
-    @Test func twoWindowSqueezeReturnPopsByDefault() throws {
-        let r = try run(.round, gravity: false, motion: Self.squeezeStop)
+    /// The ramp-only return (option off) still pops: the contrast that shows the default test measures the option.
+    @Test func deepCoverReturnPopsWithoutExtrusion() throws {
+        let r = try withExtrusion(false) { try run(.bunny, gravity: true, motion: Self.cover) }
         #expect(r.releases >= 1)
-        withKnownIssue("default return: the entry ramp's last frame applies the whole remaining cut (R15)") {
-            #expect(r.jerkMax < 12, "jerk \(r.jerkMax) mm")
-        }
+        #expect(r.jerkMax >= 20 || r.areaMin <= 0.95, "jerk \(r.jerkMax) mm, area \(r.areaMin)")
     }
 
-    @Test func twoWindowSqueezeReturnEasesOutWithExtrusion() throws {
-        let saved = PhysicsWorld.retreatReturnExtrusion
-        PhysicsWorld.retreatReturnExtrusion = true
-        defer { PhysicsWorld.retreatReturnExtrusion = saved }
+    @Test func twoWindowSqueezeReturnEasesOut() throws {
         let r = try run(.round, gravity: false, motion: Self.squeezeStop)
         #expect(r.releases >= 1)
         #expect(r.jerkMax < 12, "jerk \(r.jerkMax) mm")
         #expect(r.areaMin > 0.95, "area \(r.areaMin)")
+    }
+
+    @Test func twoWindowSqueezeReturnPopsWithoutExtrusion() throws {
+        let r = try withExtrusion(false) { try run(.round, gravity: false, motion: Self.squeezeStop) }
+        #expect(r.releases >= 1)
+        #expect(r.jerkMax >= 12, "jerk \(r.jerkMax) mm")
     }
 }

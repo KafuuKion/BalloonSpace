@@ -7351,7 +7351,9 @@ public final class PhysicsWorld {
     /// 0.949). Rejected: one exit side for every vertex (Bunny 11.7, but two windows squeezed the body into the gap,
     /// area 0.888, 22.0); every side with room (Bunny torn three ways, held at area 0.76). With the sides kept apart
     /// from the exit's opposite: Bunny 11.4 (area 0.996), the start of its slide at the bound; two windows 5.2.
-    public static var retreatReturnExtrusion = false
+    /// On by default since the user's 2026-12-06 decision ("Yes, turn it on"); off before, which gives the ramp-only
+    /// return described above.
+    public static var retreatReturnExtrusion = true
     /// Balloons whose extrusion bound held a window correction back in this frame attempt (cleared in `beginFrame`).
     private var returnExtrusionCapped: Set<BalloonID> = []
     /// Per balloon in its entry, per window id: the region sides its vertices may be pushed past
@@ -8651,7 +8653,8 @@ public final class PhysicsWorld {
     /// receding window lifts the body back into it and covers it again, a layer change every 1 to 2 s.
     /// This waits until the cut is one the entry ramp resolves (2026-11-27 「条件解除且安全时返回普通层」); every
     /// release path passes here, the criteria themselves are unchanged.
-    /// The alternative to `retreatReturnExtrusion` (wait instead of easing out); a user choice, both off. Measured at
+    /// The alternative to `retreatReturnExtrusion` (wait instead of easing out); off (the extrusion is on since
+    /// 2026-12-06). Measured, with the extrusion off, at
     /// 0.5 (probe knob `rcut`): the deep covers return once the window has moved on (Bunny 6.8, Donut 4.2, Round 9.1
     /// mm/frame²), but every covered release, which passes at a cut of about 0.74, waits too, and the two-window squeeze
     /// returns at a 0.25 cut and still pops (23.8). Note the cut alone does not separate the pops from clean returns:
