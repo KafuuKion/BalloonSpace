@@ -15643,6 +15643,9 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         let tx_ownedTerminalFailureObservation=ownedTerminalFailureObservation;let tx_ownedTerminalPendingObservation=ownedTerminalPendingObservation;let tx_ownedDryCyclePolicy=ownedDryCyclePolicy;let tx_ownedDryCyclePolicyInstalled=ownedDryCyclePolicyInstalled
         let tx_ownedPrepared=ownedPrepared;let tx_ownedAcceptedRegionSnapshots=ownedAcceptedRegionSnapshots;let tx_ownedAcceptedLambda=ownedAcceptedLambda
         let tx_ownedAcceptedOptical=ownedAcceptedOptical
+        // Added by hand (2026-12-07): the mouth contact notes the bend limit, mouth cap and mouth area floor
+        // read, so a retried frame does not see the failed attempt's contacts. Empty unless one of them is on.
+        let tx_mouthFloorContactNormal=mouthFloorContactNormal;let tx_mouthFloorContactStamp=mouthFloorContactStamp;let tx_mouthFloorContactKind=mouthFloorContactKind;let tx_mouthFloorContactOffset=mouthFloorContactOffset;let tx_mouthFloorSubstep=mouthFloorSubstep
         let tx_regions_c=regions.map{$0.transactionalCapture()}
         let tx_provenanceOwner_c=provenanceOwner?.transactionalCapture()
         let tx_provenanceRevision=provenanceRevision
@@ -15682,7 +15685,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             ownedTerminalFailureObservation=tx_ownedTerminalFailureObservation;ownedTerminalPendingObservation=tx_ownedTerminalPendingObservation;ownedDryCyclePolicy=tx_ownedDryCyclePolicy;ownedDryCyclePolicyInstalled=tx_ownedDryCyclePolicyInstalled
             ownedPrepared=tx_ownedPrepared;ownedAcceptedRegionSnapshots=tx_ownedAcceptedRegionSnapshots;ownedAcceptedLambda=tx_ownedAcceptedLambda
             ownedAcceptedOptical=tx_ownedAcceptedOptical
-            
+            mouthFloorContactNormal=tx_mouthFloorContactNormal;mouthFloorContactStamp=tx_mouthFloorContactStamp;mouthFloorContactKind=tx_mouthFloorContactKind;mouthFloorContactOffset=tx_mouthFloorContactOffset;mouthFloorSubstep=tx_mouthFloorSubstep
             for f in tx_regions_c {f()}
             tx_provenanceOwner_c?()
             provenanceRevision=tx_provenanceRevision
@@ -17175,8 +17178,9 @@ extension SoftBalloon {
                         switch mouthFloorContactKind[v] { case 1: wall = true; case 2: window = true; case 3: peer = true; default: break }
                     }
                     look(i)
+                    // Each arm end lies on edge (j, k), so the span reaches k on both sides.
                     for side in 0..<2 {
-                        let forward = side == 1, end = forward ? sb.k : sa.j
+                        let forward = side == 1, end = forward ? sb.k : sa.k
                         var at = i, guardSteps = 0
                         while at != end, guardSteps < vertexCount {
                             at = forward ? nextVertex[at] : prevVertex[at]; guardSteps += 1; look(at)

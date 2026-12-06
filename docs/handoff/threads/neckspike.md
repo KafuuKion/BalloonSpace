@@ -73,7 +73,14 @@
 
 ## 接手步骤（按顺序，每步不过就停）
 
-1. **先修审查发现的两处缺陷**（都是小改动；写成对应的默认关路径内的修复，选项关时不得改变任何东西）：
+1. **〔2026-12-07 主线程已完成第 1、2、4 步〕** 两处缺陷都已修复：
+   - 回滚快照现在捕获和恢复 `mouthFloor*` 的五项；新测试 `MouthContactNotesRollbackTests` 覆盖这一点。
+   - 范围遍历两侧都走到 `.k`。依据：`armPoint` 返回的 `j` 是臂内最后一个顶点，`k` 是臂外第一个顶点，臂端点落在边 (j, k) 上，所以转角的跨度两侧都包括 `k`。帐篷遍历（`sb.j : sa.j`）是臂内权重，本来就对，没有改。
+   - 冻结探针 `p-neckfix` 对 `p-a3bfac88`（源码同 421f0de1）跑 ident-g：**ALL IDENTICAL**，常数都对。
+   - 第 4 步的六个套件加上新测试，共 7 个套件 34 项，全部通过。
+   - **接手从第 5 步开始**（候选开的闸门）。原写法如下，供对照：
+
+   **先修审查发现的两处缺陷**（都是小改动；写成对应的默认关路径内的修复，选项关时不得改变任何东西）：
    1. `mouthFloorContactNormal`、`mouthFloorContactStamp`、`mouthFloorContactKind`、`mouthFloorContactOffset` 与 `mouthFloorSubstep` 没有加进 `SoftBalloon.transactionalCapture()`（约 15569 行）。被重试的帧会读到过期的接触记录。这恰好影响范围 2 在扫窗帧里的行为。
       - 修法：加入捕获与恢复，写法照该函数里手工添加的其他项。
       - 通过判据：编译通过；ident-g 仍全同。
