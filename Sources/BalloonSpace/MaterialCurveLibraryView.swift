@@ -58,7 +58,10 @@ struct MaterialCurveLibraryView: View {
                         importing = importCompletion != nil
                     }
                     .disabled(model.materialCurvesUnreadable)
+                    // Unreadable: the saved library in memory is the empty stand-in, so an export would write an
+                    // empty file under the ordinary library name (the stored bytes stay untouched on disk).
                     Button(L("导出已保存的库…")) { beginExport() }
+                    .disabled(model.materialCurvesUnreadable)
                     Button(L("清除曲线选择")) { session.select(nil) }
                         .disabled(model.settings.materialCurves.selectedID == nil)
                     Spacer()
@@ -522,7 +525,7 @@ final class MaterialCurveLibrarySession: ObservableObject {
     }
 
     func prepareExport(curveID: String? = nil) -> ((Result<URL, Error>) -> Void)? {
-        guard isActive, editor == nil, pendingImport == nil, exportID == nil else { return nil }
+        guard isActive, editor == nil, pendingImport == nil, exportID == nil, !model.materialCurvesUnreadable else { return nil }
         let current = model.settings.materialCurves
         do {
             if let curveID {

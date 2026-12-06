@@ -1023,6 +1023,9 @@ public final class PhysicsWorld {
             ? lastObstacles.displays : nil
         let precedingWindows = lastObstacles.windows
         let precedingDisplays = lastObstacles.displays
+        // The settings before this frame's commands (the wake rules compare `.applySettings` against them,
+        // and the command loop below has already applied them by the time those rules run).
+        let precedingSettings = settings
         lastObstacles = obstacles
         // No rope projection ran while this window was out of the visible obstacle list.
         for band in rubberBands {
@@ -1121,7 +1124,7 @@ public final class PhysicsWorld {
         }
         // Idle sleep: wake rules run on every call (zero-time edits included); the result is
         // the set of balloons that stay asleep through this frame.
-        let dormant = prepareIdleSleep(commands: commands, precedingWindows: precedingWindows,
+        let dormant = prepareIdleSleep(commands: commands, precedingSettings: precedingSettings, precedingWindows: precedingWindows,
                                        precedingDisplays: precedingDisplays, delta: isPaused ? 0 : delta)
         if !isPaused && delta > 0 {
             var n = Int((delta / PhysicsWorld.substepDuration).rounded(.up))
@@ -4937,19 +4940,24 @@ public final class PhysicsWorld {
     }
 
     /// Wake rules, before the frame's integration. Returns the balloons that stay asleep.
-    private func prepareIdleSleep(commands: [WorldCommand], precedingWindows: [WindowObstacle],
+    private func prepareIdleSleep(commands: [WorldCommand], precedingSettings: PhysicsSettings, precedingWindows: [WindowObstacle],
                                   precedingDisplays: [DisplayRegion], delta: Double) -> [BalloonInstance] {
         let sleepers = balloons.filter { $0.isSleeping }
         guard !sleepers.isEmpty else { return [] }
         var wakeAll = !settings.effectiveBalloonSleepOptions.enabled || precedingDisplays != lastObstacles.displays
             || (canRetreat && windowLayerCrowding() > 1.0)
         var wake = Set<BalloonID>()
+        // Each `.applySettings` is compared with the settings in force just before it: the frame's commands
+        // were applied before these rules run, so `settings` here already holds the last value sent.
+        var settingsBeforeCommand = precedingSettings
         for c in commands {
             switch c {
             case let .applySettings(value):
                 // Equal settings change nothing (`updateSettings` returns at once): the App sends them again when
                 // only a material curve or an App-side preference was saved, which must not wake a still pile.
-                if value != settings { wakeAll = true }
+                // Any real change wakes every sleeper, as before 9ce7ce02.
+                if value != settingsBeforeCommand { wakeAll = true }
+                settingsBeforeCommand = value
             case .ordinaryBeginConnectionBatch, .disconnectConnection, .reconnectConnectionToWindowEdge:
                 wakeAll = true
             case let .removeBalloon(id), let .inflate(id, _, _), let .setGas(id, _), let .inflateHoldBegin(id, _, _),

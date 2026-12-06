@@ -40,4 +40,30 @@ import Foundation
             #expect(sent.asleep == base.asleep, "settings re-sent at frame \(frame): asleep \(sent.asleep), base \(base.asleep)")
         }
     }
+
+    /// A real change still wakes every sleeper in the frame it arrives, also when the change touches no
+    /// environment value (which would wake them one frame later through the environment check anyway). The wake
+    /// rules run after the frame's commands were applied, so they must compare with the settings before them
+    /// (9ce7ce02 compared with the already-applied value and so never woke; found by review thread AY).
+    @Test func changedSettingsWakeSleepers() throws {
+        let probe = try run(sendAt: nil, frames: 1800)
+        let slept = try #require(probe.firstAllAsleep, "both balloons should fall asleep within 30 s")
+        let p = try ProductionWorld(PhysicsSettings(), seed: 7, display: Self.display)
+        _ = try p.spawn(.round, at: Vector2(x: 0.8, y: 0.45))
+        _ = try p.spawn(.heart, at: Vector2(x: 1.6, y: 0.45))
+        _ = try p.step()
+        var snap = try p.step()
+        for _ in 1...(slept + 30) { snap = try p.step() }
+        #expect(snap.balloons.map(\.isAsleep) == [true, true])
+        var changed = p.world.settings
+        changed.singleInflateVolume *= 1.1
+        #expect(!changed.needsEnvironmentTransition(from: p.world.settings))
+        snap = try p.step([.applySettings(changed)])
+        #expect(snap.balloons.map(\.isAsleep) == [false, false], "a changed setting left sleepers asleep")
+        // Sending the now-current settings again in a later frame wakes nobody new.
+        for _ in 0..<1800 where !snap.balloons.allSatisfy(\.isAsleep) { snap = try p.step() }
+        #expect(snap.balloons.map(\.isAsleep) == [true, true])
+        snap = try p.step([.applySettings(changed)])
+        #expect(snap.balloons.map(\.isAsleep) == [true, true], "equal settings woke a sleeper")
+    }
 }
