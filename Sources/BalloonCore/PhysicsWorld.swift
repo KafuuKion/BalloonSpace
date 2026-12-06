@@ -2827,7 +2827,7 @@ public final class PhysicsWorld {
     /// owned 的材料接触响应）一律跳过它，夹住已在共享接触里解好的位姿会把球推回窗口；2026-11-29 删去
     /// （`interaction-audit-20261129/algo-audit/ALGO-AUDIT.md` 第 0.5 节）。`settings.maxFrameDisplacement`
     /// 仍是窗口覆盖恢复预算（`numericalWindowRecoveryBudget`）的上限。
-    private func recordFrameEndLayer() {
+    private func recordFrameEndLayer(frameDt: Double) {
         for b in balloons where !b.isRemoving {
             // 比的是「上一帧末的层级」而不是帧首层级：`setLayer`在`step`最开头的命令处理里就生效了，
             // 那时`beginFrame`还没跑，拿帧首层级去比永远看不到显式摆放这条。
@@ -2837,6 +2837,11 @@ public final class PhysicsWorld {
             // 都不会把层级设成`.normal`。
             if b.layer == .normal && previousLayer != .normal {
                 b.normalLayerEntryRemaining = PhysicsWorld.retreatSpeedLimitSeconds
+            }
+            // `retreatReturnExtrusion`: the entry lasts while its speed bound still held a window correction back; past the
+            // 0.35 s the remaining time is a hair above zero, so the ramp factor is about 1 and the bound alone paces it.
+            if b.layer == .normal && returnExtrusionCapped.contains(b.id) {
+                b.normalLayerEntryRemaining = Swift.max(b.normalLayerEntryRemaining, frameDt * 1.000001)
             }
         }
     }
@@ -5064,6 +5069,8 @@ public final class PhysicsWorld {
     }
 
     private func beginFrame(frameDt: Double) {
+        returnExtrusionCapped.removeAll(keepingCapacity: true)
+        returnExtrusionExits.removeAll(keepingCapacity: true)
         // 单帧位移上限的基准（决策181）：必须在`applyCrowdingRetreat`换层与子步开跑之前登记，
         // 否则帧首那条退避路径造成的位移就落在基准之外、量不到。
         for b in balloons {
@@ -6511,7 +6518,7 @@ public final class PhysicsWorld {
         // 出生时装不下的球：查真自交，压穿了才换后方层（编排者2026-09-18 定案）
         try applySpawnSelfIntersectionWatch()
         // 帧末层级记账：这一帧刚进普通层的球开始「刚进普通层」的0.35秒（返回斜坡与接触搬运作用域用）
-        recordFrameEndLayer()
+        recordFrameEndLayer(frameDt: frameDt)
         // 窗口接触搬运上限（需求方2026-09-18 第10条）：紧跟在上一道之后，口径互不重叠，见函数顶注
         try clampContactTransport(frameDt: frameDt)
         for b in balloons where !b.isRemoving {
@@ -7324,6 +7331,69 @@ public final class PhysicsWorld {
     /// 本帧的帧长与子步数，`normalEntryContactRamp`据此把每帧份额换成每子步份额。
     private var contactRampFrame: (dt: Double, substeps: Int) = (0, 1)
 
+    /// Return extrusion (option, off by default; R15 「退避恢复不把球突然弹开」, Decision 169 「挤出来而不是弹出去」):
+    /// while a balloon is in its normal-layer entry (`normalLayerEntryRemaining`), the window projection on it (scaled
+    /// by `normalEntryContactRamp` as before)
+    ///  - moves no vertex further than `settings.retreatMaxSpeed` x substep past where it started the substep (the
+    ///    user's vertex speed bound for window events, the bound the return speed limit uses), and the entry lasts
+    ///    while that bound still held a correction back (`recordFrameEndLayer`), not only the fixed 0.35 s;
+    ///  - pushes a vertex inside a window region to the nearest region side with display room, never to the side
+    ///    opposite the body's exit (`returnExtrusionSides`), instead of to the nearest side.
+    ///
+    /// The time ramp paces a fraction of the cut per frame, which removes the cut when the body follows each partial
+    /// push (a window over one side: the body slides out, and the bound never binds). When the material holds the body
+    /// against the push (windows on two sides, or a window around it), the cut stays, and per substep the fraction
+    /// steps from 0.159 to 1 on the frame the 0.35 s end: that frame applies the whole remaining cut (rpop map: every
+    /// pop at +21 frames; two windows left a 0.25 cut, 46 mm in one frame, area 0.961; a covering window 181 mm, area
+    /// 0.541). The bound alone spreads that remainder over the following frames (two windows: 23.8 -> 5.2 mm/frame²),
+    /// but nearest sides pull a deep cover apart: a Bunny on the floor under a window reaching below it had its bottom
+    /// pushed into the floor and its flanks pushed opposite ways, stretched and folded (128.8 -> 44.6 mm/frame², area
+    /// 0.949). Rejected: one exit side for every vertex (Bunny 11.7, but two windows squeezed the body into the gap,
+    /// area 0.888, 22.0); every side with room (Bunny torn three ways, held at area 0.76). With the sides kept apart
+    /// from the exit's opposite: Bunny 11.4 (area 0.996), the start of its slide at the bound; two windows 5.2.
+    public static var retreatReturnExtrusion = false
+    /// Balloons whose extrusion bound held a window correction back in this frame attempt (cleared in `beginFrame`).
+    private var returnExtrusionCapped: Set<BalloonID> = []
+    /// Per balloon in its entry, per window id: the region sides its vertices may be pushed past
+    /// (`returnExtrusionSides`), taken on the first projection of the frame attempt (cleared in `beginFrame`).
+    private var returnExtrusionExits: [BalloonID: [Int: [(normal: Vector2, offset: Double)]]] = [:]
+
+    /// Per normal-layer window region the body is inside (`numericalMergedWindowRegions`), for each member window: the
+    /// region sides with display room (`prepareCoveredWindowRecovery`'s room) except the side opposite the body's exit,
+    /// the side with room its inside vertices reach with the shortest travel over its free width along it (the exit
+    /// `retreatReturnCut` measures). No entry for a region without a side with room: its vertices keep the nearest side.
+    private func returnExtrusionSides(for b: BalloonInstance) -> [Int: [(normal: Vector2, offset: Double)]] {
+        if let cached = returnExtrusionExits[b.id] { return cached }
+        let points = b.body.solverPositions
+        let walls = wallsFor(b)
+        let normals = [Vector2(x: -1, y: 0), Vector2(x: 1, y: 0), Vector2(x: 0, y: -1), Vector2(x: 0, y: 1)]
+        var widths: [Double?] = [nil, nil, nil, nil]
+        var exits: [Int: [(normal: Vector2, offset: Double)]] = [:]
+        for region in numericalMergedWindowRegions where region.frame.intersects(b.body.solverBoundingBox) {
+            let inside = points.filter { p in
+                region.memberFrames.contains { p.x > $0.minX && p.x < $0.maxX && p.y > $0.minY && p.y < $0.maxY }
+            }
+            guard !inside.isEmpty else { continue }
+            let f = region.frame
+            let offsets = [-f.minX, f.maxX, -f.minY, f.maxY]
+            var best = Double.infinity, chosen: Int?, open: [(normal: Vector2, offset: Double)] = []
+            for side in 0..<4 {
+                let n = normals[side]
+                let room = walls.filter { $0.normal == n * -1 }.map { -$0.offset - offsets[side] }.min() ?? .infinity
+                guard room > 0 else { continue }
+                open.append((n, offsets[side]))
+                if widths[side] == nil { widths[side] = b.body.goalWidth(along: n) }
+                let travel = inside.reduce(0.0) { Swift.max($0, offsets[side] - $1.dot(n)) } / Swift.max(widths[side]!, 1e-9)
+                if travel < best { best = travel; chosen = side }
+            }
+            guard let side = chosen else { continue }
+            let sides = open.filter { $0.normal != normals[side] * -1 }
+            for id in region.memberIDs { exits[id] = sides }
+        }
+        returnExtrusionExits[b.id] = exits
+        return exits
+    }
+
     /// External coverage starts from an accepted material shape. Select its
     /// dominant static cover's free exit without deforming that shape. Other
     /// windows remain constraints of the same late solve, not pointwise writers.
@@ -7410,8 +7480,24 @@ public final class PhysicsWorld {
         let departed = departedWindows.isEmpty ? [] : departedWindows[b.id] ?? []
         let windowsHere = departed.isEmpty ? frameWindows
             : frameWindows + departed.map { (obstacle: $0.current, sdf: $0.current.sdf, movement: $0.movement) }
+        // `retreatReturnExtrusion`: while the entry lasts, no window correction faster than the speed bound.
+        let extrusionCap = PhysicsWorld.retreatReturnExtrusion && b.normalLayerEntryRemaining > 0 && b.layer == .normal
+            ? Swift.max(settings.retreatMaxSpeed, 1e-3) * dt : 0
+        let exits = extrusionCap > 0 ? returnExtrusionSides(for: b) : [:]
         for (w, sdf, movement) in windowsHere where w.layer == b.layer {
             let ramp = windowContactRamp(w, for: b)
+            let exit = exits[w.id]
+            // A vertex may leave the window no further than the speed bound past where it started this substep; one
+            // that entered during the substep is stopped at the face as always. Relative to the substep start, so the
+            // late normal passes of the same substep add nothing beyond the bound.
+            func bounded(_ penetration: Double, _ i: Int, _ p: Vector2, _ n: Vector2) -> Double {
+                guard extrusionCap > 0, penetration < 0 else { return penetration }
+                let start = body.selfCCDStartPositions
+                guard i < start.count else { return penetration }
+                let move = Swift.min(-penetration, Swift.max(0, start[i].dot(n) + extrusionCap - p.dot(n)))
+                if move < -penetration { returnExtrusionCapped.insert(b.id) }
+                return -move
+            }
             // A covered material domain is prepared intact. Its rigid recovery
             // target and ALL static windows meet in late contact, rather than
             // flattening its rings separately before selected-area evaluation.
@@ -7526,10 +7612,16 @@ public final class PhysicsWorld {
                         }
                     }
                 }
+                // `retreatReturnExtrusion`: the nearest of the region's allowed sides (the target clears every member).
+                if d < 0, let exit, let side = exit.min(by: { $0.offset - p.dot($0.normal) < $1.offset - p.dot($1.normal) }),
+                   p.dot(side.normal) < side.offset {
+                    d = p.dot(side.normal) - side.offset
+                    n = side.normal
+                }
                 if d < 0 {
                     if touchedNormal == nil { touchedNormal = n }
                     b.contactNormals[i] = ContactNormalSnapshot(vertex: i, normal: SIMD2(Float(n.x), Float(n.y)), windowID: w.id)
-                    if !ContactSolver.materialRunResponseEnabled,
+                    if exit == nil, !ContactSolver.materialRunResponseEnabled,
                        let merged = mergedWindowRegion(containing: w.id), merged.memberIDs.count > 1 {
                         let target = p - n * (d * ramp)
                         var entersOverlappingWindow = false
@@ -7551,17 +7643,18 @@ public final class PhysicsWorld {
                                     (-(m.maxY - p.y), Vector2(x: 0, y: 1)),
                                 ]
                                 if let shallowest = candidates.max(by: { $0.0 < $1.0 }), abs(shallowest.0) < abs(d) {
-                                    let mergedTarget = p - shallowest.1 * (shallowest.0 * ramp)
+                                    let mergedPenetration = bounded(shallowest.0 * ramp, i, p, shallowest.1)
+                                    let mergedTarget = p - shallowest.1 * mergedPenetration
                                     let clean = !frameWindows.contains { w2, sdf2, _ in
                                         w2.layer == b.layer && windowContactRamp(w2, for: b) > 0 && sdf2.evaluate(mergedTarget).distance < -1e-5
                                     }
                                     if clean {
                                         if normalOnly {
-                                            body.resolveContactPositionOnly(vertex: i, penetration: shallowest.0 * ramp, normal: shallowest.1,
+                                            body.resolveContactPositionOnly(vertex: i, penetration: mergedPenetration, normal: shallowest.1,
                                                 fromWindow: true, hardContactOffset: nil, obstacleVelocity: w.velocity,
                                                 friction: settings.windowFriction, dt: dt)
                                         } else {
-                                            body.resolveContact(vertex: i, penetration: shallowest.0 * ramp, normal: shallowest.1, bodyVelocity: w.velocity,
+                                            body.resolveContact(vertex: i, penetration: mergedPenetration, normal: shallowest.1, bodyVelocity: w.velocity,
                                                 friction: mu, dt: dt, fromWindow: true, hardContactOffset: nil)
                                         }
                                         guard body.provenanceFailureReason == nil else { return }
@@ -7571,25 +7664,27 @@ public final class PhysicsWorld {
                             continue
                         }
                     }
-                    let offset:Double? = ContactSolver.materialRunResponseEnabled && ramp>=1 && !SoftBalloon.contactLambdaFalloff
+                    let penetration = bounded(d * ramp, i, p, n)
+                    let full = penetration == d * ramp
+                    let offset:Double? = ContactSolver.materialRunResponseEnabled && ramp>=1 && full && !SoftBalloon.contactLambdaFalloff
                         && movement.lengthSquared==0 && w.velocity.lengthSquared==0 ? p.dot(n)-d:nil
                     if normalOnly {
-                        body.resolveContactPositionOnly(vertex:i,penetration:d*ramp,normal:n,
+                        body.resolveContactPositionOnly(vertex:i,penetration:penetration,normal:n,
                             fromWindow:true,hardContactOffset:offset,obstacleVelocity:w.velocity,
                             friction:settings.windowFriction,dt:dt)
-                        if let recordWindowSupport, ramp>=1, !SoftBalloon.contactLambdaFalloff,
+                        if let recordWindowSupport, ramp>=1, full, !SoftBalloon.contactLambdaFalloff,
                            let face=ContactSolver.LateWindowSupport(surface:sdf,normal:n) {
                             recordWindowSupport(i,face)
                         }
                     } else {
-                        body.resolveContact(vertex:i,penetration:d*ramp,normal:n,bodyVelocity:w.velocity,
+                        body.resolveContact(vertex:i,penetration:penetration,normal:n,bodyVelocity:w.velocity,
                             friction:mu,dt:dt,fromWindow:true,hardContactOffset:offset)
                         if trackFrictionOrder && (abs(n.x) == 1 || abs(n.y) == 1) {
                             flatFrictionOrigins[i] = (p,n)
                         }
                     }
                     guard body.provenanceFailureReason == nil else {return}
-                    if ramp >= 1, (abs(n.x) == 1 && n.y == 0) || (n.x == 0 && abs(n.y) == 1) {
+                    if ramp >= 1, full, (abs(n.x) == 1 && n.y == 0) || (n.x == 0 && abs(n.y) == 1) {
                         flatFaceContacts.append((i, n))
                     }
                 }
@@ -8118,6 +8213,8 @@ public final class PhysicsWorld {
                 } else {
                     reason = "挤压"; released = blockerOverlap <= RetreatStateMachine.squeezeReleaseMaxOverlap
                 }
+                // The return gate on the outline's cut (`retreatReturnMaxCut`, off by default) holds it too.
+                if released && releaseBlockedByWindowCut(b) { released = false }
             }
             let pinned = pins[b.id] != nil
             var verdict: String
@@ -8529,6 +8626,10 @@ public final class PhysicsWorld {
             b.retreat = saved   // stays retreated, rechecked next frame, never released anyway after a timeout
             return
         }
+        if releaseBlockedByWindowCut(b) {
+            b.retreat = saved   // the same hold: rechecked next frame, no timeout
+            return
+        }
         let layer = b.layer
         returnToNormal(b)
         if transactionalFrames {
@@ -8536,6 +8637,68 @@ public final class PhysicsWorld {
             txnReleases[b.id] = (tick, layer)
         }
     }
+    /// Return gate on the outline's actual cut (option, 0 = off, the default): a retreated balloon whose release
+    /// criterion has passed still waits, frame by frame and without a timeout, while the normal-layer windows would cut
+    /// its current outline deeper than this share of its free width (`retreatReturnCut`).
+    ///
+    /// The release criteria measure windows against the bounding box (covered: box coverage below 0.75 by default;
+    /// squeeze 0.30 and crush 0.25 overlap of the box's safety zone). A box can pass while the material is still deep in
+    /// a window: a Bunny tipping over under a static covering window passes coverage 0.744 with 205 vertices inside and
+    /// its deepest vertex 181 mm from every edge. Back on the normal layer, the entry ramp scales the pointwise window
+    /// projection over 0.35 s, which resolves a shallow cut; a deep one is pulled back by the material every substep,
+    /// so the body stays in, and the frame the ramp completes moves the deep vertices up to 184 mm at once: area 0.541
+    /// and a 132 mm jump, then about 5 m/s away (R15 「退避恢复不把球突然弹开」). The same release under a slowly
+    /// receding window lifts the body back into it and covers it again, a layer change every 1 to 2 s.
+    /// This waits until the cut is one the entry ramp resolves (2026-11-27 「条件解除且安全时返回普通层」); every
+    /// release path passes here, the criteria themselves are unchanged.
+    /// The alternative to `retreatReturnExtrusion` (wait instead of easing out); a user choice, both off. Measured at
+    /// 0.5 (probe knob `rcut`): the deep covers return once the window has moved on (Bunny 6.8, Donut 4.2, Round 9.1
+    /// mm/frame²), but every covered release, which passes at a cut of about 0.74, waits too, and the two-window squeeze
+    /// returns at a 0.25 cut and still pops (23.8). Note the cut alone does not separate the pops from clean returns:
+    /// one-sided covers returning cleanly read the same 0.7 the Bunny reads.
+    public static var retreatReturnMaxCut: Double = 0
+
+    /// Diagnosis: `retreatReturnCut` of a live balloon (nil when absent).
+    public func diagnosticRetreatReturnCut(_ id: BalloonID) -> Double? {
+        instance(id).map(retreatReturnCut)
+    }
+    private func releaseBlockedByWindowCut(_ b: BalloonInstance) -> Bool {
+        let limit = PhysicsWorld.retreatReturnMaxCut
+        return limit > 0 && retreatReturnCut(b) > limit
+    }
+
+    /// How far the body would still have to travel out of the normal-layer windows it overlaps if it returned now, as a
+    /// share of its free width along that travel (`goalWidth`): per merged window region (`numericalMergedWindowRegions`,
+    /// the connected-window simplification coverage and contact share), the shortest move of its vertices inside the
+    /// region past one region side that has display room (`prepareCoveredWindowRecovery`'s room); the largest over
+    /// regions. 0 when no vertex is inside a normal-layer window, infinity when a region has no side with room.
+    func retreatReturnCut(_ b: BalloonInstance) -> Double {
+        let points = b.body.solverPositions
+        let walls = wallsFor(b)
+        let normals = [Vector2(x: -1, y: 0), Vector2(x: 1, y: 0), Vector2(x: 0, y: -1), Vector2(x: 0, y: 1)]
+        var widths: [Double?] = [nil, nil, nil, nil]
+        var cut = 0.0
+        for region in numericalMergedWindowRegions where region.frame.intersects(b.body.solverBoundingBox) {
+            let inside = points.filter { p in
+                region.memberFrames.contains { p.x > $0.minX && p.x < $0.maxX && p.y > $0.minY && p.y < $0.maxY }
+            }
+            guard !inside.isEmpty else { continue }
+            let f = region.frame
+            let offsets = [-f.minX, f.maxX, -f.minY, f.maxY]
+            var best = Double.infinity
+            for side in 0..<4 {
+                let n = normals[side]
+                let room = walls.filter { $0.normal == n * -1 }.map { -$0.offset - offsets[side] }.min() ?? .infinity
+                guard room > 0 else { continue }
+                if widths[side] == nil { widths[side] = b.body.goalWidth(along: n) }
+                let travel = inside.reduce(0.0) { Swift.max($0, offsets[side] - $1.dot(n)) }
+                best = Swift.min(best, travel / Swift.max(widths[side]!, 1e-9))
+            }
+            cut = Swift.max(cut, best)
+        }
+        return cut
+    }
+
     /// True when b's boundary crosses or lies inside a non-removing normal-layer peer (bbox plus safety margin first).
     private func releaseBlockedByNormalPeer(_ b: BalloonInstance) -> Bool {
         let box = b.body.solverBoundingBox.expanded(by: RetreatStateMachine.safetyMargin)
