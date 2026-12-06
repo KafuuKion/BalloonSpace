@@ -1,5 +1,7 @@
 # BalloonSpace 2D｜审计与开发交接
 
+> 〔2026-12-07 状态注〕这是 2026-12-02 交接包（2D 接续线的起点），已成历史。现行入口是 HANDOFF-PROGRESS.md 与 docs/handoff/takeover-guide.md。本包里「Mac 开发／构建／测试当前暂停」已不成立；BACKLOG.md 与 BASELINES.md 中与用户 2026-12-03 裁决冲突之处（如 Donut D9 共用数值端点）以 REQUIREMENTS-REVIEW-2026-12-03.md 与 docs/requirements/confirmed-current.md 为准。PROGRESS-TEMPLATE.md 已实例化为 HANDOFF-PROGRESS.md。
+
 **范围：只接管 BalloonSpace 2D。** 工作包括全仓审计中与 2D 有关的生产与工程路径、按优先级解决后续问题。不修改 BalloonSpace 3D 的资产、材质、绑口或 3D 物理，也不接别的项目。交接期间，云端不再开发或测试本项目 2D；因此不用另等云端 2D 结果。Mac 开发／构建／测试当前暂停，不擅自启动、不额外申请上屏；必须在 Mac 才能验证的内容如实留给日后获准的同一次原生验收。
 
 ## 从这里开始

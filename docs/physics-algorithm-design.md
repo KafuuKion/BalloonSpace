@@ -1,5 +1,7 @@
 # BalloonSpace 物理模拟算法设计
 
+> 〔2026-12-07 状态注〕历史设计（1.x XPBD，v1.4，2026-09-14）。文中「P2资产管线与P3渲染尚未开始」等状态已过时；现行物理在 `Sources/BalloonCore/PhysicsWorld.swift` 的 owned 路径（`stepOwned`），2D 接续线的现状见 HANDOFF-PROGRESS.md 与 docs/handoff/takeover-guide.md。引用的 `docs/requirements/BalloonSpace-requirements-v1.md` 现名 `docs/requirements/BalloonBoard-requirements-v1.md`。附录 D 的需求方确认仍有效。
+
 - 版本：v1.4（2026-09-14，P1 Swift复现完成：第6节增加「Swift复现」列，5.2气嘴漏气推力量级按统一喷射公式修正，7.1增加本机实测行；实现层面的取舍见开发指引4.1决策8到38）
 - 前一版本：v1.2同日（第二轮口径确认）；v1.1（吸收独立审阅）；v1.0早稿。改动见附录C、D、E。
 - 状态：P1（`BalloonCore`软体内核）已按本文实现并与Python参考逐位对照通过；P2资产管线与P3渲染尚未开始。数值口径以第3节为准；仍标注「推测」的参数（C1、C2、硬化指数、乳胶密度、气嘴口径）无可信来源，允许近似；λ_std、λ_max、t0已由实测与项目约定给出。

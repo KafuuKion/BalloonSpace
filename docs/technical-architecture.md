@@ -1,5 +1,7 @@
 # BalloonSpace 技术架构
 
+> 〔2026-12-07 状态注〕2026-09-14 的架构稿（v1.3）。只有第 5 节「设置→物理参数」表仍在维护（最近一次 2026-12-06）；其余各节记的是当时的模块与计划，第 10 节 P0–P7 计划已被 2D 接续线取代（PROJECT_STATUS.md）。现行模块以 Package.swift 为准：另有 BalloonWorld2、OrientationEnvironment、balloonctl、sidepress-probe，没有 balloonc 目标；Package 用 Swift 5 语言模式（tools 5.10）。文中「开发指引4.1/10.1」指 docs/handoff/entry-history-20261116/docs/development-guide.md。
+
 - 版本：v1.3（2026-09-14，吸收Q31到Q35平台决策；开发计划与分工已确认，执行指引见`docs/development-guide.md`）
 - 状态：设计稿。物理算法细节见`docs/physics-algorithm-design.md`；平台可行性结论沿用`docs/macos26-feasibility.md`与Spike A实测。本文回答「模块怎么切、数据怎么流、设置怎么落到参数、资产是什么格式、先做什么」。
 - 明确不在本文范围：光照与材质渲染算法、设置界面视觉设计、Windows移植细节。
@@ -133,7 +135,7 @@ Spike A的圆形刚体世界已改名`LegacyPhysicsWorld`（P1.6，2026-09-14）
 | 按压受力面宽度 / 斜坡时长 / 深度上限 / 推进速度上限 / 局部阻尼（决策76） | `surfaceForcePatchWidth` `surfaceForceRampSeconds` `surfaceForceMaxDepthFraction` `surfaceForceMaxSpeed` `surfaceForceDamping` | 默认0.06 m / 0.15 s / 0.45 / 0.8 m/s / 60 s^-1 |
 | 按压「手的有效质量」（决策79） | `surfaceForceHandMass` | 默认0.3 kg，只进惯性不受重力；0时物理量级的力会在一个子步内把只有两克的受力面推穿球皮 |
 | 拖移过程中允许气球旋转、抓取时允许气球自转（Q62、决策284） | `AppSettings.allowRotationWhileMoving`、`allowSpinWhileGrabbed`→`PhysicsSettings.handRotationOptions`→2.x的`HandRotationSettings` | 两项默认开；关闭时分别为移动输入或抓取输入生成`OrientationHold`。App设置已持久化并进入`applySettings`整包，缺键的旧命令按两项都允许解码；当前`Sources/BalloonCore/PhysicsWorld.swift`仍为1.x路径且不消费这两项。2.x适配层接入后须在启动和设置变更时调用`World.setHandRotation`，届时开放界面开关。 |
-| 静止气球休眠（Q65） | `AppSettings.balloonSleepEnabled`、`balloonSleepAfterSeconds`→`PhysicsSettings.balloonSleepOptions`→2.x的`World.setSleepConfiguration` | 用户偏好默认开启、3s，范围0.5至60s；当前产品仍走1.x世界，静止阈值与稳定接触入睡口径未定，2.x配置的速度阈值为nil，故实际不会休眠。设置入口保持隐藏；待2.x适配与判据定案才开放。此项与1.x的「静止时降低演算频率」分开。 |
+| 静止气球休眠（Q65） | `AppSettings.balloonSleepEnabled`、`balloonSleepAfterSeconds`→`PhysicsSettings.balloonSleepOptions`→2.x的`World.setSleepConfiguration`（2026-12-07 注：源码中已无此函数，休眠参数经 `PhysicsSettings.balloonSleepOptions` 传入） | 用户偏好默认开启、3s，范围0.5至60s；当前产品仍走1.x世界，静止阈值与稳定接触入睡口径未定，2.x配置的速度阈值为nil，故实际不会休眠。设置入口保持隐藏；待2.x适配与判据定案才开放。此项与1.x的「静止时降低演算频率」分开。 |
 | 过载时可选削减求解迭代（Q65） | `AppSettings.reduceSolverIterationsWhenOverloaded`→`PhysicsSettings.reduceSolverIterationsWhenOverloaded`；`PerformanceMonitor.overloadChanged`→`WorldCommand.setOverloaded`→2.x的`World.setOverloaded` | 默认关。原始CPU/GPU超过100%的边沿独立于警报缓冲计时，经命令队列进入世界；1.x世界显式忽略，设置入口因此隐藏。2.x原型放宽收敛容差，并未实测回弹与能量副作用；设置说明引用旧版预算削减原型的20%至47%恢复系数增幅且注明来源。 |
 | 交互修饰键（决策76） | `InteractionBindings` | 按压command、拉扯shift+command、加力附加option、右键菜单control |
 
@@ -169,7 +171,7 @@ Spike A的圆形刚体世界已改名`LegacyPhysicsWorld`（P1.6，2026-09-14）
 
 坐标为标准形态下的世界米；不同形状按其标准面积与圆形12英寸的面积比确定尺寸，也允许资产声明自身的现实尺寸。
 
-**v1.1（2026-09-15，P2核心实现时定稿，以`Sources/BalloonMeshKit/MeshTypes.swift`的`BalloonMeshAsset`（`Codable`）为准）**与上面草案的差异：`schema`为`balloonmesh/1.1`；`loops`每项为`{kind: outer | hole, start, count}`，孔环顶点顺时针排在外环之后；腔（`chambers`）用`vertexIDs`多边形顶点序列（逆时针，含与喉道共享的角点，环形扇区含孔环一段）而不是区间，另有`kind: blob | ringSector`、`adjacentThroats`、`adjacentChambers`；喉道（`throats`）有`vertexIDs`、`sideRanges`、`neighbors`、`isNozzle`，气嘴区本身是一个`isNozzle`喉道；`nozzle`为`{regionName, vertices[6], lips[2], knot[2], axis}`；面积表单独放在`areaTables: [{regionName, values[65]}]`；`interior`含`triangles`、`interiorPoints`（标准形态）、`meanValueWeights`（`indices`与`weights`）、`boundaryDistance`（边界0、最深内部点1）、`uv`；`unstretchedEdgeLength`每条膜边一项（边i从顶点i到该环的下一个顶点）；`source`拆成`sourceSVG`与`sourceSHA256`；`decor`留给外围（未定义）。
+**v1.1（2026-09-15，P2核心实现时定稿，以`Sources/BalloonCore/MeshAsset.swift`的`BalloonMeshAsset`（`Codable`；2026-12-07 更正路径，原写 `Sources/BalloonMeshKit/MeshTypes.swift`）为准）**与上面草案的差异：`schema`为`balloonmesh/1.1`；`loops`每项为`{kind: outer | hole, start, count}`，孔环顶点顺时针排在外环之后；腔（`chambers`）用`vertexIDs`多边形顶点序列（逆时针，含与喉道共享的角点，环形扇区含孔环一段）而不是区间，另有`kind: blob | ringSector`、`adjacentThroats`、`adjacentChambers`；喉道（`throats`）有`vertexIDs`、`sideRanges`、`neighbors`、`isNozzle`，气嘴区本身是一个`isNozzle`喉道；`nozzle`为`{regionName, vertices[6], lips[2], knot[2], axis}`；面积表单独放在`areaTables: [{regionName, values[65]}]`；`interior`含`triangles`、`interiorPoints`（标准形态）、`meanValueWeights`（`indices`与`weights`）、`boundaryDistance`（边界0、最深内部点1）、`uv`；`unstretchedEdgeLength`每条膜边一项（边i从顶点i到该环的下一个顶点）；`source`拆成`sourceSVG`与`sourceSHA256`；`decor`留给外围（未定义）。
 
 **v1.1补充（2026-09-15）**：腔与喉道条目可带可选字段`thicknessScale`（球皮厚度因子，缺省1.0；气嘴缺省时运行时自动定厚），环形扇区（`kind: ringSector`）在运行时用管状体积映射并把极限气量定义在0.9λ_max（见指引4.1决策47、49）。腔条目另有可选`lambdaStdExplicit`（人工覆盖λ_std时为true，运行时不再按压力一致推导，决策56），`nozzle`条目可选`tipThickening`（结口端逐级增厚倍数，决策55）与`maxStretchRatio`（气嘴λ上限倍数，决策59）。旧文件不带这些字段仍可加载。
 

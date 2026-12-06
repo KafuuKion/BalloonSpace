@@ -1,4 +1,4 @@
-> 2026-10-14现行入口：[confirmed-current](requirements/confirmed-current.md)与[constraints](requirements/constraints.md)。本文件保留逐次原文/裁决，旧「待确认」「尚未实现」「当前」按日期和后续覆盖阅读；不是当前阻塞队列。原始需求真实文件为`requirements/BalloonBoard-requirements-v1.md`。Q84至87为本轮新增长期输入、材料探索与有条件发布范围；当前气体发布/Notes held与hole准入进度见`../PROJECT_STATUS.md`，视觉批准仅限原图/视频与对应source/profile/asset。
+> 2026-10-14现行入口：[confirmed-current](requirements/confirmed-current.md)与[constraints](requirements/constraints.md)。本文件保留逐次原文/裁决，旧「待确认」「尚未实现」「当前」按日期和后续覆盖阅读；不是当前阻塞队列。原始需求真实文件为`requirements/BalloonBoard-requirements-v1.md`。Q84至87为本轮新增长期输入、材料探索与有条件发布范围；当时的气体发布/Notes held与hole准入进度见`handoff/entry-history-20261116/PROJECT_STATUS.md`（2026-12-07 更正：现行 PROJECT_STATUS.md 已不含这些内容），视觉批准仅限原图/视频与对应source/profile/asset。
 
 # 需求口径待确认清单
 

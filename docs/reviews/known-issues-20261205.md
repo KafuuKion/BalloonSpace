@@ -182,3 +182,8 @@ snap / cover, one-frame travel 0.05-0.9 m, full or partial height, both directio
   handling in `.grabMove` / `.surfaceForceMove`, `clampContactTransport` skip), the requirement citations, and that
   the App calls only `KeyframeGenerator.makeBalloon` (custom-shape seed export), not the changed paths. No Core physics source changed, so the physics gates (ident-g,
   feelknobs, runset spikes) were not needed.
+
+Update 2026-12-06 late (added 2026-12-07): a third `withKnownIssue` site exists:
+`RetreatLayerEntryBoundTests.squeezedRoundMovedBehindReinflatesWithinTheFrameBound`, mode 2 of the default-off
+option `retreatLayerEntryBound` measured 47.4 mm against the 41 mm bound (38160d8a). Mode 1 and the off contrast
+pass. Follow-up: docs/handoff/threads/layerentry.md step 2.

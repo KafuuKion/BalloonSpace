@@ -9,6 +9,7 @@
 - 各工作线程的接手说明：`docs/handoff/threads/<slug>.md`（已从各分支摘到本分支；若某个还没摘来，用 `git show <分支>:docs/handoff/threads/<slug>.md` 读），见第 7 节
 - 闸门脚本说明：[scripts/dev/gates/README.md](../../scripts/dev/gates/README.md)
 - 进度入口：[HANDOFF-PROGRESS.md](../../HANDOFF-PROGRESS.md)（现状摘要＋2026-12-07 起的新条目）。2026-12-02 至 12-07 的旧条目在 [2d-progress-log-20261202-20261207.md](2d-progress-log-20261202-20261207.md)，很长，只按时间搜，不要整篇读。本页说的「HANDOFF xx:xx 条」都在那个文件里。
+- `docs/handoff/` 其余文件都是历史记录，哪些读起来像现行指令但不要照做，见 [docs/handoff/README.md](README.md)。
 
 ## 1. 开工前必读（按顺序，约 15 分钟）
 

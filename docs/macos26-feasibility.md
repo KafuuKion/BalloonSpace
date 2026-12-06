@@ -1,5 +1,7 @@
 # BalloonSpace：macOS 26 技术可行性调查
 
+> 〔2026-12-07 状态注〕历史调查（2026-09-13）。文中「不建议使用非公开 CGS/SkyLight API」已由用户 2026-10-17 的私有 API 政策取代（docs/requirements/private-api-policy-2026-10-17.md）。
+
 - 调查日期：2026-09-13
 - 目标系统：macOS Tahoe 26
 - 结论性质：基于 Apple 当前公开 API 文档与现有气球资产的方案判断；涉及刷新频率、能耗和特殊窗口兼容性的结论仍需在目标机器上做原型实测。
