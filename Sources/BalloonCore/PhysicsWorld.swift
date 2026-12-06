@@ -4946,7 +4946,11 @@ public final class PhysicsWorld {
         var wake = Set<BalloonID>()
         for c in commands {
             switch c {
-            case .applySettings, .ordinaryBeginConnectionBatch, .disconnectConnection, .reconnectConnectionToWindowEdge:
+            case let .applySettings(value):
+                // Equal settings change nothing (`updateSettings` returns at once): the App sends them again when
+                // only a material curve or an App-side preference was saved, which must not wake a still pile.
+                if value != settings { wakeAll = true }
+            case .ordinaryBeginConnectionBatch, .disconnectConnection, .reconnectConnectionToWindowEdge:
                 wakeAll = true
             case let .removeBalloon(id), let .inflate(id, _, _), let .setGas(id, _), let .inflateHoldBegin(id, _, _),
                  let .autoInflate(id, _), let .openNozzle(id), let .tieNozzle(id), let .surfaceForceBegin(id, _, _, _),
