@@ -7236,15 +7236,21 @@ public final class PhysicsWorld {
     /// The start of the substep is the accepted pose, inside every display wall, so a vertex held on the segment from its
     /// start toward its solved position stays inside them.
     /// Why this cap: re-inflating against the wall moves the outline by about half the width it regains (Round about
-    /// 110 mm, Treble about 190 mm), so the cap sets how many frames the squeezed outline stays visible. At
-    /// `retreatMaxSpeed` (15 mm/frame) it stays about 15 frames and new inward notches rose 113 -> 160 over V's 48 slow
-    /// edge cases; at 30 mm/frame 136, 40 mm/frame 117, 60 mm/frame 126 (with the bound before the walls kept).
-    /// Measured (48 cases, 8 recovered; off / `recoveryRetreatEasesOut` / this): largest vertex move in the recovered frame
-    /// 162-303 / 95-249 / 40 mm; area-centroid move Round 126-132 / 55 / 22-23 mm, Heart 78 / 37 / 22, Notes 97-113 /
-    /// 43-69 / 31-44, Treble 202-226 / 109-121 / 102-111 (a folded outline at area 0.2: its area centroid moves further
-    /// than any vertex); largest centroid move once the window stopped (outside the recovered frame) 82-111 / 9-31 / 12-21
-    /// with gravity; visible spike frames outward 380 / 423 / 403 (knot needles 284 / 327 / 301: a Round or Heart left
-    /// resting on the floor instead of thrown across the screen shows its resting knot needle), new inward 113 / 127 / 117.
+    /// 110 mm, Treble about 190 mm), so the cap sets how many frames the squeezed outline stays visible, and its folds
+    /// with it. New inward notch frames over V's 48 slow edge cases (off: 113): this bound alone at `retreatMaxSpeed`
+    /// (15 mm/frame) 160, with a 23-29 mm/frame spring-off at the release; also before the walls at 15, 30 and 60 mm/frame
+    /// 160, 136 and 126; this bound alone at 40 mm/frame 117.
+    /// Measured (the 48 cases, 8 recovered; off / `recoveryRetreatEasesOut` / this), the recovered frame and the 30 after
+    /// it: largest vertex move in a frame 162-304 / 95-249 / 40 mm; largest vertex-mean move 83-101 / 16-22 / 17-25 mm;
+    /// area-centroid move of the recovered frame Round 126-132 / 55-56 / 22-23, Heart 78 / 37 / 22, Notes 97-113 /
+    /// 43-69 / 31-44, Treble 202-226 / 109-121 / 102-111 (an outline folded to area 0.2-0.3: its area centroid moves
+    /// further than any vertex; vertex mean 13-15 mm). Visible spike frames outward 380 / 423 / 403 (knot needles
+    /// 284 / 327 / 301: a Round or Heart left resting on the floor, instead of thrown across the screen, shows its resting
+    /// knot needle), new inward notches 113 / 127 / 117 (Notes and Treble eased out against the wall: the closed cleft
+    /// between two lobes pressed on the wall). Bunny, Donut and Rabbit-Cookie on the same edge set (3 recovered): largest
+    /// vertex move 193-286 -> 40 mm, outward 240 -> 260 (all knot needles), new inward 67 -> 73. With `closingWallPinch` 2
+    /// none of the 48 recovers and this changes nothing. The other 40 cases, the default wsweep (840) and rpop (392)
+    /// matrices, the vscore census and the 1.2.2 feel are unchanged (none recovers); off is bit-identical (ident-g).
     public static var recoveryRetreatEasesOutAfterPasses = false
     /// With `closingWallPinch` on: while a body a window retreated (`isContactWindowRetreat`) is under the retreat speed
     /// limit (`retreatSpeedLimitSeconds` after entry), no vertex moves further from where it began the substep than
