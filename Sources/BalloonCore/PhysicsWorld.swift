@@ -1217,10 +1217,18 @@ public final class PhysicsWorld {
             try endFrame(frameDt: delta)
             try checkProvenanceBodyFailures(phase: "frame_completion")
             if PhysicsWorld.refuseCollapsedFrameEnd && runtimeBackend == .ownedProduction {
-                for b in balloons where !b.isRemoving && b.body.selectedDryAreaCollapsed() {
+                // Rigid mode: the next frame's gas update evaluates this pose at the frozen area
+                // (`selectedDryAreaCollapsed`). Pure reads; softness above 0 takes the numerical check as before.
+                let rigid = isRigid
+                let gasEnvironment = environment.environment
+                let tensionScale = rigid ? currentOptions().tensionScale : 1
+                for b in balloons where !b.isRemoving
+                    && b.body.selectedDryAreaCollapsed(rigid: rigid, environment: gasEnvironment, tensionScale: tensionScale) {
                     provenancePhase = "frame_end_area"
                     provenanceBodyID = b.id; provenanceBody = b.body
-                    throw BodyReferenceError.refused("collapsed at frame end (nonpositive numerical area)")
+                    throw BodyReferenceError.refused(rigid
+                        ? "collapsed at frame end (rigid trial refused at the frozen area)"
+                        : "collapsed at frame end (nonpositive numerical area)")
                 }
             }
             simTime += delta
@@ -5308,14 +5316,25 @@ public final class PhysicsWorld {
                 }
             }
             for (k, b) in balloons.enumerated() {
-                if let error = errors[k] { throw error }
+                if let error = errors[k] {
+                    // Joined: the first failing body in balloon order, as the serial loop below names it.
+                    provenancePhase = "gas_update"; provenanceBodyID = b.id; provenanceBody = b.body
+                    throw error
+                }
                 if let field = fields[k] { preparedWetFields[b.id] = field }
             }
         } else {
         for b in balloons {
-            try b.gas.updateChecked(dt: dt, env: env, settings: settings,
-                tensionScale:opts.tensionScale,nozzleOpen:!b.body.isTied,
-                preparedWetField:{preparedWetFields[b.id]=$0})
+            do {
+                try b.gas.updateChecked(dt: dt, env: env, settings: settings,
+                    tensionScale:opts.tensionScale,nozzleOpen:!b.body.isTied,
+                    preparedWetField:{preparedWetFields[b.id]=$0})
+            } catch {
+                // A refusal in this body's gas update names this body, so recovery retreats it, not the
+                // body an earlier phase named last. Nothing is written when no gas update fails.
+                provenancePhase = "gas_update"; provenanceBodyID = b.id; provenanceBody = b.body
+                throw error
+            }
         }
         }
         // A Command patch may move the temporary hand mass in this frame.
@@ -8639,6 +8658,12 @@ public final class PhysicsWorld {
     /// in the same sweep pop 100-200 mm). Read-only check; no frame that ends with a positive area changes (ident-g, the
     /// default wsweep 840 cases and rpop 392 cases identical; of V's 48 slow edge cases only this one changes). Probe knob
     /// `cfend` (0 = the old acceptance); tests CollapsedFrameEndTests.
+    /// Rigid mode (softness 0, thread BA, 2026-12-06): the next frame's gas update does not take the numerical path but
+    /// prepares the provisional trial of the pose and evaluates it at the frozen area, which also refuses poses with a
+    /// positive numerical area (frozen area above the pose's strict upper area, a bad winding, a zero-length edge). The
+    /// check then runs that same trial (`SoftBalloon.selectedDryAreaCollapsed(rigid:environment:tensionScale:)`, reason
+    /// "rigid trial refused at the frozen area"); softness above 0 keeps the numerical check unchanged. Tests
+    /// RigidFrameEndTests (not yet run when written).
     public static var refuseCollapsedFrameEnd = true
     /// Release peer check (README section 5). Default OFF until approved.
     // Return only when the actual normal-layer peer geometry is clear; no timeout-forced overlap.

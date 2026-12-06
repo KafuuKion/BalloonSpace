@@ -1512,18 +1512,46 @@ func refreshOwnedRegionGeometry(indices: [Int], kind: OwnedRegionGeometryRefresh
     }
 }
 
-/// True when a selected dry region's current pose would be refused as "nonpositive numerical area" by the next
-/// frame's region geometry preparation (`refreshOwnedRegionGeometry`), measured with the same summation
-/// (`BodyGasReference.numericalArea`). Read-only; `PhysicsWorld.refuseCollapsedFrameEnd` asks it at the end of a frame.
-func selectedDryAreaCollapsed() -> Bool {
+/// True when a selected dry region's current pose would be refused by the next frame's first gas update (its
+/// provisional region geometry preparation, `Region.prepareSelectedDryGeometry`), measured with the same pure checks.
+/// Read-only: no region cache, target or geometry is written. `PhysicsWorld.refuseCollapsedFrameEnd` asks it at the
+/// end of a frame with the world's rigid state (`isRigid`), gas environment and tension scale.
+/// - Without a frozen area next frame (softness above 0): "nonpositive numerical area", with the same summation
+///   (`BodyGasReference.numericalArea`). Unchanged from before rigid mode was covered.
+/// - With one (rigid mode: `updateWorldFreeze` keeps it, or sets it to the region's area, at the next frame's start):
+///   the gas update prepares the provisional trial of this pose (`prepareProvisionalTrial`: positive area interval,
+///   the right winding per cycle, positive edge lengths, an admissible trial domain) and evaluates it at the frozen
+///   area (`evaluateTrial`, refused above the pose's strict upper area). A throw there is collapsed: every later frame
+///   would be refused from this pose. `Region.prepareSelectedDryGeometry` itself is not called: it clears the target
+///   and geometry caches the snapshot publication after the frame still reads.
+func selectedDryAreaCollapsed(rigid: Bool, environment: GasEnvironment, tensionScale: Double) -> Bool {
     var points: [BodyGasReference.Point]?
     for region in regions {
         guard let binding = region.selectedDryBinding else { continue }
         if points == nil { points = workingPositions.map { BodyGasReference.Point(x: $0.x, y: $0.y) } }
+        if let fixed = nextFrameFrozenArea(region, rigid: rigid) {
+            do {
+                let reference = binding.evaluator
+                let trial = try reference.prepareProvisionalTrial(points: points!)
+                let gas = try BodyGasReference.Environment(pressure: environment.pressure, rt: environment.rt)
+                _ = try reference.evaluateTrial(trial, area: fixed, environment: gas, tensionScale: tensionScale,
+                                                thicknessScale: region.thicknessScale)
+            } catch {
+                return true
+            }
+            continue
+        }
         let area = binding.evaluator.numericalArea(points: points!)
         if !(area.isFinite && area > 0) { return true }
     }
     return false
+}
+
+/// The frozen area a region carries into the next frame's gas update: what `updateWorldFreeze(rigid:)` leaves at the
+/// next frame's start when the world's rigid state stays `rigid`. nil: the next gas update takes the numerical path.
+private func nextFrameFrozenArea(_ region: Region, rigid: Bool) -> Double? {
+    if runtimeBackend == .ownedProduction || region.isThroat { return region.frozenArea }
+    return rigid ? (region.frozenArea ?? region.area) : nil
 }
 
 func applyOwnedRegionTarget(index: Int, mutation: OwnedRegionTargetMutation) throws {
