@@ -217,16 +217,26 @@ final class ContextMenuController: NSObject {
         let gated: [WorldCommand?] = [pinCommand, windowConnectionCommand, pairCommand,
             .bindForever(ids: selectedIDs), .disconnect(ids: targets, kinds: .all),
             b.map { .inflate(id: $0.id, mode: .toMax, cursor: nil) },
+            b.map { .inflate(id: $0.id, mode: .once, cursor: nil) },
+            b.map { .inflate(id: $0.id, mode: .toStandard, cursor: nil) },
+            b.map { .autoInflate(id: $0.id, on: true) },
+            b.map { .unpin(id: $0.id) },
             b.map { .setNeckSoftnessOverride(id: $0.id, value: nil) },
             b.map { .setSizeMultiplier(id: $0.id, value: $0.sizeMultiplier) }]
         buildReads = readMenuState?(gated.compactMap { $0 })
         builtMaxBalloonCount = buildReads?.maxBalloonCount
         defer { buildReads = nil }
 
+        if let pinned = b, pinned.isPinned {
+            add(menu, L("取消贴住"), enabled: true, requires: .unpin(id: pinned.id)) { [weak self] in
+                self?.send([.unpin(id: pinned.id)])
+            }
+        } else {
         add(menu, L("贴住"), enabled: hasBalloon, requires: pinCommand) { [weak self] in
             guard let built = b, let self else { return }
             let current = self.snapshot()?.balloons.first { $0.id == built.id } ?? built
             self.send([.pin(id: built.id, worldPoint: Self.pinPoint(click: clickWorldPoint, built: built, current: current))])
+        }
         }
         switch selectedIDs.count {
         case 1:
@@ -300,16 +310,19 @@ final class ContextMenuController: NSObject {
         }
         menu.addItem(.separator())
 
-        add(menu, L("充气"), enabled: hasBalloon) { [weak self] in
+        add(menu, L("充气"), enabled: hasBalloon,
+            requires: b.map { .inflate(id: $0.id, mode: .once, cursor: nil) }, refusedTip: Self.waterRefusedTip) { [weak self] in
             guard let id = b?.id else { return }
             self?.send([.inflate(id: id, mode: .once, cursor: nil)])
         }
         add(menu, L("极限充气"), enabled: hasBalloon,
-            requires: b.map { .inflate(id: $0.id, mode: .toMax, cursor: nil) }) { [weak self] in
+            requires: b.map { .inflate(id: $0.id, mode: .toMax, cursor: nil) },
+            refusedTip: L("极限充气需要先开启「启用过充」（设置里的过充开关）；水的填充另有限制")) { [weak self] in
             guard let id = b?.id else { return }
             self?.send([.inflate(id: id, mode: .toMax, cursor: nil)])
         }
-        add(menu, L("标准充气"), enabled: hasBalloon) { [weak self] in
+        add(menu, L("标准充气"), enabled: hasBalloon,
+            requires: b.map { .inflate(id: $0.id, mode: .toStandard, cursor: nil) }, refusedTip: Self.waterRefusedTip) { [weak self] in
             guard let id = b?.id else { return }
             self?.send([.inflate(id: id, mode: .toStandard, cursor: nil)])
         }
@@ -337,7 +350,8 @@ final class ContextMenuController: NSObject {
         menu.addItem(gasMenu(title: L("更换充气气体"), enabled: true, nextContents: true) { [weak self] species in
             self?.send([.setNextGas(species: species)])
         })
-        add(menu, auto ? L("禁用自动充气") : L("启用自动充气"), enabled: hasBalloon) { [weak self] in
+        add(menu, auto ? L("禁用自动充气") : L("启用自动充气"), enabled: hasBalloon,
+            requires: auto ? nil : b.map { .autoInflate(id: $0.id, on: true) }, refusedTip: Self.waterRefusedTip) { [weak self] in
             guard let id = b?.id else { return }
             self?.send([.autoInflate(id: id, on: !auto)])
         }
@@ -718,16 +732,18 @@ final class ContextMenuController: NSObject {
 
     // MARK: - 小工具
 
-    private func admitting(_ item: NSMenuItem, command: WorldCommand?) -> NSMenuItem {
+    static var waterRefusedTip: String { L("液态水的自动充气、共享水检查未通过的充水暂不支持；换成气体后可用") }
+
+    private func admitting(_ item: NSMenuItem, command: WorldCommand?, refusedTip: String? = nil) -> NSMenuItem {
         if let command, !(buildReads?.permits(command) ?? permitsCommand(command)) {
             item.isEnabled = false
-            item.toolTip = L("当前运行路径暂不支持此操作；设置与入口保留")
+            item.toolTip = refusedTip ?? L("当前运行路径暂不支持此操作；设置与入口保留")
         }
         return item
     }
     private func add(_ menu: NSMenu, _ title: String, enabled: Bool, checked: Bool = false,
-                     requires command: WorldCommand? = nil, action: @escaping () -> Void) {
+                     requires command: WorldCommand? = nil, refusedTip: String? = nil, action: @escaping () -> Void) {
         let item = MenuStructure.actionItem(title, enabled: enabled, checked: checked, action: action)
-        menu.addItem(admitting(item, command: command))
+        menu.addItem(admitting(item, command: command, refusedTip: refusedTip))
     }
 }

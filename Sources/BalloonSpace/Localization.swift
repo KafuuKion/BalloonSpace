@@ -642,7 +642,14 @@ enum Localization {
         "颈部区域至少需要3个有效点": "The neck region needs at least 3 valid points.",
         "颈部区域面积不能为0": "The neck region must have nonzero area.",
         "无法建议气嘴位置，请在轮廓上手选": "No nozzle position could be suggested. Choose one manually on the outline.",
-        "请先重新选择颈部区域": "Select the neck region again first."
+        "请先重新选择颈部区域": "Select the neck region again first.",
+        "取消贴住": "Unpin",
+        "液态水的自动充气、共享水检查未通过的充水暂不支持；换成气体后可用": "Automatic filling with liquid water, and water fills that fail the shared-water check, are not supported yet; switch to a gas to use this.",
+        "极限充气需要先开启「启用过充」（设置里的过充开关）；水的填充另有限制": "Maximum inflation needs \u{201c}Enable over-inflation\u{201d} to be turned on (see Settings); filling with water has its own limits.",
+        "以下一项默认关闭，不影响「物理符合认知、气球完好」，可按需开启：": "The following one is off by default and does not affect \u{201c}physically sensible, intact balloons\u{201d}; turn it on if needed:",
+        "校准结果只在本次启动内有效，不会保存；下次启动需重新校准。": "The calibration only lasts for this launch and is not saved; calibrate again after the next launch.",
+        "曲线暂未应用到气球，选择尚不可用": "Curves are not applied to balloons yet; selection is unavailable",
+        "曲线暂未应用到气球，选择尚不可用；曲线库可先编辑、导入与导出。": "Curves are not applied to balloons yet, so selecting one is unavailable; you can still edit, import and export the library."
     ]
 
     static let japanese: [String: String] = [
@@ -1253,7 +1260,14 @@ enum Localization {
         "颈部区域至少需要3个有效点": "首部分の範囲には有効な点が3つ以上必要です。",
         "颈部区域面积不能为0": "首部分の範囲の面積は0にできません。",
         "无法建议气嘴位置，请在轮廓上手选": "ノズル位置を提案できません。輪郭上で手動選択してください。",
-        "请先重新选择颈部区域": "首部分の範囲を選び直してください。"
+        "请先重新选择颈部区域": "首部分の範囲を選び直してください。",
+        "取消贴住": "貼り付けを解除",
+        "液态水的自动充气、共享水检查未通过的充水暂不支持；换成气体后可用": "液体の水での自動充填と、共有水の検査を通らない水の充填は未対応です。気体に切り替えると使えます。",
+        "极限充气需要先开启「启用过充」（设置里的过充开关）；水的填充另有限制": "最大充気には「過充填を有効にする」をオンにする必要があります（設定を参照）。水の充填には別の制限があります。",
+        "以下一项默认关闭，不影响「物理符合认知、气球完好」，可按需开启：": "以下の1項目は既定でオフです。「物理的な自然さ・風船の健全性」に影響しません。必要に応じてオンにできます：",
+        "校准结果只在本次启动内有效，不会保存；下次启动需重新校准。": "キャリブレーション結果は今回の起動中のみ有効で、保存されません。次回起動後に再度行ってください。",
+        "曲线暂未应用到气球，选择尚不可用": "曲線はまだ風船に適用されないため、選択できません",
+        "曲线暂未应用到气球，选择尚不可用；曲线库可先编辑、导入与导出。": "曲線はまだ風船に適用されないため選択できません。ライブラリの編集・読み込み・書き出しは利用できます。"
     ]
 }
 
