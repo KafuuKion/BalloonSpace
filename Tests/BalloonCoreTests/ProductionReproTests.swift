@@ -256,7 +256,12 @@ private let board24 = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2
         return try ProductionWorld(s, seed: 20260918, display: board13)
     }
 
-    /// DeflatedGrabTests.testTwoDeflatedBalloonsAreNotClassifiedAsWrapped on the App's World.
+    /// Two deflated balloons that collide must not be classified as a wrapped pair and pushed apart to one side
+    /// (decision 209's fix applies only to an inflated balloon wrapping another with a thin appendage). Formerly the
+    /// App-World twin of DeflatedGrabTests.testTwoDeflatedBalloonsAreNotClassifiedAsWrapped, now the only guard (the
+    /// reference test was retired on 2026-12-06; its note in DeflatedGrabTests says why). Measured on the reference
+    /// construction before the fix (deflated rabbit-cookie onto deflated bunny, 600 frames): 88 wrap hits, centroid
+    /// paths 3908.5 / 3396.6 mm, peak centroid speed 5606 mm/s; after it 0 hits.
     @Test func prodTwoDeflatedBalloonsAreNotClassifiedAsWrapped() throws {
         let p = try deflatedGrabWorld(gravity: 0)
         let posB = Vector2(x: 1.15, y: 0.62)

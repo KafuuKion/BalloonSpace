@@ -4554,9 +4554,10 @@ public final class PhysicsWorld {
     /// frame budget (3 balloons 3.6 ms) and waking worker cores would only cost energy.
     public static var parallelBodyStagesMinBalloons = 6
     static var membraneTransport: Double = 0.25
-    /// `SolverOptions.storedVelocityExcludesTransport` for every body (option, default false): each body's
-    /// `velocities` read its real motion instead of the solver velocity, which carries the history transport.
-    public static var storedVelocityExcludesTransport = false
+    /// `SolverOptions.storedVelocityExcludesTransport` for every body: each body's `velocities` read its real
+    /// motion instead of the solver velocity, which carries the history transport. Readout only: the motion is
+    /// bit-identical either way. Default on since 2026-12-06 (the user left it to the developers); off before.
+    public static var storedVelocityExcludesTransport = true
 
     private func currentOptions() -> SolverOptions {
         var o = SolverOptions()
@@ -4775,8 +4776,8 @@ public final class PhysicsWorld {
         }
     }
 
-    /// The crush retreat only while a window would hold it (option, off by default; 0 off, 1 bodies that hold
-    /// liquid, 2 every body).
+    /// The crush retreat only while a window would hold it (0 off, 1 bodies that hold liquid, 2 every body;
+    /// default 2 since the user's 2026-12-06 decision, off before).
     ///
     /// The crush condition measures the area deficit against the standard area, whatever caused it, and its
     /// release (`observeCrushRelease`) asks only whether the normal-layer windows still cover the body. A body
@@ -4788,7 +4789,7 @@ public final class PhysicsWorld {
     /// limit keep it ineligible). With the option the deficit counts only while the crush release would be
     /// blocked now (the same expression), so the crush never admits a retreat that its own release would end
     /// at once; under that condition, no window holding counts as released (the dwell decays).
-    public static var crushRetreatNeedsWindowHold = 0
+    public static var crushRetreatNeedsWindowHold = 2
     /// nil: the option does not apply to this body or the deficit is below the Schmitt band (not evaluated);
     /// otherwise whether the crush release would be blocked now.
     private func crushRetreatHold(_ b: BalloonInstance, areaDeficit: Double) -> Bool? {
@@ -6748,8 +6749,9 @@ public final class PhysicsWorld {
         }
     }
 
-    /// Static friction over the whole substep (option, off by default; 0 off, 1 bodies that hold water, 2 every body,
-    /// 3 bodies that hold water and every body at rest).
+    /// Static friction over the whole substep (0 off, 1 bodies that hold water, 2 every body, 3 bodies that hold water
+    /// and every body at rest; default 3 with `substepStaticFrictionPatch` since the user's 2026-12-06 decision, off
+    /// before).
     ///
     /// The first wall pass resolves a contact's friction against the vertex's predicted velocity only; the area,
     /// edge, shape and attachment passes that follow move the contact vertices along the wall with no friction.
@@ -6773,11 +6775,12 @@ public final class PhysicsWorld {
     /// counts it still (`sleepQuietSeconds` > 0: eligible, its frame moves under `sleepMaxSpeed`, within
     /// `sleepMaxDrift`); moving, held and newly woken bodies keep the first-pass friction alone, so the drop and drag
     /// feel is unchanged, but resting piles and a window pressing a resting body change (no hold while sleep is off).
-    public static var substepStaticFriction = 0
+    public static var substepStaticFriction = 3
     /// With `substepStaticFriction`: false holds each contact vertex within its own budget; true holds only the
     /// contact patch's mean slide, one shift for all its vertices within the summed budget, and leaves the patch's
-    /// deformation along the wall as before (a resting Notes knot corner is not squeezed).
-    public static var substepStaticFrictionPatch = false
+    /// deformation along the wall as before (a resting Notes knot corner is not squeezed). Default true since the
+    /// user's 2026-12-06 decision.
+    public static var substepStaticFrictionPatch = true
     func holdsSubstepStaticFriction(_ b: BalloonInstance) -> Bool {
         switch PhysicsWorld.substepStaticFriction {
         case 2: return true
@@ -7905,7 +7908,7 @@ public final class PhysicsWorld {
     /// 开着每帧多付一次逐腔的液面求解与一个四标量振子，关着这条路径一行不跑，既有测试与A到E逐位不变。
     public static var liquidSurfacesEnabled = false
     /// With `liquidSurfacesEnabled`, a body that holds liquid may sleep once every chamber's surface has settled
-    /// (option, off by default; off: such a body never sleeps, as before).
+    /// (default on since the user's 2026-12-06 decision; off: such a body never sleeps, as before).
     ///
     /// A sleeping body sits the frame out, so `endFrame` no longer advances its slosh oscillators
     /// (`SoftBalloon.advanceLiquidSurfaces`): a body that fell asleep with its surface still moving would show
@@ -7914,7 +7917,7 @@ public final class PhysicsWorld {
     /// decay towards them; with the option a body is eligible only while every surface is within the sleep
     /// thresholds of level (edge offset at most one still frame's travel, `sleepMaxSpeed / 60`, and edge speed
     /// at most `sleepMaxSpeed`), so the surface it keeps while asleep is the one it shows anyway.
-    public static var liquidSurfaceSleepsSettled = false
+    public static var liquidSurfaceSleepsSettled = true
 
     /// 逐腔液面快照：水平液面由静压同一口径求出，法向与驻波由晃荡近似给出（`SoftBalloon.advanceLiquidSurfaces`）。
     private func liquidSurfaces(of body:SoftBalloon,env:GasEnvironment)->[LiquidSurfaceSnapshot]? {

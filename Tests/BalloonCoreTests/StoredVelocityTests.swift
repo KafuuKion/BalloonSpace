@@ -8,7 +8,8 @@ import Foundation
 /// stored velocity; see `SoftBalloon.velocityCarry`).
 @Suite(.serialized) final class StoredVelocityTests {
     let savedSleep = PhysicsWorld.sleepMaxSpeed
-    deinit { PhysicsWorld.storedVelocityExcludesTransport = false; PhysicsWorld.sleepMaxSpeed = savedSleep }
+    let savedStored = PhysicsWorld.storedVelocityExcludesTransport   // default on since 2026-12-06
+    deinit { PhysicsWorld.storedVelocityExcludesTransport = savedStored; PhysicsWorld.sleepMaxSpeed = savedSleep }
 
     /// Mass-weighted mean square of a velocity field.
     static func meanSquare(_ v: [Vector2], _ m: [Double]) -> Double {
@@ -21,8 +22,9 @@ import Foundation
     /// recorded: poses and stored velocities. Measured: Round still rolls (real 34.8 mm/s, stored 35.1 with
     /// the option, 35.5 without), Treble rests (3.6, 3.5, 14.7), Heart with water (6.3, 6.2, 46.1).
     static func restingRun(_ family: String, water: Bool, option: Bool) throws -> (poses: [[Vector2]], velocities: [[Vector2]], masses: [Double]) {
+        let saved = PhysicsWorld.storedVelocityExcludesTransport
         PhysicsWorld.storedVelocityExcludesTransport = option
-        defer { PhysicsWorld.storedVelocityExcludesTransport = false }
+        defer { PhysicsWorld.storedVelocityExcludesTransport = saved }
         let (p, id) = try WaterPuffReproTests.grabRouteWorld(family)
         if water { for k in 0..<3 { try WaterPuffReproTests.waterPuff(p, id, label: "\(family) puff \(k + 1)") } }
         for _ in 0..<150 { try p.step() }
@@ -56,8 +58,9 @@ import Foundation
     /// A sleeping body keeps the velocity of its last awake substep: with the option that is motion the sleep rule
     /// counted as still, so no vertex reads faster than `sleepMaxSpeed`.
     @Test func sleepingBodyKeepsOnlyItsLastRealMotion() throws {
+        let saved = PhysicsWorld.storedVelocityExcludesTransport
         PhysicsWorld.storedVelocityExcludesTransport = true
-        defer { PhysicsWorld.storedVelocityExcludesTransport = false }
+        defer { PhysicsWorld.storedVelocityExcludesTransport = saved }
         let (p, id) = try WaterPuffReproTests.grabRouteWorld("treble")
         var asleep = false
         for _ in 0..<900 where !asleep { try p.step(); asleep = p.world.sleepingBalloonIDs.contains(id) }

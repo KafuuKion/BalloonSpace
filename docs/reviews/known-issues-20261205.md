@@ -60,6 +60,7 @@ The "Tip failure" column gives the first recorded issue at 3a06d9ca.
 | WaterGrabTests.testAllWaterBalloonsFollowCursorAtDefaultGrabLimit | frame 9 world_hard_wall_penetration | prodAllWaterBalloonsFollowCursorAtDefaultGrabLimit |
 | WaterGrabTests.testDryAirGrabIsUnchangedByWeightScaling | frame 9 world_hard_wall_penetration | prodDryAirGrabIsUnchangedByWeightScaling |
 | WorldTests.testSingleDeepSampleDoesNotImmediatelyRetreat | ref retreats at once (layer front, 挤压, overlap 0.316) | prodSingleDeepSampleDoesNotImmediatelyRetreat: the App stays normal (overlap 0.281) for 10 frames (Q12) |
+| DeflatedGrabTests.testTwoDeflatedBalloonsAreNotClassifiedAsWrapped (added 2026-12-06) | frame 1998 historical_curvature_radius_unresolved once `crushRetreatNeedsWindowHold` = 2 leaves the two deflated bodies in contact (0 → passes) | prodTwoDeflatedBalloonsAreNotClassifiedAsWrapped (passes with the 2026-12-06 defaults) |
 
 ### (b) rewritten on the App's World, or setup/measurement corrected (all pass)
 
