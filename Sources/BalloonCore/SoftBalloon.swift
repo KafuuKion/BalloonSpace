@@ -17036,6 +17036,16 @@ extension SoftBalloon {
     /// with all 226 vertices in contact; the trajectories differ by 2.5 mm from f150 and by up to 140 mm
     /// at f209, and every sliding variant, the area guard and `membraneBendLimitMergedEdge` included,
     /// still meets it). Window sweep: 840 cases, no refused frame either way.
+    /// With the area guard (level 2, 7016a2b1), same knobs: vscore outward 1849 -> 495, peak 9.7 -> 6.2 px,
+    /// knot needles 1728 -> 492 (window 1270 -> 362, free 458 -> 130), other 121 -> 3, new inward 611 -> 441
+    /// (peak 12.0 the same); rises only Notes wrestn outward peak 3.3 -> 4.1 px (52 -> 32 frames) and Treble
+    /// wrest/wrestn inward peak 2.2 -> 2.6 px. Heart seam 1.69 mm (worst jump 26 mm), gdonut 1.75 mm (its
+    /// worst single max 19.7 -> 20.9 mm). Retreat pop: no pop either way, the one recovered refused frame
+    /// above, push 2 self-crossing cases and 2 spike frames (4.1 px) where the default has none. Window
+    /// sweep (840 cases): outward spike frames 5209 -> 4609, inward 924 -> 935, both peaks 12 px (capped)
+    /// either way, but some rows peak higher (flick full 0.4 outward 9.2 -> 12, snap partial 0.4 inward
+    /// 5.6 -> 12). The step cap that avoids the refused frame (`membraneBendLimitMaxStep` 0.2 mm with one
+    /// pass) leaves the knot needles at 1438 (peak 9.4 px); 0.5 mm gives 705 (8.0 px).
     public static var membraneBendLimit = 0.0
     public static var membraneBendLimitOverGoal = 30.0
     public static var membraneBendLimitArm = 0.002
