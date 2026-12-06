@@ -6231,6 +6231,11 @@ public final class PhysicsWorld {
             for b in balloons { b.body.limitVisibleTurns() }
             try checkProvenanceBodyFailures(phase: "visible_turn_limit")
         }
+        // Option, off by default: the membrane keeps a minimum bend radius (extreme turns only).
+        if SoftBalloon.membraneBendLimit > 0 {
+            for b in balloons { b.body.limitMembraneBend() }
+            try checkProvenanceBodyFailures(phase: "membrane_bend_limit")
+        }
         // Free wall gap (default 2.5 mm since 2026-12-05): facing walls of a cleft stop closing at a visible gap.
         if SoftBalloon.freeWallGapFloor > 0 {
             let wallGapStart = DispatchTime.now().uptimeNanoseconds

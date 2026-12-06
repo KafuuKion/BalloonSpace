@@ -16518,7 +16518,7 @@ extension SoftBalloon {
     }
 
     /// Whether contact corrections note their normal and plane per vertex (the mouth options read them).
-    static var mouthContactNotesWanted: Bool { mouthSolidAreaFloor > 0 || mouthSolidCap > 0 }
+    static var mouthContactNotesWanted: Bool { mouthSolidAreaFloor > 0 || mouthSolidCap > 0 || membraneBendLimit > 0 }
 
     /// Option (stiffness per application, 0 = off; probe knob `mcap`): the tied mouth piece
     /// (rootA, knotA, lipA, lipB, knotB, rootB) is solid rubber and keeps its shape while a window
@@ -16964,6 +16964,205 @@ extension SoftBalloon {
                     workingPositions[idx[m]] += d; workingPreviousPositions[idx[m]] += d
                 }
             }
+        }
+    }
+}
+
+// MARK: - Membrane bend limit (option, off by default)
+
+extension SoftBalloon {
+    /// Option (degrees, 0 = off; probe knob `bendlim`): a minimum bend radius of the membrane, the
+    /// thickness a rubber wall or a tied knot keeps when it is bent. The turn of the outline at a
+    /// vertex, read between the outline points `membraneBendLimitArm` of arc away on each side (the
+    /// visible spike metric's scale), may not exceed max(this, |goal shape's turn there| +
+    /// `membraneBendLimitOverGoal`). Free motion stays well inside that dead zone (the knot corners
+    /// turn about 90 degrees, a free body nowhere near the cap), so the limit only acts where the
+    /// solver has bent the outline into a needle or a crease: the window-pressed knot whose stem is
+    /// laid on the face while the root lags (Rabbit-Cookie cycle f165: knotA turns 156 degrees, its
+    /// stem 3.7 mm beyond the lifted root) or the end of a neck run folded flat on a window.
+    /// The vertex is moved to the offset from its arm chord that gives the allowed turn (pulled back
+    /// inside the chord when it is folded past an arm end) and the vertices inside its arms follow by
+    /// a tent weight. A vertex a contact pressed this substep or the last keeps to its contact: with
+    /// `membraneBendLimitPressed` 1 it may slide along the face or leave it but not move into it, 2
+    /// slide only, 0 stay. Positions and history move together (`membraneBendLimitTransport`), so the
+    /// limit adds no velocity. Gauss-Seidel, `membraneBendLimitPasses` alternating sweeps, after every
+    /// late contact pass of a substep, the same for every family.
+    ///
+    /// Scope (`membraneBendLimitScope`): applied everywhere (0), even at 150 degrees, it changes the
+    /// 1.2.2 feel (rebounds 37.1 -> 35.3 mm, drag lag 19.2 -> 7.7 mm): the dragged Round's knot folds
+    /// 180 degrees against its neck on the floor and in the air (v1-v3, v160-v165), and the Heart's
+    /// held squeeze leaves 180-degree Z-folds inside the fill near the window (v26, v167-v171). Leaving
+    /// out turns near a screen-wall contact (1) still moves the lag (18.3 mm). Only where a window
+    /// pressed a vertex of the turn's span (2) the feel is bit for bit the default (no window in it)
+    /// and the knot needles, which form at windows, are still reached.
+    /// Measured with `bendlim=120,bendlimover=0,bendlimscope=2` against 2db9faf2 (vscore, 7 scenarios x
+    /// 7 families, the drawn-outline metric): visible outward frames 1849 -> 559, peak 9.7 -> 6.1 px;
+    /// knot needles 1728 -> 556 (at a window 1270 -> 417, free 458 -> 139); other outward 121 -> 3;
+    /// new inward notches 611 -> 480 (peak 12.0 unchanged, the Heart hsqz notch it does not reach).
+    /// Side press: Heart seam 1.70 -> 1.67 mm (worst centroid jump 34 -> 26 mm), gdonut 1.74 against
+    /// 1.87 mm (no jump over 10 pt either way). Feel 37.1/18.5/15.6/13.0 mm, lag 19.2 mm unchanged.
+    /// Treble cycle f182: the knot stem no longer lies 4 mm beyond its lifted root (tip turn 161 ->
+    /// 96 degrees; the stem gathers into about a millimetre at the neck end on the face). Off by default.
+    public static var membraneBendLimit = 0.0
+    public static var membraneBendLimitOverGoal = 30.0
+    public static var membraneBendLimitArm = 0.002
+    public static var membraneBendLimitPasses = 4
+    public static var membraneBendLimitPressed = 1
+    /// Only convex turns (needles, outward creases); concave notches are left alone.
+    public static var membraneBendLimitConvexOnly = false
+    public static var membraneBendLimitTransport = true
+    /// Vertices a screen wall pressed this substep or the last stay where it put them (any mode).
+    public static var membraneBendLimitWallsHold = true
+    /// Which turns are limited, by what pressed the vertices of the turn's span (arm end to arm end)
+    /// this substep or the last: 0 all; 1 not where a screen wall pressed one; 2 only where a window
+    /// pressed one and no screen wall did; 3 like 2 with another balloon counting as a window.
+    public static var membraneBendLimitScope = 0
+    /// Diagnosis (only while `diagnosticBendLimitRecording`): vertices the limit moved (all bodies, since the
+    /// last reset) and, per vertex index, how often its turn exceeded its cap, the largest such turn (degrees),
+    /// the goal turn there and whether a contact pressed it.
+    public static var diagnosticBendLimitRecording = false
+    public static var diagnosticBendLimitMoves = 0
+    public static var diagnosticBendLimitVertices: [Int: (count: Int, turn: Double, goal: Double, pressed: Bool)] = [:]
+
+    func limitMembraneBend() {
+        let capFloor = Self.membraneBendLimit * .pi / 180
+        guard capFloor > 0, provenancePoseMutationAllowed(), vertexCount >= 6 else { return }
+        let goal = bendingGoal.count == vertexCount ? bendingGoal : restPositions
+        guard goal.count == vertexCount else { return }
+        let arm = Self.membraneBendLimitArm, over = Self.membraneBendLimitOverGoal * .pi / 180
+        let maxCap = 170 * Double.pi / 180
+        // Orientation of the outer loop: holes run the other way, so the gas is on the same side of
+        // travel on every loop and sigma * turn > 0 is convex everywhere.
+        var area2 = 0.0
+        for i in 0..<vertexCount where loopOfVertex[i] == 0 { area2 += workingPositions[i].cross(workingPositions[nextVertex[i]]) }
+        guard area2.isFinite, area2 != 0 else { return }
+        let sigma: Double = area2 > 0 ? 1 : -1
+        // The point `arm` of arc away from vertex i: edge (j, k) at fraction f.
+        func armPoint(_ i: Int, forward: Bool) -> (j: Int, k: Int, f: Double)? {
+            var at = i, acc = 0.0
+            for _ in 0..<(vertexCount / 2) {
+                let next = forward ? nextVertex[at] : prevVertex[at]
+                if next == i { return nil }
+                let e = (workingPositions[next] - workingPositions[at]).length
+                if acc + e >= arm { return (at, next, e > 1e-12 ? (arm - acc) / e : 1) }
+                acc += e; at = next
+            }
+            return nil
+        }
+        func point(_ q: [Vector2], _ s: (j: Int, k: Int, f: Double)) -> Vector2 { q[s.j] + (q[s.k] - q[s.j]) * s.f }
+        func turn(_ pa: Vector2, _ p: Vector2, _ pb: Vector2) -> Double {
+            let u = p - pa, w = pb - p
+            return atan2(u.x * w.y - u.y * w.x, u.dot(w))
+        }
+        // Offset from the chord at which a vertex whose foot splits the chord into d1, d2 turns by theta.
+        func offset(_ theta: Double, _ d1: Double, _ d2: Double) -> Double {
+            let c = d1 + d2, t = tan(theta)
+            if abs(theta - .pi / 2) < 1e-6 { return (d1 * d2).squareRoot() }
+            let s = (c * c + 4 * t * t * d1 * d2).squareRoot()
+            return theta < .pi / 2 ? 2 * d1 * d2 * t / (c + s) : (c + s) / (2 * abs(t))
+        }
+        let notes = mouthFloorContactNormal.count == vertexCount && mouthFloorContactStamp.count == vertexCount
+        let pressedMode = Self.membraneBendLimitPressed
+        // The part of move d a vertex may take: pressed vertices keep to their contact.
+        func allowed(_ v: Int, _ d: Vector2) -> Vector2 {
+            guard notes, mouthFloorContactStamp[v] >= mouthFloorSubstep - 1 else { return d }
+            // Screen walls hold their vertices (their friction is the tuned floor drag).
+            if Self.membraneBendLimitWallsHold, mouthFloorContactKind.count == vertexCount, mouthFloorContactKind[v] == 1 { return .zero }
+            let n = mouthFloorContactNormal[v], out = d.dot(n)
+            switch pressedMode {
+            case 0: return .zero
+            case 2: return d - n * out
+            default: return out < 0 ? d - n * out : d
+            }
+        }
+        let transport = Self.membraneBendLimitTransport
+        let scope = Self.membraneBendLimitScope
+        var tent: [(Int, Double)] = []
+        var moved = 0
+        for pass in 0..<Swift.max(Self.membraneBendLimitPasses, 1) {
+            var changed = false
+            let forwardOrder = pass % 2 == 0
+            for step in 0..<vertexCount {
+                let i = forwardOrder ? step : vertexCount - 1 - step
+                guard let sa = armPoint(i, forward: false), let sb = armPoint(i, forward: true) else { continue }
+                let pa = point(workingPositions, sa), pb = point(workingPositions, sb), p = workingPositions[i]
+                let t = turn(pa, p, pb)
+                if Self.membraneBendLimitConvexOnly && sigma * t <= 0 { continue }
+                guard abs(t) > capFloor else { continue }
+                let gt = turn(point(goal, sa), goal[i], point(goal, sb))
+                let cap = Swift.min(maxCap, Swift.max(capFloor, abs(gt) + over))
+                guard abs(t) > cap else { continue }
+                if scope != 0 {
+                    // What pressed the vertices of this turn's span (arm end to arm end).
+                    var wall = false, window = false, peer = false
+                    func look(_ v: Int) {
+                        guard notes, mouthFloorContactStamp[v] >= mouthFloorSubstep - 1, mouthFloorContactKind.count == vertexCount else { return }
+                        switch mouthFloorContactKind[v] { case 1: wall = true; case 2: window = true; case 3: peer = true; default: break }
+                    }
+                    look(i)
+                    for side in 0..<2 {
+                        let forward = side == 1, end = forward ? sb.k : sa.j
+                        var at = i, guardSteps = 0
+                        while at != end, guardSteps < vertexCount {
+                            at = forward ? nextVertex[at] : prevVertex[at]; guardSteps += 1; look(at)
+                        }
+                    }
+                    switch scope {
+                    case 1: if wall { continue }
+                    case 2: if wall || !window { continue }
+                    case 3: if wall || !(window || peer) { continue }
+                    default: break
+                    }
+                }
+                if pass == 0 && Self.diagnosticBendLimitRecording {
+                    let wasPressed = notes && mouthFloorContactStamp[i] >= mouthFloorSubstep - 1
+                    SoftBalloon.diagnosticCounterLock.lock()
+                    let old = SoftBalloon.diagnosticBendLimitVertices[i]
+                    let deg = abs(t) * 180 / .pi
+                    SoftBalloon.diagnosticBendLimitVertices[i] = (count: (old?.count ?? 0) + 1,
+                        turn: Swift.max(old?.turn ?? 0, deg), goal: deg >= (old?.turn ?? 0) ? gt * 180 / .pi : (old?.goal ?? 0),
+                        pressed: (old?.pressed ?? false) || wasPressed)
+                    SoftBalloon.diagnosticCounterLock.unlock()
+                }
+                let chord = pb - pa, c = chord.length
+                guard c > 1e-6 else { continue }
+                let dir = chord / c
+                let nrm = Vector2(x: -dir.y, y: dir.x)
+                let h = (p - (pa + pb) * 0.5).dot(nrm)
+                let target = t > 0 ? cap : -cap
+                let along = (p - pa).dot(dir)
+                let d1 = Swift.max(0.05 * c, Swift.min(0.95 * c, along))
+                // A left turn puts the vertex on the right of the chord (negative h).
+                let goalH = (target > 0 ? -1.0 : 1.0) * offset(abs(target), d1, c - d1)
+                let move = nrm * (goalH - h) + dir * (d1 - along)
+                guard move.x.isFinite, move.y.isFinite, move.lengthSquared > 1e-18 else { continue }
+                // Tent: the vertex takes the whole correction, the vertices inside its arms
+                // 1 - (arc to them)/arm of it, the arm points none, so no new corner forms at the arm ends.
+                tent.removeAll(keepingCapacity: true)
+                tent.append((i, 1))
+                for side in 0..<2 {
+                    let forward = side == 1, end = forward ? sb.j : sa.j
+                    var at = i, s = 0.0, guardSteps = 0
+                    while at != end, guardSteps < vertexCount {
+                        let next = forward ? nextVertex[at] : prevVertex[at]
+                        s += (workingPositions[next] - workingPositions[at]).length; at = next; guardSteps += 1
+                        tent.append((at, Swift.max(0, 1 - s / arm)))
+                    }
+                }
+                for (v, phi) in tent where phi > 0 {
+                    let d = allowed(v, move * phi)
+                    guard d.lengthSquared > 0 else { continue }
+                    workingPositions[v] += d
+                    if transport { workingPreviousPositions[v] += d }
+                    changed = true; moved += 1
+                }
+            }
+            if !changed { break }
+        }
+        if moved > 0 && Self.diagnosticBendLimitRecording {
+            SoftBalloon.diagnosticCounterLock.lock()
+            SoftBalloon.diagnosticBendLimitMoves += moved
+            SoftBalloon.diagnosticCounterLock.unlock()
         }
     }
 }

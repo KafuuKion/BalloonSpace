@@ -118,6 +118,15 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     case "vturninterp": SoftBalloon.visibleTurnInterpolatesArms = value != 0   // arm ends exactly at the arc length (1) or at the next whole vertex (0)
     case "vturncontact": SoftBalloon.visibleTurnLeavesContact = value != 0   // 1: vertices pressed on a wall/window are not moved by the limit
     case "vturnspread": SoftBalloon.visibleTurnSpreadsCorrection = value != 0   // tent-shaped correction over the arms (1, default) or three point loads (0)
+    case "bendlim": SoftBalloon.membraneBendLimit = value; SoftBalloon.diagnosticBendLimitRecording = value > 0   // membrane bend limit: turn cap floor in degrees (0 off); cap = max(this, |goal turn| + bendlimover); prints its moves per scenario
+    case "bendlimover": SoftBalloon.membraneBendLimitOverGoal = value   // degrees above the goal shape's turn the cap allows (30)
+    case "bendlimarm": SoftBalloon.membraneBendLimitArm = value / 1000   // arm of the turn, mm (2)
+    case "bendlimpass": SoftBalloon.membraneBendLimitPasses = Int(value)   // Gauss-Seidel sweeps per substep (4)
+    case "bendlimpress": SoftBalloon.membraneBendLimitPressed = Int(value)   // pressed vertices: 0 stay, 1 slide or leave (default), 2 slide only
+    case "bendlimconvex": SoftBalloon.membraneBendLimitConvexOnly = value != 0   // 1: only convex turns are limited
+    case "bendlimtr": SoftBalloon.membraneBendLimitTransport = value != 0   // 1: positions and history move together (default)
+    case "bendlimwall": SoftBalloon.membraneBendLimitWallsHold = value != 0   // 1: vertices a screen wall pressed stay (default)
+    case "bendlimscope": SoftBalloon.membraneBendLimitScope = Int(value)   // 0 all turns; 1 not near a screen wall contact; 2 only near a window contact; 3 window or balloon
     case "wload": SoftBalloon.windowContactFrictionFromLoad = value != 0   // late window contact keeps no velocity into the window; friction from its own load
     case "wloadabs": SoftBalloon.windowContactLoadIgnoresWindowAdvance = value != 0   // wload: the late pass does not give a vertex the speed of a window advancing on it
     case "wloadmov": SoftBalloon.windowContactLoadMovingOnly = value != 0   // wload only at moving windows; static windows keep the transport
@@ -2643,6 +2652,12 @@ if args.count > 7 && args[7] == "reqj" {
             }
             try csv.write(to: out.appendingPathComponent("reqj-\(shape.rawValue)-\(scen).csv"), atomically: true, encoding: .utf8)
             print("\(shape.rawValue) \(scen): \(n) frames\(failure.map { ", FAILED " + $0 } ?? "")")
+            if SoftBalloon.membraneBendLimit > 0 {
+                let top = SoftBalloon.diagnosticBendLimitVertices.sorted { $0.value.count > $1.value.count }.prefix(16)
+                print("\(shape.rawValue) \(scen): bend limit moved \(SoftBalloon.diagnosticBendLimitMoves) vertex steps; over cap by vertex "
+                    + top.map { String(format: "v%d:%d(%.0f/%.0f%@)", $0.key, $0.value.count, $0.value.turn, $0.value.goal, $0.value.pressed ? "p" : "") }.joined(separator: " "))
+                SoftBalloon.diagnosticBendLimitMoves = 0; SoftBalloon.diagnosticBendLimitVertices = [:]
+            }
         }
     }
     try samples.write(to: out.appendingPathComponent("reqj-samples.csv"), atomically: true, encoding: .utf8)
@@ -2953,6 +2968,11 @@ func feelReport(_ name: String, drop: [FeelSample], drag: [FeelSample], cursor: 
         lags.reduce(0, +) / Double(max(lags.count, 1)) * 1000, (lags.max() ?? 0) * 1000, overshoot * 1000,
         drag[min(dragSettle, drag.count - 1)].t - drag[moveEnd].t,
         ((release..<drag.count).map { abs(drag[$0].c.x - holdRest) }.max() ?? 0) * 1000))
+    if SoftBalloon.membraneBendLimit > 0 {
+        let top = SoftBalloon.diagnosticBendLimitVertices.sorted { $0.value.count > $1.value.count }.prefix(16)
+        print("\(name) bend limit moved \(SoftBalloon.diagnosticBendLimitMoves) vertex steps; over cap by vertex "
+            + top.map { String(format: "v%d:%d(%.0f/%.0f%@)", $0.key, $0.value.count, $0.value.turn, $0.value.goal, $0.value.pressed ? "p" : "") }.joined(separator: " "))
+    }
     if SoftBalloon.freeWallGapFloor > 0 {
         let top = SoftBalloon.diagnosticFreeWallGapVertices.sorted { $0.value > $1.value }.prefix(12)
         print(String(format: "%@ free wall gap: %d corrections, largest %.3f mm; by vertex ", name, SoftBalloon.diagnosticFreeWallGapCount, SoftBalloon.diagnosticFreeWallGapMax * 1000)
