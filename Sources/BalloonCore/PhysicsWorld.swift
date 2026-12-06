@@ -5437,6 +5437,10 @@ public final class PhysicsWorld {
             substepWalls[b.id] = walls
             b.body.currentNumericalEndpointWallPlanes=walls.filter{$0.velocity.lengthSquared==0}.map{($0.normal,$0.offset)}
             b.heldWallContacts.removeAll(keepingCapacity: true)
+            if PhysicsWorld.closingWallPinch != 0, !rigid, b.layer != .normal, b.retreat.speedLimitRemaining > 0,
+               !txnIsHeld(b.id), isContactWindowRetreat(b) {
+                boundCorridorRetreatRecovery(b, dt: dt)
+            }
             if !skipWalls {
                 for wall in walls {
                     if rigid { projectWallRigid(wall, on: b, dt: dt) } else { projectWallRecording(wall, on: b, dt: dt) }
@@ -7163,14 +7167,56 @@ public final class PhysicsWorld {
     /// other layer against the display wall and slides out at 85-190 mm per frame.
     ///
     /// The rule: a normal-layer window that touched the body in the last accepted frame, whose face moved toward a display
-    /// wall since its previous sample, with the body ahead of that face and the face spanning the middle half of the
+    /// wall since its previous sample, with the body's centre ahead of that face (and not yet behind the whole window:
+    /// a thin window that jumped past it in one sample leaves it behind) and the face spanning the middle half of the
     /// body's current extent across the motion (a window that presses only one end lets it bulge past the window's end:
-    /// natural squeeze, no retreat), leaves a corridor between face and wall. When that corridor is narrower than the squeeze the
-    /// user allows (`1 - squeezeThreshold` of the body's rest width along the motion), the squeeze path would retreat it
-    /// after its dwell, and a closing window only makes it narrower; the body retreats now, before the projection, like
-    /// the other closing corridors (`enteredClosedWindowCorridor`, its release and speed bound). Same rule for every
-    /// family; no force, no move.
+    /// natural squeeze, no retreat), leaves a corridor between face and wall. When that corridor is narrower than the
+    /// squeeze the user allows (`1 - squeezeThreshold` of the body's rest width along the motion), the squeeze path would
+    /// retreat it after its dwell, and a closing window only makes it narrower; the body retreats now, before the
+    /// projection, like the other closing corridors (`enteredClosedWindowCorridor`, its release and speed bound). Same
+    /// rule for every family; no force, no move.
     public static var closingWallPinch = 0
+    /// With `closingWallPinch` on: while a body a window retreated (`isContactWindowRetreat`) is under the retreat speed
+    /// limit (`retreatSpeedLimitSeconds` after entry), no vertex moves further from where it began the substep than
+    /// `retreatMaxSpeed` x substep, before the walls are projected. A retreat keeps the accepted pose, so a body the window
+    /// had squeezed (Round to area 0.85 at the allowed squeeze) re-inflated in the other layer within the entry frame,
+    /// against the display wall: its centroid jumped 47 mm in one frame. The retreat speed limit already bounds these
+    /// bodies' velocities (end of substep); this bounds the same motion where the area projection moves positions
+    /// directly, so the body eases back out at that speed (thread U's return extrusion bounds the window push on a return
+    /// the same way). The factor is smoothed along each loop: a clamp per vertex left a one-frame 12 px notch (Rabbit-Cookie,
+    /// window 0.4 m/frame), and one factor for the whole body held it squashed on the wall for the whole limit and let
+    /// it spring off at 49 mm/frame afterwards (measured 2026-12-06, wsweep edge).
+    private func boundCorridorRetreatRecovery(_ b: BalloonInstance, dt: Double) {
+        let body = b.body
+        let start = body.selfCCDStartPositions
+        guard start.count == body.vertexCount else { return }
+        let cap = Swift.max(settings.retreatMaxSpeed, 1e-3) * dt
+        let positions = body.solverPositions
+        var raw = [Double](repeating: 1, count: body.vertexCount)
+        var any = false
+        for i in 0..<body.vertexCount {
+            let length = (positions[i] - start[i]).length
+            if length > cap { raw[i] = cap / length; any = true }
+        }
+        guard any else { return }
+        // A smooth factor along each loop: the minimum over +-k neighbours, then their mean over +-k. Every vertex keeps
+        // a factor no larger than its own (each mean term's window holds the vertex), and neighbours share almost the same
+        // factor, so a clamped vertex does not lag its neighbours into a notch.
+        let k = 6
+        for range in body.loopRanges where range.count > 0 {
+            let n = range.count
+            func at(_ a: [Double], _ j: Int) -> Double { a[range.start + ((j % n) + n) % n] }
+            var eroded = [Double](repeating: 1, count: n)
+            for j in 0..<n { var m = 1.0; for o in -k...k { m = Swift.min(m, at(raw, j + o)) }; eroded[j] = m }
+            for j in 0..<n {
+                var sum = 0.0
+                for o in -k...k { sum += eroded[((j + o) % n + n) % n] }
+                let keep = sum / Double(2 * k + 1) - 1
+                let i = range.start + j
+                if keep < 0 { body.holdWallContact(vertex: i, by: (positions[i] - start[i]) * keep) }
+            }
+        }
+    }
     private func closingWallPinch(_ b: BalloonInstance) -> (blockers: Set<Int>, atTop: Bool)? {
         let threshold = settings.squeezeThreshold
         guard threshold.isFinite else { return nil }
@@ -7186,13 +7232,16 @@ public final class PhysicsWorld {
         for w in lastObstacles.windows where w.layer == .normal && touched.contains(w.id) {
             guard let previous = w.previousFrame else { continue }
             for n in sides {
-                // The window's leading face along n, now and at the previous sample.
+                // The window's leading and trailing faces along n (now and at the previous sample).
                 func face(_ r: BoardRect) -> Double { n.x > 0 ? r.maxX : n.x < 0 ? -r.minX : n.y > 0 ? r.maxY : -r.minY }
+                func trailing(_ r: BoardRect) -> Double { n.x > 0 ? r.minX : n.x < 0 ? -r.maxX : n.y > 0 ? r.minY : -r.maxY }
                 let now = face(w.frame), before = face(previous)
-                guard now > before, center.dot(n) >= before,
+                // Closing toward that wall, the body ahead of the face it touched, and the window not yet past the body's
+                // centre (a thin window that jumped over it in one sample leaves it behind).
+                guard now > before, center.dot(n) >= before, center.dot(n) > trailing(w.frame),
                       let wall = walls.first(where: { $0.normal == n * -1 }) else {
                     if PhysicsWorld.diagnosticRetreatCountsEnabled, now > before {
-                        PhysicsWorld.diagnosticRetreatCounts[String(format: "wp-ahead c %.3f prevface %.3f walls %d", center.dot(n), before, walls.count), default: 0] += 1
+                        PhysicsWorld.diagnosticRetreatCounts[String(format: "wp-ahead c %.3f face %.3f trail %.3f walls %d", center.dot(n), before, trailing(w.frame), walls.count), default: 0] += 1
                     }
                     continue
                 }
