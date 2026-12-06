@@ -127,6 +127,7 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     case "bendlimtr": SoftBalloon.membraneBendLimitTransport = value != 0   // 1: positions and history move together (default)
     case "bendlimwall": SoftBalloon.membraneBendLimitWallsHold = value != 0   // 1: vertices a screen wall pressed stay (default)
     case "bendlimscope": SoftBalloon.membraneBendLimitScope = Int(value)   // 0 all turns; 1 not near a screen wall contact; 2 only near a window contact; 3 window or balloon
+    case "bendlimmax": SoftBalloon.membraneBendLimitMaxStep = value / 1000   // mm: one correction moves its vertex at most this far (0 off)
     case "bendlimmerged": SoftBalloon.membraneBendLimitMergedEdge = value / 1000   // mm: a pressed vertex with an edge shorter than this stays (0 off)
     case "bendlimareag": SoftBalloon.membraneBendLimitAreaGuard = Int(value)   // area guard: 1 positive -> nonpositive only, 2 also deeper below zero (default)
     case "bendlimarea": SoftBalloon.membraneBendLimitKeepsAreas = value != 0   // 1: a call that leaves a region without area is undone (default)

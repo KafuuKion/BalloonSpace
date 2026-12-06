@@ -17058,6 +17058,8 @@ extension SoftBalloon {
     public static var membraneBendLimitAreaGuard = 2
     /// Metres (0 = off): a pressed vertex with an edge shorter than this stays (merged runs keep their order).
     public static var membraneBendLimitMergedEdge = 0.0
+    /// Metres (0 = off): one correction moves its vertex at most this far (a cap held over several substeps).
+    public static var membraneBendLimitMaxStep = 0.0
     /// Diagnosis (only while `diagnosticBendLimitRecording`): vertices the limit moved (all bodies, since the
     /// last reset) and, per vertex index, how often its turn exceeded its cap, the largest such turn (degrees),
     /// the goal turn there and whether a contact pressed it.
@@ -17106,6 +17108,7 @@ extension SoftBalloon {
         let notes = mouthFloorContactNormal.count == vertexCount && mouthFloorContactStamp.count == vertexCount
         let pressedMode = Self.membraneBendLimitPressed
         let mergedEdge = Self.membraneBendLimitMergedEdge
+        let maxStep = Self.membraneBendLimitMaxStep
         // The part of move d a vertex may take: pressed vertices keep to their contact.
         func allowed(_ v: Int, _ d: Vector2) -> Vector2 {
             guard notes, mouthFloorContactStamp[v] >= mouthFloorSubstep - 1 else { return d }
@@ -17183,8 +17186,9 @@ extension SoftBalloon {
                 let d1 = Swift.max(0.05 * c, Swift.min(0.95 * c, along))
                 // A left turn puts the vertex on the right of the chord (negative h).
                 let goalH = (target > 0 ? -1.0 : 1.0) * offset(abs(target), d1, c - d1)
-                let move = nrm * (goalH - h) + dir * (d1 - along)
+                var move = nrm * (goalH - h) + dir * (d1 - along)
                 guard move.x.isFinite, move.y.isFinite, move.lengthSquared > 1e-18 else { continue }
+                if maxStep > 0, move.length > maxStep { move = move * (maxStep / move.length) }
                 // Tent: the vertex takes the whole correction, the vertices inside its arms
                 // 1 - (arc to them)/arm of it, the arm points none, so no new corner forms at the arm ends.
                 tent.removeAll(keepingCapacity: true)
