@@ -160,9 +160,9 @@ HANDOFF 条目的时间用 `date '+%H:%M'` 取，本机时区 +08。
 |---|---|---|---|
 | `claude/2d-rigidend` | 02acff34 → e1293acc | 刚性模式（柔软度 0）帧末检查改跑下一帧的严格试算；气体更新拒帧记到正确的球。默认路径的正确性修复，只影响柔软度 0 | 湿＋刚性疑似缺陷见本节末 |
 | `claude/2d-l3cap` | 3523f1a1 → 28e4a347；说明 833da213 → d5c47fae | 缺口 A：L3 刚性推出每子步封顶 `l3RigidPushCap`（关，旋钮 `l3cap=1`）。缺口 B：退避返回挤出的入口在下一帧更长时不再过期（默认路径修复，恒定帧长下逐位不变） | `docs/handoff/threads/l3cap.md`：闸门、默认值待定 |
-| `claude/2d-layerentry` | 62a81681 → 80468a1b | 进入前/后层 0.35 s 内的位置上限 `retreatLayerEntryBound` 0/1/2（关，旋钮 `layerentry`） | `docs/handoff/threads/layerentry.md` 第 5 步起：闸门 |
+| `claude/2d-layerentry` | 62a81681 → 80468a1b | 进入前/后层 0.35 s 内的位置上限 `retreatLayerEntryBound` 0/1/2（关，旋钮 `layerentry`） | 第 2 至 6 步已在旁支 `claude/2d-layerentry2` 做完（未合入，见 7.2） |
 | `claude/2d-halfwin` | 6a9e55d8 → 1e9b1f42 | 半高窗口与一帧跳入窗口的提早退避 `closingWallPinchEscape`（关，旋钮 `wpescape=1`，只在 `wallpinch=2` 时起作用） | 闸门已跑完。收益大，但可见尖刺帧变多，等用户上屏定（halfwin.md「闸门结果」）。剩下：取回测试（分支提交 cf9bcd42，未编译）、查 rpop 新增尖刺的来源 |
-| `claude/2d-neckspike` | 00fac376、7016a2b1、18b97575、31eed846、fa9e09b2 → 4cbc13ac、d7e29528、70d9d415、0fae8ac9、26f66402 | 膜最小弯曲半径 `membraneBendLimit`（关），候选 `bendlim=120,bendlimover=0,bendlimscope=2` | `docs/handoff/threads/neckspike.md` 第 1 步：在主线上修审查发现的两处缺陷，再重跑闸门。**`c13e883f`（范围 4/5）只在分支上，改手感，不要合** |
+| `claude/2d-neckspike` | 00fac376、7016a2b1、18b97575、31eed846、fa9e09b2 → 4cbc13ac、d7e29528、70d9d415、0fae8ac9、26f66402 | 膜最小弯曲半径 `membraneBendLimit`（关），候选 `bendlim=120,bendlimover=0,bendlimscope=2` | 两处审查缺陷已在主线 5ea364dd 修好（ident-g 全同，34 项测试通过）；接手从 `docs/handoff/threads/neckspike.md` 第 5 步（候选开的闸门）开始。**`c13e883f`（范围 4/5）只在分支上，改手感，不要合** |
 | `claude/2d-pilenap` | 739aa43d → f148c055 | 入睡抖动带 `sleepJitterBand`（关，旋钮 `sleepband`，候选 `bfavg=9,deepover=2,sleepband=0.5`） | `docs/handoff/threads/pilenap.md` 第 4 步起。分支上 d8d43f0e 是未构建的 `cornerwin` 草稿，**不要合** |
 
 ### 7.2 未合入（分支都已推到 origin，22:55）
@@ -170,6 +170,8 @@ HANDOFF 条目的时间用 `date '+%H:%M'` 取，本机时区 +08。
 | 分支 | 内容 | 接手说明 |
 |---|---|---|
 | `claude/2d-pressknot` | 按住按压时结口折叠的机理；诊断选项 `commandHoldReactsOnChamber`（9e8d2577，关，**不是修复**，ident-g 全同、未跑 Swift 测试） | `docs/handoff/threads/pressknot.md`；不合，除非做出了真正的修复 |
+| `claude/2d-wetrigid`（6bb9d20f，12-07） | 修好柔软度 0＋含水每帧拒帧：刚性模式不冻结湿腔（59bc243c，只改湿＋刚性路径；ident-g 全同，WetRigidTests 7 项通过）。另记两个**未修的干刚性缺陷**（已知问题测试 89f0fd5c、43ce6eec）：干 Treble 冻结面积超出试算上限；放空后的球（七族都是）冻结面积低于放空面积，App 240/240 帧丢弃 | 分支上 `docs/handoff/threads/wetrigid.md`：合入步骤（cherry-pick `59bc243c 89f0fd5c 43ce6eec 6bb9d20f`，合入后在主线重跑 ident-g 与 `WetRigidTests|RigidFrameEndTests`）；两个干刚性缺陷要另开一项 |
+| `claude/2d-layerentry2`（849ae0d7，12-07） | layerentry 第 2 至 6 步。模式 2 的原推测被推翻：47.4 mm 出在入层那一帧，来自贴墙时的刚体速度；没有改物理。闸门：模式 1、2 手感与 vscore 都不变，入层 pop（jerk ≥ 60）149 → 98，但释放窗口内尖刺帧 41 → 146/71、自交 3 → 9/11，**两种模式都不宜改默认** | 分支上 `docs/handoff/threads/layerentry.md` 与 `data/investigations/layerentry2-20261207/`；合入只合测试诊断与说明（67b6e215 起），模式 2 的两个候选修法待定；wsweep 未跑 |
 | `claude/2d-firstpuff` | 首吹限速默认开 d4525d09 | 待决定页第 5 项；用户同意后只 `git cherry-pick d4525d09`，并把 GasNetworkTests `testRampToStandardCompletesOverTransition` 的等待延到约 1 s |
 | `claude/2d-halfwin` 的 cf9bcd42 | AW 未编译的两个半高窗口测试 | halfwin.md 第 3 步（改为 `git cherry-pick cf9bcd42`） |
 | `claude/2d-neckspike` 的 c13e883f | 范围 4/5，改手感 | 只作记录 |
@@ -181,7 +183,7 @@ HANDOFF 条目的时间用 `date '+%H:%M'` 取，本机时区 +08。
 - 工作树：`data/worktrees/` 下的 7 个工作树已在 22:55–23:00 用 `git worktree remove` 全部移除。移除前它们都没有未提交改动，halfwin、pilenap 的改动先提交到各自分支。分支都已推到 origin；需要时 `git worktree add data/worktrees/<名> claude/2d-<名>` 可原样重建。
 - 临时数据：`$TMPDIR/balloonspace-claude` 与 `$TMPDIR/balloonspace-gates` 已在 2026-12-07 抢救并删除。小文本（RESUME/NOTES、工具脚本、补丁、摘要）在 `data/investigations/tmp-salvage-20261207/files/`；旧条目与线程说明里提到的 `$TMPDIR/balloonspace-claude/...` 下的已有文件，按该目录 README 的映射表到这里找。第 3 节命令里的 `$TMPDIR/balloonspace-claude/...` 只是构建与输出目录，运行时会重新建立。冻结探针和闸门输出的大文件没有保留，需要时从提交重新构建（见第 3 节）；`balloonspace-gates` 的源码本来就在 `scripts/dev/gates/`。
 
-**已知但未修的产品缺陷（线程 BA 读码，未运行确认）**：柔软度设为 0 时，含水的球从刚性模式开始的第一帧起就被拒帧，App 约 3 s 后失败。原因是 `updateWorldFreeze` 给所有非喉道区域设了 `frozenArea`，而湿腔目标 `resolveSharedWetTarget`（RegionSelectedDryReference.swift 约 377 行）遇到 `frozenArea` 非空就抛 `invalidStock`。
+**〔12-07 更正：已在旁支 `claude/2d-wetrigid` 复现并修好，未合入，见 7.2；同时发现两个干刚性缺陷〕** **已知但未修的产品缺陷（线程 BA 读码，未运行确认）**：柔软度设为 0 时，含水的球从刚性模式开始的第一帧起就被拒帧，App 约 3 s 后失败。原因是 `updateWorldFreeze` 给所有非喉道区域设了 `frozenArea`，而湿腔目标 `resolveSharedWetTarget`（RegionSelectedDryReference.swift 约 377 行）遇到 `frozenArea` 非空就抛 `invalidStock`。
 
 确认步骤：在 Tests/BalloonCoreTests 新建一个测试。用 `WaterPuffReproTests.grabRouteWorld("round")` 与 `WaterPuffReproTests.waterPuff(...)` 注一次水，再 `p.step([.applySettings(s)])`，其中 `s` 是把 `softness` 设为 0 的当前设置。之后步进 60 帧，看是否抛错。
 
