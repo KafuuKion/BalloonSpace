@@ -77,7 +77,30 @@ import Foundation
         var interp = WindowFrameInterpolator()
         var out = Outcome()
         var lastPoints: [Vector2] = []
+        // Diagnosis, only with BS_LAYERENTRY_DIAG=1 in the environment (layerentry.md step 2): one "LEDIAG" line per
+        // frame from 2 before the `.setLayer` to 25 after, with the largest vertex move, the mean-vertex move, the area
+        // ratio, how many substeps the entry bound ran, and the rigid velocity at the start of each substep (stage
+        // "0外力"; mode 2 reads its carry just before it) with its length x substep in mm. One balloon, so the hook does
+        // not change the stepping path (the fused/parallel stages need 6 balloons).
+        let diag = ProcessInfo.processInfo.environment["BS_LAYERENTRY_DIAG"] == "1"
+        var diagV: [Vector2] = []
+        var diagBound = 0
+        let savedHook = SoftBalloon.diagnosticAnyStageHook
+        if diag {
+            SoftBalloon.diagnosticAnyStageHook = { name, body in
+                if name == "0外力" { diagV.append(body.rigidVelocity().vc) }
+                if name == "6.9入层限幅" { diagBound += 1 }
+            }
+        }
+        defer { if diag { SoftBalloon.diagnosticAnyStageHook = savedHook } }
+        func mean(_ ps: [Vector2]) -> Vector2 {
+            var s = Vector2.zero
+            for q in ps { s += q }
+            return s * (1 / Double(Swift.max(ps.count, 1)))
+        }
         for (k, x) in path.enumerated() {
+            diagV.removeAll()
+            diagBound = 0
             t += dt
             let previous = k > 0 ? rect(path[k - 1]) : nil
             let raw = WindowObstacle(id: 20, frame: rect(x), previousFrame: previous,
@@ -100,6 +123,17 @@ import Foundation
                 let move = zip(points, lastPoints).map { ($0 - $1).length * 1000 }.max() ?? 0
                 out.vertexMoveMax = max(out.vertexMoveMax, move)
             }
+            if diag && k >= squeezeFrames - 2 && k < squeezeFrames + 26, points.count == lastPoints.count {
+                let move = zip(points, lastPoints).map { ($0 - $1).length * 1000 }.max() ?? 0
+                let dc = (mean(points) - mean(lastPoints)) * 1000
+                let hs = dt / Double(p.substeps) * 1000
+                let vs = diagV.map { String(format: "(%.3f,%.3f)", $0.x, $0.y) }.joined(separator: " ")
+                let carry = diagV.map { String(format: "%.2f", $0.length * hs) }.joined(separator: " ")
+                let carrySum = diagV.reduce(0.0) { $0 + $1.x * hs }
+                print(String(format: "LEDIAG mode=%d f=%+d move=%.2f dcx=%.2f dcy=%.2f area=%.4f bound=%d carryXsum=%.2f",
+                             mode, k - squeezeFrames, move, dc.x, dc.y, Self.area(points, b.loopSizes) / area0,
+                             diagBound, carrySum) + " carry/substep(mm)=[\(carry)] v(m/s)=[\(vs)]")
+            }
             lastPoints = points
             out.areaEnd = Self.area(points, b.loopSizes) / area0
             out.layerEnd = b.layer
@@ -109,7 +143,8 @@ import Foundation
 
     /// With the option, the squeezed Round moved to the back by `.setLayer` re-inflates with every vertex within
     /// `maxFrameDisplacement` (40 mm) per frame; without it the same frame pops the outline out (the contrast).
-    /// Not yet run (written without a build, 2026-12-06): the squeeze depth and the off contrast are expectations.
+    /// Measured 2026-12-07 (BS_LAYERENTRY_DIAG=1): squeezed area 0.913; largest move per frame off 89.5 mm (entry
+    /// frame), mode 1 39.9 mm, mode 2 47.4 mm.
     @Test func squeezedRoundMovedBehindReinflatesWithinTheFrameBound() throws {
         let off = try run(mode: 0)
         let on = try run(mode: 1)
@@ -120,13 +155,16 @@ import Foundation
         #expect(off.vertexMoveMax > 41, "off \(off.vertexMoveMax) mm: no pop to bound in this case")
         #expect(on.vertexMoveMax <= 41, "on \(on.vertexMoveMax) mm (off \(off.vertexMoveMax) mm)")
         #expect(on.areaEnd > 0.9, "area \(on.areaEnd)")
-        // Mode 2 measures the bound from the substep start plus the pre-prediction rigid velocity times dt. The
-        // first run (2026-12-06 22:51, merged head f148c055) measured 47.4 mm here: the Round rests before the command,
-        // but it re-inflates away from the right wall, so a later frame carries that re-inflation's own rigid
-        // velocity on top of the bound (the cause is inferred from the rule, not traced; read
-        // docs/handoff/threads/layerentry.md before changing either the option or this expectation).
+        // Mode 2 measures the bound from the substep start plus the pre-prediction rigid velocity times dt. It
+        // measured 47.4 mm here (2026-12-06 22:51 and 2026-12-07 with BS_LAYERENTRY_DIAG=1). Traced: the largest move
+        // is in the entry frame itself. The Round, pinned between the window and the right display wall, moves
+        // 0.4 mm per frame, yet its rigid velocity reads (-0.50, -0.06) m/s, the push into the window that the contact
+        // cancels every substep. Mode 2 carries that as momentum: 2.1 mm per substep, 40 + 7.4 mm in the entry frame.
+        // The re-inflation's own velocity feeds the carry only from the next frame (42.2 mm). So carrying the velocity
+        // at entry, unchanged afterwards, does not bring this under 41 mm; read docs/handoff/threads/layerentry.md
+        // before changing either the option or this expectation.
         let carried = try run(mode: 2)
-        withKnownIssue("retreatLayerEntryBound 2 carries the re-inflation's rigid velocity: 47.4 mm > 41 mm (2026-12-06)") {
+        withKnownIssue("retreatLayerEntryBound 2 carries a pinned body's contact-cancelled rigid velocity (-0.5 m/s): 47.4 mm > 41 mm in the entry frame (2026-12-07)") {
             #expect(carried.vertexMoveMax <= 41, "mode 2 \(carried.vertexMoveMax) mm")
         }
         #expect(carried.areaEnd > 0.9, "mode 2 area \(carried.areaEnd)")
