@@ -12,7 +12,8 @@
 ## 提交与状态
 
 - 分支 `claude/2d-layerentry`，工作树 `data/worktrees/layerentry`，基于 `0c2cf26d`。
-- 提交 `62a81681`，22:40 已摘到 `claude/2d-continuation`（主线提交 `80468a1b`）。合入后编译通过；选项关时 ident-g 对合入前探针 ALL IDENTICAL（`p-f148c055` 对 `p-0f8c2937`）。闸门未跑。
+- 提交 `62a81681`，22:40 已摘到 `claude/2d-continuation`（主线提交 `80468a1b`）。合入后编译通过；选项关时 ident-g 对合入前探针 ALL IDENTICAL（`p-f148c055` 对 `p-0f8c2937`）。
+- **续做（2026-12-07 00:20 起，Opus 子线程）**：分支 `claude/2d-layerentry2`，工作树 `data/worktrees/layerentry2`，基于 `421f0de1`（Sources 与 `a3bfac88` 相同）。做了下面第 2–6 步，结果写在各步之下与文末「第 5、6 步闸门结果」。**没有改物理**：模式 2 的推测被实测否定，按时间盒没有另起修法。未合入 `claude/2d-continuation`，由主线程审阅。
 
 ## 设计
 
@@ -60,8 +61,28 @@
      - **模式 2：47.4 mm，超过 41 mm**。原因推测：球开始时静止，但贴着右屏边回胀、整体向左扩，下一帧把这次回胀自己产生的刚体速度当动量外推，叠在上限之上（未追查确认）。
      - 处理：测试里模式 2 那一条改成 `withKnownIssue` 并写明实测值，其余期望不变。
    - 接手时先确认这一推测：在 `run(mode:)` 里打印每帧的 v̄ 与位移。若推测成立，模式 2 的外推要改成「进入那一刻的速度，之后不再更新」。改动仍放在模式 2 内，模式 1 不动；做完重跑本测试，把 `withKnownIssue` 去掉。
+   - **2026-12-07 实测：推测不成立，未改物理（提交 `67b6e215`）。**
+     - 做法：测试里加了按需诊断。环境变量 `BS_LAYERENTRY_DIAG=1` 时，`run(mode:)` 从 `.setLayer` 前 2 帧到后 25 帧每帧打一行 `LEDIAG`：最大顶点位移、顶点均值位移、面积比、入层上限跑了几个子步、每个子步开头（阶段 `0外力`，紧接在模式 2 读速度之后）的刚体速度及其 ×子步长（mm）。只有一只球，钩子不改步进路径（并行/融合阶段要 6 只球）。不设该变量时测试不装钩子、不打印。
+     - 命令：`BS_LAYERENTRY_DIAG=1` 加第 3 节的定向测试命令，`--filter 'RetreatLayerEntryBoundTests'`。输出 `$TMPDIR/balloonspace-claude/layerentry2/tests-diag.log`，摘出的行在同目录 `lediag-20261207.txt`。
+     - 数字（三种模式在 `.setLayer` 之前完全相同）：
+
+       | 帧（相对 `.setLayer`） | 关：最大位移 | 模式 1 | 模式 2 | 模式 2 每子步外推（mm） |
+       |---|---|---|---|---|
+       | −2、−1 | 1.6 | 1.6 | 1.6 | 2.09–2.12（尚未生效） |
+       | 0（进入帧） | 89.5 | 39.9 | **47.4** | 2.12、1.59、1.66、2.10，x 合计 −7.44 |
+       | +1 | 55.8 | 38.9 | **42.2** | 2.75、3.49、4.20、4.47 |
+       | +2 | 52.8 | 33.4 | 35.6 | 4.45–4.31 |
+
+     - 机理：压扁的 Round 被窗口顶在右屏边，`.setLayer` 前两帧顶点均值每帧只动 (+0.39, −0.99) mm，但刚体速度读数是 (−0.50, −0.06) m/s。这是球朝窗口的推挤，被接触在每个子步抵消掉，速度场里却一直留着。模式 2 把它当动量外推，每子步约 2.1 mm。所以 **最大值在进入帧本身**：47.4 ≈ 40 + 7.4。回胀自己产生的速度从 +1 帧起才进入外推（42.2 mm），不是最大值。
+     - 结论：改成「进入那一刻的速度，之后不更新」也是每子步 2.12 mm，进入帧约 48 mm，仍超过 41 mm，所以没有做。`withKnownIssue` 保留，文字改为实测原因。
+     - **下一步候选（未实现、未测，交主线程或用户定）**：
+       - (a) 模式 2 的外推改用球在进入前一帧**实际**的质心位移 ÷ 帧长，不用重建速度；**进入时取一次，之后不更新**（若每帧更新，+1 帧就会外推进入帧的回胀位移约 7.8 mm，又超限）。帧首 `frameStartCentroid` 被覆盖之前，`solverCentroid − frameStartCentroid` 就是上一帧的实际位移；子步内与帧末的进入要另找取值点。本例前一帧约 0.4 mm，估计进入帧约 40.4 mm（**未测**）。抛出的球实际位移就是它的动量，模式 2 的本意不变。仍要默认关，做成模式 3 或替换模式 2，再跑 ident-g 与第 5 步闸门。
+       - (b) 认为测试对模式 2 的期望不对：模式 2 按定义允许「40 mm + 进入时速度 × 帧长」。那就把模式 2 的期望改成 ≤ 40 + |v̄|·帧长，不改物理。
+       - 二选一属于设计取舍。按 takeover-guide.md 第 10 节，不要在模式 2 上叠补偿规则。
 3. **既有测试**：`--filter 'CollapsedFrameEndTests|ClosingWallPinchTests'`，确认 AT 与 V 的选项行为不变。
+   - **2026-12-07**：`--filter 'RetreatLayerEntryBoundTests|CollapsedFrameEndTests|ClosingWallPinchTests'`，日志显示筛中 3 个套件 7 项，全部通过，1 个已知问题（模式 2，同上）。日志 `$TMPDIR/balloonspace-claude/layerentry2/tests-step3.log`。
 4. **逐位不变**：ident-g，选项关，对合入前的冻结探针。必须 `ALL IDENTICAL`。
+   - **2026-12-07**：本分支没有改物理（`git diff a3bfac88 HEAD -- Sources scripts/dev/sidepress-probe scripts/dev/visible-spike Package.swift Resources` 为空），所以没有另建探针，闸门全部用冻结探针 `p-a3bfac88`（由 `$TMPDIR/balloonspace-claude/main/frozen/` 复制）。用它对自身跑 ident-g 作完整性检查：四个顶点哈希都等于默认常数（many3 `94115aa5c70af7a6` 等），**ALL IDENTICAL**。
 5. **闸门**：`layerentry=1` 跑 feelknobs、vscore+vcmp、`matrix.sh rpop`、`matrix.sh wsweep`。
    - wsweep 还要加 edge 矩阵和 V 的 48 个慢速贴边例；做法见 HANDOFF 2026-12-06 21:33 条、17:08 条。
    - 判据见 takeover-guide.md 流程 B：手感不变；rpop jerk ≥ 60 与面积 < 0.7 的例数下降；无新增拒帧或丢帧；尖刺不变多。
