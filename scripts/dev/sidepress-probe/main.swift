@@ -209,6 +209,7 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     case "rcvease": PhysicsWorld.recoveryRetreatEasesOut = value != 0   // a retreat the refused-frame recovery forced re-inflates under the corridor recovery bound (off)
     case "rcvend": PhysicsWorld.recoveryRetreatEasesOutAfterPasses = value != 0   // a retreat the refused-frame recovery forced is bounded after the last position pass of each substep, at maxFrameDisplacement per frame (off; replaces rcvease for these retreats)
     case "l3cap": PhysicsWorld.l3RigidPushCap = value != 0   // L3 disc push translates at most max(maxFrameDisplacement / substeps, the pushing wall's or window's travel) per substep; the rest in later substeps (off)
+    case "layerentry": PhysicsWorld.retreatLayerEntryBound = Int(value)   // every front/behind entry (retreat, setLayer, pin, grab restore) bounded like rcvend for 0.35 s while not held: 0 off, 1 from the substep start, 2 from the start carried by the rigid velocity (off; rcvend's bodies are not bounded twice)
     default: print("unknown knob \(key)"); exit(2)
     }
 }

@@ -77,6 +77,10 @@ final class BalloonInstance {
     /// while the balloon ended that frame in the normal layer (`recordFrameEndLayer`). The next `beginFrame` keeps the
     /// normal-layer entry from running out while this holds, whatever that frame's length.
     var returnExtrusionHeldBack = false
+    /// `PhysicsWorld.retreatLayerEntryBound` only (stays 0 while the option is off): seconds left of this body's entry into
+    /// a front/behind layer (any cause: retreat, `setLayer`, pin, grab restore), armed to `retreatSpeedLimitSeconds`
+    /// whenever its layer differs from `lastFrameEndLayer`, cleared on the normal layer.
+    var layerEntryBoundRemaining: Double = 0
     /// 「出生时留白装不下」的观察窗口还剩几帧（编排者2026-09-18 定案）。
     /// 大于0表示这只球出生时哪一维都塞不进留白，接下来每帧末查一次真自交；
     /// 查出来就换到后方层，查不出来就当它扛得住、留在普通层被压扁。归零即不再查。
@@ -123,6 +127,8 @@ final class BalloonInstance {
         let tx_isSleeping=isSleeping;let tx_sleepQuietSeconds=sleepQuietSeconds;let tx_sleepLastPose=sleepLastPose;let tx_sleepQuietAnchor=sleepQuietAnchor
         let tx_sleepLastDisplacement=sleepLastDisplacement;let tx_sleepLastMoles=sleepLastMoles;let tx_sleepLayer=sleepLayer
         let tx_returnExtrusionHeldBack=returnExtrusionHeldBack   // hand-added (return extrusion entry carry)
+        // hand-added (`PhysicsWorld.retreatLayerEntryBound`; not in gen.py's list)
+        let tx_layerEntryBoundRemaining=layerEntryBoundRemaining
         let tx_body_c=body.transactionalCapture()
         let tx_gas_c=gas.transactionalCapture()
         func transactionalRestore() {
@@ -134,6 +140,7 @@ final class BalloonInstance {
             isSleeping=tx_isSleeping;sleepQuietSeconds=tx_sleepQuietSeconds;sleepLastPose=tx_sleepLastPose;sleepQuietAnchor=tx_sleepQuietAnchor
             sleepLastDisplacement=tx_sleepLastDisplacement;sleepLastMoles=tx_sleepLastMoles;sleepLayer=tx_sleepLayer
             returnExtrusionHeldBack=tx_returnExtrusionHeldBack
+            layerEntryBoundRemaining=tx_layerEntryBoundRemaining
             tx_body_c()
             tx_gas_c()
         }
@@ -2860,6 +2867,9 @@ public final class PhysicsWorld {
             // 比的是「上一帧末的层级」而不是帧首层级：`setLayer`在`step`最开头的命令处理里就生效了，
             // 那时`beginFrame`还没跑，拿帧首层级去比永远看不到显式摆放这条。
             let previousLayer = b.lastFrameEndLayer
+            // `retreatLayerEntryBound`: a layer changed in this frame's end (the timed squeeze retreat) is armed before
+            // the frame-end layer catches up with it.
+            if PhysicsWorld.retreatLayerEntryBound != 0 { noteRetreatLayerEntry(b) }
             b.lastFrameEndLayer = b.layer
             // 只认「进普通层」而不是「任何换层」：抓取把退避中的球提到`.front`、还回`.behind`/`.front`，
             // 都不会把层级设成`.normal`。
@@ -5134,6 +5144,14 @@ public final class PhysicsWorld {
         }
         applyCrowdingRetreat(frameDt: frameDt)
         noteDepartedWindows(frameDt: frameDt)
+        // `retreatLayerEntryBound`: the entry window runs down by the frame; a layer set since the last frame end (by a
+        // command, a pin, a grab restore, the frame-start crowd/covered/crush retreats) arms it for this frame.
+        if PhysicsWorld.retreatLayerEntryBound != 0 {
+            for b in balloons {
+                b.layerEntryBoundRemaining = Swift.max(0, b.layerEntryBoundRemaining - frameDt)
+                noteRetreatLayerEntry(b)
+            }
+        }
         // 刚体模式冻结/解冻
         let rigid = isRigid
         // `deepPairNeedsOverlap` 2: the balloons a window touched in the last frame (read before the reset).
@@ -5404,6 +5422,14 @@ public final class PhysicsWorld {
             let skip=b.isRemoving || (settings.boundaryMode == .soft && dragged)
             b.body.currentNumericalEndpointWallPlanes=(skip ? []:wallsFor(b))
                 .filter{$0.velocity.lengthSquared==0}.map{($0.normal,$0.offset)}
+        }
+        // `retreatLayerEntryBound` 2: each bounded body's rigid velocity at the start of the substep, before the
+        // prediction (the bound after the passes measures from the start carried along it).
+        var layerEntryCarry: [BalloonID: Vector2] = [:]
+        if PhysicsWorld.retreatLayerEntryBound == 2 {
+            for b in balloons where b.layerEntryBoundRemaining > 0 && b.layer != .normal && !b.isRemoving {
+                layerEntryCarry[b.id] = b.body.rigidVelocity().vc
+            }
         }
         // 2. 预测与积分
         if PhysicsWorld.parallelBodyStages && balloons.count >= PhysicsWorld.parallelBodyStagesMinBalloons {
@@ -6231,6 +6257,26 @@ public final class PhysicsWorld {
                     boundCorridorRetreatRecovery(b, dt: dt, cap: cap)
                     try checkProvenanceBodyFailures(phase: "recovery_retreat_bound")
                     if let hook = SoftBalloon.diagnosticAnyStageHook { hook("6.8限幅", b.body) }
+                }
+            }
+        }
+        // Option, off by default: every front/behind entry is bounded over the whole substep for its first 0.35 s, after
+        // the last position pass (`retreatLayerEntryBound`). A body the bound above already held is not held twice.
+        if PhysicsWorld.retreatLayerEntryBound != 0 {
+            for b in balloons { noteRetreatLayerEntry(b) }   // a layer set within this frame (substep retreats)
+            let cap = settings.maxFrameDisplacement / Double(Swift.max(contactRampFrame.substeps, 1))
+            if cap.isFinite, cap > 0 {
+                for b in balloons where b.layerEntryBoundRemaining > 0 && b.layer != .normal && !b.isRemoving
+                    && !txnIsHeld(b.id) && !l3ActiveLayers.contains(b.layer) {
+                    if PhysicsWorld.recoveryRetreatEasesOutAfterPasses && b.retreat.enteredByRefusalRecovery == true
+                        && b.retreat.speedLimitRemaining > 0 { continue }
+                    var carry: Vector2? = nil
+                    if PhysicsWorld.retreatLayerEntryBound == 2, let v = layerEntryCarry[b.id] {
+                        carry = layerEntryCarryInsideWalls(b, v * dt)
+                    }
+                    boundCorridorRetreatRecovery(b, dt: dt, cap: cap, carry: carry)
+                    try checkProvenanceBodyFailures(phase: "layer_entry_bound")
+                    if let hook = SoftBalloon.diagnosticAnyStageHook { hook("6.9入层限幅", b.body) }
                 }
             }
         }
@@ -7344,6 +7390,44 @@ public final class PhysicsWorld {
     /// none of the 48 recovers and this changes nothing. The other 40 cases, the default wsweep (840) and rpop (392)
     /// matrices, the vscore census and the 1.2.2 feel are unchanged (none recovers); off is bit-identical (ident-g).
     public static var recoveryRetreatEasesOutAfterPasses = false
+    /// Every entry into a front/behind layer eases out under `recoveryRetreatEasesOutAfterPasses`'s bound (R15: a retreat
+    /// must not suddenly throw a balloon). 0 off (default), 1 on, 2 on and measured from the start carried by the body's
+    /// rigid velocity. Probe knob `layerentry`; thread BI, 2026-12-06, not yet measured.
+    ///
+    /// What it bounds: for `retreatSpeedLimitSeconds` (0.35 s, the retreat speed-limit window) after a body's layer
+    /// becomes front or behind, while it is not held (grab, drag) and its layer is not in L3, no vertex ends a substep
+    /// further from where it began it than its share of `settings.maxFrameDisplacement` (40 mm per frame), with the factor
+    /// smoothed along each loop (`boundCorridorRetreatRecovery`), once per substep after the last position pass (the free
+    /// wall gap), before the contact damping and `endSubstep`. Entry is detected generally, whatever moved the layer: the
+    /// layer differs from the last frame-end layer (`lastFrameEndLayer`), checked at the frame start after the frame-start
+    /// retreats (crowd, covered, crush; commands such as `setLayer`, pin, grab restore and the public `forceRetreat` have
+    /// already run), before this bound in every substep (retreats inside a substep) and at the frame end before the
+    /// frame-end layer is recorded (the timed squeeze retreat). The counter is `BalloonInstance.layerEntryBoundRemaining`
+    /// (in the transactional capture and the owned checkpoint, omitted there while 0).
+    /// Why: the audit (thread BH) found the re-inflation of a squeezed body after the squeeze, crowd, covered and crush
+    /// retreats unbounded in position. `limitRetreatSpeed` clamps only velocities (`SoftBalloon.clampSpeeds`); the area,
+    /// edge, membrane and free-wall-gap passes of the same substep move positions freely: 47 mm per frame at area 0.85,
+    /// 85-190 mm per frame for covered-after-crush. `setLayer`, pin/unpin and the grab restore call `retreat.reset()` or
+    /// keep no speed limit at all, so a squeezed body moved to the back or front popped out in one frame.
+    /// Why not normal-layer entries: entering the normal layer turns window collision on; a vertex pulled back toward its
+    /// substep start can land back inside a window (why decision 181's clamp was removed, see `recordFrameEndLayer`).
+    /// Those keep `normalLayerEntryRemaining`, the contact ramp and `retreatReturnExtrusion`'s bound.
+    /// Relation to `recoveryRetreatEasesOutAfterPasses`: the same bound and cap, for every entry instead of only retreats
+    /// the refused-frame recovery forced. With both on, a body that option bounds in this substep is not bounded again
+    /// here. `recoveryRetreatEasesOut` and `closingWallPinch`'s bound before the wall projection are unchanged (they act
+    /// at another stage; this one holds what the passes after them still move). `closingWallPinch` retreats a body
+    /// before the crush, but misses corner-touching windows and windows pressing into a pile; this bounds the retreat
+    /// itself, whatever triggered it.
+    /// Mode 2 (momentum): the bound measures from the substep start translated by v x dt, v the body's rigid (centre of
+    /// mass) velocity before the prediction, shortened so the translated start stays inside the static display walls
+    /// (`layerEntryCarryInsideWalls`). A body thrown into a retreat (or released from a grab restore while moving) keeps
+    /// its momentum and only the newly created displacement (re-inflation) is capped; mode 1 also caps the carried
+    /// motion at 2.4 m/s for the window. Rotation is not carried.
+    /// Expected costs (to measure): the visible squeezed outline lasts a few frames longer (like `rcvend`'s 113 -> 117 new
+    /// inward notch frames) and a body still squeezed when the 0.35 s end may spring off then. Off: every new path is
+    /// gated on it; only the rollback copy and the checkpoint restore touch the counter, which stays 0 (the checkpoint
+    /// field is omitted), and the shared bound runs unchanged without a carry, so frames are bit-identical.
+    public static var retreatLayerEntryBound = 0
     /// With `closingWallPinch` on: while a body a window retreated (`isContactWindowRetreat`) is under the retreat speed
     /// limit (`retreatSpeedLimitSeconds` after entry), no vertex moves further from where it began the substep than
     /// `retreatMaxSpeed` x substep, before the walls are projected. A retreat keeps the accepted pose, so a body the window
@@ -7355,10 +7439,14 @@ public final class PhysicsWorld {
     /// window 0.4 m/frame), and one factor for the whole body held it squashed on the wall for the whole limit and let
     /// it spring off at 49 mm/frame afterwards (measured 2026-12-06, wsweep edge).
     /// `cap` (`recoveryRetreatEasesOutAfterPasses`): the bound per substep instead of `retreatMaxSpeed` x substep.
-    private func boundCorridorRetreatRecovery(_ b: BalloonInstance, dt: Double, cap capOverride: Double? = nil) {
+    /// `carry` (`retreatLayerEntryBound` 2): the bound is measured from the substep start translated by it (nil: from the
+    /// start itself, as before).
+    private func boundCorridorRetreatRecovery(_ b: BalloonInstance, dt: Double, cap capOverride: Double? = nil,
+                                              carry: Vector2? = nil) {
         let body = b.body
-        let start = body.selfCCDStartPositions
+        var start = body.selfCCDStartPositions
         guard start.count == body.vertexCount else { return }
+        if let c = carry { for i in 0..<start.count { start[i] += c } }
         let cap = capOverride ?? Swift.max(settings.retreatMaxSpeed, 1e-3) * dt
         let positions = body.solverPositions
         var raw = [Double](repeating: 1, count: body.vertexCount)
@@ -7385,6 +7473,28 @@ public final class PhysicsWorld {
                 if keep < 0 { body.holdWallContact(vertex: i, by: (positions[i] - start[i]) * keep) }
             }
         }
+    }
+    /// `retreatLayerEntryBound`: a front/behind layer other than the last frame-end layer (re)arms the entry window for
+    /// `retreatSpeedLimitSeconds`; the normal layer ends it (normal-layer entries keep `normalLayerEntryRemaining`).
+    private func noteRetreatLayerEntry(_ b: BalloonInstance) {
+        if b.layer == .normal { b.layerEntryBoundRemaining = 0 }
+        else if b.layer != b.lastFrameEndLayer { b.layerEntryBoundRemaining = PhysicsWorld.retreatSpeedLimitSeconds }
+    }
+    /// `retreatLayerEntryBound` 2: the carry `d` (rigid velocity x substep) shortened along each static display wall the
+    /// substep-start outline would cross if translated by it, so the carried start stays inside those walls (a vertex
+    /// held on the segment from it toward a solved position inside them stays inside them). Unit wall normals.
+    private func layerEntryCarryInsideWalls(_ b: BalloonInstance, _ d: Vector2) -> Vector2 {
+        let start = b.body.selfCCDStartPositions
+        guard !start.isEmpty, d.x.isFinite, d.y.isFinite else { return .zero }
+        var carry = d
+        for wall in wallsFor(b) where wall.velocity.lengthSquared == 0 {
+            var room = Double.infinity
+            for p in start { room = Swift.min(room, p.dot(wall.normal) - wall.offset) }
+            room = Swift.max(room, 0)
+            let along = carry.dot(wall.normal)
+            if along < -room { carry = carry - wall.normal * (along + room) }
+        }
+        return carry
     }
     private func closingWallPinch(_ b: BalloonInstance) -> (blockers: Set<Int>, atTop: Bool)? {
         let threshold = settings.squeezeThreshold
@@ -9989,6 +10099,8 @@ extension PhysicsWorld {
         let startCentroid: Vector2, endLayer: BalloonLayer
         let entryRemaining: Double, fitWatch: Int
         let contacts: [WindowContactObservation], normals: [Int:OwnedSavedContact]
+        /// `BalloonInstance.layerEntryBoundRemaining` (`PhysicsWorld.retreatLayerEntryBound`); nil (omitted) while 0.
+        var layerEntryBound: Double? = nil
     }
     private struct OwnedSavedInstance: Codable {
         let id: BalloonID, shape: BalloonShape, color: BalloonColor, decor: BalloonDecor
@@ -10070,7 +10182,8 @@ extension PhysicsWorld {
                     removing:b.isRemoving,deficit:b.frameAreaDeficit,squeeze:b.frameWorstSqueeze,
                     startCentroid:b.frameStartCentroid,endLayer:b.lastFrameEndLayer,
                     entryRemaining:b.normalLayerEntryRemaining,fitWatch:b.spawnFitWatchFramesRemaining,
-                    contacts:b.frameContacts,normals:b.contactNormals.mapValues(OwnedSavedContact.init)))
+                    contacts:b.frameContacts,normals:b.contactNormals.mapValues(OwnedSavedContact.init),
+                    layerEntryBound:b.layerEntryBoundRemaining > 0 ? b.layerEntryBoundRemaining : nil))
         }
         let state=OwnedSavedWorldState(settings:settings,environment:environment,law:law,
             randomState:rng.state,paused:isPaused,pins:pins,bands:rubberBands,chains:chains,
@@ -10273,6 +10386,7 @@ extension PhysicsWorld {
                 b.isRemoving=s.removing;b.frameAreaDeficit=s.deficit;b.frameWorstSqueeze=s.squeeze
                 b.frameStartCentroid=s.startCentroid;b.lastFrameEndLayer=s.endLayer
                 b.normalLayerEntryRemaining=s.entryRemaining;b.spawnFitWatchFramesRemaining=s.fitWatch
+                b.layerEntryBoundRemaining=s.layerEntryBound ?? 0
                 if !migrated {b.frameContacts=s.contacts;b.contactNormals=s.normals.mapValues(\.value)}
             }
             if let pausedSelection { b.isSelected = !b.isRemoving && pausedSelection.contains(b.id) }
