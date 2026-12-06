@@ -4727,7 +4727,8 @@ public final class PhysicsWorld {
                     continue
                 }
             }
-            if !covered, !txnIsHeld(b.id), let pinch = closingWindowPinch(b) {
+            if !covered, !txnIsHeld(b.id),
+               let pinch = closingWindowPinch(b) ?? (PhysicsWorld.closingWallPinch != 0 ? closingWallPinch(b) : nil) {
                 // Keep the last accepted pose and velocity. A window closing
                 // against the display top leaves a receding one-sided support.
                 b.retreat.forceRetreat(blockers: pinch.blockers, crowded: false,
@@ -7149,6 +7150,74 @@ public final class PhysicsWorld {
         let width = min(max(corridor.width, 0), perimeter / .pi)
         let capacity = width * (perimeter * 0.5 - .pi * width * 0.25)
         return capacity - pocketArea < targetArea ? (corridor.blockers, corridor.ceiling != nil) : nil
+    }
+
+    /// A window closing a body against the display wall opposite it, on any side (0 off, the default; 1 the gap in the
+    /// current sample; 2 the gap one more step of the same closing motion ahead). Thread V, 2026-12-06 (R15).
+    ///
+    /// `closingWindowPinch` knows two corridors: the display top over a window that rises, and two windows from left and
+    /// right. A window that moves toward a side wall (or lowers onto the floor) over a balloon is neither, and the other
+    /// entries are too slow for it: the squeeze dwell is 0.16 s, the crush dwell 3 s, and the moving-window entry is off
+    /// in the product. At 0.1 m per frame a large window crushes a Round against the screen edge to area 0.29 in four
+    /// frames; only then, flush with the edge, does it cover the body and retreat it, and the body re-inflates in the
+    /// other layer against the display wall and slides out at 85-190 mm per frame.
+    ///
+    /// The rule: a normal-layer window that touched the body in the last accepted frame, whose face moved toward a display
+    /// wall since its previous sample, with the body ahead of that face and the face spanning the middle half of the
+    /// body's current extent across the motion (a window that presses only one end lets it bulge past the window's end:
+    /// natural squeeze, no retreat), leaves a corridor between face and wall. When that corridor is narrower than the squeeze the
+    /// user allows (`1 - squeezeThreshold` of the body's rest width along the motion), the squeeze path would retreat it
+    /// after its dwell, and a closing window only makes it narrower; the body retreats now, before the projection, like
+    /// the other closing corridors (`enteredClosedWindowCorridor`, its release and speed bound). Same rule for every
+    /// family; no force, no move.
+    public static var closingWallPinch = 0
+    private func closingWallPinch(_ b: BalloonInstance) -> (blockers: Set<Int>, atTop: Bool)? {
+        let threshold = settings.squeezeThreshold
+        guard threshold.isFinite else { return nil }
+        let touched = Set(b.frameContacts.compactMap(\.windowID))
+        guard !touched.isEmpty else {
+            if PhysicsWorld.diagnosticRetreatCountsEnabled { PhysicsWorld.diagnosticRetreatCounts["wp-nocontact", default: 0] += 1 }
+            return nil
+        }
+        let walls = wallsFor(b)
+        let box = b.body.solverBoundingBox
+        let center = box.center
+        let sides = [Vector2(x: 1, y: 0), Vector2(x: -1, y: 0), Vector2(x: 0, y: 1), Vector2(x: 0, y: -1)]
+        for w in lastObstacles.windows where w.layer == .normal && touched.contains(w.id) {
+            guard let previous = w.previousFrame else { continue }
+            for n in sides {
+                // The window's leading face along n, now and at the previous sample.
+                func face(_ r: BoardRect) -> Double { n.x > 0 ? r.maxX : n.x < 0 ? -r.minX : n.y > 0 ? r.maxY : -r.minY }
+                let now = face(w.frame), before = face(previous)
+                guard now > before, center.dot(n) >= before,
+                      let wall = walls.first(where: { $0.normal == n * -1 }) else {
+                    if PhysicsWorld.diagnosticRetreatCountsEnabled, now > before {
+                        PhysicsWorld.diagnosticRetreatCounts[String(format: "wp-ahead c %.3f prevface %.3f walls %d", center.dot(n), before, walls.count), default: 0] += 1
+                    }
+                    continue
+                }
+                // Points p on the wall have p.normal = offset, so p.n = -offset.
+                let wallAt = -wall.offset
+                // The face presses the middle half of the body's current extent across the motion, so the body cannot
+                // roll off the window's end (the squeeze itself spreads it a little past a window just taller than it).
+                let (lo, hi) = n.x != 0 ? (w.frame.minY, w.frame.maxY) : (w.frame.minX, w.frame.maxX)
+                let (bodyLo, bodyHi) = n.x != 0 ? (box.minY, box.maxY) : (box.minX, box.maxX)
+                let quarter = (bodyHi - bodyLo) / 4
+                guard bodyLo + quarter >= lo, bodyHi - quarter <= hi else {
+                    if PhysicsWorld.diagnosticRetreatCountsEnabled {
+                        PhysicsWorld.diagnosticRetreatCounts[String(format: "wp-span %.3f..%.3f in %.3f..%.3f", bodyLo, bodyHi, lo, hi), default: 0] += 1
+                    }
+                    continue
+                }
+                let step = PhysicsWorld.closingWallPinch == 2 ? now - before : 0
+                let gap = wallAt - now - step
+                if PhysicsWorld.diagnosticRetreatCountsEnabled {
+                    PhysicsWorld.diagnosticRetreatCounts[String(format: "wp-gap %.3f limit %.3f", gap, (1 - threshold) * b.body.goalWidth(along: n)), default: 0] += 1
+                }
+                if gap < (1 - threshold) * b.body.goalWidth(along: n) { return ([w.id], false) }
+            }
+        }
+        return nil
     }
 
     /// A rounded top can still block descent where the flat top no longer
