@@ -169,7 +169,20 @@ import BalloonCore
         #expect(currentKeys == oldKeys.union(["startupBirths"]))
         var waitingNone = launch
         waitingNone.births = nil
-        #expect(try checkpoint(waitingNone) == old)
+        // Two captures of the same World need not be byte-identical: the world state encodes dictionaries with
+        // non-String keys (contact normals, window first-seen ticks, ...) as arrays in iteration order, and Swift
+        // seeds each dictionary by its storage, so a fresh capture may order them differently (this assertion
+        // failed about half the runs on 2026-12-06). Compare the outer document without the world bytes, and the
+        // world by the frame it restores.
+        func outer(_ data: Data) throws -> NSDictionary {
+            var object = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+            object["worldState"] = nil
+            return object as NSDictionary
+        }
+        let none = try checkpoint(waitingNone)
+        #expect(try outer(none) == outer(old))
+        #expect(try R141OwnedSession.frameDigest(restore(none, into: launch).frame)
+                == R141OwnedSession.frameDigest(restore(old, into: launch).frame))
         // A checkpoint written before the field existed (even while births waited)
         // restores the same World and resumes no startup births, as before.
         var restored = try restore(old, into: launch)
