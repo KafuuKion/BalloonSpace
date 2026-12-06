@@ -1,5 +1,7 @@
 # 线程 BI：进入前/后层后的位置上限 `retreatLayerEntryBound`（R15）
 
+> 〔2026-12-07 收尾注〕本页提到的 `$TMPDIR/balloonspace-claude/layerentry2/` 已删除；其中的脚本、诊断摘录与闸门汇总保存在 [data/investigations/layerentry2-20261207/](../../../data/investigations/layerentry2-20261207/README.md)，大体积输出可用其中的 `run-gates.sh` 重跑。
+
 由主线程按线程 BI 的最终报告整理（2026-12-06 22:35）。BI 在收到写说明的通知前已结束。
 
 ## 目标与需求
