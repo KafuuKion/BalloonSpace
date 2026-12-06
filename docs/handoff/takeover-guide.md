@@ -8,14 +8,14 @@
 - 待用户决定的默认值（不要替用户决定）：[docs/reviews/pending-decisions-20261206.md](../reviews/pending-decisions-20261206.md)
 - 各工作线程的接手说明：`docs/handoff/threads/<slug>.md`（已从各分支摘到本分支；若某个还没摘来，用 `git show <分支>:docs/handoff/threads/<slug>.md` 读），见第 7 节
 - 闸门脚本说明：[scripts/dev/gates/README.md](../../scripts/dev/gates/README.md)
-- 进度日志（很长，只按时间搜，不要整篇读）：[HANDOFF-PROGRESS.md](../../HANDOFF-PROGRESS.md)
+- 进度入口：[HANDOFF-PROGRESS.md](../../HANDOFF-PROGRESS.md)（现状摘要＋2026-12-07 起的新条目）。2026-12-02 至 12-07 的旧条目在 [2d-progress-log-20261202-20261207.md](2d-progress-log-20261202-20261207.md)，很长，只按时间搜，不要整篇读。本页说的「HANDOFF xx:xx 条」都在那个文件里。
 
 ## 1. 开工前必读（按顺序，约 15 分钟）
 
 1. `AGENTS.md`：存储、数据、测试数据、会话收尾规则。
 2. `docs/requirements/confirmed-current.md` 的前 70 行：用户 2026-12-03 至 12-06 的裁决原话。
 3. 上面的待办清单与待决定页。
-4. `git log --oneline -15`，以及 `grep -n '^- 2026-12-0[67]' HANDOFF-PROGRESS.md | tail -5`，只读最后几条。
+4. `git log --oneline -15`，以及 HANDOFF-PROGRESS.md 的现状段与最后几条。要查 12-07 之前的条目，用 `grep -n '^- 2026-12-06 HH:MM' docs/handoff/2d-progress-log-20261202-20261207.md`。
 5. `git worktree list` 与 `ps -axo pid,etime,command | grep -E 'sidepress-probe|swift-build|swift-test'`：确认有没有别人正在跑的构建或线程。**不要重复启动别人正在做的事。**
 
 ## 2. 硬规则（违反任何一条都要先停下）
@@ -205,7 +205,7 @@ HANDOFF 条目的时间用 `date '+%H:%M'` 取，本机时区 +08。
 - **探针输出不是渲染**：探针是无头轮廓。可见尖刺按线程 D 的绘制量度（1 px ≈ 1.1 mm），最终仍需上屏或用户判断。
 - **「拒帧」日志**：App 连续约 3 s 丢帧就失败。任何会让「每帧都被拒」的状态都是严重缺陷，回滚也救不回来，因为回滚会回到那个坏姿态。
 - **子代理汇报不是证据**：合入前自己核对提交、差异与测试输出。
-- **HANDOFF 太长**：用 `grep -n '^- 2026-12-06 HH:MM'` 定位条目，用 `sed -n '<行号>p'` 读单条。不要整篇读入。
+- **旧进度日志太长**：12-07 之前的条目在 `docs/handoff/2d-progress-log-20261202-20261207.md`。用 `grep -n '^- 2026-12-06 HH:MM'` 定位条目，用 `sed -n '<行号>p'` 读单条，不要整篇读入。HANDOFF-PROGRESS.md 本身只留现状和新条目，别让它再长回去。
 
 ## 10. 防止越陷越深（每个物理问题都适用）
 
