@@ -31,8 +31,12 @@ actor CustomShapeAuthoringCapability {
 enum CustomShapeAuthoringProvider {
     /// Frozen authoring implementation/closure, independent of current physical Core build.
     private static let generatorImplementationIdentity = "c38621fe6451cc6baaf8bab4f6b7d46119a469904048e2d7632d613e9c985698"
-    static var availableInProfile: Bool {
-        true
+    /// True only when this build bundles the generator manifest (builds with
+    /// `BALLOON_SVG_AUTHORING_RUNTIME=none` do not), so the UI shows the
+    /// "drafts only" wording instead of offering a generate button that cannot work.
+    static var availableInProfile: Bool { hasBundledManifest(in: .main) }
+    static func hasBundledManifest(in bundle: Bundle) -> Bool {
+        bundle.url(forResource: "CustomShapeAuthoringProvider", withExtension: "json") != nil
     }
     /// Provisioned by the build owner, never selected from SVG metadata or a file picker.
     /// This is an environment input, separate from the compiled source identity.
