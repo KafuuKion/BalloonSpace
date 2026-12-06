@@ -17070,6 +17070,15 @@ extension SoftBalloon {
     public static var membraneBendLimitMergedEdge = 0.0
     /// Metres (0 = off): one correction moves its vertex at most this far (a cap held over several substeps).
     public static var membraneBendLimitMaxStep = 0.0
+    /// Metres (0 = off; probe knob `bendlimdepth` in mm): a substep in which a window pushed any vertex of
+    /// the body out from deeper than this (a window jumping into it) leaves that body alone.
+    /// With `bendlim=120,bendlimover=0,bendlimscope=2`: the window sweep's Treble snap l full g0 0.2 (the
+    /// limit alone: thrown to the screen edge, knot needle 11.7 px at f43; default 0) and the retreat-pop
+    /// refused frame (Rabbit-Cookie cover r g0 D 0.4, f210) both go back to the default's outcome at 1.5,
+    /// 3 and 10 mm; at 20 mm only the snap does, at 40 mm neither. A pressing window also goes several
+    /// millimetres into the body per substep: 3 mm leaves knot needles at 1363 (peak 9.6 px) and 1.5 mm
+    /// at 1487 (9.7 px) against 492 (6.2 px) without the skip.
+    public static var membraneBendLimitMaxWindowDepth = 0.0
     /// Diagnosis (only while `diagnosticBendLimitRecording`): vertices the limit moved (all bodies, since the
     /// last reset) and, per vertex index, how often its turn exceeded its cap, the largest such turn (degrees),
     /// the goal turn there and whether a contact pressed it.
@@ -17081,6 +17090,10 @@ extension SoftBalloon {
     func limitMembraneBend() {
         let capFloor = Self.membraneBendLimit * .pi / 180
         guard capFloor > 0, provenancePoseMutationAllowed(), vertexCount >= 6 else { return }
+        // A window that drove deep into the body this substep (a jump, not a press) leaves the shape to
+        // the contact resolution; the limit waits for the press.
+        if Self.membraneBendLimitMaxWindowDepth > 0, windowPenetrationNow.count == vertexCount,
+           windowPenetrationNow.contains(where: { $0 > Self.membraneBendLimitMaxWindowDepth }) { return }
         let goal = bendingGoal.count == vertexCount ? bendingGoal : restPositions
         guard goal.count == vertexCount else { return }
         let arm = Self.membraneBendLimitArm, over = Self.membraneBendLimitOverGoal * .pi / 180
