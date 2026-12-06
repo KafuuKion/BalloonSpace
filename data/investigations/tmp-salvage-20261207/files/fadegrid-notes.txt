@@ -1,0 +1,20 @@
+fg-base  notes  cycle  44@toStd/0/0/12  injectn  42@settl/0/0/12  inject  50@cpuff/0/0/13  injecth  25@nhold/0/0/5  injects  42@settl/0/0/12
+   (max spike@phase / frames>60 / frames jag>150 / max jump mm)
+fg-base notes  >60   99  jag>150   0   squeeze 115/23/0  hold 135/76/0
+fg-base total  >60   99  jag>150   0   (phase max/frames>60/jag>150)
+fg-nr    notes  cycle 163@puff/4/1/12  injectn 163@npuff/1/1/12  inject 159@cpuff/1/1/12  injecth  26@nhold/0/0/5  injects 163@npuff/1/1/12
+   (max spike@phase / frames>60 / frames jag>150 / max jump mm)
+fg-nr  notes  >60   33  jag>150  19   squeeze 176/14/10  hold 179/12/5  toStd 121/3/0  puff 163/1/1  npuff 163/2/2  cpuff 159/1/1
+fg-nr  total  >60   33  jag>150  19   (phase max/frames>60/jag>150)
+fg-f025  notes  cycle 152@puff/2/2/12  injectn 152@npuff/2/2/12  inject 169@cpuff/2/2/12  injecth  28@nhold/0/0/5  injects 152@npuff/2/2/12
+   (max spike@phase / frames>60 / frames jag>150 / max jump mm)
+fg-f025 notes  >60   47  jag>150  27   squeeze 164/15/11  hold 172/24/8  puff 152/2/2  npuff 152/4/4  cpuff 169/2/2
+fg-f025 total  >60   47  jag>150  27   (phase max/frames>60/jag>150)
+fg-f05   notes  cycle 117@puff/2/0/12  injectn 117@npuff/2/0/12  inject 150@cpuff/2/1/12  injecth  33@nhold/0/0/5  injects 117@npuff/2/0/12
+   (max spike@phase / frames>60 / frames jag>150 / max jump mm)
+fg-f05 notes  >60   81  jag>150  45   squeeze 179/14/13  hold 177/59/31  puff 117/2/0  npuff 117/4/0  cpuff 150/2/1
+fg-f05 total  >60   81  jag>150  45   (phase max/frames>60/jag>150)
+fg-f1    notes  cycle 169@puff/9/1/12  injectn 169@npuff/3/1/12  inject 158@cpuff/5/4/11  injecth  28@chold/0/0/5  injects 169@npuff/3/1/12
+   (max spike@phase / frames>60 / frames jag>150 / max jump mm)
+fg-f1  notes  >60   58  jag>150  12   squeeze 174/15/4  hold 133/21/0  toStd 133/6/0  backStd 153/2/1  puff 169/3/1  npuff 169/6/2  cpuff 158/5/4
+fg-f1  total  >60   58  jag>150  12   (phase max/frames>60/jag>150)

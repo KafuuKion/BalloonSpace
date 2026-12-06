@@ -1,0 +1,98 @@
+{"actualSizeM":[0.3505640457199477,0.30573410461415496],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3.02,1.0800000000000001],"shape":"heart","totalMoles":0.62968084293410875,"translationM":[-5.302913450577762e-07,-8.0159523520473286e-05]}
+{"actualSizeM":[0.30530248716601793,0.38228225956839779],"bodyID":2,"event":"r141-birth-actual-bounds-placement","positionM":[2.4699999999999998,1.0800000000000001],"shape":"round","totalMoles":0.7425495666173425,"translationM":[2.3870169041373401e-07,-0.00010084363906170957]}
+{"actualSizeM":[0.30524227780561075,0.38236206121269012],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3,2],"shape":"round","totalMoles":0.7425495666173425,"translationM":[2.3947079741404309e-07,-9.7936625201633376e-05]}
+{"actualSizeM":[0.30530248716602326,0.38228225956840234],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3,2],"shape":"round","totalMoles":0.7425495666173425,"translationM":[2.3870169130191243e-07,-0.00010084363906193161]}
+{"actualSizeM":[0.30530248716602326,0.38228225956840234],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3,2],"shape":"round","totalMoles":0.7425495666173425,"translationM":[2.3870169130191243e-07,-0.00010084363906193161]}
+{"actualSizeM":[0.35053502701798278,0.30577386779122406],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3,2],"shape":"heart","totalMoles":0.62968084293410875,"translationM":[-5.3147373169082357e-07,-7.9008562771321067e-05]}
+{"actualSizeM":[0.35056404571995436,0.30573410461415729],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3,2],"shape":"heart","totalMoles":0.62968084293410875,"translationM":[-5.3029134416959778e-07,-8.0159523521583509e-05]}
+{"actualSizeM":[0.35056404571995436,0.30573410461415729],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3,2],"shape":"heart","totalMoles":0.62968084293410875,"translationM":[-5.3029134416959778e-07,-8.0159523521583509e-05]}
+{"actualSizeM":[0.32673362698624686,0.34583280469812361],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3,2],"shape":"donut","totalMoles":0.67179033117137221,"translationM":[-4.2258159194119571e-08,-0.00015510613948066521]}
+{"actualSizeM":[0.32673362698624686,0.34583280469812361],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3,2],"shape":"donut","totalMoles":0.67179033117137221,"translationM":[-4.2258159194119571e-08,-0.00015510613948066521]}
+{"actualSizeM":[0.32673362698624686,0.34583280469812361],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3,2],"shape":"donut","totalMoles":0.67179033117137221,"translationM":[-4.2258159194119571e-08,-0.00015510613948066521]}
+{"actualSizeM":[0.2723010416630518,0.41844157083932987],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3,2],"shape":"bunny","totalMoles":0.66084682777626469,"translationM":[-1.3313499902523063e-07,-0.00011239295302267749]}
+{"actualSizeM":[0.27233990085102766,0.4183079609117073],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3,2],"shape":"bunny","totalMoles":0.66084682777626469,"translationM":[-1.3434918022525721e-07,-0.00011405911693307402]}
+{"actualSizeM":[0.27233990085102766,0.4183079609117073],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3,2],"shape":"bunny","totalMoles":0.66084682777626469,"translationM":[-1.3434918022525721e-07,-0.00011405911693307402]}
+{"actualSizeM":[0.37022452706447817,0.34780253015229134],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3,2],"shape":"notes","totalMoles":0.71870309041549252,"translationM":[-5.9317215087784092e-05,-6.5173297255416429e-05]}
+{"actualSizeM":[0.37027904800033706,0.34772091606214017],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3,2],"shape":"notes","totalMoles":0.71870309041549252,"translationM":[-6.0301425748310322e-05,-6.718147835860222e-05]}
+{"actualSizeM":[0.37027904800033706,0.34772091606214017],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3,2],"shape":"notes","totalMoles":0.71870309041549252,"translationM":[-6.0301425748310322e-05,-6.718147835860222e-05]}
+knobs: 
+round neck100: 751 frames
+round hsqz: 453 frames
+round soft100 max: area/kfmax 1.0002 dP 27811.4 Pa devRigid 3.3 mm devShape 3.3 mm devBody 0.1 mm rmsBody 0.07 mm
+round soft100 over1: area/kfmax 1.0002 dP 28743.5 Pa devRigid 3.3 mm devShape 3.3 mm devBody 0.1 mm rmsBody 0.07 mm
+round soft100 over2: area/kfmax 1.0002 dP 29675.7 Pa devRigid 3.3 mm devShape 3.3 mm devBody 0.1 mm rmsBody 0.07 mm
+round soft100 over3: area/kfmax 1.0002 dP 30607.9 Pa devRigid 3.3 mm devShape 3.3 mm devBody 0.1 mm rmsBody 0.07 mm
+round soft100 over4: area/kfmax 1.0002 dP 31540.0 Pa devRigid 3.3 mm devShape 3.3 mm devBody 0.1 mm rmsBody 0.07 mm
+round soft100 over5: area/kfmax 1.0002 dP 32472.2 Pa devRigid 3.3 mm devShape 3.3 mm devBody 0.1 mm rmsBody 0.07 mm
+round soft100 over6: area/kfmax 1.0002 dP 33404.4 Pa devRigid 3.3 mm devShape 3.3 mm devBody 0.1 mm rmsBody 0.07 mm
+round soft100: 1404 frames
+heart neck100: 751 frames
+heart hsqz: 453 frames
+heart soft100 max: area/kfmax 1.0002 dP 32755.4 Pa devRigid 3.3 mm devShape 3.3 mm devBody 0.1 mm rmsBody 0.06 mm
+heart soft100 over1: area/kfmax 1.0002 dP 34019.1 Pa devRigid 3.3 mm devShape 3.3 mm devBody 0.1 mm rmsBody 0.06 mm
+heart soft100 over2: area/kfmax 1.0002 dP 35282.7 Pa devRigid 3.3 mm devShape 3.3 mm devBody 0.1 mm rmsBody 0.06 mm
+heart soft100 over3: area/kfmax 1.0002 dP 36546.4 Pa devRigid 3.3 mm devShape 3.3 mm devBody 0.1 mm rmsBody 0.06 mm
+heart soft100 over4: area/kfmax 1.0002 dP 37810.1 Pa devRigid 3.3 mm devShape 3.3 mm devBody 0.1 mm rmsBody 0.06 mm
+heart soft100 over5: area/kfmax 1.0002 dP 39073.8 Pa devRigid 3.3 mm devShape 3.3 mm devBody 0.1 mm rmsBody 0.06 mm
+heart soft100 over6: area/kfmax 1.0002 dP 40337.4 Pa devRigid 3.3 mm devShape 3.3 mm devBody 0.1 mm rmsBody 0.06 mm
+heart soft100: 1404 frames
+donut neck100: 751 frames
+donut hsqz: 453 frames
+donut soft100 max: area/kfmax 0.9992 dP 22888.2 Pa devRigid 10.7 mm devShape 10.6 mm devBody 0.6 mm rmsBody 0.54 mm
+donut soft100 over1: area/kfmax 0.9992 dP 24210.7 Pa devRigid 10.7 mm devShape 10.7 mm devBody 0.6 mm rmsBody 0.54 mm
+donut soft100 over2: area/kfmax 0.9993 dP 25533.2 Pa devRigid 10.7 mm devShape 10.7 mm devBody 0.6 mm rmsBody 0.54 mm
+donut soft100 over3: area/kfmax 0.9992 dP 26855.8 Pa devRigid 10.7 mm devShape 10.7 mm devBody 0.6 mm rmsBody 0.54 mm
+donut soft100 over4: area/kfmax 0.9992 dP 28178.3 Pa devRigid 10.7 mm devShape 10.7 mm devBody 0.6 mm rmsBody 0.54 mm
+donut soft100 over5: area/kfmax 0.9992 dP 29500.8 Pa devRigid 10.8 mm devShape 10.7 mm devBody 0.6 mm rmsBody 0.54 mm
+donut soft100 over6: area/kfmax 0.9992 dP 30823.3 Pa devRigid 10.7 mm devShape 10.7 mm devBody 0.6 mm rmsBody 0.54 mm
+donut soft100: 1404 frames
+bunny neck100: 751 frames
+bunny hsqz: 453 frames
+bunny soft100 max: area/kfmax 1.0002 dP 42791.7 Pa devRigid 3.4 mm devShape 3.3 mm devBody 0.1 mm rmsBody 0.05 mm
+bunny soft100 over1: area/kfmax 1.0002 dP 43984.2 Pa devRigid 3.4 mm devShape 3.3 mm devBody 0.1 mm rmsBody 0.05 mm
+bunny soft100 over2: area/kfmax 1.0002 dP 45176.7 Pa devRigid 3.4 mm devShape 3.3 mm devBody 0.1 mm rmsBody 0.05 mm
+bunny soft100 over3: area/kfmax 1.0002 dP 46369.2 Pa devRigid 3.4 mm devShape 3.3 mm devBody 0.1 mm rmsBody 0.05 mm
+bunny soft100 over4: area/kfmax 1.0002 dP 47561.6 Pa devRigid 3.4 mm devShape 3.3 mm devBody 0.1 mm rmsBody 0.05 mm
+bunny soft100 over5: area/kfmax 1.0002 dP 48754.1 Pa devRigid 3.4 mm devShape 3.3 mm devBody 0.1 mm rmsBody 0.05 mm
+bunny soft100 over6: area/kfmax 1.0002 dP 49946.6 Pa devRigid 3.4 mm devShape 3.3 mm devBody 0.1 mm rmsBody 0.05 mm
+bunny soft100: 1404 frames
+notes neck100: 751 frames
+notes hsqz: 453 frames
+notes soft100 max: area/kfmax 1.0002 dP 47749.5 Pa devRigid 3.3 mm devShape 3.3 mm devBody 0.1 mm rmsBody 0.05 mm
+notes soft100 over1: area/kfmax 1.0002 dP 48741.8 Pa devRigid 3.3 mm devShape 3.3 mm devBody 0.1 mm rmsBody 0.05 mm
+notes soft100 over2: area/kfmax 1.0002 dP 49734.2 Pa devRigid 3.3 mm devShape 3.3 mm devBody 0.1 mm rmsBody 0.05 mm
+notes soft100 over3: area/kfmax 1.0002 dP 50726.5 Pa devRigid 3.3 mm devShape 3.3 mm devBody 0.1 mm rmsBody 0.05 mm
+notes soft100 over4{"actualSizeM":[0.41690432286858314,0.36869837075776979],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3,2],"shape":"rabbit-cookie","totalMoles":0.66956675088493589,"translationM":[-9.0487374113656927e-06,-7.9927060272488859e-05]}
+{"actualSizeM":[0.41692836751877449,0.36863241107823264],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3,2],"shape":"rabbit-cookie","totalMoles":0.66956675088493589,"translationM":[-9.0509821033535331e-06,-8.0780233269628354e-05]}
+{"actualSizeM":[0.41692836751877449,0.36863241107823264],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3,2],"shape":"rabbit-cookie","totalMoles":0.66956675088493589,"translationM":[-9.0509821033535331e-06,-8.0780233269628354e-05]}
+{"actualSizeM":[0.33294174075424365,0.43385948664534868],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3,2],"shape":"treble","totalMoles":0.63598647216970827,"translationM":[-2.3953589141534337e-05,-9.2397564161128543e-05]}
+2026-12-06 20:42:53.959 p-sleepwake[48409:14634171] BalloonRenderMesh: 94个三角形三种扇心都无法避免翻转（形状顶点数285，细分级2）
+{"actualSizeM":[0.33294174075424365,0.43385948664534868],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3,2],"shape":"treble","totalMoles":0.63598647216970827,"translationM":[-2.3953589141534337e-05,-9.2397564161128543e-05]}
+2026-12-06 20:42:58.620 p-sleepwake[48409:14634171] BalloonRenderMesh: 94个三角形三种扇心都无法避免翻转（形状顶点数285，细分级2）
+{"actualSizeM":[0.33294174075424365,0.43385948664534868],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3,2],"shape":"treble","totalMoles":0.63598647216970827,"translationM":[-2.3953589141534337e-05,-9.2397564161128543e-05]}
+2026-12-06 20:43:01.629 p-sleepwake[48409:14634171] BalloonRenderMesh: 94个三角形三种扇心都无法避免翻转（形状顶点数285，细分级2）
+: area/kfmax 1.0002 dP 51718.8 Pa devRigid 3.3 mm devShape 3.3 mm devBody 0.1 mm rmsBody 0.05 mm
+notes soft100 over5: area/kfmax 1.0002 dP 52711.1 Pa devRigid 3.3 mm devShape 3.3 mm devBody 0.1 mm rmsBody 0.05 mm
+notes soft100 over6: area/kfmax 1.0002 dP 53703.4 Pa devRigid 3.3 mm devShape 3.3 mm devBody 0.1 mm rmsBody 0.05 mm
+notes soft100: 1404 frames
+rabbit-cookie neck100: 751 frames
+rabbit-cookie hsqz: 453 frames
+rabbit-cookie soft100 max: area/kfmax 1.0002 dP 39072.8 Pa devRigid 3.3 mm devShape 3.3 mm devBody 0.1 mm rmsBody 0.06 mm
+rabbit-cookie soft100 over1: area/kfmax 1.0002 dP 40255.6 Pa devRigid 3.3 mm devShape 3.3 mm devBody 0.1 mm rmsBody 0.06 mm
+rabbit-cookie soft100 over2: area/kfmax 1.0002 dP 41438.5 Pa devRigid 3.3 mm devShape 3.3 mm devBody 0.1 mm rmsBody 0.06 mm
+rabbit-cookie soft100 over3: area/kfmax 1.0002 dP 42621.3 Pa devRigid 3.3 mm devShape 3.3 mm devBody 0.1 mm rmsBody 0.06 mm
+rabbit-cookie soft100 over4: area/kfmax 1.0002 dP 43804.2 Pa devRigid 3.3 mm devShape 3.3 mm devBody 0.1 mm rmsBody 0.06 mm
+rabbit-cookie soft100 over5: area/kfmax 1.0002 dP 44987.0 Pa devRigid 3.3 mm devShape 3.3 mm devBody 0.1 mm rmsBody 0.06 mm
+rabbit-cookie soft100 over6: area/kfmax 1.0002 dP 46169.9 Pa devRigid 3.3 mm devShape 3.3 mm devBody 0.1 mm rmsBody 0.06 mm
+rabbit-cookie soft100: 1404 frames
+treble neck100: 751 frames
+treble hsqz: 453 frames
+treble soft100 max: area/kfmax 0.9993 dP 29193.1 Pa devRigid 10.9 mm devShape 10.8 mm devBody 0.6 mm rmsBody 0.41 mm
+treble soft100 over1: area/kfmax 0.9992 dP 30570.4 Pa devRigid 10.9 mm devShape 10.8 mm devBody 0.6 mm rmsBody 0.40 mm
+treble soft100 over2: area/kfmax 0.9992 dP 31947.7 Pa devRigid 10.8 mm devShape 10.8 mm devBody 0.6 mm rmsBody 0.40 mm
+treble soft100 over3: area/kfmax 0.9992 dP 33325.1 Pa devRigid 10.9 mm devShape 10.8 mm devBody 0.6 mm rmsBody 0.40 mm
+treble soft100 over4: area/kfmax 0.9992 dP 34702.4 Pa devRigid 10.9 mm devShape 10.8 mm devBody 0.6 mm rmsBody 0.41 mm
+treble soft100 over5: area/kfmax 0.9992 dP 36079.7 Pa devRigid 10.8 mm devShape 10.8 mm devBody 0.6 mm rmsBody 0.40 mm
+treble soft100 over6: area/kfmax 0.9992 dP 37457.1 Pa devRigid 10.9 mm devShape 10.8 mm devBody 0.6 mm rmsBody 0.40 mm
+treble soft100: 1404 frames
+EXIT 0

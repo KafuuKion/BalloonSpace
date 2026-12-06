@@ -1,0 +1,10 @@
+probe build exit 0
+rh-shallow identical to pre-O main
+rh-deep identical to pre-O main
+gd-mod identical to pre-O main
+gd-deep identical to pre-O main
+current landing: impact 0.80 m/s, first contact 0.150 s, height compression 28.0 mm (h 0.383 -> 0.355), width change +2.2 mm, floor-clearance hops 15.
+  re-saved file restores; new Donut after restore ok (3 bodies)
+3 balloons (heart,round,bunny): physics CPU 3.63 ms/frame mean, 4.13 max over 300 frames
+refused release frame: dropped (retreat_switches_off); held before true at tick 114; carried [BalloonCore.WorldCommand.grabEnd]; latched nil
+app build exit 0

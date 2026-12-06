@@ -1,0 +1,10 @@
+{"actualSizeM":[0.36940218609897091,0.34756075983503476],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3.02,0.20999999999999999],"shape":"notes","totalMoles":0.71870309041549252,"translationM":[-0.0011515886854174262,-0.0013329700307388448]}
+{"actualSizeM":[0.30506660434501898,0.38361669119854869],"bodyID":2,"event":"r141-birth-actual-bounds-placement","positionM":[0.48830845554742319,0.11441086278762218],"shape":"round","totalMoles":0.7425495666173425,"translationM":[-1.981685655862103,-0.097267782167684183]}
+knobs: gasmass=5,rubber=1,grabhold=1,gmblend=0.75
+widths 0.405,0.305 combined 0.710 m; window right edge 0.306 -> 2.894 (gap 0.426 m)
+frames with a centroid jump > 10 pt: 0
+seam jag (hold) mean 3.933 mm, max 12.33 mm over 1834 contact-vertex samples; hole jag mean 0.000 mm, max 0.00 mm
+peak overlap of the snapshot outer loops 0 pt2
+frames 750 in 40.9 s; peak same-layer overlap 0.000000 m2 = 0 pt2 at frame -1; max per-frame centroid jump 0.0090 m (4.1 pt); final layers normal/normal
+physics step wall 25.33 ms/frame mean, 280.28 max; thread CPU 4.69 ms/frame mean, 16.56 max (2 balloons)
+EXIT 0

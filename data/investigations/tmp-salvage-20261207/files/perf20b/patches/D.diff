@@ -1,0 +1,234 @@
+diff --git a/Sources/BalloonCore/ContactSolver.swift b/Sources/BalloonCore/ContactSolver.swift
+index d83ce9d4..1bb3c19d 100644
+--- a/Sources/BalloonCore/ContactSolver.swift
++++ b/Sources/BalloonCore/ContactSolver.swift
+@@ -733,11 +733,16 @@ public struct ContactSolver {
+             // clamped cx/cy, cell entries from the CSR prefix sums of `insertions`,
+             // and entries are global edge numbers below totalEdges.
+             precondition(stamps.count >= totalEdges && cellStart.count > cellCount && cellEdges.count >= insertions)
+-            stamps.withUnsafeMutableBufferPointer { stamps in
+-            cellStart.withUnsafeBufferPointer { cellStart in
+-            cellEdges.withUnsafeBufferPointer { cellEdges in
+-            offsets.withUnsafeBufferPointer { offsets in
+-            for bi in members {
++            let capsuleRadius = self.capsuleRadius, selfCapsuleRadius = self.selfCapsuleRadius
++            let marginEffective = self.marginEffective
++            /// The rows of the querying body `bi`, in vertex order. `stamps`, `completeBoundaryStamps`,
++            /// `stamp` and `hits` are the caller's scratch; each pair's exclusion is asked once and
++            /// kept in `excludedPair`.
++            func queryRows(_ bi: Int, _ stamps: UnsafeMutableBufferPointer<Int32>,
++                           _ completeBoundaryStamps: UnsafeMutableBufferPointer<Int32>, _ stamp: inout Int32,
++                           _ hits: inout [(balloon: Int, edge: Int)], _ excludedPair: UnsafeMutableBufferPointer<UInt8>,
++                           _ cellStart: UnsafeBufferPointer<Int32>, _ cellEdges: UnsafeBufferPointer<Int32>,
++                           _ offsets: UnsafeBufferPointer<Int>, _ out: inout [ContactCandidate]) {
+                 let n = counts[bi]
+                 let qr = capsuleRadius + speedMargin[bi]
+                 let myPos = positionsOf[bi]
+@@ -842,7 +847,56 @@ public struct ContactSolver {
+                     }
+                 }
+             }
+-            }}}}
++            // Each querying body's rows depend only on the grid, the poses and the pair exclusions,
++            // so with many bodies (`PhysicsWorld.parallelBodyStages`) every body is queried by a
++            // worker with its own scratch, and the rows are joined in member order as before. The
++            // exclusion of every member pair is asked first (the closures only read), so workers only
++            // read that table. Self rows keep the serial query.
++            if PhysicsWorld.parallelBodyStages && members.count >= Self.parallelCandidateQueryMinBodies
++                && !members.contains(where: { selfRows[$0] }) {
++                for bi in members {
++                    for ob in members where ob != bi {
++                        let pair = bi * bodyCount + ob
++                        if excludedPair[pair] == 0 { excludedPair[pair] = excluded(bi, ob) ? 1 : 2 }
++                    }
++                }
++                var rows = [[ContactCandidate]](repeating: [], count: members.count)
++                let completeCount = completeBoundaryStamps.count
++                rows.withUnsafeMutableBufferPointer { rowsBuffer in
++                excludedPair.withUnsafeMutableBufferPointer { excludedBuffer in
++                cellStart.withUnsafeBufferPointer { cellStart in
++                cellEdges.withUnsafeBufferPointer { cellEdges in
++                offsets.withUnsafeBufferPointer { offsets in
++                    let rowsOut = rowsBuffer, excludedTable = excludedBuffer
++                    DispatchQueue.concurrentPerform(iterations: members.count) { m in
++                        var localStamps = [Int32](repeating: 0, count: totalEdges)
++                        var localComplete = [Int32](repeating: 0, count: completeCount)
++                        var localStamp: Int32 = 0
++                        var localHits: [(balloon: Int, edge: Int)] = []
++                        var bodyRows: [ContactCandidate] = []
++                        localStamps.withUnsafeMutableBufferPointer { s in
++                            localComplete.withUnsafeMutableBufferPointer { c in
++                                queryRows(members[m], s, c, &localStamp, &localHits, excludedTable,
++                                          cellStart, cellEdges, offsets, &bodyRows)
++                            }
++                        }
++                        rowsOut[m] = bodyRows
++                    }
++                }}}}}
++                for bodyRows in rows { out += bodyRows }
++            } else {
++                stamps.withUnsafeMutableBufferPointer { stamps in
++                completeBoundaryStamps.withUnsafeMutableBufferPointer { completeBoundaryStamps in
++                excludedPair.withUnsafeMutableBufferPointer { excludedPair in
++                cellStart.withUnsafeBufferPointer { cellStart in
++                cellEdges.withUnsafeBufferPointer { cellEdges in
++                offsets.withUnsafeBufferPointer { offsets in
++                    for bi in members {
++                        queryRows(bi, stamps, completeBoundaryStamps, &stamp, &hits, excludedPair,
++                                  cellStart, cellEdges, offsets, &out)
++                    }
++                }}}}}}
++            }
+         }
+         if materialInteriors {
+             // A current point already inside material may be arbitrarily far
+@@ -4696,15 +4750,13 @@ public struct ContactSolver {
+         wrappedPairs.removeAll(keepingCapacity: true)
+         // Indexed by the unchanged candidate order. Only inter-body entries
+         // are filled; both passes read the same pose before Jacobi writeback.
+-        var nearest: [NearestEdge] = []
++        let nearest = Self.interBodyNearestEdges(candidates, balloons: balloons)
+         let rPair = capsuleRadius
+         for (index, c) in candidates.enumerated() where c.vertexBalloon != c.edgeBalloon {
+             let a = balloons[c.vertexBalloon]
+             let b = balloons[c.edgeBalloon]
+             let p = a.solverPositions[c.vertex]
+-            if nearest.isEmpty { nearest = Array(repeating: NearestEdge(), count: candidates.count) }
+-            let raw = Self.nearestEdge(point: p, on: b, edges: c.edges)
+-            nearest[index] = raw
++            let raw = nearest[index]
+             guard let f = Self.nearestFeature(point: p, on: b, nearest: raw) else { continue }
+             if f.side >= 0 { continue }
+             let depth = f.distance + rPair
+@@ -4771,17 +4823,65 @@ public struct ContactSolver {
+         var distance = Double.infinity
+     }
+ 
++    /// Fewest bodies in one layer for which `buildCandidates` queries the bodies in parallel.
++    static var parallelCandidateQueryMinBodies = 6
++
++    /// Fewest edge tests (summed over the inter-body rows) for which `interBodyNearestEdges` splits
++    /// the scan over workers; below it the dispatch costs more than the scan.
++    static var parallelNearestEdgeMinTests = 16_384
++
++    /// The nearest edge of every inter-body row, indexed like `candidates` (empty when there is no
++    /// inter-body row; self rows keep the empty entry). Every entry is a pure read of the current
++    /// poses, which nothing writes before the Jacobi writeback, so a large scan is split over
++    /// workers (with `PhysicsWorld.parallelBodyStages`) in contiguous row ranges of about equal edge
++    /// count, with the same per-row result.
++    private static func interBodyNearestEdges(_ candidates: [ContactCandidate], balloons: [SoftBalloon]) -> [NearestEdge] {
++        var tests = 0, any = false
++        for c in candidates where c.vertexBalloon != c.edgeBalloon { tests += c.edges.count; any = true }
++        guard any else { return [] }
++        var nearest = Array(repeating: NearestEdge(), count: candidates.count)
++        let positions = balloons.map { $0.solverPositions }, next = balloons.map { $0.nextVertex }
++        nearest.withUnsafeMutableBufferPointer { buffer in
++            let out = buffer
++            func scan(_ rows: Range<Int>) {
++                for index in rows {
++                    let c = candidates[index]
++                    if c.vertexBalloon == c.edgeBalloon { continue }
++                    out[index] = nearestEdge(point: positions[c.vertexBalloon][c.vertex],
++                        positions: positions[c.edgeBalloon], next: next[c.edgeBalloon], edges: c.edges)
++                }
++            }
++            let workers = ProcessInfo.processInfo.activeProcessorCount
++            guard PhysicsWorld.parallelBodyStages, tests >= parallelNearestEdgeMinTests, workers > 1, candidates.count > 1 else {
++                scan(0..<candidates.count); return
++            }
++            // Row ranges of about equal edge-test count (a material-interior row tests a whole outline).
++            let chunks = min(candidates.count, 2 * workers)
++            var bounds = [0], done = 0
++            for (index, c) in candidates.enumerated() where c.vertexBalloon != c.edgeBalloon {
++                done += c.edges.count
++                if bounds.count < chunks && done * chunks >= tests * bounds.count { bounds.append(index + 1) }
++            }
++            bounds.append(candidates.count)
++            DispatchQueue.concurrentPerform(iterations: bounds.count - 1) { k in scan(bounds[k]..<bounds[k + 1]) }
++        }
++        return nearest
++    }
++
+     // Keep the original edge order and strict comparison, including ties and
+     // an invalid result. The intrusion-only normal guard must not discard a
+     // raw feature that the main projection previously retained.
+     @inline(__always)
+     private static func nearestEdge(point p: Vector2, on b: SoftBalloon, edges: [Int]) -> NearestEdge {
++        // Read the body's arrays once, not through the class on every edge.
++        nearestEdge(point: p, positions: b.solverPositions, next: b.nextVertex, edges: edges)
++    }
++    @inline(__always)
++    private static func nearestEdge(point p: Vector2, positions: [Vector2], next: [Int], edges: [Int]) -> NearestEdge {
+         var bestEdge = -1
+         var bestT = 0.0
+         var bestQ = Vector2.zero
+         var bestDist = Double.infinity
+-        // Read the body's arrays once, not through the class on every edge.
+-        let positions = b.solverPositions, next = b.nextVertex
+         for e in edges {
+             let pa = positions[e], pb = positions[next[e]]
+             let ab = pb - pa
+diff --git a/Sources/BalloonCore/PhysicsWorld.swift b/Sources/BalloonCore/PhysicsWorld.swift
+index 6b800635..549e503b 100644
+--- a/Sources/BalloonCore/PhysicsWorld.swift
++++ b/Sources/BalloonCore/PhysicsWorld.swift
+@@ -212,6 +212,10 @@ public final class PhysicsWorld {
+         if members.count < 2 { return pairs }
+         let boxes = members.map { bodies[$0].solverBoundingBox }
+         let order = members.indices.sorted { boxes[$0].minX < boxes[$1].minX }
++        // Box-overlapping supported pairs in the original order; the inside tests only read the
++        // poses, so with many pairs (`parallelBodyStages`) workers run them and the overlapping
++        // pairs are kept in the same order.
++        var tests: [(a: Int, b: Int)] = []
+         for k in order.indices {
+             let a = order[k], boxA = boxes[a]
+             for b in order[(k + 1)...] {
+@@ -220,13 +224,30 @@ public final class PhysicsWorld {
+                 if boxB.maxY < boxA.minY || boxB.minY > boxA.maxY { continue }
+                 let i = members[a], j = members[b]
+                 if !(supported[i] || supported[j]) { continue }
+-                if vertexInside(bodies[i], boxA, peer: bodies[j], boxB) || vertexInside(bodies[j], boxB, peer: bodies[i], boxA) {
+-                    pairs.append((min(i, j), max(i, j)))
+-                }
++                tests.append((a, b))
++            }
++        }
++        func overlaps(_ t: (a: Int, b: Int)) -> Bool {
++            let i = members[t.a], j = members[t.b], boxA = boxes[t.a], boxB = boxes[t.b]
++            return vertexInside(bodies[i], boxA, peer: bodies[j], boxB) || vertexInside(bodies[j], boxB, peer: bodies[i], boxA)
++        }
++        var hit = [Bool](repeating: false, count: tests.count)
++        if parallelBodyStages && tests.count >= peerInsideParallelMinPairs {
++            hit.withUnsafeMutableBufferPointer { buffer in
++                let out = buffer
++                DispatchQueue.concurrentPerform(iterations: tests.count) { k in out[k] = overlaps(tests[k]) }
+             }
++        } else {
++            for k in tests.indices { hit[k] = overlaps(tests[k]) }
++        }
++        for (k, t) in tests.enumerated() where hit[k] {
++            let i = members[t.a], j = members[t.b]
++            pairs.append((min(i, j), max(i, j)))
+         }
+         return pairs
+     }
++    /// Fewest box-overlapping pairs for which `peerVertexInsidePairs` tests them in parallel.
++    static var peerInsideParallelMinPairs = 8
+ 
+     /// Whether any vertex of `a` lies inside `b`'s outer loop (holes count as
+     /// solid: another balloon can only reach one by tunnelling through the
+@@ -5913,11 +5934,11 @@ public final class PhysicsWorld {
+             // supported, even when the centroid overlap flag changes.
+             let supported = balloons.map { $0.frameContacts.contains { !$0.isBalloon } }
+             if supported.contains(true) {
++                // The per-body part of the row test, read once per body instead of once per row.
++                let peerEligible = balloons.map { $0.body.useCurrentNumericalEndpoint && $0.layer == .normal }
+                 let compressedPeers = frameCandidates.filter { candidate in
+                     let i = candidate.vertexBalloon, j = candidate.edgeBalloon
+-                    return i != j && bodies[i].useCurrentNumericalEndpoint && bodies[j].useCurrentNumericalEndpoint
+-                        && balloons[i].layer == .normal && balloons[j].layer == .normal
+-                        && (supported[i] || supported[j])
++                    return i != j && peerEligible[i] && peerEligible[j] && (supported[i] || supported[j])
+                 }
+                 if !compressedPeers.isEmpty {
+                     contactSolver.project(compressedPeers, balloons: bodies, friction: 0, dt: dt,

@@ -1,0 +1,8 @@
+pop = jerk >= 20.0 mm/frame^2 in a release response window; spikes within 30 frames
+motion   reason     | rel pops | jerk max  p50 | move max | area min | inside>0 depth max | selfX | reent | spikes fr pk
+cover    挤压         |   5    0 |      1.4   1.1 |     34.8 |    1.009 |        2      60.7 |     0 |     0 |      1  4.7
+cover    遮盖         |  28    0 |     11.4   5.8 |     29.0 |    0.994 |       19     212.6 |     3 |     0 |     26 12.0
+lid      挤压         |  37    0 |     12.3   1.0 |     33.3 |    0.997 |       16     132.7 |     0 |     0 |      0  0.0
+push     挤压         |  32    0 |     14.5   1.1 |     34.4 |    1.006 |        0       0.0 |     0 |     0 |      0  0.0
+squeeze2 挤压         |  14    0 |      9.8   1.0 |     17.1 |    0.997 |       14     123.7 |     0 |     0 |      5  7.3
+cases 336, releases 116, pops 0, failed 0, drops 0, throws 0, ending off-normal 12, jerk outside releases max 251.1

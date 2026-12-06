@@ -1,0 +1,2 @@
+[] rebound heights 37.1,18.5,15.6,13.0 mm | drag: lag mean 19.2 max 28.7 mm, overshoot 67.9 mm | height compression 27.9 mm
+GATES DONE 17:25

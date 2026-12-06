@@ -1,0 +1,87 @@
+TASK AG - Notes fill order (Q82: LH>LS>BL>BR>RH>RS), agent AG, 2026-12-04
+Worktree ~/Documents/Dev/BalloonSpace/.claude/worktrees/agent-aed5bc82011b221fd
+Branch worktree-agent-aed5bc82011b221fd, base claude/2d-continuation 57b261c3, not pushed.
+Commits:
+  3832d3c6 Local fill: internal gas channel option (Q82), off by default; probe bias-free lobe progress
+  99171d40 Local fill channel option: cap the wait at 3x the arrival delay by default (still off)
+
+RESULT: the exact Q82 nozzle order with clear margins is NOT reached on the probe's current lobe
+reading. A general option (SoftBalloon.localFillChannel, BS_KNOBS lfchan=2) reaches the full order
+on a bias-free reading (p_ columns), keeps the cursor order, but lowers the cursor-minus-nozzle
+contrast by 1-5 % in six families, so it stays OFF. Default behaviour unchanged (identical CSVs).
+
+DIAGNOSIS (reqj injectn/inject, Notes; a Python goal-level replica of the local fill reproduced the
+probe's lobe crossings within 0.03 s and was used to test rules)
+ 1. The probe's lobe progress aligns the outline onto the LINEAR deflated->standard area blend at g.
+    That blend is smaller than the authored shape of the same area, so the reading carries a lobe
+    bias as large as the whole local-fill signal. Control with local fill OFF (uniform goal):
+    crossing 0.5 at BR 2.100 > BL 2.417 ~ RS 2.417 > LH 2.433 > RH 2.483 > LS 2.817 s (0.7 s spread;
+    RH 0.03 progress behind RS, LS last). Aligned onto the authored path of the same area (new p_
+    columns) the same run crosses 0.62 within one frame (2.817-2.833 s).
+    On the bias-free reading the base nozzle order is LH 2.050 = LS 2.050 > BL 2.483 > BR 2.867 >
+    RS 2.900 > RH 3.233: the left side is already clearly separated; the "LH/LS/BL 0.08 s apart"
+    is mostly the reading's bias. The real defect is RS before RH (0.33 s).
+ 2. Crossings are quantized by the 0.4 s puffs (all lobes cross in 3 puffs, 2.0-2.9 s).
+ 3. The probe's RS lobe (vertices 90-99 and 130-149) lies on BOTH sides of RH (100-129) along the
+    outline, so BR>RH>RS needs a dip of the coordinate field at RS. The edge-change limit 0.15 (Q)
+    allows only ~0.02 progress of dip: even +1.0 s extra delay on every RS vertex only gives RS = RH
+    (2.85/2.83 s); without the limit it gives RH 2.73 < RS 3.63. Minimal per-lobe shifts that give the
+    full order under the current reading (model): RH -0.3 s and RS +0.3 s on every vertex
+    (LH 2.02 LS 2.10 BL 2.15 BR 2.45 RH 2.50 RS 2.82).
+ 4. Geometry: inscribed widths of the NC7 Notes (standard keyframe): LH ~0.13-0.15 m, LS 0.109, BL
+    0.090, BR 0.089 (corner 0.056), RS 0.110 (outer wall 0.09-0.107; inner 90-99 lie on RH's circle
+    0.13-0.146), RH 0.135. The BEAM is the narrowest part, not the stems; arrival delays LH 0.28 LS
+    0.78 BL 1.19 BR 1.45 RS 1.56 RH 1.71 s. Any width-based opening delay therefore delays BR at least
+    as much as RS (why O's width exponent broke BR): additive, multiplicative, response-time and
+    least-share variants all left RS before RH.
+
+DESIGN (option, off): internal gas channel (Q82 wording: a narrow connecting region passes the gas
+before it swells visibly; the chamber beyond swells first). Arrival delay unchanged; a vertex that
+has a WIDER part reached after it within 1.5 own widths through the cavity follows the arrived gas
+only after lfchan x 0.5 s x ln(chamber width / own width), capped at 3 x its own arrival delay (near
+the source the gas is there at once). Everything from the standard keyframe, the source and the
+inscribed-circle graph; no family code/tables. Knobs: lfchan (0 off), lfreach 1.5, lfchcap 3,
+lfchneck 0.
+
+BEFORE -> AFTER (lfchan=2, sub-defaults)
+ Notes nozzle, p_ reading (0.62):  LH 2.050 LS 2.050 BL 2.483 BR 2.867 RS 2.900 RH 3.233
+                               ->  LH 2.083 =LS 2.083 > BL 2.483 > BR 2.850 > RH 3.117 > RS 3.217
+   (RH before RS also at 0.70: 4.03/4.05 and 0.80: 5.28/5.38; LH before LS at 0.5, tie at 0.62, LS
+    first at 0.70/0.80 in base and after - the neck shift rule holds the flare back)
+ Notes nozzle, probe reading (0.5): LH 2.000 LS 2.067 BL 2.083 BR 2.433 RS 2.483 RH 2.917
+                               ->  LH 2.017 BL 2.117 LS 2.150 BR 2.417 RS 2.817 RH 2.867 (not Q82)
+ Notes cursor, probe reading:  RS 1.683 RH 1.683 BR 2.033 BL 2.100 LH 2.817 LS 2.867
+                          ->  RH 1.700 RS 2.000 BR 2.050 BL 2.417 LH 2.483 LS 3.217 (Q82 cursor)
+ cursor-minus-nozzle (inject, nearInj-nearNoz mean): Round .0774->.0764 Heart .0556->.0528
+   Donut .0596->.0574 Bunny .0959->.0922 Notes .0306->.0299 Rabbit-Cookie .0732->.0836 Treble .0855->.0819
+   (no cap: Heart .0438 Bunny .0847 Rabbit .0625; cap 1: LS falls behind BL)
+ Jumps/teeth (reqj inject, injectn, injecthold, cycle, neck0, neck100, soft100; all 7 families): no
+   new frame over 10 mm; same >150 deg frame counts in every puff/hold/fill phase; same max jump
+   there except Round cursor hold 4.674->4.732 mm and Rabbit-Cookie cursor hold 5.306->5.349 mm; MAX
+   ramp peak lower in 6/7 (Heart 7.5->6.5, Donut 6.3->6.0, Bunny 9.3->7.8, Notes 9.1->8.1, Rabbit
+   8.3->7.3, Treble 8.0->6.9 mm; Round 7.374->7.496); softness-100 >150 deg frames Heart 54->59,
+   Treble 54->62, Bunny 31->32, Round 66->65, Donut 71->68. Mid-puff save/restore exact (7 families).
+ Default (lfchan 0): identical to 57b261c3 on 56 reqj CSVs; side press Heart 0.85 and general Donut
+   0.75 frames.csv, feel and commands byte-identical.
+
+WHAT THE EXACT ORDER WOULD TAKE
+ - Gate the Notes order on the p_ (authored-path) reading, or fix the blend-aligned reading; on it
+   lfchan=2 gives LH=LS>BL>BR>RH>RS (LH/LS in the same frame).
+ - On the current reading: RH ~0.3 s earlier and RS ~0.3 s later on every vertex. No property of the
+   NC7 outline singles out RS from BR (BR is narrower), so this needs either per-lobe data (excluded
+   by the one-algorithm rule) or a looser edge-change limit at the RS dip (Q measured teeth at 0.25).
+ - Clear margins between all six lobes need a local-fill spread over >= 5 puffs (2 s; now ~0.9 s).
+
+VIDEOS (offscreen; top = before (base), bottom = after (lfchan=2); blue = uniform goal of the same
+area, rigidly fitted: outline outside it = ahead, inside = behind; right panel = knot zoom)
+  AG-notes-nozzle-puffs-from-empty-before-after.mp4           25 nozzle puffs from empty + rest
+  AG-notes-nozzle-puffs-from-empty-before-after-halfspeed.mp4 the same at half speed
+  AG-notes-nozzle-hold-from-empty-before-after.mp4            nozzle hold 5 s from empty + rest
+  AG-notes-cursor-puffs-from-empty-before-after.mp4           cursor puffs in the right head
+
+ON-SCREEN CHECK NEEDED: whether the right stem visibly lagging the right head (lfchan=2) reads as
+Q82's "right head first, then right stem" and looks natural; whether Heart/Bunny/Treble cursor fills
+still read "cursor region first" at the 1-5 % lower contrast; softness-100 junction at Heart/Treble.
+
+Scratch: $TMPDIR/balloonspace-claude/scratch-AG (py/ model + scripts, results/ comparison outputs and
+Notes CSVs, NOTES.txt). Frames, probe binaries and build cache deleted.

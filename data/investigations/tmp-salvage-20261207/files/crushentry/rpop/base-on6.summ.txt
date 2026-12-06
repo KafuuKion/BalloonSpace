@@ -1,0 +1,7 @@
+pop = jerk >= 20.0 mm/frame^2 in a release response window; spikes within 30 frames
+motion   reason     | rel pops | jerk max  p50 | move max | area min | inside>0 depth max | selfX | reent | spikes fr pk
+Traceback (most recent call last):
+  File "/var/folders/32/n7_zwmx166bgc_5ry7r8gplh0000gn/T//balloonspace-claude/retreatpop/tools/summ.py", line 57, in <module>
+    f"jerk outside releases max {max(float(c['jerkMaxOut_mm']) for c in cases):.1f}")
+                                 ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: max() iterable argument is empty

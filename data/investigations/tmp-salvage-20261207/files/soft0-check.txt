@@ -1,0 +1,12 @@
+probe build exit 0
+rh-shallow identical
+rh-deep identical
+gd-mod identical
+gd-deep identical
+softness 0 (2 s, 2 balloons): max shape change ["0.0046", "0.0029"] m, centroid moved ["0.034", "0.019"] m
+softness back to default: ok
+remove with gravity 0: visible while exiting for 54 frames
+softness 0: ok, centroid moved ["0.076"] m, pinned [false], connections 0
+softness back: ok, centroid moved ["0.003"] m, pinned [false], connections 0
+remove in zero-time steps: still shown true, moved 0.0000 m
+remove with gravity: visible while exiting for 15 frames, last centroid y -0.208 m, max per-frame move 0.0381 m, outline/snapshot mismatch 0.0 m, gone true

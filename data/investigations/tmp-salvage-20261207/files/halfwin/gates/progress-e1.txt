@@ -1,0 +1,7 @@
+start 22:06
+edge 22:11
+ident ALL IDENTICAL 22:12
+feel 22:12
+ws 22:42
+rp 22:51
+ALLDONE

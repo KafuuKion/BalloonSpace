@@ -1,0 +1,61 @@
+probe build exit 0
+rh-shallow identical to W merge
+rh-deep identical to W merge
+gd-mod identical to W merge
+gd-deep identical to W merge
+current landing: impact 0.80 m/s, first contact 0.167 s, height compression 27.9 mm (h 0.383 -> 0.355), width change +2.3 mm, floor-clearance hops 14.9,3.2 mm, 
+  re-saved file restores; new Donut after restore ok (3 bodies)
+3 balloons (heart,round,bunny): physics CPU 3.93 ms/frame mean, 4.59 max over 300 frames
+refused release frame: dropped (retreat_switches_off); held before true at tick 114; carried [BalloonCore.WorldCommand.grabEnd]; latched nil
+== pinjump
+round: vertices 166, vertex mean (2.4699, 0.3683), area centroid (2.4700, 0.4742), gap 105.9 mm, top 202.4 mm above area centroid
+unpinned: after [1, 3, 10, 120] frames area centroid moved ["12.1", "36.6", "123.2", "266.7"] mm, axis turned ["-0.1", "-0.2", "-0.5", "113.5"] deg
+anchor to point pin at vertex mean: after [1, 3, 10, 120] frames area centroid moved ["70.7", "71.0", "71.1", "71.1"] mm, axis turned ["-68.0", "-120.7", "0.9", "5.7"] deg
+anchor to point pin at area centroid: after [1, 3, 10, 120] frames area centroid moved ["39.1", "39.1", "39.1", "39.1"] mm, axis turned ["0.6", "6.0", "5.5", "6.0"] deg
+anchor to point pin at upper 60%: after [1, 3, 10, 120] frames area centroid moved ["51.7", "51.4", "50.0", "288.8"] mm, axis turned ["-29.9", "-38.3", "-3.5", "-152.2"] deg
+anchor to point pin at side 60%: after [1, 3, 10, 120] frames area centroid moved ["45.9", "49.0", "68.4", "195.2"] mm, axis turned ["-69.9", "-96.4", "34.4", "136.4"] deg
+hold material pin at vertex mean: after [1, 3, 10, 120] frames area centroid moved ["0.0", "0.0", "0.1", "4.4"] mm, axis turned ["1.4", "6.3", "5.5", "4.6"] deg
+hold material pin at area centroid: after [1, 3, 10, 120] frames area centroid moved ["0.0", "0.0", "0.0", "0.0"] mm, axis turned ["1.4", "6.3", "5.5", "6.0"] deg
+hold material pin at upper 60%: after [1, 3, 10, 120] frames area centroid moved ["2.2", "6.5", "22.6", "314.8"] mm, axis turned ["0.6", "3.9", "-2.6", "-113.6"] deg
+hold material pin at side 60%: after [1, 3, 10, 120] frames area centroid moved ["5.5", "16.7", "56.2", "236.3"] mm, axis turned ["3.2", "16.2", "26.8", "138.9"] deg
+== pintest
+anchor to point: pinned yes, nearest vertex to pin point 0.0111 m at pin, 0.0084 m after 3 s (test < 0.02), centroid 0.1457 above pin point (test > 0.1), max speed 0.005 m/s (test < 0.5)
+hold material: pinned yes, nearest vertex to pin point 0.0111 m at pin, 0.0108 m after 3 s (test < 0.02), centroid 0.1397 above pin point (test > 0.1), max speed 0.005 m/s (test < 0.5)
+== sleepwake
+window appears on Bunny: woke 1/3; per-frame max vertex move over 30 frames: round 0.000 mm, heart 0.000 mm, bunny(woke) 6.180 mm
+window gone: woke 0/2; per-frame max vertex move over 30 frames: round 0.000 mm, heart 0.000 mm, bunny 21.429 mm
+after window: all 3 asleep after 5.8 s
+  asleep 30 frames: max vertex move ["0.000000", "0.000000", "0.000000"] m (exact pose kept if 0)
+inflate(Heart, once): woke 2/3; per-frame max vertex move over 60 frames: round(woke) 0.002 mm, heart(woke) 1.324 mm, bunny 0.000 mm
+after inflate: all 3 asleep after 3.1 s
+  asleep 30 frames: max vertex move ["0.000000", "0.000000", "0.000000"] m (exact pose kept if 0)
+save while asleep (362875 bytes) -> restore: 3 balloons, asleep right after restore 0, max per-frame vertex move over 60 frames 0.134 mm, centroids 3
+refused frame with sleepers [3]: recovered; asleep after recovery + 30 frames [3], tick 2322
+cost: all asleep 0.223 ms/frame (186 frames), all awake 3.846 ms/frame (622 frames)
+== commands
+softness back to default: ok
+pin: ok, centroid moved ["0.000", "0.004"] m, pinned [true, false], connections 0
+pinned save/restore: ok, 226869 bytes, pinned after restore [true, false]
+unpin: ok, centroid moved ["0.000", "0.000"] m, pinned [false, false], connections 0
+bindForever: ok, centroid moved ["0.187", "0.169"] m, pinned [false, false], connections 0
+remove with gravity 0: visible while exiting for 41 frames
+softness 0: ok, centroid moved ["0.094"] m, pinned [false], connections 0
+softness back: ok, centroid moved ["0.001"] m, pinned [false], connections 0
+remove in zero-time steps: still shown true, moved 0.0000 m
+remove with gravity: visible while exiting for 15 frames, last centroid y -0.208 m, max per-frame move 0.0381 m, outline/snapshot mismatch 0.0 m, gone true
+== birthfit
+birthfit round: 12 births; box centre minus vertex mean (-0.0, 78.6) mm = 20.6% of height 382 mm; into windows 0 (total 0.0 cm2, deepest 0.0 mm); into earlier balloons 0 (total 0.0 cm2, largest 0.0 cm
+birthfit heart: 12 births; box centre minus vertex mean (0.8, 32.3) mm = 10.5% of height 306 mm; into windows 0 (total 0.0 cm2, deepest 0.0 mm); into earlier balloons 0 (total 0.0 cm2, largest 0.0 cm2
+birthfit bunny: 12 births; box centre minus vertex mean (0.1, 44.0) mm = 10.5% of height 419 mm; into windows 0 (total 0.0 cm2, deepest 0.0 mm); into earlier balloons 1 (total 195.1 cm2, largest 195.1
+birthfit notes: 12 births; box centre minus vertex mean (22.0, 32.7) mm = 9.4% of height 348 mm; into windows 0 (total 0.0 cm2, deepest 0.0 mm); into earlier balloons 0 (total 0.0 cm2, largest 0.0 cm2
+birthfit rabbit-cookie: 12 births; box centre minus vertex mean (-15.6, 48.2) mm = 13.1% of height 369 mm; into windows 0 (total 0.0 cm2, deepest 0.0 mm); into earlier balloons 4 (total 950.7 cm2, lar
+birthfit treble: 12 births; box centre minus vertex mean (11.9, 27.1) mm = 6.2% of height 434 mm; into windows 0 (total 0.0 cm2, deepest 0.0 mm); into earlier balloons 3 (total 557.0 cm2, largest 362.
+birthfit donut: 12 births; box centre minus vertex mean (1.1, 36.5) mm = 10.5% of height 346 mm; into windows 0 (total 0.0 cm2, deepest 0.0 mm); into earlier balloons 0 (total 0.0 cm2, largest 0.0 cm2
+birthfit total: 84 births, into windows 0, into earlier balloons 8, beyond display 0
+== l3crowd
+l3crowd air disc centre 1: 26 balloons (26 normal layer) on 2.40 x 0.75 m, outline area 1.10 of the display, L3 active 480/480 frames, refused 0
+  last 2 s, farthest outline point beyond the display edges per frame: mean 0.0, min 0.0, max 0.0 mm; deepest into the window: mean 0.0, min 0.0, max 0.0 mm; largest per-frame area-centroid move 1.22 
+  at end, directly on the floor (n=13) gap mean 78.1, min 0.0, max 247.4 mm [heart 247, bunny 0, treble 10, heart 0, bunny 0, rabbit-cookie 0, treble 213, round 0, notes 136, treble 187, round 0, hear
+  at end, directly on the window block (n=4) gap mean -63.6, min -249.2, max 0.0 mm [round 0, notes 0, heart -5, rabbit-cookie -249]
+app build exit 0
+Revision: de274458

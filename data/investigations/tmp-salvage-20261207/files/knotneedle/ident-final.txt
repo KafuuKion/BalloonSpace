@@ -1,0 +1,5 @@
+many3 vertices: trace hash: 420 frames vertices 025156c2ceda136b checkpoint 7490d97cec093d10  || trace hash: 420 frames vertices 025156c2ceda136b checkpoint 1004b8f270bed1ea 
+many3 identical (       4 lines)
+heart side press identical (       7 lines)
+side-press files base: bba23c8964fed9449026a9ac355a8aa3
+side-press files new: bba23c8964fed9449026a9ac355a8aa3

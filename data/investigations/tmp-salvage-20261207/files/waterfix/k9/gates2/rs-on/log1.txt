@@ -1,0 +1,20 @@
+{"actualSizeM":[0.3505640457199477,0.30573410461415496],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3.02,1.0800000000000001],"shape":"heart","totalMoles":0.62968084293410875,"translationM":[-5.302913450577762e-07,-8.0159523520473286e-05]}
+{"actualSizeM":[0.30530248716601793,0.38228225956839779],"bodyID":2,"event":"r141-birth-actual-bounds-placement","positionM":[2.4699999999999998,1.0800000000000001],"shape":"round","totalMoles":0.7425495666173425,"translationM":[2.3870169041373401e-07,-0.00010084363906170957]}
+{"actualSizeM":[0.30530248716602326,0.38228225956840234],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3,2],"shape":"round","totalMoles":0.7425495666173425,"translationM":[2.3870169130191243e-07,-0.00010084363906193161]}
+{"actualSizeM":[0.35056404571995436,0.30573410461415729],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3,2],"shape":"heart","totalMoles":0.62968084293410875,"translationM":[-5.3029134416959778e-07,-8.0159523521583509e-05]}
+{"actualSizeM":[0.32673362698624686,0.34583280469812361],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3,2],"shape":"donut","totalMoles":0.67179033117137221,"translationM":[-4.2258159194119571e-08,-0.00015510613948066521]}
+{"actualSizeM":[0.27233990085102766,0.4183079609117073],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3,2],"shape":"bunny","totalMoles":0.66084682777626469,"translationM":[-1.3434918022525721e-07,-0.00011405911693307402]}
+{"actualSizeM":[0.37027904800033706,0.34772091606214017],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3,2],"shape":"notes","totalMoles":0.71870309041549252,"translationM":[-6.0301425748310322e-05,-6.718147835860222e-05]}
+{"actualSizeM":[0.41692836751877449,0.36863241107823264],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3,2],"shape":"rabbit-cookie","totalMoles":0.66956675088493589,"translationM":[-9.0509821033535331e-06,-8.0780233269628354e-05]}
+{"actualSizeM":[0.33294174075424365,0.43385948664534868],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3,2],"shape":"treble","totalMoles":0.63598647216970827,"translationM":[-2.3953589141534337e-05,-9.2397564161128543e-05]}
+2026-12-05 22:11:52.949 gap-probe[83351:12728681] BalloonRenderMesh: 94个三角形三种扇心都无法避免翻转（形状顶点数285，细分级2）
+knobs: areafoldclip=1
+round cycle: 2131 frames
+heart cycle: 2131 frames
+donut cycle: 2131 frames
+bunny cycle: 2131 frames
+notes cycle: 2131 frames
+rabbit-cookie cycle: 2131 frames
+treble cycle: 2131 frames
+[k9] fires 329 clippedVertices 1916 zeroed 0 maxLostStep 2.2893264594669938 mm
+EXIT 0

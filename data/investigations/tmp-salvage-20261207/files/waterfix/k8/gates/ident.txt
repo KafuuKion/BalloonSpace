@@ -1,0 +1,9 @@
+many3 vertices base 025156c2ceda136b new 521de102caf87e75 DIFF(expected 025156c2ceda136b)
+many10 vertices base 1cf59763a84bd5e3 new d5f77f1d9a563dc0 DIFF(expected 1cf59763a84bd5e3)
+many20 vertices base 2a8484c6ed9556b3 new c453ac3e3a0e2115 DIFF(expected 2a8484c6ed9556b3)
+knob20 vertices base 055167a925368e57 new 736ed85accedea9a DIFF(expected 055167a925368e57)
+heart files 3 md5set base e098dbf14b1f new 590ad48e7a77 stdout DIFF DIFF
+reqj-heart files 2 md5set base f8473eb5ef96 new 01575c4a0dd8 stdout DIFF DIFF
+reqj-donut files 2 md5set base 6fbe6f21c47f new 15d2a2b9a87b stdout DIFF DIFF
+reqj-rabbit-cookie files 2 md5set base 0dc46e1e4693 new 64258cfb25ed stdout DIFF DIFF
+SOMETHING DIFFERS

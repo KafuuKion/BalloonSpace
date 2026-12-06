@@ -1,0 +1,21 @@
+ 3 balloons (150 frames x 3 rounds, interleaved; load avg 8.5 10.2 11.1)
+  prepareGeometries calling-thread CPU ms/frame: serial mean 0.668 med 0.664 p90 0.705 | parallel mean 0.197 med 0.194 p90 0.213
+  prepareGeometries wall ms/frame: serial mean 0.670 med 0.664 p90 0.712 | parallel mean 0.366 med 0.363 p90 0.395
+  prepareGeometries process CPU ms/frame: serial mean 0.669 med 0.665 p90 0.704 | parallel mean 0.730 med 0.726 p90 0.776
+  whole render() calling-thread CPU ms/frame: serial mean 0.726 med 0.720 p90 0.766 | parallel mean 0.255 med 0.252 p90 0.283
+  whole render() wall ms/frame: serial mean 1.245 med 1.230 p90 1.309 | parallel mean 0.938 med 0.922 p90 1.010
+  whole render() process CPU ms/frame: serial mean 0.824 med 0.810 p90 0.885 | parallel mean 0.877 med 0.862 p90 0.950
+10 balloons (150 frames x 3 rounds, interleaved; load avg 8.7 10.2 11.1)
+  prepareGeometries calling-thread CPU ms/frame: serial mean 2.359 med 2.360 p90 2.441 | parallel mean 0.526 med 0.500 p90 0.699
+  prepareGeometries wall ms/frame: serial mean 2.365 med 2.366 p90 2.457 | parallel mean 0.709 med 0.706 p90 0.756
+  prepareGeometries process CPU ms/frame: serial mean 2.360 med 2.360 p90 2.442 | parallel mean 3.002 med 3.020 p90 3.121
+  whole render() calling-thread CPU ms/frame: serial mean 2.514 med 2.516 p90 2.597 | parallel mean 0.659 med 0.651 p90 0.758
+  whole render() wall ms/frame: serial mean 3.490 med 3.489 p90 3.618 | parallel mean 1.703 med 1.656 p90 1.891
+  whole render() process CPU ms/frame: serial mean 2.683 med 2.675 p90 2.778 | parallel mean 3.283 med 3.298 p90 3.407
+20 balloons (150 frames x 3 rounds, interleaved; load avg 8.6 10.1 11.0)
+  prepareGeometries calling-thread CPU ms/frame: serial mean 4.854 med 4.867 p90 4.977 | parallel mean 1.040 med 1.078 p90 1.163
+  prepareGeometries wall ms/frame: serial mean 4.869 med 4.874 p90 4.996 | parallel mean 1.176 med 1.149 p90 1.288
+  prepareGeometries process CPU ms/frame: serial mean 4.856 med 4.870 p90 4.978 | parallel mean 6.103 med 6.121 p90 6.267
+  whole render() calling-thread CPU ms/frame: serial mean 5.141 med 5.144 p90 5.270 | parallel mean 1.302 med 1.333 p90 1.424
+  whole render() wall ms/frame: serial mean 6.431 med 6.428 p90 6.598 | parallel mean 2.596 med 2.548 p90 2.791
+  whole render() process CPU ms/frame: serial mean 5.319 med 5.311 p90 5.450 | parallel mean 6.505 med 6.513 p90 6.720

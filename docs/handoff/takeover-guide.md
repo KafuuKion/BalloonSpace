@@ -178,7 +178,7 @@ HANDOFF 条目的时间用 `date '+%H:%M'` 取，本机时区 +08。
 ### 7.3 工作树与临时数据
 
 - 工作树：`data/worktrees/` 下的 7 个工作树已在 22:55–23:00 用 `git worktree remove` 全部移除。移除前它们都没有未提交改动，halfwin、pilenap 的改动先提交到各自分支。分支都已推到 origin；需要时 `git worktree add data/worktrees/<名> claude/2d-<名>` 可原样重建。
-- 各线程的 tmp 目录（`$TMPDIR/balloonspace-claude/<线程>`）里的构建缓存已删；冻结探针、闸门输出与 RESUME 笔记还在，但 tmp 随时可能被清，说明文件里的数字才是持久记录。
+- 临时数据：`$TMPDIR/balloonspace-claude` 与 `$TMPDIR/balloonspace-gates` 已在 2026-12-07 抢救并删除。小文本（RESUME/NOTES、工具脚本、补丁、摘要）在 `data/investigations/tmp-salvage-20261207/files/`；指引里所有 `$TMPDIR/balloonspace-claude/...` 路径按该目录 README 的映射表对应到这里。冻结探针和闸门输出的大文件没有保留，需要时从提交重新构建（见第 3 节）；`balloonspace-gates` 的源码本来就在 `scripts/dev/gates/`。
 
 **已知但未修的产品缺陷（线程 BA 读码，未运行确认）**：柔软度设为 0 时，含水的球从刚性模式开始的第一帧起就被拒帧，App 约 3 s 后失败。原因是 `updateWorldFreeze` 给所有非喉道区域设了 `frozenArea`，而湿腔目标 `resolveSharedWetTarget`（RegionSelectedDryReference.swift 约 377 行）遇到 `frozenArea` 非空就抛 `invalidStock`。
 

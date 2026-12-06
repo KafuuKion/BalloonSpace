@@ -1,0 +1,4 @@
+families together (round,heart,donut,bunny,notes,rabbit-cookie,treble): 667 frames, 4669 balloon geometries (62904770 32-bit values), geometry mismatches 0, frames with pixel mismatch 0
+crowd 3: 120 frames, 360 balloon geometries (3889200 32-bit values), geometry mismatches 0, frames with pixel mismatch 0
+crowd 10: 120 frames, 1200 balloon geometries (15206400 32-bit values), geometry mismatches 0, frames with pixel mismatch 0
+crowd 20: 120 frames, 2400 balloon geometries (31251600 32-bit values), geometry mismatches 0, frames with pixel mismatch 0

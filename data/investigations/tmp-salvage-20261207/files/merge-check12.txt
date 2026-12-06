@@ -1,0 +1,8 @@
+probe build exit 0
+rh-shallow identical to combined check
+rh-deep identical to combined check
+gd-mod identical to combined check
+gd-deep identical to combined check
+current landing: impact 0.80 m/s, first contact 0.167 s, height compression 27.9 mm (h 0.383 -> 0.355), width change +2.3 mm, floor-clearanc
+app build exit 0
+Revision: 11e4851c

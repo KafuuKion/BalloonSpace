@@ -1,0 +1,19 @@
+diff --git a/Sources/BalloonCore/PhysicsWorld.swift b/Sources/BalloonCore/PhysicsWorld.swift
+index afb6e640..549e503b 100644
+--- a/Sources/BalloonCore/PhysicsWorld.swift
++++ b/Sources/BalloonCore/PhysicsWorld.swift
+@@ -5934,11 +5934,11 @@ public final class PhysicsWorld {
+             // supported, even when the centroid overlap flag changes.
+             let supported = balloons.map { $0.frameContacts.contains { !$0.isBalloon } }
+             if supported.contains(true) {
++                // The per-body part of the row test, read once per body instead of once per row.
++                let peerEligible = balloons.map { $0.body.useCurrentNumericalEndpoint && $0.layer == .normal }
+                 let compressedPeers = frameCandidates.filter { candidate in
+                     let i = candidate.vertexBalloon, j = candidate.edgeBalloon
+-                    return i != j && bodies[i].useCurrentNumericalEndpoint && bodies[j].useCurrentNumericalEndpoint
+-                        && balloons[i].layer == .normal && balloons[j].layer == .normal
+-                        && (supported[i] || supported[j])
++                    return i != j && peerEligible[i] && peerEligible[j] && (supported[i] || supported[j])
+                 }
+                 if !compressedPeers.isEmpty {
+                     contactSolver.project(compressedPeers, balloons: bodies, friction: 0, dt: dt,

@@ -1,0 +1,79 @@
+TASK M - neck under the real load (R13/R14, Q67/Q69/Q74/Q75) - agent M, 2026-12-03
+Worktree ~/Documents/Dev/BalloonSpace/.claude/worktrees/agent-a7301ab048f09a218
+Branch worktree-agent-a7301ab048f09a218 (base claude/2d-continuation 96c400e8), not pushed.
+Commits: f46a91e1 core (SoftBalloon only), 38a641ce probe (reqj jag/jagN metric, BS_KNOBS=gasload=0).
+
+DIAGNOSIS (c) - not a reporting artifact
+  The live selected route has no gas response to compression at all:
+  - Region.evaluateDryTarget solves the FREE equilibrium of the moles against the
+    authored normal bulk demand ("the live contour ... compression must not redefine
+    the free recovery equilibrium"); the chamber pressure published as pressureDeltaPa
+    is that equilibrium pressure (GasNetwork -> checkedEquilibriumPressure).
+  - The unified material pass (projectUnifiedMaterialResponse) has shape rows to the
+    rigid-fitted authored goal, tension-only edge rows and area-neutral curvature rows;
+    the area/pressure projection was removed ("folds thin soft arcs").
+  - So a held balloon simply loses area (round -18 %, live isothermal gas would be
+    ~42 kPa instead of the reported 4.1 kPa) and only the shape rows pull it back.
+  What drove the squeezed neck: the free neck is pulled to its standard tube while the
+  walls compress the body's bottom arc horizontally into the neck root -> bulb + teeth.
+  (b): neck softness only scaled stretched-edge rows (dominated by shape rows);
+  Donut/Treble have no local neck edges -> bit-identical.
+
+DESIGN (one rule, every family, SoftBalloon.storeSelectedBodyGoal + advanceGasLoad)
+  - Held area: contact (penetration records, window sweeps via teleport, peer contact
+    via displace, resting on the body's static wall planes; NOT the neck tube itself)
+    measured as the area by which held vertices sit inside the rigid-fitted
+    free-equilibrium goal. Drive = min(held, area deficit).
+  - Load area L integrated per substep (tau 0.24 s = 2x material response):
+    dL/dt = (drive - L/g)/tau, g = membrane dA/dP along the balloon's own authored
+    path (selected reference evaluatePath, s0 -> halfway to MAX) x isothermal gas
+    dP/dA; g = 0 on the falling-pressure plateau (whole held volume restored).
+    Anti-windup: L <= 1.5 x held area (boxed-in balloon). Relaxes after release.
+  - Body goal = authored keyframe path at the loaded area (standard -> MAX, homothetic
+    beyond MAX): neck lengthens AND widens together like the authored MAX neck, free
+    body parts bulge. Edge targets and curvature goal follow (same goal).
+  - Neck softness = compliance: the neck's own lengthening on that path x 1/gain
+    (0.25 at 0, 1 at 50, 4 at 100; capped at the MAX neck length). Neck found from the
+    standard keyframe (walk from the mouth region to 2x narrowest width) - Donut and
+    Treble included.
+  - No contact -> no load -> goal unchanged.
+  Constants introduced: tau 0.24 s, wall-touch 0.5 mm, anti-windup 1.5 (the largest of
+  1/1.5/2/none that kept every side-press case at or below its old peak overlap).
+
+RESULTS (reqj, gravity 0, before = same binary with gasload=0, byte-identical to the
+previous line on every shared column). Held squeeze to 60 % width, end of hold:
+  neck material length / mid width / end width (mm), dip, teeth (max turn deg / #>45deg)
+  family         before                         after
+  round          55.3/24.3/18.5 dip.46 168/28   77.0/57.1/52.3 dip.17 142/8
+  heart          28.5/22.0/34.2 (neck in window) 68.4/48.8/52.9 dip.05 180/20
+  donut          44.6/28.2/23.2 dip.33 179/20   72.1/65.3/60.6 dip.08 142/6
+  bunny          51.4/15.0/ 5.8 dip.81 177/23   83.5/59.7/53.7 dip.14  93/5
+  notes          45.7/32.3/37.2 dip.21 179/16   62.5/53.7/58.1 dip.10 168/7
+  rabbit-cookie  42.2/24.8/21.8 dip.23 177/16   59.2/44.8/43.1 dip.07 162/7
+  treble         36.3/21.6/21.5 dip.58 149/5    47.2/35.4/34.8 dip.67  58/1
+  knot width 12.3-14.0 mm before and after.
+  Neck softness 0 vs 100 (held squeeze, neck length mm): before <=1.3 mm apart
+  (Donut/Treble identical); after round 71.5/90.3, heart 62.0/80.0, donut 68.0/78.1,
+  bunny 77.0/95.3, notes 58.0/73.6, rabbit 55.2/71.9, treble 44.9/56.5.
+  >10 mm shape jumps in held squeeze: heart 24->11, donut 3->0, notes 0->6 (retract,
+  max 11.4 mm), rabbit 2->3; others 0.
+  Passing items: deflated/standard/MAX/def2/puff states after the squeeze within
+  0.02 mm/cm2 of before; soft0/soft100/inject/untie scenarios byte-identical.
+  Side press peak overlap pt2 (heart .85/.6, gdonut .75/.6): before 0/1/17/12,
+  after 0/1/0/6; >10 pt jumps 0; seam jag mean mm 2.75/2.94/1.82/4.76 -> 2.62/4.09/2.71/5.30.
+  Landing: first contact 0.150 s, compression 28.0 mm, hops 15.4/3.4 mm (unchanged).
+  Physics CPU in side press +5..16 % (contact frames only).
+
+VARIANTS TRIED (not kept): instantaneous load only (weak, teeth stay); per-vertex
+path coordinate for neck softness (waist at 100, folded goal at 0); full volume
+restoration without bound (landing +11 % contact time before neck exclusion; side
+press Heart 0.6 overlap 19-23 pt2); g from chord to the MAX keyframe (Donut/Treble
+hardly respond); anti-windup 1x (teeth stay) / 2x (Heart 0.6 6 pt2); neck softness
+scaling width too (waist at 100, more teeth at 0).
+
+VIDEOS (offscreen physics outline, left/top = before, right/bottom = after)
+  reqjM-heldsqueeze-before-after.mp4        held squeeze, 7 families x 7.5 s
+  reqjM-necksoftness-0-100-before-after.mp4 neck softness 0 | 100, before row / after row
+  reqjM-neck-states-cycle-before-after-2x.mp4 full reqj cycle (unheld squeeze, deflate,
+                                              standard, MAX, puffs), 2x speed
+Data: reqjM-data/ (samples per family before/after, side press + feel outputs, scripts).

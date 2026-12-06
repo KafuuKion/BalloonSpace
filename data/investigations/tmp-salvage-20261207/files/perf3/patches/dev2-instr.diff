@@ -1,0 +1,712 @@
+diff --git a/Sources/BalloonCore/ContactSolver.swift b/Sources/BalloonCore/ContactSolver.swift
+index 1bd92a2b..6e47880f 100644
+--- a/Sources/BalloonCore/ContactSolver.swift
++++ b/Sources/BalloonCore/ContactSolver.swift
+@@ -680,13 +680,20 @@ public struct ContactSolver {
+             @inline(__always) func cx(_ x: Double) -> Int { min(max(Int((x - minX) * invCell), 0), nx - 1) }
+             @inline(__always) func cy(_ y: Double) -> Int { min(max(Int((y - minY) * invCell), 0), ny - 1) }
+             // 2. 计数 → 前缀和 → 填充（CSR）
++            let p3g = P3.on ? P3.now() : 0
+             let cellCount = nx * ny
+             if cellCounts.count < cellCount + 1 {
+                 cellCounts = [Int32](repeating: 0, count: cellCount + 1)
+                 cellStart = [Int32](repeating: 0, count: cellCount + 1)
+             } else {
+-                for i in 0...cellCount { cellCounts[i] = 0 }
+-            }
++                cellCounts.withUnsafeMutableBufferPointer { counts in for i in 0...cellCount { counts[i] = 0 } }
++            }
++            // Each member edge's cell range, in member and edge order, computed once for both
++            // passes. The counts, prefix sums and entries are written through buffers (as array
++            // subscripts every store re-checked uniqueness and bounds); every index is in range by
++            // construction: cells from the clamped cx/cy, entries from the prefix sums.
++            var ranges: [(x0: Int32, x1: Int32, y0: Int32, y1: Int32)] = []
++            ranges.reserveCapacity(members.reduce(0) { $0 + counts[$1] })
+             var insertions = 0
+             for bi in members {
+                 let b = balloons[bi]
+@@ -698,34 +705,44 @@ public struct ContactSolver {
+                     let p = pos[e], q = pos[nxt[e]]
+                     let x0 = cx(min(p.x, q.x) - r), x1 = cx(max(p.x, q.x) + r)
+                     let y0 = cy(min(p.y, q.y) - r), y1 = cy(max(p.y, q.y) + r)
+-                    for ix in x0...x1 { for iy in y0...y1 { cellCounts[iy * nx + ix] += 1; insertions += 1 } }
++                    precondition(x0 <= x1 && y0 <= y1)
++                    ranges.append((Int32(x0), Int32(x1), Int32(y0), Int32(y1)))
++                    insertions += (x1 - x0 + 1) * (y1 - y0 + 1)
++                }
++            }
++            cellCounts.withUnsafeMutableBufferPointer { cellCounts in
++                for range in ranges {
++                    for ix in Int(range.x0)...Int(range.x1) {
++                        for iy in Int(range.y0)...Int(range.y1) { cellCounts[iy * nx + ix] += 1 }
++                    }
+                 }
+             }
+-            cellStart[0] = 0
+-            for i in 0..<cellCount { cellStart[i + 1] = cellStart[i] + cellCounts[i] }
+             if cellEdges.count < insertions { cellEdges = [Int32](repeating: 0, count: insertions) }
+-            for i in 0..<cellCount { cellCounts[i] = cellStart[i] }  // 复用为写指针
+-            for bi in members {
+-                let b = balloons[bi]
+-                let r = capsuleRadius + marginEffective + speedMargin[bi]
+-                let n = b.vertexCount
+-                let base = offsets[bi]
+-                let pos = b.solverPositions
+-                let nxt = b.nextVertex
+-                for e in 0..<n {
+-                    let p = pos[e], q = pos[nxt[e]]
+-                    let x0 = cx(min(p.x, q.x) - r), x1 = cx(max(p.x, q.x) + r)
+-                    let y0 = cy(min(p.y, q.y) - r), y1 = cy(max(p.y, q.y) + r)
+-                    let g = Int32(base + e)
+-                    for ix in x0...x1 {
+-                        for iy in y0...y1 {
+-                            let c = iy * nx + ix
+-                            cellEdges[Int(cellCounts[c])] = g
+-                            cellCounts[c] += 1
++            cellStart.withUnsafeMutableBufferPointer { cellStart in
++            cellCounts.withUnsafeMutableBufferPointer { cellCounts in
++            cellEdges.withUnsafeMutableBufferPointer { cellEdges in
++                cellStart[0] = 0
++                for i in 0..<cellCount { cellStart[i + 1] = cellStart[i] + cellCounts[i] }
++                for i in 0..<cellCount { cellCounts[i] = cellStart[i] }  // 复用为写指针
++                var k = 0
++                for bi in members {
++                    let base = offsets[bi]
++                    for e in 0..<counts[bi] {
++                        let range = ranges[k]; k += 1
++                        let g = Int32(base + e)
++                        for ix in Int(range.x0)...Int(range.x1) {
++                            for iy in Int(range.y0)...Int(range.y1) {
++                                let c = iy * nx + ix
++                                cellEdges[Int(cellCounts[c])] = g
++                                cellCounts[c] += 1
++                            }
+                         }
+                     }
+                 }
+-            }
++            }}}
++            if P3.on { P3.add("build.grid", P3.now() - p3g, extra: Double(cellCount), extra2: Double(insertions)) }
++            let p3q = P3.on ? P3.now() : 0
++            defer { if P3.on { P3.add("build.query", P3.now() - p3q, extra: Double(out.count)) } }
+             // 3. 逐顶点查询（各气球位置数组先取到局部，避免每个元素访问都做类属性的动态独占检查）
+             // The per-edge reads and stamp stores go through buffer pointers: as
+             // array subscripts each compiled to out-of-line uniqueness/bounds
+@@ -4752,21 +4769,28 @@ public struct ContactSolver {
+         // are filled; both passes read the same pose before Jacobi writeback.
+         var nearest: [NearestEdge] = []
+         let rPair = capsuleRadius
+-        for (index, c) in candidates.enumerated() where c.vertexBalloon != c.edgeBalloon {
+-            let a = balloons[c.vertexBalloon]
+-            let b = balloons[c.edgeBalloon]
+-            let p = a.solverPositions[c.vertex]
++        // Each body's arrays are read once for the whole scan (the pose is fixed until the
++        // Jacobi writeback), not through the body on every candidate and edge.
++        let positionsOf = balloons.map { $0.solverPositions }
++        let nextOf = balloons.map { $0.nextVertex }, prevOf = balloons.map { $0.prevVertex }
++        for index in candidates.indices {
++            let vb = candidates[index].vertexBalloon, eb = candidates[index].edgeBalloon
++            if vb == eb { continue }
++            let p = positionsOf[vb][candidates[index].vertex]
+             if nearest.isEmpty { nearest = Array(repeating: NearestEdge(), count: candidates.count) }
+-            let raw = Self.nearestEdge(point: p, on: b, edges: c.edges)
++            var raw = Self.nearestEdge(point: p, positions: positionsOf[eb], next: nextOf[eb], edges: candidates[index].edges)
++            guard let f = Self.nearestFeature(point: p, positions: positionsOf[eb], next: nextOf[eb], prev: prevOf[eb],
++                                              nearest: raw) else { nearest[index] = raw; continue }
++            // The feature goes with the row: `project` reads it instead of recomputing it.
++            raw.hasFeature = true; raw.normal = f.normal; raw.side = f.side
+             nearest[index] = raw
+-            guard let f = Self.nearestFeature(point: p, on: b, nearest: raw) else { continue }
+             if f.side >= 0 { continue }
+             let depth = f.distance + rPair
+             var k = -1
+             for (i, s) in intrusions.enumerated()
+-            where s.vertexBalloon == c.vertexBalloon && s.edgeBalloon == c.edgeBalloon { k = i; break }
++            where s.vertexBalloon == vb && s.edgeBalloon == eb { k = i; break }
+             if k < 0 {
+-                intrusions.append(PairIntrusion(vertexBalloon: c.vertexBalloon, edgeBalloon: c.edgeBalloon,
++                intrusions.append(PairIntrusion(vertexBalloon: vb, edgeBalloon: eb,
+                                                 count: 0, sumDepth: 0, sumNormal: .zero, escape: .zero, wrapped: false))
+                 k = intrusions.count - 1
+             }
+@@ -4823,6 +4847,10 @@ public struct ContactSolver {
+         var t = 0.0
+         var q = Vector2.zero
+         var distance = Double.infinity
++        /// Set by `collectIntrusions` when `nearestFeature` found the feature: its normal and side.
++        var hasFeature = false
++        var normal = Vector2.zero
++        var side = 0.0
+     }
+ 
+     /// Fewest bodies in one layer for which `buildCandidates` queries the bodies in parallel.
+@@ -4833,12 +4861,19 @@ public struct ContactSolver {
+     // raw feature that the main projection previously retained.
+     @inline(__always)
+     private static func nearestEdge(point p: Vector2, on b: SoftBalloon, edges: [Int]) -> NearestEdge {
++        // Read the body's arrays once, not through the class on every edge.
++        nearestEdge(point: p, positions: b.solverPositions, next: b.nextVertex, edges: edges)
++    }
++
++    @inline(__always)
++    private static func nearestEdge(point p: Vector2, positions: [Vector2], next: [Int], edges: [Int]) -> NearestEdge {
+         var bestEdge = -1
+         var bestT = 0.0
+         var bestQ = Vector2.zero
+         var bestDist = Double.infinity
+-        // Read the body's arrays once, not through the class on every edge.
+-        let positions = b.solverPositions, next = b.nextVertex
++        // The squared distance of the best edge: the root is monotone, so an edge whose square is
++        // not below it cannot have a smaller distance and is passed over without taking the root.
++        var bestSquare = Double.infinity
+         for e in edges {
+             let pa = positions[e], pb = positions[next[e]]
+             let ab = pb - pa
+@@ -4847,8 +4882,10 @@ public struct ContactSolver {
+             var t = (p - pa).dot(ab) / l2
+             t = Swift.min(Swift.max(t, 0.0), 1.0)
+             let q = pa + ab * t
+-            let d = q.distance(to: p)
+-            if d < bestDist { bestDist = d; bestEdge = e; bestT = t; bestQ = q }
++            let square = (q - p).lengthSquared   // q.distance(to: p) is the root of this
++            if !ContactSolver.p3NoRoot && square >= bestSquare { continue }
++            let d = square.squareRoot()
++            if d < bestDist { bestDist = d; bestSquare = square; bestEdge = e; bestT = t; bestQ = q }
+         }
+         return NearestEdge(edge: bestEdge, t: bestT, q: bestQ, distance: bestDist)
+     }
+@@ -4899,11 +4936,17 @@ public struct ContactSolver {
+     }
+ 
+     private static func nearestFeature(point p: Vector2, on b: SoftBalloon, nearest: NearestEdge)
++        -> (edge: Int, t: Double, distance: Double, normal: Vector2, side: Double)? {
++        nearestFeature(point: p, positions: b.solverPositions, next: b.nextVertex, prev: b.prevVertex, nearest: nearest)
++    }
++
++    @inline(__always)
++    private static func nearestFeature(point p: Vector2, positions: [Vector2], next: [Int], prev: [Int], nearest: NearestEdge)
+         -> (edge: Int, t: Double, distance: Double, normal: Vector2, side: Double)? {
+         guard nearest.edge >= 0 else { return nil }
+         let bestEdge = nearest.edge, bestT = nearest.t, bestQ = nearest.q, bestDist = nearest.distance
+-        let e0 = bestEdge, e1 = b.nextVertex[bestEdge]
+-        let pa = b.solverPositions[e0], pb = b.solverPositions[e1]
++        let e0 = bestEdge, e1 = next[bestEdge]
++        let pa = positions[e0], pb = positions[e1]
+         let ab = pb - pa
+         let len = ab.length
+         if len < 1e-12 { return nil }
+@@ -4911,8 +4954,8 @@ public struct ContactSolver {
+         var featureNormal = outward
+         if bestT <= 0 || bestT >= 1 {
+             let k = bestT <= 0 ? e0 : e1
+-            let prev = b.solverPositions[b.prevVertex[k]], next = b.solverPositions[b.nextVertex[k]]
+-            let e = next - prev
++            let before = positions[prev[k]], after = positions[next[k]]
++            let e = after - before
+             featureNormal = Vector2(x: e.y, y: -e.x).normalized(or: outward)
+         }
+         let side = (p - bestQ).dot(featureNormal)
+@@ -5023,7 +5066,10 @@ public struct ContactSolver {
+             untangleNetP[i] = .zero; untangleNetL[i] = 0; untangleNetHit[i] = false
+             penFade[i] = 1; barrierOverrun[i] = false; penFadeDir[i] = .zero
+         }
+-        for i in 0..<total { accum[i] = .zero; accumShift[i] = .zero; pairPenetrationNow[i] = 0 }
++        // Through buffers: element stores through `self` re-checked uniqueness on every write.
++        accum.withUnsafeMutableBufferPointer { for i in 0..<total { $0[i] = .zero } }
++        accumShift.withUnsafeMutableBufferPointer { for i in 0..<total { $0[i] = .zero } }
++        pairPenetrationNow.withUnsafeMutableBufferPointer { for i in 0..<total { $0[i] = 0 } }
+         let frictionMode = !normalPositionOnly && friction > 0 ? ContactSolver.contactFrictionAveraging : 0
+         let averageFriction = frictionMode == 1 || frictionMode == 2
+         let sequentialFriction = frictionMode == 3 || frictionMode == 9
+@@ -5055,8 +5101,11 @@ public struct ContactSolver {
+         let fixConsistentSide = ContactSolver.earFixMode == "a" || ContactSolver.earFixMode == "ac"
+         let fixBacktrack = ContactSolver.earFixMode == "b"
+         let pairNearest: [NearestEdge]
++        let p3t0 = P3.on ? P3.now() : 0
++        defer { if P3.on { P3.add("project.total.\(normalPositionOnly ? (seamRows ? "closure" : "latepeer") : "early")", P3.now() - p3t0, extra: Double(candidates.count)) } }
+         if ContactSolver.earFixMode != "off" {
+             pairNearest = collectIntrusions(candidates, balloons: balloons)
++            if P3.on { P3.add("project.collectIntrusions", P3.now() - p3t0, extra: Double(candidates.filter { $0.vertexBalloon != $0.edgeBalloon }.count), extra2: Double(candidates.reduce(0) { $0 + $1.edges.count })) }
+         } else {
+             pairNearest = []
+             if !wrappedPairs.isEmpty { wrappedPairs.removeAll(keepingCapacity: true) }
+@@ -5070,7 +5119,25 @@ public struct ContactSolver {
+         var numericalRows:[NumericalSample]=[]
+         var numericalDomains:[Int:MaterialDomainIndex]=[:]
+         var touched = false
+-        for (candidateIndex, c) in candidates.enumerated() {
++        let p3t1 = P3.on ? P3.now() : 0
++        defer { if P3.on { P3.add("project.zz.loopEnd-to-return", 0) } }
++        // A pair row whose feature `collectIntrusions` found (same pose, same arithmetic as steps
++        // 1 and 2 below) and that leaves no penetration is skipped before either body is read:
++        // the full path below reaches `pen >= 0` for it without any other effect. Not for the
++        // material response, the entry backtrack (which acts before that test), counters, or a
++        // closure row that is inside its peer (its distance comes from the separation line).
++        let rejectPairRows = !pairNearest.isEmpty && !useMaterialResponse && !fixBacktrack
++            && !ContactSolver.diagnosticCounters && !ContactSolver.p3NoReject
++        for candidateIndex in candidates.indices {
++            if rejectPairRows && candidates[candidateIndex].vertexBalloon != candidates[candidateIndex].edgeBalloon {
++                let f = pairNearest[candidateIndex]
++                if f.hasFeature && !(normalPositionOnly && candidates[candidateIndex].materialInterior) {
++                    let dist = f.side >= 0 ? f.distance : -f.distance
++                    let pen = normalPositionOnly ? dist : dist - rPair
++                    if pen >= 0 { continue }
++                }
++            }
++            let c = candidates[candidateIndex]
+             let a = balloons[c.vertexBalloon]
+             let b = balloons[c.edgeBalloon]
+             let isSelf = c.vertexBalloon == c.edgeBalloon
+@@ -5589,6 +5656,9 @@ public struct ContactSolver {
+             }
+             touched = true
+         }
++        if P3.on { P3.add("project.mainLoop", P3.now() - p3t1) }
++        let p3t2 = P3.on ? P3.now() : 0
++        defer { if P3.on { P3.add("project.afterLoop(apply)", P3.now() - p3t2) } }
+         if averageFriction && !frictionRows.isEmpty {
+             // See `contactFrictionAveraging`. Mode 1: each vertex's friction sum divided by its
+             // row share; mode 2: each row scaled by the share of its most shared participant
+@@ -5670,6 +5740,8 @@ public struct ContactSolver {
+             for v in 0..<b.vertexCount {
+ 
+                 let d = accum[base + v]
++                // An untouched vertex (exact zero) has length 0 below; skip it without the root.
++                if d.x == 0 && d.y == 0 { continue }
+                 let len = d.length
+                 if len <= 0 { continue }
+                 if normalPositionOnly, let supports = windowSupports?[bi][v] {
+@@ -5688,6 +5760,7 @@ public struct ContactSolver {
+                     }
+                 }
+                 let scale = len > clamp ? clamp / len : 1.0
++                if P3.on { P3.add("project.displaceCalls", 0) }
+                 b.displace(vertex: v, by: d * scale); guard b.provenanceFailureReason == nil else { return }
+                 let s = normalPositionOnly && !(seamRows && ContactSolver.closureCancelsApproach) ? d : accumShift[base + v]
+                 if s.lengthSquared > 0 { b.shiftPrevious(vertex: v, by: s * scale); guard b.provenanceFailureReason == nil else { return } }
+@@ -5702,7 +5775,9 @@ public struct ContactSolver {
+         guard balloons.allSatisfy({$0.provenanceFailureReason == nil}) else{return}
+         // 滚动球间穿透记录（决策172）：没接触到的顶点自然归零，接触解除后不留陈值
+         if !normalPositionOnly && lastPairPenetration.count >= total {
+-            for i in 0..<total { lastPairPenetration[i] = pairPenetrationNow[i] }
++            pairPenetrationNow.withUnsafeBufferPointer { now in
++                lastPairPenetration.withUnsafeMutableBufferPointer { last in for i in 0..<total { last[i] = now[i] } }
++            }
+         }
+     }
+ 
+@@ -5924,3 +5999,32 @@ public struct ContactSolver {
+     }
+     // END transactional memory
+ }
++
++// P3-INSTR-BEGIN (temporary, never committed)
++
++extension ContactSolver { static let p3NoReject = ProcessInfo.processInfo.environment["BS_P3_NOREJECT"] == "1"
++    static let p3NoRoot = ProcessInfo.processInfo.environment["BS_P3_NOROOT"] == "1" }
++enum P3 {
++    static let on = ProcessInfo.processInfo.environment["BS_P3_TIMERS"] == "1"
++    static let lock = NSLock()
++    static var acc: [String: (n: Int, ns: UInt64, extra: Double, extra2: Double, mx: UInt64)] = [:]
++    static var registered = false
++    @inline(__always) static func now() -> UInt64 { clock_gettime_nsec_np(CLOCK_UPTIME_RAW) }
++    static func add(_ key: String, _ ns: UInt64, extra: Double = 0, extra2: Double = 0, mx: UInt64 = 0) {
++        lock.lock(); defer { lock.unlock() }
++        if !registered {
++            registered = true
++            atexit { P3.dump() }
++        }
++        var e = acc[key] ?? (0, 0, 0, 0, 0)
++        e.n += 1; e.ns += ns; e.extra += extra; e.extra2 += extra2; e.mx = Swift.max(e.mx, mx)
++        acc[key] = e
++    }
++    static func dump() {
++        for (k, e) in acc.sorted(by: { $0.key < $1.key }) {
++            FileHandle.standardError.write(String(format: "P3 %@ n=%d total_ms=%.2f mean_us=%.2f extra=%.1f extra2=%.1f maxitem_us=%.1f\n",
++                k, e.n, Double(e.ns) / 1e6, Double(e.ns) / 1e3 / Double(max(e.n, 1)), e.extra, e.extra2, Double(e.mx) / 1e3).data(using: .utf8)!)
++        }
++    }
++}
++// P3-INSTR-END
+diff --git a/Sources/BalloonCore/PhysicsWorld.swift b/Sources/BalloonCore/PhysicsWorld.swift
+index 743ca2e7..cdb4d57a 100644
+--- a/Sources/BalloonCore/PhysicsWorld.swift
++++ b/Sources/BalloonCore/PhysicsWorld.swift
+@@ -1143,12 +1143,18 @@ public final class PhysicsWorld {
+             } else if !sleepPairPenetration.isEmpty { sleepPairPenetration = [:] }
+             lastSteppedBodies = stepped; lastStepHadSleepers = !dormant.isEmpty
+             contactRampFrame = (delta, n)
++            let p3a = P3.on ? P3.now() : 0
+             beginFrame(frameDt: delta)
++            if P3.on { P3.add("frame.beginFrame", P3.now() - p3a) }
+             for _ in 0..<n {
++                let p3s = P3.on ? P3.now() : 0
+                 try substep(dt: dt)
++                if P3.on { P3.add("frame.substep", P3.now() - p3s) }
+                 provenanceCompletedSubsteps += 1
+             }
++            let p3e = P3.on ? P3.now() : 0
+             try endFrame(frameDt: delta)
++            if P3.on { P3.add("frame.endFrame", P3.now() - p3e) }
+             try checkProvenanceBodyFailures(phase: "frame_completion")
+             simTime += delta
+         }
+@@ -1167,7 +1173,9 @@ public final class PhysicsWorld {
+         tick += 1
+         // No per-frame Donut chart build: the product world never published it, and a
+         // reference Donut is drawn from its asset mesh like every other reference body.
++        let p3m = P3.on ? P3.now() : 0
+         var snapshot = makeSnapshot()
++        if P3.on { P3.add("frame.makeSnapshot", P3.now() - p3m) }
+         if runtimeBackend == .ownedProduction {
+             guard snapshot.balloons.map(\.id)==balloons.map(\.id) else {
+                 throw OwnedRuntimeFailure.unsupportedTransition("frame_binding")
+@@ -5301,7 +5309,8 @@ public final class PhysicsWorld {
+         // 4. 接触：边界 → 窗口（SDF与扫掠）→ 气球间。L3层（超容量）用包围圆整体推出，不做逐顶点接触
+         // Preserve the exact per-body wall selection made at the contact stage;
+         // a later centroid shift must not silently select another display's walls.
+-        var substepWalls: [BalloonID: [HalfPlaneWall]] = [:]
++let p3_walls1 = P3.on ? P3.now() : 0
++                var substepWalls: [BalloonID: [HalfPlaneWall]] = [:]
+         for b in balloons {
+             let dragged = (drag?.id == b.id) || (grab?.balloonID == b.id)
+             let skipWalls = b.isRemoving || (settings.boundaryMode == .soft && dragged)
+@@ -5334,7 +5343,8 @@ public final class PhysicsWorld {
+             }
+             if let hook = SoftBalloon.diagnosticAnyStageHook { hook("1.7墙窗", b.body) }
+         }
+-        func refreshNumericalContactSupport() {
++if P3.on { P3.add("sec.walls1", P3.now() - p3_walls1) }
++                func refreshNumericalContactSupport() {
+             contactSolver.numericalTranslationEnabled=balloons.map { b in
+                 pins[b.id] == nil && drag?.id != b.id
+             }
+@@ -5348,7 +5358,8 @@ public final class PhysicsWorld {
+         refreshNumericalContactSupport()
+         provenancePhase = "shared_contacts"; provenanceBody = nil; provenanceBodyID = nil
+         try checkProvenanceFailureInjection()
+-        if !frameCandidates.isEmpty {
++let p3_earlyProject = P3.on ? P3.now() : 0
++                if !frameCandidates.isEmpty {
+             contactSolver.project(frameCandidates, balloons: bodies, friction: settings.balloonFriction, dt: dt)
+             try checkProvenanceBodyFailures(phase: "shared_contacts")
+             if let hook = SoftBalloon.diagnosticAnyStageHook { for b in bodies { hook("1.9球间", b) } }
+@@ -5362,7 +5373,8 @@ public final class PhysicsWorld {
+                 }
+             }
+         }
+-        // 缠绕兜底（耳朵吸入，需求方 2026-09-18 缺陷 7 的候选丙；默认关）：
++if P3.on { P3.add("sec.earlyProject", P3.now() - p3_earlyProject) }
++                // 缠绕兜底（耳朵吸入，需求方 2026-09-18 缺陷 7 的候选丙；默认关）：
+         // 下面那条深重叠判据用的是「质心距 < 0.85 ×（两球等面积圆半径之和）」，而**耳朵伸出质心的距离
+         // 远超等效半径**——球被耳朵卷住时实测质心距 183 mm、门限只有 138 mm，永远判不成深重叠对；
+         // 逐顶点接触这时也救不了：耳朵把球围成一圈，各顶点的最近墙法向指向四面八方，
+@@ -5470,6 +5482,19 @@ public final class PhysicsWorld {
+ 
+         // 5. 腔面积 → 逐边 → 形状匹配
+         noteAngular("接触")
++        // With no command hold, pin, band, shared node, stage hook or angular budget, every step
++        // from the internal constraints to the shared endpoint preparation reads and writes only
++        // its own body, so each body runs them all in one parallel stage (see
++        // `prepareInternalToEndpointConcurrently`).
++        let fusedToEndpoint = PhysicsWorld.parallelBodyStages && !PhysicsWorld.p3NoFuse
++            && balloons.count >= PhysicsWorld.parallelBodyStagesMinBalloons
++            && runtimeBackend == .ownedProduction && surfaceForce == nil && pins.isEmpty && rubberBands.isEmpty
++            && sharedNodes.isEmpty && SoftBalloon.diagnosticAnyStageHook == nil && !PhysicsWorld.debugAngularBudget
++        if fusedToEndpoint {
++            try prepareInternalToEndpointConcurrently(dt: dt, env: env, options: opts,
++                presetEmpty: balloons.map { presetEmptyIDs.contains($0.id) },
++                walls: balloons.map { substepWalls[$0.id] ?? [] })
++        } else {
+         if PhysicsWorld.parallelBodyStages && balloons.count >= PhysicsWorld.parallelBodyStagesMinBalloons {
+             let empty = balloons.map { presetEmptyIDs.contains($0.id) }
+             _ = forEachBodyConcurrently { body, k in
+@@ -5491,7 +5516,8 @@ public final class PhysicsWorld {
+         // Command holds the body frame, not each vertex. This is BEFORE late
+         // walls/contacts: they may still move it to a safe endpoint. Never snap
+         // back after contact acceptance or recapture a drifting hold target.
+-        if let state = surfaceForce, let g = grab, g.balloonID == state.balloonID,
++let p3_attach = P3.on ? P3.now() : 0
++                if let state = surfaceForce, let g = grab, g.balloonID == state.balloonID,
+            let b = instance(state.balloonID), pins[state.balloonID] == nil {
+             // Remove only the best-fit rigid rotation. Material deformation remains intact.
+             if let angle = Self.commandBodyRotation(reference: state.heldBodyReference,
+@@ -5554,7 +5580,9 @@ public final class PhysicsWorld {
+         }
+ 
+         try checkProvenanceBodyFailures(phase: "late_internal_projection")
+-        if let hook = SoftBalloon.diagnosticAnyStageHook { for b in balloons { hook("6.5附着", b.body) } }
++if P3.on { P3.add("sec.attach", P3.now() - p3_attach) }
++                if let hook = SoftBalloon.diagnosticAnyStageHook { for b in balloons { hook("6.5附着", b.body) } }
++        } // !fusedToEndpoint
+         // 7. 速度回算与阻尼
+         noteAngular("附着")
+         var jointStaticBodyIDs=Set<BalloonID>()
+@@ -5566,16 +5594,20 @@ public final class PhysicsWorld {
+         if runtimeBackend == .ownedProduction {
+             // Prepare all local endpoints first. In particular, an owned safe
+             // hold must be chosen BEFORE the other body receives shared correction.
+-            if PhysicsWorld.parallelBodyStages && balloons.count >= PhysicsWorld.parallelBodyStagesMinBalloons {
++            if fusedToEndpoint {
++                // Prepared in the per-body stage after the internal constraints.
++            } else if PhysicsWorld.parallelBodyStages && balloons.count >= PhysicsWorld.parallelBodyStagesMinBalloons {
+                 // Walls and the static material order stay serial (world methods); the per-body
+                 // endpoint preparation that follows reads only its own body.
+-                for b in balloons {
++let p3_prepWalls = P3.on ? P3.now() : 0
++                        for b in balloons {
+                     provenancePhase="shared_endpoint_prepare";provenanceBodyID=b.id;provenanceBody=b.body
+                     b.body.currentNumericalEndpointWallPlanes=(substepWalls[b.id] ?? []).filter{$0.velocity.lengthSquared==0}.map{($0.normal,$0.offset)}
+                     for wall in substepWalls[b.id] ?? [] {projectWallRecording(wall,on:b,dt:dt,normalOnly:true)}
+                     try b.body.projectStaticWallMaterialOrder()
+                 }
+-                let errors = forEachBodyConcurrently { body, _ in
++if P3.on { P3.add("sec.prepWalls", P3.now() - p3_prepWalls) }
++                        let errors = forEachBodyConcurrently { body, _ in
+                     try body.prepareEndpointForSharedFinalContact()
+                     body.noteReferenceBendingStage("6.25.prepared-endpoint")
+                 }
+@@ -5598,7 +5630,8 @@ public final class PhysicsWorld {
+                 b.body.noteReferenceBendingStage("6.25.prepared-endpoint")
+             }
+             }
+-            if ContactSolver.materialRunResponseEnabled {
++let p3_lateMaterial = P3.on ? P3.now() : 0
++                    if ContactSolver.materialRunResponseEnabled {
+                 // Keep all prepared material/drag/attachment motion as one absolute
+             // desired endpoint. Every existing late round starts at the previous
+             // accepted intermediate pose and chases this SAME endpoint.
+@@ -5895,8 +5928,10 @@ public final class PhysicsWorld {
+                     recordWindowSupport:record)
+                 try checkProvenanceBodyFailures(phase:"late_window_normal_contact")
+             }
++if P3.on { P3.add("sec.lateMaterial", P3.now() - p3_lateMaterial) }
+         }
+-        if runtimeBackend == .ownedProduction {
++        let p3_terminalWalls = P3.on ? P3.now() : 0
++                if runtimeBackend == .ownedProduction {
+             for b in balloons {for wall in substepWalls[b.id] ?? [] {
+                 if jointStaticBodyIDs.contains(b.id) && wall.velocity.lengthSquared==0 {continue}
+                 projectWallRecording(wall,on:b,dt:dt,normalOnly:true)
+@@ -5905,7 +5940,9 @@ public final class PhysicsWorld {
+                 try b.body.projectStaticWallMaterialOrder()
+             }
+         }
+-        if runtimeBackend == .ownedProduction && !ContactSolver.materialRunResponseEnabled && bodies.count > 1 {
++if P3.on { P3.add("sec.terminalWalls", P3.now() - p3_terminalWalls) }
++        let p3_latePeer = P3.on ? P3.now() : 0
++                if runtimeBackend == .ownedProduction && !ContactSolver.materialRunResponseEnabled && bodies.count > 1 {
+             // A wall can reopen peer penetration after the early response.
+             // Keep that contact through the final pose while either body is
+             // supported, even when the centroid overlap flag changes.
+@@ -5913,6 +5950,8 @@ public final class PhysicsWorld {
+             if supported.contains(true) {
+                 // The per-body part of the row test, read once per body instead of once per row.
+                 let peerEligible = balloons.map { $0.body.useCurrentNumericalEndpoint && $0.layer == .normal }
++                let p3f = P3.on ? P3.now() : 0
++                defer { if P3.on { P3.add("late.filter+project", P3.now() - p3f) } }
+                 let compressedPeers = frameCandidates.filter { candidate in
+                     let i = candidate.vertexBalloon, j = candidate.edgeBalloon
+                     return i != j && peerEligible[i] && peerEligible[j] && (supported[i] || supported[j])
+@@ -5936,7 +5975,9 @@ public final class PhysicsWorld {
+                 }
+                 for closurePass in 0..<PhysicsWorld.latePeerClosurePasses {
+                     // Cheap even-odd pre-check; the full row rebuild runs only on real overlap.
++                    let p3pi = P3.on ? P3.now() : 0
+                     let overlapping = PhysicsWorld.peerVertexInsidePairs(bodies, among: closureMembers, supported: supported)
++                    if P3.on { P3.add("late.peerInside", P3.now() - p3pi, extra: Double(overlapping.count)) }
+                     if overlapping.isEmpty { break }
+                     // Only overlapping pairs have interior rows, and the closure
+                     // skips every other peer row, so rows are built for those pairs
+@@ -5983,7 +6024,8 @@ public final class PhysicsWorld {
+                 }
+             }
+         }
+-        // Final numerical contact uses the geometry after every actual normal
++if P3.on { P3.add("sec.latePeer", P3.now() - p3_latePeer) }
++                // Final numerical contact uses the geometry after every actual normal
+         // projection, before any body's accepted pose is committed.
+         // Option, off by default: the tied mouth piece is not crushed below its solid area.
+         if SoftBalloon.mouthSolidAreaFloor > 0, SoftBalloon.mouthSolidAreaFloorStages & 2 != 0 {
+@@ -5998,9 +6040,11 @@ public final class PhysicsWorld {
+         for b in balloons {b.body.noteReferenceBendingStage("6.5.after-late-normal-contact")}
+         // Contact viscosity (decision 141) on the relative velocity this substep leaves, before
+         // each body reconstructs and filters its velocity in `endSubstep`.
+-        contactSolver.applyContactNormalDamping(balloons: bodies, dt: dt)
++let p3_damping = P3.on ? P3.now() : 0
++                contactSolver.applyContactNormalDamping(balloons: bodies, dt: dt)
+         try checkProvenanceBodyFailures(phase: "contact_normal_damping")
+-        // With the parallel body stages, each body's end of substep stops at its committed pose, in
++if P3.on { P3.add("sec.damping", P3.now() - p3_damping) }
++                // With the parallel body stages, each body's end of substep stops at its committed pose, in
+         // balloon order as before (the hard-contact check reads the other bodies' poses), and the
+         // velocity part that follows, which reads and writes only its own body, runs for every body
+         // after the loop, one body per worker. The final stage hook keeps the whole serial order.
+@@ -6020,7 +6064,8 @@ public final class PhysicsWorld {
+                 try checkProvenanceBodyFailures(phase: "end_substep")
+             }
+         }
+-        var endIndex = 0
++let p3_endLoop = P3.on ? P3.now() : 0
++                var endIndex = 0
+         do {
+         for (bodyIndex, b) in balloons.enumerated() {
+             endIndex = bodyIndex
+@@ -6108,7 +6153,8 @@ public final class PhysicsWorld {
+             try finishDeferredVelocitiesSerially(before: endIndex + 1)
+             throw error
+         }
+-        if deferredVelocityOptions.contains(where: { $0 != nil }) {
++if P3.on { P3.add("sec.endLoop", P3.now() - p3_endLoop) }
++                if deferredVelocityOptions.contains(where: { $0 != nil }) {
+             let options = deferredVelocityOptions
+             let errors = forEachBodyConcurrently { body, k in
+                 guard let o = options[k] else { return }
+@@ -7528,7 +7574,24 @@ public final class PhysicsWorld {
+             fluidCaptureFailure = Self.ordinaryFluidCaptureAdmission(bodyCount: balloons.count, firstID: balloons.first?.id)
+         }
+         var fluidRampCount = 0
+-        for b in balloons {
++        // Each body's two per-vertex stretch fields are pure reads of its own pose; with the
++        // parallel body stages they are computed one body per worker before the serial assembly.
++        let fieldsAhead = PhysicsWorld.parallelBodyStages && !PhysicsWorld.p3NoSnap
++            && balloons.count >= PhysicsWorld.parallelBodyStagesMinBalloons
++        var lambdaFields = [[Double]](repeating: [], count: fieldsAhead ? balloons.count : 0)
++        var opticalFields = [[Double]](repeating: [], count: fieldsAhead ? balloons.count : 0)
++        if fieldsAhead {
++            let bodies = balloons.map { $0.body }
++            lambdaFields.withUnsafeMutableBufferPointer { lambdaBuffer in
++            opticalFields.withUnsafeMutableBufferPointer { opticalBuffer in
++                let lambdas = lambdaBuffer, opticals = opticalBuffer
++                DispatchQueue.concurrentPerform(iterations: bodies.count) { k in
++                    lambdas[k] = bodies[k].lambdaPerVertex()
++                    opticals[k] = bodies[k].opticalMembraneStretchPerVertex()
++                }
++            }}
++        }
++        for (bodyIndex, b) in balloons.enumerated() {
+             let body = b.body
+             let regionShapes: [Float]
+             if b.gas.hasSelectedDryGasReference {
+@@ -7538,7 +7601,7 @@ public final class PhysicsWorld {
+                 guard body.hasSelectedGasReferenceIdentity, cached.allSatisfy({ $0?.isFinite == true }) else { continue }
+                 regionShapes = cached.map { Float($0!) }
+             } else { regionShapes = body.worldRegionInputs.map { Float($0.shapeParameter) } }
+-            let lams = body.lambdaPerVertex()
++            let lams = fieldsAhead ? lambdaFields[bodyIndex] : body.lambdaPerVertex()
+             let nz = body.nozzle
+             let positions = b.publishedPositions   // shifted while a removed balloon leaves
+             var nozzleSnap = NozzleSnapshot(base: .zero, axis: SIMD2(0, -1), isTied: body.isTied, lipWidth: 0)
+@@ -7577,7 +7640,8 @@ public final class PhysicsWorld {
+             snapshot.nonpersistablePhysicalReferenceIdentity = body.selectedGasReferenceIdentity
+             // A Donut is an ordinary reference snapshot drawn from its asset mesh;
+             // no separate chart consumer is required for it.
+-            snapshot.opticalMembraneStretchPerVertex = body.opticalMembraneStretchPerVertex().map(Float.init)
++            snapshot.opticalMembraneStretchPerVertex = (fieldsAhead ? opticalFields[bodyIndex]
++                : body.opticalMembraneStretchPerVertex()).map(Float.init)
+             snapshot.opticalMembraneStretchPolicyIdentity = OpticalMembraneStretchPolicy.identity
+             snapshot.layerIsExplicit = b.layerIsExplicit
+             snapshot.isAsleep = b.isSleeping
+@@ -9718,17 +9782,100 @@ extension PhysicsWorld {
+ 
+ extension PhysicsWorld {
+     /// Runs `stage` for every balloon body, one body per worker; returns each body's error in balloon order.
+-    func forEachBodyConcurrently(_ stage: (SoftBalloon, Int) throws -> Void) -> [Error?] {
++    func forEachBodyConcurrently(line: Int = #line, _ stage: (SoftBalloon, Int) throws -> Void) -> [Error?] {
+         let bodies = balloons.map { $0.body }
+         var errors = [Error?](repeating: nil, count: bodies.count)
++        let p3t0 = P3.on ? P3.now() : 0
++        var p3item = [UInt64](repeating: 0, count: bodies.count)
++        var p3start = [UInt64](repeating: 0, count: bodies.count)
++        p3item.withUnsafeMutableBufferPointer { items in
++        p3start.withUnsafeMutableBufferPointer { starts in
+         errors.withUnsafeMutableBufferPointer { errs in
+             DispatchQueue.concurrentPerform(iterations: bodies.count) { k in
+                 let body = bodies[k]
++                let a = P3.on ? P3.now() : 0
++                if P3.on { starts[k] = a }
+                 let owner = body.lendProvenanceExecutor()
+-                defer { body.returnProvenanceExecutor(owner) }
++                defer { body.returnProvenanceExecutor(owner); if P3.on { items[k] = P3.now() - a } }
+                 do { try stage(body, k) } catch { errs[k] = error }
+             }
+         }
++        }
++        }
++        if P3.on {
++            let wall = P3.now() - p3t0
++            let sum = p3item.reduce(0, +), mx = p3item.max() ?? 0
++            let lastStart = (p3start.max() ?? p3t0) - p3t0
++            P3.add("stage.L\(line)", wall, extra: Double(sum) / 1e6, extra2: Double(lastStart) / 1e6, mx: mx)
++        }
+         return errors
+     }
++
++    static let p3NoFuse = ProcessInfo.processInfo.environment["BS_P3_NOFUSE"] == "1"
++    static let p3NoSnap = ProcessInfo.processInfo.environment["BS_P3_NOSNAP"] == "1"
++
++    /// The internal constraints, the knot, edge-clamp and unfold projections, the static walls with
++    /// the static material order, and the shared endpoint preparation, one body per worker. Used by
++    /// `substep` only without command hold, pins, bands, shared nodes, stage hook or angular budget,
++    /// where every one of these steps reads and writes only its own body (the walls and the
++    /// material order were a serial loop before the endpoint stage, the attachment steps serial
++    /// loops). A failure is reported as the serial order reported it: the earliest step at which a
++    /// body failed, then the first such body in balloon order; a provenance failure of the first
++    /// four steps under the name of the check that followed that step, a thrown error as thrown.
++    /// Without a failure the world's provenance phase and body end as the endpoint loop left them.
++    private func prepareInternalToEndpointConcurrently(dt: Double, env: GasEnvironment, options opts: SolverOptions,
++                                                       presetEmpty: [Bool], walls: [[HalfPlaneWall]]) throws {
++        let instances = balloons
++        let clampStretch = opts.maxEdgeStretch.isFinite, maxStretch = opts.maxEdgeStretch
++        let unfoldRate = PhysicsWorld.unfoldRate, unfoldFloor = PhysicsWorld.unfoldFloor
++        // Per body: the step at which it stopped with a failure (Int.max: none).
++        var failedStep = [Int](repeating: Int.max, count: instances.count)
++        let errors = failedStep.withUnsafeMutableBufferPointer { buffer in
++            let steps = buffer
++            return forEachBodyConcurrently { body, k in
++                body.projectInternalConstraints(dt: dt, env: env, options: opts, presetEmpty: presetEmpty[k])
++                if body.provenanceFailureReason != nil { steps[k] = 0; return }
++                body.projectKnot(dt: dt)
++                if body.provenanceFailureReason != nil { steps[k] = 1; return }
++                if clampStretch {
++                    body.clampEdgeStretch(maxStretch)
++                    if body.provenanceFailureReason != nil { steps[k] = 2; return }
++                }
++                if unfoldRate > 0 {
++                    body.unfoldInvertedRegions(rate: unfoldRate, floor: unfoldFloor)
++                    if body.provenanceFailureReason != nil { steps[k] = 3; return }
++                }
++                body.currentNumericalEndpointWallPlanes = walls[k].filter { $0.velocity.lengthSquared == 0 }
++                    .map { ($0.normal, $0.offset) }
++                for wall in walls[k] { self.projectWallRecording(wall, on: instances[k], dt: dt, normalOnly: true) }
++                // As in the serial loops, a provenance failure from here on is left to the next check;
++                // only a thrown error stops the body.
++                steps[k] = 4
++                try body.projectStaticWallMaterialOrder()
++                steps[k] = 5
++                try body.prepareEndpointForSharedFinalContact()
++                body.noteReferenceBendingStage("6.25.prepared-endpoint")
++                steps[k] = Int.max
++            }
++        }
++        var first: (step: Int, body: Int)?
++        for k in instances.indices where failedStep[k] != Int.max {
++            if first == nil || failedStep[k] < first!.step { first = (failedStep[k], k) }
++        }
++        if let (step, k) = first {
++            let b = instances[k]
++            if step < 4 {
++                // What `checkProvenanceBodyFailures` would have thrown at that check.
++                if let failure = provenanceReentryFailure { throw failure }
++                let phase = ["internal_constraints", "knot_projection", "edge_clamp", "unfold_projection"][step]
++                provenancePhase = phase; provenanceBodyID = b.id; provenanceBody = b.body
++                throw ContactLifecycleFailure(reason: b.body.provenanceFailureReason ?? "")
++            }
++            provenancePhase = "shared_endpoint_prepare"; provenanceBodyID = b.id; provenanceBody = b.body
++            if let error = errors[k] { throw error }
++        }
++        if let last = instances.last {
++            provenancePhase = "shared_endpoint_prepare"; provenanceBodyID = last.id; provenanceBody = last.body
++        }
++    }
+ }

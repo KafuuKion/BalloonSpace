@@ -1,0 +1,4 @@
+many20-serialcpu  base median 31.68 p95 31.84 (n=3, load 15.9-27.9) | new median 30.78 p95 30.83 (n=3, load 16.2-46.7) | new lower in 2/3 pairs, median change -2.8%
+many20-wall       base median 27.79 p95 57.65 (n=3, load 14.2-22.2) | new median 16.28 p95 66.17 (n=3, load 16.5-43.4) | new lower in 2/3 pairs, median change -41.4%
+many3-cpu         base median 3.39 p95 3.62 (n=3, load 14.6-41.0) | new median 2.45 p95 2.48 (n=3, load 14.2-47.4) | new lower in 3/3 pairs, median change -27.7%
+many3-wall        base median 5.50 p95 6.57 (n=3, load 14.6-41.1) | new median 2.55 p95 3.58 (n=3, load 14.6-47.2) | new lower in 3/3 pairs, median change -53.6%

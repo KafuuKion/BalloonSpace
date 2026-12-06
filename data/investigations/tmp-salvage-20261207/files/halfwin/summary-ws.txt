@@ -1,0 +1,20 @@
+n=840 changed=116
+all     base {'pop40': 634, 'popmax': 137.2, 'area07': 0, 'areamin': 0.749, 'throws': 0, 'drops': 0, 'fails': 0, 'vout': 5209, 'vpk': 12.0, 'vin': 924, 'vipk': 12.0}
+all     new  {'pop40': 520, 'popmax': 137.2, 'area07': 0, 'areamin': 0.749, 'throws': 0, 'drops': 0, 'fails': 0, 'vout': 5697, 'vpk': 12.0, 'vin': 905, 'vipk': 12.0}
+changed base {'pop40': 114, 'popmax': 117.0, 'area07': 0, 'areamin': 0.77, 'throws': 0, 'drops': 0, 'fails': 0, 'vout': 273, 'vpk': 9.8, 'vin': 91, 'vipk': 12.0}
+changed new  {'pop40': 0, 'popmax': 10.5, 'area07': 0, 'areamin': 0.93, 'throws': 0, 'drops': 0, 'fails': 0, 'vout': 761, 'vpk': 8.3, 'vin': 72, 'vipk': 12.0}
+changed: pop worse(>5mm) 0 better 116; area worse(>0.02) 0 better 81; spike peak worse(>1px) 18
+=== edge 2.05
+n=140 changed=86
+all     base {'pop40': 68, 'popmax': 169.0, 'area07': 29, 'areamin': 0.507, 'throws': 0, 'drops': 0, 'fails': 0, 'vout': 1196, 'vpk': 12.0, 'vin': 152, 'vipk': 12.0}
+all     new  {'pop40': 0, 'popmax': 11.0, 'area07': 0, 'areamin': 0.969, 'throws': 0, 'drops': 0, 'fails': 0, 'vout': 1209, 'vpk': 3.6, 'vin': 86, 'vipk': 6.5}
+changed base {'pop40': 68, 'popmax': 169.0, 'area07': 29, 'areamin': 0.507, 'throws': 0, 'drops': 0, 'fails': 0, 'vout': 722, 'vpk': 12.0, 'vin': 123, 'vipk': 12.0}
+changed new  {'pop40': 0, 'popmax': 2.5, 'area07': 0, 'areamin': 1.0, 'throws': 0, 'drops': 0, 'fails': 0, 'vout': 735, 'vpk': 3.3, 'vin': 57, 'vipk': 2.3}
+changed: pop worse(>5mm) 0 better 80; area worse(>0.02) 0 better 77; spike peak worse(>1px) 5
+=== edge 1.2
+n=140 changed=69
+all     base {'pop40': 62, 'popmax': 205.5, 'area07': 10, 'areamin': 0.177, 'throws': 15, 'drops': 0, 'fails': 0, 'vout': 1072, 'vpk': 12.0, 'vin': 151, 'vipk': 12.0}
+all     new  {'pop40': 10, 'popmax': 140.8, 'area07': 0, 'areamin': 0.713, 'throws': 2, 'drops': 0, 'fails': 0, 'vout': 1126, 'vpk': 12.0, 'vin': 157, 'vipk': 8.8}
+changed base {'pop40': 52, 'popmax': 205.5, 'area07': 10, 'areamin': 0.177, 'throws': 13, 'drops': 0, 'fails': 0, 'vout': 572, 'vpk': 12.0, 'vin': 84, 'vipk': 12.0}
+changed new  {'pop40': 0, 'popmax': 11.8, 'area07': 0, 'areamin': 0.975, 'throws': 0, 'drops': 0, 'fails': 0, 'vout': 626, 'vpk': 8.9, 'vin': 90, 'vipk': 8.8}
+changed: pop worse(>5mm) 0 better 57; area worse(>0.02) 0 better 54; spike peak worse(>1px) 7

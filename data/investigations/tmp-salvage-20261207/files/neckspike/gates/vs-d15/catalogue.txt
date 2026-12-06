@@ -1,0 +1,116 @@
+episodes with a visible frame: 176 outward needles, 115 new inward notches, 25 squeezed authored clefts
+
+OUTWARD (needles, slivers, teeth)
+rank family         scen             frames  vis peak px    mm  area     v  contact knot_mm  auth  peak frame, phases
+   1 treble         wrest         155-279    112    9.71  10.8   2.7   235  113/129     0.0    89  f264 drag (drag+grab+rest)
+   2 round          wrest         285-290      4    9.71  10.8   5.9   164    4/6       0.0    94  f286 drag (drag)
+   3 heart          neck0         181-189      7    8.05   8.9   8.9   184    5/9       0.1     3  f187 hold (hold+squeeze)
+   4 treble         wrest         289-294      3    8.03   8.9   2.3     0    6/6       0.0     1  f289 drag (drag)
+   5 heart          cycle         168-178     10    7.87   8.7   8.3    16    8/11      0.1     3  f176 squeeze (squeeze)
+   6 rabbit-cookie  wrest         287-301     14    7.59   8.4   2.8   224   13/14      0.0    85  f288 drag (drag)
+   7 rabbit-cookie  wrest         399-432     20    7.13   7.9   5.9     1   32/34      0.0    88  f401 after (after)
+   8 rabbit-cookie  neck100       161-175     10    7.06   7.8   2.9   224   13/14      0.0    85  f168 squeeze (squeeze)
+   9 rabbit-cookie  cycle         161-175     10    7.04   7.8   3.1   224   12/14      0.0    85  f168 squeeze (squeeze)
+  10 rabbit-cookie  neck0         161-175     10    7.04   7.8   3.2   224   11/14      0.0    85  f168 squeeze (squeeze)
+  11 heart          wrest         395-413      6    7.03   7.8   6.9     1   18/19      0.0    91  f396 after (after)
+  12 donut          wrest         297-299      1    6.94   7.7   0.5   193    3/3       0.0    86  f298 drag (drag)
+  13 heart          neck100       168-181     11    6.66   7.4   6.1    10   12/14      0.1     2  f179 squeeze (squeeze)
+  14 round          wrest         296-364     12    6.64   7.4   5.4   163   85/86      0.0   -19  f322 press (after+drag+press+release)
+  15 treble         cycle         181-305    124    6.61   7.3   4.5   235  122/125     0.0    90  f182 hold (hold+retract+squeeze)
+  16 treble         neck0         181-304    123    6.61   7.3   5.4   235  122/124     0.0    90  f182 hold (hold+retract+squeeze)
+  17 treble         neck100       181-305    125    6.48   7.2   4.1   235  123/125     0.0    90  f182 hold (hold+retract+squeeze)
+  18 heart          wrest         288-301     14    6.21   6.9   4.8   197   14/14      0.0    90  f301 drag (drag)
+  19 heart          wrest         302-362     61    6.12   6.8   5.1   174    0/61      0.2    -5  f303 press (drag+press)
+  20 donut          wrest         286-293      7    6.05   6.7   0.6   193    7/8       0.0    86  f292 drag (drag)
+  21 rabbit-cookie  wrestn        385-388      3    6.04   6.7   7.0     1    2/4       0.0    88  f387 after (after)
+  22 rabbit-cookie  wrestn        409-422      7    5.88   6.5   4.0     1   11/13      0.0    88  f412 after (after)
+  23 rabbit-cookie  wrest         302-362     61    5.80   6.4   4.2   205   30/61      0.2    -1  f308 press (drag+press)
+  24 heart          neck100       183-189      7    5.39   6.0   4.6     4    7/7       1.8    -4  f189 hold (hold)
+  25 heart          neck100       190-204      5    5.28   5.9   3.4    19   13/15      4.6     0  f190 hold (hold)
+
+INWARD, NEW (notches where the authored outline is not concave)
+rank family         scen             frames  vis peak px    mm  area     v  contact knot_mm  auth  peak frame, phases
+   1 heart          hsqz          149-309    143   12.00  13.3   1.9    98    0/173   561.3   -14  f182 squeeze (hold+retract+squeeze)
+   2 notes          hsqz          144-152      2    5.80   6.4   5.5   104    0/7     574.9     9  f148 squeeze (squeeze)
+   3 notes          neck100       302-304      1    4.83   5.4   4.5    62    0/3     238.9     1  f302 retract (retract)
+   4 notes          neck100       210-236     19    3.03   3.4   2.8    98    0/27    534.4     8  f211 hold (hold)
+   5 notes          neck0         174-178      1    2.80   3.1   2.7    63    0/3     221.3     1  f178 squeeze (squeeze)
+   6 notes          cycle         174-178      1    2.76   3.1   2.7    63    0/3     222.0     1  f178 squeeze (squeeze)
+   7 notes          neck100       175-178      2    2.72   3.0   2.4    63    0/3     224.8     1  f178 squeeze (squeeze)
+   8 notes          hsqz          152-155      1    2.59   2.9   2.2    98    0/2     512.6     8  f155 squeeze (squeeze)
+   9 treble         soft100       362-367      2    2.46   2.7   1.7   161    0/9     164.6   -25  f367 puff (puff)
+  10 heart          soft100       370-384      4    2.44   2.7   0.9     4    0/13      4.8    -4  f376 puff (puff)
+  11 notes          cycle         302-304      1    2.42   2.7   1.8   105    0/4     607.8     8  f302 retract (retract)
+  12 notes          soft100       371-380      3    2.35   2.6   1.9   262    0/12      4.5    -2  f376 puff (puff)
+  13 treble         hsqz          171-176      4    2.33   2.6   1.8   154    0/14    351.7     4  f173 squeeze (squeeze)
+  14 notes          neck0         220-234      5    2.29   2.5   2.0   106    0/15    610.7    10  f220 hold (hold)
+  15 notes          hsqz          156-157      1    2.28   2.5   1.9   106    0/2     598.0    10  f157 squeeze (squeeze)
+  16 notes          cycle         169-170      1    2.27   2.5   1.6    55    0/2     139.9     4  f170 squeeze (squeeze)
+  17 notes          neck0         169-170      1    2.27   2.5   1.8    55    0/2     139.5     4  f170 squeeze (squeeze)
+  18 treble         wrest         163-243     44    2.23   2.5   1.3     2    0/80      0.0   -22  f171 rest (drag+grab+rest)
+  19 treble         wrestn        163-243     44    2.23   2.5   1.3     2    0/80      0.0   -22  f171 rest (drag+grab+rest)
+  20 heart          soft100       370-384      6    2.22   2.5   1.7   193    0/15      8.1    -2  f372 puff (puff)
+  21 treble         hsqz          164-172      1    2.21   2.5   1.8   165    0/18    256.5     5  f172 squeeze (squeeze)
+  22 treble         hsqz          186-305     34    2.21   2.5   1.7   158    0/222   319.4     1  f212 hold (hold+retract)
+  23 bunny          soft100       371-380      4    2.21   2.5   1.2     4    0/11      5.1    -5  f377 puff (puff)
+  24 notes          soft100       372-382      5    2.18   2.4   1.6     4    0/13      4.8   -25  f376 puff (puff)
+  25 notes          wrest         177-243     29    2.17   2.4   0.9     2    0/67      0.0   -23  f178 rest (drag+grab+rest)
+
+INWARD, AUTHORED CLEFTS SQUEEZED NARROW (shape, listed for completeness)
+rank family         scen             frames  vis peak px    mm  area     v  contact knot_mm  auth  peak frame, phases
+   1 heart          neck0         148-196     28    7.69   8.5   9.2    99    0/49    546.3   -98  f174 squeeze (hold+squeeze)
+   2 rabbit-cookie  soft100       363-366      2    4.07   4.5   3.2   112    0/4     280.6   -63  f364 puff (puff)
+   3 rabbit-cookie  soft100       363-367      3    3.01   3.3   2.5    71    0/4     118.9   -80  f363 puff (puff)
+   4 rabbit-cookie  soft100       386-391      5    2.90   3.2   2.9   159    0/6     128.7   -85  f389 puff (puff)
+   5 heart          soft100       368-369      1    2.84   3.2   2.3    99    0/2     258.0   -98  f368 puff (puff)
+   6 notes          soft100       363-366      2    2.66   3.0   1.6    83    0/4     158.2   -31  f366 puff (puff)
+   7 rabbit-cookie  soft100       362-364      1    2.54   2.8   1.4   159    0/3      84.9   -85  f362 puff (puff)
+   8 heart          soft100       362-364      3    2.44   2.7   2.0    99    0/4     170.4   -98  f362 puff (puff)
+   9 rabbit-cookie  soft100       208-210      3    2.31   2.6   2.3   112    0/3     169.2   -63  f208 toEmpty (toEmpty)
+  10 rabbit-cookie  soft100       207-212      3    2.30   2.6   1.0    71    0/6      87.5   -80  f208 toEmpty (toEmpty)
+  11 notes          soft100       364-365      2    2.21   2.5   2.6   194    0/2     159.0   -48  f365 puff (puff)
+  12 donut          neck100       171-175      3    2.20   2.4   0.8   167    0/7      36.0   -35  f175 squeeze (squeeze)
+  13 bunny          soft100       362-367      2    2.05   2.3   1.2   114    0/8     237.1  -102  f363 puff (puff)
+  14 heart          soft100       206-206      1    2.03   2.3   1.7    99    0/1     161.4   -98  f206 toEmpty (toEmpty)
+  15 heart          soft100       387-392      3    1.95   2.2   1.7    99    0/6     285.0   -98  f389 puff (puff)
+  16 heart          cycle         148-184     11    1.92   2.1   1.6    99    0/37    548.4   -98  f162 squeeze (hold+squeeze)
+  17 heart          neck100       148-187     10    1.83   2.0   1.3    99    0/40    554.1   -98  f162 squeeze (hold+squeeze)
+  18 treble         soft100       207-210      1    1.70   1.9   1.8    87    0/5     116.9   -37  f207 toEmpty (toEmpty)
+  19 bunny          soft100       207-208      1    1.69   1.9   1.2   114    0/3     179.7  -102  f207 toEmpty (toEmpty)
+  20 rabbit-cookie  soft100       191-202      5    1.68   1.9   1.3     3    0/12      5.5   -39  f197 toEmpty (toEmpty)
+  21 donut          wrest         301-362      8    1.67   1.9   1.4   166    0/107     5.9   -33  f318 press (drag+press)
+  22 rabbit-cookie  soft100       192-201      5    1.63   1.8   1.3   222    0/10      5.6   -43  f197 toEmpty (toEmpty)
+  23 rabbit-cookie  soft100       368-369      1    1.59   1.8   1.6   159    0/2     120.4   -85  f369 puff (puff)
+  24 rabbit-cookie  soft100       213-219      1    1.58   1.8   0.8   159    0/7      77.2   -85  f214 toEmpty (toEmpty)
+  25 rabbit-cookie  soft100       206-207      1    1.56   1.7   1.4   159    0/2      80.0   -85  f206 toEmpty (toEmpty)
+
+outward visible episodes by place (arc distance of the peak vertex from the nearest nozzle vertex; "on a face": peak vertex in window/wall contact in most frames)
+  knot (<=15 mm), on a face   129 episodes,  1190 visible frames, peak 9.7 px
+  knot (<=15 mm), free         44 episodes,   349 visible frames, peak 6.1 px
+  body, on a face               2 episodes,   118 visible frames, peak 2.7 px
+  body, free                    1 episodes,     3 visible frames, peak 1.9 px
+
+visible frames per family x scenario: outward needles
+                   cycle      hsqz     neck0   neck100   soft100     wrest    wrestn   total
+round                  0         0         0         0         0        62         9      71
+heart                 23         0        18        23         4        98        30     196
+donut                  8         0         8       104         0        98        19     237
+bunny                  0         0         0         0         0         7         7      14
+notes                  0         0         0         0         0        68        54     122
+rabbit-cookie         10       118        10        70         0       113        29     350
+treble               124         0       123       125         0       151        95     618
+total                165       118       159       322         4       597       243    1608
+(frames per run: cycle 2131, hsqz 453, neck0 751, neck100 751, soft100 1404, wrest 483, wrestn 483)
+
+visible frames per family x scenario: new inward notches
+                   cycle      hsqz     neck0   neck100   soft100     wrest    wrestn   total
+round                  0         0         0         0         6         1         1       8
+heart                  0        19         1         0        17        25        35      97
+donut                  0         0         0         2        10        13         9      34
+bunny                  0         0         0         0         4         4         4      12
+notes                 11        10        12        47         6        48        48     182
+rabbit-cookie          0         0         0         0         4         6         6      16
+treble                 0        34         0         0         7        44        44     129
+total                 11        63        13        49        54       141       147     478
+(frames per run: cycle 2131, hsqz 453, neck0 751, neck100 751, soft100 1404, wrest 483, wrestn 483)
+

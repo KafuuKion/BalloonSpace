@@ -1,0 +1,159 @@
+diff --git a/Sources/BalloonCore/ContactSolver.swift b/Sources/BalloonCore/ContactSolver.swift
+index 1bd92a2b..16b7bc7b 100644
+--- a/Sources/BalloonCore/ContactSolver.swift
++++ b/Sources/BalloonCore/ContactSolver.swift
+@@ -4752,21 +4765,28 @@ public struct ContactSolver {
+         // are filled; both passes read the same pose before Jacobi writeback.
+         var nearest: [NearestEdge] = []
+         let rPair = capsuleRadius
+-        for (index, c) in candidates.enumerated() where c.vertexBalloon != c.edgeBalloon {
+-            let a = balloons[c.vertexBalloon]
+-            let b = balloons[c.edgeBalloon]
+-            let p = a.solverPositions[c.vertex]
++        // Each body's arrays are read once for the whole scan (the pose is fixed until the
++        // Jacobi writeback), not through the body on every candidate and edge.
++        let positionsOf = balloons.map { $0.solverPositions }
++        let nextOf = balloons.map { $0.nextVertex }, prevOf = balloons.map { $0.prevVertex }
++        for index in candidates.indices {
++            let vb = candidates[index].vertexBalloon, eb = candidates[index].edgeBalloon
++            if vb == eb { continue }
++            let p = positionsOf[vb][candidates[index].vertex]
+             if nearest.isEmpty { nearest = Array(repeating: NearestEdge(), count: candidates.count) }
+-            let raw = Self.nearestEdge(point: p, on: b, edges: c.edges)
++            var raw = Self.nearestEdge(point: p, positions: positionsOf[eb], next: nextOf[eb], edges: candidates[index].edges)
++            guard let f = Self.nearestFeature(point: p, positions: positionsOf[eb], next: nextOf[eb], prev: prevOf[eb],
++                                              nearest: raw) else { nearest[index] = raw; continue }
++            // The feature goes with the row: `project` reads it instead of recomputing it.
++            raw.hasFeature = true; raw.normal = f.normal; raw.side = f.side
+             nearest[index] = raw
+-            guard let f = Self.nearestFeature(point: p, on: b, nearest: raw) else { continue }
+             if f.side >= 0 { continue }
+             let depth = f.distance + rPair
+             var k = -1
+             for (i, s) in intrusions.enumerated()
+-            where s.vertexBalloon == c.vertexBalloon && s.edgeBalloon == c.edgeBalloon { k = i; break }
++            where s.vertexBalloon == vb && s.edgeBalloon == eb { k = i; break }
+             if k < 0 {
+-                intrusions.append(PairIntrusion(vertexBalloon: c.vertexBalloon, edgeBalloon: c.edgeBalloon,
++                intrusions.append(PairIntrusion(vertexBalloon: vb, edgeBalloon: eb,
+                                                 count: 0, sumDepth: 0, sumNormal: .zero, escape: .zero, wrapped: false))
+                 k = intrusions.count - 1
+             }
+@@ -4823,6 +4843,10 @@ public struct ContactSolver {
+         var t = 0.0
+         var q = Vector2.zero
+         var distance = Double.infinity
++        /// Set by `collectIntrusions` when `nearestFeature` found the feature: its normal and side.
++        var hasFeature = false
++        var normal = Vector2.zero
++        var side = 0.0
+     }
+ 
+     /// Fewest bodies in one layer for which `buildCandidates` queries the bodies in parallel.
+@@ -4833,12 +4857,16 @@ public struct ContactSolver {
+     // raw feature that the main projection previously retained.
+     @inline(__always)
+     private static func nearestEdge(point p: Vector2, on b: SoftBalloon, edges: [Int]) -> NearestEdge {
++        // Read the body's arrays once, not through the class on every edge.
++        nearestEdge(point: p, positions: b.solverPositions, next: b.nextVertex, edges: edges)
++    }
++
++    @inline(__always)
++    private static func nearestEdge(point p: Vector2, positions: [Vector2], next: [Int], edges: [Int]) -> NearestEdge {
+         var bestEdge = -1
+         var bestT = 0.0
+         var bestQ = Vector2.zero
+         var bestDist = Double.infinity
+-        // Read the body's arrays once, not through the class on every edge.
+-        let positions = b.solverPositions, next = b.nextVertex
+         for e in edges {
+             let pa = positions[e], pb = positions[next[e]]
+             let ab = pb - pa
+@@ -4899,11 +4927,17 @@ public struct ContactSolver {
+     }
+ 
+     private static func nearestFeature(point p: Vector2, on b: SoftBalloon, nearest: NearestEdge)
++        -> (edge: Int, t: Double, distance: Double, normal: Vector2, side: Double)? {
++        nearestFeature(point: p, positions: b.solverPositions, next: b.nextVertex, prev: b.prevVertex, nearest: nearest)
++    }
++
++    @inline(__always)
++    private static func nearestFeature(point p: Vector2, positions: [Vector2], next: [Int], prev: [Int], nearest: NearestEdge)
+         -> (edge: Int, t: Double, distance: Double, normal: Vector2, side: Double)? {
+         guard nearest.edge >= 0 else { return nil }
+         let bestEdge = nearest.edge, bestT = nearest.t, bestQ = nearest.q, bestDist = nearest.distance
+-        let e0 = bestEdge, e1 = b.nextVertex[bestEdge]
+-        let pa = b.solverPositions[e0], pb = b.solverPositions[e1]
++        let e0 = bestEdge, e1 = next[bestEdge]
++        let pa = positions[e0], pb = positions[e1]
+         let ab = pb - pa
+         let len = ab.length
+         if len < 1e-12 { return nil }
+@@ -4911,8 +4945,8 @@ public struct ContactSolver {
+         var featureNormal = outward
+         if bestT <= 0 || bestT >= 1 {
+             let k = bestT <= 0 ? e0 : e1
+-            let prev = b.solverPositions[b.prevVertex[k]], next = b.solverPositions[b.nextVertex[k]]
+-            let e = next - prev
++            let before = positions[prev[k]], after = positions[next[k]]
++            let e = after - before
+             featureNormal = Vector2(x: e.y, y: -e.x).normalized(or: outward)
+         }
+         let side = (p - bestQ).dot(featureNormal)
+@@ -5023,7 +5057,10 @@ public struct ContactSolver {
+             untangleNetP[i] = .zero; untangleNetL[i] = 0; untangleNetHit[i] = false
+             penFade[i] = 1; barrierOverrun[i] = false; penFadeDir[i] = .zero
+         }
+-        for i in 0..<total { accum[i] = .zero; accumShift[i] = .zero; pairPenetrationNow[i] = 0 }
++        // Through buffers: element stores through `self` re-checked uniqueness on every write.
++        accum.withUnsafeMutableBufferPointer { for i in 0..<total { $0[i] = .zero } }
++        accumShift.withUnsafeMutableBufferPointer { for i in 0..<total { $0[i] = .zero } }
++        pairPenetrationNow.withUnsafeMutableBufferPointer { for i in 0..<total { $0[i] = 0 } }
+         let frictionMode = !normalPositionOnly && friction > 0 ? ContactSolver.contactFrictionAveraging : 0
+         let averageFriction = frictionMode == 1 || frictionMode == 2
+         let sequentialFriction = frictionMode == 3 || frictionMode == 9
+@@ -5070,7 +5107,23 @@ public struct ContactSolver {
+         var numericalRows:[NumericalSample]=[]
+         var numericalDomains:[Int:MaterialDomainIndex]=[:]
+         var touched = false
+-        for (candidateIndex, c) in candidates.enumerated() {
++        // A pair row whose feature `collectIntrusions` found (same pose, same arithmetic as steps
++        // 1 and 2 below) and that leaves no penetration is skipped before either body is read:
++        // the full path below reaches `pen >= 0` for it without any other effect. Not for the
++        // material response, the entry backtrack (which acts before that test), counters, or a
++        // closure row that is inside its peer (its distance comes from the separation line).
++        let rejectPairRows = !pairNearest.isEmpty && !useMaterialResponse && !fixBacktrack
++            && !ContactSolver.diagnosticCounters
++        for candidateIndex in candidates.indices {
++            if rejectPairRows && candidates[candidateIndex].vertexBalloon != candidates[candidateIndex].edgeBalloon {
++                let f = pairNearest[candidateIndex]
++                if f.hasFeature && !(normalPositionOnly && candidates[candidateIndex].materialInterior) {
++                    let dist = f.side >= 0 ? f.distance : -f.distance
++                    let pen = normalPositionOnly ? dist : dist - rPair
++                    if pen >= 0 { continue }
++                }
++            }
++            let c = candidates[candidateIndex]
+             let a = balloons[c.vertexBalloon]
+             let b = balloons[c.edgeBalloon]
+             let isSelf = c.vertexBalloon == c.edgeBalloon
+@@ -5670,6 +5723,8 @@ public struct ContactSolver {
+             for v in 0..<b.vertexCount {
+ 
+                 let d = accum[base + v]
++                // An untouched vertex (exact zero) has length 0 below; skip it without the root.
++                if d.x == 0 && d.y == 0 { continue }
+                 let len = d.length
+                 if len <= 0 { continue }
+                 if normalPositionOnly, let supports = windowSupports?[bi][v] {
+@@ -5702,7 +5757,9 @@ public struct ContactSolver {
+         guard balloons.allSatisfy({$0.provenanceFailureReason == nil}) else{return}
+         // 滚动球间穿透记录（决策172）：没接触到的顶点自然归零，接触解除后不留陈值
+         if !normalPositionOnly && lastPairPenetration.count >= total {
+-            for i in 0..<total { lastPairPenetration[i] = pairPenetrationNow[i] }
++            pairPenetrationNow.withUnsafeBufferPointer { now in
++                lastPairPenetration.withUnsafeMutableBufferPointer { last in for i in 0..<total { last[i] = now[i] } }
++            }
+         }
+     }
+ 

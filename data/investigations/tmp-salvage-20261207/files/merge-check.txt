@@ -1,0 +1,54 @@
+probe build exit 0
+Build complete! (205.05秒)
+== rh-shallow (rc=0)
+widths 0.350,0.305 combined 0.655 m; window right edge -0.019 -> 2.764 (gap 0.556 m)
+frames with a centroid jump > 10 pt: 0
+seam jag (hold) mean 2.531 mm, max 9.26 mm over 84 contact-vertex samples; hole jag mean 0.000 mm, max 0.00 mm
+frames 779 in 8.2 s; peak same-layer overlap 0.000000 m2 = 0 pt2 at frame -1; max per-frame centroid jump 0.0079 m (3.6 pt); final layers normal/normal
+physics step wall 6.37 ms/frame mean, 97.53 max; thread CPU 3.07 ms/frame mean, 7.40 max (2 balloons)
+== rh-deep (rc=0)
+widths 0.350,0.305 combined 0.655 m; window right edge -0.019 -> 2.927 (gap 0.393 m)
+frames with a centroid jump > 10 pt: 0
+seam jag (hold) mean 2.861 mm, max 15.36 mm over 3650 contact-vertex samples; hole jag mean 0.000 mm, max 0.00 mm
+frames 803 in 7.6 s; peak same-layer overlap 0.000000 m2 = 0 pt2 at frame -1; max per-frame centroid jump 0.0162 m (7.4 pt); final layers normal/normal
+physics step wall 5.53 ms/frame mean, 35.34 max; thread CPU 4.72 ms/frame mean, 16.76 max (2 balloons)
+== gd-mod (rc=0)
+widths 0.326,0.305 combined 0.631 m; window right edge -0.028 -> 2.847 (gap 0.473 m)
+frames with a centroid jump > 10 pt: 0
+seam jag (hold) mean 3.231 mm, max 15.31 mm over 3962 contact-vertex samples; hole jag mean 0.132 mm, max 1.29 mm
+frames 793 in 7.1 s; peak same-layer overlap 0.000000 m2 = 0 pt2 at frame -1; max per-frame centroid jump 0.0206 m (9.4 pt); final layers normal/normal
+physics step wall 5.45 ms/frame mean, 35.08 max; thread CPU 5.05 ms/frame mean, 17.57 max (2 balloons)
+== gd-deep (rc=0)
+widths 0.326,0.305 combined 0.631 m; window right edge -0.028 -> 2.942 (gap 0.378 m)
+frames with a centroid jump > 10 pt: 0
+seam jag (hold) mean 3.583 mm, max 22.36 mm over 5208 contact-vertex samples; hole jag mean 2.225 mm, max 24.61 mm
+frames 807 in 8.8 s; peak same-layer overlap 0.001133 m2 = 235 pt2 at frame 514; max per-frame centroid jump 0.0206 m (9.4 pt); final layers normal/normal
+physics step wall 7.22 ms/frame mean, 58.08 max; thread CPU 6.76 ms/frame mean, 26.31 max (2 balloons)
+== refuse (rc=0)
+2026-12-03 10:24:15.087 sidepress-probe[19688:7334627] NC7 birth rejected: no_free_space_for_actual_prewarmed_birth
+refused release frame: dropped (retreat_switches_off); held before true at tick 114; carried [BalloonCore.WorldCommand.grabEnd]; latched nil
+next frame: accepted at tick 115; held false
+then 120/120 frames accepted, tick 235, released Round centroid y 0.32608467 -> 0.15789045
+persistent refusal: 180 consecutive frames dropped (limit 180), then fail (retreat_switches_off); tick 235, latched nil
+birth with no free space: frame accepted with 0 balloons; next frame tick 3
+== fx (rc=0)
+    air,
+    helium,
+    hydrogen,
+    carbonDioxide
+) water 0 m3
+  re-saved file restores; new Donut after restore ok (3 bodies)
+== many3 (rc=0)
+3 balloons (heart,round,bunny): physics CPU 4.21 ms/frame mean, 9.55 max over 300 frames
+== feel (rc=0)
+current y every 0.25 s: 1.60 1.57 1.48 1.36 1.22 1.05 0.88 0.69 0.50 0.30 0.10 0.14 0.14 0.10 0.12 0.11 0.11 0.11 0.11 0.11 0.11 0.10 0.08 0.09
+current w every 0.5 s: 0.305 0.305 0.305 0.305 0.305 0.305 0.305 0.305 0.305 0.305 0.307 0.314
+current drop: first floor contact 6.02 s, rebound heights 64.4,31.0,24.7,23.0 mm, settle 9.50 s, min h/w 0.878 | drag: lag mean 6.4 max 8.0 mm, overshoot 69.0 mm, settle after stop 0.27 s, swing after release 44.2 mm
+rh-shallow frames.csv identical to baseline
+rh-deep frames.csv identical to baseline
+gd-mod frames.csv identical to baseline
+gd-deep frames.csv identical to baseline
+app build exit 0
+Executable: ~/Documents/Dev/BalloonSpace/build/BalloonSpaceNC7DailyDev.app/Contents/MacOS/BalloonSpaceSVGFuture
+Revision: f0504115
+Build jobs: 2

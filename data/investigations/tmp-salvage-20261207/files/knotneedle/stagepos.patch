@@ -1,0 +1,22 @@
+diff --git a/scripts/dev/sidepress-probe/main.swift b/scripts/dev/sidepress-probe/main.swift
+index fb518406..015cf843 100644
+--- a/scripts/dev/sidepress-probe/main.swift
++++ b/scripts/dev/sidepress-probe/main.swift
+@@ -2010,6 +2010,17 @@ if args.count > 7 && args[7] == "reqj" {
+                         }
+                     }
+                     print(line)
++                    // BS_STAGEPOS=<a>-<b>[/<c>-<d>...]: positions (mm, 3 decimals) of those vertex ranges
++                    // after every stage, one "stagepos" line per stage (diagnosis of local collapse).
++                    if let sp = env["BS_STAGEPOS"] {
++                        var pl = String(format: "stagepos f%d %@", stageFrameNow, name)
++                        for r in sp.split(separator: "/") {
++                            let ab = r.split(separator: "-").compactMap { Int($0) }
++                            guard let a = ab.first, let b = ab.last, a <= b else { continue }
++                            for v in a...b where v < x.count { pl += String(format: " %d:%.3f,%.3f", v, x[v].x * 1000, x[v].y * 1000) }
++                        }
++                        print(pl)
++                    }
+                     stagePrev = x
+                 }
+             } else if env["BS_STAGEDUMP"] != nil { SoftBalloon.diagnosticAnyStageHook = nil }

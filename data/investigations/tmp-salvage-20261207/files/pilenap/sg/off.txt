@@ -1,0 +1,2 @@
+off    gdonut  runs 15  sample-weighted mean 1.87  mean of means 2.82  mean of max 14.24  worst max 19.72  overlap>0 runs 0 (max 0 pt2)  runs with jump>10pt 0, worst jump 22 mm  per-run means 2.9 3.1 2.3 0.9 0.9 1.0 1.9 1.9 1.9 4.1 4.1 4.1 4.4 4.4 4.4
+off    heart   runs 15  sample-weighted mean 1.70  mean of means 1.74  mean of max 8.05  worst max 16.61  overlap>0 runs 0 (max 0 pt2)  runs with jump>10pt 1, worst jump 34 mm  per-run means 3.5 2.8 2.9 2.3 2.5 2.5 1.6 1.2 1.2 1.0 1.4 1.4 0.2 0.8 0.8

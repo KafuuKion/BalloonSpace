@@ -1,0 +1,118 @@
+{"actualSizeM":[0.3505640457199477,0.30573410461415496],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3.02,1.0800000000000001],"shape":"heart","totalMoles":0.62968084293410875,"translationM":[-5.302913450577762e-07,-8.0159523520473286e-05]}
+{"actualSizeM":[0.30530248716601793,0.38228225956839779],"bodyID":2,"event":"r141-birth-actual-bounds-placement","positionM":[2.4699999999999998,1.0800000000000001],"shape":"round","totalMoles":0.7425495666173425,"translationM":[2.3870169041373401e-07,-0.00010084363906170957]}
+{"actualSizeM":[0.30530248716602326,0.38228225956840234],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3,2],"shape":"round","totalMoles":0.7425495666173425,"translationM":[2.3870169130191243e-07,-0.00010084363906193161]}
+{"actualSizeM":[0.30530248716602326,0.38228225956840234],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3,2],"shape":"round","totalMoles":0.7425495666173425,"translationM":[2.3870169130191243e-07,-0.00010084363906193161]}
+{"actualSizeM":[0.35056404571995436,0.30573410461415729],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3,2],"shape":"heart","totalMoles":0.62968084293410875,"translationM":[-5.3029134416959778e-07,-8.0159523521583509e-05]}
+{"actualSizeM":[0.35056404571995436,0.30573410461415729],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3,2],"shape":"heart","totalMoles":0.62968084293410875,"translationM":[-5.3029134416959778e-07,-8.0159523521583509e-05]}
+{"actualSizeM":[0.32673362698624686,0.34583280469812361],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3,2],"shape":"donut","totalMoles":0.67179033117137221,"translationM":[-4.2258159194119571e-08,-0.00015510613948066521]}
+knobs: bendlim=120,bendlimover=0,bendlimscope=2,bendlimdepth=3
+round wrest fall: jump max 7.5 mm, shape-only 179.2 mm, teeth 1, mean centroid move 2.039 mm/frame
+round wrest rest: jump max 6.1 mm, shape-only 179.1 mm, teeth 1, mean centroid move 0.711 mm/frame
+round wrest drag: jump max 20.5 mm, shape-only 177.1 mm, teeth 14, mean centroid move 6.590 mm/frame, mean lag behind the cursor 61.0 mm
+round wrest press: jump max 3.2 mm, shape-only 174.3 mm, teeth 40, mean centroid move 0.121 mm/frame, mean lag behind the cursor 236.1 mm
+round wrest after: jump max 9.2 mm, shape-only 124.0 mm, teeth 0, mean centroid move 2.128 mm/frame
+round wrest: 483 frames
+round wrest: bend limit moved 2714 vertex steps, 4 calls undone; over cap by vertex v163:242(180/0) v1:214(179/114p) v2:100(174/7) v162:63(164/-60p) v161:53(172/-39p) v164:42(177/115p) v160:19(171/-21p) v165:11(176/0p) v159:4(154/2p) v0:3(164/0p)
+round wrest fall: jump max 7.5 mm, shape-only 179.2 mm, teeth 1, mean centroid move 2.039 mm/frame
+round wrest rest: jump max 6.1 mm, shape-only 179.1 mm, teeth 1, mean centroid move 0.711 mm/frame
+round wrest drag: jump max 8.8 mm, shape-only 65.1 mm, teeth 0, mean centroid move 4.735 mm/frame, mean lag behind the cursor 111.6 mm
+round wrest press: jump max 11.9 mm, shape-only 47.2 mm, teeth 0, mean centroid move 1.341 mm/frame, mean lag behind the cursor 317.7 mm
+round wrest after: jump max 22.8 mm, shape-only 85.2 mm, teeth 0, mean centroid move 4.497 mm/frame
+round wrestn: 483 frames
+round wrestn: bend limit moved 2325 vertex steps, 4 calls undone; over cap by vertex v1:214(179/114p) v163:118(180/0) v2:100(174/7) v162:63(164/-60p) v161:53(172/-39p) v164:37(177/115p) v160:19(171/-21p) v165:11(176/0p) v159:4(154/2p) v0:3(164/0p)
+heart wrest fall: jump max 7.4 mm, shape-only 179.3 mm, teeth 1, mean centroid move 2.081 mm/frame
+heart wrest rest: jump max 5.1 mm, shape-only 178.5 mm, teeth 1, mean centroid move 0.398 mm/frame
+heart wrest drag: jump max 19.4 mm, shape-only 167.9 mm, teeth 5, mean centroid move 6.953 mm/frame, mean lag behind the cursor 57.4 mm
+heart wrest press: jump max 3.6 mm, shape-only 166.9 mm, teeth 0, mean centroid move 0.177 mm/frame, mean lag behind the cursor 218.7 mm
+heart wrest after: jump max 9.5 mm, shape-only 138.1 mm, teeth 0, mean centroid move 1.757 mm/frame
+heart wrest: 483 frames
+heart wrest: bend limit moved 3698 vertex steps, 0 calls undone; over cap by vertex v196:367(180/0p) v1:262(170/114p) v2:103(173/10p) v197:85(180/115p) v195:40(170/-5p) v198:39(179/0p) v194:37(178/-36p) v193:29(170/-25p) v192:15(174/-14p)
+heart wrest fall: jump max 7.4 mm, shape-only 179.3 mm, teeth 1, mean centroid move 2.081 mm/frame
+heart wrest rest: jump max 5.1 mm, shape-only 178.5 mm, teeth 1, mean centroid move 0.398 mm/frame
+heart wrest drag: jump max 8.3 mm, shape-only 51.8 mm, teeth 0, mean centroid move 5.168 mm/frame, mean lag behind the cursor 86.6 mm
+heart wrest press: jump max 0.4 mm, shape-only 41.0 mm, teeth 0, mean centroid move 0.178 mm/frame, mean lag behind the cursor 312.5 mm
+heart wrest after: jump max 27.1 mm, shape-only 167.9 mm, teeth 1, mean centroid move 5.865 mm/frame
+heart wrestn: 483 frames
+heart wrestn: bend limit moved 3167 vertex steps, 14 calls undone; over cap by vertex v1:268(170/114p) v196:200(180/0) v2:191(173/10p) v197:112(180/115p) v195:48(167/-60p) v198:42(179/0p) v194:39(178/-36p) v193:29(170/-25p) v192:15(174/-14p)
+donut wrest fall: jump max 7.6 mm, shape-only 177.0 mm, teeth 0, mean centroid move 2.101 mm/frame
+donut wrest rest: jump max 5.2 mm, shape-only 177.8 mm, teeth 1, mean centroid move 0.467 mm/frame
+donut wrest drag: jump max 18.3 mm, shape-only 165.7 mm, teeth 2, mean centroid move 6.758 mm/frame, mean lag behind the cursor 66.9 mm
+donut wrest press: jump max 4.0 mm, shape-only 170.1 mm, teeth 0, mean centroid move 0.354 mm/frame, mean lag behind the cursor 245.3 mm
+donut wrest after: jump max 9.1 mm, shape-only 153.6 mm, teeth 0, mean centroid move 2.214 mm/frame
+donut wrest: 483 frames
+donut wrest: bend limit moved 1735 vertex steps, 2 calls undone; over cap by vert{"actualSizeM":[0.32673362698624686,0.34583280469812361],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3,2],"shape":"donut","totalMoles":0.67179033117137221,"translationM":[-4.2258159194119571e-08,-0.00015510613948066521]}
+{"actualSizeM":[0.27233990085102766,0.4183079609117073],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3,2],"shape":"bunny","totalMoles":0.66084682777626469,"translationM":[-1.3434918022525721e-07,-0.00011405911693307402]}
+{"actualSizeM":[0.27233990085102766,0.4183079609117073],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3,2],"shape":"bunny","totalMoles":0.66084682777626469,"translationM":[-1.3434918022525721e-07,-0.00011405911693307402]}
+{"actualSizeM":[0.37027904800033706,0.34772091606214017],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3,2],"shape":"notes","totalMoles":0.71870309041549252,"translationM":[-6.0301425748310322e-05,-6.718147835860222e-05]}
+{"actualSizeM":[0.37027904800033706,0.34772091606214017],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3,2],"shape":"notes","totalMoles":0.71870309041549252,"translationM":[-6.0301425748310322e-05,-6.718147835860222e-05]}
+ex v192:210(178/0) v1:156(167/114p) v2:72(174/0p) v193:62(180/115p) v191:23(159/-61p) v194:21(179/0p) v190:20(171/-36p) v189:3(156/-20p) v188:3(169/-9p)
+donut wrest fall: jump max 7.6 mm, shape-only 177.0 mm, teeth 0, mean centroid move 2.101 mm/frame
+donut wrest rest: jump max 5.2 mm, shape-only 177.8 mm, teeth 1, mean centroid move 0.467 mm/frame
+donut wrest drag: jump max 7.4 mm, shape-only 39.8 mm, teeth 0, mean centroid move 5.133 mm/frame, mean lag behind the cursor 94.0 mm
+donut wrest press: jump max 0.4 mm, shape-only 40.8 mm, teeth 0, mean centroid move 0.234 mm/frame, mean lag behind the cursor 326.3 mm
+donut wrest after: jump max 23.4 mm, shape-only 179.3 mm, teeth 0, mean centroid move 5.400 mm/frame
+donut wrestn: 483 frames
+donut wrestn: bend limit moved 1453 vertex steps, 2 calls undone; over cap by vertex v192:139(178/0) v1:135(167/114p) v2:74(174/0p) v193:60(180/115p) v191:21(159/-61p) v194:21(179/0p) v190:20(171/-36p) v189:3(156/-20p) v188:3(169/-9p)
+bunny wrest fall: jump max 8.0 mm, shape-only 178.9 mm, teeth 0, mean centroid move 2.159 mm/frame
+bunny wrest rest: jump max 6.3 mm, shape-only 175.4 mm, teeth 0, mean centroid move 0.886 mm/frame
+bunny wrest drag: jump max 8.9 mm, shape-only 68.9 mm, teeth 0, mean centroid move 2.523 mm/frame, mean lag behind the cursor 177.7 mm
+bunny wrest press: jump max 0.2 mm, shape-only 64.9 mm, teeth 0, mean centroid move 0.076 mm/frame, mean lag behind the cursor 448.8 mm
+bunny wrest after: jump max 23.1 mm, shape-only 40.3 mm, teeth 0, mean centroid move 6.129 mm/frame
+bunny wrest: 483 frames
+bunny wrest: bend limit moved 955 vertex steps, 1 calls undone; over cap by vertex v232:69(173/0p) v1:48(170/114p) v230:26(167/-46p) v231:25(152/-60p) v2:9(179/2p) v233:8(176/115p) v234:5(143/0) v228:4(152/-11p) v229:4(147/-29p) v0:3(167/0p)
+bunny wrest fall: jump max 8.0 mm, shape-only 178.9 mm, teeth 0, mean centroid move 2.159 mm/frame
+bunny wrest rest: jump max 6.3 mm, shape-only 175.4 mm, teeth 0, mean centroid move 0.886 mm/frame
+bunny wrest drag: jump max 8.3 mm, shape-only 70.2 mm, teeth 0, mean centroid move 2.539 mm/frame, mean lag behind the cursor 176.7 mm
+bunny wrest press: jump max 0.2 mm, shape-only 68.7 mm, teeth 0, mean centroid move 0.070 mm/frame, mean lag behind the cursor 447.6 mm
+bunny wrest after: jump max 23.5 mm, shape-only 37.1 mm, teeth 0, mean centroid move 6.477 mm/frame
+bunny wrestn: 483 frames
+bunny wrestn: bend limit moved 955 vertex steps, 1 calls undone; over cap by vertex v232:69(173/0p) v1:48(170/114p) v230:26(167/-46p) v231:25(152/-60p) v2:9(179/2p) v233:8(176/115p) v234:5(143/0) v228:4(152/-11p) v229:4(147/-29p) v0:3(167/0p)
+notes wrest fall: jump max 8.8 mm, shape-only 1.0 mm, teeth 1, mean centroid move 2.234 mm/frame
+notes wrest rest: jump max 3.2 mm, shape-only 1.0 mm, teeth 3, mean centroid move 0.183 mm/frame
+notes wrest drag: jump max 30.6 mm, shape-only 1.0 mm, teeth 19, mean centroid move 6.290 mm/frame, mean lag behind the cursor 96.4 mm
+notes wrest press: jump max 4.7 mm, shape-only 1.0 mm, teeth 47, mean centroid move 0.281 mm/frame, mean lag behind the cursor 229.1 mm
+notes wrest after: jump max 11.8 mm, shape-only 1.0 mm, teeth 1, mean centroid move 3.684 mm/frame
+notes wrest: 483 frames
+notes wrest: bend limit moved 3736 vertex steps, 26 calls undone; over cap by vertex v264:364(179/-19) v1:245(170/114p) v265:118(180/106p) v263:74(161/-60p) v262:46(159/-42p) v261:29(179/-26p) v260:22(175/0p) v2:17(178/2) v266:12(147/24p) v259:2(162/16) v8:1(121/24p) v255:1(167/2) v254:1(150/2)
+notes wrest fall: jump max 8.8 mm, shape-only 1.0 mm, teeth 1, mean centroid move 2.234 mm/frame
+notes wrest rest: jump max 3.2 mm, shape-only 1.0 mm, teeth 3, mean centroid move 0.183 mm/frame
+notes wrest drag: jump max 9.5 mm, shape-only 1.0 mm, teeth 3, mean centroid move 4.918 mm/frame, mean lag behind the cursor 115.8 mm
+notes wrest press: jump max 0.3 mm, shape-only 1.0 mm, teeth 56, mean centroid move 0.166 mm/frame, mean lag behind the cursor 319.1 mm
+notes wrest after: jump max 23.7 mm, shape-only 1.0 mm, teeth 0, mean centroid move 4.109 mm/f{"actualSizeM":[0.41692836751877449,0.36863241107823264],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3,2],"shape":"rabbit-cookie","totalMoles":0.66956675088493589,"translationM":[-9.0509821033535331e-06,-8.0780233269628354e-05]}
+{"actualSizeM":[0.41692836751877449,0.36863241107823264],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3,2],"shape":"rabbit-cookie","totalMoles":0.66956675088493589,"translationM":[-9.0509821033535331e-06,-8.0780233269628354e-05]}
+{"actualSizeM":[0.33294174075424365,0.43385948664534868],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3,2],"shape":"treble","totalMoles":0.63598647216970827,"translationM":[-2.3953589141534337e-05,-9.2397564161128543e-05]}
+2026-12-06 21:44:13.520 p-c8[64867:14732570] BalloonRenderMesh: 94个三角形三种扇心都无法避免翻转（形状顶点数285，细分级2）
+{"actualSizeM":[0.33294174075424365,0.43385948664534868],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3,2],"shape":"treble","totalMoles":0.63598647216970827,"translationM":[-2.3953589141534337e-05,-9.2397564161128543e-05]}
+2026-12-06 21:44:22.529 p-c8[64867:14732570] BalloonRenderMesh: 94个三角形三种扇心都无法避免翻转（形状顶点数285，细分级2）
+rame
+notes wrestn: 483 frames
+notes wrestn: bend limit moved 3769 vertex steps, 26 calls undone; over cap by vertex v264:364(179/-19) v1:252(170/114p) v265:114(180/106p) v263:74(161/-60p) v262:46(159/-42p) v261:29(179/-26p) v260:22(175/0p) v2:19(178/2) v266:13(147/24p) v259:2(162/16) v255:1(167/2) v254:1(150/2) v8:1(121/24p)
+rabbit-cookie wrest fall: jump max 7.6 mm, shape-only 178.2 mm, teeth 0, mean centroid move 2.168 mm/frame
+rabbit-cookie wrest rest: jump max 4.1 mm, shape-only 153.1 mm, teeth 1, mean centroid move 0.645 mm/frame
+rabbit-cookie wrest drag: jump max 18.0 mm, shape-only 176.4 mm, teeth 4, mean centroid move 5.569 mm/frame, mean lag behind the cursor 102.6 mm
+rabbit-cookie wrest press: jump max 6.3 mm, shape-only 161.5 mm, teeth 0, mean centroid move 0.089 mm/frame, mean lag behind the cursor 310.7 mm
+rabbit-cookie wrest after: jump max 12.0 mm, shape-only 148.4 mm, teeth 0, mean centroid move 2.581 mm/frame
+rabbit-cookie wrest: 483 frames
+rabbit-cookie wrest: bend limit moved 3967 vertex steps, 5 calls undone; over cap by vertex v223:270(179/-19) v1:195(168/114p) v224:168(178/115p) v222:113(180/-60p) v221:58(179/-46p) v220:11(172/-14p) v219:5(156/-8p) v2:4(179/0p) v225:4(138/13)
+rabbit-cookie wrest fall: jump max 7.6 mm, shape-only 178.2 mm, teeth 0, mean centroid move 2.168 mm/frame
+rabbit-cookie wrest rest: jump max 4.1 mm, shape-only 153.1 mm, teeth 1, mean centroid move 0.645 mm/frame
+rabbit-cookie wrest drag: jump max 8.7 mm, shape-only 168.8 mm, teeth 20, mean centroid move 3.497 mm/frame, mean lag behind the cursor 166.4 mm
+rabbit-cookie wrest press: jump max 1.0 mm, shape-only 168.9 mm, teeth 29, mean centroid move 0.189 mm/frame, mean lag behind the cursor 431.6 mm
+rabbit-cookie wrest after: jump max 33.8 mm, shape-only 148.8 mm, teeth 0, mean centroid move 6.047 mm/frame
+rabbit-cookie wrestn: 483 frames
+rabbit-cookie wrestn: bend limit moved 3595 vertex steps, 5 calls undone; over cap by vertex v223:191(179/-19) v224:166(178/115p) v1:122(168/114p) v222:110(180/-60p) v221:57(179/-46p) v3:13(140/-63p) v220:11(172/-14p) v2:7(179/0p) v219:5(156/-8p) v225:4(138/13) v4:3(120/-16p) v5:2(120/-13p) v6:1(120/-5p)
+treble wrest fall: jump max 8.2 mm, shape-only 173.6 mm, teeth 1, mean centroid move 2.684 mm/frame
+treble wrest rest: jump max 3.1 mm, shape-only 179.6 mm, teeth 15, mean centroid move 0.286 mm/frame
+treble wrest drag: jump max 31.3 mm, shape-only 179.5 mm, teeth 7, mean centroid move 6.012 mm/frame, mean lag behind the cursor 103.6 mm
+treble wrest press: jump max 2.0 mm, shape-only 179.1 mm, teeth 56, mean centroid move 0.053 mm/frame, mean lag behind the cursor 258.6 mm
+treble wrest after: jump max 10.6 mm, shape-only 172.8 mm, teeth 0, mean centroid move 3.457 mm/frame
+treble wrest: 483 frames
+treble wrest: bend limit moved 1484 vertex steps, 0 calls undone; over cap by vertex v235:273(175/115p) v1:31(162/114p) v234:22(168/0) v236:6(174/10p) v233:4(136/-59p) v2:3(162/-22) v10:2(120/16p) v232:2(144/-40p) v6:2(122/25p) v9:2(120/18p) v7:2(123/29p) v8:1(120/23p)
+treble wrest fall: jump max 8.2 mm, shape-only 173.6 mm, teeth 1, mean centroid move 2.684 mm/frame
+treble wrest rest: jump max 3.1 mm, shape-only 179.6 mm, teeth 15, mean centroid move 0.286 mm/frame
+treble wrest drag: jump max 9.7 mm, shape-only 120.2 mm, teeth 0, mean centroid move 2.777 mm/frame, mean lag behind the cursor 176.2 mm
+treble wrest press: jump max 0.3 mm, shape-only 43.1 mm, teeth 0, mean centroid move 0.086 mm/frame, mean lag behind the cursor 435.8 mm
+treble wrest after: jump max 25.1 mm, shape-only 160.4 mm, teeth 0, mean centroid move 5.484 mm/frame
+treble wrestn: 483 frames
+treble wrestn: bend limit moved 1947 vertex steps, 1 calls undone; over cap by vertex v235:282(175/115p) v1:46(177/114p) v234:42(178/-1) v2:12(166/-2) v230:9(134/-27p) v236:8(174/10p) v231:8(141/-15p) v232:5(152/-37p) v233:5(136/-59p) v9:2(120/18p) v6:2(122/25p) v10:2(120/16p) v7:2(123/29p) v8:1(120/23p) v0:1(160/0)
+EXIT 0

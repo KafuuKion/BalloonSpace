@@ -1,0 +1,3 @@
+[k9] fires 329 clippedVertices 1916 zeroed 0 maxLostStep 2.2893264594669938 mm
+[k9] fires 0 clippedVertices 0 zeroed 0 maxLostStep 0.0 mm
+[k9] fires 2 clippedVertices 20 zeroed 0 maxLostStep 2.828577945494427 mm

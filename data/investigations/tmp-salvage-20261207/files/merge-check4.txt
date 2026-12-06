@@ -1,0 +1,22 @@
+probe build exit 0
+== rh-shallow (rc=0)
+seam jag (hold) mean 2.753 mm, max 9.67 mm over 76 contact-vertex samples; hole jag mean 0.000 mm, max 0.00 mm
+frames 778 in 3.4 s; peak same-layer overlap 0.000000 m2 = 0 pt2 at frame -1; max per-frame centroid jump 0.0077 m (3.5 pt); final layers normal/normal
+== rh-deep (rc=0)
+seam jag (hold) mean 2.958 mm, max 18.76 mm over 3316 contact-vertex samples; hole jag mean 0.000 mm, max 0.00 mm
+frames 803 in 5.5 s; peak same-layer overlap 0.000005 m2 = 1 pt2 at frame 441; max per-frame centroid jump 0.0163 m (7.4 pt); final layers normal/normal
+== gd-mod (rc=0)
+seam jag (hold) mean 1.769 mm, max 16.48 mm over 5600 contact-vertex samples; hole jag mean 0.137 mm, max 1.24 mm
+frames 793 in 6.3 s; peak same-layer overlap 0.000004 m2 = 1 pt2 at frame 486; max per-frame centroid jump 0.0209 m (9.5 pt); final layers normal/normal
+== gd-deep (rc=0)
+seam jag (hold) mean 4.089 mm, max 23.18 mm over 2898 contact-vertex samples; hole jag mean 0.169 mm, max 1.03 mm
+frames 807 in 7.3 s; peak same-layer overlap 0.000022 m2 = 5 pt2 at frame 614; max per-frame centroid jump 0.0209 m (9.5 pt); final layers normal/normal
+== refuse (rc=0)
+refused release frame: dropped (retreat_switches_off); held before true at tick 114; carried [BalloonCore.WorldCommand.grabEnd]; latched nil
+== fx (rc=0)
+  re-saved file restores; new Donut after restore ok (3 bodies)
+== many3 (rc=0)
+3 balloons (heart,round,bunny): physics CPU 3.53 ms/frame mean, 3.88 max over 300 frames
+== feel (rc=0)
+current landing: impact 0.80 m/s, first contact 0.150 s, height compression 28.0 mm (h 0.383 -> 0.355), width change +2.2 mm, floor-clearance hops 15.4,3.4 mm, lies on it
+app build exit 0

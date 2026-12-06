@@ -1,0 +1,101 @@
+TASK S - contact-side defects (Heart knot on a window, Rabbit-Cookie unheld squeeze, Heart rotation) (agent S, 2026-12-03)
+Worktree ~/Documents/Dev/BalloonSpace/.claude/worktrees/agent-a3ca1ec6a5d341efe
+Branch worktree-agent-a3ca1ec6a5d341efe, base claude/2d-continuation 204bd06b, not pushed.
+Commits:
+  73d39e81 Window contact keeps the outline's material order on a flat face (SoftBalloon, PhysicsWorld)
+  3aad11a6 sidepress-probe reqj: BS_KNOT_ZOOM knot panel with vertex dots and fold rings
+
+METHOD
+  Temporary per-substep stage dumps (positions, history, penetration; never committed, patch kept in
+  scratch-S/diag-full.patch) around the early window pass, the internal passes, the endpoint preparation
+  and the late window pass; the World's angular-momentum budget per stage; A/B knobs on reqj (7 families)
+  and the regressions. Knobs off reproduce the baseline byte for byte.
+
+DIAGNOSIS
+ 1. Heart held squeeze, knot folded on the window: the internal passes push the knot into the window every
+    substep (area pass 7-14 mm along diverging normals at the sharp knot). The late window pass projects each
+    vertex separately onto the plane and moves the position AND the history (transport), so the knot keeps
+    about -2 m/s into the window. The next prediction carries it in again and the early pass flattens it. The
+    180 deg turns come from that per-vertex projection: vertices that were out of order along the face land
+    on the plane in the wrong order (195/196/1 double back). The flatness itself comes from the stored
+    velocity plus the area push.
+ 2. Rabbit-Cookie unheld squeeze: the stored velocity is small (0.1 m/s). The membrane pass leaves a Z at
+    vertices 10/11 near the window, and per-vertex projection (early and late) turns it into a fold along the
+    window plane. Same mechanism as 1.
+ 3. Heart unheld rotation (-86 deg, peak 6 deg/frame): a physical escape. The only consistent first-order
+    torque comes from the early window contact (the frictionless windows' normal reactions at different
+    heights on an asymmetric body). The area pass has zero first-order torque (its -2416e-6 is the
+    displacement x velocity second-order term), and the late pass is transport. The settled Heart is 350 mm
+    wide and 256 mm tall without the neck; the 60 % squeeze leaves 210 mm, so turning by 90 deg cuts the
+    compression from 40 % to 18 %. The rotation is identical with and without the contact change.
+    The Heart release jump (15 mm, 8 frames) is rigid rotation (shape-only 9.7 mm, 0 frames) and unchanged.
+
+CHANGE (every family, no family code)
+  SoftBalloon.preserveFlatContactOrder: each run of consecutive vertices projected onto the same flat window
+  face keeps the outline's material order along it (gas on the left of the travel -> one direction only):
+  mass-weighted closest ordered placement along the face (pool-adjacent-violators, 0.01 mm gap), tangential
+  only, moved as transport. Already-ordered runs are untouched (no-op). Called from PhysicsWorld.projectWindows
+  after both the early and the late window pass. Screen walls are excluded (see REJECTED). Knob ordc=0 turns it off.
+
+REJECTED (measured)
+  - Fix A, late window contact without approach velocity (inelastic): Heart hold 103-141 mm jumps, Donut
+    unheld 26->114 and Notes 11->59 teeth. With the knot no longer pinned, the internal passes invert the mouth
+    every substep and the endpoint nozzle rescue (projectReferenceNozzleIfInverted) snaps it back by 56 mm.
+    That limit cycle already exists in the baseline at neck softness 100 (Heart hsqz100: knot vertex 0 at
+    about 170 deg in 92/120 hold frames, release jump 58.5 mm).
+  - Rescued mouth points given the roots' velocity (to break that cycle): no change on hsqz100 (127->128),
+    Notes unheld 11->39.
+  - Area pass not pushing contacted vertices into the obstacle: Notes 11->130, Donut teeth and jumps.
+  - The order rule on screen walls as well: floor drag lag 19.0->9.2 mm and settle 0.68->0.33 s, plus one
+    19.7 pt side-press jump. Late passes only, walls included: floor drag broke (lag 89.6 mm).
+
+BEFORE -> AFTER (reqj, gravity 0 except wrest; frames with a junction turn >150 deg; jump = max per-frame
+vertex move, translation removed, mm (frames >10 mm); shape = after the best rigid fit)
+| case | round | heart | donut | bunny | notes | rabbit-cookie | treble |
+|---|---|---|---|---|---|---|---|
+| held squeeze: hold >150 (120 frames) | 0 | 120->19 | 1 | 0 | 2 | 0 | 0 |
+| held squeeze: hold max/mean turn | 115/97 | 180/179->180/121 | 150/115 | 93/92 | 159/109 | 83/72->84/70 | 59/58 |
+| held squeeze: hold jump/shape | 0.9/0.9 | 10.6(3)/9.0->10.6(3)/7.4 | 2.5/2.4 | 1.4/1.4 | 3.7/3.7 | 4.1/3.8 | 1.5/1.5 |
+| held squeeze: release jump/shape | 6.8/6.8 | 15.0(8)/9.7->14.9(8)/9.7 | 9.1/7.4 | 6.0/6.0 | 11.3(6)/7.9 | 10.6(3)/7.1->10.5(3)/7.0 | 9.0/6.2 |
+| held squeeze neck soft 0: sq+hold >150 (>160) | 0 | 130(126)->30(26) | 4(1) | 0 | 16(10) | 0 | 0 |
+| held squeeze neck soft 100: sq+hold >150 | 0 | 127 (knot cycle, see REJECTED) | 3 | 0 | 36 | 0 | 0 |
+| unheld squeeze (cycle) sq+hold >150 | 0 | 42->125 * | 26->27 | 0 | 11 | 128->1 | 0 |
+| unheld squeeze max/mean turn | 127/85 | 180/127->180/125 | 180/99->180/98 | 93/81 | 178/90 | 180/128->170/97 | 76/43->76/44 |
+| unheld squeeze rotation total/peak deg | 1/0.0 | -86/-6.0 | 30/2.8 | 0 | 41/1.7 | 68/2.0 | 45/2.9 |
+| unheld squeeze jump/shape | 3.8/3.8 | 25.5(14)/16.0(6) | 11.5(4)/8.5 | 4.4/4.4 | 8.4/4.5 | 10.0/4.0->10.0/4.4 | 16.3(5)/10.1(1) |
+| unheld release jump/shape | 7.0/7.0 | 7.3/7.3 | 8.9/8.4 | 6.0/6.0 | 8.8/8.2 | 6.7/6.8->7.5/7.2 | 6.8/6.3 |
+| neck0 / neck100 unheld sq+hold >150 | 0/0 | 43/128->36/119 | 28/21->28/20 | 0/0 | 4/36 | 124/130->1/2 | 0/0 |
+| neck0/neck100 MAX ramp jump; teeth | same 7.5/7.4; 0 | same 7.2/7.1; 0 | same; 0 | same; 0 | same; 0 | same; 0 | same; 0 |
+| window rest/drag (new wrest) teeth fall+rest / drag+press / after | 1/72/1->1/10/1 | 1/9/7->1/63/3 ** | 1/44/1->0/1/4 | 2/9/0->0/0/0 | 4/91/1->5/65/1 | 0/10/16->0/5/7 | 7/19/0->3/3/0 |
+| window drag: mean lag first 20 frames mm | 44->6 | 7.9->0.7 | 5.6->0.5 | 27->32 | 40->40 | 21->8 | 35->30 |
+  *  Heart unheld: >150 rises but >160 falls 36->15 and >178 27->2; the remaining sharp vertex (160, 9 mm
+     from the knot) is a free material fold made by the membrane pass (no contact at any stage), on the
+     changed trajectory.
+  ** Heart pressed against the standing window: vertex 28/29 free material fold (no contact), same kind.
+  Window-rest teeth over all phases and families: 296 -> 173.
+  Unchanged byte for byte: soft0, soft100, inject, injectn, injecthold, injectsave, untie (all 7) and every
+  scenario of Round, Bunny, Notes except wrest. Local fill progress, Notes order (nozzle LH>LS>BL>BR>RS>RH,
+  cursor RS>RH>BR>BL>LH>LS), mid-puff save/restore 0.0000 mm, squeezed-neck lengthen+widen (Heart matLen
+  67.8->65.4, matMid 48.5->48.4, wKnot 13.1->12.2 mm; others identical) and softness 0 vs 100 difference kept.
+
+REGRESSIONS (sidepress-probe, ordc=0 vs 1, final binary)
+  feel: identical (landing first contact 0.167 s, compression 27.9 mm, rebounds 36.9/17.9 mm, drag lag 19.0 mm,
+    overshoot 68.0 mm, settle 0.68 s, swing 34.9 mm). commands, refuse, sleepwake: identical except timings.
+  side press: frames with centroid jump >10 pt 0/0/0/0 -> 0/0/0/0; peak overlap 0/0/0/2 pt2 same; seam jag mean
+    (max) mm Heart 0.85 1.37(4.95)->1.46(4.89), Heart 0.6 2.32(15.8)->2.31(15.6), Donut 0.75 1.84(12.1)->
+    1.81(11.2), Donut 0.6 3.73(20.8)->3.96(17.3).
+  cost: many3 3.61/3.61/3.62 -> 3.62/3.63/3.61 ms/frame; window-heavy hsqz+wrest runs Heart 4.00 vs 4.02 s,
+    Notes 4.51 vs 4.52 s (interleaved, means).
+
+VIDEOS (top = before ordc=0 red bar, bottom = after green bar; left panel whole balloon, right panel knot
+zoom 6 cm with 1 cm bar, blue dots = vertices, red rings = vertices turning >150 deg)
+  S-heart-held-squeeze-before-after.mp4 (+ -halfspeed)
+  S-rabbit-cookie-unheld-squeeze-before-after.mp4 (+ -halfspeed)
+  S-heart-unheld-squeeze-before-after.mp4 (+ -halfspeed)
+
+REMAINS
+  The Heart knot still lies flat on the window during a held squeeze (in order now, no fold): stored
+  velocity into the window plus the area push. Removing the velocity needs the mouth limit cycle fixed first
+  (edge pass/stretch clamp invert the mouth, endpoint nozzle rescue snaps it back 56 mm; baseline Heart
+  hsqz100). Free material folds near the neck junction (Heart 160, 28/29, 36) are the R/Q material limitation.
+  Screen walls keep per-vertex projection (floor folds possible). Window-top drag lags less than before.

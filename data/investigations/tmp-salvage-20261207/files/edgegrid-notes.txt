@@ -1,0 +1,16 @@
+el5      notes  cycle 163@puff/5/1/12  injectn 162@npuff/2/1/12  inject 171@cpuff/1/1/12  injecth  26@nhold/0/0/5  injects 162@npuff/2/1/12
+   (max spike@phase / frames>60 / frames jag>150 / max jump mm)
+el5    notes  >60   49  jag>150  21   squeeze 179/16/11  hold 179/23/6  toStd 139/3/0  puff 163/2/1  npuff 162/4/2  cpuff 171/1/1
+el5    total  >60   49  jag>150  21   (phase max/frames>60/jag>150)
+el3      notes  cycle 162@toStd/5/1/12  injectn 139@npuff/2/0/12  inject 158@cpuff/2/1/12  injecth  26@nhold/0/0/5  injects 139@npuff/2/0/12
+   (max spike@phase / frames>60 / frames jag>150 / max jump mm)
+el3    notes  >60   83  jag>150  31   squeeze 180/23/15  hold 178/49/14  toStd 162/3/1  puff 139/2/0  npuff 139/4/0  cpuff 158/2/1
+el3    total  >60   83  jag>150  31   (phase max/frames>60/jag>150)
+el3m2    notes  cycle 177@puff/2/1/12  injectn 177@npuff/2/1/12  inject 161@cpuff/2/1/12  injecth  26@nhold/0/0/5  injects 177@npuff/2/1/12
+   (max spike@phase / frames>60 / frames jag>150 / max jump mm)
+el3m2  notes  >60   82  jag>150   4   squeeze 105/22/0  hold 112/52/0  puff 177/2/1  npuff 177/4/2  cpuff 161/2/1
+el3m2  total  >60   82  jag>150   4   (phase max/frames>60/jag>150)
+el5d     notes  cycle  46@puff/0/0/12  injectn  46@npuff/0/0/12  inject  51@cpuff/0/0/13  injecth  25@nhold/0/0/5  injects  46@npuff/0/0/12
+   (max spike@phase / frames>60 / frames jag>150 / max jump mm)
+el5d   notes  >60  131  jag>150  52   squeeze 114/22/0  hold 176/109/52
+el5d   total  >60  131  jag>150  52   (phase max/frames>60/jag>150)

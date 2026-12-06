@@ -1,0 +1,98 @@
+TASK R - held-squeeze neck-junction teeth, general material-solver change (agent R, 2026-12-03)
+Worktree ~/Documents/Dev/BalloonSpace/.claude/worktrees/agent-a40f151f6f4e2c6d5
+Branch worktree-agent-a40f151f6f4e2c6d5, base claude/2d-continuation 12742fd3, not pushed.
+Commit:
+  f20a9ec3 Chamber membrane edges carry tension only; neighbour-span material-order guard (SoftBalloon)
+           (SoftBalloon.swift +52/-5, sidepress-probe +2: knobs tensonly / orderguard)
+
+METHOD
+  Live route (makeSharedWetReferenceFuture, ownedProduction, numerical constraint response OFF) runs per
+  substep: prediction -> iterative membrane bending (multi-stride sagitta + tension-only chord rows) ->
+  contact -> gas area projection -> edge sweep -> shape matching -> clamps -> late contact. A temporary
+  build dumped the whole outline after every stage of one hold frame (frame 250) plus per-vertex rest
+  length, mass, membrane line force, bending scale and the shape goal; A/B knobs were then tried on
+  hsqz (Round/Heart/Notes/Rabbit-Cookie) before full suites. Per-stage tables: scratch-R/diag/*.txt.
+
+DIAGNOSIS
+ 1. The teeth are made by the material pass, not the goal (goal turn <= 3 deg at the teeth; the shape
+    pull is a near-uniform 1.05 mm/substep translation there and does not change the turns).
+ 2. Edge sweep (owned production) is two-sided: an edge shorter than its target (authored goal edge
+    length for local-neck edges, balanced body stretch otherwise) is pushed back out. Under the held
+    squeeze the gas-loaded selected goal has ~25 % more area than the gas target (Notes 0.0969 vs
+    0.0775 m2; the membrane bending scales its targets by sqrt = 0.894 for exactly this reason), so the
+    goal's edge lengths do not fit the space the windows leave. The surplus length buckles where the
+    rest edges are short (0.33-0.8 mm at the shared neck-junction mesh): Notes vertex 247 goes from
+    -25 deg to -152 deg in the edge sweep every substep.
+ 3. Membrane bending rows only see the sagitta (normal offset from the span chord). Once a vertex slid
+    past its neighbour (a Z-fold), the chord is reversed and the row pushes toward the mirror fold
+    (Notes 232/233 flipped -136 -> +165 deg in bending, back in the area pass, every substep).
+ 4. Donut/Treble (general route, no local-neck edges): the same two-sided body-stretch edges plus the
+    area projection, whose per-vertex push scales with local stretch, re-create the teeth after bending
+    has smoothed them (Donut 157: 6 -> 127 deg in the area pass, 145 after edges).
+ 5. Heart's 180 deg (vertex 195 beside the root) is not a material fold: late contact projects ~10 knot
+    vertices flat onto the window plane (~8 mm/substep), the outline then doubles back along the plane;
+    the area pass pushes the same vertices 7-14 mm back into the window each substep. Unchanged here.
+    Rabbit-Cookie's unheld squeeze (cycle, neck turned against a window, vertex 10 ~7 mm from the knot)
+    is the same kind and also unchanged (138 -> 128 frames).
+
+CHANGE (SoftBalloon, every family, no family code)
+  - projectEdgeSweep: an edge of a non-throat region shorter than its target is slack (tension only),
+    as the reference backend already treats slack edges. Throat/mouth edges keep two-sided targets
+    (making them slack let the Heart lips flap 23-28 mm/frame).
+  - projectMembraneBending: on neighbour spans (stride 1) only, a vertex whose projection lies outside
+    its neighbours' chord (a fold) gets the along-chord part of the same similarity row toward the goal's
+    along-chord position, same compliance. Ordered contours are untouched.
+  - SoftBalloon.chamberEdgesTensionOnly / membraneOrderGuard (default true); probe BS_KNOBS
+    tensonly=0,orderguard=0 reproduces the previous hsqz CSVs byte-identically (Notes, Heart checked).
+  Rejected: shape-pull smoothing over a 3/6 mm rest-arc patch (no effect: not the cause); bending scale 1
+  (worse); edge targets scaled by the bending scale (no effect); the along-chord term always / on all
+  strides (teeth 0 everywhere incl. Heart 133 deg, but landing compression 28 -> 17 mm, first contact
+  0.067 s, rebound 101 mm, +22 % cost; even at 3 % strength - the rows are effectively hard); along-chord
+  always at stride 1 or on any out-of-order span (drag lag 19 -> 9-16 mm; Heart jumps 33-46 mm).
+
+BEFORE -> AFTER (reqj, gravity 0; frames with a junction turn >150 deg; max jump mm (frames >10 mm))
+| case | round | heart | donut | bunny | notes | rabbit-cookie | treble |
+|---|---|---|---|---|---|---|---|
+| held squeeze: squeeze >150 | 36->0 | 45->11 | 44->2 | 14->0 | 35->12 | 24->0 | 5->0 |
+| held squeeze: hold >150 (120 frames) | 16->0 | 120->120 | 30->1 | 0->0 | 120->2 | 120->0 | 4->0 |
+| held squeeze: hold max/mean turn deg | 179/146->115/97 | 180/178->180/179 | 172/147->150/115 | 93/92->93/92 | 180/171->159/109 | 179/167->83/72 | 179/62->59/58 |
+| held squeeze: hold jump | 2.4(0)->0.9(0) | 10.4(3)->10.6(3) | 5.0(0)->2.5(0) | 1.5(0)->1.4(0) | 3.8(0)->3.7(0) | 5.9(0)->4.1(0) | 1.2(0)->1.5(0) |
+| held squeeze: release jump | 6.0(0)->6.8(0) | 15.0(8)->15.0(8) | 9.0(0)->9.1(0) | 5.6(0)->6.0(0) | 11.4(6)->11.3(6) | 10.5(3)->10.6(3) | 9.0(0)->9.0(0) |
+| unheld squeeze (cycle) >150 | 155->0 | 161->42 | 127->26 | 15->0 | 120->11 | 138->128 | 2->0 |
+| unheld squeeze (cycle) jump | 3.8(0)->3.8(0) | 30.4(16)->25.5(14) | 11.5(4)->11.5(4) | 4.4(0)->4.4(0) | 8.4(0)->8.4(0) | 10.0(2)->10.0(0) | 16.3(5)->16.3(5) |
+| MAX ramp neck0 / neck100 jump | 7.5/7.4 same | 7.3/7.2->7.2/7.1 | 6.0/5.4 same | 8.5/8.3->8.7/8.4 | 8.6/8.5->8.6/8.4 | 8.1/8.1 same | 7.7/7.7->7.8/7.7 |
+| fill from empty >150 | 8->0 | 6->0 | 1->0 | 6->0 | 8->3 | 8->0 | 5->0 |
+| fill from empty jump | 12.6(9) same | 10.4(4) same | 10.8(5) same | 13.0(9) same | 13.7(10) same | 13.9(11) same | 15.8(12) same |
+| 25 nozzle puffs >150 | 5->0 | 5->0 | 1->0 | 4->0 | 6->2 | 5->0 | 4->0 |
+| cursor / nozzle puffs+rest >150 | 5/5->0/0 | 5/5->0/0 | 1/1->0/0 | 4/4->0/0 | 6/6->2/2 | 5/5->0/0 | 3/3->0/0 |
+| Option hold 5 s cursor/nozzle >150 | 1/1->0/0 | 2/3->0/0 | 0/0 | 2/0->0/0 | 2/0->0/0 | 0/0 | 0/0 |
+| softness-100 puffs >150 | 54->54 | 28->28 | 47->47 | 23->19 | 18->18 | 22->22 | 42->44 |
+| squeezed neck matLen / matMid mm (std0 35-38 / 17) | 77/57->75/57 | 68/49->68/49 | 72/65->72/65 | 84/60->83/60 | 63/54->62/54 | 59/45->59/45 | 47/35->47/36 |
+| neck softness 0 vs 100 matLen at squeeze | 72 vs 90 -> 69 vs 88 | 62 vs 101 -> 62 vs 89 | 68 vs 78 same | 77 vs 95 same | 58 vs 74 -> 58 vs 73 | 55 vs 72 same | 45 vs 57 same |
+| cursor-minus-nozzle near-inject progress (puff 3/5/10) | same | +0.001 | same | same | same | same | 0.035->0.030 at puff 3, rest same |
+  Notes fill order unchanged: nozzle LH>LS>BL>BR>RS>RH (first reach of 0.5: identical times), cursor
+  RS>RH>BR>BL>LH>LS. Mid-puff save/restore exact (0.0000 mm) for all 7. soft0 rigid deviation, soft100
+  areas/shapes, untie fill/tied, cycle settled areas and neck material length/width: identical.
+
+REGRESSIONS (sidepress-probe)
+  side press Heart 0.85 / 0.6, Donut 0.75 / 0.6: frames with centroid jump >10 pt 0/0/0/0 -> 0/0/0/0;
+    seam jag mean (max) mm 2.69(9.3)->1.37(5.0), 4.14(23.3)->2.35(15.9), 2.67(14.6)->1.82(11.5),
+    5.58(21.8)->3.70(17.1); peak same-layer overlap Donut 0.6: 7 -> 1 pt2, others 0 -> 0.
+  feel: landing compression 28.0 -> 27.9 mm, first contact 0.150 -> 0.167 s (10 frames instead of 9:
+    floor clearance at frame 10 is 0.82 mm vs 1.03 mm against the probe's 1 mm threshold), rebounds
+    37.7,19.1 -> 36.9,17.9 mm; drag lag mean 19.0 -> 19.0 mm, overshoot 68.0 -> 68.0 mm, settle 0.68 s
+    same, swing after release 32.7 -> 34.9 mm.
+  commands: all ok; 2-balloon softness-0 shape change 4.6/2.9 -> 5.0/3.6 mm (history diverges later,
+    so the single-balloon "softness 0 centroid moved" line differs: 0.078 -> 0.149 m, a settling balloon).
+  cost (interleaved): many3 4.18/4.23/3.88 -> 4.08/3.83/3.82 ms/frame; Donut press 6.44/6.86 -> 6.99/6.33 ms.
+
+VIDEOS (offscreen physics outline, left panel whole balloon, right panel neck zoom with 1 cm bar;
+left/red bar = before 12742fd3, right/green bar = after f20a9ec3; squeeze, 2 s hold, release)
+  R-heart-notes-rabbitcookie-held-squeeze-before-after.mp4   all three stacked (Heart, Notes, Rabbit-Cookie)
+  R-<family>-held-squeeze-before-after.mp4                   per family, real time
+  R-<family>-held-squeeze-before-after-halfspeed.mp4         per family, half speed
+
+REMAINS
+  Heart knot pressed flat on a window (late per-vertex contact + area push into the window; contact
+  owner's problem, 120 hold frames); Rabbit-Cookie unheld squeeze (same kind, 128 frames); Notes 2 hold
+  frames (167 deg) and 12 squeeze frames; Donut 1/2; softness-100 puff teeth unchanged.

@@ -1,0 +1,90 @@
+TASK Q - neck-junction sharp points and per-frame jumps (agent Q, 2026-12-03)
+Worktree ~/Documents/Dev/BalloonSpace/.claude/worktrees/agent-a96fd158784464c3f
+Branch worktree-agent-a96fd158784464c3f, base claude/2d-continuation 765bf998, not pushed.
+Commits:
+  159c8db2 Local fill without goal folds or a thrown knot; neck compliance on the load alone (SoftBalloon)
+  3608544a sidepress-probe reqj: sharpest-vertex index, shape-only jump; local fill knobs
+  ccf24081 Local fill goal at its former cost: regula falsi, one-pass envelopes, exact-input cache (SoftBalloon)
+
+METHOD
+  sidepress-probe reqj, 7 families, gravity 0. A temporary build captured the solver's composed/body goal
+  every frame (removed again) to tell goal folds from material folds: for each frame with a junction turn
+  >150 deg, is the goal also sharp at that vertex? Plus per-vertex dumps (goal vs outline, contact flags,
+  rest lengths) at chosen frames, and A/B knobs.
+
+DIAGNOSIS
+ 1. Sharp junction vertices while gas arrives (cursor/nozzle puffs, filling from empty, MAX ramps):
+    GOAL FOLDS. The goal itself was sharp at the same vertex (155-180 deg), e.g. Bunny/Treble cursor puffs at
+    the first neck vertex beside the mouth. Local fill gives every vertex its own path coordinate; the delay
+    rises steeply along narrow parts (neck and flare cost widest/width per metre), so neighbours got
+    coordinates far apart and the authored path at those coordinates folds.
+ 2. Large jumps in fast inflation (Bunny MAX ramp 16.2 mm):
+    (a) ~1 s after the ramp: ear FLUTTER from a BUNCHED GOAL. Leading parts stop at the path end (s=1) while a
+        lagging ear still moves; goal vertices of the ear bunched (2-3 mm goal edges between 12 mm ones) and
+        the material zig-zagged 6-16 mm per frame while the goal itself moved 1.5 mm per frame.
+    (b) at the ramp start: GOAL RATE. The area-keeping shift pushed the neck tube ahead of the cavity (it holds
+        almost no volume); the knot goal moved 10-13 mm per frame, 2-3 mm more than without local fill.
+    (c) neck softness 100 with a gas load present: the neck compliance multiplied the neck's growth measured
+        against the UNIFORM path, i.e. it also scaled the local-fill lead/lag (x4) -> flare fold.
+ 3. Held squeeze, junction teeth (Notes 168, Rabbit-Cookie 162 deg; 120/120 hold frames): NOT the goal (goal
+    turn <=6 deg at those vertices, max 75-115 deg near the knot = authored). Free vertices (no contact),
+    rest edges 3-5x shorter there (0.34-0.77 mm vs 1.5-2.7 mm), the whole-contour fitted goal 15-20 mm away
+    with its tangential pull reversing sign across the fold pair (Notes 233/234 and 247/248: -10 -> +19 mm).
+    Independent of neck softness (hsqz0/hsqz/hsqz100 all 120/120), of membrane bending scale and iterations.
+    Material-model limitation (one Jacobi-like pass where the per-vertex pull to a whole-contour rigid fit
+    dominates and edges are tension-only). Not fixed.
+    Heart 180 deg in the held squeeze is a different thing: the loaded neck swings into a window and the knot
+    is pressed flat on the window plane (knot vertices collinear, 0.01 mm edges) by per-vertex contact.
+ 4. "Jumps when squeezing windows pull back" (Notes 6 x >10 mm, Rabbit-Cookie 3): mostly RIGID ROTATION of the
+    grabbed body (top swings ~9.5 mm/frame, bottom the other way). Shape-only jump after best rigid fit:
+    Notes 7.9 (0 frames >10), Rabbit-Cookie 8.8 (0), Heart 10.1 (1). The gas load decays slower than its
+    0.24 s design after release (only via live-area overshoot); a fix (bound applied without contact) changed
+    no jump and added toMax teeth at neck softness 100, so it was not kept.
+ 5. Unheld Heart turns its neck into the window: whole-body rotation (knot direction -89 -> -4 deg in ~35
+    frames, peak 6 deg/frame) of a heart squeezed between frictionless full-height windows; the fitted goal
+    rotates with it (no fit flip). Rigid escape, not a goal discontinuity; shape-only peak 18.5 mm during it.
+
+CHANGE (SoftBalloon, local fill / gas load only, every family, no family code)
+  - Edge-limited coordinate field: no goal edge changes by more than 0.15 of its uniform length because its
+    ends sit at different coordinates (limit per edge = 0.15 x uniform goal edge / faster authored path
+    displacement). Mean of lower/upper envelopes. 0.25 left fill-from-empty teeth; 0.1 broke the Notes order.
+  - Neck tube takes the shift only up to standard (mode 2); never (mode 1) cost teeth when filling from empty.
+  - Neck compliance on the load alone (p0 with the local offsets).
+  - Cost: regula falsi + one-pass envelopes + exact-input cache (Notes nozzle-puff run 4.25 s vs base 4.2 s).
+  Knobs (probe BS_KNOBS): lfedge, lfneck.
+
+BEFORE -> AFTER (reqj; max per-frame jump mm (frames >10 mm); frames with junction turn >150 deg)
+| case | round | heart | donut | bunny | notes | rabbit-cookie | treble |
+|---|---|---|---|---|---|---|---|
+| MAX ramp neck0 jump | 10.2(3)->7.5(0) | 10.7(5)->7.3(0) | 9.0(0)->6.0(0) | 16.2(13)->8.5(0) | 12.7(9)->8.6(0) | 11.8(8)->8.1(0) | 11.4(4)->7.7(0) |
+| MAX ramp neck100 jump | 9.1(0)->7.4(0) | 11.0(5)->7.2(0) | 7.8(0)->5.4(0) | 16.2(14)->8.3(0) | 13.4(9)->8.5(0) | 13.1(7)->8.1(0) | 12.9(5)->7.7(0) |
+| MAX ramp neck0+100 >150 | 1->0 | 2->0 | 0->0 | 2->0 | 3->0 | 2->0 | 0->0 |
+| fill from empty (toStd) jump | 12.6(9)->12.6(9) | 10.4(4)->10.4(4) | 10.8(5)->10.8(5) | 13.0(16)->13.0(9) | 13.7(17)->13.7(10) | 13.9(15)->13.9(11) | 15.8(17)->15.8(12) |
+| fill from empty >150 | 21->8 | 19->6 | 8->1 | 17->6 | 17->8 | 19->8 | 11->5 |
+| toMax (cycle) jump | 11.1(7)->7.4(0) | 11.4(8)->7.4(0) | 9.8(0)->6.5(0) | 16.2(15)->9.2(0) | 13.5(10)->9.1(0) | 12.4(10)->8.2(0) | 12.0(6)->7.9(0) |
+| 25 nozzle puffs (cycle) >150 | 28->5 | 6->5 | 1->1 | 4->4 | 11->6 | 9->5 | 4->4 |
+| cursor puffs+rest >150 | 5->5 | 18->5 | 17->1 | 30->4 | 6->6 | 27->5 | 71->3 |
+| nozzle puffs+rest >150 | 28->5 | 6->5 | 1->1 | 4->4 | 11->6 | 9->5 | 3->3 |
+| cursor hold 5s >150 | 1->1 | 2->2 | 0->0 | 2->2 | 2->2 | 0->0 | 0->0 |
+| nozzle hold 5s >150 | 1->1 | 2->3 | 0->0 | 0->0 | 2->0 | 0->0 | 0->0 |
+| softness100 puffs >150 | 52->54 | 41->28 | 45->47 | 36->23 | 28->18 | 38->22 | 51->42 |
+| held squeeze hold >150 | 16->16 | 120->120 | 30->30 | 0->0 | 120->120 | 120->120 | 4->4 |
+| held squeeze release jump | 6.0(0)->6.0(0) | 15.0(8)->15.0(8) | 9.0(0)->9.0(0) | 5.6(0)->5.6(0) | 11.4(6)->11.4(6) | 10.5(3)->10.5(3) | 9.0(0)->9.0(0) |
+  (fill-from-empty max jump unchanged: the first frames out of the crumpled deflated state.)
+  Kept: Notes nozzle order LH>LS>BL>BR>RS>RH (LS 2.067 s vs BL 2.083 s), cursor RS>RH>BR>BL>LH>LS;
+  cursor-minus-nozzle near-region progress kept or larger (Round 0.068->0.077, Bunny 0.084->0.095, Treble
+  0.078->0.090); mid-puff save/restore exact (7 families); squeeze scenarios hsqz/hsqz0/hsqz100 and soft0
+  byte-identical (neck lengthen+widen, softness 0 vs 100 difference unchanged); settled standard/MAX identical;
+  side press frames.csv byte-identical (Heart 0.85/0.6, Donut 0.75/0.6); feel (first contact 0.150 s,
+  compression 28.0 mm) and commands identical.
+
+VIDEOS (offscreen physics outline; left/red bar = before 765bf998, right/green bar = after)
+  Q-bunny-max-ramp-before-after-halfspeed.mp4   Bunny neck0: squeeze release then MAX ramp, half speed
+  Q-treble-cursor-puffs-before-after.mp4         Treble cursor puffs + rest
+  Q-rabbit-cookie-cursor-puffs-before-after.mp4  Rabbit-Cookie cursor puffs + rest
+  Q-heart-notes-held-squeeze-release-unchanged.mp4  left Heart, right Notes held squeeze + release (identical before/after)
+
+REMAINS
+  Held-squeeze junction teeth (Heart/Notes/Rabbit-Cookie/Round 120/120/120/16 hold frames), Heart knot pressed
+  flat on a window, unheld Heart rotation, rigid swing at release; fill-from-empty first-frame jumps (12-16 mm);
+  softness-100 puff teeth (Round/Donut +2); gas load decays slowly after release.

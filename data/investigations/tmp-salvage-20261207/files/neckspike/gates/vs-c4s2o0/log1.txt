@@ -1,0 +1,48 @@
+{"actualSizeM":[0.3505640457199477,0.30573410461415496],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3.02,1.0800000000000001],"shape":"heart","totalMoles":0.62968084293410875,"translationM":[-5.302913450577762e-07,-8.0159523520473286e-05]}
+{"actualSizeM":[0.30530248716601793,0.38228225956839779],"bodyID":2,"event":"r141-birth-actual-bounds-placement","positionM":[2.4699999999999998,1.0800000000000001],"shape":"round","totalMoles":0.7425495666173425,"translationM":[2.3870169041373401e-07,-0.00010084363906170957]}
+{"actualSizeM":[0.30530248716602326,0.38228225956840234],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3,2],"shape":"round","totalMoles":0.7425495666173425,"translationM":[2.3870169130191243e-07,-0.00010084363906193161]}
+{"actualSizeM":[0.30531893118486897,0.38226074138805544],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3,2],"shape":"round","totalMoles":0.7425495666173425,"translationM":[2.3835244578052084e-07,-0.00010163669698259881]}
+{"actualSizeM":[0.35056404571995436,0.30573410461415729],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3,2],"shape":"heart","totalMoles":0.62968084293410875,"translationM":[-5.3029134416959778e-07,-8.0159523521583509e-05]}
+{"actualSizeM":[0.35057150203674903,0.30572353981204881],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3,2],"shape":"heart","totalMoles":0.62968084293410875,"translationM":[-5.3015872092387895e-07,-8.0462009139470325e-05]}
+{"actualSizeM":[0.32673362698624686,0.34583280469812361],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3,2],"shape":"donut","totalMoles":0.67179033117137221,"translationM":[-4.2258159194119571e-08,-0.00015510613948066521]}
+{"actualSizeM":[0.32673362698624686,0.34583280469812361],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3,2],"shape":"donut","totalMoles":0.67179033117137221,"translationM":[-4.2258159194119571e-08,-0.00015510613948066521]}
+{"actualSizeM":[0.27233990085102766,0.4183079609117073],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3,2],"shape":"bunny","totalMoles":0.66084682777626469,"translationM":[-1.3434918022525721e-07,-0.00011405911693307402]}
+{"actualSizeM":[0.27235017822914021,0.41827302139045597],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3,2],"shape":"bunny","totalMoles":0.66084682777626469,"translationM":[-1.360850072629205e-07,-0.00011449300507937465]}
+{"actualSizeM":[0.37027904800033706,0.34772091606214017],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3,2],"shape":"notes","totalMoles":0.71870309041549252,"translationM":[-6.0301425748310322e-05,-6.718147835860222e-05]}
+{"actualSizeM":[0.37029315652947892,0.34769624442843639],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3,2],"shape":"notes","totalMoles":0.71870309041549252,"translationM":[-6.0562360833849027e-05,-6.7720458880149437e-05]}
+{"actualSizeM":[0.41692836751877449,0.36863241107823264],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3,2],"shape":"rabbit-cookie","totalMoles":0.66956675088493589,"translationM":[-9.0509821033535331e-06,-8.0780233269628354e-05]}
+{"actualSizeM":[0.4169349792725634,0.36861499991234115],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3,2],"shape":"rabbit-cookie","totalMoles":0.66956675088493589,"translationM":[-9.0499014255840393e-06,-8.1002979317457147e-05]}
+{"actualSizeM":[0.33294174075424365,0.43385948664534868],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3,2],"shape":"treble","totalMoles":0.63598647216970827,"translationM":[-2.3953589141534337e-05,-9.2397564161128543e-05]}
+2026-12-06 20:50:33.026 p-c4[49969:14643287] BalloonRenderMesh: 94个三角形三种扇心都无法避免翻转（形状顶点数285，细分级2）
+{"actualSizeM":[0.33294174075424365,0.43385948664534868],"bodyID":1,"event":"r141-birth-actual-bounds-placement","positionM":[3,2],"shape":"treble","totalMoles":0.63598647216970827,"translationM":[-2.3953589141534337e-05,-9.2397564161128543e-05]}
+2026-12-06 20:51:06.462 p-c4[49969:14643287] BalloonRenderMesh: 94个三角形三种扇心都无法避免翻转（形状顶点数285，细分级2）
+knobs: bendlim=120,bendlimover=0,bendlimscope=2
+round cycle: 2131 frames
+round cycle: bend limit moved 0 vertex steps, 0 calls undone; over cap by vertex 
+round neck0: 751 frames
+round neck0: bend limit moved 0 vertex steps, 0 calls undone; over cap by vertex 
+heart cycle: 2131 frames
+heart cycle: bend limit moved 96743 vertex steps, 0 calls undone; over cap by vertex v26:474(180/-3) v171:437(180/-7) v170:434(180/-10) v168:394(179/-10p) v173:228(179/2p) v7:64(173/30p) v6:62(165/22p) v8:59(139/34p) v5:58(161/30p) v3:58(179/33p) v10:58(148/49p) v9:57(125/16p) v167:55(174/-10) v4:55(164/49p) v11:48(143/46p) v19:47(177/19p)
+heart neck0: 751 frames
+heart neck0: bend limit moved 77051 vertex steps, 0 calls undone; over cap by vertex v172:357(172/15p) v26:315(176/-3) v173:287(179/13p) v167:283(177/-9p) v21:260(172/11p) v22:233(173/10p) v168:175(152/-9p) v169:139(124/-10p) v27:82(179/-9) v29:74(179/-8p) v13:58(180/24p) v30:58(179/-9p) v20:49(157/12p) v166:39(172/-9p) v25:38(159/6p) v24:37(140/8p)
+donut cycle: 2131 frames
+donut cycle: bend limit moved 217 vertex steps, 0 calls undone; over cap by vertex v193:37(169/115p) v192:3(168/43p) v191:3(139/-41p) v194:1(123/69p)
+donut neck0: 751 frames
+donut neck0: bend limit moved 258 vertex steps, 0 calls undone; over cap by vertex v193:32(168/115p) v192:11(170/44p) v191:2(137/-37p) v194:1(121/70p)
+bunny cycle: 2131 frames
+bunny cycle: bend limit moved 0 vertex steps, 0 calls undone; over cap by vertex 
+bunny neck0: 751 frames
+bunny neck0: bend limit moved 0 vertex steps, 0 calls undone; over cap by vertex 
+notes cycle: 2131 frames
+notes cycle: bend limit moved 0 vertex steps, 0 calls undone; over cap by vertex 
+notes neck0: 751 frames
+notes neck0: bend limit moved 0 vertex steps, 0 calls undone; over cap by vertex 
+rabbit-cookie cycle: 2131 frames
+rabbit-cookie cycle: bend limit moved 3278 vertex steps, 1 calls undone; over cap by vertex v215:102(180/18p) v224:61(180/91p) v223:30(176/-23p) v222:29(170/-64p) v216:23(165/20p) v221:20(160/-42p) v220:18(177/-28p) v219:15(171/-5p) v217:8(171/16p) v214:6(177/2) v218:6(168/14p) v211:6(173/4p) v210:4(151/3) v2:3(144/-4p) v213:2(138/10)
+rabbit-cookie neck0: 751 frames
+rabbit-cookie neck0: bend limit moved 2994 vertex steps, 1 calls undone; over cap by vertex v215:68(180/18p) v224:58(179/115p) v223:30(174/-42p) v222:26(171/-55p) v216:23(167/5p) v220:21(177/-28p) v219:16(176/-3p) v221:16(160/-40p) v217:11(138/1p) v218:10(169/13p) v211:9(173/4p) v214:5(160/11) v210:3(155/4) v2:3(149/-2p) v213:3(146/10)
+treble cycle: 2131 frames
+treble cycle: bend limit moved 3787 vertex steps, 0 calls undone; over cap by vertex v235:494(166/115p) v233:349(159/-66p) v232:4(142/-31p) v230:2(155/-5p) v231:2(149/-21p)
+treble neck0: 751 frames
+treble neck0: bend limit moved 3588 vertex steps, 0 calls undone; over cap by vertex v235:494(166/115p) v233:310(156/-68p) v232:4(151/-33p) v231:2(156/-22p) v230:2(178/-5p)
+EXIT 0

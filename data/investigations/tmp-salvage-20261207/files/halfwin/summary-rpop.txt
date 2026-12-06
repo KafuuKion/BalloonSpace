@@ -1,0 +1,18 @@
+=== rpop base wp2
+pop = jerk >= 20.0 mm/frame^2 in a release response window; spikes within 30 frames
+motion   reason     | rel pops | jerk max  p50 | move max | area min | inside>0 depth max | selfX | reent | spikes fr pk
+cover    挤压         |   4    0 |      0.0   0.0 |      1.9 |    1.000 |        0       0.0 |     0 |     0 |      0  0.0
+cover    遮盖         |  28    0 |     11.8   7.5 |     29.0 |    0.988 |       19     209.9 |     3 |     0 |     41  8.5
+lid      挤压         |  48    0 |      1.6   0.0 |      3.8 |    1.000 |        0       0.0 |     0 |     0 |      0  0.0
+push     挤压         |  73    0 |     10.1   0.0 |     30.6 |    0.997 |        0       0.0 |     2 |     0 |      0  0.0
+squeeze2 挤压         |  14    0 |      6.9   1.0 |     16.6 |    0.996 |       14     123.0 |     0 |     0 |      0  0.0
+cases 392, releases 167, pops 0, failed 0, drops 0, throws 0, ending off-normal 27, jerk outside releases max 966.4
+=== rpop e1
+pop = jerk >= 20.0 mm/frame^2 in a release response window; spikes within 30 frames
+motion   reason     | rel pops | jerk max  p50 | move max | area min | inside>0 depth max | selfX | reent | spikes fr pk
+cover    挤压         |   6    0 |      0.1   0.0 |      3.4 |    1.000 |        0       0.0 |     0 |     0 |      0  0.0
+cover    遮盖         |  28    0 |     11.8   7.5 |     29.0 |    0.988 |       19     209.9 |     3 |     0 |     41  8.5
+lid      挤压         |  48    0 |      1.6   0.0 |      3.8 |    1.000 |        0       0.0 |     0 |     0 |    198  4.7
+push     挤压         |  90    0 |     10.1   0.0 |     26.1 |    0.997 |        0       0.0 |     2 |     0 |    475  7.7
+squeeze2 挤压         |  14    0 |      6.9   1.0 |     16.6 |    0.996 |       14     123.0 |     0 |     0 |      0  0.0
+cases 392, releases 186, pops 0, failed 0, drops 0, throws 0, ending off-normal 33, jerk outside releases max 966.4

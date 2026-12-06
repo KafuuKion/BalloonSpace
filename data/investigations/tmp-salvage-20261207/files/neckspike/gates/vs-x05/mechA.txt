@@ -1,0 +1,2 @@
+label           A   Awin  Afree  other    inw   pkA
+x             705    560    145      3    499   8.0

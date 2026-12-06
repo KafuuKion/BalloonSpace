@@ -1,0 +1,32 @@
+probe build exit 0
+== rh-shallow (rc=0)
+frames with a centroid jump > 10 pt: 0
+seam jag (hold) mean 2.686 mm, max 9.30 mm over 90 contact-vertex samples; hole jag mean 0.000 mm, max 0.00 mm
+frames 778 in 3.3 s; peak same-layer overlap 0.000000 m2 = 0 pt2 at frame -1; max per-frame centroid jump 0.0078 m (3.5 pt); final layers normal/normal
+== rh-deep (rc=0)
+frames with a centroid jump > 10 pt: 0
+seam jag (hold) mean 4.142 mm, max 23.30 mm over 3933 contact-vertex samples; hole jag mean 0.000 mm, max 0.00 mm
+frames 803 in 5.7 s; peak same-layer overlap 0.000000 m2 = 0 pt2 at frame -1; max per-frame centroid jump 0.0168 m (7.7 pt); final layers normal/normal
+== gd-mod (rc=0)
+frames with a centroid jump > 10 pt: 0
+seam jag (hold) mean 2.668 mm, max 14.59 mm over 2588 contact-vertex samples; hole jag mean 0.059 mm, max 1.46 mm
+frames 793 in 6.6 s; peak same-layer overlap 0.000000 m2 = 0 pt2 at frame -1; max per-frame centroid jump 0.0198 m (9.0 pt); final layers normal/normal
+== gd-deep (rc=0)
+frames with a centroid jump > 10 pt: 0
+seam jag (hold) mean 5.579 mm, max 21.75 mm over 1879 contact-vertex samples; hole jag mean 0.100 mm, max 0.91 mm
+frames 807 in 8.5 s; peak same-layer overlap 0.000034 m2 = 7 pt2 at frame 455; max per-frame centroid jump 0.0198 m (9.0 pt); final layers normal/normal
+== refuse (rc=0)
+refused release frame: dropped (retreat_switches_off); held before true at tick 114; carried [BalloonCore.WorldCommand.grabEnd]; latched nil
+== fx (rc=0)
+  re-saved file restores; new Donut after restore ok (3 bodies)
+== many3 (rc=0)
+3 balloons (heart,round,bunny): physics CPU 3.72 ms/frame mean, 4.00 max over 300 frames
+== feel (rc=0)
+current y every 0.25 s: 1.60 1.57 1.48 1.36 1.22 1.05 0.88 0.69 0.50 0.30 0.10 0.13 0.11 0.11 0.11 0.10 0.10 0.10 0.10 0.10 0.09 0.09 0.09 0.09
+current w every 0.5 s: 0.305 0.305 0.305 0.305 0.305 0.305 0.305 0.305 0.305 0.306 0.313 0.350
+current landing: impact 0.80 m/s, first contact 0.150 s, height compression 28.0 mm (h 0.383 -> 0.355), width change +2.2 mm, floor-clearance hops 15.4,3.4 mm, lies on it
+rh-shallow: 779 rows
+rh-deep: 804 rows
+gd-mod: 794 rows
+gd-deep: 808 rows
+app build exit 0

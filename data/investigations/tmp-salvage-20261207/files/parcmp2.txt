@@ -1,0 +1,24 @@
+SAME rh85 (       8 lines)
+SAME rh60 (       8 lines)
+SAME gd75 (       8 lines)
+SAME gd60 (       8 lines)
+DIFF refuse
+185c185
+< 2026-12-04 20:29:12.166 sidepress-probe[78784:10283133] NC7 birth rejected: no_free_space_for_actual_prewarmed_birth
+---
+> 2026-12-04 20:29:13.975 sidepress-probe[78802:10283188] NC7 birth rejected: no_free_space_for_actual_prewarmed_birth
+SAME feel (      10 lines)
+SAME fixturerestore (      91 lines)
+SAME many3 (       5 lines)
+SAME many10 (      12 lines)
+SAME pintest (       3 lines)
+SAME commands (      16 lines)
+SAME pinjump (      31 lines)
+SAME wgone (      17 lines)
+SAME sleepwake (      30 lines)
+SAME birthfit (      11 lines)
+SAME l3crowd (       7 lines)
+SAME drag10 (      16 lines)
+SAME reqj-inject (      25 lines)
+SAME reqj-injecthold (      25 lines)
+SAME reqj-cycle (      25 lines)

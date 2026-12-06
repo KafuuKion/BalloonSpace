@@ -1,0 +1,61 @@
+TASK AH - window appear/disappear response and load-based window friction (agent AH, 2026-12-04)
+Worktree ~/Documents/Dev/BalloonSpace/.claude/worktrees/agent-a63e34f81b7ca8a33
+Branch worktree-agent-a63e34f81b7ca8a33, base claude/2d-continuation 57b261c3, not pushed.
+Commits:
+  21e60c20 A window that disappears while pressing a balloon fades out over the new-window ramp   (superseded by 9cffe71f)
+  9cffe71f A departed window withdraws from the balloons it pressed at a bounded speed          [ON]
+  8c046696 Load-based window friction re-measured on the current line; two variants, all off   [switches OFF]
+  bf80143f A window moving away faster than the bound leaves the same withdrawing obstacle     [ON]
+Scratch tables: scratch-AH/tab-*.txt (final text/reqj diffs, wload variants, side press, wgone).
+
+(a) DIAGNOSIS (stage dumps, sleepwake window stage, BS_WAKEDUMP)
+  Not contact memory, history transport, the ramp or the window gate. While a window holds a squashed
+  membrane, every substep the membrane pass (stage 1, prediction + membrane) moves the pressed vertex back
+  towards its unpressed shape and the window projection puts it back: Bunny v170 13.2 mm vs 13.5 mm per
+  substep (floor side v65 14.4 / 10.9). With the window gone, that whole step lands in the first substep:
+  13.2 mm membrane + 2.0 area of the frame's 21.4 mm (17.1 mm shape-only; next frames 7.5, 3.4, 3.0 mm),
+  and the stored compression launches the body off the floor (~83 mm rise after a 13 mm push-down).
+  A one-substep release, not a rebound spread over frames. The appear side (6.2 mm) is the existing 0.25 s
+  ramp spreading the push over ~6 frames (4.7/5.3/5.4/6.2/5.1/3.8 mm): left as is.
+  A window dragged away at >= 1 m/s does the same as one that vanishes (16-20 mm per frame).
+(a) DESIGN (PhysicsWorld, windows only, all families; switch departedWindowWithdraws, knobs wgone/wgonev)
+  A window that disappears, or whose reach towards a balloon it pressed falls back faster than
+  0.25 x retreatMaxSpeed = 0.225 m/s (3.75 mm/frame), leaves for that balloon an obstacle at its last frame
+  (own id -1 - id) that withdraws along the mean contact normal at 0.225 m/s, through the moving-window
+  contact path (inelastic; not hard gate / joint static / material run response). Dropped as soon as the
+  balloon stops touching it (or 1 s, or the balloon leaves the layer); blocks sleep; in the frame transaction.
+  Rejected first version (21e60c20): fade in place over the new-window ramp - a balloon resting ON a window
+  that closed hung for 0.25 s (fall after 10 frames 1-4 mm instead of 15-21 mm).
+(a) RESULTS (off -> on)
+  sleepwake window gone Bunny 21.43 -> 3.99 mm/frame (sleep off 21.41 -> 3.89); appear 6.18 unchanged;
+  all asleep after the window 5.8 -> 3.6 s.
+  wgone top press 30 mm, gone (max mm/frame; rise above rest mm): Heart 16.3->4.2; 18.8->-0.7. Donut 20.5->3.8;
+  31.3->-3.1. Bunny 11.5->3.8; 23.0->8.7. Notes 20.2->4.3; 34.9->4.5. Treble 19.9->4.5; 48.7->2.5. No frame >5 mm.
+  Window dragged away 1 / 3 m/s: same as vanish (before 11.5-20.5 mm). 0.3 m/s: 5.0-6.0 -> 3.8-4.3 mm.
+  Shelf (balloon resting on a window that closes): falls identical to off.
+  Speed scale table (top press, per-frame max / rise): 0.25 3.8-4.5/-3..9; 0.4 6-7/4-22; 0.5 7.5-8.7/11-23; 1.0 11.5-15/19-48.
+  reqj squeeze retract (windows withdraw 0.3 m/s): mostly lower, e.g. Bunny 5.5-5.8(10 frames>5mm) -> 4.7-5.0(0-1),
+  Round 6.2-6.7(11) -> 5.2-5.5(1-2), Heart hsqz 6.1(13) -> 5.6-5.8(3-7), Notes 8.4-8.8 -> 7.0-7.2, Treble 7.7-7.9 -> 6.0-6.1;
+  Rabbit-Cookie hsqz/hsqz0 7.0(16) -> 8.4-8.6(7-8) (one frame). Hold/squeeze/wrest/wrestn byte-identical.
+  Side press (7 runs), commands, refuse, l3crowd, many3, feel: summaries identical (side press per-frame CSVs differ
+  from the retract on). Cost within noise.
+(b) wload=1 ON THE CURRENT LINE (off -> on) - still not adoptable
+  Side press is no longer a blocker: peak overlap Donut 0.55 0->2 pt2, 0.6 3->0, rest 0->0; jumps <10 pt.
+  Held squeeze: knot already off the face without it (0.0 mm, AC grip + T mouth fix); hold jumps 1.4-3.6 mm.
+  Blockers: junction teeth (>150 deg folds where neck meets body, ~80 mm up the neck, no window contact there):
+  Heart hsqz hold 1->120 frames (3.5 mm), hsqz0 2->85, hsqz100 3->41; Donut unheld hold 11->101 (4.0 mm);
+  hold jumps up (Heart hsqz0 1.4->3.6, hsqz100 1.7->4.8, Round 0.9->4.0, R-C 1.6->4.4); window rest press
+  Notes 3.0->20.0 mm, Bunny 0.4->6.5 mm + 22 knot folds. Gain only in the unheld squeeze phase (Heart 25.6->6.1,
+  Treble 16.3->4.1), which is the unheld body rolling between closing windows; wload turns it into a slower
+  roll continuing through the hold (Heart hold frames >5 mm 11->45).
+  Variants (off): wloadabs (no window-advance speed) = wload (teeth from the static-window part);
+  wloadmov (moving windows only): teeth gone, rest unchanged, but a switch jump when windows stop
+  (Heart hsqz hold 3.6->8.1, Donut 1.5->8.2, Heart unheld 14.9->32.4).
+VIDEOS (left before / right after; each also -halfspeed)
+  AH-window-gone-rebound-before-after.mp4: rows Bunny top press, Heart top press, Heart on a shelf that closes.
+  AH-window-dragged-away-1ms-before-after.mp4: Bunny, Heart; the pressing window pulled up at 1 m/s.
+  AH-heart-held-squeeze-wload-current-vs-wload1.mp4: top current (wload=0), bottom wload=1; right panel 20 cm
+  knot zoom, blue dots vertices, red rings turns >150 deg (the junction teeth).
+ON-SCREEN CHECK
+  Whether a pressed balloon's flattened side following the departing window at 0.225 m/s (~0.1-0.15 s for a
+  3 cm dent) looks natural, including a window dragged away fast (the balloon briefly lags the window).

@@ -1,0 +1,125 @@
+diff --git a/Sources/BalloonCore/SoftBalloon.swift b/Sources/BalloonCore/SoftBalloon.swift
+index 73c5c5bf..82594088 100644
+--- a/Sources/BalloonCore/SoftBalloon.swift
++++ b/Sources/BalloonCore/SoftBalloon.swift
+@@ -1381,6 +1381,10 @@ public final class SoftBalloon {
+     private var workingVelocities: [Vector2]
+     /// 速度回算的参考位置；膜、接触与附着会搬运它，不能当作几何子步起点。
+     private var workingPreviousPositions: [Vector2]
++    /// This substep's membrane transport (the share of each membrane correction moved into
++    /// `workingPreviousPositions`), bounded in `boundMembraneTransport` before velocity.
++    private var membraneTransportShift: [Vector2] = []
++    private var membraneTransportApplied = false
+     /// 自碰撞的几何子步起点。预测之前采样，普通投影与速度搬运均不改写。
+     /// 与 previousPositions 分开：实测心形落地时搬运参考已交叉，末端夹持反而朝它夹出新交叉。
+     private(set) var selfCCDStartPositions: [Vector2]
+@@ -4067,6 +4071,10 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
+         selfPenetrationFadeDirection = .zero
+         restartSelfCCDReference()
+         workingPreviousPositions = workingPositions
++        if membraneTransportApplied {
++            for i in membraneTransportShift.indices { membraneTransportShift[i] = .zero }
++            membraneTransportApplied = false
++        }
+         recordAuthoredDBirthStage("0种子")
+         sharedFinalEndpointPrepared=false
+         let predictionInherited=regionBendingStageEnabled ? workingVelocities:[]
+@@ -9893,6 +9901,36 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
+         try finishSubstepVelocity(dt: dt, options: options)
+     }
+     /// Velocity from the accepted pose, the passive filters and the region geometry of the substep end.
++    /// Prototype switch for review (K8); default on.
++    static var membraneTransportBound = ProcessInfo.processInfo.environment["BS_K8_OFF"] == nil
++
++    private func prepareMembraneTransportShift() {
++        if membraneTransportShift.count != vertexCount {
++            membraneTransportShift = Array(repeating: .zero, count: vertexCount)
++        }
++        membraneTransportApplied = true
++    }
++
++    /// Membrane transport damps the membrane's own deformation: a share of each membrane
++    /// correction moves the substep start with it and never becomes velocity. When later
++    /// stages undo that correction within the substep, the transported share is left over as
++    /// velocity against it. Rabbit-cookie under a window press: at its sharp concave corner
++    /// the membrane reopens 29.7 mm and the area stage recloses 26.3 mm every substep, and the
++    /// leftover 0.25 x 29.7 mm per substep (1.8 m/s) drives the next prediction 6.6 mm into a
++    /// self-crossing, held for 270 frames. Damping may slow a vertex, never speed it up: where
++    /// the transport would, it keeps only its share along the vertex's own substep motion.
++    private func boundMembraneTransport() {
++        for i in 0..<Swift.min(vertexCount, membraneTransportShift.count) {
++            let h = membraneTransportShift[i]
++            guard h != .zero else { continue }
++            let motion = workingPositions[i] - workingPreviousPositions[i] + h
++            guard (motion - h).lengthSquared > motion.lengthSquared else { continue }
++            let m2 = motion.lengthSquared
++            let share = m2 > 0 ? Swift.min(Swift.max(h.dot(motion) / m2, 0), 1) : 0
++            workingPreviousPositions[i] += motion * share - h
++        }
++    }
++
+     private func finishSubstepVelocity(dt: Double, options: SolverOptions) throws {
+         // 滚动穿透记录：没接触到的顶点自然归零，接触解除后不会留下陈值
+         if lastPenetration.count == vertexCount {
+@@ -9908,6 +9946,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
+         }
+         advanceGasLoad(dt: dt)
+         advanceLocalFill(dt: dt)
++        if membraneTransportApplied && SoftBalloon.membraneTransportBound { boundMembraneTransport() }
+         let invDt = 1.0 / dt
+         for i in 0..<vertexCount { workingVelocities[i] = (workingPositions[i] - workingPreviousPositions[i]) * invDt }
+         let acceptedConstraintVelocity = constrainedRigidVelocity(workingVelocities)
+@@ -11317,11 +11356,12 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
+             // tension still enter the ordinary final velocity reconstruction.
+             var curvature=components.curvature
+             let transport=options.membraneTransport
+-            if transport>0 {removeRigidComponent(&curvature)}
++            if transport>0 {removeRigidComponent(&curvature);prepareMembraneTransportShift()}
+             for i in 0..<vertexCount {
+                 candidate[i] += staticWallFeasibleDisplacement(vertex:i,from:pose[i],delta:delta[i]+shift[i])
+                 if transport>0 {
+-                    history[i] += staticWallFeasibleDisplacement(vertex:i,from:pose[i],delta:curvature[i])*transport
++                    let moved=staticWallFeasibleDisplacement(vertex:i,from:pose[i],delta:curvature[i])*transport
++                    history[i] += moved;membraneTransportShift[i] += moved
+                 }
+                 guard candidate[i].x.isFinite,candidate[i].y.isFinite,
+                       history[i].x.isFinite,history[i].y.isFinite else {throw FrozenMaterialResponse.Failure.nonfiniteResponse}
+@@ -11742,21 +11782,24 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
+             for i in 0..<vertexCount where delta[i] != .zero { movedVertices += 1 }
+             guard movedVertices > 0 else { return }
+             let n = vertexCount
++            if transport > 0 { prepareMembraneTransportShift() }
+             delta.withUnsafeMutableBufferPointer { delta in
+             workingPositions.withUnsafeMutableBufferPointer { positions in
+             workingPreviousPositions.withUnsafeMutableBufferPointer { previous in
++            membraneTransportShift.withUnsafeMutableBufferPointer { shift in
+                 for i in 0..<n where delta[i] != .zero {
+                     let d = delta[i] * relax
+                     positions[i] += d
+                     // 一部分修正当作搬运（同步移动子步起点，不进入速度回算）：膜变硬之后凹坑模态约60 Hz、
+                     // 阻尼极弱，一次扫掠的近似求解会把能量打进这个模态，按压2 N时顶点持续抖到2.8 m/s（本机实测）。
+                     // 乳胶本身是有损材料，这里等价于给膜加模态阻尼。
+-                    if transport > 0 { previous[i] += d * transport }
++                    if transport > 0 { previous[i] += d * transport; shift[i] += d * transport }
+                     delta[i] = .zero
+                 }
+             }
+             }
+             }
++            }
+             // The single write above advanced the revision once.
+             let remaining = UInt64(movedVertices - 1)
+             if provenanceRevision <= UInt64.max - remaining { provenanceRevision += remaining }
+@@ -13128,10 +13171,11 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
+             membraneDelta[i]=membraneDelta[i]*relax+mode
+         }
+         removeRigidComponent(&membraneDelta)
++        if transport > 0 { prepareMembraneTransportShift() }
+         for i in 0..<vertexCount where membraneDelta[i] != .zero {
+             let d = staticWallFeasibleDisplacement(vertex:i,from:workingPositions[i],delta:membraneDelta[i])
+             workingPositions[i] += d
+-            if transport > 0 { workingPreviousPositions[i] += d * transport }
++            if transport > 0 { workingPreviousPositions[i] += d * transport; membraneTransportShift[i] += d * transport }
+         }
+         if implicitMaterialCacheObservationEnabled, materialInputs != nil {
+             var cacheRow: [String: Any] = ["event": "r141-implicit-material-cache",

@@ -1,0 +1,740 @@
+{
+  "archives": {
+    "topics": [
+      "active-material-native-cache-trees-20261014",
+      "archive-all-items-unique-20261014-01",
+      "archive-reviewed-cache-and-diagnostic-support-20261014-04",
+      "archive-reviewed-connected496-metadata-20261014-08",
+      "archive-reviewed-connected496-profile-20261014-01",
+      "archive-reviewed-connected496-profile-20261014-02",
+      "archive-reviewed-connected496-profile-20261014-03",
+      "archive-reviewed-connected496-profile-20261014-04",
+      "archive-reviewed-connected496-profile-20261014-05",
+      "archive-reviewed-connected496-profile-20261014-06",
+      "archive-reviewed-connected496-profile-20261014-07",
+      "archive-reviewed-delivery-donut-ordinary-integration-20261014-05",
+      "archive-reviewed-diagnostic-test-residuals-20261014-07",
+      "archive-reviewed-native-payloads-20261014-01",
+      "archive-reviewed-native-payloads-20261014-02",
+      "archive-reviewed-native-payloads-20261014-03",
+      "archive-reviewed-notes-jitter-native-20261014-08",
+      "archive-reviewed-notes-stage-native-20261014-09",
+      "archive-reviewed-ordinary-material-cold-20261014-01",
+      "archive-reviewed-ordinary-material-cold-20261014-02",
+      "archive-reviewed-ordinary-material-cold-20261014-03",
+      "archive-reviewed-selected-hole-build-native-20261014-06",
+      "archive-reviewed-svg-import-foundation-20261014-01",
+      "behavior-prototype",
+      "build-diagnostics-20261014",
+      "codex-oct03-git-provenance-20261015",
+      "codex-oct03-performance-evidence-20261015",
+      "codex-oct03-shared-git-recovery-20261015",
+      "cold-source-20261030",
+      "cold-storage-2026-10-05-01",
+      "cold-storage-2026-10-05-02",
+      "compiler-census-a2-residual-mixed-20261014",
+      "compiler-census-supplement-b-20261014",
+      "connected-native489-cache-build-20261014",
+      "connected496-cold-cache-xz9-20261014",
+      "connected496-expanded-source-evidence-20261014",
+      "consolidation-final-forensic-controls-20261014",
+      "consolidation-forensic-records-20261014",
+      "consolidation-migration-records-20261014",
+      "consolidation-stage10-action-records-20261014",
+      "curve-native-acceptance-gas-caches-20261014",
+      "curve-native-acceptance-swift-cache-20261014",
+      "curve-native-settings-residue-20261014",
+      "deflated-idle-vertex-evidence-20261014",
+      "export-cache-a2-hole-coupled-input-capture-r1-native-b01-723475f",
+      "export-cache-a2-hole-material-offscreen-r1-native-20-b01-4cc4f26",
+      "export-cache-a2-hole-v4-core-controls-20261012-r2-b01-9409e8f",
+      "export-cache-a2-hole-v5-bounded-rational-native-2026-b01-5c6f228",
+      "export-cache-a2-hole-v5-core-native-source-r1-202610-b01-e9d6a78",
+      "export-cache-a2-hole-v5-pure-native-source-r1-202610-b01-8543891",
+      "export-cache-a2-managed-two-step-checkpoint-entry-e2-b01-fcd9402",
+      "export-cache-a2-managed-two-step-fixed-safety-r1-202-b01-bed92a3",
+      "export-cache-a2-material-core39-native-2026-10-08-b01-6d39ada",
+      "export-cache-a2-ordinary-local-neck-core13-native-20-b01-e275cdd",
+      "export-cache-a2-ordinary-r7-quit-retention-native-20-b01-15c1232",
+      "export-cache-a2-ordinary-r7-two-heart-gravity-native-b01-a80585d",
+      "export-cache-a2-ordinary360-offscreen-20261010-2108-b01-6d4a80c",
+      "export-cache-a2-prescribed-cavity-load-native-2026-1-b01-af9ca9e",
+      "export-cache-a2-quota-window-20261013-b01-c7fd4db",
+      "export-cache-a2-quota-window-20261013-b02-17d284f",
+      "export-cache-a2-quota-window-20261013-b03-288f5bd",
+      "export-cache-a2-selected-hole-app-transport-r3-nativ-b01-75587cd",
+      "export-cache-a2-selected-hole-whole-gas-cycle-native-b01-33b4999",
+      "export-cache-a2-treble-frozen-full-step-r1-native-20-b01-eff46bb",
+      "export-cache-a2-world-bridge-readiness-r1-native-202-b01-c669689",
+      "export-cache-a2-world-bridge-readiness-r2-native-202-b01-4eeecff",
+      "export-cache-b-active-row-native-2026-10-08-b01-b0e7cb2",
+      "export-cache-b-actual-app-final-consumer-r2-native-202610-b01-e73cee5",
+      "export-cache-b-actual-shape-native-preparation-2026-10-09-b01-1ac38b8",
+      "export-cache-b-app-safe-persistence-source368-20261011-01-b01-53afbb4",
+      "export-cache-b-candidate-checkpoint-native41-r1-b01-c2a490a",
+      "export-cache-b-cavity-reader-native-r1-2026-10-08-b01-f816de1",
+      "export-cache-b-commit-smoke-aa359e0e-20261008-b01-1dcb0ba",
+      "export-cache-b-core-cpu-baseline-native-2026-10-08-b01-e2c13a5",
+      "export-cache-b-core-cpu-stage-native-2026-10-08-b01-dcc6540",
+      "export-cache-b-donut-runtime-full-step-r1-native-20261012-b01-9585bf8",
+      "export-cache-b-donut-runtime-full-step-r2-native-20261012-b01-63f49a5",
+      "export-cache-b-donut-runtime-full-step-r3-native-20261012-b01-c0baab1",
+      "export-cache-b-donut-runtime-full-step-r4-native-20261012-b01-2438050",
+      "export-cache-b-donut-runtime-v6-owner-r1-native-20261012-b01-70cf936",
+      "export-cache-b-donut-stage-diagnostic-r1-native-20261012-b01-3798272",
+      "export-cache-b-endpoint-r22-r2-native-20261012-b01-c0e13ec",
+      "export-cache-b-final-visual-native-r2-20261012-b01-e8af7f0",
+      "export-cache-b-frozen-shape-map-native-preparation-2026-1-b01-331bd81",
+      "export-cache-b-hole-material-offscreen-r2-native-20261012-b01-d90eb49",
+      "export-cache-b-hole-terminal-candidate-gate-r1-native-202-b01-eaba881",
+      "export-cache-b-hole-v4-core-native-20261012-r1-run2-b01-34c0ce9",
+      "export-cache-b-hole-v4-native-leaf-20261012-r2-b01-f7973cc",
+      "export-cache-b-managed-two-step-original-field86-2026-10--b01-a93f0b5",
+      "export-cache-b-managed-two-step-validation-2026-10-08-b01-692d763",
+      "export-cache-b-material-live75-native-2026-10-09-b01-19cdcc1",
+      "export-cache-b-material-m11-native-2026-10-09-b01-5ee020b",
+      "export-cache-b-material-preview61-native-2026-10-08-b01-2aa5587",
+      "export-cache-b-native496-offscreen-20261010-1919-fresh-b01-3c2e485",
+      "export-cache-b-notes-max-relaxation-experiment-r1-native--b01-80dae35",
+      "export-cache-b-ordinary-integration-independent-review-20-b01-28614c7",
+      "export-cache-b-ordinary-r7-three-shape-native-2026-10-09-b01-898ca67",
+      "export-cache-b-ordinary-round-heart-offscreen-native-2026-b01-cbfb048",
+      "export-cache-b-ordinary360-package-20261010-r3-b01-34fd62f",
+      "export-cache-b-producer-provenance-sdk-query-successor-b1-b01-9004ad9",
+      "export-cache-b-producer-provenance-sdk-query-successor-b1-b01-c27d06f",
+      "export-cache-b-selected-dry-app-increment-a-native-202610-b01-e10b17b",
+      "export-cache-b-selected-round-offscreen-bridge-native-r1--b01-41784cc",
+      "export-cache-b-storage-lifecycle-2026-10-08-b01-b7106c5",
+      "export-cache-b-treble-shadow-r1-native-20261012-b01-8093346",
+      "export-cache-b-treble-tail-capture-r1-native-20261012-b01-45cf065",
+      "export-cache-b-witness-growth-leaf-r1-native-20261012-b01-a886d22",
+      "g2-fluid-demonstrator-20261002",
+      "git-ai-fixed19-preservation-2026-10-05",
+      "gitai-current-preservation-20261014",
+      "historical-versioned-apps-20261014",
+      "mac-module-cache-release-20261028",
+      "managed-successor-source-evidence-20261008-20261015",
+      "native-app-private-derived-20261028",
+      "native-profile-bytecode-20261014",
+      "nested-actualshape-preimages-20261014-r8",
+      "nested-build-evidence-agent-c2-b3-r9",
+      "nested-build-evidence-agent-n-r9",
+      "nested-frozen-capsules-20261014-r8",
+      "nested-last-residuals-20261014-r8",
+      "nested-reviewed-connected496-memo-20261014",
+      "nested-reviewed-connected496-profile-20261014-r2",
+      "nested-reviewed-contact-compile-20261014",
+      "nested-reviewed-hole-cycle-20261014-part1",
+      "nested-reviewed-hole-cycle-20261014-part2",
+      "nested-reviewed-ordinary-composed-20261014",
+      "nested-reviewed-retained-output-fixtures-20261014",
+      "nested-reviewed-selected-dry-app-20261014",
+      "nested-reviewed-small-20261014-01",
+      "notes-creep-baseline-module-caches-20261014",
+      "notes-creep-large-traces-20261014",
+      "ordinary-composed-native-build-cache-20261014",
+      "ordinary-material-activation-caches-20261014",
+      "preservation-review-20261014",
+      "quota-window-investigation-module-cache-20261014",
+      "release-contract-full-adapted-source-snapshot-provenance-20261014",
+      "release-contract-supporting-source-snapshots-20261014",
+      "residual-historical-controls-20261014",
+      "rope-candidate-source-20261014",
+      "rope-native-successor-build-output-caches-20261014",
+      "rope-recovery-checks-r5-r6-20261014",
+      "rope-wiring-sources-r1-r6-20261014",
+      "scalar-buffer-candidate-cache-trees-20261014",
+      "scene-native-existing-object-rescue-20261015",
+      "selected-dry-app-cpu-native-build-caches-20261014",
+      "selected-dry-app-full-native-evidence-caches-20261014",
+      "selected-dry-app-full-native-successor-r2-evidence-20261014",
+      "selected-dry-lifecycle-identity-build-20261014",
+      "selected-hole-native-cache-20261014",
+      "sparse-refactor-caches-20261014",
+      "startup-investigation-module-cache-20261014",
+      "startup-prompts-2026-09",
+      "storage-consolidation-cold-payloads-20261014",
+      "storage-consolidation-svg-settings-entry-v2-20261014",
+      "storage-consolidation-svg-settings-flow-v2-20261014",
+      "svg-acceptance-native-builds-20261014",
+      "svg-authoring-frozen-heavy-20261014",
+      "svg-chain-build-roots-20261014",
+      "temporary-recovery-2026-10-05",
+      "unified-single-ball",
+      "workflow-scripts-202609",
+      "worktree-conservation-20261014"
+    ],
+    "unindexed": []
+  },
+  "available_bytes": 38198788096,
+  "cache_review_ceiling_bytes": 4294967296,
+  "cache_usage": {
+    "allocated_bytes": 0,
+    "complete": true,
+    "entries": 0,
+    "logical_bytes": 0,
+    "present": false
+  },
+  "current_links": {
+    "broken": [
+      {
+        "document": "AGENTS.md",
+        "line": 24,
+        "target": "data/investigations/storage-consolidation-20261014/root/user-git-maintenance-approval.json"
+      },
+      {
+        "document": "docs/requirements/confirmed-current.md",
+        "line": 123,
+        "target": "../../data/investigations/native-2d-continuation-20261105/approved-probe-reuse-20261106/COORDINATION-CHRONOLOGY.json"
+      },
+      {
+        "document": "docs/requirements/confirmed-current.md",
+        "line": 127,
+        "target": "../../data/investigations/native-2d-continuation-20261105/dock-surface-ownership-r28/real-dock-manual-gate/RESULT.json"
+      },
+      {
+        "document": "docs/requirements/confirmed-current.md",
+        "line": 131,
+        "target": "../../data/investigations/native-2d-continuation-20261105/retreat-return-r24/app-validation-20261106/README.md"
+      },
+      {
+        "document": "docs/requirements/confirmed-current.md",
+        "line": 131,
+        "target": "../../data/investigations/native-2d-continuation-20261105/dock-pointer-binding-r27/README.md"
+      },
+      {
+        "document": "docs/requirements/confirmed-current.md",
+        "line": 141,
+        "target": "../../data/investigations/native-2d-continuation-20261105/product-ui-r10/USER-CLARIFICATION.json"
+      },
+      {
+        "document": "docs/requirements/confirmed-current.md",
+        "line": 145,
+        "target": "../../data/investigations/native-2d-continuation-20261105/app-restart-loop-r5/README.md"
+      },
+      {
+        "document": "docs/requirements/confirmed-current.md",
+        "line": 155,
+        "target": "../../data/investigations/storage-consolidation-20261014/git-maintenance/fourth-large-deletion-receipt-20261029.json"
+      },
+      {
+        "document": "docs/requirements/confirmed-current.md",
+        "line": 161,
+        "target": "../../data/investigations/storage-consolidation-20261014/git-maintenance/sixth-large-deletion-receipt-20261029.json"
+      },
+      {
+        "document": "docs/requirements/confirmed-current.md",
+        "line": 165,
+        "target": "../../data/investigations/storage-consolidation-20261014/git-maintenance/sixth-large-deletion-receipt-20261029.json"
+      },
+      {
+        "document": "docs/requirements/confirmed-current.md",
+        "line": 169,
+        "target": "../../data/investigations/storage-consolidation-20261014/git-maintenance/sixth-large-deletion-receipt-20261029.json"
+      },
+      {
+        "document": "docs/requirements/confirmed-current.md",
+        "line": 173,
+        "target": "../../data/investigations/storage-consolidation-20261014/git-maintenance/sixth-large-deletion-receipt-20261029.json"
+      },
+      {
+        "document": "docs/requirements/confirmed-current.md",
+        "line": 177,
+        "target": "../../data/investigations/storage-consolidation-20261014/git-maintenance/sixth-large-deletion-receipt-20261029.json"
+      },
+      {
+        "document": "docs/requirements/confirmed-current.md",
+        "line": 181,
+        "target": "../../data/investigations/storage-consolidation-20261014/git-maintenance/sixth-large-deletion-receipt-20261029.json"
+      },
+      {
+        "document": "docs/requirements/confirmed-current.md",
+        "line": 185,
+        "target": "../../data/investigations/storage-consolidation-20261014/git-maintenance/sixth-large-deletion-receipt-20261029.json"
+      },
+      {
+        "document": "docs/requirements/confirmed-current.md",
+        "line": 189,
+        "target": "../../data/investigations/storage-consolidation-20261014/git-maintenance/sixth-large-deletion-receipt-20261029.json"
+      },
+      {
+        "document": "docs/requirements/confirmed-current.md",
+        "line": 193,
+        "target": "../../data/investigations/storage-consolidation-20261014/git-maintenance/sixth-large-deletion-receipt-20261029.json"
+      },
+      {
+        "document": "docs/requirements/confirmed-current.md",
+        "line": 197,
+        "target": "../../data/investigations/storage-consolidation-20261014/git-maintenance/sixth-large-deletion-receipt-20261029.json"
+      },
+      {
+        "document": "docs/requirements/confirmed-current.md",
+        "line": 202,
+        "target": "../../data/investigations/storage-consolidation-20261014/git-maintenance/sixth-large-deletion-receipt-20261029.json"
+      },
+      {
+        "document": "docs/requirements/confirmed-current.md",
+        "line": 207,
+        "target": "../../data/investigations/storage-consolidation-20261014/git-maintenance/sixth-large-deletion-receipt-20261029.json"
+      },
+      {
+        "document": "docs/requirements/confirmed-current.md",
+        "line": 214,
+        "target": "../../data/investigations/storage-consolidation-20261014/git-maintenance/fourth-large-deletion-receipt-20261029.json"
+      },
+      {
+        "document": "docs/requirements/confirmed-current.md",
+        "line": 225,
+        "target": "../../data/investigations/current-document-handoff-20261014/README.md"
+      },
+      {
+        "document": "docs/requirements/confirmed-current.md",
+        "line": 243,
+        "target": "../../data/investigations/notes-core-native-20261014/RESULTS.md"
+      },
+      {
+        "document": "docs/requirements/confirmed-current.md",
+        "line": 243,
+        "target": "../../data/investigations/notes-core-native-20261014/COMPLETED.json"
+      },
+      {
+        "document": "docs/requirements/confirmed-current.md",
+        "line": 256,
+        "target": "../../data/investigations/storage-consolidation-20261014/git-maintenance/second-third-deletion-receipt-20261029.json"
+      },
+      {
+        "document": "docs/requirements/confirmed-current.md",
+        "line": 256,
+        "target": "../../data/investigations/storage-consolidation-20261014/git-maintenance/second-third-deletion-receipt-20261029.json"
+      },
+      {
+        "document": "docs/requirements/confirmed-current.md",
+        "line": 258,
+        "target": "../../data/investigations/storage-consolidation-20261014/cloud/BalloonSpace-CURRENT-HANDOFF.md"
+      },
+      {
+        "document": "docs/requirements/confirmed-current.md",
+        "line": 258,
+        "target": "../../data/investigations/storage-consolidation-20261014/cloud/alignment-patch-20261014/README.md"
+      },
+      {
+        "document": "docs/requirements/confirmed-current.md",
+        "line": 264,
+        "target": "../../data/investigations/storage-consolidation-20261014/root/CLAUDE.md.before"
+      },
+      {
+        "document": "docs/requirements/confirmed-current.md",
+        "line": 284,
+        "target": "../../data/investigations/menu-bar-icon-missing-2026-10-01/current-capture-2026-10-15.md"
+      },
+      {
+        "document": "docs/requirements/confirmed-current.md",
+        "line": 284,
+        "target": "../../data/investigations/menu-bar-icon-missing-2026-10-01/offscreen-diagnostic-2026-10-15/CONTROL-CENTER-PLIST-REVIEW-2026-10-15.md"
+      },
+      {
+        "document": "docs/requirements/confirmed-current.md",
+        "line": 305,
+        "target": "../../data/investigations/storage-consolidation-20261014/git-maintenance/completed-campaigns-ten-deletion-20261029.json"
+      },
+      {
+        "document": "docs/requirements/confirmed-current.md",
+        "line": 305,
+        "target": "../../data/investigations/donut-app-metal-offscreen-e5af649e/run-05-raster-boundary/README.md"
+      },
+      {
+        "document": "docs/requirements/confirmed-current.md",
+        "line": 305,
+        "target": "../../data/investigations/donut-app-metal-offscreen-e5af649e/README.md"
+      },
+      {
+        "document": "docs/requirements/confirmed-current.md",
+        "line": 305,
+        "target": "../../data/investigations/storage-consolidation-20261014/git-maintenance/completed-campaigns-ten-deletion-20261029.json"
+      },
+      {
+        "document": "docs/requirements/constraints.md",
+        "line": 35,
+        "target": "../../data/investigations/storage-consolidation-20261014/cloud/BalloonSpace-CURRENT-HANDOFF.md"
+      },
+      {
+        "document": "docs/requirements/constraints.md",
+        "line": 35,
+        "target": "../../data/investigations/current-document-handoff-20261014/README.md"
+      },
+      {
+        "document": "docs/requirements/constraints.md",
+        "line": 35,
+        "target": "../../data/investigations/current-document-handoff-20261014/cloud-docs-r3a/cloud-docs-r3a/DELTA-RECEIPT.json"
+      },
+      {
+        "document": "docs/requirements/constraints.md",
+        "line": 46,
+        "target": "../../data/investigations/notes-core-native-20261014/RESULTS.md"
+      },
+      {
+        "document": "docs/requirements/constraints.md",
+        "line": 46,
+        "target": "../../data/investigations/notes-core-native-20261014/COMPLETED.json"
+      },
+      {
+        "document": "docs/requirements/constraints.md",
+        "line": 60,
+        "target": "../../data/investigations/storage-consolidation-20261014/root/user-release-space-approval-20261014.json"
+      },
+      {
+        "document": "docs/requirements/constraints.md",
+        "line": 68,
+        "target": "../../data/investigations/storage-consolidation-20261014/root/user-git-maintenance-approval.json"
+      },
+      {
+        "document": "docs/requirements/constraints.md",
+        "line": 72,
+        "target": "../../data/investigations/storage-consolidation-20261014/root/release-deprecated-completed-20261014.json"
+      },
+      {
+        "document": "docs/requirements/constraints.md",
+        "line": 72,
+        "target": "../../data/investigations/storage-consolidation-20261014/root/release-reviewed-final-nongit-stage11-20261014.completed.json"
+      },
+      {
+        "document": "docs/requirements/constraints.md",
+        "line": 72,
+        "target": "../../data/investigations/storage-consolidation-20261014/root/release-conserved-gitai-forensic-stage12-20261014.completed.json"
+      },
+      {
+        "document": "docs/requirements/constraints.md",
+        "line": 78,
+        "target": "../../data/investigations/codex-worktree-registration-repair-20261015/README.md"
+      },
+      {
+        "document": "data/README.md",
+        "line": 8,
+        "target": "exports/"
+      },
+      {
+        "document": "data/archives/README.md",
+        "line": 7,
+        "target": "../investigations/storage-consolidation-20261014/git-maintenance/approved-archive-carrier-retirements-20261030.json"
+      },
+      {
+        "document": "data/archives/README.md",
+        "line": 18,
+        "target": "../investigations/storage-consolidation-20261014/report/nested-deprecated-20261015/README.md"
+      },
+      {
+        "document": "data/archives/README.md",
+        "line": 49,
+        "target": "../investigations/storage-consolidation-20261014/git-maintenance/fourth-large-deletion-receipt-20261029.json"
+      },
+      {
+        "document": "data/archives/README.md",
+        "line": 192,
+        "target": "native-app-private-derived-20261028/MANIFEST.json"
+      },
+      {
+        "document": "data/archives/README.md",
+        "line": 192,
+        "target": "native-app-private-derived-20261028/PRESERVATION-RECEIPT.json"
+      },
+      {
+        "document": "data/investigations/storage-consolidation-20261014/README.md",
+        "line": 3,
+        "target": "OID-SNAPSHOT-DELETION-REVIEW-20261104.md"
+      },
+      {
+        "document": "data/investigations/storage-consolidation-20261014/README.md",
+        "line": 3,
+        "target": "DELETION-RECEIPT-OID-OLD-ZIP-20261105.md"
+      },
+      {
+        "document": "data/investigations/storage-consolidation-20261014/README.md",
+        "line": 5,
+        "target": "WORKTREE-CLEANUP-MANIFEST-20261105.md"
+      },
+      {
+        "document": "data/investigations/storage-consolidation-20261014/README.md",
+        "line": 7,
+        "target": "STARTUP-FIXTURE-REVIEW-20261106.json"
+      },
+      {
+        "document": "data/investigations/storage-consolidation-20261014/README.md",
+        "line": 9,
+        "target": "HANDOVER-MIGRATION-PREFLIGHT-20261106.md"
+      },
+      {
+        "document": "data/investigations/storage-consolidation-20261014/README.md",
+        "line": 9,
+        "target": "HANDOVER-MIGRATION-RECEIPT-20261106.md"
+      },
+      {
+        "document": "data/investigations/storage-consolidation-20261014/README.md",
+        "line": 49,
+        "target": "report/drive-backup/reassembly-manifest.json"
+      },
+      {
+        "document": "data/investigations/storage-consolidation-20261014/README.md",
+        "line": 63,
+        "target": "root/git-normal-integration-completed.json"
+      },
+      {
+        "document": "data/investigations/storage-consolidation-20261014/README.md",
+        "line": 67,
+        "target": "report/reboot-readiness.json"
+      },
+      {
+        "document": "data/investigations/storage-consolidation-20261014/README.md",
+        "line": 69,
+        "target": "report/drive-backup/gitai-upload-blocker-20261014.json"
+      },
+      {
+        "document": "data/investigations/storage-consolidation-20261014/README.md",
+        "line": 73,
+        "target": "report/codex-six-date-cleanup-acceptance-20261015.md"
+      },
+      {
+        "document": "data/investigations/storage-consolidation-20261014/README.md",
+        "line": 81,
+        "target": "report/storage-growth-20261022/README.md"
+      },
+      {
+        "document": "data/investigations/storage-consolidation-20261014/README.md",
+        "line": 81,
+        "target": "report/storage-growth-20261022/move-receipt.json"
+      },
+      {
+        "document": "data/investigations/storage-consolidation-20261014/README.md",
+        "line": 85,
+        "target": "report/storage-growth-20261022/APPROVED-CLEANUP-RESULT.md"
+      },
+      {
+        "document": "data/investigations/storage-consolidation-20261014/README.md",
+        "line": 85,
+        "target": "report/storage-growth-20261022/approved-delete-execution-receipt.json"
+      },
+      {
+        "document": "data/investigations/storage-consolidation-20261014/README.md",
+        "line": 87,
+        "target": "report/storage-growth-20261022/POST-DELETE-SPACE-DIAGNOSIS.md"
+      },
+      {
+        "document": "data/investigations/storage-consolidation-20261014/README.md",
+        "line": 96,
+        "target": "FULL-CLEANUP-CLOSEOUT-20261107.md"
+      }
+    ],
+    "checked": 384,
+    "documents": [
+      "README.md",
+      "AGENTS.md",
+      "PROJECT_LAYOUT.md",
+      "PROJECT_MAP.md",
+      "PROJECT_STATUS.md",
+      "docs/development-guide.md",
+      "docs/requirements/confirmed-current.md",
+      "docs/requirements/constraints.md",
+      "data/README.md",
+      "data/archives/README.md",
+      "data/investigations/storage-consolidation-20261014/README.md"
+    ],
+    "scope": "Explicit Markdown links in current entrance files; no recursive historical/snapshot/worktree scan."
+  },
+  "data_lifecycle": {
+    "covered_packages": [],
+    "covered_roots": [],
+    "index": "data/indexes/data-lifecycle.json",
+    "scan_exclusions": []
+  },
+  "data_structure": {
+    "allowed_domains": [
+      "archives",
+      "assets",
+      "build-cache",
+      "build-evidence",
+      "exports",
+      "indexes",
+      "investigations",
+      "perf",
+      "physics",
+      "research",
+      "source-candidates",
+      "test-data",
+      "tests",
+      "tmp",
+      "worktrees"
+    ],
+    "direct_children": [
+      ".DS_Store",
+      "README.md",
+      "archives",
+      "assets",
+      "indexes",
+      "investigations",
+      "perf",
+      "physics",
+      "research",
+      "source-candidates",
+      "test-data",
+      "tests",
+      "worktrees"
+    ],
+    "invalid": []
+  },
+  "deprecated_boundaries": {
+    "canonical": "__deprecated/<batch>",
+    "complete": true,
+    "directories": 626,
+    "entries": 2430,
+    "nested": [],
+    "scope": "Active canonical data directories only; symlinks, registered worktree source trees and indexed frozen restoration/source objects are not traversed. Root __deprecated contents are not active data.",
+    "skipped_roots": []
+  },
+  "free_floor_bytes": 10737418240,
+  "git_ai_footprint": {
+    "allocated_bytes": 0,
+    "allocation_method": "sum of lstat st_blocks * 512; hard-linked inodes counted once",
+    "complete": true,
+    "entries": 0,
+    "logical_bytes": 0,
+    "path": ".git/ai",
+    "physical_space_note": "APFS clone/shared physical blocks are not measured; this is a metadata estimate.",
+    "present": false,
+    "review_ceiling_bytes": 1073741824,
+    "scope_note": "Only the project's literal .git/ai path is scanned; external/common Git directories are not followed."
+  },
+  "git_probe": "/usr/bin/git",
+  "issues": [
+    {
+      "code": "invalid_data_lifecycle_index",
+      "level": "error",
+      "message": "[Errno 2] No such file or directory: '~/Documents/Dev/BalloonSpace/data/build-evidence'",
+      "paths": [
+        "data/indexes/data-lifecycle.json"
+      ]
+    },
+    {
+      "code": "broken_current_link",
+      "level": "error",
+      "message": "Current internal Markdown links need a valid target.",
+      "paths": [
+        "AGENTS.md:24 -> data/investigations/storage-consolidation-20261014/root/user-git-maintenance-approval.json",
+        "docs/requirements/confirmed-current.md:123 -> ../../data/investigations/native-2d-continuation-20261105/approved-probe-reuse-20261106/COORDINATION-CHRONOLOGY.json",
+        "docs/requirements/confirmed-current.md:127 -> ../../data/investigations/native-2d-continuation-20261105/dock-surface-ownership-r28/real-dock-manual-gate/RESULT.json",
+        "docs/requirements/confirmed-current.md:131 -> ../../data/investigations/native-2d-continuation-20261105/retreat-return-r24/app-validation-20261106/README.md",
+        "docs/requirements/confirmed-current.md:131 -> ../../data/investigations/native-2d-continuation-20261105/dock-pointer-binding-r27/README.md",
+        "docs/requirements/confirmed-current.md:141 -> ../../data/investigations/native-2d-continuation-20261105/product-ui-r10/USER-CLARIFICATION.json",
+        "docs/requirements/confirmed-current.md:145 -> ../../data/investigations/native-2d-continuation-20261105/app-restart-loop-r5/README.md",
+        "docs/requirements/confirmed-current.md:155 -> ../../data/investigations/storage-consolidation-20261014/git-maintenance/fourth-large-deletion-receipt-20261029.json",
+        "docs/requirements/confirmed-current.md:161 -> ../../data/investigations/storage-consolidation-20261014/git-maintenance/sixth-large-deletion-receipt-20261029.json",
+        "docs/requirements/confirmed-current.md:165 -> ../../data/investigations/storage-consolidation-20261014/git-maintenance/sixth-large-deletion-receipt-20261029.json",
+        "docs/requirements/confirmed-current.md:169 -> ../../data/investigations/storage-consolidation-20261014/git-maintenance/sixth-large-deletion-receipt-20261029.json",
+        "docs/requirements/confirmed-current.md:173 -> ../../data/investigations/storage-consolidation-20261014/git-maintenance/sixth-large-deletion-receipt-20261029.json",
+        "docs/requirements/confirmed-current.md:177 -> ../../data/investigations/storage-consolidation-20261014/git-maintenance/sixth-large-deletion-receipt-20261029.json",
+        "docs/requirements/confirmed-current.md:181 -> ../../data/investigations/storage-consolidation-20261014/git-maintenance/sixth-large-deletion-receipt-20261029.json",
+        "docs/requirements/confirmed-current.md:185 -> ../../data/investigations/storage-consolidation-20261014/git-maintenance/sixth-large-deletion-receipt-20261029.json",
+        "docs/requirements/confirmed-current.md:189 -> ../../data/investigations/storage-consolidation-20261014/git-maintenance/sixth-large-deletion-receipt-20261029.json",
+        "docs/requirements/confirmed-current.md:193 -> ../../data/investigations/storage-consolidation-20261014/git-maintenance/sixth-large-deletion-receipt-20261029.json",
+        "docs/requirements/confirmed-current.md:197 -> ../../data/investigations/storage-consolidation-20261014/git-maintenance/sixth-large-deletion-receipt-20261029.json",
+        "docs/requirements/confirmed-current.md:202 -> ../../data/investigations/storage-consolidation-20261014/git-maintenance/sixth-large-deletion-receipt-20261029.json",
+        "docs/requirements/confirmed-current.md:207 -> ../../data/investigations/storage-consolidation-20261014/git-maintenance/sixth-large-deletion-receipt-20261029.json",
+        "docs/requirements/confirmed-current.md:214 -> ../../data/investigations/storage-consolidation-20261014/git-maintenance/fourth-large-deletion-receipt-20261029.json",
+        "docs/requirements/confirmed-current.md:225 -> ../../data/investigations/current-document-handoff-20261014/README.md",
+        "docs/requirements/confirmed-current.md:243 -> ../../data/investigations/notes-core-native-20261014/RESULTS.md",
+        "docs/requirements/confirmed-current.md:243 -> ../../data/investigations/notes-core-native-20261014/COMPLETED.json",
+        "docs/requirements/confirmed-current.md:256 -> ../../data/investigations/storage-consolidation-20261014/git-maintenance/second-third-deletion-receipt-20261029.json",
+        "docs/requirements/confirmed-current.md:256 -> ../../data/investigations/storage-consolidation-20261014/git-maintenance/second-third-deletion-receipt-20261029.json",
+        "docs/requirements/confirmed-current.md:258 -> ../../data/investigations/storage-consolidation-20261014/cloud/BalloonSpace-CURRENT-HANDOFF.md",
+        "docs/requirements/confirmed-current.md:258 -> ../../data/investigations/storage-consolidation-20261014/cloud/alignment-patch-20261014/README.md",
+        "docs/requirements/confirmed-current.md:264 -> ../../data/investigations/storage-consolidation-20261014/root/CLAUDE.md.before",
+        "docs/requirements/confirmed-current.md:284 -> ../../data/investigations/menu-bar-icon-missing-2026-10-01/current-capture-2026-10-15.md",
+        "docs/requirements/confirmed-current.md:284 -> ../../data/investigations/menu-bar-icon-missing-2026-10-01/offscreen-diagnostic-2026-10-15/CONTROL-CENTER-PLIST-REVIEW-2026-10-15.md",
+        "docs/requirements/confirmed-current.md:305 -> ../../data/investigations/storage-consolidation-20261014/git-maintenance/completed-campaigns-ten-deletion-20261029.json",
+        "docs/requirements/confirmed-current.md:305 -> ../../data/investigations/donut-app-metal-offscreen-e5af649e/run-05-raster-boundary/README.md",
+        "docs/requirements/confirmed-current.md:305 -> ../../data/investigations/donut-app-metal-offscreen-e5af649e/README.md",
+        "docs/requirements/confirmed-current.md:305 -> ../../data/investigations/storage-consolidation-20261014/git-maintenance/completed-campaigns-ten-deletion-20261029.json",
+        "docs/requirements/constraints.md:35 -> ../../data/investigations/storage-consolidation-20261014/cloud/BalloonSpace-CURRENT-HANDOFF.md",
+        "docs/requirements/constraints.md:35 -> ../../data/investigations/current-document-handoff-20261014/README.md",
+        "docs/requirements/constraints.md:35 -> ../../data/investigations/current-document-handoff-20261014/cloud-docs-r3a/cloud-docs-r3a/DELTA-RECEIPT.json",
+        "docs/requirements/constraints.md:46 -> ../../data/investigations/notes-core-native-20261014/RESULTS.md",
+        "docs/requirements/constraints.md:46 -> ../../data/investigations/notes-core-native-20261014/COMPLETED.json",
+        "docs/requirements/constraints.md:60 -> ../../data/investigations/storage-consolidation-20261014/root/user-release-space-approval-20261014.json",
+        "docs/requirements/constraints.md:68 -> ../../data/investigations/storage-consolidation-20261014/root/user-git-maintenance-approval.json",
+        "docs/requirements/constraints.md:72 -> ../../data/investigations/storage-consolidation-20261014/root/release-deprecated-completed-20261014.json",
+        "docs/requirements/constraints.md:72 -> ../../data/investigations/storage-consolidation-20261014/root/release-reviewed-final-nongit-stage11-20261014.completed.json",
+        "docs/requirements/constraints.md:72 -> ../../data/investigations/storage-consolidation-20261014/root/release-conserved-gitai-forensic-stage12-20261014.completed.json",
+        "docs/requirements/constraints.md:78 -> ../../data/investigations/codex-worktree-registration-repair-20261015/README.md",
+        "data/README.md:8 -> exports/",
+        "data/archives/README.md:7 -> ../investigations/storage-consolidation-20261014/git-maintenance/approved-archive-carrier-retirements-20261030.json",
+        "data/archives/README.md:18 -> ../investigations/storage-consolidation-20261014/report/nested-deprecated-20261015/README.md",
+        "data/archives/README.md:49 -> ../investigations/storage-consolidation-20261014/git-maintenance/fourth-large-deletion-receipt-20261029.json",
+        "data/archives/README.md:192 -> native-app-private-derived-20261028/MANIFEST.json",
+        "data/archives/README.md:192 -> native-app-private-derived-20261028/PRESERVATION-RECEIPT.json",
+        "data/investigations/storage-consolidation-20261014/README.md:3 -> OID-SNAPSHOT-DELETION-REVIEW-20261104.md",
+        "data/investigations/storage-consolidation-20261014/README.md:3 -> DELETION-RECEIPT-OID-OLD-ZIP-20261105.md",
+        "data/investigations/storage-consolidation-20261014/README.md:5 -> WORKTREE-CLEANUP-MANIFEST-20261105.md",
+        "data/investigations/storage-consolidation-20261014/README.md:7 -> STARTUP-FIXTURE-REVIEW-20261106.json",
+        "data/investigations/storage-consolidation-20261014/README.md:9 -> HANDOVER-MIGRATION-PREFLIGHT-20261106.md",
+        "data/investigations/storage-consolidation-20261014/README.md:9 -> HANDOVER-MIGRATION-RECEIPT-20261106.md",
+        "data/investigations/storage-consolidation-20261014/README.md:49 -> report/drive-backup/reassembly-manifest.json",
+        "data/investigations/storage-consolidation-20261014/README.md:63 -> root/git-normal-integration-completed.json",
+        "data/investigations/storage-consolidation-20261014/README.md:67 -> report/reboot-readiness.json",
+        "data/investigations/storage-consolidation-20261014/README.md:69 -> report/drive-backup/gitai-upload-blocker-20261014.json",
+        "data/investigations/storage-consolidation-20261014/README.md:73 -> report/codex-six-date-cleanup-acceptance-20261015.md",
+        "data/investigations/storage-consolidation-20261014/README.md:81 -> report/storage-growth-20261022/README.md",
+        "data/investigations/storage-consolidation-20261014/README.md:81 -> report/storage-growth-20261022/move-receipt.json",
+        "data/investigations/storage-consolidation-20261014/README.md:85 -> report/storage-growth-20261022/APPROVED-CLEANUP-RESULT.md",
+        "data/investigations/storage-consolidation-20261014/README.md:85 -> report/storage-growth-20261022/approved-delete-execution-receipt.json",
+        "data/investigations/storage-consolidation-20261014/README.md:87 -> report/storage-growth-20261022/POST-DELETE-SPACE-DIAGNOSIS.md",
+        "data/investigations/storage-consolidation-20261014/README.md:96 -> FULL-CLEANUP-CLOSEOUT-20261107.md"
+      ]
+    }
+  ],
+  "legacy_variants": [],
+  "manifests": {
+    "checked": [],
+    "duplicates": [],
+    "scope": "Explicit --manifest paths and manifest links in current data/archive indexes.",
+    "skipped": [
+      {
+        "path": "data/archives/native-app-private-derived-20261028/MANIFEST.json",
+        "reason": "[Errno 2] No such file or directory: '~/Documents/Dev/BalloonSpace/data/archives/native-app-private-derived-20261028/MANIFEST.json'"
+      }
+    ]
+  },
+  "mode": "read_only",
+  "observed_at": "2026-12-06T14:54:27Z",
+  "ok": false,
+  "orphan_root_outputs": [],
+  "project_root": "~/Documents/Dev/BalloonSpace",
+  "restore_recipes": {
+    "checked_count": 0,
+    "checked_paths": [],
+    "complete": true,
+    "errors": [],
+    "scope": "Topic-level restore*.py/preserve*.py and recovery-recipes/*.py linked by the current archive index/topic README; AST syntax only."
+  },
+  "root_build_paths": [],
+  "schema": 1,
+  "staged_additions": {
+    "bytes": 0,
+    "files": 0,
+    "oversized": []
+  },
+  "staged_limits": {
+    "per_file_bytes": 10485760,
+    "total_bytes": 52428800
+  },
+  "task_variants": {
+    "active": [],
+    "completed": [],
+    "leases": [],
+    "present": []
+  },
+  "worktree_lifecycle": {
+    "active_registered": [],
+    "orphan_directories": [],
+    "registered": [],
+    "retired_admin_retained": [],
+    "unindexed": []
+  }
+}

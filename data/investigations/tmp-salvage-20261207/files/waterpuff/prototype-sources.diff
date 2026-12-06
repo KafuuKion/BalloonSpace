@@ -1,0 +1,224 @@
+diff --git a/Sources/BalloonCore/FixedDepthHydrostatic.swift b/Sources/BalloonCore/FixedDepthHydrostatic.swift
+index fe98b4ea..8278e228 100644
+--- a/Sources/BalloonCore/FixedDepthHydrostatic.swift
++++ b/Sources/BalloonCore/FixedDepthHydrostatic.swift
+@@ -58,6 +58,11 @@ public enum CavityDepth: Equatable, Sendable {
+     case productionVariableDepth
+ }
+ public struct FixedDepthCavity: Sendable {
++    /// PROTOTYPE (waterpuff, uncommitted): 0 = HEAD. >0: a transverse crossing between two edges of the
++    /// same loop at most this many edges apart is a local material fold (the dry self-crossing invariant's
++    /// exemption, SoftBalloon.numericalSelfContactLocalRing) and does not refuse the cavity.
++    static var prototypeLocalCrossingRing = 0
++    static var prototypeToleratedLocalCrossings = 0
+     public let positions: [HydroPoint]
+     /// First loop is the outer boundary; remaining loops are holes, never reservoirs.
+     public let loops: [[Int]]
+@@ -94,12 +99,23 @@ public struct FixedDepthCavity: Sendable {
+             let u=HydroPoint.cross(b-a,positions[adjacent.0]-a),w=HydroPoint.cross(b-a,positions[adjacent.1]-a)
+             return (u<0 && w>0)||(u>0 && w<0)
+         }
++        // PROTOTYPE (waterpuff): edge (loop, index within loop) for the local-fold ring rule.
++        let edgeSlots = normalized.enumerated().flatMap { (l, ids) in ids.indices.map { (l, $0, ids.count) } }
++        let localRing = Self.prototypeLocalCrossingRing
+         for (i,e) in edges.enumerated() {
+             let a = positions[e.0], b = positions[e.1]
+             guard HydroPoint.dot(b-a,b-a) > 1e-24 else { throw HydrostaticRefusal.invalidGeometry }
+-            for f in edges.dropFirst(i+1) {
++            for (jOffset,f) in edges.dropFirst(i+1).enumerated() {
+                 if e.0 == f.0 || e.0 == f.1 || e.1 == f.0 || e.1 == f.1 { continue }
+                 if Self.intersects(a,b,positions[f.0],positions[f.1]) || crossesAtVertex(e.0,f) || crossesAtVertex(e.1,f) || crossesAtVertex(f.0,e) || crossesAtVertex(f.1,e) {
++                    if localRing > 0 {
++                        let s = edgeSlots[i], t = edgeSlots[i+1+jOffset]
++                        let d = abs(s.1 - t.1)
++                        if s.0 == t.0 && min(d, s.2 - d) <= localRing {
++                            Self.prototypeToleratedLocalCrossings += 1
++                            continue
++                        }
++                    }
+                     throw HydrostaticRefusal.intersectingBoundary
+                 }
+             }
+diff --git a/Sources/BalloonCore/GasNetwork.swift b/Sources/BalloonCore/GasNetwork.swift
+index 271029db..01a71854 100644
+--- a/Sources/BalloonCore/GasNetwork.swift
++++ b/Sources/BalloonCore/GasNetwork.swift
+@@ -565,6 +565,7 @@ public final class GasNetwork {
+ 
+     enum SelectedDryFailure: Error { case unsupportedLiquid, invalidInventory, persistenceUnsupported }
+     private var selectedDryMutationFailure: Error?
++    var prototypeHeldWetLevel: Double?  // PROTOTYPE (waterpuff, uncommitted)
+     private var currentSelectedDryEmptyGoal: UUID?
+     private var selectedDryEmptyScheduledRemoval: [Int:Double] = [:]
+     struct SelectedDryEmptyCompletion: Codable {
+@@ -1410,12 +1411,20 @@ public final class GasNetwork {
+         if let wet=regions[ci].selectedWetCavity {
+             do {
+                 let points=balloon.solverPositions
+-                let evaluation=try wet.evaluate(points:points,env:env)
+-                preparedWetField?(PreparedWetPhysicalField(cavity:wet,points:points,env:env,evaluation:evaluation))
++                // PROTOTYPE (waterpuff, uncommitted): a geometric refusal keeps the last evaluated level.
++                let level:Double
++                do {
++                    let evaluation=try wet.evaluate(points:points,env:env)
++                    preparedWetField?(PreparedWetPhysicalField(cavity:wet,points:points,env:env,evaluation:evaluation))
++                    level=evaluation.reference.level; prototypeHeldWetLevel=level
++                } catch let refusal as HydrostaticRefusal where SoftBalloon.prototypeHoldWetOnGeometryRefusal
++                    && [.intersectingBoundary,.invalidGeometry,.ambiguousSeal].contains(refusal) && prototypeHeldWetLevel != nil {
++                    level=prototypeHeldWetLevel!
++                }
+                 if gMag>0 {
+                     let lipMid=(balloon.solverPositions[nz.lipA]+balloon.solverPositions[nz.lipB])*0.5
+                     let hLip = -lipMid.dot(env.gravity*(1/gMag))
+-                    let h=PhysicsConstants.waterDensity*gMag*(evaluation.reference.level-hLip)
++                    let h=PhysicsConstants.waterDensity*gMag*(level-hLip)
+                     if h>0 {dischargesLiquid=true;head=h}
+                 }
+                 return (dischargesLiquid,head)
+@@ -2977,15 +2986,30 @@ extension GasNetwork {
+         return (ci,region,wet)
+     }
+     /// Read-only admission for a cavity that already owns the water stock.
+-    func validateSharedWaterInput(_ wet:SelectedWetCavity,env:GasEnvironment) throws {
++    func validateSharedWaterInput(_ wet:SelectedWetCavity,env:GasEnvironment,addingWater:Double = 0) throws {
+         try checkSharedWetReference(wet)
+         _ = try wet.evaluate(points:balloon.positions,env:env)
++        try prototypeRequireWaterRoom(wet,volume:addingWater,env:env)
+     }
+     /// Before the first input, use the same geometry preparation as installation.
+     func validateSharedWaterInput(outer:[Int],holes:[[Int]],knots:[Int],lips:[Int],
+-        nozzleVertices:Set<Int>,env:GasEnvironment) throws {
+-        _ = try prepareSharedWetReference(water:0,outer:outer,holes:holes,knots:knots,
++        nozzleVertices:Set<Int>,env:GasEnvironment,addingWater:Double = 0) throws {
++        let (_,_,wet)=try prepareSharedWetReference(water:0,outer:outer,holes:holes,knots:knots,
+             lips:lips,nozzleVertices:nozzleVertices,env:env)
++        try prototypeRequireWaterRoom(wet,volume:addingWater,env:env)
++    }
++    /// PROTOTYPE (waterpuff, uncommitted): the frame's own first ledger/cavity checks, applied to the stock
++    /// after the first scheduled water piece at the current accepted geometry.
++    /// Water needs a gas stock beside it (WetBulkDemand requires gas moles > 0).
++    func prototypeRequireWaterRoom(_ wet:SelectedWetCavity,volume:Double,env:GasEnvironment) throws {
++        guard volume > 0 else { return }
++        guard wet.stock.gasSpeciesMoles.reduce(0.0,{$0+$1.moles.value}) > 0 else { throw HydrostaticRefusal.noDryGasVolume }
++        let capacity=try CalibratedCavityCapacity.evaluate(reference:wet.reference,
++            points:balloon.positions.map{HydroPoint($0.x,$0.y)},calibratedAreaCycles:[wet.bodyIndices])
++        let queued=try wet.stock.enqueueWater(CubicMetres(volume))
++        let proposal=try queued.proposeBookkeepingPiece(pump:CubicMetres(volume),requestedOutput:CubicMetres(0),
++            unverifiedCavityCapacity:CubicMetres(capacity.volume))
++        _ = try wet.replacingStock(proposal.candidate).evaluate(points:balloon.positions,env:env)
+     }
+     func installSharedWetReference(water:Double,outer:[Int],holes:[[Int]],knots:[Int],
+         lips:[Int],nozzleVertices:Set<Int>,env:GasEnvironment) throws {
+diff --git a/Sources/BalloonCore/PhysicsWorld.swift b/Sources/BalloonCore/PhysicsWorld.swift
+index 743ca2e7..af1de431 100644
+--- a/Sources/BalloonCore/PhysicsWorld.swift
++++ b/Sources/BalloonCore/PhysicsWorld.swift
+@@ -9636,6 +9636,8 @@ extension PhysicsWorld {
+     }
+     /// Queue-local read-only target admission. Unsupported input can be reported
+     /// before submission without poisoning an otherwise valid World.
++    /// PROTOTYPE (waterpuff, uncommitted). Default off = HEAD.
++    static var prototypeAdmissionChecksPuffRoom = false
+     public func validateSharedWaterInput(balloonID:BalloonID) throws {
+         provenanceExecutionLock.lock();defer {provenanceExecutionLock.unlock()}
+         guard sharedWetReferenceBirths,!provenanceStepInProgress,ownedFailure==nil,
+@@ -9643,22 +9645,29 @@ extension PhysicsWorld {
+             throw OwnedRuntimeFailure.unsupportedTransition("water_input_body_scope")
+         }
+         let regions=try b.body.legacyRegionReferences()
++        // PROTOTYPE (waterpuff, uncommitted): admission checks the stock after one puff, not before it.
++        // The first scheduled piece of a .once puff: one owned substep (1/240 s) of its smoothing ramp.
++        let firstPiece=settings.singleInflateVolume*min(1,(1.0/240)/max(settings.singlePuffSmoothingDuration,1e-9))
++        let room=PhysicsWorld.prototypeAdmissionChecksPuffRoom ? firstPiece : 0
+         if let wet=regions.lazy.compactMap(\.selectedWetCavity).first {
+-            try b.gas.validateSharedWaterInput(wet,env:currentEnvironment)
++            try b.gas.validateSharedWaterInput(wet,env:currentEnvironment,addingWater:room)
+             return
+         }
+         guard let asset=meshes[b.shape] else {
+             throw OwnedRuntimeFailure.unsupportedTransition("water_input_body_scope")
+         }
+         if !b.gas.hasSelectedDryGasReference {
+-            _ = try prepareExistingBodyForFirstWater(b,asset:asset)
++            let (body,gas)=try prepareExistingBodyForFirstWater(b,asset:asset)
++            if room > 0, let wet=try body.legacyRegionReferences().compactMap(\.selectedWetCavity).first {
++                try gas.prototypeRequireWaterRoom(wet,volume:room,env:currentEnvironment)
++            }
+             return
+         }
+         let loops=asset.loops.map{Array($0.start..<($0.start+$0.count))}
+         guard !loops.isEmpty else {throw OwnedRuntimeFailure.unsupportedTransition("shared_wet_cavity_missing")}
+         let nz=asset.nozzle
+         try b.gas.validateSharedWaterInput(outer:loops[0],holes:Array(loops.dropFirst()),knots:nz.knot,
+-            lips:nz.lips,nozzleVertices:Set(nz.vertices),env:currentEnvironment)
++            lips:nz.lips,nozzleVertices:Set(nz.vertices),env:currentEnvironment,addingWater:room)
+     }
+     public func installSharedWetReference(balloonID:BalloonID,waterVolumeM3:Double) throws {
+         provenanceExecutionLock.lock();defer {provenanceExecutionLock.unlock()}
+diff --git a/Sources/BalloonCore/SelectedWetCavity.swift b/Sources/BalloonCore/SelectedWetCavity.swift
+index 11946864..ce632e0f 100644
+--- a/Sources/BalloonCore/SelectedWetCavity.swift
++++ b/Sources/BalloonCore/SelectedWetCavity.swift
+@@ -47,7 +47,18 @@ struct SelectedWetEvaluationRequest: Sendable {
+     let ambientPressure: Double
+     let context: HydrostaticEvaluationContext
+ 
++    // PROTOTYPE (waterpuff, uncommitted): print the caller stack of a refused wet evaluation.
++    static var prototypeTraceRefusals = false
+     func evaluate() throws -> VariableCapacityHydrostatic.Evaluation {
++        do { return try evaluateUntraced() }
++        catch {
++            if Self.prototypeTraceRefusals {
++                print("[wpd-trace] wet evaluate refused \(error):\n" + Thread.callStackSymbols.prefix(14).joined(separator: "\n"))
++            }
++            throw error
++        }
++    }
++    func evaluateUntraced() throws -> VariableCapacityHydrostatic.Evaluation {
+         try VariableCapacityHydrostatic.evaluateLocallySealed(proposal:proposal,
+             positions:positions,outer:outer,holes:holes,knots:knots,lips:lips,nozzleVertices:nozzleVertices,
+             capacity:capacity,capacityGradient:capacityGradient,up:up,
+diff --git a/Sources/BalloonCore/SoftBalloon.swift b/Sources/BalloonCore/SoftBalloon.swift
+index cefd7532..4eab547f 100644
+--- a/Sources/BalloonCore/SoftBalloon.swift
++++ b/Sources/BalloonCore/SoftBalloon.swift
+@@ -4084,9 +4084,23 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
+             // Existing gravity pass already adds latex and gas weight. Water is
+             // included only by this shared-domain gradient, never again per region.
+             if options.gravityEnabled {
+-                let evaluation=try wet.evaluate(points:workingPositions,env:env,preparedField:preparedWetField)
++                // PROTOTYPE (waterpuff, uncommitted): a substep whose outline the strict cavity cannot
++                // evaluate (local fold, chord crossing) keeps the last evaluated water load, bounded.
++                let waterGradient: [HydroPoint]
++                do {
++                    waterGradient=try wet.evaluate(points:workingPositions,env:env,preparedField:preparedWetField).waterGradient
++                    prototypeHeldWetGradient=waterGradient;prototypeHeldWetRun=0
++                } catch let refusal as HydrostaticRefusal where SoftBalloon.prototypeHoldWetOnGeometryRefusal
++                    && [.intersectingBoundary,.invalidGeometry,.ambiguousSeal].contains(refusal) {
++                    guard let held=prototypeHeldWetGradient,held.count==vertexCount,
++                          prototypeHeldWetRun < SoftBalloon.prototypeHoldWetMaxRun else {throw refusal}
++                    prototypeHeldWetRun += 1
++                    SoftBalloon.prototypeHeldWetTotal += 1
++                    SoftBalloon.prototypeHeldWetLongest=max(SoftBalloon.prototypeHeldWetLongest,prototypeHeldWetRun)
++                    waterGradient=held
++                }
+                 for i in workingExternalForces.indices {
+-                    workingExternalForces[i] -= Vector2(x:evaluation.waterGradient[i].x,y:evaluation.waterGradient[i].y)
++                    workingExternalForces[i] -= Vector2(x:waterGradient[i].x,y:waterGradient[i].y)
+                 }
+             }
+         } else if options.gravityEnabled { accumulateHydrostaticForces(env:env) }
+@@ -4392,6 +4406,13 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
+     // numerical endpoint diagnostics. The source/nozzle eligibility stays intact
+     // for nearest-feature queries; do not make those queries select a farther edge.
+     static let numericalSelfContactLocalRing: Int = 12
++    // PROTOTYPE (waterpuff, uncommitted). Default off = HEAD.
++    static var prototypeHoldWetOnGeometryRefusal = false
++    static var prototypeHoldWetMaxRun = 240
++    static var prototypeHeldWetTotal = 0
++    static var prototypeHeldWetLongest = 0
++    var prototypeHeldWetGradient: [HydroPoint]?
++    var prototypeHeldWetRun = 0
+ 
+     func isMaterialRemoteSelfIntersectionPair(_ i:Int,_ j:Int,localRing:Int)->Bool {
+         guard isTrueSelfIntersectionPair(i,j) else {return false}

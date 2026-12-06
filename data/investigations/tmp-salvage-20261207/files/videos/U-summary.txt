@@ -1,0 +1,121 @@
+TASK U - window contact: flat-face order near the face (part 1) and friction from the contact's own load (part 2)
+(agent U, 2026-12-04)
+Worktree ~/Documents/Dev/BalloonSpace/.claude/worktrees/agent-a545799988c1c80ec
+Branch worktree-agent-a545799988c1c80ec, base claude/2d-continuation 9e1f5217, not pushed.
+Commits:
+  d717ab01 Flat-face contact order includes vertices resting just off the face (SoftBalloon)        [ON]
+  a5a3a95a Late window contact: friction from its own load, no stored velocity into the window      [switch, OFF]
+           (+ sidepress-probe: knobs ordb, ordl, wload; reqj columns knotface, knotfaceLen_mm, jagH_mm)
+Full table: scratch-U/final-table.md (before -> part 1 -> part 1 + switch, families as columns).
+
+PART 1 - DIAGNOSIS (published outline dumps at the fold frames)
+  T's reading (a near-plane vertex BETWEEN two contacts splits the run) was only part of it:
+  - Heart hsqz0 tooth: vertices 2 and 3 lie 0.30 and 0.44 mm off the window face AFTER the last contact (the
+    run's end), and vertex 3 is 1.9 mm behind along the face (the 2 mm tooth). A between-contacts bridge cannot
+    reach them: implemented first, Heart 103 -> 103, Rabbit-Cookie 136 -> 135.
+  - Rabbit-Cookie neck100/cycle: the usual >150 deg vertex (223) is a 0.31 mm needle: the order rule gathered
+    contacts 222 and 224 to one spot (0.01 mm apart) and left the non-contact 223 standing 0.31 mm off the face
+    between them. In other frames 223 is 0.6-0.7 mm off and splits the run (T's case); a free fold 0.7-1.7 mm off
+    the face also forms where the outline comes down to the face and turns back along it.
+PART 1 - CHANGE (all families, windows only, no family code)
+  Vertices within the contact gap floor of two latex layers (ContactSolver.selfContactGapFloor = 2 x unstretched
+  thickness = 0.54 mm) of a flat window face, chained along the outline to a contact of that face (between two
+  contacts or continuing a run at either end) and inside the face's flat span, join the run (tangential move only,
+  as transport). One that had to be put back in order (gathered with its neighbours) is also laid on the face.
+  Knobs ordb=0 (off; reproduces the baseline byte for byte, 49/49 CSVs) and ordl=0 (no laying).
+  Rejected: near-zero ordering weight for the unloaded near-face vertices (Heart hsqz0 12 -> 48, Bunny wrest 0 -> 79).
+PART 1 - RESULT (before -> after; reqj; rescue firings 0)
+  Heart hsqz0 knot frames >150 deg 103 -> 12; Rabbit-Cookie cycle 136 -> 67, neck100 136 -> 61.
+  Window rest/drag (wrest) knot folds: Round 83 -> 64, Heart 82 -> 29, Donut 80 -> 25, Notes 85 -> 76,
+  Rabbit-Cookie 79 -> 13, Treble 98 -> 22; teeth Heart 68 -> 7, Round 9 -> 25 (all <= 0.4 mm high).
+  Held-squeeze jumps unchanged (hsqz/hsqz100 byte-identical for all families except the order cases).
+  Window-top drag lag (wrest, mean cursor lead over the centroid): Round 92 -> 67, Heart 96 -> 65, Donut 96 -> 70,
+  Bunny 214 -> 174, Notes 104 -> 102, Rabbit-Cookie 101 -> 95, Treble 102 -> 99 mm. NOTE: this number is mostly
+  where the balloon stops against the standing window (the lag grows at cursor speed once it is blocked), and it
+  is sensitive: the minimal between-contacts version alone moved Round 92 -> 115. Floor feel unaffected.
+
+PART 2 - DIAGNOSIS
+  The late window pass is a transport, so each substep's internal push into the window (area pass, 4-8 mm per
+  held-squeeze substep) is stored as velocity into it; the next prediction carries the vertex back in and the
+  early contact flattens it, and that stored depth is also the early contact's friction budget (mu x depth).
+  Variants on the same build (knob modes, Heart hsqz hold / release jump mm):
+    old transport                                      11.2(3) / 13.9(8)
+    velocity removed, no friction (= T's lwin=1)       20.0(10) / 28.1(14)   crumples
+    velocity removed, friction on the history (~lwin=2) 18.1(9) / 28.3(14)   crumples
+    velocity removed, friction on the POSITION          6.2(0) / 15.8(12)    holds
+  i.e. T's crumple came from friction that only removed the tangential velocity but let the material slide
+  (static friction must hold the position). Velocity removal only at static windows was worse (phase switch
+  between squeeze and hold: Heart release 23.5 mm, knot stays on the face). Friction x3 or infinite does not
+  remove the junction teeth below and brings back large jumps (Heart hsqz hold 21.9 mm at infinite friction).
+PART 2 - CHANGE (switch SoftBalloon.windowContactFrictionFromLoad, probe knob wload=1, default OFF)
+  Late window contact: after the normal correction (still transport), no velocity into the window remains
+  (relative to the window's velocity), and Coulomb friction bounded by this correction's own normal load
+  (window friction x depth, the position-level normal impulse) is applied to the vertex's slide over the
+  substep on its position. Floor/screen walls unchanged (they use resolveContact). It is standard PBD contact
+  with friction on the late pass; with the switch off everything is byte-identical to part 1 (49/49 CSVs).
+PART 2 - RESULT with the switch on (part 1 -> part 1 + switch)
+  Better:
+  - Heart knot leaves the window: knot length lying on a window face during the hold 15.5 -> 3.1 mm (hsqz),
+    15.0 -> 4.9 (hsqz0), 15.8 -> 0.0 (hsqz100); video shows a small hanging knot instead of a flat one.
+  - Held-squeeze jumps: Heart hsqz 11.2(3) -> 6.2(0) mm (shape-only 8.0 -> 3.8), hsqz0 12.5(4) -> 6.5(0),
+    hsqz100 10.5(2) -> 5.9(0). Unheld: Heart cycle 25.6(14) -> 14.6(11) (shape-only 15.8 -> 9.8, frames >10 mm
+    6 -> 0), neck100 25.1(13) -> 12.8(9); Treble cycle 16.3(5) -> 10.8(1); Donut cycle 11.5(4) -> 8.0(0).
+    Heart cycle teeth 129 -> 68; Rabbit-Cookie neck100 knot folds 61 -> 24; Bunny wrest release 22.8 -> 15.4 mm.
+  Worse (why it is off):
+  - Junction teeth (free material folds made by shape matching where the neck meets the body, not at the
+    window): Heart hsqz 23 -> 109 frames (up to 3.5 mm high), hsqz0 24 -> 104, hsqz100 21 -> 80; Donut hsqz
+    1 -> 27 (3.8 mm), cycle 26 -> 110 (4.0 mm), neck100 20 -> 72; Notes cycle 9 -> 33; Round squeeze 0 -> 11
+    (1 mm). Mechanism: with the knot no longer pinned the held body re-centres between the windows and the
+    squeezed neck extrudes further (Heart frame 250: neck material length 68 -> 97 mm); the shape-matching pass
+    sharpens the junction (stage dumps: membrane/area leave it at ~105 deg, shape matching takes it to 145-148).
+    Every velocity-removal variant shows it; friction strength does not.
+  - Side press: a moving window now pushes at its full speed, so the pressed pair overlaps more: Donut gap 0.6
+    peak overlap 5 -> 11 pt2 (before both parts 1), gap 0.55 35 -> 113 pt2 (0.65/0.7/0.75: 0/0/0 -> 0/2/0);
+    seam jag Heart 0.6 2.67 -> 4.54 mm mean (other gaps mixed: 0.55 4.78 -> 4.15, 0.7 2.03 -> 1.81). No frame
+    with a centroid jump >10 pt (max 8.7 pt).
+  - Release jumps: Heart hsqz 13.9(8) -> 15.8(12) mm, Donut hsqz 9.1(0) -> 11.9(4).
+  - Window rest: Bunny tips over the other way on the window top (rest rotation -73 -> +37 deg) and then presses
+    its knot into the standing window (knot folds 0 -> 28, teeth <= 0.9 mm); Donut wrest knot folds 25 -> 63.
+  - Window-top drag lag (part 1 -> switch): Round 67 -> 81, Heart 65 -> 96, Donut 70 -> 57, Bunny 174 -> 91,
+    Notes 102 -> 112, Rabbit-Cookie 95 -> 102, Treble 99 -> 114 mm.
+
+KEPT (both parts; switch on unless stated)
+  - Rescue firings 0 in all 84 window runs (7 families x 6 scenarios, switch off and on); the only firing
+    anywhere is the old Treble untie one (1 substep, 11.4 mm, no window, unchanged).
+  - Floor feel identical: landing first contact 0.167 s, compression 27.9 mm; drag lag 18.5 mm, overshoot
+    68.1 mm, settle 0.67 s, swing 35.4 mm; rebounds 36.8/18.1 mm. commands, refuse identical; sleepwake all checks
+    pass (switch: timings shift, all asleep after window 5.8 -> 5.9 s).
+  - Window-free scenarios byte-identical with both parts on (inject, injectn, injecthold, injectsave, soft0,
+    soft100, untie; 56 CSVs): local fill progress and Notes lobe order unchanged, mid-puff save/restore 0.0000 mm.
+  - Squeezed neck lengthens and widens with softness 0 < 50 < 100 for every family (switch on, matLen e.g. Heart
+    51.6 < 65.3 < 93.4 mm, Donut 71.0 < 76.5 < 83.3, Round 70.6 < 76.5 < 86.1).
+  - Side press part 1 (before -> part 1): >10 pt jumps 0; peak overlap 0/0/0/1 -> 0/0/0/5 pt2 (Donut 0.6; at
+    gap 0.55 38 -> 35, so noise level); seam jag mean (max) mm Heart 0.85 1.33(4.1) -> 1.40(5.0), Heart 0.6
+    2.21(15.4) -> 2.67(16.5), Donut 0.75 1.81(12.9) -> 2.07(11.9), Donut 0.6 4.37(15.4) -> 4.26(15.5).
+  - Cost (interleaved, 3 rounds): many3 3.59 / 3.58 / 3.54 ms/frame (before / part 1 / switch); window-heavy
+    reqj runs (Heart+Notes hsqz+wrest) 6.62 / 6.61 / 6.55 s.
+
+VIDEOS (rows: top = before 9e1f5217, red bar; middle = part 1, green bar; bottom = part 1 + switch wload=1,
+orange bar; left whole balloon 1.4 m, right knot zoom with 1 cm bar, blue dots = vertices, red rings = turns
+>150 deg; each also -halfspeed)
+  U-heart-held-squeeze-knot-zoom-before-part1-switch.mp4         Heart held squeeze (default neck softness), 6 cm
+  U-heart-held-squeeze-neck0-knot-zoom-before-part1-switch.mp4   the same at neck softness 0 (the 2 mm tooth)
+  U-rabbit-cookie-cycle-knot-zoom-before-part1-switch.mp4        Rabbit-Cookie unheld squeeze, 6 cm
+  U-heart-window-top-drag-before-part1-switch.mp4                 Heart resting on / dragged along a window top, 8 cm
+  U-bunny-window-top-drag-before-part1-switch.mp4                 the same for Bunny (tips the other way with the switch)
+
+REMAINS / RISKS
+  - Default product: the Heart knot still lies flat on a window during a held squeeze (now without the fold).
+    The switch frees it but exposes two existing limitations: junction teeth from shape matching on an extruded
+    neck, and balloon-balloon contact under a full-speed window push (deep side press overlap).
+  - Rabbit-Cookie still turns >150 deg near the knot in 67 (cycle) / 61 (neck100) of 210 squeeze+hold frames:
+    T's split case with a larger offset (frame 200: vertex 223 0.68 mm off the face, just beyond the 0.54 mm gap
+    floor, between contacts 222 and 224 that are 3 mm out of order). Measured, not committed: a tolerance of
+    2x the gap floor (1.08 mm) gives 14 / 7 (x4: 6 / 6) with no change to squeeze jumps, but there is no existing
+    tolerance behind the factor and the window-rest numbers swing both ways (Rabbit-Cookie wrest knot folds
+    13 -> 67 at x2, Treble 22 -> 71 at x4: that scenario is trajectory-sensitive).
+  - Window-top drag numbers are sensitive (a minimal change moved Round 92 -> 115 mm); treat as indicative.
+  - Unit tests (ContactTests etc.) not run: no XCTest with Command Line Tools on this Mac.
+  - On-screen checks: Heart held squeeze with neck softness 0 (tooth gone), Rabbit-Cookie knot on a window face,
+    a balloon resting on and dragged along a window top; with wload=1: Heart/Donut held squeeze (knot free vs
+    junction notch), a deep window side press of two Donuts.

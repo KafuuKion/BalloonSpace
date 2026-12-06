@@ -1,0 +1,245 @@
+diff --git a/Sources/BalloonCore/PhysicsWorld.swift b/Sources/BalloonCore/PhysicsWorld.swift
+index d9bcee56..db0a6ed0 100644
+--- a/Sources/BalloonCore/PhysicsWorld.swift
++++ b/Sources/BalloonCore/PhysicsWorld.swift
+@@ -5446,8 +5446,10 @@ public final class PhysicsWorld {
+             b.heldWallContacts.removeAll(keepingCapacity: true)
+             if !rigid, b.layer != .normal, b.retreat.speedLimitRemaining > 0, !txnIsHeld(b.id),
+                (PhysicsWorld.closingWallPinch != 0 && isContactWindowRetreat(b))
+-                || (PhysicsWorld.recoveryRetreatEasesOut && b.retreat.enteredByRefusalRecovery == true) {
++                || (PhysicsWorld.recoveryRetreatEasesOut && b.retreat.enteredByRefusalRecovery == true
++                    && PhysicsWorld.recoveryRetreatSubstepBound < 2) {
+                 boundCorridorRetreatRecovery(b, dt: dt)
++                if let hook = SoftBalloon.diagnosticAnyStageHook { hook("1.6限幅", b.body) }
+             }
+             if !skipWalls {
+                 for wall in walls {
+@@ -6165,6 +6167,21 @@ public final class PhysicsWorld {
+             try checkProvenanceBodyFailures(phase: "free_wall_gap")
+             if let hook = SoftBalloon.diagnosticAnyStageHook { for b in balloons { hook("6.7墙隙", b.body) } }
+         }
++        // Option, off by default: a retreat the refused-frame recovery forced is bounded over the whole substep,
++        // after the last position pass (see `recoveryRetreatBoundsWholeSubstep`).
++        if PhysicsWorld.recoveryRetreatSubstepBound != 0 {
++            for b in balloons where recoveryRetreatEasing(b) {
++                if PhysicsWorld.recoveryRetreatSubstepBound == 4 {
++                    boundRecoveryRetreatSplit(b, dt: dt, walls: substepWalls[b.id] ?? [])
++                } else if PhysicsWorld.recoveryRetreatSubstepBound >= 3 {
++                    boundRecoveryRetreatTranslation(b, dt: dt, walls: substepWalls[b.id] ?? [])
++                } else {
++                    boundCorridorRetreatRecovery(b, dt: dt, scale: PhysicsWorld.recoveryRetreatBoundScale)
++                }
++                try checkProvenanceBodyFailures(phase: "recovery_retreat_bound")
++                if let hook = SoftBalloon.diagnosticAnyStageHook { hook("6.8限幅", b.body) }
++            }
++        }
+         for b in balloons {b.body.noteReferenceBendingStage("6.5.after-late-normal-contact")}
+         // Contact viscosity (decision 141) on the relative velocity this substep leaves, before
+         // each body reconstructs and filters its velocity in `endSubstep`.
+@@ -7198,6 +7215,96 @@ public final class PhysicsWorld {
+     /// inward over the 48 cases (Heart, gravity, 0.1 m/frame: 10 -> 35, inward peak 1.5 -> 10.4 px). Off: bit-identical
+     /// (ident-g); on: the default wsweep 840 and rpop 392 cases are unchanged (none recovers). Probe knob `rcvease`.
+     public static var recoveryRetreatEasesOut = false
++    /// With `recoveryRetreatEasesOut` on, the same bound also runs after the last position pass of every substep
++    /// (after the free wall gap, before the contact damping and `endSubstep`), so no vertex of a retreat the recovery
++    /// forced ends a substep further than `retreatMaxSpeed` x substep from where it began it, while its speed limit runs.
++    /// Off by default (probe knob `rcvend`).
++    ///
++    /// Why (stage dumps, 2026-12-06, wsweep edge): the bound before the wall projection holds only the prediction and
++    /// the membrane pass. The passes after it in the same substep re-inflate the squeezed outline unbounded: in the
++    /// recovered frame of Treble (no gravity, 0.02 m/frame, area 0.17 at the refusal) the gas-area projection moved
++    /// vertices up to 117 mm and raised the area to 1.07 within the first substep, the edge pass up to 140 mm, the
++    /// implicit membrane up to 118 mm and the free wall gap up to 75 mm; the outline ended the frame at area 0.76 with its
++    /// centroid 121 mm away. The start of the substep is the accepted pose, inside every display wall, so a vertex held
++    /// on the segment from its start toward its solved position stays inside them.
++    /// (Experiment: 1 = before the walls and after the last pass; 2 = after the last pass only; 3 = the translation
++    /// only, after the last pass, see `boundRecoveryRetreatTranslation`.)
++    public static var recoveryRetreatSubstepBound = 0
++    /// (Experiment: the end-of-substep vertex bound allows this multiple of `retreatMaxSpeed`.)
++    public static var recoveryRetreatBoundScale = 1.0
++    /// (Experiment, mode 4: the local part of the displacement may move this multiple of the large-scale cap.)
++    public static var recoveryRetreatLocalScale = 3.0
++    /// `recoveryRetreatSubstepBound` 3: the body's mass-weighted move over the substep (its translation) is held to
++    /// `retreatMaxSpeed` x substep by moving every vertex back by the excess, and the display walls are projected again
++    /// (normal only, as the late environment pass does). The shape the passes solved is kept; only the throw is bounded.
++    private func boundRecoveryRetreatTranslation(_ b: BalloonInstance, dt: Double, walls: [HalfPlaneWall]) {
++        let body = b.body
++        let start = body.selfCCDStartPositions
++        guard start.count == body.vertexCount else { return }
++        let x = body.solverPositions, m = body.solverMasses
++        var t = Vector2.zero, mt = 0.0
++        for i in 0..<body.vertexCount { t += (x[i] - start[i]) * m[i]; mt += m[i] }
++        guard mt > 0 else { return }
++        t = t * (1 / mt)
++        let cap = Swift.max(settings.retreatMaxSpeed, 1e-3) * dt
++        let length = t.length
++        guard length > cap else { return }
++        let back = t * (cap / length - 1)
++        for i in 0..<body.vertexCount { body.holdWallContact(vertex: i, by: back) }
++        for wall in walls { projectWallRecording(wall, on: b, dt: dt, normalOnly: true) }
++    }
++    /// `recoveryRetreatSubstepBound` 4: the substep's displacement is split along each loop into its mean over +-6
++    /// neighbours (the body's large-scale motion: inflation, throw) and the rest (local shape: a fold opening, a knot
++    /// unfolding). The large-scale part is held to `retreatMaxSpeed` x substep (x `recoveryRetreatBoundScale`), the local
++    /// part to `recoveryRetreatLocalScale` times that, each with the loop-smoothed factor of `boundCorridorRetreatRecovery`;
++    /// the display walls are projected again (normal only).
++    private func boundRecoveryRetreatSplit(_ b: BalloonInstance, dt: Double, walls: [HalfPlaneWall]) {
++        let body = b.body
++        let start = body.selfCCDStartPositions
++        guard start.count == body.vertexCount else { return }
++        let cap = Swift.max(settings.retreatMaxSpeed, 1e-3) * dt * PhysicsWorld.recoveryRetreatBoundScale
++        let capLocal = cap * PhysicsWorld.recoveryRetreatLocalScale
++        let x = body.solverPositions
++        let k = 6
++        var moved = false
++        for range in body.loopRanges where range.count > 0 {
++            let n = range.count
++            func w(_ j: Int) -> Int { ((j % n) + n) % n }
++            let d = (0..<n).map { x[range.start + $0] - start[range.start + $0] }
++            var low = [Vector2](repeating: .zero, count: n)
++            for j in 0..<n {
++                var sum = Vector2.zero
++                for o in -k...k { sum += d[w(j + o)] }
++                low[j] = sum * (1 / Double(2 * k + 1))
++            }
++            let high = (0..<n).map { d[$0] - low[$0] }
++            func smoothFactor(_ v: [Vector2], _ limit: Double) -> [Double]? {
++                var raw = [Double](repeating: 1, count: n), any = false
++                for j in 0..<n { let l = v[j].length; if l > limit { raw[j] = limit / l; any = true } }
++                guard any else { return nil }
++                var eroded = [Double](repeating: 1, count: n)
++                for j in 0..<n { var m = 1.0; for o in -k...k { m = Swift.min(m, raw[w(j + o)]) }; eroded[j] = m }
++                return (0..<n).map { j in
++                    var sum = 0.0
++                    for o in -k...k { sum += eroded[w(j + o)] }
++                    return sum / Double(2 * k + 1)
++                }
++            }
++            let fl = smoothFactor(low, cap), fh = smoothFactor(high, capLocal)
++            guard fl != nil || fh != nil else { continue }
++            for j in 0..<n {
++                let want = low[j] * (fl?[j] ?? 1) + high[j] * (fh?[j] ?? 1)
++                let delta = want - d[j]
++                if delta.x != 0 || delta.y != 0 { body.holdWallContact(vertex: range.start + j, by: delta); moved = true }
++            }
++        }
++        if moved { for wall in walls { projectWallRecording(wall, on: b, dt: dt, normalOnly: true) } }
++    }
++    /// A retreat the recovery forced that eases out this substep (`recoveryRetreatEasesOut`).
++    private func recoveryRetreatEasing(_ b: BalloonInstance) -> Bool {
++        PhysicsWorld.recoveryRetreatEasesOut && b.retreat.enteredByRefusalRecovery == true && b.layer != .normal
++            && b.retreat.speedLimitRemaining > 0 && !txnIsHeld(b.id) && !l3ActiveLayers.contains(b.layer)
++    }
+     /// With `closingWallPinch` on: while a body a window retreated (`isContactWindowRetreat`) is under the retreat speed
+     /// limit (`retreatSpeedLimitSeconds` after entry), no vertex moves further from where it began the substep than
+     /// `retreatMaxSpeed` x substep, before the walls are projected. A retreat keeps the accepted pose, so a body the window
+@@ -7208,11 +7315,11 @@ public final class PhysicsWorld {
+     /// the same way). The factor is smoothed along each loop: a clamp per vertex left a one-frame 12 px notch (Rabbit-Cookie,
+     /// window 0.4 m/frame), and one factor for the whole body held it squashed on the wall for the whole limit and let
+     /// it spring off at 49 mm/frame afterwards (measured 2026-12-06, wsweep edge).
+-    private func boundCorridorRetreatRecovery(_ b: BalloonInstance, dt: Double) {
++    private func boundCorridorRetreatRecovery(_ b: BalloonInstance, dt: Double, scale: Double = 1) {
+         let body = b.body
+         let start = body.selfCCDStartPositions
+         guard start.count == body.vertexCount else { return }
+-        let cap = Swift.max(settings.retreatMaxSpeed, 1e-3) * dt
++        let cap = Swift.max(settings.retreatMaxSpeed, 1e-3) * dt * scale
+         let positions = body.solverPositions
+         var raw = [Double](repeating: 1, count: body.vertexCount)
+         var any = false
+diff --git a/scripts/dev/sidepress-probe/WindowSweep.swift b/scripts/dev/sidepress-probe/WindowSweep.swift
+index 147c0dd9..e75a3115 100644
+--- a/scripts/dev/sidepress-probe/WindowSweep.swift
++++ b/scripts/dev/sidepress-probe/WindowSweep.swift
+@@ -20,6 +20,9 @@
+ // Env: BS_WS_FAMILIES, BS_WS_MOTION, BS_WS_TRAVEL, BS_WS_HEIGHT, BS_WS_DIR, BS_WS_GRAVITY, BS_WS_HOLD,
+ // BS_WS_RETREAT=off (both retreat switches off), BS_WS_WIDTH (thin window width, 0.06), BS_WS_EDGEW, BS_WS_X,
+ // BS_OUTLINES=<dir> (drawn outlines per case, .bsol for scripts/dev/visible-spike).
++// BS_WS_STAGE=<label>:<k0>-<k1>: for that case and raw frames k0...k1, one "wsstage" line per solver stage of every
++// substep (first attempt "try", recovery re-steps "rec"): the area centroid (mm), its move since the previous stage,
++// the largest vertex move since the previous stage and the area / settled area (which pass moves the outline).
+ // Prints one CSV row per case (header first).
+ import Foundation
+ import BalloonCore
+@@ -211,24 +214,56 @@ func runWindowSweep(policies: [BalloonShape: OrdinaryBirthMaterialPolicy], catal
+                 } else { i32(0) }
+                 h.write(d)
+             }
++            // BS_WS_STAGE (see the header): per-stage outline moves inside the chosen frames.
++            var stageK = -1, stageTag = "try", stageSub = -1
++            var stagePrev: [Vector2] = [], stagePrevC = Vector2.zero
++            let stageSpec = env["BS_WS_STAGE"]?.split(separator: ":").map(String.init)
++            let stageRange: ClosedRange<Int>? = stageSpec.flatMap { s in
++                guard s.count == 2, s[0] == label else { return nil }
++                let r = s[1].split(separator: "-").compactMap { Int($0) }
++                return (r.first ?? 0)...(r.last ?? Int.max)
++            }
++            if let range = stageRange {
++                SoftBalloon.diagnosticAnyStageHook = { name, body in
++                    guard range.contains(stageK) else { return }
++                    let x = body.positions, nx = body.nextVertex
++                    var a2 = 0.0, ac = Vector2.zero
++                    for i in x.indices where nx[i] >= 0 && nx[i] < x.count {
++                        let c = x[i].cross(x[nx[i]]); a2 += c; ac += (x[i] + x[nx[i]]) * c
++                    }
++                    let cen = abs(a2) > 1e-18 ? ac * (1 / (3 * a2)) : Vector2.zero
++                    if name == "0外力" { stageSub += 1; stagePrev = x; stagePrevC = cen }
++                    guard stagePrev.count == x.count else { stagePrev = x; stagePrevC = cen; return }
++                    var best = 0.0, bi = -1
++                    for i in x.indices { let d = x[i].distance(to: stagePrev[i]); if d > best { best = d; bi = i } }
++                    let dc = cen - stagePrevC
++                    print(String(format: "wsstage %@ f%d %@ s%d %@ c (%.2f, %.2f) dc (%+.2f, %+.2f) max %.2f @v%d area %.3f",
++                                 label, stageK, stageTag, stageSub, name, cen.x * 1000, cen.y * 1000, dc.x * 1000, dc.y * 1000,
++                                 best * 1000, bi, 0.5 * a2 / area0))
++                    stagePrev = x; stagePrevC = cen
++                }
++            }
++            defer { if stageRange != nil { SoftBalloon.diagnosticAnyStageHook = nil } }
+             var n = 0
+             for (k, raw) in raws.enumerated() {
+                 t += dt; n += 1
++                stageK = k; stageTag = "try"; stageSub = -1
+                 let velocity = raw.previous.map { (raw.frame.center - $0.center) * (1 / dt) } ?? .zero
+                 let rawWindow = WindowObstacle(id: 20, frame: raw.frame, previousFrame: raw.previous, velocity: velocity,
+                                                layer: .normal, cornerRadius: corner)
+                 let obs = interp.step(raw: snapshot([rawWindow]), dt: dt)
+                 lastWindows = obs.windows
+-                var accepted = false
++                var accepted = false, recoveredNow = false
+                 do {
+                     f = try w.stepOwned(realElapsed: dt, obstacles: obs, commands: [], substepsPerFrame: substeps)
+                     accepted = true
+                 } catch {
+                     throwsN += 1
+                     if firstErr.isEmpty { firstErr = "f\(k):" + String(String(describing: error).prefix(70)).replacingOccurrences(of: ",", with: ";").replacingOccurrences(of: "\n", with: " ") }
++                    stageTag = "rec"; stageSub = -1
+                     let r = w.recoverRefusedFrame(realElapsed: dt, obstacles: obs, commands: [], substepsPerFrame: substeps)
+                     if let fr = r.frame {
+-                        f = fr; recovered += 1; accepted = true
++                        f = fr; recovered += 1; accepted = true; recoveredNow = true
+                         forced.append(r.event.forced.map { "\($0.layer.rawValue):\($0.how)" }.joined(separator: "+"))
+                     } else if r.event.rolledBack && consecutive < dropLimit {
+                         drops += 1; consecutive += 1; maxConsecutive = max(maxConsecutive, consecutive)
+@@ -263,7 +298,7 @@ func runWindowSweep(policies: [BalloonShape: OrdinaryBirthMaterialPolicy], catal
+                     let counts = PhysicsWorld.diagnosticRetreatCounts.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: ";")
+                     PhysicsWorld.diagnosticRetreatCounts = [:]
+                     print(String(format: "trace %@ f%d %@ %@ layer %@ centroid (%.4f, %.4f) move %.1f mm inside %d selfX %d area %.3f win x %.3f..%.3f retries %d box x %.3f..%.3f y %.3f..%.3f reason %@ tick %d sq %.2f [%@]",
+-                                 label, k, raw.phase, accepted ? "ok" : "refused", b.layer.rawValue, Double(c.x), Double(c.y), move,
++                                 label, k, raw.phase, recoveredNow ? "recovered" : accepted ? "ok" : "refused", b.layer.rawValue, Double(c.x), Double(c.y), move,
+                                  inside, sx, ratio, raw.frame.minX, raw.frame.maxX, sweepFrames,
+                                  all.map(\.x).min() ?? 0, all.map(\.x).max() ?? 0, all.map(\.y).min() ?? 0, all.map(\.y).max() ?? 0,
+                                  rd?.reason ?? "-", rd?.enteredTick ?? -1, rd?.worstSqueeze ?? -1, counts))
+diff --git a/scripts/dev/sidepress-probe/main.swift b/scripts/dev/sidepress-probe/main.swift
+index a3a08852..305c7468 100644
+--- a/scripts/dev/sidepress-probe/main.swift
++++ b/scripts/dev/sidepress-probe/main.swift
+@@ -207,6 +207,9 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
+     case "wallpinch": PhysicsWorld.closingWallPinch = Int(value)   // a window closing a body against the display wall opposite it retreats it once the gap is under the allowed squeeze: 0 off, 1 current gap, 2 one step ahead
+     case "cfend": PhysicsWorld.refuseCollapsedFrameEnd = value != 0   // refuse a frame that ends with a balloon at nonpositive numerical area (on since 2026-12-06; cfend=0 accepts it as before)
+     case "rcvease": PhysicsWorld.recoveryRetreatEasesOut = value != 0   // a retreat the refused-frame recovery forced re-inflates under the corridor recovery bound (off)
++    case "rcvscale": PhysicsWorld.recoveryRetreatBoundScale = value   // rcvend 1/2: the end-of-substep bound allows this multiple of retreatMaxSpeed (1)
++    case "rcvlocal": PhysicsWorld.recoveryRetreatLocalScale = value   // rcvend 4: the local part of the displacement may move this multiple of the large-scale cap (3)
++    case "rcvend": PhysicsWorld.recoveryRetreatSubstepBound = Int(value)   // with rcvease: the same bound also after the last position pass of each substep (1), or only there (2); 0 off
+     default: print("unknown knob \(key)"); exit(2)
+     }
+ }

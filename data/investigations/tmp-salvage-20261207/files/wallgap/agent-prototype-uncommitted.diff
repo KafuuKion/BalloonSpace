@@ -1,0 +1,39 @@
+diff --git a/Sources/BalloonCore/SoftBalloon.swift b/Sources/BalloonCore/SoftBalloon.swift
+index e2c24c39..ab465a9d 100644
+--- a/Sources/BalloonCore/SoftBalloon.swift
++++ b/Sources/BalloonCore/SoftBalloon.swift
+@@ -16474,6 +16474,11 @@ extension SoftBalloon {
+     public static var diagnosticFreeWallGapVertices: [Int: Int] = [:]
+     /// Diagnosis: time spent in the pass since the last reset, seconds.
+     public static var diagnosticFreeWallGapSeconds = 0.0
++    /// A body's corrections are dropped for the substep when the substep motion with them is not
++    /// certified for the edge pairs they touch (probe A/B switch; the prototype default is on).
++    public static var freeWallGapKeepsMotionCertified = true
++    /// Diagnosis: body substeps whose corrections were dropped by that rule since the last reset.
++    public static var diagnosticFreeWallGapRefused = 0
+ 
+     func keepFreeWallGap() {
+         let floor = Self.freeWallGapFloor
+@@ -16636,6 +16641,22 @@ extension SoftBalloon {
+             }
+             if !any { break }
+         }
++        // The corrections are committed only if the substep's motion, from its start to the
++        // corrected pose, is still certified for every edge pair with a moved end (the terminal
++        // motion certificate's own kernel and pair set, unbudgeted, read-only). Otherwise the
++        // body keeps its uncorrected pose this substep: a tangled or tightly folded neighbourhood
++        // is left to the endpoint, whose certificate budget the corrections used up (2026-12-05).
++        if moved && Self.freeWallGapKeepsMotionCertified {
++            var movedEdge = [Bool](repeating: false, count: n)
++            for v in 0..<n where pos[v] != workingPositions[v] { movedEdge[v] = true; movedEdge[prevVertex[v]] = true }
++            let motion = Self.certifyBodyMotion(from: start, to: pos, successors: nextVertex) { i, j in
++                (movedEdge[i] || movedEdge[j]) && self.isTrueSelfIntersectionPair(i, j)
++            }
++            guard motion.accepted else {
++                Self.diagnosticCounterLock.lock(); Self.diagnosticFreeWallGapRefused += 1; Self.diagnosticCounterLock.unlock()
++                return
++            }
++        }
+         if moved { workingPositions = pos }
+     }
+ }

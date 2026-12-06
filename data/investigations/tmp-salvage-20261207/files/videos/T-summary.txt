@@ -1,0 +1,100 @@
+TASK T - mouth (knot + lips) inversion / nozzle rescue limit cycle, and the late window fix (agent T, 2026-12-03)
+Worktree ~/Documents/Dev/BalloonSpace/.claude/worktrees/agent-a7660c9be12d480f0
+Branch worktree-agent-a7660c9be12d480f0, base claude/2d-continuation 1b5198da, not pushed.
+Commit:
+  756d628c Chamber area gradient follows the mouth outline, not the root chord (SoftBalloon)
+           (+ sidepress-probe reqj: knotturn/knotturnI columns, knob marea, wrest shape-jump column index)
+
+METHOD
+  Temporary per-substep stage dumps of positions/history/penetration at every stage of the substep (prediction,
+  early window, area, edges, shape, clamp, attachments/knot, 6.5 clamp+unfold, endpoint preparation = rescue, late
+  window, end), and a rescue counter (substeps and max snap per run). Never committed; kept as
+  scratch-T/diag-lwin.patch (applies on 756d628c; also holds the rejected window switch). Tools in scratch-T/tools
+  (tst.py, geo.py, flip.py: mouth signed area per stage and the first stage that turns it negative).
+
+DIAGNOSIS (stage dumps, all seven families)
+ 1. The pass that inverts the mouth is the CHAMBER AREA PASS (projectGasArea), not the edge sweep or the clamp.
+    The chamber polygon closes across the mouth with the root chord rootA->rootB (an interface, not membrane);
+    knot and lips are not chamber vertices. Its area gradient puts the pressure on the chord onto the two roots
+    alone, so under a squeeze (large area deficit) the roots move 10-19 mm per substep along the neck axis while
+    knot and lips do not move at all: the chord passes them (Round hsqz hold: +42 -> -372 mm2 in that one pass,
+    Bunny +57 -> -330, Donut +36 -> -568, Rabbit-Cookie +45 -> -168; first negative stage = area in every case).
+    Edge sweep, shape matching and the stretch clamps then pull it back only partly (-104 / -63 / -52 / -27).
+ 2. The endpoint rescue (projectReferenceNozzleIfInverted, 6.25 prepared endpoint) restores the substep-START
+    mouth, i.e. its own previous output, as a position-only move (history not moved). So the mouth is frozen:
+    flat (~0 mm2) for Round/Bunny/Rabbit-Cookie/Donut, and for Heart at neck softness 100 a frozen lip spike
+    (lipB 70 mm from the root centre, 58/-42 mm in the root frame) that the edge sweep and clamp drag back across
+    the chord every substep (edge pass +252 -> -19, lipB moved 27 mm) and the rescue puts back (62 mm snap). That
+    is the Heart hsqz100 cycle (knot vertex at ~170 deg, release jump 58.5 mm). The rescue fired in 7,974
+    substeps over the hsqz/hsqz0/hsqz100/cycle/wrest/neck100 suite (Round and Bunny every hold substep).
+ 3. Throat shape matching (L's softer throat) and contact are not the trigger in these runs; the prediction's
+    membrane step actually reopens the mouth to its authored shape (+45..64 mm2) before the area pass inverts it.
+
+CHANGE (all families, no family code; SoftBalloon.chamberAreaFollowsMouthOutline, probe knob marea=0 restores old)
+  The chamber area gradient uses the material outline instead of the root chord: the chord terms cancel against
+  the mouth polygon's own area gradient, so the mouth polygon's gradient (rootA, knot, lips, rootB) is added to the
+  chamber's. It is the exact gradient of a closed polygon's area: zero net force and torque; an area deficit opens
+  the mouth instead of folding it. Constraint value (chamber area - target), masses, maxAreaCorrection unchanged.
+  Holed chambers (Treble) use the boundary cycle containing rootA. The rescue is left in place as a backstop.
+  REJECTED on the way: carrying knot and lips rigidly with the roots in the area pass (stops the inversion too,
+  0 rescues) - it gives the mouth the roots' push with no reaction, a net force: a held Heart drifted 0.36 m.
+
+RESULT (rescue firings 7,974 -> 0 substeps on the suite above; 1 firing of 11 mm in the whole other suite:
+  Treble untie, deflating to 2 %, inside a frame that already jumps 62.7 mm before and after)
+  Table: scratch-T/final-table.md (families as columns). Highlights:
+  - Heart hsqz100: rescue 617 (63 mm snaps) -> 0; hold jump 31.5 -> 10.5 mm, shape-only 31.8 -> 7.6;
+    release jump 58.5 -> 13.8 mm, shape-only 58.1 -> 9.5 (frames >10 mm shape: 5 -> 0); knot >150 deg 96 -> 0
+    hold frames (max 180 -> 138); junction teeth 127 -> 21; knot width under squeeze 6.3 -> 11.7 mm.
+  - Notes knot folds in held squeeze 76/82/5 -> 0 (hsqz/hsqz0/hsqz100), teeth hsqz100 36 -> 13, neck100 36 -> 16.
+  - Bunny window rest/drag knot folds 66 -> 0; Treble cycle/neck100 knot >150 121 -> 74/60.
+  - Round/Bunny hsqz100 hold jump 5.4/5.7 -> 2.8/4.3 mm; held-body drift during squeeze+hold falls (Round
+    519 -> 311 mm): the old snap injected momentum.
+  - Worse: Heart hsqz0 knot >150 frames 4 -> 103 (a 2 mm tooth at vertices 2-3 just off the window plane while
+    the knot is pressed on the window); Rabbit-Cookie neck100/cycle knot >150 66/124 -> 136/136 (rootA 0.4 mm off
+    the plane splits S's flat-face order run, leaving a 3 mm Z along the window face). Both ~1-1.5 pt on screen.
+    Heart hsqz0 hold jump 10.9 -> 12.5 mm (3 -> 4 frames >10, shape-only 7.5 -> 8.2). Wrest teeth small mixed
+    changes (Heart 63 -> 68, Treble 3 -> 12, Notes 65 -> 59).
+
+KEPT (marea=0 vs 1, same binary; knob off reproduces the baseline byte for byte, 42/42 CSVs)
+  - feel: landing first contact 0.167 s and compression 27.9 mm unchanged; drag lag 19.0 -> 18.5 mm, overshoot
+    68.0 -> 68.1, settle 0.68 -> 0.67 s, swing 34.9 -> 35.4 mm; rebounds 36.9/17.9 -> 36.8/18.1 mm.
+  - side press: frames with a centroid jump >10 pt 0/0/0/0 -> 0/0/0/0 (max 8.9 -> 9.1 pt); peak overlap
+    Donut 0.6 2 -> 1 pt2, others 0; seam jag mean (max) mm Heart 0.85 1.46(4.89) -> 1.33(4.14), Heart 0.6
+    2.31(15.6) -> 2.21(15.4), Donut 0.75 1.81(11.2) -> 1.81(12.9), Donut 0.6 3.96(17.3) -> 4.37(15.4).
+  - local fill progress and Notes lobe order identical (inject/injectn/injecthold, all 7 families); mid-puff
+    save/restore 0.0000 mm; soft0/inject*/untie maxima unchanged; inflate/deflate phases of cycle unchanged.
+  - squeezed neck lengthens and widens (matLen ~x2, matMid ~x3) with softness 0 < 50 < 100 kept for every
+    family (e.g. Heart 61.5 < 68.8 < 80.9 mm, before 59.4 < 65.4 < 88.5).
+  - commands/refuse OK (softness-0 switch moves the body less: 0.149 -> 0.054 m); sleepwake: all checks pass,
+    timings shift (all asleep 8.8 -> 9.3 s, after push 5.2 -> 5.9 s; inflating Heart also wakes the touching Round).
+  - cost many3 3.73 vs 3.74 ms/frame (interleaved, 3 rounds).
+
+WINDOW FIX (part 3) - REJECTED AGAIN, not committed
+  lwin=1: late window contact keeps no velocity into the window (relative to the window velocity), all families.
+  lwin=2: the same plus Coulomb friction limited by the removed normal velocity (history only).
+  With the mouth fixed there are no rescues, but: Heart hsqz hold jump 11.2 -> 20.0 (lwin=2 17.9) mm with 10
+  frames >10, release 13.9 -> 27.9 (28.4) mm, teeth 23 -> 97 (93); Donut cycle teeth 26 -> 120 (125); Notes cycle
+  9 -> 43 (49); Bunny window rest knot folds 0 -> 78 (87), jump 9.4 -> 21.4 (34.6) mm. Video: the held Heart slides
+  into the left window within 0.1 s and the outline along the face crumples.
+  Why the knot still lies flat: every hold substep the area pass pushes knot and neck 4-8 mm into the window, the
+  late pass projects them onto the plane as transport, so they end on the plane with 0.8-2.3 m/s stored into the
+  window (S's mechanism, confirmed). That stored velocity is also what gives the early contact its penetration
+  and therefore its Coulomb friction budget (friction * depth); removing it makes held window contacts nearly
+  frictionless and changes the whole body's window dynamics. A fix needs contact friction from the actual
+  load (area push), not from residual velocity - a contact-model change beyond this task.
+
+VIDEOS (top = before, red bar; bottom = after, green bar; left whole balloon 1.4 m, right knot zoom with 1 cm bar,
+blue dots = vertices, red rings = vertices turning >150 deg)
+  T-heart-hsqz100-knot-zoom-before-after.mp4 (+ -halfspeed)   knot zoom 12 cm: frozen 70 mm lip spike -> clean
+  T-heart-held-squeeze-window-before-after.mp4 (+ -halfspeed) knot zoom 6 cm, Heart held against the window
+  T-heart-held-squeeze-window-switch-rejected.mp4 (+ -halfspeed) top = committed, bottom (orange) = lwin=1
+
+REMAINS / RISKS
+  - Knot pressed flat on a window (Heart held squeeze): unchanged mechanism (see WINDOW FIX).
+  - Millimetre folds at a knot lying on a window (Heart hsqz0, Rabbit-Cookie): S's flat-face order rule works per
+    run of penetrating vertices; a vertex 0.4 mm off the plane splits the run. Candidate: include near-plane
+    vertices between two contact vertices of the same face in the run.
+  - Under deflation the outline gradient pulls the mouth inward with the chamber (one 11 mm rescue in Treble untie).
+  - Unit tests (ContactTests nozzle orientation etc.) not run: no XCTest with Command Line Tools on this Mac.
+  - On-screen check: Heart and Notes held squeeze (knot shape, release), Heart at neck softness 100, Rabbit-Cookie
+    knot on a window face, Bunny resting on a window top, deflate to empty (Treble).

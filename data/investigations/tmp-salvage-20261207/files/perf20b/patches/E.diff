@@ -1,0 +1,191 @@
+diff --git a/Sources/BalloonCore/ContactSolver.swift b/Sources/BalloonCore/ContactSolver.swift
+index 1bb3c19d..1bd92a2b 100644
+--- a/Sources/BalloonCore/ContactSolver.swift
++++ b/Sources/BalloonCore/ContactSolver.swift
+@@ -4750,13 +4750,15 @@ public struct ContactSolver {
+         wrappedPairs.removeAll(keepingCapacity: true)
+         // Indexed by the unchanged candidate order. Only inter-body entries
+         // are filled; both passes read the same pose before Jacobi writeback.
+-        let nearest = Self.interBodyNearestEdges(candidates, balloons: balloons)
++        var nearest: [NearestEdge] = []
+         let rPair = capsuleRadius
+         for (index, c) in candidates.enumerated() where c.vertexBalloon != c.edgeBalloon {
+             let a = balloons[c.vertexBalloon]
+             let b = balloons[c.edgeBalloon]
+             let p = a.solverPositions[c.vertex]
+-            let raw = nearest[index]
++            if nearest.isEmpty { nearest = Array(repeating: NearestEdge(), count: candidates.count) }
++            let raw = Self.nearestEdge(point: p, on: b, edges: c.edges)
++            nearest[index] = raw
+             guard let f = Self.nearestFeature(point: p, on: b, nearest: raw) else { continue }
+             if f.side >= 0 { continue }
+             let depth = f.distance + rPair
+@@ -4826,62 +4828,17 @@ public struct ContactSolver {
+     /// Fewest bodies in one layer for which `buildCandidates` queries the bodies in parallel.
+     static var parallelCandidateQueryMinBodies = 6
+ 
+-    /// Fewest edge tests (summed over the inter-body rows) for which `interBodyNearestEdges` splits
+-    /// the scan over workers; below it the dispatch costs more than the scan.
+-    static var parallelNearestEdgeMinTests = 16_384
+-
+-    /// The nearest edge of every inter-body row, indexed like `candidates` (empty when there is no
+-    /// inter-body row; self rows keep the empty entry). Every entry is a pure read of the current
+-    /// poses, which nothing writes before the Jacobi writeback, so a large scan is split over
+-    /// workers (with `PhysicsWorld.parallelBodyStages`) in contiguous row ranges of about equal edge
+-    /// count, with the same per-row result.
+-    private static func interBodyNearestEdges(_ candidates: [ContactCandidate], balloons: [SoftBalloon]) -> [NearestEdge] {
+-        var tests = 0, any = false
+-        for c in candidates where c.vertexBalloon != c.edgeBalloon { tests += c.edges.count; any = true }
+-        guard any else { return [] }
+-        var nearest = Array(repeating: NearestEdge(), count: candidates.count)
+-        let positions = balloons.map { $0.solverPositions }, next = balloons.map { $0.nextVertex }
+-        nearest.withUnsafeMutableBufferPointer { buffer in
+-            let out = buffer
+-            func scan(_ rows: Range<Int>) {
+-                for index in rows {
+-                    let c = candidates[index]
+-                    if c.vertexBalloon == c.edgeBalloon { continue }
+-                    out[index] = nearestEdge(point: positions[c.vertexBalloon][c.vertex],
+-                        positions: positions[c.edgeBalloon], next: next[c.edgeBalloon], edges: c.edges)
+-                }
+-            }
+-            let workers = ProcessInfo.processInfo.activeProcessorCount
+-            guard PhysicsWorld.parallelBodyStages, tests >= parallelNearestEdgeMinTests, workers > 1, candidates.count > 1 else {
+-                scan(0..<candidates.count); return
+-            }
+-            // Row ranges of about equal edge-test count (a material-interior row tests a whole outline).
+-            let chunks = min(candidates.count, 2 * workers)
+-            var bounds = [0], done = 0
+-            for (index, c) in candidates.enumerated() where c.vertexBalloon != c.edgeBalloon {
+-                done += c.edges.count
+-                if bounds.count < chunks && done * chunks >= tests * bounds.count { bounds.append(index + 1) }
+-            }
+-            bounds.append(candidates.count)
+-            DispatchQueue.concurrentPerform(iterations: bounds.count - 1) { k in scan(bounds[k]..<bounds[k + 1]) }
+-        }
+-        return nearest
+-    }
+-
+     // Keep the original edge order and strict comparison, including ties and
+     // an invalid result. The intrusion-only normal guard must not discard a
+     // raw feature that the main projection previously retained.
+     @inline(__always)
+     private static func nearestEdge(point p: Vector2, on b: SoftBalloon, edges: [Int]) -> NearestEdge {
+-        // Read the body's arrays once, not through the class on every edge.
+-        nearestEdge(point: p, positions: b.solverPositions, next: b.nextVertex, edges: edges)
+-    }
+-    @inline(__always)
+-    private static func nearestEdge(point p: Vector2, positions: [Vector2], next: [Int], edges: [Int]) -> NearestEdge {
+         var bestEdge = -1
+         var bestT = 0.0
+         var bestQ = Vector2.zero
+         var bestDist = Double.infinity
++        // Read the body's arrays once, not through the class on every edge.
++        let positions = b.solverPositions, next = b.nextVertex
+         for e in edges {
+             let pa = positions[e], pb = positions[next[e]]
+             let ab = pb - pa
+diff --git a/Sources/BalloonCore/PhysicsWorld.swift b/Sources/BalloonCore/PhysicsWorld.swift
+index 549e503b..9d098812 100644
+--- a/Sources/BalloonCore/PhysicsWorld.swift
++++ b/Sources/BalloonCore/PhysicsWorld.swift
+@@ -4550,8 +4550,6 @@ public final class PhysicsWorld {
+     }
+ 
+     private var frameCandidates: [ContactCandidate] = []
+-    /// Each body's last time (ns) in each parallel per-body stage, for largest-first scheduling only.
+-    var parallelStageCosts = [[UInt64]](repeating: [], count: ParallelBodyStage.allCases.count)
+     /// 本帧处于L3降级的层级（诊断可读）。
+     public private(set) var l3ActiveLayers: Set<BalloonLayer> = []
+     /// 本帧深度重叠的气球对（数组下标，i<j）。
+@@ -5189,7 +5187,7 @@ public final class PhysicsWorld {
+             var fields = [PreparedWetPhysicalField?](repeating: nil, count: balloons.count)
+             let errors = fields.withUnsafeMutableBufferPointer { buffer in
+                 let slots = buffer
+-                return forEachBodyConcurrently(.gas) { _, k in
++                return forEachBodyConcurrently { _, k in
+                     try gases[k].updateChecked(dt: dt, env: env, settings: settings,
+                         tensionScale: tensionScale, nozzleOpen: nozzleOpen[k],
+                         preparedWetField: { slots[k] = $0 })
+@@ -5258,7 +5256,7 @@ public final class PhysicsWorld {
+                 try checkProvenanceFailureInjection()
+             }
+             let wet = balloons.map { preparedWetFields[$0.id] }
+-            let errors = forEachBodyConcurrently(.begin) { body, k in
++            let errors = forEachBodyConcurrently { body, k in
+                 try body.beginSubstep(dt: dt, env: env, options: opts, preparedWetField: wet[k])
+             }
+             for (k, b) in balloons.enumerated() {
+@@ -5495,7 +5493,7 @@ public final class PhysicsWorld {
+         noteAngular("接触")
+         if PhysicsWorld.parallelBodyStages && balloons.count >= PhysicsWorld.parallelBodyStagesMinBalloons {
+             let empty = balloons.map { presetEmptyIDs.contains($0.id) }
+-            _ = forEachBodyConcurrently(.internalConstraints) { body, k in
++            _ = forEachBodyConcurrently { body, k in
+                 body.projectInternalConstraints(dt: dt, env: env, options: opts, presetEmpty: empty[k])
+             }
+             try checkProvenanceBodyFailures(phase: "internal_constraints")
+@@ -5598,7 +5596,7 @@ public final class PhysicsWorld {
+                     for wall in substepWalls[b.id] ?? [] {projectWallRecording(wall,on:b,dt:dt,normalOnly:true)}
+                     try b.body.projectStaticWallMaterialOrder()
+                 }
+-                let errors = forEachBodyConcurrently(.endpointPreparation) { body, _ in
++                let errors = forEachBodyConcurrently { body, _ in
+                     try body.prepareEndpointForSharedFinalContact()
+                     body.noteReferenceBendingStage("6.25.prepared-endpoint")
+                 }
+@@ -6128,7 +6126,7 @@ public final class PhysicsWorld {
+         }
+         if deferredVelocityOptions.contains(where: { $0 != nil }) {
+             let options = deferredVelocityOptions
+-            let errors = forEachBodyConcurrently(.velocity) { body, k in
++            let errors = forEachBodyConcurrently { body, k in
+                 guard let o = options[k] else { return }
+                 try body.finishDeferredSubstepVelocity(dt: dt, options: o)
+             }
+@@ -9735,38 +9733,18 @@ extension PhysicsWorld {
+ // MARK: - Parallel per-body stages (option `parallelBodyStages`)
+ 
+ extension PhysicsWorld {
+-    /// The per-body stages that run one body per worker; the raw value indexes `parallelStageCosts`.
+-    enum ParallelBodyStage: Int, CaseIterable { case gas, begin, internalConstraints, endpointPreparation, velocity }
+-
+     /// Runs `stage` for every balloon body, one body per worker; returns each body's error in balloon order.
+-    ///
+-    /// Bodies start largest first, by each body's time in the same stage last time (vertex count before
+-    /// that): workers take the next body as they free up, so a costly body taken last no longer keeps
+-    /// the others waiting. Every body's stage reads and writes only that body, so the order changes the
+-    /// scheduling, never a result.
+-    func forEachBodyConcurrently(_ stageID: ParallelBodyStage, _ stage: (SoftBalloon, Int) throws -> Void) -> [Error?] {
++    func forEachBodyConcurrently(_ stage: (SoftBalloon, Int) throws -> Void) -> [Error?] {
+         let bodies = balloons.map { $0.body }
+-        let n = bodies.count
+-        var errors = [Error?](repeating: nil, count: n)
+-        var costs = parallelStageCosts[stageID.rawValue]
+-        if costs.count != n { costs = bodies.map { UInt64($0.vertexCount) } }
+-        let order = (0..<n).sorted { costs[$0] != costs[$1] ? costs[$0] > costs[$1] : $0 < $1 }
++        var errors = [Error?](repeating: nil, count: bodies.count)
+         errors.withUnsafeMutableBufferPointer { errs in
+-            costs.withUnsafeMutableBufferPointer { cost in
+-                DispatchQueue.concurrentPerform(iterations: n) { slot in
+-                    let k = order[slot]
+-                    let body = bodies[k]
+-                    let t0 = DispatchTime.now().uptimeNanoseconds
+-                    let owner = body.lendProvenanceExecutor()
+-                    defer {
+-                        body.returnProvenanceExecutor(owner)
+-                        cost[k] = DispatchTime.now().uptimeNanoseconds &- t0
+-                    }
+-                    do { try stage(body, k) } catch { errs[k] = error }
+-                }
++            DispatchQueue.concurrentPerform(iterations: bodies.count) { k in
++                let body = bodies[k]
++                let owner = body.lendProvenanceExecutor()
++                defer { body.returnProvenanceExecutor(owner) }
++                do { try stage(body, k) } catch { errs[k] = error }
+             }
+         }
+-        parallelStageCosts[stageID.rawValue] = costs
+         return errors
+     }
+ }

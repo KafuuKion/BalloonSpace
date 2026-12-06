@@ -1,0 +1,9 @@
+many3 vertices base 94115aa5c70af7a6 new 94115aa5c70af7a6 OK
+many10 vertices base 89d2431b9b0ad03b new 89d2431b9b0ad03b OK
+many20 vertices base 2a8484c6ed9556b3 new 2a8484c6ed9556b3 OK
+knob20 vertices base 055167a925368e57 new 055167a925368e57 OK
+heart files 3 md5set base 46574ca75744 new 46574ca75744 stdout same OK
+reqj-heart files 2 md5set base f8473eb5ef96 new f8473eb5ef96 stdout same OK
+reqj-donut files 2 md5set base 6fbe6f21c47f new 6fbe6f21c47f stdout same OK
+reqj-rabbit-cookie files 2 md5set base 0dc46e1e4693 new 0dc46e1e4693 stdout same OK
+ALL IDENTICAL

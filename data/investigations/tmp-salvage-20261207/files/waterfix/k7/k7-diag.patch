@@ -1,0 +1,100 @@
+diff --git a/Sources/BalloonCore/SoftBalloon.swift b/Sources/BalloonCore/SoftBalloon.swift
+index f3837f52..08060d6d 100644
+--- a/Sources/BalloonCore/SoftBalloon.swift
++++ b/Sources/BalloonCore/SoftBalloon.swift
+@@ -2004,6 +2004,9 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
+     /// Per-stage diagnosis hook that also runs on the owned production backend (probe only;
+     /// nil in the app, so each stage costs one nil check). Called with the stage name and body.
+     public static var diagnosticAnyStageHook: ((String, SoftBalloon) -> Void)?
++    public static var k7DiagEndpointHook: ((String, SoftBalloon, [Vector2]) -> Void)? // K7-DIAG
++    public static var k7BoundLocalCurve = false // K7-DIAG
++    public static var k7KeepHistoryUnvalidated = false // K7-DIAG
+     var debugMaxEdge = 0.0
+     var debugMaxBend = 0.0
+     var debugEdgeAt = -1
+@@ -9204,10 +9207,13 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
+                             trial[id]=q[first]+Vector2(x:real*d.x-imag*d.y,y:imag*d.x+real*d.y)
+                         }
+                         let amount=ids.map{trial[$0].distance(to:q[$0])}.max() ?? 0
++                        let k7Motion=ids.map{q[$0].distance(to:selfCCDStartPositions[$0])}.max() ?? 0 // K7-DIAG
++                        if !Self.k7BoundLocalCurve || amount <= 2*k7Motion { // K7-DIAG
+                         try consider(trial,amount:amount,observation:["kind":"conflict-local-curve","vertices":ids,
+                             "fixedEndpoints":[first,last],"reference":"accepted-local-curve/current-endpoints",
+                             "maximumMovementM":amount,"scale":hypot(real,imag),
+                             "initialSupportCount":initialSupport.count])
++                        } // K7-DIAG
+                         if best != nil {break}
+                         var expanded=support
+                         for (i,j) in try crossingPairs(trial) {
+@@ -9221,6 +9227,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
+                     }
+                 }
+             }
++            if best==nil { Self.k7DiagEndpointHook?("unresolved pairs=\(pairs.map { "\($0.0)-\($0.1)" }) loops=\(pairs.map { "\(loopOfVertex[$0.0])/\(loopOfVertex[$0.1])" }) wallPlanes=\(currentNumericalEndpointWallPlanes.count)",self,q) } // K7-DIAG
+             guard let chosen=best else {throw ContactLifecycleFailure(reason:"current_endpoint_local_conflicts_unresolved")}
+             q=chosen.0;pairs=chosen.2;repairs.append(chosen.3)
+         }
+@@ -9339,16 +9346,21 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
+             currentNumericalPhysicalDomain=try OrientedBoundaryDomain(outer:outer,holes:Array(loops.dropFirst()))
+         }
+         if repair {
++            Self.k7DiagEndpointHook?("r0 in",self,q) // K7-DIAG
+             q=try projectReferenceNozzleIfInverted(q,repairs:&currentNumericalEndpointRepairs)
++            Self.k7DiagEndpointHook?("r1 nozzleInverted",self,q) // K7-DIAG
+             // Static-wall arc order is already solved in the main contact pass.
+             q=projectReferenceNozzleWallContact(q,repairs:&currentNumericalEndpointRepairs)
++            Self.k7DiagEndpointHook?("r2 nozzleWall",self,q) // K7-DIAG
+             // Reference holes need the same current cross-ring normal response
+             // as owned holes. Their independent membrane loops can reach this
+             // stage with an outside arc; the crossing-only repair otherwise
+             // throws holeOutsideOuter before any such response is applied.
+             // One current arc translation, followed by all original checks.
+             q=normalizeCurrentHoleContact(q,repairs:&currentNumericalEndpointRepairs)
+-            q=try projectReferenceEndpointCrossings(q,domain:currentNumericalPhysicalDomain!,repairs:&currentNumericalEndpointRepairs)
++            Self.k7DiagEndpointHook?("r3 holeContact",self,q) // K7-DIAG
++            do { q=try projectReferenceEndpointCrossings(q,domain:currentNumericalPhysicalDomain!,repairs:&currentNumericalEndpointRepairs) } catch { Self.k7DiagEndpointHook?("r4 crossings threw \(error)",self,q); throw error } // K7-DIAG
++            Self.k7DiagEndpointHook?("r4 crossings kinds=\(currentNumericalEndpointRepairs.map { r -> String in "\(r["kind"] ?? "-"):\(r["maximumMovementM"] ?? r["movementM"] ?? "-"):scale=\(r["scale"] ?? "-"):n=\((r["vertices"] as? [Int])?.count ?? 0)" })",self,q) // K7-DIAG
+         } else {try validateReferenceEndpoint(q,domain:currentNumericalPhysicalDomain!)}
+         // The complete ordered material boundary has just passed its actual
+         // topology/contact check. A mouth flattened by contact can reopen with
+@@ -9433,10 +9445,11 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
+                 unvalidated = true
+                 referencePredictionAccounting["unvalidatedEndpointCommit"] = String(describing: error)
+             }
++            Self.k7DiagEndpointHook?("catch \(error) unvalidated=\(unvalidated)",self,backedOff ?? q) // K7-DIAG
+             if let safe = backedOff, (try? provenanceCommitCurrentEndpoint(safe, expectedRevision: revision, alreadyValidated: true)) != nil {
+                 // Backoff replaces the contact-transported endpoint; align
+                 // history so that transport does not become a false velocity.
+-                workingPreviousPositions = safe
++                if !(Self.k7KeepHistoryUnvalidated && unvalidated) { workingPreviousPositions = safe } // K7-DIAG
+                 currentNumericalEndpointCommits += 1
+                 terminalLastReason = unvalidated ? "reference_current_endpoint_unvalidated_" + String(describing: error)
+                     : "reference_current_endpoint_committed"
+diff --git a/Sources/BalloonCore/PhysicsWorld.swift b/Sources/BalloonCore/PhysicsWorld.swift
+index 16a31f8f..40766a63 100644
+--- a/Sources/BalloonCore/PhysicsWorld.swift
++++ b/Sources/BalloonCore/PhysicsWorld.swift
+@@ -5614,6 +5614,7 @@ public final class PhysicsWorld {
+                 b.body.noteReferenceBendingStage("6.25.prepared-endpoint")
+             }
+             }
++            if let hook = SoftBalloon.diagnosticAnyStageHook { for b in balloons { hook("6.61终点后", b.body) } } // K7-DIAG
+             if ContactSolver.materialRunResponseEnabled {
+                 // Keep all prepared material/drag/attachment motion as one absolute
+             // desired endpoint. Every existing late round starts at the previous
+@@ -5644,6 +5645,7 @@ public final class PhysicsWorld {
+                 // gives actual constrained velocity, not a second transport kick.
+                 try checkProvenanceBodyFailures(phase:"shared_desired_pose_origin")
+             }
++            if let hook = SoftBalloon.diagnosticAnyStageHook { for b in balloons { hook("6.62复原后", b.body) } } // K7-DIAG
+             // Every body has chosen its terminal shape before these shared solves.
+             let count=bodies.count
+             func currentSharedContacts()->[ContactCandidate] {
+@@ -6011,6 +6013,7 @@ public final class PhysicsWorld {
+             for b in balloons { b.body.limitVisibleTurns() }
+             try checkProvenanceBodyFailures(phase: "visible_turn_limit")
+         }
++        if let hook = SoftBalloon.diagnosticAnyStageHook { for b in balloons { hook("6.66墙隙前", b.body) } } // K7-DIAG
+         // Free wall gap (default 2.5 mm since 2026-12-05): facing walls of a cleft stop closing at a visible gap.
+         if SoftBalloon.freeWallGapFloor > 0 {
+             let wallGapStart = DispatchTime.now().uptimeNanoseconds

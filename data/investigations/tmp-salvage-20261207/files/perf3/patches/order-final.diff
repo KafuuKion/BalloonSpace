@@ -1,0 +1,62 @@
+diff --git a/Sources/BalloonCore/PhysicsWorld.swift b/Sources/BalloonCore/PhysicsWorld.swift
+index 16a31f8f..7004648c 100644
+--- a/Sources/BalloonCore/PhysicsWorld.swift
++++ b/Sources/BalloonCore/PhysicsWorld.swift
+@@ -4489,6 +4489,9 @@ public final class PhysicsWorld {
+     /// Fewest balloons that use the parallel stages: below it the serial step is far inside the
+     /// frame budget (3 balloons 3.6 ms) and waking worker cores would only cost energy.
+     public static var parallelBodyStagesMinBalloons = 6
++    /// Each per-body stage's smoothed time per body (ns), by the stage's call line: the start order
++    /// of `forEachBodyConcurrently`. Read and written on the stepping thread only.
++    var bodyStageNanos: [UInt: [ObjectIdentifier: UInt64]] = [:]
+     static var membraneTransport: Double = 0.25
+ 
+     private func currentOptions() -> SolverOptions {
+@@ -9773,17 +9776,41 @@ extension PhysicsWorld {
+ 
+ extension PhysicsWorld {
+     /// Runs `stage` for every balloon body, one body per worker; returns each body's error in balloon order.
+-    func forEachBodyConcurrently(_ stage: (SoftBalloon, Int) throws -> Void) -> [Error?] {
++    ///
++    /// The bodies start longest first: by the smoothed time each took in this stage (this call line),
++    /// a body not timed yet first, ties in balloon order. Workers take the bodies in that order,
++    /// so short bodies fill the end of the stage instead of a long body starting last. Every stage
++    /// reads and writes only its own body, so the order changes when a body runs, not what it computes.
++    func forEachBodyConcurrently(line: UInt = #line, _ stage: (SoftBalloon, Int) throws -> Void) -> [Error?] {
+         let bodies = balloons.map { $0.body }
+         var errors = [Error?](repeating: nil, count: bodies.count)
++        let last = bodyStageNanos[line] ?? [:]
++        let previous = bodies.map { last[ObjectIdentifier($0)] ?? UInt64.max }
++        var order = Array(bodies.indices)
++        order.sort { previous[$0] != previous[$1] ? previous[$0] > previous[$1] : $0 < $1 }
++        var took = [UInt64](repeating: 0, count: bodies.count)
+         errors.withUnsafeMutableBufferPointer { errs in
+-            DispatchQueue.concurrentPerform(iterations: bodies.count) { k in
+-                let body = bodies[k]
+-                let owner = body.lendProvenanceExecutor()
+-                defer { body.returnProvenanceExecutor(owner) }
+-                do { try stage(body, k) } catch { errs[k] = error }
++        took.withUnsafeMutableBufferPointer { took in
++            DispatchQueue.concurrentPerform(iterations: bodies.count) { j in
++                let k = order[j], body = bodies[k]
++                let start = DispatchTime.now().uptimeNanoseconds
++                do {
++                    let owner = body.lendProvenanceExecutor()
++                    defer { body.returnProvenanceExecutor(owner) }
++                    do { try stage(body, k) } catch { errs[k] = error }
++                }
++                took[k] = DispatchTime.now().uptimeNanoseconds &- start
+             }
+         }
++        }
++        // A smoothed time (3/4 of the old estimate, 1/4 of this one): one slow run from a busy
++        // machine does not reorder the bodies.
++        var times: [ObjectIdentifier: UInt64] = [:]
++        for k in bodies.indices {
++            let id = ObjectIdentifier(bodies[k])
++            times[id] = last[id].map { $0 / 4 * 3 + took[k] / 4 } ?? took[k]
++        }
++        bodyStageNanos[line] = times
+         return errors
+     }
+ 

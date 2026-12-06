@@ -1,0 +1,6 @@
+/var/folders/32/n7_zwmx166bgc_5ry7r8gplh0000gn/T//balloonspace-claude/perf20b/ident/k9gon/heart-base.out:frames with a centroid jump > 10 pt: 0
+/var/folders/32/n7_zwmx166bgc_5ry7r8gplh0000gn/T//balloonspace-claude/perf20b/ident/k9gon/heart-base.out:seam jag (hold) mean 2.748 mm, max 11.41 mm over 2159 contact-vertex samples; hole jag mean 0.000 mm, max 0.00 mm
+/var/folders/32/n7_zwmx166bgc_5ry7r8gplh0000gn/T//balloonspace-claude/perf20b/ident/k9gon/heart-base.out:frames 803 in X s; peak same-layer overlap 0.000000 m2 = 0 pt2 at frame -1; max per-frame centroid jump 0.0185 m (8.4 pt); final layers normal/normal
+/var/folders/32/n7_zwmx166bgc_5ry7r8gplh0000gn/T//balloonspace-claude/perf20b/ident/k9gon/heart-new.out:frames with a centroid jump > 10 pt: 0
+/var/folders/32/n7_zwmx166bgc_5ry7r8gplh0000gn/T//balloonspace-claude/perf20b/ident/k9gon/heart-new.out:seam jag (hold) mean 2.687 mm, max 10.26 mm over 2114 contact-vertex samples; hole jag mean 0.000 mm, max 0.00 mm
+/var/folders/32/n7_zwmx166bgc_5ry7r8gplh0000gn/T//balloonspace-claude/perf20b/ident/k9gon/heart-new.out:frames 803 in X s; peak same-layer overlap 0.000000 m2 = 0 pt2 at frame -1; max per-frame centroid jump 0.0159 m (7.3 pt); final layers normal/normal

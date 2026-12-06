@@ -1,0 +1,15 @@
+probe build exit 0
+rh-shallow identical to AA merge
+rh-deep identical to AA merge
+gd-mod identical to AA merge
+gd-deep identical to AA merge
+feel output identical (timings masked)
+fx output identical (timings masked)
+refuse output identical (timings masked)
+(mode outputs written to sidepress/mergeAB-<mode>.txt)
+birthfit total: 84 births, into windows 0, into earlier balloons 8, beyond display 0
+hold material: pinned yes, nearest vertex to pin point 0.0111 m at pin, 0.0108 m after 3 s (test < 0.02), centroid 0.1397 above pin point (test > 0.1), max spee
+pin: ok, centroid moved ["0.000", "0.004"] m, pinned [true, false], connections 0
+unpin: ok, centroid moved ["0.000", "0.000"] m, pinned [false, false], connections 0
+app build exit 0
+Revision: c6555a8d

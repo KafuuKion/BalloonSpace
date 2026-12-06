@@ -1,0 +1,24 @@
+Thread I (render lighting cost) -- scratch notes, 2026-12-05
+Worktree data/worktrees/renderlight, branch claude/2d-renderlight (base 386cb367). Not pushed.
+Commits:
+  500d78f2 Perf: prepare balloon render geometry on several threads (bit-identical)
+  224db79d Perf: count the reference winding number once per clear grid cell (bit-identical)
+
+Rejected: pure Float reference distance (prod_float.swift, BalloonRenderer.purefloat.swift)
+  pix-float/pixels-report.txt + pix-float/crops (352 PNG). 14,007 renders, 583,137,135 covered px:
+  max 71/255, p99.9 0, >1/255 1131 px, >4/255 554 px; normal |dn| max 1.00 (round f449 deflate v71),
+  frame-to-frame excess 1.00. Cause: interior vertices exactly on a flat contact face (Double 0 ->
+  zero normal; Float ~1e-10 -> unit normal). Standalone speed only 1.43x.
+
+Parallel prep proof: logs/verify-par3.log (7 families x 667 frames vs HEAD, field-wise, 0 frames
+differ), logs/parcheck3.log (serial vs parallel geometry + pixels: 0 / 0).
+Cell winding proof: bench 11,325,197 distances 0 mismatches; stress 2,506,956 values vs brute 0;
+logs/verify-cw.log, logs/verify-cw-single.log (0 frames differ).
+Timing: par/timing-report-par.txt (commit 1 only), par/timing-report-final.txt (both commits).
+
+Not adopted: X (Float cull + Double window, bench/cand_x.swift) 1.37x standalone, 0 mismatches,
+much more code.
+
+Harness (never committed): RenderLightHarness.swift.keep -> Tests/BalloonSpaceAppTests/ to reuse.
+Bench inputs dump/ (7 families) and dumpcrowd/ (crowds) ~188 MB: regenerable with harness modes
+dump / dumpcrowd at HEAD; safe to delete. Build cache tests/ and HEAD vertex dumps headv/ deleted.
