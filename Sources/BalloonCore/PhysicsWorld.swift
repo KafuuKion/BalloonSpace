@@ -73,6 +73,10 @@ final class BalloonInstance {
     /// 埋在窗口里的穿透从这一帧起才变成真的，正是决策169 那382 mm 的机理。
     /// 走`returnToNormal`时`retreat.speedLimitRemaining`本来就点着，这一份是给显式`setLayer`用的。
     var normalLayerEntryRemaining: Double = 0
+    /// `PhysicsWorld.retreatReturnExtrusion`: its speed bound held a window correction back in the last stepped frame
+    /// while the balloon ended that frame in the normal layer (`recordFrameEndLayer`). The next `beginFrame` keeps the
+    /// normal-layer entry from running out while this holds, whatever that frame's length.
+    var returnExtrusionHeldBack = false
     /// 「出生时留白装不下」的观察窗口还剩几帧（编排者2026-09-18 定案）。
     /// 大于0表示这只球出生时哪一维都塞不进留白，接下来每帧末查一次真自交；
     /// 查出来就换到后方层，查不出来就当它扛得住、留在普通层被压扁。归零即不再查。
@@ -118,6 +122,7 @@ final class BalloonInstance {
         // hand-added (idle sleep; not in gen.py's list)
         let tx_isSleeping=isSleeping;let tx_sleepQuietSeconds=sleepQuietSeconds;let tx_sleepLastPose=sleepLastPose;let tx_sleepQuietAnchor=sleepQuietAnchor
         let tx_sleepLastDisplacement=sleepLastDisplacement;let tx_sleepLastMoles=sleepLastMoles;let tx_sleepLayer=sleepLayer
+        let tx_returnExtrusionHeldBack=returnExtrusionHeldBack   // hand-added (return extrusion entry carry)
         let tx_body_c=body.transactionalCapture()
         let tx_gas_c=gas.transactionalCapture()
         func transactionalRestore() {
@@ -128,6 +133,7 @@ final class BalloonInstance {
             normalLayerEntryRemaining=tx_normalLayerEntryRemaining;spawnFitWatchFramesRemaining=tx_spawnFitWatchFramesRemaining
             isSleeping=tx_isSleeping;sleepQuietSeconds=tx_sleepQuietSeconds;sleepLastPose=tx_sleepLastPose;sleepQuietAnchor=tx_sleepQuietAnchor
             sleepLastDisplacement=tx_sleepLastDisplacement;sleepLastMoles=tx_sleepLastMoles;sleepLayer=tx_sleepLayer
+            returnExtrusionHeldBack=tx_returnExtrusionHeldBack
             tx_body_c()
             tx_gas_c()
         }
@@ -332,6 +338,9 @@ public final class PhysicsWorld {
     /// L3自动降级（技术架构7.2）：某层气球标准面积之和超过允许区域面积的该比例时，该层气球间碰撞退化为整体分离（包围圆），
     /// 因为顶点对胶囊接触与零柔度面积约束在无处可去时互相拉扯会撕开膜面；200只密排（5.7倍超容量）必然进入此档。
     public static let l3FillFraction = 0.7
+    /// Tests only: this world's L3 fill fraction instead of `l3FillFraction` (a single balloon in L3,
+    /// `L3RigidPushCapTests`), per world so it reaches no other test's world; nil (always, in the product) uses it.
+    var l3FillFractionForTesting: Double? = nil
 
     public private(set) var settings: PhysicsSettings
     private var environment: EnvironmentTransition
@@ -2335,7 +2344,8 @@ public final class PhysicsWorld {
         }
         var layers = Set<BalloonLayer>()
         if regionArea > 0 {
-            for (layer, a) in fill where a / regionArea > PhysicsWorld.l3FillFraction { layers.insert(layer) }
+            let fraction = l3FillFractionForTesting ?? PhysicsWorld.l3FillFraction
+            for (layer, a) in fill where a / regionArea > fraction { layers.insert(layer) }
         }
         return layers
     }
@@ -2861,6 +2871,11 @@ public final class PhysicsWorld {
             if b.layer == .normal && returnExtrusionCapped.contains(b.id) {
                 b.normalLayerEntryRemaining = Swift.max(b.normalLayerEntryRemaining, frameDt * 1.000001)
             }
+            // That extension is one frame of this frame's length; a longer next frame (a `timeScale` increase, a
+            // cadence switch from 60 to 30 Hz) would end the entry with the cut still there, and the whole remaining
+            // cut would land in one frame. The bound holding back is carried instead (`beginFrame`, rolled back with
+            // the frame attempt).
+            b.returnExtrusionHeldBack = b.layer == .normal && returnExtrusionCapped.contains(b.id)
         }
     }
 
@@ -5097,6 +5112,7 @@ public final class PhysicsWorld {
     }
 
     private func beginFrame(frameDt: Double) {
+        l3RigidPushLargest = 0
         returnExtrusionCapped.removeAll(keepingCapacity: true)
         returnExtrusionExits.removeAll(keepingCapacity: true)
         // 单帧位移上限的基准（决策181）：必须在`applyCrowdingRetreat`换层与子步开跑之前登记，
@@ -5108,6 +5124,13 @@ public final class PhysicsWorld {
                 b.normalLayerEntryRemaining = PhysicsWorld.retreatSpeedLimitSeconds
             }
             b.normalLayerEntryRemaining = Swift.max(0, b.normalLayerEntryRemaining - frameDt)
+            // `retreatReturnExtrusion`: the speed bound held a correction back in the last frame, so the entry does
+            // not run out on this one, however long it is; it keeps the hair `recordFrameEndLayer`'s extension leaves
+            // at a constant frame length (there the extended entry always stays above this frame's length, so this
+            // only acts on a longer frame).
+            if b.returnExtrusionHeldBack && b.layer == .normal && b.normalLayerEntryRemaining <= 0 {
+                b.normalLayerEntryRemaining = frameDt * 1.000001 - frameDt
+            }
         }
         applyCrowdingRetreat(frameDt: frameDt)
         noteDepartedWindows(frameDt: frameDt)
@@ -6897,16 +6920,58 @@ public final class PhysicsWorld {
     }
 
     /// L3：把整只气球当作包围圆（等效半径）沿法向整体推出，位移当作搬运，接近的法向速度改为接触体速度（非弹性）。
+    /// With `l3RigidPushCap` the translation of one call is limited to `l3RigidPushLimit`.
     private func pushOutRigid(_ b: BalloonInstance, normal n: Vector2, penetration d: Double, bodyVelocity: Vector2, dt: Double) {
         if d >= 0 { return }
         let body = b.body
-        let shift = n * (-d)
+        var depth = -d
+        if PhysicsWorld.l3RigidPushCap { depth = Swift.min(depth, l3RigidPushLimit(obstacleVelocity: bodyVelocity, dt: dt)) }
+        l3RigidPushLargest = Swift.max(l3RigidPushLargest, depth)
+        let shift = n * depth
         for i in 0..<body.vertexCount {
             body.shiftPrevious(vertex: i, by: shift); guard body.provenanceFailureReason == nil else { return }
             let vn = (body.solverVelocities[i] - bodyVelocity).dot(n)
             if vn < 0 { body.shiftPrevious(vertex: i, by: n * (vn * dt)); guard body.provenanceFailureReason == nil else { return } }
         }
         body.translate(by: shift); guard body.provenanceFailureReason == nil else { return }
+    }
+
+    /// L3 rigid push cap (option, off by default; R15 「退避恢复不把球突然弹开」): the L3 disc push (`pushOutRigid`, from
+    /// `projectWallRigid` and `projectWindowsRigid`) translates the body by at most
+    /// max(`settings.maxFrameDisplacement` / substeps, the pushing wall's or window's own travel this substep) per
+    /// substep (`l3RigidPushLimit`), the effective cap of `clampContactTransport` (setting or the window's travel,
+    /// whichever is larger) taken per substep. Off, the push translates the body by the whole disc penetration in one
+    /// substep, and neither retreat recovery bound reaches L3 bodies: a Bunny lying on the floor (area centroid about
+    /// 60 mm up, disc radius about 120 mm) jumps about 60 mm (estimate, audit BH), and a window appearing over a
+    /// ball's centre pushes it by its radius plus the depth, 100-200 mm, in one substep.
+    ///
+    /// Nothing is stored for the remainder: the disc still penetrates in the next substep and is pushed again, so the
+    /// rest is carried to later substeps and frames at the cap (40 mm per frame by default, 2.4 m/s at 60 Hz). The
+    /// inelastic velocity change of the push is kept unchanged. Walls stay safe with the cap: L3 bodies are never
+    /// joint-static (`jointStaticBodyIDs` leaves L3 layers out), so the owned per-vertex static wall passes (endpoint
+    /// preparation and the terminal wall projection, `projectWallRecording` on `substepWalls`) keep every outline
+    /// vertex inside the static walls in every substep, and only the disc, not the outline, stays past the wall for a
+    /// few substeps. Windows need the travel term: L3 bodies have no joint static window rows, and the disc is their
+    /// only whole-body response to a window (the late normal window pass still projects their vertices one by one,
+    /// under the new-window ramp), so a window moving faster than the cap still carries the body along at its own
+    /// speed. A nonpositive or non-finite `settings.maxFrameDisplacement` leaves the push uncapped. Tests:
+    /// `L3RigidPushCapTests` (the largest push of a frame is `l3RigidPushLargest`).
+    /// Probe knob `l3cap=1`.
+    public static var l3RigidPushCap = false
+
+    /// Largest translation a single L3 disc push (`pushOutRigid`) applied in the current frame attempt, m (diagnosis
+    /// and tests; reset in `beginFrame`, part of the frame transaction; read nowhere in the physics).
+    private(set) var l3RigidPushLargest = 0.0
+
+    /// The per-substep translation limit of `l3RigidPushCap` against an obstacle moving at `obstacleVelocity`;
+    /// infinity when `settings.maxFrameDisplacement` is not a positive finite value.
+    private func l3RigidPushLimit(obstacleVelocity: Vector2, dt: Double) -> Double {
+        let frameCap = settings.maxFrameDisplacement
+        guard frameCap.isFinite, frameCap > 0 else { return .infinity }
+        let substepCap = frameCap / Double(Swift.max(contactRampFrame.substeps, 1))
+        let travel = obstacleVelocity.length * Swift.max(dt, 0)
+        let limit = Swift.max(substepCap, travel)
+        return limit.isFinite ? limit : .infinity
     }
 
     private func equivalentRadius(_ body: SoftBalloon) -> Double {
@@ -7558,7 +7623,8 @@ public final class PhysicsWorld {
     /// by `normalEntryContactRamp` as before)
     ///  - moves no vertex further than `settings.retreatMaxSpeed` x substep past where it started the substep (the
     ///    user's vertex speed bound for window events, the bound the return speed limit uses), and the entry lasts
-    ///    while that bound still held a correction back (`recordFrameEndLayer`), not only the fixed 0.35 s;
+    ///    while that bound still held a correction back (`recordFrameEndLayer`; carried into the next `beginFrame` as
+    ///    `returnExtrusionHeldBack`, so a longer next frame does not end it), not only the fixed 0.35 s;
     ///  - pushes a vertex inside a window region to the nearest region side with display room, never to the side
     ///    opposite the body's exit (`returnExtrusionSides`), instead of to the nearest side.
     ///
@@ -7578,6 +7644,18 @@ public final class PhysicsWorld {
     public static var retreatReturnExtrusion = true
     /// Balloons whose extrusion bound held a window correction back in this frame attempt (cleared in `beginFrame`).
     private var returnExtrusionCapped: Set<BalloonID> = []
+    /// Tests: one balloon's normal-layer entry (`normalLayerEntryRemaining`, s) and whether the extrusion bound held a
+    /// correction back in its last stepped frame (`returnExtrusionHeldBack`); nil for an unknown balloon.
+    func returnExtrusionEntry(of id: BalloonID) -> (remaining: Double, heldBack: Bool)? {
+        guard let b = instance(id) else { return nil }
+        return (remaining: b.normalLayerEntryRemaining, heldBack: b.returnExtrusionHeldBack)
+    }
+    /// Tests: puts one balloon in the entry state a frame leaves behind (no effect on an unknown balloon).
+    func setReturnExtrusionEntryForTesting(_ id: BalloonID, remaining: Double, heldBack: Bool) {
+        guard let b = instance(id) else { return }
+        b.normalLayerEntryRemaining = remaining
+        b.returnExtrusionHeldBack = heldBack
+    }
     /// Per balloon in its entry, per window id: the region sides its vertices may be pushed past
     /// (`returnExtrusionSides`), taken on the first projection of the frame attempt (cleared in `beginFrame`).
     private var returnExtrusionExits: [BalloonID: [Int: [(normal: Vector2, offset: Double)]]] = [:]
@@ -8601,6 +8679,7 @@ public final class PhysicsWorld {
         let tx_deepPairIDs=deepPairIDs;let tx_sleepLastEnvironment=sleepLastEnvironment   // hand-added (not in gen.py's list)
         let tx_lastSteppedBodies=lastSteppedBodies;let tx_lastStepHadSleepers=lastStepHadSleepers;let tx_sleepPairPenetration=sleepPairPenetration
         let tx_departedWindows=departedWindows   // hand-added
+        let tx_l3RigidPushLargest=l3RigidPushLargest   // hand-added
         let tx_balloons_c=balloons.map{$0.transactionalCapture()}
         let tx_chains_c=chains.values.map{$0.transactionalCapture()}
         let tx_materialRopes_c=materialRopes.values.map{$0.transactionalCapture()}
@@ -8625,6 +8704,7 @@ public final class PhysicsWorld {
             deepPairIDs=tx_deepPairIDs;sleepLastEnvironment=tx_sleepLastEnvironment;sleepingDuringStep=[]
             lastSteppedBodies=tx_lastSteppedBodies;lastStepHadSleepers=tx_lastStepHadSleepers;sleepPairPenetration=tx_sleepPairPenetration
             departedWindows=tx_departedWindows
+            l3RigidPushLargest=tx_l3RigidPushLargest
             for f in tx_balloons_c {f()}
             for f in tx_chains_c {f()}
             for f in tx_materialRopes_c {f()}

@@ -208,6 +208,7 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     case "cfend": PhysicsWorld.refuseCollapsedFrameEnd = value != 0   // refuse a frame that ends with a balloon at nonpositive numerical area (on since 2026-12-06; cfend=0 accepts it as before)
     case "rcvease": PhysicsWorld.recoveryRetreatEasesOut = value != 0   // a retreat the refused-frame recovery forced re-inflates under the corridor recovery bound (off)
     case "rcvend": PhysicsWorld.recoveryRetreatEasesOutAfterPasses = value != 0   // a retreat the refused-frame recovery forced is bounded after the last position pass of each substep, at maxFrameDisplacement per frame (off; replaces rcvease for these retreats)
+    case "l3cap": PhysicsWorld.l3RigidPushCap = value != 0   // L3 disc push translates at most max(maxFrameDisplacement / substeps, the pushing wall's or window's travel) per substep; the rest in later substeps (off)
     default: print("unknown knob \(key)"); exit(2)
     }
 }
