@@ -206,6 +206,7 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     case "rcut": PhysicsWorld.retreatReturnMaxCut = value   // return from a retreat waits while windows cut the outline deeper than this share of its free width (0 off)
     case "wallpinch": PhysicsWorld.closingWallPinch = Int(value)   // a window closing a body against the display wall opposite it retreats it once the gap is under the allowed squeeze: 0 off, 1 current gap, 2 one step ahead
     case "cfend": PhysicsWorld.refuseCollapsedFrameEnd = value != 0   // refuse a frame that ends with a balloon at nonpositive numerical area (on since 2026-12-06; cfend=0 accepts it as before)
+    case "rcvease": PhysicsWorld.recoveryRetreatEasesOut = value != 0   // a retreat the refused-frame recovery forced re-inflates under the corridor recovery bound (off)
     default: print("unknown knob \(key)"); exit(2)
     }
 }

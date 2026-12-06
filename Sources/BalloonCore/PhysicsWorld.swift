@@ -5444,8 +5444,9 @@ public final class PhysicsWorld {
             substepWalls[b.id] = walls
             b.body.currentNumericalEndpointWallPlanes=walls.filter{$0.velocity.lengthSquared==0}.map{($0.normal,$0.offset)}
             b.heldWallContacts.removeAll(keepingCapacity: true)
-            if PhysicsWorld.closingWallPinch != 0, !rigid, b.layer != .normal, b.retreat.speedLimitRemaining > 0,
-               !txnIsHeld(b.id), isContactWindowRetreat(b) {
+            if !rigid, b.layer != .normal, b.retreat.speedLimitRemaining > 0, !txnIsHeld(b.id),
+               (PhysicsWorld.closingWallPinch != 0 && isContactWindowRetreat(b))
+                || (PhysicsWorld.recoveryRetreatEasesOut && b.retreat.enteredByRefusalRecovery == true) {
                 boundCorridorRetreatRecovery(b, dt: dt)
             }
             if !skipWalls {
@@ -7183,6 +7184,20 @@ public final class PhysicsWorld {
     /// projection, like the other closing corridors (`enteredClosedWindowCorridor`, its release and speed bound). Same
     /// rule for every family; no force, no move.
     public static var closingWallPinch = 0
+    /// A retreat the refused-frame recovery forced (`recoverRefusedFrame`) eases out like a closing-corridor retreat:
+    /// while its speed limit runs, `boundCorridorRetreatRecovery` bounds each vertex's move per substep. Off by default:
+    /// a trade the user decides. A forced retreat keeps the pose of the state before the refused frame, often deeply
+    /// squeezed (Treble against the display edge: area 0.17), and re-inflates in the other layer within the re-stepped
+    /// frame: its centroid jumped 226 mm, and the deformation speed limit does not touch the rigid motion that leaves
+    /// behind (50-75 mm per frame without gravity afterwards).
+    /// Measured 2026-12-06 on thread V's 48 slow edge cases (wsweep edge, 8 recovered): the largest move once the window
+    /// stopped fell from 82-111 to 9-12 mm with gravity and from 97-226 to 63-121 mm without; the recovered frame itself
+    /// still jumps (Round about 55 mm, Treble 121 mm), since the bound runs before the wall projection and later passes
+    /// of the substep move the outline further; the bodies stay on the front layer under the covering window instead of
+    /// springing out from under it. Cost: visible spike frames while they ease out, 378 -> 421 outward and 113 -> 126
+    /// inward over the 48 cases (Heart, gravity, 0.1 m/frame: 10 -> 35, inward peak 1.5 -> 10.4 px). Off: bit-identical
+    /// (ident-g); on: the default wsweep 840 and rpop 392 cases are unchanged (none recovers). Probe knob `rcvease`.
+    public static var recoveryRetreatEasesOut = false
     /// With `closingWallPinch` on: while a body a window retreated (`isContactWindowRetreat`) is under the retreat speed
     /// limit (`retreatSpeedLimitSeconds` after entry), no vertex moves further from where it began the substep than
     /// `retreatMaxSpeed` x substep, before the walls are projected. A retreat keeps the accepted pose, so a body the window
@@ -9001,6 +9016,7 @@ public final class PhysicsWorld {
             if let dropID { dropHeld = txnDropHold(dropID) }
             for k in forces.indices {
                 guard let used = forceRetreat(forces[k].id, layer: forces[k].layer) else { return "reapply_failed" }
+                instance(forces[k].id)?.retreat.enteredByRefusalRecovery = true
                 forces[k].layer = used
                 if forces[k].extra > 0 { extendRetreatDwell(forces[k].id, seconds: forces[k].extra) }
             }

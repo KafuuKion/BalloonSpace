@@ -14,7 +14,7 @@ import Foundation
     private static let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.4, height: 1.6))
     private let dt = 1.0 / 60.0
 
-    private struct Outcome { var maxDropped = 0, recovered = 0, left = false, areaEnd = 0.0 }
+    private struct Outcome { var maxDropped = 0, recovered = 0, left = false, areaEnd = 0.0, leaveMove = 0.0, moveMaxAfterLeave = 0.0 }
 
     private static func area(_ pts: [Vector2], _ sizes: [Int]) -> Double {
         var k = 0, a = 0.0
@@ -25,16 +25,18 @@ import Foundation
         return 0.5 * a
     }
 
-    /// The balloon settles at (2.05, 0.8) without gravity; a 1.2 m window as tall as it plus 10 cm stands 2 cm left of
+    /// The balloon settles at (2.05, 0.8) without gravity (born at (2.05, 0.45) and settled on the floor with it); a 1.2 m window as tall as it plus 10 cm stands 2 cm left of
     /// it for 10 frames, moves right `step` per frame until flush with the display edge and stays 90 frames. Fed as the
     /// App feeds windows: a refused frame is recovered (`recoverRefusedFrame`) or dropped.
-    private func run(_ shape: BalloonShape, step: Double, refuseAtEnd: Bool) throws -> Outcome {
-        let saved = (PhysicsWorld.refuseCollapsedFrameEnd, PhysicsWorld.closingWallPinch)
+    private func run(_ shape: BalloonShape, step: Double, refuseAtEnd: Bool = true, gravity: Bool = false,
+                     easeOut: Bool = false) throws -> Outcome {
+        let saved = (PhysicsWorld.refuseCollapsedFrameEnd, PhysicsWorld.closingWallPinch, PhysicsWorld.recoveryRetreatEasesOut)
         PhysicsWorld.refuseCollapsedFrameEnd = refuseAtEnd
         PhysicsWorld.closingWallPinch = 0
-        defer { (PhysicsWorld.refuseCollapsedFrameEnd, PhysicsWorld.closingWallPinch) = saved }
+        PhysicsWorld.recoveryRetreatEasesOut = easeOut
+        defer { (PhysicsWorld.refuseCollapsedFrameEnd, PhysicsWorld.closingWallPinch, PhysicsWorld.recoveryRetreatEasesOut) = saved }
         var s = PhysicsSettings()
-        s.gravity = 0
+        if !gravity { s.gravity = 0 }
         let p = try ProductionWorld(s, seed: 1, display: Self.display)
         var t = 0.0
         func obstacles(_ ws: [WindowObstacle]) -> ObstacleSnapshot {
@@ -42,7 +44,7 @@ import Foundation
         }
         t += dt
         var f = try p.world.stepOwned(realElapsed: dt, obstacles: obstacles([]),
-                                      commands: [p.birth(shape, at: Vector2(x: 2.05, y: 0.8))],
+                                      commands: [p.birth(shape, at: Vector2(x: 2.05, y: gravity ? 0.45 : 0.8))],
                                       substepsPerFrame: p.substeps)
         var guardCount = 0
         while f.metadata.balloons.isEmpty && guardCount < 30 {
@@ -51,7 +53,8 @@ import Foundation
             guardCount += 1
         }
         let id = try #require(f.metadata.balloons.first?.id)
-        for _ in 0..<20 {
+        // As the probe's wsweep: 20 frames without gravity, 150 with it (it lands and settles on the floor).
+        for _ in 0..<(gravity ? 150 : 20) {
             t += dt
             f = try p.world.stepOwned(realElapsed: dt, obstacles: obstacles([]), commands: [], substepsPerFrame: p.substeps)
         }
@@ -66,6 +69,7 @@ import Foundation
         let path = Array(repeating: xs[0], count: 10) + xs.dropFirst() + Array(repeating: x1, count: 90)
         var interp = WindowFrameInterpolator()
         var out = Outcome(), dropped = 0
+        var last: Vector2?
         for (k, x) in path.enumerated() {
             t += dt
             let previous = k > 0 ? rect(path[k - 1]) : nil
@@ -87,7 +91,11 @@ import Foundation
             }
             let bi = try #require(f.metadata.balloons.firstIndex { $0.id == id })
             let b = f.metadata.balloons[bi]
-            if b.layer != .normal { out.left = true }
+            let c = Vector2(x: Double(b.areaCentroid.x), y: Double(b.areaCentroid.y))
+            let move = last.map { (c - $0).length * 1000 } ?? 0
+            if out.left { out.moveMaxAfterLeave = max(out.moveMaxAfterLeave, move) }
+            else if b.layer != .normal { out.left = true; out.leaveMove = move }
+            last = c
             out.areaEnd = Self.area(f.physicalBoundary(bi), b.loopSizes) / area0
         }
         return out
@@ -95,7 +103,7 @@ import Foundation
 
     /// Refused at its end, the crushing frame is recovered by a retreat: no frame is dropped and the Treble is whole.
     @Test func crushedTrebleRetreatsInsteadOfStallingTheWorld() throws {
-        let r = try run(.treble, step: 0.02, refuseAtEnd: true)
+        let r = try run(.treble, step: 0.02)
         #expect(r.maxDropped == 0, "dropped \(r.maxDropped) frames in a row")
         #expect(r.recovered >= 1)
         #expect(r.left)
@@ -107,5 +115,19 @@ import Foundation
         let r = try run(.treble, step: 0.02, refuseAtEnd: false)
         #expect(r.maxDropped >= 60, "dropped \(r.maxDropped) frames in a row")
         #expect(r.areaEnd < 0.05, "area \(r.areaEnd)")
+    }
+
+    /// `recoveryRetreatEasesOut` (off by default): after the recovered frame the forced retreat re-inflates under the
+    /// corridor recovery bound instead of springing off the wall. Round with gravity, window at 0.1 m per frame, recovered
+    /// once: the largest centroid move once the window stopped was 111 mm without and 12 mm with it in the probe (wsweep
+    /// edge, 2026-12-06). The recovered frame itself still jumps with the option (here about 55 mm; Treble 121 mm): the
+    /// bound runs before the wall projection and later passes of the same substep move the squeezed outline further.
+    @Test func forcedRetreatEasesOutWithTheOption() throws {
+        let off = try run(.round, step: 0.1, gravity: true)
+        let on = try run(.round, step: 0.1, gravity: true, easeOut: true)
+        #expect(off.recovered >= 1 && on.recovered >= 1)
+        #expect(off.moveMaxAfterLeave >= 60, "off \(off.moveMaxAfterLeave) mm after, \(off.leaveMove) mm at the recovery")
+        #expect(on.moveMaxAfterLeave < 30, "on \(on.moveMaxAfterLeave) mm after, \(on.leaveMove) mm at the recovery")
+        #expect(on.maxDropped == 0 && on.areaEnd > 0.9, "area \(on.areaEnd)")
     }
 }

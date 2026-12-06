@@ -111,6 +111,9 @@ public struct RetreatStateMachine: Equatable, Codable, Sendable {
     var topWindowRelease: TopWindowRelease?
     /// Nil only for older saved retreats where the entry reason was not recorded.
     var enteredClosedWindowCorridor: Bool?
+    /// True when the refused-frame recovery forced this retreat (`PhysicsWorld.recoverRefusedFrame`); nil otherwise,
+    /// and in saves from before 2026-12-06 (an absent key). Read by `PhysicsWorld.recoveryRetreatEasesOut`.
+    var enteredByRefusalRecovery: Bool?
     public private(set) var isRetreated: Bool = false
     /// 最近一次计算的挤压量（诊断）。
     public private(set) var lastSqueeze: Double = 0
@@ -216,6 +219,7 @@ public struct RetreatStateMachine: Equatable, Codable, Sendable {
             blockerIDs = compressionBlockerIDs
             isRetreated = true
             enteredClosedWindowCorridor = false
+            enteredByRefusalRecovery = nil
             compressionDuration = 0
             compressionBlockerIDs.removeAll()
             return true
@@ -444,6 +448,7 @@ public struct RetreatStateMachine: Equatable, Codable, Sendable {
         blockerIDs = blockers
         topWindowRelease = nil
         enteredClosedWindowCorridor = false
+        enteredByRefusalRecovery = nil
         compressionDuration = 0
         compressionBlockerIDs.removeAll()
         crowdDuration = 0
@@ -455,6 +460,7 @@ public struct RetreatStateMachine: Equatable, Codable, Sendable {
     private mutating func finishRetreat() {
         isRetreated = false
         enteredClosedWindowCorridor = nil
+        enteredByRefusalRecovery = nil
         isCrowded = false
         isCovered = false
         isCrushed = false
