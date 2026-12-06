@@ -7496,11 +7496,30 @@ public final class PhysicsWorld {
         }
         return carry
     }
+    /// With `closingWallPinch` on, two more windows count (0 off, the default; probe knob `wpescape`). Thread AW,
+    /// 2026-12-06 (R15).
+    ///
+    /// A window that reached the body in its current sample counts as touching it, as a window that touched it in the
+    /// last accepted frame does: a window that jumps from clear of the body deep into it in one sample has no contact
+    /// yet, and the substeps of that very frame carry and squash the body (wsweep edge, Rabbit-Cookie lying on the
+    /// floor, 0.4 m in one sample from 2 cm beside it toward the right display edge: area 0.622 in that frame).
+    ///
+    /// A window that presses only part of the body across the motion (a half-height window) no longer always lets the
+    /// body bulge past its end: the body has to move `e` across the motion to clear the nearer open end of the window
+    /// (an end with less than the body's rest width between it and the display wall beyond is closed), and at the
+    /// user's single-frame displacement limit (`settings.maxFrameDisplacement`, decision 181) that takes `e / limit`
+    /// frames. When the same closing motion leaves a corridor narrower than the allowed squeeze within those frames,
+    /// the body can only clear the end by being thrown: it retreats now, as a body the face spans does. Without this the
+    /// half-height windows of the wsweep edge set at 0.4-2.5 m/frame left the body in the normal layer, carried at the
+    /// window's speed and thrown over the window's top at 55-206 mm/frame once it stood flush with the edge.
+    /// Same rule for every family; no force, no move.
+    public static var closingWallPinchEscape = 0
     private func closingWallPinch(_ b: BalloonInstance) -> (blockers: Set<Int>, atTop: Bool)? {
         let threshold = settings.squeezeThreshold
         guard threshold.isFinite else { return nil }
         let touched = Set(b.frameContacts.compactMap(\.windowID))
-        guard !touched.isEmpty else {
+        let escape = PhysicsWorld.closingWallPinchEscape != 0
+        guard !touched.isEmpty || escape else {
             if PhysicsWorld.diagnosticRetreatCountsEnabled { PhysicsWorld.diagnosticRetreatCounts["wp-nocontact", default: 0] += 1 }
             return nil
         }
@@ -7508,7 +7527,10 @@ public final class PhysicsWorld {
         let box = b.body.solverBoundingBox
         let center = box.center
         let sides = [Vector2(x: 1, y: 0), Vector2(x: -1, y: 0), Vector2(x: 0, y: 1), Vector2(x: 0, y: -1)]
-        for w in lastObstacles.windows where w.layer == .normal && touched.contains(w.id) {
+        // The coordinate along d of the display wall that faces d (points p on a wall have p.normal = offset).
+        func wallAlong(_ d: Vector2) -> Double? { walls.first(where: { $0.normal == d * -1 }).map { -$0.offset } }
+        for w in lastObstacles.windows where w.layer == .normal
+            && (touched.contains(w.id) || (escape && w.frame.intersects(box))) {
             guard let previous = w.previousFrame else { continue }
             for n in sides {
                 // The window's leading and trailing faces along n (now and at the previous sample).
@@ -7531,13 +7553,27 @@ public final class PhysicsWorld {
                 let (lo, hi) = n.x != 0 ? (w.frame.minY, w.frame.maxY) : (w.frame.minX, w.frame.maxX)
                 let (bodyLo, bodyHi) = n.x != 0 ? (box.minY, box.maxY) : (box.minX, box.maxX)
                 let quarter = (bodyHi - bodyLo) / 4
-                guard bodyLo + quarter >= lo, bodyHi - quarter <= hi else {
-                    if PhysicsWorld.diagnosticRetreatCountsEnabled {
-                        PhysicsWorld.diagnosticRetreatCounts[String(format: "wp-span %.3f..%.3f in %.3f..%.3f", bodyLo, bodyHi, lo, hi), default: 0] += 1
+                var step = PhysicsWorld.closingWallPinch == 2 ? now - before : 0
+                if !(bodyLo + quarter >= lo && bodyHi - quarter <= hi) {
+                    // `closingWallPinchEscape`: how far the body must move across the motion to clear an open end.
+                    var clear: Double?
+                    if escape {
+                        let across = n.x != 0 ? Vector2(x: 0, y: 1) : Vector2(x: 1, y: 0)
+                        let rest = b.body.goalWidth(along: across)
+                        if (wallAlong(across).map { $0 - hi >= rest } ?? true) { clear = hi - bodyLo }
+                        if (wallAlong(across * -1).map { -$0 <= lo - rest } ?? true) {
+                            clear = Swift.min(clear ?? .infinity, bodyHi - lo)
+                        }
                     }
-                    continue
+                    guard let clear, clear > 0 else {
+                        if PhysicsWorld.diagnosticRetreatCountsEnabled {
+                            PhysicsWorld.diagnosticRetreatCounts[String(format: "wp-span %.3f..%.3f in %.3f..%.3f", bodyLo, bodyHi, lo, hi), default: 0] += 1
+                        }
+                        continue
+                    }
+                    let frames = clear / Swift.max(settings.maxFrameDisplacement, 1e-6)
+                    step = Swift.max(step, (now - before) * frames)
                 }
-                let step = PhysicsWorld.closingWallPinch == 2 ? now - before : 0
                 let gap = wallAt - now - step
                 if PhysicsWorld.diagnosticRetreatCountsEnabled {
                     PhysicsWorld.diagnosticRetreatCounts[String(format: "wp-gap %.3f limit %.3f", gap, (1 - threshold) * b.body.goalWidth(along: n)), default: 0] += 1
