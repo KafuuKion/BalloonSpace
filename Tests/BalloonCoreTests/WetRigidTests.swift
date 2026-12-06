@@ -124,8 +124,17 @@ import Foundation
     /// Diagnostic for the dry Treble refusal on the App's recovery route (`recoverRefusedFrame`, as
     /// `WaterPuffReproTests.appRunsTheHeartWaterPuffWithoutDroppedFrames`): 4 s after softness 0, prints the recovery
     /// outcomes, the refusals and the longest run of dropped frames. The App fails after ~3 s of consecutive drops.
+    /// Also prints, per selected dry chamber, the area `updateWorldFreeze` freezes (`Region.area`) next to the
+    /// reference's trial domain of the same pose ([deflated, strict upper]) and its trial and numerical areas.
     @Test func dryTrebleGoesRigidOnTheAppRecoveryRoute() throws {
         let (p, id) = try WaterPuffReproTests.grabRouteWorld("treble")
+        let body = try p.body(id)
+        let points = body.solverPositions.map { BodyGasReference.Point(x: $0.x, y: $0.y) }
+        for (k, r) in try body.legacyRegionReferences().enumerated() {
+            guard let reference = r.selectedDryBinding?.evaluator else { continue }
+            let trial = try? reference.prepareProvisionalTrial(points: points)
+            print("[wetrigid] treble chamber \(k): region area \(r.area), trial area \(trial.map { "\($0.area.lo)...\($0.area.hi)" } ?? "-"), deflated \(reference.deflatedArea.hi), strict upper \(trial?.strictUpperArea ?? .nan), numerical \(reference.numericalArea(points: points)), throat \(r.isThroat)")
+        }
         var settings = p.settings
         settings.softness = 0
         var pending: [WorldCommand] = [.applySettings(settings)]
