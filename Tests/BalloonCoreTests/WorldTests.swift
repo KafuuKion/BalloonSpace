@@ -119,23 +119,11 @@ import Foundation
     /// no vertex is more than 1 mm inside the window. It then bounces off the screen edge back onto the
     /// still window at about 1 m/s; that impact sinks Bunny and Donut up to 2.2 mm for two frames (static
     /// window contact, not the sweep), so the rest of the second allows 3 mm.
-    /// Open with the defaults: Donut and Treble never threw; their endpoint commit backs off half way
-    /// toward the substep start, so they move about 0.35 m and the window lands beyond them (left behind).
-    /// `PhysicsWorld.windowSweepCarryOnBackoff` (off, pending the user's decision) re-steps that frame with
-    /// the carry; the next test checks it.
+    /// Donut and Treble never threw; with `PhysicsWorld.windowSweepCarryOnBackoff` off their endpoint commit
+    /// backs off half way toward the substep start, so they move about 0.35 m and the window lands beyond them
+    /// (left behind; a known issue until 2026-12-06). The option, on by default since the user's 2026-12-06
+    /// decision, re-steps that frame with the carry, so every family is knocked ahead with the defaults.
     @Test func testWindowFlickAcrossEveryFamilyKnocksItAhead() throws {
-        try flickWindowAcrossEveryFamily(leftBehindByDefault: [.donut, .treble])
-    }
-
-    /// The same flick with `PhysicsWorld.windowSweepCarryOnBackoff` on: every family is knocked ahead.
-    @Test func testWindowFlickAcrossEveryFamilyWithBackoffCarry() throws {
-        let saved = PhysicsWorld.windowSweepCarryOnBackoff
-        PhysicsWorld.windowSweepCarryOnBackoff = true
-        defer { PhysicsWorld.windowSweepCarryOnBackoff = saved }
-        try flickWindowAcrossEveryFamily(leftBehindByDefault: [])
-    }
-
-    private func flickWindowAcrossEveryFamily(leftBehindByDefault: Set<BalloonShape>) throws {
         var settings = PhysicsSettings()
         settings.maxBalloonCount = 200
         settings.gravity = 0
@@ -178,14 +166,8 @@ import Foundation
                     }.max()!
                     #expect(depth <= (k == 1 ? 0.001 : 0.003), "\(label): \(depth * 1000) mm inside the window at frame \(k)")
                 }
-                if leftBehindByDefault.contains(shape) {
-                    withKnownIssue("Open, defaults: the endpoint back-off leaves \(shape.rawValue) behind a window flicked across it (PhysicsWorld.windowSweepCarryOnBackoff off; docs/reviews/known-issues-20261205.md)") {
-                        #expect(dir > 0 ? xs.min()! > landed.minX : xs.max()! < landed.maxX, "\(label): outline left behind the window")
-                    }
-                } else {
-                    #expect(dir > 0 ? xs.min()! > landed.minX : xs.max()! < landed.maxX, "\(label): outline left behind the window")
-                    #expect(velocity > 0.1, "\(label): velocity along the flick \(velocity)")
-                }
+                #expect(dir > 0 ? xs.min()! > landed.minX : xs.max()! < landed.maxX, "\(label): outline left behind the window")
+                #expect(velocity > 0.1, "\(label): velocity along the flick \(velocity)")
             }
         }
     }

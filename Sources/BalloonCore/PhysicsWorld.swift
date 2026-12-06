@@ -7690,7 +7690,7 @@ public final class PhysicsWorld {
     /// 0: off, per-vertex sweep only (the behaviour before 2026-12-06).
     /// 1 (default): only to re-step a frame that a transactional World refused after a window
     ///   sweep crossed a balloon in it; every accepted frame is computed exactly as with 0
-    ///   (see also `windowSweepCarryOnBackoff`, off).
+    ///   (see also `windowSweepCarryOnBackoff`, on since 2026-12-06).
     /// 2: every sweep. Also changes sweeps that are accepted today (the straddling partial-height
     ///   cases); off by default pending the user's decision.
     public static var windowSweepCarry = 1
@@ -7703,9 +7703,11 @@ public final class PhysicsWorld {
     /// by at least half its depth along the sweep and that body's endpoint then backed off toward the
     /// substep start (`finishReferenceCurrentEndpoint`). That back-off is how a sweep through a whole
     /// donut or treble is accepted today: the body keeps half of the swept advance, the window lands
-    /// beyond it, and it is left behind the window. Needs `windowSweepCarry` 1. Off by default: it
-    /// changes frames that are accepted today.
-    public static var windowSweepCarryOnBackoff = false
+    /// beyond it, and it is left behind the window. Needs `windowSweepCarry` 1. Default on since the
+    /// user's 2026-12-06 decision (on, provided a big window landing flush with the screen edge over the
+    /// body still lets it retreat: wsweep "edge" matrix, 224 cases, no failure or dropped frame either
+    /// way, 212 identical); off before (it changes frames that were accepted).
+    public static var windowSweepCarryOnBackoff = true
     /// Bodies that a window sweep crossed in the current attempt: their endpoint back-off count when
     /// first crossed, and whether a sweep advanced them by at least half their depth (re-step triggers).
     private var windowSweepHitBodies: [BalloonID: (backoffs: Int, deep: Bool)] = [:]

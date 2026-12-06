@@ -37,6 +37,10 @@ WorldTests.testWindowCrossingBetweenSamplesProducesCollisionImpulse and the new
 **Update 2026-12-06 (window crossing, thread S).** The window crossing test is fixed and unwrapped. The new
 `testWindowFlickAcrossEveryFamilyKnocksItAhead` wraps one open default (Donut and Treble left behind a flicked
 window, 4 records), so the known issues are the two press-calibration tests and that one. See "Window crossing".
+**Update 2026-12-06 later (user decision).** `windowSweepCarryOnBackoff` is on by default, so that test is unwrapped
+(every family knocked ahead) and the separate option-on test is folded into it; the only known issues left are the
+two press-calibration tests. The reference DeflatedGrabTests two-deflated test was retired to its App-World twin
+(Inventory).
 ## Inventory
 
 The "Tip failure" column gives the first recorded issue at 3a06d9ca.
@@ -142,7 +146,8 @@ snap / cover, one-frame travel 0.05-0.9 m, full or partial height, both directio
   window's speed along the sweep (capped by the vertex speed limit). All 54 cases: no refusal, normal layer,
   knocked 0.41-1.03 m ahead, area at least 0.960 of the settled area, outline self-crossings at most 5 in a frame
   and 0 at the end, clear of the window from the first or second still frame.
-- Options, off, pending the user's decision: `windowSweepCarryOnBackoff` also re-steps an accepted frame in which
+- Options (`windowSweepCarryOnBackoff` on by default since the user's 2026-12-06 decision; the rest off):
+  `windowSweepCarryOnBackoff` also re-steps an accepted frame in which
   a sweep advanced a body by at least half its depth and its endpoint then backed off (fixes the Donut/Treble
   pass-through); `windowSweepCarry` 2 carries on every sweep (with compression 0.5 it also removes the
   partial-height straddle below, but changes ordinary window pushes).
