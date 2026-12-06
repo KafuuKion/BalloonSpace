@@ -14,6 +14,8 @@
 // fraction; an extra "area-centroid drag:" line measures lag from the area centroid.
 // "wsweep" (mode 7, placeholders 0.6 0.4 3 0) runs the one-sample window sweep matrix on the
 // App's World (WindowSweep.swift; BS_WS_* env, knobs wsweep/wsweepk/wsweepbo).
+// "rpop" (mode 7, placeholders 0.6 0.4 3 0) maps returns from a retreat under window motions
+// (RetreatPop.swift; BS_RP_* env).
 // Release build only. Writes nothing into the repository.
 import Foundation
 import CoreGraphics
@@ -200,6 +202,8 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     case "wsweep": PhysicsWorld.windowSweepCarry = Int(value)   // window sweep carry: 0 off, 1 re-step of a refused swept frame (default), 2 every sweep
     case "wsweepk": PhysicsWorld.windowSweepCarryCompression = value   // share of the body's depth the sweep may still press flat before carrying (0 = rigid carry, default)
     case "wsweepbo": PhysicsWorld.windowSweepCarryOnBackoff = value != 0   // also re-step a swept frame whose endpoint backed off (off)
+    case "rext": PhysicsWorld.retreatReturnExtrusion = value != 0   // normal-layer entry: window push bounded by retreatMaxSpeed, toward region sides with room but not against the exit; entry lasts while it binds (off)
+    case "rcut": PhysicsWorld.retreatReturnMaxCut = value   // return from a retreat waits while windows cut the outline deeper than this share of its free width (0 off)
     default: print("unknown knob \(key)"); exit(2)
     }
 }
@@ -265,6 +269,12 @@ if args.count > 7 && args[7] == "wsweep" {
     // Window crossing a balloon between two samples (WindowSweep.swift).
     runWindowSweep(policies: policies, catalog: assets.filter { $0.shape != "donut" } + [try generalDonutAsset()],
                    base: settings, substeps: substeps)
+    exit(0)
+}
+if args.count > 7 && args[7] == "rpop" {
+    // Returns from a retreat under window motions (RetreatPop.swift).
+    runRetreatPop(policies: policies, catalog: assets.filter { $0.shape != "donut" } + [try generalDonutAsset()],
+                  base: settings, substeps: substeps)
     exit(0)
 }
 // BS_ROWSTAT=<frames>: inter-balloon contact rows of the early (friction) pass per block of
