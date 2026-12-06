@@ -508,6 +508,9 @@ struct GeneralSettingsTab: View {
             Section(L("触摸板压力")) {
                 Button(L("校准当前气球画布")) { model.preparePressureCalibration() }
                 Text(L(model.pressureCalibrationMessageKey)).font(.caption)
+                Text(L("校准结果只在本次启动内有效，不会保存；下次启动需重新校准。"))
+                    .font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
                 let instructions = Self.mouseSurfaceInstructions(model.settings)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(L(instructions.isEmpty
@@ -885,12 +888,11 @@ struct EnergySavingModeSection: View {
                 ValidatedIntField(title: L("渲染帧率"), value: $model.settings.energySavingReducedRenderFPS, range: 1...1000, suffix: "FPS")
                 ValidatedIntField(title: L("演算频率"), value: $model.settings.energySavingReducedPhysicsHz, range: 1...1000, suffix: "Hz")
                 ValidatedIntField(title: L("捕获频率"), value: $model.settings.energySavingReducedCaptureHz, range: 1...1000, suffix: "Hz")
-                Text(L("以下三项默认关闭，都不影响「物理符合认知、气球完好」，可按需单独开启："))
+                Text(L("以下一项默认关闭，不影响「物理符合认知、气球完好」，可按需开启："))
                     .font(.callout).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 Toggle(L("关闭气球间的反射与透射光"), isOn: $model.settings.energySavingReducedDisableLighting)
-                Toggle(L("降低轮廓细分级别"), isOn: $model.settings.energySavingReducedLowerSubdivision)
-                Toggle(L("膜约束扫掠固定在下限"), isOn: $model.settings.energySavingReducedFixedSweep)
+                // 「降低轮廓细分级别」「膜约束扫掠固定在下限」在产品路径上无效，界面里隐藏（设置键与解码保留）。
             }
             if model.settings.energySavingBehavior == .release || model.settings.applicationEnergySavingBehavior == .release {
                 Text(L("释放所有资源等同于重新启动一次应用：若「气球配置」页签的「启动时重置气球数量」未勾选，退出节能模式后会按退出前的记录恢复；已勾选则按启动默认重新出生。"))

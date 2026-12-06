@@ -149,6 +149,9 @@ struct MaterialCurveLibraryView: View {
         let duplicateLabels = materialCurveDuplicateLabels(configurations)
         return ScrollView {
             VStack(alignment: .leading, spacing: 8) {
+                Text(L("曲线暂未应用到气球，选择尚不可用；曲线库可先编辑、导入与导出。"))
+                    .font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
                 if configurations.isEmpty {
                     Text(L("曲线库为空。新建示例或导入已有曲线库。"))
                         .foregroundStyle(.secondary).padding(.vertical, 24)
@@ -164,8 +167,8 @@ struct MaterialCurveLibraryView: View {
                             Image(systemName: selected ? "largecircle.fill.circle" : "circle")
                         }
                         .buttonStyle(.borderless)
-                        .disabled(selected)
-                        .help(L("选择曲线"))
+                        .disabled(true)
+                        .help(L("曲线暂未应用到气球，选择尚不可用"))
                         .accessibilityLabel(L(selected ? "已选曲线" : "选择曲线") + " " + accessibleName)
                         VStack(alignment: .leading, spacing: 3) {
                             Text(curve.name).lineLimit(2)
