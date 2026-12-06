@@ -148,6 +148,10 @@ enum PowerGovernor {
         /// 不经过「启用时」那个四选一。点「启动渲染」时由`AppDelegate`清掉。
         var manualRelease = false
 
+        /// The performance alert's 「中止」 action (v1 §4.1.4.1 「关闭渲染窗口，保留主进程」): freeze and hide the
+        /// overlays, keep the world. Cleared by 「重启渲染」.
+        var performanceSuspend = false
+
         init(screenLocked: Bool = false, displayAsleep: Bool = false, systemAsleep: Bool = false,
              spaceHidden: Bool = false, noBalloons: Bool = false, allQuiet: Bool = false,
              thermalSustained: Bool = false,
@@ -199,6 +203,8 @@ enum PowerGovernor {
         case energySavingApplications
         /// 菜单栏一级「释放所有资源」（需求方2026-09-18菜单变更第4项）。
         case manualRelease
+        /// 性能警报后行为「中止」。
+        case performanceSuspend
 
         /// 这条理由此刻要求的档位；`nil`表示此刻不成立，不参与仲裁的max。
         func level(for state: State) -> PowerLevel? {
@@ -240,6 +246,8 @@ enum PowerGovernor {
             case .manualRelease:
                 // 用户直接要的就是「释放所有资源」，不看「启用时」那个四选一。
                 return state.manualRelease ? .released : nil
+            case .performanceSuspend:
+                return state.performanceSuspend ? .frozenHidden : nil
             }
         }
     }

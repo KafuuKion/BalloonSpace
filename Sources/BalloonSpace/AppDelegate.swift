@@ -209,6 +209,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var lastRenderTime: Double = 0
     /// 「减速」性能警报后行为可多次触发，这里记累计的分频倍数。
     private var slowDownFactor = 1
+    /// Performance alert 「中止」 on the product runtime: a power reason (frozen, overlays hidden, world kept)
+    /// until 「重启渲染」.
+    private var performanceSuspendRequested = false
 
     override init() {
         layers = LayerManager()
@@ -640,6 +643,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             // Overload by frame rate (user 2026-12-06), not by one core of process CPU: the product world steps
             // balloons in parallel and may use several cores at full rate.
             performance.cadenceSample = { [weak self] in self?.r141OwnedRuntime?.cadenceCounter.read() }
+            performance.sampled = { [weak self] in self?.updateR141MetricsTitle() }
             performance.start()
             r141PerformanceMonitorStarted = true
         }
@@ -1260,10 +1264,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             try NC7StableCheckpoint.drain()
         }
         catch {
-            r141OwnedRuntime?.cancelTermination()
-            FileHandle.standardError.write(Data(("R141 save failed; quit canceled: \(error)\n").utf8))
-            if !LiquidReleaseBootstrap.isHeadless { NSAlert(error: error).runModal() }
-            return .terminateCancel
+            FileHandle.standardError.write(Data(("R141 save failed at quit: \(error)\n").utf8))
+            // The user may still quit without saving (the existing save stays untouched); otherwise a failing
+            // final save left no way to quit at all (milestone audit 2026-12-06).
+            var quitAnyway = false
+            if userQuit, !LiquidReleaseBootstrap.isHeadless {
+                let alert = NSAlert(error: error)
+                alert.alertStyle = .warning
+                alert.messageText = L("退出前保存失败")
+                alert.informativeText = String(describing: error.localizedDescription) + "\n"
+                    + L("可以取消后重试，或不保存直接退出（已有存档不会被覆盖）。")
+                alert.addButton(withTitle: L("取消"))
+                alert.addButton(withTitle: L("不保存并退出"))
+                quitAnyway = alert.runModal() == .alertSecondButtonReturn
+            }
+            guard quitAnyway else {
+                r141OwnedRuntime?.cancelTermination()
+                FileHandle.standardError.write(Data("R141 quit canceled after the failed save\n".utf8))
+                return .terminateCancel
+            }
+            FileHandle.standardError.write(Data("R141 quit without saving after the failed save\n".utf8))
         }
         tracker.stop()
         r141OwnedRuntime?.stop()
@@ -2886,6 +2906,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         state.energySavingApplications = MainActor.assumeIsolated { applicationEnergySource.isActive }
         state.applicationEnergySavingBehaviorLevel = s.applicationEnergySavingBehavior.powerLevel
         state.manualRelease = manualReleaseRequested
+        state.performanceSuspend = performanceSuspendRequested
         state.spaceHiddenSavingEnabled = s.idlePowerSavingEnabled && s.powerSavingSpaceHiddenEnabled
         state.spaceHidden = powerState.spaceHidden
         // §3 quiet motion and §2 fullscreen: both under the global idle switch and their own switch.
@@ -2930,6 +2951,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         overlayHiddenForPowerSaving = shouldHide
         if layers.nativeDesktopVisible {
             if visibilityChanged { layers.setOverlayHidden(shouldHide) }
+            if visibilityChanged && !shouldHide {
+                // Hidden overlays read as "not on the active Space": a Space change seen while a fullscreen
+                // freeze hid them latched `spaceHidden` (idle) until the next Space change. Re-read it once
+                // the overlays are back.
+                DispatchQueue.main.async { [weak self] in
+                    guard let self else { return }
+                    let hidden = !self.layers.isOnActiveSpace
+                    if self.powerState.spaceHidden != hidden { self.powerState.spaceHidden = hidden; self.reevaluatePower() }
+                }
+            }
             if previousLevel == .frozenHidden, decision.level == .frozen {
                 runtime.refreshRevealedFrozenWorld()
             }
@@ -3916,7 +3947,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if r141OwnedRuntime != nil {
             switch action {
             case .none: break
-            case .pause, .suspendRender: enqueue([.pause])
+            case .pause: enqueue([.pause])
+            case .suspendRender:
+                // 「中止」: freeze and hide the overlays, keep the world, until 「重启渲染」.
+                performanceSuspendRequested = true
+                reevaluatePower()
             case .slowDown:
                 // Q65: slow motion — a lower physics cadence with the same step.
                 slowDownFactor = min(slowDownFactor * 2, 64)
@@ -3977,12 +4012,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// - 没有重建`CADisplayLink`：帧循环已经因为原来那块屏被拔掉而停了，重建多少张表面都没人画。
     /// 补上这两步之后它才真的「重开到新几何」。世界（气球）本身不动，符合「保持气球」。
     @objc func restartRendering() {
+        // Released (no world): restarting rendering means starting it from the release, not the legacy rebuild.
+        if worldReleased {
+            startRenderingFromRelease()
+            return
+        }
         if let runtime = r141OwnedRuntime {
             applyLightingSettings(); applyOverlaySettings(previous: nil)
             do { try runtime.refreshPresentation() }
             catch { NSLog("R141 presentation refresh failed: %@", String(describing: error)) }
-            // Restarting also ends a performance-alert slow-down.
-            if slowDownFactor != 1 { slowDownFactor = 1; reevaluatePower() }
+            // Restarting also ends a performance-alert slow-down or 「中止」.
+            if slowDownFactor != 1 || performanceSuspendRequested {
+                slowDownFactor = 1; performanceSuspendRequested = false
+                reevaluatePower()
+            }
             performance.reset()
             return
         }
@@ -5436,7 +5479,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             menu.addItem(metricsItem)
             menu.addItem(.separator())
         }
-        menu.addItem(submenu(L("气球操作"), items: balloonActionItems()))
+        let balloonActions = submenu(L("气球操作"), items: balloonActionItems())
+        // Released: no world to act on (the commands would be dropped).
+        balloonActions.isEnabled = !worldReleased
+        menu.addItem(balloonActions)
         menu.addItem(submenu(L("系统操作"), items: systemActionItems()))
         menu.addItem(.separator())
         for item in topLevelRuntimeItems() { menu.addItem(item) }
@@ -5680,6 +5726,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
+    /// The metrics line of the app menu and the debug status menu on the product runtime, once a second after the
+    /// performance sample (the legacy frame loop that wrote it, `updateFrameStatistics`, never runs there).
+    private func updateR141MetricsTitle() {
+        guard ordinaryCheckpointFailure == nil, r141OwnedRuntime != nil else { return }
+        lock.lock(); let count = latestSnapshot?.balloons.count ?? 0; lock.unlock()
+        let rate = performance.averageFrameRate.map { String(format: "%.0f fps", $0) } ?? "—"
+        let text = String(format: L("%@ · %@ · %d只 · 物理 %@ · CPU %.0f%% · GPU %.0f%%"),
+                          appVersion, buildRevision, count, rate, performance.cpuPercent, performance.gpuPercent)
+        statusMetricsItem?.title = text
+        appMetricsItem?.title = text
+    }
+
     private func updateFrameStatistics() {
         frameCount += 1
         let now = ProcessInfo.processInfo.systemUptime
@@ -5848,5 +5906,15 @@ extension AppDelegate {
         }
         revisionAuthoringStage = "selectedByProductCallback"
         return try revisionAuthoringStatus()
+    }
+}
+
+/// The main menu enables its items automatically: while all resources are released there is no world, so the
+/// world-changing commands would be dropped (milestone audit 2026-12-06).
+extension AppDelegate: NSMenuItemValidation {
+    func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        guard worldReleased else { return true }
+        let worldCommands: [Selector] = [#selector(addBalloon), #selector(inflateAll), #selector(heliumAll), #selector(resetBalloons)]
+        return !worldCommands.contains { $0 == item.action }
     }
 }

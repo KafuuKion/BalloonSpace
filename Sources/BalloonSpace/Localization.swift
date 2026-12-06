@@ -224,6 +224,20 @@ enum Localization {
         "减速时整个场景以慢动作运行，气球与窗口保持同步。": "Slow Down runs the entire scene in slow motion, keeping balloons and windows in sync.",
         "近5秒物理平均帧率低于30 fps时（入睡、节能、减速等有意降低的节奏不算），或GPU一帧耗时超过帧间隔时，进入性能警报。":
             "The performance alert starts when the physics frame rate averages under 30 fps over the last 5 seconds (intended lower rates such as sleep, energy saving or Slow Down do not count), or when one frame's GPU time exceeds the frame interval.",
+        "%@ · %@ · %d只 · 物理 %@ · CPU %.0f%% · GPU %.0f%%": "%@ · %@ · %d balloons · physics %@ · CPU %.0f%% · GPU %.0f%%",
+        "BalloonSpace 性能警报": "BalloonSpace performance alert",
+        "BalloonSpace 即将执行性能警报后行为": "BalloonSpace will now apply the performance alert action",
+        "减速（整个场景半速运行；在菜单「系统操作 → 重启渲染」恢复）":
+            "Slow Down (the whole scene runs at half speed; System → Restart Rendering restores it)",
+        "中止（隐藏气球并停止演算，保留主进程；在菜单「系统操作 → 重启渲染」恢复）":
+            "Suspend (balloons hidden and the simulation stopped, the app keeps running; System → Restart Rendering restores it)",
+        "无（不执行任何动作）": "None (no action)",
+        "近5秒平均帧率%.0f fps，低于30 fps": "average frame rate %.0f fps over the last 5 s, under 30 fps",
+        "CPU %.0f%%，超过100%%": "CPU %.0f%%, over 100%%",
+        "GPU %.0f%%，超过100%%": "GPU %.0f%%, over 100%%",
+        "；": "; ", "。": ".",
+        "退出前保存失败": "Saving before quitting failed",
+        "可以取消后重试，或不保存直接退出（已有存档不会被覆盖）。": "Cancel and try again, or quit without saving (the existing save is not overwritten).",
         "窗口障碍物过滤": "Window Obstacle Filter", "性能警报": "Performance Alert",
         "重启渲染": "Restart Rendering",
         "最大渲染帧率": "Max Render Frame Rate", "窗口捕获频率": "Window Capture Rate",
@@ -825,6 +839,19 @@ enum Localization {
         "减速时整个场景以慢动作运行，气球与窗口保持同步。": "減速するとシーン全体がスローモーションになり、風船とウインドウが同期します。",
         "近5秒物理平均帧率低于30 fps时（入睡、节能、减速等有意降低的节奏不算），或GPU一帧耗时超过帧间隔时，进入性能警报。":
             "直近5秒間の物理フレームレートの平均が30 fpsを下回ったとき（スリープ、省エネ、減速など意図的に下げた速度は除く）、または1フレームのGPU時間がフレーム間隔を超えたときに、パフォーマンス警告になります。",
+        "%@ · %@ · %d只 · 物理 %@ · CPU %.0f%% · GPU %.0f%%": "%@ · %@ · 風船%d個 · 物理 %@ · CPU %.0f%% · GPU %.0f%%",
+        "BalloonSpace 性能警报": "BalloonSpace パフォーマンス警告",
+        "BalloonSpace 即将执行性能警报后行为": "BalloonSpace がパフォーマンス警告後の動作を実行します",
+        "减速（整个场景半速运行；在菜单「系统操作 → 重启渲染」恢复）":
+            "減速（シーン全体が半分の速さで動きます。メニュー「システム操作 → 描画を再開」で戻ります）",
+        "中止（隐藏气球并停止演算，保留主进程；在菜单「系统操作 → 重启渲染」恢复）":
+            "描画停止（風船を隠して演算を止め、アプリは動作を続けます。メニュー「システム操作 → 描画を再開」で戻ります）",
+        "无（不执行任何动作）": "なし（何もしません）",
+        "近5秒平均帧率%.0f fps，低于30 fps": "直近5秒間の平均フレームレート %.0f fps（30 fps未満）",
+        "CPU %.0f%%，超过100%%": "CPU %.0f%%（100%%超）",
+        "GPU %.0f%%，超过100%%": "GPU %.0f%%（100%%超）",
+        "退出前保存失败": "終了前の保存に失敗しました",
+        "可以取消后重试，或不保存直接退出（已有存档不会被覆盖）。": "キャンセルしてやり直すか、保存せずに終了できます（既存の保存データは上書きされません）。",
         "窗口障碍物过滤": "ウインドウ障害物のフィルタ", "性能警报": "パフォーマンス警告",
         "重启渲染": "描画を再開",
         "最大渲染帧率": "最大フレームレート", "窗口捕获频率": "ウインドウ取得頻度",

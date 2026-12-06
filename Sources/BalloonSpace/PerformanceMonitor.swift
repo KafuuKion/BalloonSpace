@@ -44,6 +44,8 @@ final class PerformanceMonitor {
     /// Product runtime cadence counters (nil: the legacy runtime, judged by the CPU rule). The inner nil means no
     /// runtime right now: no judgement, and the window starts afresh.
     var cadenceSample: (() -> PhysicsCadenceReading?)?
+    /// Called after every sample (the App updates its metrics line).
+    var sampled: () -> Void = {}
     /// Monotonic seconds; tests inject a clock.
     var clock: () -> Double = { ProcessInfo.processInfo.systemUptime }
 
@@ -107,6 +109,7 @@ final class PerformanceMonitor {
     /// 驱动一轮判定（第三十批第19条要求「选『无』时到期不执行任何动作、通知照旧」有单测覆盖）。
     /// 这一步只放宽了访问级别，判定逻辑一个字没动。
     func sample() {
+        defer { sampled() }
         let now = clock()
         let cpu = cpuSample()
         let wall = max(now - lastSampleTime, 1e-6)
@@ -136,14 +139,14 @@ final class PerformanceMonitor {
             alertStarted = now
             if s.performanceAlertNotify && !notifiedAlert {
                 notifiedAlert = true
-                notify(title: "BalloonSpace 性能警报", body: alertBody(rateOver: rateOver, gpuOver: gpuOver))
+                notify(title: L("BalloonSpace 性能警报"), body: alertBody(rateOver: rateOver, gpuOver: gpuOver))
             }
         }
         guard let started = alertStarted else { return }
         if now - started >= Double(s.performanceAlertBufferSeconds) {
             if s.performanceActionNotify && !notifiedAction {
                 notifiedAction = true
-                notify(title: "BalloonSpace 即将执行性能警报后行为", body: actionName(s.performanceAction))
+                notify(title: L("BalloonSpace 即将执行性能警报后行为"), body: actionName(s.performanceAction))
             }
             // 「无」（第三十批第19条）：警报本身的通知在上面`alertStarted == nil`那一段已经按
             // `performanceAlertNotify`发过，不受这里影响；这一句只是不再把动作转发给
@@ -189,22 +192,22 @@ final class PerformanceMonitor {
         var parts: [String] = []
         if rateOver {
             if cadenceSample != nil, let rate = averageFrameRate {
-                parts.append(String(format: "近5秒平均帧率%.0f fps，低于30 fps", rate))
+                parts.append(String(format: L("近5秒平均帧率%.0f fps，低于30 fps"), rate))
             } else {
-                parts.append(String(format: "CPU %.0f%%，超过100%%", cpuPercent))
+                parts.append(String(format: L("CPU %.0f%%，超过100%%"), cpuPercent))
             }
         }
-        if gpuOver { parts.append(String(format: "GPU %.0f%%，超过100%%", gpuPercent)) }
-        return parts.joined(separator: "；") + "。"
+        if gpuOver { parts.append(String(format: L("GPU %.0f%%，超过100%%"), gpuPercent)) }
+        return parts.joined(separator: L("；")) + L("。")
     }
 
     private func actionName(_ action: PerformanceAction) -> String {
         switch action {
-        case .pause: return "暂停"
-        case .slowDown: return "减速（整个场景半速运行）"
-        case .suspendRender: return "中止（关闭渲染窗口，保留主进程）"
-        case .quit: return "退出"
-        case .none: return "无（不执行任何动作）"
+        case .pause: return L("暂停")
+        case .slowDown: return L("减速（整个场景半速运行；在菜单「系统操作 → 重启渲染」恢复）")
+        case .suspendRender: return L("中止（隐藏气球并停止演算，保留主进程；在菜单「系统操作 → 重启渲染」恢复）")
+        case .quit: return L("退出")
+        case .none: return L("无（不执行任何动作）")
         }
     }
 

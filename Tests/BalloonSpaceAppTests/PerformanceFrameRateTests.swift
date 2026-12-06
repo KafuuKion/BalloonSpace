@@ -73,7 +73,7 @@ import Foundation
         feed.second(fires: 60, steps: 25, interval: 1.0 / 60)
         m.sample()
         #expect(r.actions == [.slowDown])
-        #expect(r.bodies.contains { $0.contains("低于30 fps") }, "\(r.bodies)")
+        #expect(r.bodies.contains { $0.contains("30 fps") }, "\(r.bodies)")
         for _ in 0..<10 {
             feed.second(fires: 30, steps: 30, interval: 1.0 / 30)
             m.sample()
@@ -139,5 +139,25 @@ import Foundation
         c.add(fires: 3, scheduledInterval: 1.0 / 60)
         c.addStep(); c.addStep()
         #expect(c.read() == PhysicsCadenceReading(fires: 3, steps: 2, scheduledSeconds: 3.0 / 60))
+    }
+
+    /// The performance alert's 「中止」 is a power reason: frozen with the overlays hidden, the world kept.
+    @Test func suspendActionFreezesAndHides() {
+        var state = PowerGovernor.State()
+        #expect(PowerGovernor.evaluate(state).level == .full)
+        state.performanceSuspend = true
+        let d = PowerGovernor.evaluate(state)
+        #expect(d.level == .frozenHidden)
+        #expect(d.reasons == [.performanceSuspend])
+    }
+
+    /// Every sample reports to the App (its metrics line), whether or not it judged anything.
+    @Test func everySampleCallsBack() {
+        let feed = Feed()
+        let (m, _) = monitor(feed)
+        var calls = 0
+        m.sampled = { calls += 1 }
+        for _ in 0..<3 { feed.second(fires: 60, steps: 60, interval: 1.0 / 60); m.sample() }
+        #expect(calls == 3)
     }
 }
