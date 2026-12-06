@@ -112,7 +112,7 @@ public struct RetreatStateMachine: Equatable, Codable, Sendable {
     /// Nil only for older saved retreats where the entry reason was not recorded.
     var enteredClosedWindowCorridor: Bool?
     /// True when the refused-frame recovery forced this retreat (`PhysicsWorld.recoverRefusedFrame`); nil otherwise,
-    /// and in saves from before 2026-12-06 (an absent key). Read by `PhysicsWorld.recoveryRetreatEasesOut`.
+    /// and in saves from before 2026-12-06 (an absent key). Read by `PhysicsWorld.recoveryRetreatEasesOut` and `recoveryRetreatEasesOutAfterPasses`.
     var enteredByRefusalRecovery: Bool?
     public private(set) var isRetreated: Bool = false
     /// 最近一次计算的挤压量（诊断）。
