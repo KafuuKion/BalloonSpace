@@ -404,6 +404,9 @@ final class R141OwnedAppRuntime {
     private var drawnConnectionState = ConnectionInteractionState()
     private var lastDesktopPublication: RenderPublication?
     private var renderedFrames = 0
+    /// Performance alert (user 2026-12-06: overload = the last 5 s average frame rate under 30 fps): physics timer
+    /// fires and the world steps attempted on them; read by `PerformanceMonitor` without syncing the queue.
+    let cadenceCounter = PhysicsCadenceCounter()
     // Main draws fresh published frames; only one main request may be pending.
     private var renderOnPublication = true
     private let publicationRenderLock = NSLock()
@@ -2081,7 +2084,9 @@ final class R141OwnedAppRuntime {
         timer?.cancel()
         let source = DispatchSource.makeTimerSource(queue: queue)
         source.schedule(deadline: .now() + scheduledPhysicsInterval, repeating: scheduledPhysicsInterval)
-        source.setEventHandler { [weak self] in self?.advance() }
+        // A timer event that waited behind a long step covers every period it missed (`data`): the frame-rate rule
+        // compares the steps with these scheduled fires.
+        source.setEventHandler { [weak self, weak source] in self?.advance(scheduledFires: Int(source?.data ?? 1)) }
         timer = source; source.resume()
     }
 
@@ -3042,7 +3047,7 @@ final class R141OwnedAppRuntime {
         }
     }
     // END refusal recovery
-    private func advance(pressureFixtureStep: Bool = false) {
+    private func advance(pressureFixtureStep: Bool = false, scheduledFires: Int = 0) {
         // Ordinary headless verification remains zero-step even for a saved
         // running scheduler. The explicit loop observer uses the product timer.
         if LiquidReleaseBootstrap.isHeadless && !nativeLoopObservationArmed && !pressureFixtureStep { return }
@@ -3050,6 +3055,8 @@ final class R141OwnedAppRuntime {
         let pipelineCallback = pipelineEnabled ? CACurrentMediaTime() : 0
         guard initialized, !paused, !systemSuspended, !terminationPending,
               !displayMappingInProgress, !waitingForTrackerSnapshot, failure == nil else { return }
+        // Counted only once the scene is meant to run: a wet-publication backlog below still counts as a shortfall.
+        if scheduledFires > 0 { cadenceCounter.add(fires: scheduledFires, scheduledInterval: scheduledPhysicsInterval) }
         finishWetPublicationsOnQueue()
         guard wetPublications.count < wetPublicationLimit else {
             wetCapacityDeferrals += 1
@@ -3104,6 +3111,7 @@ final class R141OwnedAppRuntime {
         do {
             let pipelineBegin = pipelineEnabled ? CACurrentMediaTime() : 0
             var frame: OwnedWorldFrame
+            if scheduledFires > 0 { cadenceCounter.addStep() }
             do {
                 frame = try world.stepOwned(realElapsed: physicsFrameInterval, obstacles: stepObstacles, commands: commands, substepsPerFrame: physicsSubstepsPerFrame)
             } catch {
@@ -3264,6 +3272,8 @@ final class R141OwnedAppRuntime {
         value["physicsTargetHz"] = Double(physicsSubstepsPerFrame) / physicsFrameInterval
         value["systemSuspended"] = systemSuspended
         value["physicsSchedulingHz"] = systemSuspended ? 0 : 1 / scheduledPhysicsInterval
+        let cadence = cadenceCounter.read()
+        value["physicsCadence"] = ["fires": cadence.fires, "steps": cadence.steps, "scheduledSeconds": cadence.scheduledSeconds]
         value["restore"] = restoreReceipt as Any? ?? NSNull()
         value["refusalRecoveries"] = refusalRecoveries   // Workflow 5
         value["droppedRefusedFrames"] = droppedRefusedFramesTotal

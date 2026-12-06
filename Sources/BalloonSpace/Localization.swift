@@ -222,6 +222,8 @@ enum Localization {
         "静止多久后休眠": "Sleep After Stillness",
         "休眠后气球停止演算；被推动或操作时唤醒，站在气嘴上的气球可能不会慢慢倒下。": "Sleeping balloons stop being simulated and wake when pushed or used. A balloon resting on its nozzle may not slowly tip over.",
         "减速时整个场景以慢动作运行，气球与窗口保持同步。": "Slow Down runs the entire scene in slow motion, keeping balloons and windows in sync.",
+        "近5秒物理平均帧率低于30 fps时（入睡、节能、减速等有意降低的节奏不算），或GPU一帧耗时超过帧间隔时，进入性能警报。":
+            "The performance alert starts when the physics frame rate averages under 30 fps over the last 5 seconds (intended lower rates such as sleep, energy saving or Slow Down do not count), or when one frame's GPU time exceeds the frame interval.",
         "窗口障碍物过滤": "Window Obstacle Filter", "性能警报": "Performance Alert",
         "重启渲染": "Restart Rendering",
         "最大渲染帧率": "Max Render Frame Rate", "窗口捕获频率": "Window Capture Rate",
@@ -821,6 +823,8 @@ enum Localization {
         "静止多久后休眠": "静止後のスリープ時間",
         "休眠后气球停止演算；被推动或操作时唤醒，站在气嘴上的气球可能不会慢慢倒下。": "スリープ中の風船は計算を停止し、押すか操作すると復帰します。口を下にして立つ風船はゆっくり倒れない場合があります。",
         "减速时整个场景以慢动作运行，气球与窗口保持同步。": "減速するとシーン全体がスローモーションになり、風船とウインドウが同期します。",
+        "近5秒物理平均帧率低于30 fps时（入睡、节能、减速等有意降低的节奏不算），或GPU一帧耗时超过帧间隔时，进入性能警报。":
+            "直近5秒間の物理フレームレートの平均が30 fpsを下回ったとき（スリープ、省エネ、減速など意図的に下げた速度は除く）、または1フレームのGPU時間がフレーム間隔を超えたときに、パフォーマンス警告になります。",
         "窗口障碍物过滤": "ウインドウ障害物のフィルタ", "性能警报": "パフォーマンス警告",
         "重启渲染": "描画を再開",
         "最大渲染帧率": "最大フレームレート", "窗口捕获频率": "ウインドウ取得頻度",

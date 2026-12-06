@@ -637,6 +637,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 return (self.layers.renderer?.lastGPUSeconds ?? 0, 1.0 / Double(max(self.settingsStore.settings.maxRenderFPS, 1)))
             }
             performance.performAction = { [weak self] action in self?.applyPerformanceAction(action) }
+            // Overload by frame rate (user 2026-12-06), not by one core of process CPU: the product world steps
+            // balloons in parallel and may use several cores at full rate.
+            performance.cadenceSample = { [weak self] in self?.r141OwnedRuntime?.cadenceCounter.read() }
             performance.start()
             r141PerformanceMonitorStarted = true
         }

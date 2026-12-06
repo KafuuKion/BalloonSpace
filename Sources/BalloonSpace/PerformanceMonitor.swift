@@ -1,9 +1,35 @@
 import AppKit
 import UserNotifications
 
-/// 性能监视（需求4.1.4.1，架构3.2）：采样整个进程的CPU占用与渲染的GPU占用，
-/// 超过100%（CPU为一个核满载、GPU为一帧的GPU时间占满该帧）即进入警报状态，
-/// 持续「性能警报缓冲时间」后执行「性能警报后行为」；缓冲期内恢复则终止计时。
+/// Cumulative physics-cadence counters of the product runtime, for the performance alert's frame-rate rule.
+/// `fires`: physics timer events (a coalesced event counts every period it covers); `steps`: world steps attempted
+/// on them; `scheduledSeconds`: fires x the scheduled interval, i.e. the time the scene was meant to run.
+struct PhysicsCadenceReading: Equatable {
+    var fires = 0
+    var steps = 0
+    var scheduledSeconds = 0.0
+}
+
+/// Written on the World queue per timer event, read once a second on the main thread (no queue sync, so a slow
+/// step never stalls the main thread).
+final class PhysicsCadenceCounter: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value = PhysicsCadenceReading()
+    func add(fires: Int, scheduledInterval: Double) {
+        lock.lock(); value.fires += fires; value.scheduledSeconds += Double(fires) * scheduledInterval; lock.unlock()
+    }
+    func addStep() { lock.lock(); value.steps += 1; lock.unlock() }
+    func read() -> PhysicsCadenceReading { lock.lock(); defer { lock.unlock() }; return value }
+}
+
+/// 性能监视（需求4.1.4.1，架构3.2）：判定过载即进入警报状态，持续「性能警报缓冲时间」后执行
+/// 「性能警报后行为」；缓冲期内恢复则终止计时。
+///
+/// 过载判据（用户 2026-12-06：「近5秒内平均帧率低于30fps就可以算overload」）：产品运行时
+/// （`cadenceSample`已注入）按物理帧率判——近 5 s 内场景在跑（计划运行时间不少于 80 %），
+/// 平均帧率低于 30 fps，且比自己的计划节奏少了一成以上（入睡 5 Hz、节能降频、已减速等有意的
+/// 低节奏不算过载）。GPU 一帧耗时超过帧间隔（GPU 100 %）照旧算过载。旧运行时没有帧计数，
+/// 仍按需求 v1 的「进程 CPU 超过 100 %（一个核）」。进程 CPU 百分比照旧采样，供状态显示。
 final class PerformanceMonitor {
     /// 累计CPU秒数。测试可注入固定读数，避免把测试进程自身的瞬时CPU占用误判为警报。
     var cpuSample: () -> Double = { PerformanceMonitor.processCPUSeconds() }
@@ -15,6 +41,21 @@ final class PerformanceMonitor {
     var overloadChanged: (Bool) -> Void = { _ in }
     /// 当前设置。
     var settings: () -> AppSettings = { AppSettings() }
+    /// Product runtime cadence counters (nil: the legacy runtime, judged by the CPU rule). The inner nil means no
+    /// runtime right now: no judgement, and the window starts afresh.
+    var cadenceSample: (() -> PhysicsCadenceReading?)?
+    /// Monotonic seconds; tests inject a clock.
+    var clock: () -> Double = { ProcessInfo.processInfo.systemUptime }
+
+    static let frameRateWindow = 5.0
+    static let minimumFrameRate = 30.0
+    /// Overload only when the steps also fall short of the scheduled fires by more than this share.
+    static let scheduleShortfall = 0.1
+    /// The scene must have been scheduled to run for at least this share of the window.
+    static let minimumScheduledShare = 0.8
+    /// The average world-step rate over the last window (nil until a full window of a running scene).
+    private(set) var averageFrameRate: Double?
+    private var cadenceHistory: [(time: Double, reading: PhysicsCadenceReading)] = []
 
     /// 最近一次采样的占用百分比（状态栏显示用）。
     private(set) var cpuPercent: Double = 0
@@ -34,7 +75,7 @@ final class PerformanceMonitor {
 
     func start() {
         lastCPUSeconds = cpuSample()
-        lastSampleTime = ProcessInfo.processInfo.systemUptime
+        lastSampleTime = clock()
         requestNotificationAuthorization()
         timer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in self?.sample() }
     }
@@ -42,6 +83,8 @@ final class PerformanceMonitor {
     func stop() {
         timer?.invalidate()
         timer = nil
+        cadenceHistory.removeAll()
+        averageFrameRate = nil
         setOverloaded(false)
     }
 
@@ -64,7 +107,7 @@ final class PerformanceMonitor {
     /// 驱动一轮判定（第三十批第19条要求「选『无』时到期不执行任何动作、通知照旧」有单测覆盖）。
     /// 这一步只放宽了访问级别，判定逻辑一个字没动。
     func sample() {
-        let now = ProcessInfo.processInfo.systemUptime
+        let now = clock()
         let cpu = cpuSample()
         let wall = max(now - lastSampleTime, 1e-6)
         cpuPercent = (cpu - lastCPUSeconds) / wall * 100.0
@@ -74,7 +117,14 @@ final class PerformanceMonitor {
         gpuPercent = g.frameSeconds > 0 ? g.gpuSeconds / g.frameSeconds * 100.0 : 0
 
         let s = settings()
-        let over = cpuPercent > PerformanceMonitor.threshold || gpuPercent > PerformanceMonitor.threshold
+        let gpuOver = gpuPercent > PerformanceMonitor.threshold
+        let rateOver: Bool
+        if let cadenceSample {
+            rateOver = frameRateOverloaded(now: now, reading: cadenceSample())
+        } else {
+            rateOver = cpuPercent > PerformanceMonitor.threshold
+        }
+        let over = rateOver || gpuOver
         setOverloaded(over)
         if !over {
             // 缓冲期内恢复：终止计时（需求原文）
@@ -86,8 +136,7 @@ final class PerformanceMonitor {
             alertStarted = now
             if s.performanceAlertNotify && !notifiedAlert {
                 notifiedAlert = true
-                notify(title: "BalloonSpace 性能警报",
-                       body: String(format: "CPU %.0f%%、GPU %.0f%%，超过100%%。", cpuPercent, gpuPercent))
+                notify(title: "BalloonSpace 性能警报", body: alertBody(rateOver: rateOver, gpuOver: gpuOver))
             }
         }
         guard let started = alertStarted else { return }
@@ -105,7 +154,48 @@ final class PerformanceMonitor {
             }
             performAction(s.performanceAction)
             reset()
+            // The action changes the cadence (slow-down halves it): judge the new cadence afresh, not by the
+            // window that led to it, or a zero buffer would act again every second.
+            cadenceHistory.removeAll()
         }
+    }
+
+    /// The frame-rate rule over the last `frameRateWindow` seconds of samples.
+    func frameRateOverloaded(now: Double, reading: PhysicsCadenceReading?) -> Bool {
+        guard let reading else { cadenceHistory.removeAll(); averageFrameRate = nil; return false }
+        if let last = cadenceHistory.last?.reading,
+           reading.fires < last.fires || reading.steps < last.steps || reading.scheduledSeconds < last.scheduledSeconds {
+            cadenceHistory.removeAll()   // a new runtime restarted its counters
+        }
+        cadenceHistory.append((now, reading))
+        // Keep the newest sample at least a window old (1 Hz timer jitter: half a second of slack).
+        let oldest = now - (Self.frameRateWindow - 0.5)
+        while cadenceHistory.count > 1 && cadenceHistory[1].time <= oldest { cadenceHistory.removeFirst() }
+        guard let first = cadenceHistory.first, first.time <= oldest, now > first.time else {
+            averageFrameRate = nil
+            return false
+        }
+        let span = now - first.time
+        let fires = reading.fires - first.reading.fires, steps = reading.steps - first.reading.steps
+        let scheduled = reading.scheduledSeconds - first.reading.scheduledSeconds
+        // Paused, frozen or suspended for part of the window: no rate to judge.
+        guard scheduled >= Self.minimumScheduledShare * span, fires > 0 else { averageFrameRate = nil; return false }
+        let rate = Double(steps) / span
+        averageFrameRate = rate
+        return rate < Self.minimumFrameRate && Double(steps) < (1 - Self.scheduleShortfall) * Double(fires)
+    }
+
+    private func alertBody(rateOver: Bool, gpuOver: Bool) -> String {
+        var parts: [String] = []
+        if rateOver {
+            if cadenceSample != nil, let rate = averageFrameRate {
+                parts.append(String(format: "近5秒平均帧率%.0f fps，低于30 fps", rate))
+            } else {
+                parts.append(String(format: "CPU %.0f%%，超过100%%", cpuPercent))
+            }
+        }
+        if gpuOver { parts.append(String(format: "GPU %.0f%%，超过100%%", gpuPercent)) }
+        return parts.joined(separator: "；") + "。"
     }
 
     private func actionName(_ action: PerformanceAction) -> String {

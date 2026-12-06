@@ -590,6 +590,8 @@ struct GeneralSettingsTab: View {
                 SectionResetButton(model: model) { d, s in s.windowObstacleFilter = d.windowObstacleFilter }
             }
             Section(L("性能警报")) {
+                Text(L("近5秒物理平均帧率低于30 fps时（入睡、节能、减速等有意降低的节奏不算），或GPU一帧耗时超过帧间隔时，进入性能警报。"))
+                    .font(.caption).foregroundStyle(.secondary)
                 Toggle(L("性能警报通知"), isOn: $model.settings.performanceAlertNotify)
                 ValidatedIntField(title: L("性能警报缓冲时间"), value: $model.settings.performanceAlertBufferSeconds,
                                   range: 0...86400, suffix: L("秒"))
