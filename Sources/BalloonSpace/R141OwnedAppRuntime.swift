@@ -3238,6 +3238,10 @@ final class R141OwnedAppRuntime {
                 report["tied"] = b.nozzle.isTied
                 // Idle sleep (Q65/R22): left out of the physics step until a wake rule fires.
                 report["asleep"] = b.isAsleep
+                // `balloonctl list` columns: colour, layer and dominant gas, plus pin and auto-inflate state.
+                report["color"] = b.color.key; report["layer"] = b.layer.rawValue
+                report["gas"] = b.dominantSpecies.rawValue
+                report["pinned"] = b.isPinned; report["autoInflating"] = b.isAutoInflating
                 return report
             }
             value["balloonsAsleep"] = f.metadata.balloons.filter(\.isAsleep).count

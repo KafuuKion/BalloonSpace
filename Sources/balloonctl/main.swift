@@ -36,16 +36,9 @@ func usage() -> String {
 
     命令：
       ping                                 检查应用是否在运行
-      help                                 列出应用支持的命令
-      statusbar                            当前菜单栏图标的图像、可见性与窗口位置
+      help                                 显示本用法说明
       list                                 列出当前所有气球
       metrics                              当前性能指标
-      displays   [--write false]           显示器、允许区域、覆盖表面与气球归属的完整快照，
-                                           同时写~/Library/Logs/BalloonSpace/display-state-<时间>.log
-                                           （多屏下「气球全消失」时跑这一条，把那个文件发出来）
-      windows                              物理当前看到的窗口矩形（屏幕点）、参与的允许区域、
-                                           主屏上沿常数与「落在区域之外的窗口数」
-                                           （多屏下「窗口对气球不起作用」时跑这一条）
       retreat    [--write false]           逐只气球的退避诊断：层级、是不是用户显式摆的、退避原因、
                                            进入退避的帧、各返回判据当前的量与门限，同时写
                                            ~/Library/Logs/BalloonSpace/retreat-state-<时间>.log
@@ -185,7 +178,7 @@ func present(_ command: String, _ result: [String: Any]) -> String {
 // MARK: - 入口
 
 let argv = Array(CommandLine.arguments.dropFirst())
-if argv.isEmpty || argv.contains("-h") || argv.contains("--help") {
+if argv.isEmpty || argv.contains("-h") || argv.contains("--help") || argv.first == "help" {
     print(usage())
     exit(argv.isEmpty ? 3 : 0)
 }
