@@ -4876,6 +4876,16 @@ public final class PhysicsWorld {
     public static var sleepMaxSpeed = 0.010
     /// Largest movement (m) since the still stretch began; slow creep beyond it restarts the clock.
     public static var sleepMaxDrift = 0.002
+    /// Still within a jitter band (m; default 0, off): a frame in which some vertex moved faster than
+    /// `sleepMaxSpeed` still counts as still while every vertex stays within this distance of the still
+    /// anchor (the pose where the still stretch began). A resting pile's remaining motions are bounded
+    /// cycles that go nowhere: a knot whose edge, shape, attachment and late contact passes fight each
+    /// substep (Notes knot in a 20-balloon pile: those passes move v265/v0/v1 0.6-1.4 mm each way per
+    /// substep, net +-5 mm/s; at frame level 0.2-0.33 mm jumps in 1 frame of 7, every vertex within
+    /// 0.43 mm of the anchor) keeps the whole group awake for good. Real motion, even slow, leaves the band
+    /// (the drift test alone allows `sleepMaxDrift`); a visible period-2 cycle (1-2 mm per frame) does too.
+    /// Probe knob `sleepband` (mm).
+    public static var sleepJitterBand = 0.0
     /// Bounding-box gap (m) that joins balloons into one sleep group / wakes a sleeping one.
     public static var sleepProximityMargin = 0.015
     /// Balloons asleep through the frame being stepped (counted by world aggregates).
@@ -5078,11 +5088,18 @@ public final class PhysicsWorld {
             }
             b.sleepLastDisplacement = moved
             let moles = b.gas.totalMoles
-            var still = options.enabled && !environmentChanged && moved <= PhysicsWorld.sleepMaxSpeed * delta
+            // `sleepJitterBand`: a fast frame of a balloon that already has a still anchor is judged by the band.
+            let band = PhysicsWorld.sleepJitterBand
+            let fast = !(moved <= PhysicsWorld.sleepMaxSpeed * delta)
+            let banded = band > 0 && fast && b.sleepQuietAnchor.count == pose.count
+            var still = options.enabled && !environmentChanged && (!fast || banded)
                 && abs(moles - b.sleepLastMoles) <= 1e-9 * Swift.max(abs(moles), 1e-12) && sleepEligible(b)
             if still {
                 if b.sleepQuietAnchor.count != pose.count { b.sleepQuietAnchor = pose }
-                else { for i in pose.indices where (pose[i] - b.sleepQuietAnchor[i]).length > PhysicsWorld.sleepMaxDrift { still = false; break } }
+                else {
+                    let limit = banded ? Swift.min(band, PhysicsWorld.sleepMaxDrift) : PhysicsWorld.sleepMaxDrift
+                    for i in pose.indices where (pose[i] - b.sleepQuietAnchor[i]).length > limit { still = false; break }
+                }
             }
             if let hook = PhysicsWorld.diagnosticSleepHook {
                 var mv = -1.0, mi = -1, drift = 0.0
