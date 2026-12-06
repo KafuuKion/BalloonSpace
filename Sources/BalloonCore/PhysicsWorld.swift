@@ -5450,8 +5450,10 @@ public final class PhysicsWorld {
             b.heldWallContacts.removeAll(keepingCapacity: true)
             if !rigid, b.layer != .normal, b.retreat.speedLimitRemaining > 0, !txnIsHeld(b.id),
                (PhysicsWorld.closingWallPinch != 0 && isContactWindowRetreat(b))
-                || (PhysicsWorld.recoveryRetreatEasesOut && b.retreat.enteredByRefusalRecovery == true) {
+                || (PhysicsWorld.recoveryRetreatEasesOut && !PhysicsWorld.recoveryRetreatEasesOutAfterPasses
+                    && b.retreat.enteredByRefusalRecovery == true) {
                 boundCorridorRetreatRecovery(b, dt: dt)
+                if let hook = SoftBalloon.diagnosticAnyStageHook { hook("1.6限幅", b.body) }
             }
             if !skipWalls {
                 for wall in walls {
@@ -6168,6 +6170,19 @@ public final class PhysicsWorld {
             SoftBalloon.diagnosticCounterLock.unlock()
             try checkProvenanceBodyFailures(phase: "free_wall_gap")
             if let hook = SoftBalloon.diagnosticAnyStageHook { for b in balloons { hook("6.7墙隙", b.body) } }
+        }
+        // Option, off by default: a retreat the refused-frame recovery forced is bounded over the whole substep, after the
+        // last position pass (`recoveryRetreatEasesOutAfterPasses`).
+        if PhysicsWorld.recoveryRetreatEasesOutAfterPasses {
+            let cap = settings.maxFrameDisplacement / Double(Swift.max(contactRampFrame.substeps, 1))
+            if cap.isFinite, cap > 0 {
+                for b in balloons where b.retreat.enteredByRefusalRecovery == true && b.layer != .normal
+                    && b.retreat.speedLimitRemaining > 0 && !txnIsHeld(b.id) && !l3ActiveLayers.contains(b.layer) {
+                    boundCorridorRetreatRecovery(b, dt: dt, cap: cap)
+                    try checkProvenanceBodyFailures(phase: "recovery_retreat_bound")
+                    if let hook = SoftBalloon.diagnosticAnyStageHook { hook("6.8限幅", b.body) }
+                }
+            }
         }
         for b in balloons {b.body.noteReferenceBendingStage("6.5.after-late-normal-contact")}
         // Contact viscosity (decision 141) on the relative velocity this substep leaves, before
@@ -7202,6 +7217,35 @@ public final class PhysicsWorld {
     /// inward over the 48 cases (Heart, gravity, 0.1 m/frame: 10 -> 35, inward peak 1.5 -> 10.4 px). Off: bit-identical
     /// (ident-g); on: the default wsweep 840 and rpop 392 cases are unchanged (none recovers). Probe knob `rcvease`.
     public static var recoveryRetreatEasesOut = false
+    /// A retreat the refused-frame recovery forced (`recoveryRetreatEasesOut`'s retreats) eases out under a bound that runs
+    /// once per substep after the last position pass (after the free wall gap, before the contact damping and
+    /// `endSubstep`), and not before the wall projection: while its speed limit runs, no vertex ends a substep further
+    /// from where it began it than its share of `settings.maxFrameDisplacement` (the user's single-frame displacement
+    /// limit for the retreat speed-limit window, decision 181: 40 mm per frame, 2.4 m/s), with the factor smoothed along
+    /// each loop as in `boundCorridorRetreatRecovery`. Takes the place of `recoveryRetreatEasesOut`'s bound for these
+    /// retreats (it needs no other switch). Off by default (probe knob `rcvend`); thread AT, 2026-12-06 (R15).
+    ///
+    /// Why after the passes (stage dumps of the recovered frame, wsweep edge, BS_WS_STAGE): the bound before the wall
+    /// projection holds only the prediction and the membrane pass. The passes after it re-inflate the squeezed outline
+    /// unbounded: Treble (no gravity, 0.02 m/frame, area 0.17 at the refusal), first substep: the gas-area projection
+    /// moved vertices up to 117 mm (area 0.18 -> 1.07), the edge pass up to 140 mm, the implicit membrane up to 118 mm,
+    /// the free wall gap up to 75 mm; the frame ended at area 0.76, centroid 121 mm away (Round, gravity, 0.1 m/frame:
+    /// 55 mm). And it holds the membrane's push into the display wall back to the substep start before the wall can
+    /// answer it, so a body re-inflated against the wall stays flattened on it for the whole limit and springs off when
+    /// the limit ends (with the bound also after the passes: Notes, no gravity, 23-35 mm/frame at the release).
+    /// The start of the substep is the accepted pose, inside every display wall, so a vertex held on the segment from its
+    /// start toward its solved position stays inside them.
+    /// Why this cap: re-inflating against the wall moves the outline by about half the width it regains (Round about
+    /// 110 mm, Treble about 190 mm), so the cap sets how many frames the squeezed outline stays visible. At
+    /// `retreatMaxSpeed` (15 mm/frame) it stays about 15 frames and new inward notches rose 113 -> 160 over V's 48 slow
+    /// edge cases; at 30 mm/frame 136, 40 mm/frame 117, 60 mm/frame 126 (with the bound before the walls kept).
+    /// Measured (48 cases, 8 recovered; off / `recoveryRetreatEasesOut` / this): largest vertex move in the recovered frame
+    /// 162-303 / 95-249 / 40 mm; area-centroid move Round 126-132 / 55 / 22-23 mm, Heart 78 / 37 / 22, Notes 97-113 /
+    /// 43-69 / 31-44, Treble 202-226 / 109-121 / 102-111 (a folded outline at area 0.2: its area centroid moves further
+    /// than any vertex); largest centroid move once the window stopped (outside the recovered frame) 82-111 / 9-31 / 12-21
+    /// with gravity; visible spike frames outward 380 / 423 / 403 (knot needles 284 / 327 / 301: a Round or Heart left
+    /// resting on the floor instead of thrown across the screen shows its resting knot needle), new inward 113 / 127 / 117.
+    public static var recoveryRetreatEasesOutAfterPasses = false
     /// With `closingWallPinch` on: while a body a window retreated (`isContactWindowRetreat`) is under the retreat speed
     /// limit (`retreatSpeedLimitSeconds` after entry), no vertex moves further from where it began the substep than
     /// `retreatMaxSpeed` x substep, before the walls are projected. A retreat keeps the accepted pose, so a body the window
@@ -7212,11 +7256,12 @@ public final class PhysicsWorld {
     /// the same way). The factor is smoothed along each loop: a clamp per vertex left a one-frame 12 px notch (Rabbit-Cookie,
     /// window 0.4 m/frame), and one factor for the whole body held it squashed on the wall for the whole limit and let
     /// it spring off at 49 mm/frame afterwards (measured 2026-12-06, wsweep edge).
-    private func boundCorridorRetreatRecovery(_ b: BalloonInstance, dt: Double) {
+    /// `cap` (`recoveryRetreatEasesOutAfterPasses`): the bound per substep instead of `retreatMaxSpeed` x substep.
+    private func boundCorridorRetreatRecovery(_ b: BalloonInstance, dt: Double, cap capOverride: Double? = nil) {
         let body = b.body
         let start = body.selfCCDStartPositions
         guard start.count == body.vertexCount else { return }
-        let cap = Swift.max(settings.retreatMaxSpeed, 1e-3) * dt
+        let cap = capOverride ?? Swift.max(settings.retreatMaxSpeed, 1e-3) * dt
         let positions = body.solverPositions
         var raw = [Double](repeating: 1, count: body.vertexCount)
         var any = false

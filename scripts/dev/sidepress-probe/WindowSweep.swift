@@ -20,6 +20,9 @@
 // Env: BS_WS_FAMILIES, BS_WS_MOTION, BS_WS_TRAVEL, BS_WS_HEIGHT, BS_WS_DIR, BS_WS_GRAVITY, BS_WS_HOLD,
 // BS_WS_RETREAT=off (both retreat switches off), BS_WS_WIDTH (thin window width, 0.06), BS_WS_EDGEW, BS_WS_X,
 // BS_OUTLINES=<dir> (drawn outlines per case, .bsol for scripts/dev/visible-spike).
+// BS_WS_STAGE=<label>:<k0>-<k1>: for that case and raw frames k0...k1, one "wsstage" line per solver stage of every
+// substep (first attempt "try", recovery re-steps "rec"): the area centroid (mm), its move since the previous stage,
+// the largest vertex move since the previous stage and the area / settled area (which pass moves the outline).
 // Prints one CSV row per case (header first).
 import Foundation
 import BalloonCore
@@ -211,24 +214,56 @@ func runWindowSweep(policies: [BalloonShape: OrdinaryBirthMaterialPolicy], catal
                 } else { i32(0) }
                 h.write(d)
             }
+            // BS_WS_STAGE (see the header): per-stage outline moves inside the chosen frames.
+            var stageK = -1, stageTag = "try", stageSub = -1
+            var stagePrev: [Vector2] = [], stagePrevC = Vector2.zero
+            let stageSpec = env["BS_WS_STAGE"]?.split(separator: ":").map(String.init)
+            let stageRange: ClosedRange<Int>? = stageSpec.flatMap { s in
+                guard s.count == 2, s[0] == label else { return nil }
+                let r = s[1].split(separator: "-").compactMap { Int($0) }
+                return (r.first ?? 0)...(r.last ?? Int.max)
+            }
+            if let range = stageRange {
+                SoftBalloon.diagnosticAnyStageHook = { name, body in
+                    guard range.contains(stageK) else { return }
+                    let x = body.positions, nx = body.nextVertex
+                    var a2 = 0.0, ac = Vector2.zero
+                    for i in x.indices where nx[i] >= 0 && nx[i] < x.count {
+                        let c = x[i].cross(x[nx[i]]); a2 += c; ac += (x[i] + x[nx[i]]) * c
+                    }
+                    let cen = abs(a2) > 1e-18 ? ac * (1 / (3 * a2)) : Vector2.zero
+                    if name == "0外力" { stageSub += 1; stagePrev = x; stagePrevC = cen }
+                    guard stagePrev.count == x.count else { stagePrev = x; stagePrevC = cen; return }
+                    var best = 0.0, bi = -1
+                    for i in x.indices { let d = x[i].distance(to: stagePrev[i]); if d > best { best = d; bi = i } }
+                    let dc = cen - stagePrevC
+                    print(String(format: "wsstage %@ f%d %@ s%d %@ c (%.2f, %.2f) dc (%+.2f, %+.2f) max %.2f @v%d area %.3f",
+                                 label, stageK, stageTag, stageSub, name, cen.x * 1000, cen.y * 1000, dc.x * 1000, dc.y * 1000,
+                                 best * 1000, bi, 0.5 * a2 / area0))
+                    stagePrev = x; stagePrevC = cen
+                }
+            }
+            defer { if stageRange != nil { SoftBalloon.diagnosticAnyStageHook = nil } }
             var n = 0
             for (k, raw) in raws.enumerated() {
                 t += dt; n += 1
+                stageK = k; stageTag = "try"; stageSub = -1
                 let velocity = raw.previous.map { (raw.frame.center - $0.center) * (1 / dt) } ?? .zero
                 let rawWindow = WindowObstacle(id: 20, frame: raw.frame, previousFrame: raw.previous, velocity: velocity,
                                                layer: .normal, cornerRadius: corner)
                 let obs = interp.step(raw: snapshot([rawWindow]), dt: dt)
                 lastWindows = obs.windows
-                var accepted = false
+                var accepted = false, recoveredNow = false
                 do {
                     f = try w.stepOwned(realElapsed: dt, obstacles: obs, commands: [], substepsPerFrame: substeps)
                     accepted = true
                 } catch {
                     throwsN += 1
                     if firstErr.isEmpty { firstErr = "f\(k):" + String(String(describing: error).prefix(70)).replacingOccurrences(of: ",", with: ";").replacingOccurrences(of: "\n", with: " ") }
+                    stageTag = "rec"; stageSub = -1
                     let r = w.recoverRefusedFrame(realElapsed: dt, obstacles: obs, commands: [], substepsPerFrame: substeps)
                     if let fr = r.frame {
-                        f = fr; recovered += 1; accepted = true
+                        f = fr; recovered += 1; accepted = true; recoveredNow = true
                         forced.append(r.event.forced.map { "\($0.layer.rawValue):\($0.how)" }.joined(separator: "+"))
                     } else if r.event.rolledBack && consecutive < dropLimit {
                         drops += 1; consecutive += 1; maxConsecutive = max(maxConsecutive, consecutive)
@@ -263,7 +298,7 @@ func runWindowSweep(policies: [BalloonShape: OrdinaryBirthMaterialPolicy], catal
                     let counts = PhysicsWorld.diagnosticRetreatCounts.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: ";")
                     PhysicsWorld.diagnosticRetreatCounts = [:]
                     print(String(format: "trace %@ f%d %@ %@ layer %@ centroid (%.4f, %.4f) move %.1f mm inside %d selfX %d area %.3f win x %.3f..%.3f retries %d box x %.3f..%.3f y %.3f..%.3f reason %@ tick %d sq %.2f [%@]",
-                                 label, k, raw.phase, accepted ? "ok" : "refused", b.layer.rawValue, Double(c.x), Double(c.y), move,
+                                 label, k, raw.phase, recoveredNow ? "recovered" : accepted ? "ok" : "refused", b.layer.rawValue, Double(c.x), Double(c.y), move,
                                  inside, sx, ratio, raw.frame.minX, raw.frame.maxX, sweepFrames,
                                  all.map(\.x).min() ?? 0, all.map(\.x).max() ?? 0, all.map(\.y).min() ?? 0, all.map(\.y).max() ?? 0,
                                  rd?.reason ?? "-", rd?.enteredTick ?? -1, rd?.worstSqueeze ?? -1, counts))

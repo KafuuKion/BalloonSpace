@@ -14,7 +14,11 @@ import Foundation
     private static let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.4, height: 1.6))
     private let dt = 1.0 / 60.0
 
-    private struct Outcome { var maxDropped = 0, recovered = 0, left = false, areaEnd = 0.0, leaveMove = 0.0, moveMaxAfterLeave = 0.0 }
+    private struct Outcome {
+        var maxDropped = 0, recovered = 0, left = false, areaEnd = 0.0, leaveMove = 0.0, moveMaxAfterLeave = 0.0
+        /// The largest vertex move (mm) in the frame the balloon left the normal layer (the recovered frame).
+        var leaveVertexMove = 0.0
+    }
 
     private static func area(_ pts: [Vector2], _ sizes: [Int]) -> Double {
         var k = 0, a = 0.0
@@ -29,12 +33,17 @@ import Foundation
     /// it for 10 frames, moves right `step` per frame until flush with the display edge and stays 90 frames. Fed as the
     /// App feeds windows: a refused frame is recovered (`recoverRefusedFrame`) or dropped.
     private func run(_ shape: BalloonShape, step: Double, refuseAtEnd: Bool = true, gravity: Bool = false,
-                     easeOut: Bool = false) throws -> Outcome {
-        let saved = (PhysicsWorld.refuseCollapsedFrameEnd, PhysicsWorld.closingWallPinch, PhysicsWorld.recoveryRetreatEasesOut)
+                     easeOut: Bool = false, afterPasses: Bool = false) throws -> Outcome {
+        let saved = (PhysicsWorld.refuseCollapsedFrameEnd, PhysicsWorld.closingWallPinch, PhysicsWorld.recoveryRetreatEasesOut,
+                     PhysicsWorld.recoveryRetreatEasesOutAfterPasses)
         PhysicsWorld.refuseCollapsedFrameEnd = refuseAtEnd
         PhysicsWorld.closingWallPinch = 0
         PhysicsWorld.recoveryRetreatEasesOut = easeOut
-        defer { (PhysicsWorld.refuseCollapsedFrameEnd, PhysicsWorld.closingWallPinch, PhysicsWorld.recoveryRetreatEasesOut) = saved }
+        PhysicsWorld.recoveryRetreatEasesOutAfterPasses = afterPasses
+        defer {
+            (PhysicsWorld.refuseCollapsedFrameEnd, PhysicsWorld.closingWallPinch, PhysicsWorld.recoveryRetreatEasesOut,
+             PhysicsWorld.recoveryRetreatEasesOutAfterPasses) = saved
+        }
         var s = PhysicsSettings()
         if !gravity { s.gravity = 0 }
         let p = try ProductionWorld(s, seed: 1, display: Self.display)
@@ -69,7 +78,7 @@ import Foundation
         let path = Array(repeating: xs[0], count: 10) + xs.dropFirst() + Array(repeating: x1, count: 90)
         var interp = WindowFrameInterpolator()
         var out = Outcome(), dropped = 0
-        var last: Vector2?
+        var last: Vector2?, lastPoints: [Vector2] = []
         for (k, x) in path.enumerated() {
             t += dt
             let previous = k > 0 ? rect(path[k - 1]) : nil
@@ -93,9 +102,15 @@ import Foundation
             let b = f.metadata.balloons[bi]
             let c = Vector2(x: Double(b.areaCentroid.x), y: Double(b.areaCentroid.y))
             let move = last.map { (c - $0).length * 1000 } ?? 0
+            let points = f.physicalBoundary(bi)
             if out.left { out.moveMaxAfterLeave = max(out.moveMaxAfterLeave, move) }
-            else if b.layer != .normal { out.left = true; out.leaveMove = move }
-            last = c
+            else if b.layer != .normal {
+                out.left = true; out.leaveMove = move
+                if points.count == lastPoints.count {
+                    out.leaveVertexMove = zip(points, lastPoints).map { ($0 - $1).length * 1000 }.max() ?? 0
+                }
+            }
+            last = c; lastPoints = points
             out.areaEnd = Self.area(f.physicalBoundary(bi), b.loopSizes) / area0
         }
         return out
@@ -129,5 +144,24 @@ import Foundation
         #expect(off.moveMaxAfterLeave >= 60, "off \(off.moveMaxAfterLeave) mm after, \(off.leaveMove) mm at the recovery")
         #expect(on.moveMaxAfterLeave < 30, "on \(on.moveMaxAfterLeave) mm after, \(on.leaveMove) mm at the recovery")
         #expect(on.maxDropped == 0 && on.areaEnd > 0.9, "area \(on.areaEnd)")
+    }
+
+    /// `recoveryRetreatEasesOutAfterPasses` (off by default): the forced retreat is bounded after the last position pass of
+    /// every substep, at `maxFrameDisplacement` (40 mm) per frame, so the recovered frame itself no longer jumps either.
+    /// Probe (wsweep edge, 2026-12-06), largest vertex move in the recovered frame: Round with gravity at 0.1 m per frame
+    /// 290 mm off, 186 mm with `recoveryRetreatEasesOut`, 40 mm with this; Treble without gravity at 0.02: 294, 249, 40.
+    @Test func recoveredFrameDoesNotJumpWithBoundAfterPasses() throws {
+        let off = try run(.round, step: 0.1, gravity: true)
+        let on = try run(.round, step: 0.1, gravity: true, afterPasses: true)
+        #expect(off.recovered >= 1 && on.recovered >= 1)
+        #expect(off.leaveVertexMove >= 100, "off \(off.leaveVertexMove) mm")
+        #expect(on.leaveVertexMove <= 41, "on \(on.leaveVertexMove) mm (centroid \(on.leaveMove) mm)")
+        #expect(on.leaveMove < 30, "centroid \(on.leaveMove) mm at the recovery")
+        #expect(on.moveMaxAfterLeave < 30, "\(on.moveMaxAfterLeave) mm after the recovery")
+        #expect(on.maxDropped == 0 && on.areaEnd > 0.9, "area \(on.areaEnd)")
+        let treble = try run(.treble, step: 0.02, afterPasses: true)
+        #expect(treble.recovered >= 1 && treble.maxDropped == 0)
+        #expect(treble.leaveVertexMove <= 41, "Treble \(treble.leaveVertexMove) mm")
+        #expect(treble.areaEnd > 0.9, "Treble area \(treble.areaEnd)")
     }
 }
