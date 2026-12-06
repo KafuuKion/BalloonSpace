@@ -206,6 +206,9 @@ final class SettingsModel: ObservableObject {
     }
 
     // Keep curve writes on the checked durable adapter, never the auto-saving binding.
+    /// The stored curve library could not be read by this build (kept untouched in the settings file).
+    var materialCurvesUnreadable: Bool { NC7StableCheckpoint.hasUnreadableMaterialCurves }
+
     func materialCurveEditor(for curve: MaterialCurveConfiguration) -> MaterialCurveSettingsEditor {
         MaterialCurveSettingsEditor(store: store, curve: curve)
     }

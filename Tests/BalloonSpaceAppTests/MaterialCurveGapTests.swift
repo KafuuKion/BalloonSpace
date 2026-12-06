@@ -167,4 +167,73 @@ import BalloonCore
         // A closed editor cannot save twice.
         #expect(throws: MaterialCurveFailure.staleEditor) { try editor.save(asNewCurve: true) }
     }
+
+    // MARK: Repeated import and an unreadable stored library
+
+    @Test func importingIdenticalContentAgainDoesNotStackADuplicate() throws {
+        let existing = try curve(id: "curve-a", name: "A")
+        let original = try MaterialCurveLibrary(configurations: [existing], selectedID: "curve-a")
+        // Same content under a fresh id, as every re-import of the same file produces.
+        let again = try MaterialCurveLibrary(configurations: [try curve(id: "other-id", name: "A")])
+        let outcome = try MaterialCurveLibraryFile.appendNewCopies(from: again, to: original)
+        #expect(outcome.added.isEmpty)
+        #expect(outcome.alreadyPresent == ["A"])
+        #expect(outcome.library == original)
+        #expect(materialCurveAlreadyPresentMessage(outcome.alreadyPresent).contains("「A」"))
+
+        // Different content under the same name is still added as a copy.
+        let changed = try MaterialCurveConfiguration(id: "c3", name: "A", maxStretch: 3,
+            points: [.init(stretch: 1, tensionNPerM: 0), .init(stretch: 2, tensionNPerM: 11),
+                     .init(stretch: 3, tensionNPerM: 30)],
+            pressurePreview: .init(unstretchedRadiusM: 0.035))
+        let mixed = try MaterialCurveLibrary(configurations: [try curve(id: "x", name: "A"), changed])
+        let second = try MaterialCurveLibraryFile.appendNewCopies(from: mixed, to: original)
+        #expect(second.added.count == 1 && second.added[0].name == "A" && second.added[0].points[1].tensionNPerM == 11)
+        #expect(second.alreadyPresent == ["A"])
+        #expect(second.library.configurations.count == 2 && second.library.configurations[0] == existing)
+        #expect(second.library.selectedID == "curve-a")
+
+        // A file that repeats the same curve twice adds it once.
+        let twice = try MaterialCurveLibrary(configurations: [try curve(id: "p", name: "B"), try curve(id: "q", name: "B")])
+        let third = try MaterialCurveLibraryFile.appendNewCopies(from: twice, to: original)
+        #expect(third.added.count == 1 && third.alreadyPresent == ["B"])
+
+        // The plain append used by tests and exports is unchanged.
+        #expect(try MaterialCurveLibraryFile.appendCopies(from: again, to: original).configurations.count == 2)
+    }
+
+    @Test func anUnreadableStoredLibraryRefusesSavesAndStaysUntouched() throws {
+        let root = try temporaryRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let original = try MaterialCurveLibrary(configurations: [curve()], selectedID: "curve-a")
+        var stored = original
+        var committed = 0
+        let editor = MaterialCurveSettingsEditor(curve: original.configurations[0], current: { stored },
+                                                 commit: { stored = $0; committed += 1 }, backupRoot: root,
+                                                 libraryUnreadable: { true })
+        var form = MaterialCurveEditorForm(editor.draft)
+        form.rows[1].tension = "12"
+        editor.draft = try form.draft()
+        #expect(throws: MaterialCurveLibraryUnreadable.self) { try editor.save() }
+        #expect(throws: MaterialCurveLibraryUnreadable.self) { try editor.save(asNewCurve: true) }
+        #expect(committed == 0 && stored == original && editor.lastBackup == nil)
+        #expect(!FileManager.default.fileExists(atPath: root.appendingPathComponent("curve-backups").path))
+
+        #expect(throws: MaterialCurveLibraryUnreadable.self) {
+            try MaterialCurveLibraryUnreadable.refuseWriteIfUnreadable(true)
+        }
+        #expect(throws: Never.self) { try MaterialCurveLibraryUnreadable.refuseWriteIfUnreadable(false) }
+    }
+
+    @Test func unreadableLibraryMessagesAreDistinctFromTheEmptyLibraryMessage() {
+        let empty = "曲线库为空。新建示例或导入已有曲线库。"
+        let unreadable = "曲线库无法读取，此版本无法显示其中的曲线。文件保持原样，未被改动；为避免覆盖，已禁止修改曲线库。"
+        #expect(empty != unreadable)
+        let previous = Localization.current
+        defer { Localization.current = previous }
+        for language in [AppLanguage.en, .ja] {
+            Localization.current = language
+            #expect(L(unreadable) != L(empty) && L(unreadable) != unreadable)
+        }
+    }
 }

@@ -6,6 +6,7 @@ final class MaterialCurveSettingsEditor {
     private let currentLibrary: () -> MaterialCurveLibrary
     private let commit: (MaterialCurveLibrary) throws -> Void
     private let backupRoot: URL?
+    private let libraryUnreadable: () -> Bool
     let original: MaterialCurveLibrary
     var draft: MaterialCurveEditorDraft
     /// Backup of `original` written before a save replaced an existing curve.
@@ -13,12 +14,15 @@ final class MaterialCurveSettingsEditor {
     private var closed = false
     convenience init(store: SettingsStore, curve: MaterialCurveConfiguration) {
         self.init(curve: curve, current: { store.settings.materialCurves },
-                  commit: { try store.commitMaterialCurves($0) }, backupRoot: LiquidReleaseBootstrap.dataRoot)
+                  commit: { try store.commitMaterialCurves($0) }, backupRoot: LiquidReleaseBootstrap.dataRoot,
+                  libraryUnreadable: { NC7StableCheckpoint.hasUnreadableMaterialCurves })
     }
     /// Store-free seam: tests pass an in-memory library and a temporary backup root.
     init(curve: MaterialCurveConfiguration, current: @escaping () -> MaterialCurveLibrary,
-         commit: @escaping (MaterialCurveLibrary) throws -> Void, backupRoot: URL?) {
+         commit: @escaping (MaterialCurveLibrary) throws -> Void, backupRoot: URL?,
+         libraryUnreadable: @escaping () -> Bool = { false }) {
         currentLibrary = current; self.commit = commit; self.backupRoot = backupRoot
+        self.libraryUnreadable = libraryUnreadable
         original = current()
         draft = .init(curve)
     }
@@ -29,6 +33,8 @@ final class MaterialCurveSettingsEditor {
     func cancel() { closed = true }
     /// `asNewCurve` saves the draft under a fresh ID and leaves the opened curve untouched.
     func save(applyToFutureBirths: Bool = false, asNewCurve: Bool = false) throws {
+        // A stored library this build cannot read is never replaced by a save.
+        try MaterialCurveLibraryUnreadable.refuseWriteIfUnreadable(libraryUnreadable())
         guard !closed, currentLibrary() == original else { throw MaterialCurveFailure.staleEditor }
         // Dynamic custom-law callers, cold identity and failure propagation are not
         // accepted yet, including in non-daily candidate builds. Library-only editing remains usable.

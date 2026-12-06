@@ -349,7 +349,47 @@ enum MaterialCurveCSV {
     }
 }
 
+/// The curve library stored in the settings could not be read or decoded by this
+/// build. Nothing is repaired or overwritten; every library write is refused.
+struct MaterialCurveLibraryUnreadable: Error, Equatable {
+    static func refuseWriteIfUnreadable(_ unreadable: Bool) throws {
+        if unreadable { throw MaterialCurveLibraryUnreadable() }
+    }
+}
+
 extension MaterialCurveLibraryFile {
+    /// Same curve content: everything except the identity (id).
+    static func hasSameContent(_ a: MaterialCurveConfiguration, _ b: MaterialCurveConfiguration) -> Bool {
+        a.name == b.name && a.maxStretch == b.maxStretch && a.points == b.points
+            && a.pressurePreview == b.pressurePreview
+    }
+
+    struct AppendOutcome {
+        let library: MaterialCurveLibrary
+        let added: [MaterialCurveConfiguration]
+        /// Names of selected curves whose identical content is already in the library.
+        let alreadyPresent: [String]
+    }
+
+    /// Like `appendCopies`, but a curve with the same content as one already in the
+    /// library (or earlier in this batch) is not added again. Different content
+    /// under the same name is still added as a copy.
+    static func appendNewCopies(from imported: MaterialCurveLibrary, to original: MaterialCurveLibrary,
+                                selecting copyIDs: Set<String>? = nil) throws -> AppendOutcome {
+        var known = original.configurations
+        var fresh: [MaterialCurveConfiguration] = []
+        var present: [String] = []
+        for curve in imported.configurations where copyIDs?.contains(curve.id) ?? true {
+            if known.contains(where: { hasSameContent($0, curve) }) { present.append(curve.name); continue }
+            known.append(curve); fresh.append(curve)
+        }
+        let kept = try MaterialCurveLibrary(configurations: fresh, selectedID: nil)
+        let library = fresh.isEmpty ? original
+            : try appendCopies(from: kept, to: original, selecting: nil)
+        let added = Array(library.configurations.dropFirst(original.configurations.count))
+        return AppendOutcome(library: library, added: added, alreadyPresent: present)
+    }
+
     /// Keeps `library` as an automatic .bscurve backup (newest 10) under
     /// `<root>/curve-backups`. Returns the backup's file name, or nil when
     /// there is nothing to keep or the write failed.

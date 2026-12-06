@@ -160,6 +160,9 @@ final class SettingsStore {
 
     /// Durable library-only write. Daily builds retain the owned queue/admission route.
     func commitMaterialCurves(_ library: MaterialCurveLibrary) throws {
+        // The stored library is unreadable here and only carried through saves;
+        // writing a new one would replace it, so refuse and leave it untouched.
+        try MaterialCurveLibraryUnreadable.refuseWriteIfUnreadable(NC7StableCheckpoint.hasUnreadableMaterialCurves)
         _ = try library.savedData()
         try updateAdmitted { $0.materialCurves = library }
     }

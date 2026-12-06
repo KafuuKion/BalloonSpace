@@ -106,6 +106,13 @@ enum NC7StableCheckpoint {
     /// save while the in-memory library is still the empty stand-in, so a save
     /// never replaces the user's library with an empty one.
     private static var carriedMaterialCurves: CandidateJSON?
+    /// True while the stored curve library could not be read by this build and is
+    /// only carried through settings saves. The library UI shows a distinct
+    /// message and refuses writes to the library until this is no longer true.
+    static var hasUnreadableMaterialCurves: Bool {
+        policyLock.lock(); defer { policyLock.unlock() }
+        return carriedMaterialCurves != nil
+    }
     /// Digest of the carried library the user was already told about; stored
     /// next to it so the launch notice is not repeated for the same library.
     private static let carriedMaterialCurvesNoticeKey = "materialCurvesUnreadableNoticeSHA256"

@@ -52,11 +52,12 @@ struct MaterialCurveLibraryView: View {
                 }
                 HStack {
                     Button(L("新建示例曲线")) { session.newExample() }
-                    .disabled(model.settings.materialCurves.configurations.count >= 64)
+                    .disabled(model.settings.materialCurves.configurations.count >= 64 || model.materialCurvesUnreadable)
                     Button(L("导入曲线库或 CSV…")) {
                         importCompletion = session.prepareImport()
                         importing = importCompletion != nil
                     }
+                    .disabled(model.materialCurvesUnreadable)
                     Button(L("导出已保存的库…")) { beginExport() }
                     Button(L("清除曲线选择")) { session.select(nil) }
                         .disabled(model.settings.materialCurves.selectedID == nil)
@@ -152,7 +153,11 @@ struct MaterialCurveLibraryView: View {
                 Text(L("曲线暂未应用到气球，选择尚不可用；曲线库可先编辑、导入与导出。"))
                     .font(.caption).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                if configurations.isEmpty {
+                if model.materialCurvesUnreadable {
+                    Text(L("曲线库无法读取，此版本无法显示其中的曲线。文件保持原样，未被改动；为避免覆盖，已禁止修改曲线库。"))
+                        .foregroundStyle(.orange).padding(.vertical, 24)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else if configurations.isEmpty {
                     Text(L("曲线库为空。新建示例或导入已有曲线库。"))
                         .foregroundStyle(.secondary).padding(.vertical, 24)
                 }
@@ -429,11 +434,19 @@ final class MaterialCurveLibrarySession: ObservableObject {
         do {
             if appendCopies || pending.note != nil {
                 guard pending.canAppendCopies else { return }
-                let updated = try MaterialCurveLibraryFile.appendCopies(from: pending.imported, to: pending.original,
-                                                                       selecting: pending.copyIDs)
-                try model.restoreMaterialCurveLibrary(updated, replacing: pending.original)
-                registerUndo(restoring: pending.original, replacing: updated, change: .append)
-                status = L("曲线副本已添加；原曲线库保持不变。")
+                let outcome = try MaterialCurveLibraryFile.appendNewCopies(from: pending.imported, to: pending.original,
+                                                                          selecting: pending.copyIDs)
+                if outcome.added.isEmpty {
+                    // Identical content is already stored: nothing is written, nothing stacks up.
+                    status = materialCurveAlreadyPresentMessage(outcome.alreadyPresent)
+                } else {
+                    try model.restoreMaterialCurveLibrary(outcome.library, replacing: pending.original)
+                    registerUndo(restoring: pending.original, replacing: outcome.library, change: .append)
+                    status = L("曲线副本已添加；原曲线库保持不变。")
+                    if !outcome.alreadyPresent.isEmpty {
+                        status += " " + materialCurveAlreadyPresentMessage(outcome.alreadyPresent)
+                    }
+                }
             } else {
                 let backup = pending.original != pending.imported ? backupLibrary(pending.original) : nil
                 try model.restoreMaterialCurveLibrary(pending.imported, replacing: pending.original)
@@ -793,7 +806,16 @@ private struct MaterialCurveLibraryDocument: FileDocument {
     }
 }
 
+/// Names the curves skipped because identical content is already in the library.
+func materialCurveAlreadyPresentMessage(_ names: [String]) -> String {
+    let list = names.map { "「" + $0 + "」" }.joined(separator: "、")
+    return String(format: L("%@ 已在曲线库中（内容相同），未重复添加。"), list)
+}
+
 private func materialCurveMessage(_ error: Error) -> String {
+    if error is MaterialCurveLibraryUnreadable {
+        return L("曲线库无法读取，文件保持原样、未被改动；为避免覆盖，此版本不会修改曲线库。")
+    }
     if let error = error as? MaterialCurveCSV.Failure {
         switch error {
         case .header: return L("CSV 首行须含 lambda 与 dP_Pa 列（可选 T_N_per_m）。原文件未改变。")
