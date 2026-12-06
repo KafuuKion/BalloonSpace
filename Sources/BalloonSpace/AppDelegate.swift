@@ -796,11 +796,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 item = top; menu = NSMenu(title: "BalloonSpace"); menu.autoenablesItems = false
                 menu.addItem(top); index = 0
             }
+            // As the pin and nozzle routes: a disabled item cannot be chosen in the real menu.
+            guard item.isEnabled else {
+                throw IPCError("Product menu item is disabled: \(item.title) — \(item.toolTip ?? "")")
+            }
             let before = owned.productBatchCount()
             menu.performActionForItem(at: index)
             let after = owned.productBatchCount()
             guard after > before else { throw IPCError("Native menu action enqueued no product command") }
-            return ["dispatched": .bool(true), "title": .string(item.title),
+            return ["dispatched": .bool(true), "title": .string(item.title), "toolTip": .string(item.toolTip ?? ""),
                 "action": .string(action), "selector": .string(item.action.map(NSStringFromSelector) ?? ""),
                 "commandBatches": .number(Double(after - before)), "menuShown": .bool(false)]
         }
