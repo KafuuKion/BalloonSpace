@@ -1,6 +1,6 @@
 # BalloonSpace
 
-macOS桌面软体气球项目。项目当前暂停，本机生产源码基准对应1.5.17 build43；当前状态、源码身份和下一步统一见[PROJECT_STATUS.md](PROJECT_STATUS.md)。
+macOS桌面软体气球项目。1.5.x 生产线冻结在 1.5.17 build43；2D 引擎自 2026-12-02 起在分支 `claude/2d-continuation` 上续做，进度入口是 [HANDOFF-PROGRESS.md](HANDOFF-PROGRESS.md)。当前状态、源码身份和下一步统一见[PROJECT_STATUS.md](PROJECT_STATUS.md)。
 
 ## 从这里开始
 
@@ -14,7 +14,7 @@ macOS桌面软体气球项目。项目当前暂停，本机生产源码基准对
 
 `Sources/`和`Tests/`保存产品源码、测试源码及固定夹具；产品资源与艺术源分别位于`Resources/`和`balloon-assets/`。过程资料、实验条件、结果和冷数据按`data/README.md`归题。普通临时测试输出使用系统临时目录。
 
-`build/`保留1.2.2比较基线、1.3.0正式交付和1.5.17候选。当前SVGNext打包身份由`packaging/SVGNext-Info.plist`与`packaging/liquid/build-profile.json`确定；其他profile保留各自来源身份。
+`build/`不入 Git，内容随机器不同：原 Mac 上保留1.2.2比较基线、1.3.0正式交付和1.5.17候选；2D 线的 dev 包由 `scripts/build_app.sh` 生成。当前SVGNext打包身份由`packaging/SVGNext-Info.plist`与`packaging/liquid/build-profile.json`确定；其他profile保留各自来源身份。
 
 开发恢复时按现行profile选择构建、测试或运行入口。构建前先查对应说明与输入；临时缓存按项目规范生成。旧实验的代码、条件与结论通过历史入口查询。
 

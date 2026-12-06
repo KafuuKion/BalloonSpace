@@ -12,7 +12,7 @@
 
 当前源码及profile入口见[项目地图](PROJECT_MAP.md)。云端实验和本机基准各有来源身份，交换时沿既有CURRENT目录与记录核对，避免覆盖较新云端结果。
 
-## 本机候选 1.5.20 build 46
+## 1.5.x 线：候选 1.5.20 build 46（原 Mac 的记录，2D 线未用）
 
 本候选直接从冻结的 **1.5.17 build 43**（`8a34567eb13e14cdf69abad8dc5b2ee43830c3be`）续接，不叠加独立保留的 build 44（`87b7068d6`）或 build 45（`91b8d7e17`）。只选入两项源码：同一表面提交复用球间光照的等效半径（来源 `780703c48`），将本 App 的普通层级 Settings 窗纳入既有指针遮挡采样（来源 `1e949aac1`）。不改材料、物理、Dock 路由，不增加测试或诊断框架。
 
@@ -20,9 +20,9 @@
 
 ## 2D 接续线（`claude/2d-continuation`）
 
-2026-12-02 起按交接包 [`docs/BalloonSpace-2D-Handoff-2026-12-02/`](docs/BalloonSpace-2D-Handoff-2026-12-02/START.md)（PLAN 批次 A–C、BACKLOG 13 项）续做 2D 引擎：通用算法（七族同一算法）、物理与渲染提速、侧压/颈部/尖刺与堆入睡等，新机制多为默认关的选项。逐条进展、闸门结果与下一步见 [HANDOFF-PROGRESS.md](HANDOFF-PROGRESS.md)。
+2026-12-02 起按交接包 [`docs/BalloonSpace-2D-Handoff-2026-12-02/`](docs/BalloonSpace-2D-Handoff-2026-12-02/START.md)（PLAN 批次 A–C、BACKLOG 13 项）续做 2D 引擎：通用算法（七族同一算法）、物理与渲染提速、侧压/颈部/尖刺与堆入睡等，新机制多为默认关的选项。现状与新进展见 [HANDOFF-PROGRESS.md](HANDOFF-PROGRESS.md)；2026-12-02 至 12-07 的逐条记录在 [2d-progress-log-20261202-20261207.md](docs/handoff/2d-progress-log-20261202-20261207.md)。接手的 agent 从[接手指引](docs/handoff/takeover-guide.md)开始。
 
-**里程碑版本（2026-12-06）**：按用户 2026-12-06 13:50 的要求，在该分支上打标签 `2d-milestone-20261206`。内容、构建与测试命令、验证结果、已知边界和待用户决定的事项见[发布说明](docs/releases/2d-milestone-20261206.md)。dev 包为 1.5.102 build 152（`com.balloonspace.svg-next-candidate`），只在本机上屏冒烟过（2026-12-05 起，数据根放在 tmp），未做帧率与手感验收，未签名、未公证、未合入 `main`。此后的工作按随时可中断、可由其他 agent 接手的方式继续，接手入口仍是 HANDOFF-PROGRESS.md。
+**里程碑版本（2026-12-06）**：按用户 2026-12-06 13:50 的要求，在该分支上打标签 `2d-milestone-20261206`。内容、构建与测试命令、验证结果、已知边界和待用户决定的事项见[发布说明](docs/releases/2d-milestone-20261206.md)。dev 包为 1.5.102 build 152（`com.balloonspace.svg-next-candidate`），只在本机上屏冒烟过（2026-12-05 起，数据根放在 tmp），未做帧率与手感验收，未签名、未公证、未合入 `main`。此后的工作按随时可中断、可由其他 agent 接手的方式继续；里程碑后合入的选项全部默认关，改默认等用户在[待决定页](docs/reviews/pending-decisions-20261206.md)上决定。
 
 ## 整理与后续
 
