@@ -1547,6 +1547,32 @@ func selectedDryAreaCollapsed(rigid: Bool, environment: GasEnvironment, tensionS
     return false
 }
 
+/// The numerical-area check alone for the current pose (no rigid trial). `membraneBendLimit`'s area guard compares it
+/// with the pose before its moves; the frame-end refusal uses `selectedDryAreaCollapsed(rigid:environment:tensionScale:)`.
+func selectedDryAreaCollapsed() -> Bool { selectedDryAreaCollapsed(in: workingPositions) }
+/// The numerical areas of the selected dry regions in another pose of this body, in region order
+/// (`membraneBendLimit` compares its moves with the pose before them).
+func selectedDryNumericalAreas(in pose: [Vector2]) -> [Double] {
+    var points: [BodyGasReference.Point]?
+    var areas: [Double] = []
+    for region in regions {
+        guard let binding = region.selectedDryBinding else { continue }
+        if points == nil { points = pose.map { BodyGasReference.Point(x: $0.x, y: $0.y) } }
+        areas.append(binding.evaluator.numericalArea(points: points!))
+    }
+    return areas
+}
+func selectedDryAreaCollapsed(in pose: [Vector2]) -> Bool {
+    var points: [BodyGasReference.Point]?
+    for region in regions {
+        guard let binding = region.selectedDryBinding else { continue }
+        if points == nil { points = pose.map { BodyGasReference.Point(x: $0.x, y: $0.y) } }
+        let area = binding.evaluator.numericalArea(points: points!)
+        if !(area.isFinite && area > 0) { return true }
+    }
+    return false
+}
+
 /// The frozen area a region carries into the next frame's gas update: what `updateWorldFreeze(rigid:)` leaves at the
 /// next frame's start when the world's rigid state stays `rigid`. nil: the next gas update takes the numerical path.
 private func nextFrameFrozenArea(_ region: Region, rigid: Bool) -> Double? {
@@ -17003,6 +17029,13 @@ extension SoftBalloon {
     /// 1.87 mm (no jump over 10 pt either way). Feel 37.1/18.5/15.6/13.0 mm, lag 19.2 mm unchanged.
     /// Treble cycle f182: the knot stem no longer lies 4 mm beyond its lifted root (tip turn 161 ->
     /// 96 degrees; the stem gathers into about a millimetre at the neck end on the face). Off by default.
+    /// Pressed vertices must slide: with `membraneBendLimitPressed` 0 the knot needles barely change
+    /// (1728 -> 1638, peak 9.4 px), because the needle tip is the stem end lying on the face.
+    /// Retreat-pop matrix: one recovered refused frame more than the default (Rabbit-Cookie cover r g0
+    /// D 0.4, f210 "nonpositive numerical area" as the covering window vanishes from a balloon pressed
+    /// with all 226 vertices in contact; the trajectories differ by 2.5 mm from f150 and by up to 140 mm
+    /// at f209, and every sliding variant, the area guard and `membraneBendLimitMergedEdge` included,
+    /// still meets it). Window sweep: 840 cases, no refused frame either way.
     public static var membraneBendLimit = 0.0
     public static var membraneBendLimitOverGoal = 30.0
     public static var membraneBendLimitArm = 0.002
@@ -17017,11 +17050,20 @@ extension SoftBalloon {
     /// this substep or the last: 0 all; 1 not where a screen wall pressed one; 2 only where a window
     /// pressed one and no screen wall did; 3 like 2 with another balloon counting as a window.
     public static var membraneBendLimitScope = 0
+    /// A call whose moves leave a region (body, tied mouth piece) with no area, or a selected dry region the
+    /// next substep would refuse ("nonpositive numerical area"), is undone.
+    public static var membraneBendLimitKeepsAreas = true
+    /// 1: undo only when an area the moves found positive is no longer positive; 2: also when they take a
+    /// nonpositive area further down.
+    public static var membraneBendLimitAreaGuard = 2
+    /// Metres (0 = off): a pressed vertex with an edge shorter than this stays (merged runs keep their order).
+    public static var membraneBendLimitMergedEdge = 0.0
     /// Diagnosis (only while `diagnosticBendLimitRecording`): vertices the limit moved (all bodies, since the
     /// last reset) and, per vertex index, how often its turn exceeded its cap, the largest such turn (degrees),
     /// the goal turn there and whether a contact pressed it.
     public static var diagnosticBendLimitRecording = false
     public static var diagnosticBendLimitMoves = 0
+    public static var diagnosticBendLimitUndone = 0
     public static var diagnosticBendLimitVertices: [Int: (count: Int, turn: Double, goal: Double, pressed: Bool)] = [:]
 
     func limitMembraneBend() {
@@ -17063,11 +17105,16 @@ extension SoftBalloon {
         }
         let notes = mouthFloorContactNormal.count == vertexCount && mouthFloorContactStamp.count == vertexCount
         let pressedMode = Self.membraneBendLimitPressed
+        let mergedEdge = Self.membraneBendLimitMergedEdge
         // The part of move d a vertex may take: pressed vertices keep to their contact.
         func allowed(_ v: Int, _ d: Vector2) -> Vector2 {
             guard notes, mouthFloorContactStamp[v] >= mouthFloorSubstep - 1 else { return d }
             // Screen walls hold their vertices (their friction is the tuned floor drag).
             if Self.membraneBendLimitWallsHold, mouthFloorContactKind.count == vertexCount, mouthFloorContactKind[v] == 1 { return .zero }
+            // A pressed vertex gathered with a neighbour (the window order rule's merged run) stays: sliding
+            // one of a merged pair along the face reverses their order.
+            if mergedEdge > 0, (workingPositions[nextVertex[v]] - workingPositions[v]).length < mergedEdge
+                || (workingPositions[v] - workingPositions[prevVertex[v]]).length < mergedEdge { return .zero }
             let n = mouthFloorContactNormal[v], out = d.dot(n)
             switch pressedMode {
             case 0: return .zero
@@ -17079,6 +17126,8 @@ extension SoftBalloon {
         let scope = Self.membraneBendLimitScope
         var tent: [(Int, Double)] = []
         var moved = 0
+        // Taken before the first move: the call is undone when its moves leave a region with no area.
+        var savedPositions: [Vector2] = [], savedPrevious: [Vector2] = []
         for pass in 0..<Swift.max(Self.membraneBendLimitPasses, 1) {
             var changed = false
             let forwardOrder = pass % 2 == 0
@@ -17152,12 +17201,43 @@ extension SoftBalloon {
                 for (v, phi) in tent where phi > 0 {
                     let d = allowed(v, move * phi)
                     guard d.lengthSquared > 0 else { continue }
+                    if savedPositions.isEmpty && Self.membraneBendLimitKeepsAreas {
+                        savedPositions = workingPositions; savedPrevious = workingPreviousPositions
+                    }
                     workingPositions[v] += d
                     if transport { workingPreviousPositions[v] += d }
                     changed = true; moved += 1
                 }
             }
             if !changed { break }
+        }
+        if !savedPositions.isEmpty {
+            // Do no harm: a region (the body or the tied mouth piece) whose area the moves took to zero or
+            // below, or took further below zero, undoes this call; so does the same for a selected dry
+            // region's numerical area, which the next substep refuses when it is not positive.
+            func harmed(_ before: Double, _ after: Double) -> Bool { !(after > 0) && (before > 0 || after < before) }
+            var collapsed = false
+            if Self.membraneBendLimitAreaGuard >= 2 {
+                for (b, a) in zip(selectedDryNumericalAreas(in: savedPositions), selectedDryNumericalAreas(in: workingPositions))
+                    where harmed(b, a) { collapsed = true; break }
+                if !collapsed {
+                    for region in regions where harmed(region.signedBoundaryArea(in: savedPositions),
+                                                       region.signedBoundaryArea(in: workingPositions)) { collapsed = true; break }
+                }
+            } else {
+                collapsed = selectedDryAreaCollapsed() && !selectedDryAreaCollapsed(in: savedPositions)
+                if !collapsed {
+                    for region in regions where region.signedBoundaryArea(in: savedPositions) > 0
+                        && !(region.signedBoundaryArea(in: workingPositions) > 0) { collapsed = true; break }
+                }
+            }
+            if collapsed {
+                workingPositions = savedPositions; workingPreviousPositions = savedPrevious
+                moved = 0
+                if Self.diagnosticBendLimitRecording {
+                    SoftBalloon.diagnosticCounterLock.lock(); SoftBalloon.diagnosticBendLimitUndone += 1; SoftBalloon.diagnosticCounterLock.unlock()
+                }
+            }
         }
         if moved > 0 && Self.diagnosticBendLimitRecording {
             SoftBalloon.diagnosticCounterLock.lock()

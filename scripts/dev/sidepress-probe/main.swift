@@ -127,6 +127,9 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     case "bendlimtr": SoftBalloon.membraneBendLimitTransport = value != 0   // 1: positions and history move together (default)
     case "bendlimwall": SoftBalloon.membraneBendLimitWallsHold = value != 0   // 1: vertices a screen wall pressed stay (default)
     case "bendlimscope": SoftBalloon.membraneBendLimitScope = Int(value)   // 0 all turns; 1 not near a screen wall contact; 2 only near a window contact; 3 window or balloon
+    case "bendlimmerged": SoftBalloon.membraneBendLimitMergedEdge = value / 1000   // mm: a pressed vertex with an edge shorter than this stays (0 off)
+    case "bendlimareag": SoftBalloon.membraneBendLimitAreaGuard = Int(value)   // area guard: 1 positive -> nonpositive only, 2 also deeper below zero (default)
+    case "bendlimarea": SoftBalloon.membraneBendLimitKeepsAreas = value != 0   // 1: a call that leaves a region without area is undone (default)
     case "wload": SoftBalloon.windowContactFrictionFromLoad = value != 0   // late window contact keeps no velocity into the window; friction from its own load
     case "wloadabs": SoftBalloon.windowContactLoadIgnoresWindowAdvance = value != 0   // wload: the late pass does not give a vertex the speed of a window advancing on it
     case "wloadmov": SoftBalloon.windowContactLoadMovingOnly = value != 0   // wload only at moving windows; static windows keep the transport
@@ -2654,9 +2657,9 @@ if args.count > 7 && args[7] == "reqj" {
             print("\(shape.rawValue) \(scen): \(n) frames\(failure.map { ", FAILED " + $0 } ?? "")")
             if SoftBalloon.membraneBendLimit > 0 {
                 let top = SoftBalloon.diagnosticBendLimitVertices.sorted { $0.value.count > $1.value.count }.prefix(16)
-                print("\(shape.rawValue) \(scen): bend limit moved \(SoftBalloon.diagnosticBendLimitMoves) vertex steps; over cap by vertex "
+                print("\(shape.rawValue) \(scen): bend limit moved \(SoftBalloon.diagnosticBendLimitMoves) vertex steps, \(SoftBalloon.diagnosticBendLimitUndone) calls undone; over cap by vertex "
                     + top.map { String(format: "v%d:%d(%.0f/%.0f%@)", $0.key, $0.value.count, $0.value.turn, $0.value.goal, $0.value.pressed ? "p" : "") }.joined(separator: " "))
-                SoftBalloon.diagnosticBendLimitMoves = 0; SoftBalloon.diagnosticBendLimitVertices = [:]
+                SoftBalloon.diagnosticBendLimitMoves = 0; SoftBalloon.diagnosticBendLimitUndone = 0; SoftBalloon.diagnosticBendLimitVertices = [:]
             }
         }
     }
@@ -2970,7 +2973,7 @@ func feelReport(_ name: String, drop: [FeelSample], drag: [FeelSample], cursor: 
         ((release..<drag.count).map { abs(drag[$0].c.x - holdRest) }.max() ?? 0) * 1000))
     if SoftBalloon.membraneBendLimit > 0 {
         let top = SoftBalloon.diagnosticBendLimitVertices.sorted { $0.value.count > $1.value.count }.prefix(16)
-        print("\(name) bend limit moved \(SoftBalloon.diagnosticBendLimitMoves) vertex steps; over cap by vertex "
+        print("\(name) bend limit moved \(SoftBalloon.diagnosticBendLimitMoves) vertex steps, \(SoftBalloon.diagnosticBendLimitUndone) calls undone; over cap by vertex "
             + top.map { String(format: "v%d:%d(%.0f/%.0f%@)", $0.key, $0.value.count, $0.value.turn, $0.value.goal, $0.value.pressed ? "p" : "") }.joined(separator: " "))
     }
     if SoftBalloon.freeWallGapFloor > 0 {
