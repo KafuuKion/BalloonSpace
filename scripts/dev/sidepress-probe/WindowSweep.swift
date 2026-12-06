@@ -42,6 +42,7 @@ func runWindowSweep(policies: [BalloonShape: OrdinaryBirthMaterialPolicy], catal
     let retreatOff = env["BS_WS_RETREAT"] == "off"
     let outlineDir = env["BS_OUTLINES"]
     let trace = env["BS_WS_TRACE"] == "1"   // one line per frame per case
+    if trace { PhysicsWorld.diagnosticRetreatCountsEnabled = true }
     let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.4, height: 1.6))
     let dt = 1.0 / 60, corner = 10 / 455.4, dropLimit = Int((3 / dt).rounded())
     typealias P = SIMD2<Double>
@@ -257,9 +258,15 @@ func runWindowSweep(policies: [BalloonShape: OrdinaryBirthMaterialPolicy], catal
                 if b.layer != .normal { wasRetreated = true }
                 if trace {
                     let sweepFrames = w.windowSweepCarryRetries
-                    print(String(format: "trace %@ f%d %@ %@ layer %@ centroid (%.4f, %.4f) move %.1f mm inside %d selfX %d area %.3f win x %.3f..%.3f retries %d",
+                    // Retreat reason and entry tick (snapshot diagnostics), and the pre-substep conditions counted this frame.
+                    let rd = f.metadata.retreatDiagnostics.first { $0.id == id }
+                    let counts = PhysicsWorld.diagnosticRetreatCounts.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: ";")
+                    PhysicsWorld.diagnosticRetreatCounts = [:]
+                    print(String(format: "trace %@ f%d %@ %@ layer %@ centroid (%.4f, %.4f) move %.1f mm inside %d selfX %d area %.3f win x %.3f..%.3f retries %d box x %.3f..%.3f y %.3f..%.3f reason %@ tick %d sq %.2f [%@]",
                                  label, k, raw.phase, accepted ? "ok" : "refused", b.layer.rawValue, Double(c.x), Double(c.y), move,
-                                 inside, sx, ratio, raw.frame.minX, raw.frame.maxX, sweepFrames))
+                                 inside, sx, ratio, raw.frame.minX, raw.frame.maxX, sweepFrames,
+                                 all.map(\.x).min() ?? 0, all.map(\.x).max() ?? 0, all.map(\.y).min() ?? 0, all.map(\.y).max() ?? 0,
+                                 rd?.reason ?? "-", rd?.enteredTick ?? -1, rd?.worstSqueeze ?? -1, counts))
                 }
                 if raw.phase == "hold" {
                     holdIndex += 1

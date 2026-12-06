@@ -204,6 +204,7 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     case "wsweepbo": PhysicsWorld.windowSweepCarryOnBackoff = value != 0   // also re-step a swept frame whose endpoint backed off (off)
     case "rext": PhysicsWorld.retreatReturnExtrusion = value != 0   // normal-layer entry: window push bounded by retreatMaxSpeed, toward region sides with room but not against the exit; entry lasts while it binds (on since 2026-12-06; rext=0 for the old return)
     case "rcut": PhysicsWorld.retreatReturnMaxCut = value   // return from a retreat waits while windows cut the outline deeper than this share of its free width (0 off)
+    case "wallpinch": PhysicsWorld.closingWallPinch = Int(value)   // a window closing a body against the display wall opposite it retreats it once the gap is under the allowed squeeze: 0 off, 1 current gap, 2 one step ahead
     default: print("unknown knob \(key)"); exit(2)
     }
 }
