@@ -121,11 +121,17 @@ extension Region {
         return SelectedDryTarget(area: scalar.area, pressure: pressure.gaugePressure, bodyLambda: atLimit.bodyLambda.midpoint,
             shapeCoordinate: coordinate.0, bracket: root, shapeAreaError: coordinate.1, demandConflictReceipt: receipt)
     }
+    /// The wet cavity whose shared wet target (`resolveSharedWetTarget`) `resolveSelectedDryTarget` resolves for the gas
+    /// stock `n`: a wet cavity holding gas or water. An explicitly completed empty exchange (no gas, no water) reuses
+    /// the existing dry zero-stock target, retaining the wet ledger and its history. The wet target holds its own
+    /// volume and admits no frozen area, so rigid mode does not freeze such a region (`SoftBalloon.updateWorldFreeze`).
+    func sharedWetTargetCavity(moles n: Double) -> SelectedWetCavity? {
+        guard let wet=selectedWetCavity, n != 0 || wet.stock.volume.value != 0 else { return nil }
+        return wet
+    }
     func resolveSelectedDryTarget(points: [Vector2], moles n: Double, env: GasEnvironment, tensionScale: Double,
                                   publishTarget: Bool = true) throws -> SelectedDryTarget {
-        // An explicitly completed empty exchange reuses the existing dry
-        // zero-stock target, retaining the wet ledger and its history.
-        if let wet=selectedWetCavity, n != 0 || wet.stock.volume.value != 0 {
+        if let wet=sharedWetTargetCavity(moles:n) {
             let target=try resolveSharedWetTarget(wet:wet,points:points,moles:n,env:env,tensionScale:tensionScale)
             if publishTarget { selectedDryTarget=target;lastValidatedDryDisplayShapeCoordinate=target.shapeCoordinate }
             return target

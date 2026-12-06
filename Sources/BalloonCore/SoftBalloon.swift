@@ -1516,8 +1516,9 @@ func refreshOwnedRegionGeometry(indices: [Int], kind: OwnedRegionGeometryRefresh
 /// provisional region geometry preparation, `Region.prepareSelectedDryGeometry`), measured with the same pure checks.
 /// Read-only: no region cache, target or geometry is written. `PhysicsWorld.refuseCollapsedFrameEnd` asks it at the
 /// end of a frame with the world's rigid state (`isRigid`), gas environment and tension scale.
-/// - Without a frozen area next frame (softness above 0): "nonpositive numerical area", with the same summation
-///   (`BodyGasReference.numericalArea`). Unchanged from before rigid mode was covered.
+/// - Without a frozen area next frame (softness above 0, or a chamber on the shared wet target, which rigid mode does
+///   not freeze): "nonpositive numerical area", with the same summation (`BodyGasReference.numericalArea`). Unchanged
+///   from before rigid mode was covered.
 /// - With one (rigid mode: `updateWorldFreeze` keeps it, or sets it to the region's area, at the next frame's start):
 ///   the gas update prepares the provisional trial of this pose (`prepareProvisionalTrial`: positive area interval,
 ///   the right winding per cycle, positive edge lengths, an admissible trial domain) and evaluates it at the frozen
@@ -1577,6 +1578,7 @@ func selectedDryAreaCollapsed(in pose: [Vector2]) -> Bool {
 /// next frame's start when the world's rigid state stays `rigid`. nil: the next gas update takes the numerical path.
 private func nextFrameFrozenArea(_ region: Region, rigid: Bool) -> Double? {
     if runtimeBackend == .ownedProduction || region.isThroat { return region.frozenArea }
+    if region.sharedWetTargetCavity(moles: region.moles) != nil { return nil }
     return rigid ? (region.frozenArea ?? region.area) : nil
 }
 
@@ -16115,13 +16117,19 @@ extension SoftBalloon {
     /// releases a selected chamber's target area from the frozen value back to its
     /// gas equilibrium over `releaseDuration` (the Q20 transition time) rather than
     /// in one frame; the release clock advances once per frame by `frameDt`.
+    /// A chamber whose target is the shared wet target (`Region.sharedWetTargetCavity`)
+    /// is not frozen: that target holds its own volume (gas, water, displaced volume)
+    /// and admits no frozen area, so a frozen wet chamber refused every rigid frame.
+    /// Rigid mode still makes its outline stiff (shape matching 1). A dry chamber
+    /// frozen before water arrives is unfrozen at the next frame start.
     func updateWorldFreeze(rigid:Bool, frameDt: Double = 0, releaseDuration: Double = 0) {
         if runtimeBackend == .ownedProduction {
             return
         }
         for r in regions where !r.isThroat {
             if rigid {
-                if r.frozenArea==nil {r.frozenArea=r.area}
+                if r.sharedWetTargetCavity(moles:r.moles) != nil {r.frozenArea=nil}
+                else if r.frozenArea==nil {r.frozenArea=r.area}
                 r.frozenRelease=nil
             } else if let fixed=r.frozenArea {
                 r.frozenArea=nil
