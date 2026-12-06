@@ -27,6 +27,6 @@ python3 scripts/dev/check_test_data_tracking.py
 python3 scripts/dev/install_test_data_hook.py
 ```
 
-The local repository pre-commit hook is installed without replacing an existing hook or changing global Git configuration. Other checkouts can install it with the same command. Ignore rules do **not** remove already tracked historical data. This change performs no bulk migration or history rewrite. Later cleanup of superseded data keeps useful conclusions and data descriptions and follows the specific safe or irreversible batch authorization.
+The installer adds a local repository pre-commit hook without replacing an existing hook or changing global Git configuration. Each checkout installs it separately; until then the guard is not active. (2026-12-07: not installed in the `claude/2d-continuation` checkout.) Ignore rules do **not** remove already tracked historical data. This change performs no bulk migration or history rewrite. Later cleanup of superseded data keeps useful conclusions and data descriptions and follows the specific safe or irreversible batch authorization.
 
 Prefer Luna/Terra for routine local summaries, indexing and cleanup; reserve 6.1 Sol for clearly high-difficulty work.

@@ -8,7 +8,7 @@
 
 保留他人未提交工作，明确文件写入owner；Git操作按当前授权及项目指引执行。修复覆盖实际问题和任务范围，验证针对具体失败和受影响行为。涉及产品需求或关键判据不清晰时先核对来源和用户确认。
 
-产品使用公开macOS API，禁止私有API。涉及物理模型的实现和验收依当前需求、算法语义与对应证据；旧模型的固定轨迹、任务夹具或数字按其历史版本解释。对设置、单位、线程边界和资源更改，检查相关调用及用户可见行为。
+产品使用公开macOS API，禁止私有API。〔注 2026-12-07：已由用户 2026-10-17 的[私有 API 政策](requirements/private-api-policy-2026-10-17.md)取代：显著提升性能或让实现方便、稳定很多时可以接受，但需确认兼容性。§3.5 的私有 API 检查按该政策理解。〕涉及物理模型的实现和验收依当前需求、算法语义与对应证据；旧模型的固定轨迹、任务夹具或数字按其历史版本解释。对设置、单位、线程边界和资源更改，检查相关调用及用户可见行为。
 
 ## 2. 工作规范
 
@@ -18,7 +18,7 @@
 
 ### 2.9 存储与SwiftPM入口（2026-10-14）
 
-日常及dev构建缓存分别使用`data/build-cache/swiftpm/main/`和`data/build-cache/swiftpm/dev/`。隔离任务缓存使用`data/build-cache/swiftpm/tasks/<task-slug>/`，按项目指引登记生命周期；不在项目根新增`.build-*`。父级活动预留结束前保护所需源码、夹具和缓存。
+日常及dev构建缓存分别使用`data/build-cache/swiftpm/main/`和`data/build-cache/swiftpm/dev/`。隔离任务缓存使用`data/build-cache/swiftpm/tasks/<task-slug>/`，按项目指引登记生命周期；不在项目根新增`.build-*`。设置`BALLOON_SWIFTPM_SCRATCH_PATH`可把构建放到系统临时目录：2D 线都这样构建，`scripts/dev/run_release_tests.sh`默认也用系统临时目录。父级活动预留结束前保护所需源码、夹具和缓存。
 
 普通新测试数据使用系统临时目录中的任务子目录；较高价值和极高价值资料按[测试资料规则](../data/test-data/README.md)保留及晋升。保留唯一源码和必要恢复输入到具体专题。
 
@@ -28,7 +28,7 @@
 
 当前SwiftPM模块、源码选择及编译配置以[Package.swift](../Package.swift)和[liquid profile](../packaging/liquid/build-profile.json)为准。跨线程与模块接口应维持明确的数据和所有权边界，物理单位与坐标转换应在对应接口中明确。执行前核对具体profile、输入、工具链与输出身份。
 
-现行 Package 未配置 test target；[Tests](../Tests/) 中有保留的针对性回归，以及绑定历史源码的夹具。旧分层全量运行器和 World2 原型验证不再是现行入口，历史记录及原命令仍可从旧提交恢复。安排验证前，先确定不做是否会妨碍解决这个具体问题、取舍修复或交付；如不妨碍则不跑，不重做已有的有效证据。构建、夹具、App、真实交互和发布的证据分别记录。
+现行 Package 自 2026-12-05 起有三个 test target：BalloonCoreTests、BalloonMeshKitTests、BalloonSpaceAppTests。用 `scripts/dev/run_release_tests.sh --filter '<套件正则>'` 以 release 只跑相关套件，2D 线的确切命令见[接手指引](handoff/takeover-guide.md)第 3 节。[Tests](../Tests/) 中另有绑定历史源码的夹具。旧分层全量运行器和 World2 原型验证不再是现行入口，历史记录及原命令仍可从旧提交恢复。安排验证前，先确定不做是否会妨碍解决这个具体问题、取舍修复或交付；如不妨碍则不跑，不重做已有的有效证据。构建、夹具、App、真实交互和发布的证据分别记录。
 
 ### 3.5 代码审查清单
 

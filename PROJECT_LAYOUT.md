@@ -9,17 +9,17 @@
 |README.md|面向所有读者的简短导航|保留，链接现行状态和标准|
 |AGENTS.md|共享agent项目指引|保留，目录定义引用本文件，删除相互冲突的旧副本条款|
 |PROJECT_STATUS.md|唯一主要当前状态入口|保留简明现状与下一步，旧阶段记录归入有日期的历史入口|
-|PROJECT_MAP.md|当前源码和维护入口地图|按1.5.17 profile和现存工具更新，旧路线地图保留历史身份|
-|Sources/|产品及相关工具源码|保护1.5.17基准；结构整理不隐式调整实现或启用旧候选|
+|PROJECT_MAP.md|当前源码和维护入口地图|按现行profile（`nc7-ordinary1x-daily-svg`，`scripts/build_app.sh`据`packaging/liquid/build-profile.json`判定）和现存工具更新，旧路线地图保留历史身份|
+|Sources/|产品及相关工具源码|1.5.17 build43 的源码身份见PROJECT_STATUS；`claude/2d-continuation`上的Sources承载2D引擎续做。结构整理不隐式调整实现或启用旧候选|
 |Tests/|测试源码及与其一起版本化的固定夹具|保留在根；具体执行由当前Package/profile决定|
-|Package.swift|当前SwiftPM配置|保持1.5.17基准，本轮不恢复历史test targets|
+|Package.swift|当前SwiftPM配置|现行profile的模块，三个test target（2026-12-05起）和开发探针`sidepress-probe`|
 |Resources/|运行所需资源及明确批准的资源源文件|按构建profile打包，保留原始艺术源及来源|
 |balloon-assets/|作者资产、SVG及生成参数|与Resources的产物/源关系写入资产入口，避免静默互相覆盖|
 |scripts/|现行可复用工具与有明确标签的历史工具|区分只读、构建、运行、生成资源与维护动作；历史专项按原输入解释|
 |packaging/|版本、profile、打包和源码身份配置|按profile区分generic与SVGNext，不将版本号混写为同一来源|
 |docs/|需求、设计、开发说明、交接和审查|现行入口简明；历史报告保持结论和来源|
 |data/|需要持续保留的过程资料、条件、结果、索引和冷载体|按下表及主题归属维护|
-|build/|选定的可运行交付App|保留版本与用途见当前状态；过时与残缺产物单独整理|
+|build/|选定的可运行交付App|不入Git，内容随机器不同；保留版本与用途见当前状态；过时与残缺产物单独整理|
 |.git/|普通代码历史、分支及保全映射所需对象|由单一owner维护，保留已确认的有价值历史|
 |.gitignore、.git-ai-ignore|本项目版本控制与追踪范围|保持输入、输出、冷载体和缓存的职责一致，忽略不等于移除已跟踪数据|
 |.claude/、.kiro/、.swiftpm/|实际在用平台或IDE的项目配置|只保必要配置；通用目录规范仍来自本文件与AGENTS|
@@ -41,7 +41,7 @@
 |data/indexes/|目录生命周期、历史尝试、身份和路径的查询索引；不复制大型正文|
 |data/build-cache/swiftpm/|main/dev及明确登记的短期任务缓存，按需创建|
 |data/build-evidence/|有源码身份的简短构建与诊断证据|
-|data/worktrees/|确需新建的注册工作树的统一位置；项目暂停期仅保主树|
+|data/worktrees/|确需新建的注册工作树的统一位置；现有工作树以`git worktree list`为准，用完按Git生命周期移除|
 |data/assets/|非交付资产调查、来源和有价值的输入资料|
 |data/perf/、data/physics/、data/research/|既有专题资料；按历史尝试索引跨域发现，不为表面统一强制搬迁|
 |data/source-candidates/|有明确身份和用途的源候选；当前采用状态需单独说明|

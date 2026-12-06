@@ -12,5 +12,6 @@
 
 - **只读或路径检查：** `dev/storage_check.py`读取项目状态；`run_app.sh --dry-run`只解析所选profile和输出路径。具体参数与输出以脚本帮助为准。
 - **生成或修改资源：** 历史`balloonc`生成mesh与预览；`dev/compose_icon.py`写入图标资源。`package_resources.sh`复制现有资源到指定目标。
-- **构建和运行：** `build_app.sh`构建App；`run_app.sh`默认先构建再启动。`dev/run_release_tests.sh`以release跑Core与MeshKit的Swift Testing用例（可加`--filter`等参数；构建目录默认在系统临时目录）。
+- **构建和运行：** `build_app.sh`构建App；`run_app.sh`默认先以`build_app.sh debug dev`构建再启动（只有 Command Line Tools 的 Mac 上 2D 线只用 release 构建，命令见[接手指引](../docs/handoff/takeover-guide.md)第 3 节）。`dev/run_release_tests.sh`以release跑Package的三个test target（BalloonCoreTests、BalloonMeshKitTests、BalloonSpaceAppTests；用`--filter`只跑相关套件；构建目录默认在系统临时目录）。
+- **2D 线开发工具：** `dev/gates/`是默认路径逐位不变与手感数值的闸门脚本（见其[README](dev/gates/README.md)）；`dev/sidepress-probe/`是Package中的无界面探针target，闸门都用它；`dev/visible-spike/`用`swiftc`单独构建，按App实际绘制的轮廓测可见尖刺。`physics/`是2D算法的Python数值试验和默认值推导，不是产品代码。
 - **历史维护：** `dev/freeze_nc7_source.py`、`dev/refresh_nc7_source_identity.py`、`dev/restore_app_cold_link_output.py`有各自的历史输入和动作范围；先阅读脚本参数和来源。2026-12-03删除了无调用者的一次性实验harness（`*_main.swift`、amalgamate）、World2采样、存储preflight及已完成的清理批次脚本，可从Git历史恢复。近期修复及验证见[脚本修改记录](../data/investigations/project-cleanup-audit-20261115/followup-review/implementation-20261116/tool-changes.md)。

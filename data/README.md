@@ -5,7 +5,8 @@
 ## 保存位置
 
 - [investigations](investigations/)保存各专题调查、实验条件、结果和必要恢复输入；[tests](tests/)保存既有测试记录。
-- [archives](archives/README.md)保存冷载体和恢复说明；[indexes](indexes/)保存可检索的身份、路径与生命周期索引；[exports](exports/)保存对外交付和回执。
+- [archives](archives/README.md)保存冷载体和恢复说明；[indexes](indexes/)保存可检索的身份、路径与生命周期索引；`exports/`保存对外交付和回执（只在原 Mac 本地，从未进入 Git）。
+- 许多专题和索引里的证据链接指向 ignored 或只在原 Mac/Drive 上的资料（`git log --all -- <路径>` 为空）。在别的检出里缺失是预期的，不要当成断链删掉。
 - 新的一般测试数据使用系统或执行环境临时目录的任务子目录；较高价值且需要暂留的数据使用ignored的`data/test-data/untracked/<task>`；写入后经确认极高价值的数据按[测试资料规则](test-data/README.md)晋升。旧`data/tmp/test-data`保持历史位置，不作为新默认。
 - `data/build-cache/swiftpm/`保存项目约定的main、dev和已登记任务缓存；`data/build-evidence/`保存简短且有身份的证据。独有源码、检查点和恢复输入按实际专题持久保存。
 

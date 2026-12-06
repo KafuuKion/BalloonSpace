@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run the Swift Testing suites (BalloonCoreTests, BalloonMeshKitTests) in release.
+# Run the Swift Testing suites (BalloonCoreTests, BalloonMeshKitTests, BalloonSpaceAppTests) in release.
 # Usage: scripts/dev/run_release_tests.sh [extra swift test args, e.g. --filter WorldTests]
 # BALLOON_SLOW_TESTS=1 also runs the slow CoveredScreenTests suite.
 set -euo pipefail
