@@ -153,7 +153,7 @@ HANDOFF 条目的时间用 `date '+%H:%M'` 取，本机时区 +08。
 |---|---|---|---|
 | `claude/2d-rigidend`（data/worktrees/rigidend） | 刚性模式（柔软度 0）帧末检查与下一帧的严格检查一致；气体更新拒帧记到正确的球 | 提交 02acff34，**未编译、未运行**；测试 `RigidFrameEndTests.rigidFrameEndPredicateRunsTheFrozenAreaTrial`、`RigidFrameEndTests.gasUpdateRefusalNamesItsBalloon` | 线程 BA 的报告摘要见 HANDOFF 22:20 条之后的条目；走流程 A |
 | `claude/2d-neckspike`（data/worktrees/neckspike） | 结口/颈部尖刺：`membraneBendLimit`（默认关），候选 `bendlim=120,bendlimover=0,bendlimscope=2` | 线程 AU；独立审查发现两处缺陷（接触记录不在帧回滚里、范围检查前后不对称），已交 AU 修 | `docs/handoff/threads/neckspike.md`（该分支） |
-| `claude/2d-layerentry`（data/worktrees/layerentry） | R15：进入前/后层 0.35 s 内的位置上限（推广 AT 的 after-passes 上限），默认关 | 线程 BI，**未编译** | `docs/handoff/threads/layerentry.md` |
+| `claude/2d-layerentry`（data/worktrees/layerentry） | R15：进入前/后层 0.35 s 内的位置上限（推广 AT 的 after-passes 上限）`retreatLayerEntryBound` 0/1/2，默认 0，旋钮 `layerentry` | 提交 62a81681，**未编译**；测试 `RetreatLayerEntryBoundTests` | `docs/handoff/threads/layerentry.md` |
 | `claude/2d-l3cap`（data/worktrees/l3cap） | R15：L3 溢出层刚性推出每子步封顶（默认关）；退避返回挤出入口提前结束的修复 | 线程 BJ，**未编译** | `docs/handoff/threads/l3cap.md` |
 | `claude/2d-halfwin`（data/worktrees/halfwin） | R15：半高窗口仍把球抛出、一帧跳 0.4 m 的窗口 | 线程 AW | `docs/handoff/threads/halfwin.md` |
 | `claude/2d-pilenap`（data/worktrees/pilenap） | 10/20 球大堆不全入睡；Heart 尖点接触带亚可见循环 | 线程 AX | `docs/handoff/threads/pilenap.md` |

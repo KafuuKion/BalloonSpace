@@ -1,0 +1,75 @@
+# 线程 BI：进入前/后层后的位置上限 `retreatLayerEntryBound`（R15）
+
+由主线程按线程 BI 的最终报告整理（2026-12-06 22:35）。BI 在收到写说明的通知前已结束。
+
+## 目标与需求
+
+- 用户需求 R15：退避不许突然把球抛出去。
+- 线程 BH 的只读审计（HANDOFF 2026-12-06 22:20 条 ⑥）发现两处缺口：
+  1. 挤压、拥挤、遮盖、压扁退避后，球在另一层回胀。`limitRetreatSpeed` 只夹速度，同帧的面积、边、膜、墙隙 pass 仍可大幅移位：面积 0.85 时 47 mm/帧，遮盖后压扁 85–190 mm/帧。
+  2. 命令换层不受限。`setLayer(sticky:)` 会 `retreat.reset()`，贴住或抓起提升也一样。被压扁的球换到后层时一帧弹开。
+
+## 提交与状态
+
+- 分支 `claude/2d-layerentry`，工作树 `data/worktrees/layerentry`，基于 `0c2cf26d`。
+- 提交 `62a81681`。**未编译、未运行任何测试或闸门。**
+
+## 设计
+
+选项 `PhysicsWorld.retreatLayerEntryBound`（Int，默认 0）：
+
+- **0**：关。
+- **1**：球进入前/后层后 0.35 s 内，只要未被抓住且不在 L3 层，每子步在最后一个位置 pass 之后套用线程 AT 的上限：`boundCorridorRetreatRecovery`，每子步 `maxFrameDisplacement / 子步数`。
+- **2**：同 1，但上限从「子步起点 + v̄·dt」量起，从而保留抛入时已有的动量，只封顶新产生的位移。
+  - v̄ 是预测前的刚体速度（`rigidVelocity().vc`）。
+  - 平移后的起点会缩短到仍在静态屏墙之内（`layerEntryCarryInsideWalls`）。
+- **进入的检测**：层与 `lastFrameEndLayer` 不同即算进入。检测放在三处：
+  - 帧首，`applyCrowdingRetreat` 之后：覆盖 setLayer、贴住、抓起恢复、forceRetreat，以及拥挤、遮盖、压扁退避；
+  - 每子步上限之前：子步内发生的退避；
+  - `recordFrameEndLayer` 覆盖帧末层之前：帧末的定时挤压退避。
+- **计数**：`BalloonInstance.layerEntryBoundRemaining`。
+  - 帧首倒数，在正常层时清 0（正常层入口不管，理由见下）。
+  - 已加入回滚快照 `transactionalCapture`（手工添加），也加入自有检查点（`layerEntryBound: Double?`，为 0 时为 nil，不写出）。
+- **与 AT 选项的关系**：两者都开时，AT 在本子步已封顶的球跳过，不会封两次。AT 的代码未改。
+- **正常层入口为什么排除**：在正常层把顶点往子步起点拉，可能把它拉回窗口里。决策 181 的位置夹因此被移除。正常层入口已有退避返回挤出上限（`retreatReturnExtrusion`）。
+- **探针旋钮**：`layerentry=0|1|2`（`scripts/dev/sidepress-probe/main.swift`，在 `rcvend` 旁边）。
+
+## 为什么关时逐位不变
+
+- 所有会改状态的新步骤都只在 `retreatLayerEntryBound != 0` 时执行；模式 2 的速度采集只在 `== 2` 时执行。
+- 计数只经回滚与检查点恢复（`?? 0`）触及，关时始终为 0。
+- 检查点字段为 nil 时 Codable 不写出，检查点字节不变。
+- `boundCorridorRetreatRecovery` 新增了 `carry: Vector2? = nil` 参数；现有调用不传它，起点不变。
+- 以上是 BI 的推理，**必须用 ident-g 证实**。
+
+## 接手步骤（按顺序，每步不过就停）
+
+1. **合入**：按 takeover-guide.md 流程 A，`git cherry-pick 62a81681`。
+   - 编译错误最可能出在 `private struct OwnedSavedInteraction` 新增的带默认值的可选字段（成员初始化器与 Codable）。若报错，给初始化调用补上该参数，或去掉默认值后在所有构造处显式传 nil。
+2. **新测试**：`--filter 'RetreatLayerEntryBoundTests'`，测试名 `squeezedRoundMovedBehindReinflatesWithinTheFrameBound`。
+   - 场景：无重力的 Round，设置里关闭退避。1.2 m 宽的窗口把它压向右屏边，直到间隙为静置宽度的 0.7，保持 30 帧。然后 `.setLayer(ids:[id], layer:.behind, sticky:true)`，再跑 40 帧。
+   - 期望：
+     - 两次运行中压扁后面积都 < 0.97；
+     - 最后都在 `.behind`、无丢帧；
+     - 选项关时最大单帧顶点位移 > 41 mm（对照）；
+     - 模式 1、2 时 ≤ 41 mm，最终面积 > 0.9。
+   - 「关时 > 41 mm」是审计的预期，不是实测。若不成立，先调测试里的 `gap`（压得更深），**不要据此下结论或改选项**。
+3. **既有测试**：`--filter 'CollapsedFrameEndTests|ClosingWallPinchTests'`，确认 AT 与 V 的选项行为不变。
+4. **逐位不变**：ident-g，选项关，对合入前的冻结探针。必须 `ALL IDENTICAL`。
+5. **闸门**：`layerentry=1` 跑 feelknobs、vscore+vcmp、`matrix.sh rpop`、`matrix.sh wsweep`。
+   - wsweep 还要加 edge 矩阵和 V 的 48 个慢速贴边例；做法见 HANDOFF 2026-12-06 21:33 条、17:08 条。
+   - 判据见 takeover-guide.md 流程 B：手感不变；rpop jerk ≥ 60 与面积 < 0.7 的例数下降；无新增拒帧或丢帧；尖刺不变多。
+6. **模式 2**：用 `layerentry=2` 重复第 5 步。
+7. **与 AT 组合**：`layerentry=1,rcvend=1` 跑 wsweep edge，确认没有重复封顶，AT 的数字（每顶点 ≤ 40 mm/帧）不变。
+8. 可选：`layerentry=1,wallpinch=2`。
+9. **交用户**：结果写进待决定页（新开一项），由用户决定默认。
+
+## 已知的行为与风险
+
+- **模式 1**：退避中的球被抛出时（抓起恢复会改层），0.35 s 内被限在约 2.4 m/s。模式 2 就是为避免这一点。
+- **子步内进入的球**：第一个子步没有动量外推。
+- **0.35 s 到时仍被压扁的球**：可能弹开（AT 也见过）。若闸门显示这一点，可以考虑「仍被封顶时延长」，与线程 BJ 对退避返回挤出入口的修法同理。**不要**把时长简单加长。
+- **不要做的事**：
+  - 不要把上限用到正常层入口；
+  - 不要按族调参数；
+  - 不要在闸门变差时叠第二个补偿规则（见 takeover-guide.md 第 10 节）。
