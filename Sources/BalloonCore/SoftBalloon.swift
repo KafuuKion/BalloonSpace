@@ -1512,6 +1512,20 @@ func refreshOwnedRegionGeometry(indices: [Int], kind: OwnedRegionGeometryRefresh
     }
 }
 
+/// True when a selected dry region's current pose would be refused as "nonpositive numerical area" by the next
+/// frame's region geometry preparation (`refreshOwnedRegionGeometry`), measured with the same summation
+/// (`BodyGasReference.numericalArea`). Read-only; `PhysicsWorld.refuseCollapsedFrameEnd` asks it at the end of a frame.
+func selectedDryAreaCollapsed() -> Bool {
+    var points: [BodyGasReference.Point]?
+    for region in regions {
+        guard let binding = region.selectedDryBinding else { continue }
+        if points == nil { points = workingPositions.map { BodyGasReference.Point(x: $0.x, y: $0.y) } }
+        let area = binding.evaluator.numericalArea(points: points!)
+        if !(area.isFinite && area > 0) { return true }
+    }
+    return false
+}
+
 func applyOwnedRegionTarget(index: Int, mutation: OwnedRegionTargetMutation) throws {
     try requireOwnedRegionAccess(mutating:true)
     guard regions.indices.contains(index) else { throw OwnedRegionOperationFailure.invalidIndex }

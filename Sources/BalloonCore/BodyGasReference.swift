@@ -432,17 +432,7 @@ public final class BodyGasReference: Sendable {
               points.allSatisfy({ $0.x.isFinite && $0.y.isFinite }) else {
             throw BodyReferenceError.refused("invalid numerical pose")
         }
-        var twiceArea = 0.0
-        for ids in areaCycles {
-            // Ordinary Double summation in a local origin reduces translation
-            // cancellation; it carries no exact winding or enclosure claim.
-            let origin = points[ids[0]]
-            for k in ids.indices {
-                let a = points[ids[k]], b = points[ids[(k + 1) % ids.count]]
-                twiceArea += (a.x-origin.x)*(b.y-origin.y) - (a.y-origin.y)*(b.x-origin.x)
-            }
-        }
-        let area = 0.5 * twiceArea
+        let area = numericalArea(points: points)
         guard area.isFinite, area > 0 else {
             throw BodyReferenceError.refused("nonpositive numerical area")
         }
@@ -473,6 +463,23 @@ public final class BodyGasReference: Sendable {
         let measurement = FinitePoseMeasurement(owner: owner, area: .point(area),
             fullPerimeter: .point(full), bodyLambda: .point(lambda))
         return (measurement, lengths, capSum)
+    }
+    /// The signed area the numerical measurements admit only when finite and positive ("nonpositive numerical
+    /// area" otherwise), with their exact summation, so a caller can tell beforehand that a pose will be refused.
+    /// NaN for a pose of the wrong size.
+    public func numericalArea(points: [Point]) -> Double {
+        guard points.count == poses[0].count else { return .nan }
+        var twiceArea = 0.0
+        for ids in areaCycles {
+            // Ordinary Double summation in a local origin reduces translation
+            // cancellation; it carries no exact winding or enclosure claim.
+            let origin = points[ids[0]]
+            for k in ids.indices {
+                let a = points[ids[k]], b = points[ids[(k + 1) % ids.count]]
+                twiceArea += (a.x-origin.x)*(b.y-origin.y) - (a.y-origin.y)*(b.x-origin.x)
+            }
+        }
+        return 0.5 * twiceArea
     }
     public func measureNumericalFinitePose(points: [Point]) throws -> FinitePoseMeasurement {
         try numericalPoseComponents(points: points).measurement

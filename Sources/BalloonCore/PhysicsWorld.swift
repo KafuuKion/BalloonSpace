@@ -1213,6 +1213,13 @@ public final class PhysicsWorld {
             }
             try endFrame(frameDt: delta)
             try checkProvenanceBodyFailures(phase: "frame_completion")
+            if PhysicsWorld.refuseCollapsedFrameEnd && runtimeBackend == .ownedProduction {
+                for b in balloons where !b.isRemoving && b.body.selectedDryAreaCollapsed() {
+                    provenancePhase = "frame_end_area"
+                    provenanceBodyID = b.id; provenanceBody = b.body
+                    throw BodyReferenceError.refused("collapsed at frame end (nonpositive numerical area)")
+                }
+            }
             simTime += delta
         }
         if !isPaused && delta > 0 { commitIdleSleep(delta: delta) }
@@ -8541,6 +8548,20 @@ public final class PhysicsWorld {
     /// refusal writes one line instead of the full JSON (call `recoverRefusedFrame` or `emitRefusalDiagnostic` after it).
     /// Off (default): HEAD. On without a refusal: HEAD physics plus one capture per frame.
     public var transactionalFrames = false
+    /// Frame-end admission (on by default since 2026-12-06): a frame that leaves a balloon's selected dry region at a
+    /// nonpositive numerical area is refused at its end, attributed to that balloon (phase "frame_end_area"), instead of
+    /// being accepted. Every later frame measures its start pose with the same summation and would be refused as
+    /// "nonpositive numerical area" from that accepted state, so the forced-retreat recovery could never succeed: the
+    /// re-step starts from the collapsed pose too. Thread V's case: a Treble without gravity, a full-height window at
+    /// 0.02 m/frame closing against the display wall (`closingWallPinch` off); the window's first hold frame flattened
+    /// it to area -0.000 and was accepted, the next 119 frames were all refused and the App fails after 3 s of drops.
+    /// Refused at the end instead, the recovery forces the retreat from the pre-frame state (area 0.17): the re-step is
+    /// accepted on the front layer and no frame is dropped. The release is the usual forced-retreat pop: the Treble
+    /// re-inflates at once (centroid 226 mm that frame, then 50-75 mm per frame without gravity; other forced recoveries
+    /// in the same sweep pop 100-200 mm). Read-only check; no frame that ends with a positive area changes (ident-g, the
+    /// default wsweep 840 cases and rpop 392 cases identical; of V's 48 slow edge cases only this one changes). Probe knob
+    /// `cfend` (0 = the old acceptance); tests CollapsedFrameEndTests.
+    public static var refuseCollapsedFrameEnd = true
     /// Release peer check (README section 5). Default OFF until approved.
     // Return only when the actual normal-layer peer geometry is clear; no timeout-forced overlap.
     public static var releasePeerCheckEnabled = true

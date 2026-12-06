@@ -205,6 +205,7 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     case "rext": PhysicsWorld.retreatReturnExtrusion = value != 0   // normal-layer entry: window push bounded by retreatMaxSpeed, toward region sides with room but not against the exit; entry lasts while it binds (on since 2026-12-06; rext=0 for the old return)
     case "rcut": PhysicsWorld.retreatReturnMaxCut = value   // return from a retreat waits while windows cut the outline deeper than this share of its free width (0 off)
     case "wallpinch": PhysicsWorld.closingWallPinch = Int(value)   // a window closing a body against the display wall opposite it retreats it once the gap is under the allowed squeeze: 0 off, 1 current gap, 2 one step ahead
+    case "cfend": PhysicsWorld.refuseCollapsedFrameEnd = value != 0   // refuse a frame that ends with a balloon at nonpositive numerical area (on since 2026-12-06; cfend=0 accepts it as before)
     default: print("unknown knob \(key)"); exit(2)
     }
 }
