@@ -1,12 +1,12 @@
 # BalloonSpace 2D 里程碑版本（2026-12-06）
 
-> 草稿（14:50 起草）。标有「冻结时填」的部分在冻结时补齐；冻结前的修改以 HANDOFF-PROGRESS.md 为准。
+> 14:50 起草，2026-12-06 17:50 冻结。此后的进展记在 HANDOFF-PROGRESS.md，本页不再改动（勘误除外）。
 
 用户要求（2026-12-06 13:50）：「今天的22:00前（期望时间）/23:00前（hard deadline），期望做出一个里程碑版本。待办列表中未做的不需要全做完，但是已做的功能都要完整且可用（不强求实机测试）。未完成的可以保留在版本内，但边界要在进展文档中记录清楚。」
 
 ## 身份
 
-- 分支 `claude/2d-continuation`，提交：冻结时填；标签 `2d-milestone-20261206`（打在该分支上）。
+- 分支 `claude/2d-continuation`，标签 `2d-milestone-20261206`（附注标签，打在写入本页的冻结提交上；`git rev-parse 2d-milestone-20261206^{commit}` 给出提交）。
 - App：dev 包 `build/BalloonSpaceNC7DailyDev.app`，版本 1.5.102 build 152，bundle id `com.balloonspace.svg-next-candidate`，运行时为产品路线 R141（`R141OwnedAppRuntime`）。
 - 未签名、未公证、未合入 `main`（这三项都未经授权，须用户决定）。本机只有 Command Line Tools：只做 release 构建，SDK 用 MacOSX26.sdk。
 
@@ -24,7 +24,7 @@ BALLOON_SWIFTPM_SCRATCH_PATH=$TMPDIR/balloonspace-claude/build-app BALLOON_SVG_A
 SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX26.sdk scripts/dev/run_release_tests.sh
 ```
 
-只有 `Tests/BalloonCoreTests`、`Tests/BalloonMeshKitTests`、`Tests/BalloonSpaceAppTests` 在测试目标里；`Tests/BalloonSpaceTests`（XCTest）不在任何目标里、不编译。
+只有 `Tests/BalloonCoreTests`、`Tests/BalloonMeshKitTests`、`Tests/BalloonSpaceAppTests` 在测试目标里；`Tests/BalloonSpaceTests`（XCTest）不在任何目标里、不编译。物理改动的无头探针门（逐位相同、手感、尖刺普查、退避返回与窗口扫掠矩阵）见 [scripts/dev/gates/README.md](../../scripts/dev/gates/README.md)。
 
 ## 本版内容
 
@@ -73,23 +73,24 @@ SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX26.sdk scripts/dev/run_re
 
 - 尖刺：用户说「当前预览中的spikes在实际渲染中都是不可接受的」；尖刺普查与基线逐字节相同，但不等于消除了，结口针尖仍有。
 - 大堆不入睡；Donut 深压互穿；按住按压时结口惯性（30 N 下凹陷几乎看不出，要加力须先修结口折叠，用户待定）。
-- 大窗口把球压向屏幕侧壁或地面时，退避入场太晚：球先被压扁再进前层回胀弹出。线程 V 的提早退避选项 `closingWallPinch`（探针 `wallpinch`）已在版本内但**默认关**（建议值 2，是否默认开待用户定）：开时整高窗口 0.1 m/帧的面积由 0.08–0.63 升到 0.966–0.997、弹出由 47–194 降到 1.5–11 mm/帧；开时的完整闸门（手感、尖刺普查、rpop）与上屏未做。关时与此前逐位相同。
+- 大窗口把球压向屏幕侧壁或地面时，退避入场太晚：球先被压扁再进前层回胀弹出。线程 V 的提早退避选项 `closingWallPinch`（探针 `wallpinch`）已在版本内但**默认关**（建议值 2，是否默认开待用户定）：开时整高窗口 0.1 m/帧的面积由 0.08–0.63 升到 0.966–0.997、弹出由 47–194 降到 1.5–11 mm/帧；开时的探针门结果见下方「验证」，上屏未做。关时与此前逐位相同。
 - 半高窗口 0.4–2.5 m/帧仍留在普通层（弹出 55–206 mm/帧）；一帧跳 0.4 m 且事先没接触的窗口仍会压扁球。
 - **Treble 在无重力、窗口 0.02 m/帧压向屏边时（`closingWallPinch` 关）保持段每帧都被拒，App 会在连续丢帧 3 s 后失败**（线程 V 发现；选项开时进前层、无抛错）。
 - 性能：20 只球真实 60 Hz 跑得动（2026-12-06 上屏），但 3 球 50 fps 的整体目标与多球手感尚未验收。
-- 已知问题测试：按压 2 cm 标定 2 项（冻结时核对总数）。
+- 已知问题测试：按压 2 cm 标定 2 项（全量测试核对，没有其他已知问题）。
 - HANDOFF「下一步」⑧ 列出的上屏核对项大多未做。
 
-## 验证（冻结时填）
+## 验证（2026-12-06 17:06–17:47，本机负载 100 以上，与 BalloonBox 并行）
 
-- 全量测试：
-- App 构建：
-- 探针门（ident-g、手感、尖刺普查）：
-- 上屏冒烟：
+- 全量测试（`73a5e57a`；之后的提交只改 balloonctl 客户端、脚本与文档，测试够不到）：327 项全部通过——BalloonCoreTests 268 项 48 组（1337 s）、BalloonMeshKitTests 27 项 5 组、BalloonSpaceAppTests 32 项 7 组；已知问题 2 项（按压 2 cm 标定：`prodPressIndentsAboutTwoCentimetres`、`testPressIndentsAboutTwoCentimetres`），跳过 7 项。
+- App 构建：`73a5e57a` 与 `e09e196c` 两次 release dev 构建都通过（1.5.102 build 152）；包内 `Revision` 为 `e09e196c`，标签提交与它只差脚本和文档。
+- 探针门：线程 V 合入时选项关的主线探针与之前逐位相同（ident-g ALL IDENTICAL，常数 many3 `94115aa5c70af7a6`、many10 `89d2431b9b0ad03b`、many20 `2a8484c6ed9556b3`、knob20 `055167a925368e57`、heart `46574ca75744`）；手感 37.1/18.5/15.6/13.0 mm、滞后 19.2 mm、落地压缩 27.9 mm。门脚本已从 tmp 移进仓库 `scripts/dev/gates/`，仓库版在冻结探针上复现全部常数与手感值。
+- `closingWallPinch=2`（选项开，线程 V 留下的 gates9 于 17:28 跑完）：手感、尖刺普查（七族 7 场景，可见外凸 1849 帧、峰值 9.7 px）、默认窗口扫掠 840 例都与关时完全相同；退避返回矩阵（392 例）退避次数 115→167、返回期 0 次弹出不变、最大返回 jerk 盖子 12.3→1.6、推 14.5→10.1 mm/帧²、盖子穿透 16→0；但返回窗口里的可见尖刺帧 盖子 0→198（峰 4.7 px）、推 0→332（峰 7.7 px），结束时仍不在普通层的例 13→27（慢速组 12→15）。尖刺多出来的部分是否只因多了返回窗口可计，未分析；未上屏。
+- 上屏冒烟（`73a5e57a` 包，数据根在 tmp，结束后移出 `~/Library`）：启动、`balloonctl ping/help/list/metrics/add/capture/quit` 正常；`help` 已去掉 statusbar、displays、windows；20 只球在负载约 105 下 80 s 保持真实 60 Hz（每 5 s 约 305 次计时器触发、305 步，`physicsCadence` 正常），调度一直 60 Hz、没有触发性能警报减速，拒帧 0、>300 ms 世界调用 0，世界步中位 5–12 ms、p95 12–17 ms；capture 七族外形与光照正常、此分辨率下看不到尖刺。`e09e196c` 包复核 `list` 的贴住、自动充气列。**未上屏核对**（只有单元测试）：右键贴住与取消贴住、注水置灰与理由、设置页说明文字、性能警报「中止」与「重启渲染」。
 
 ## 待用户决定
 
 - 按压力度（30 N 几乎看不出凹陷；提高须先修结口折叠）。
 - 签名与公证、合入 `main`。
 - 「启动时重置气球数量」是否改为默认关（默认「记住」）。
-- `closingWallPinch` 是否默认开（开时可避免上面 Treble 的失败；默认开前须补完整闸门与上屏）。
+- `closingWallPinch` 是否默认开（开时可避免上面 Treble 的失败；探针门见「验证」，结束时不在普通层的例增多，须上屏看）。
