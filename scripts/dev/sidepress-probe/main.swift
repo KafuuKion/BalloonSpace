@@ -1672,6 +1672,9 @@ if args.count > 7 && args[7] == "reqj" {
     //   injectsave  save mid-puff, restore into a fresh world, compare the continuation
     //   untie   deflate to 2 %, 1.2 %, 0.9 % and then below 0.1 % of standard (Q24)
     //   wrest   gravity on: rest on a window top, drag against a standing window, release (not in the default list)
+    //   press<N> / pull<N>   a held normal press (pull) of N newtons 5 mm inside the outline's widest +x point, sent
+    //           as the App sends it (grab and surface force on the same body): settle 2 s, hold 4 s, release, 1.5 s
+    //           (not in the default list; e.g. BS_REQJ_SCEN=press30,press270 with BS_OUTLINES for a video)
     // BS_REQJ_FAMILIES / BS_REQJ_SCEN select; BS_REQJ_GRAVITY keeps the default gravity
     // (the display is 6 x 4 m, so balloons meet its edges). Writes <out>/reqj-<family>-<scen>.csv and
     // reqj-samples.csv; BS_FRAMES=<dir> renders every 2nd frame to <dir>/<family>-<scen>/.
@@ -1971,6 +1974,8 @@ if args.count > 7 && args[7] == "reqj" {
         for scen in scenarios {
             var s0 = settings
             if env["BS_REQJ_GRAVITY"] == nil && scen != "wrest" && scen != "wrestn" { s0.gravity = 0 }
+            let pressNewtons = (scen.hasPrefix("press") || scen.hasPrefix("pull")) ? Double(scen.drop { !$0.isNumber }) : nil
+            if let n = pressNewtons { s0.surfaceForceNewtons = n; s0.surfaceGestureStyle = .normalPress }
             let w = PhysicsWorld.makeSharedWetReferenceFuture(settings: s0, rng: RandomSource(seed: 917),
                 birthMaterialPolicies: policies, selectedEmptyExperimentPolicy: .completionInstantaneous,
                 selectedPresetInflationExperimentPolicy: .quinticCompensatedFromEmpty)
@@ -2606,6 +2611,16 @@ if args.count > 7 && args[7] == "reqj" {
                 run("toNearEmpty", 90, inflate(.deflateOnce)); sample("nearEmpty")
                 run("set3", 1, [.applySettings(s0)])
                 run("reinflate", 60, inflate(.once)); sample("reinflated")
+            case _ where pressNewtons != nil:
+                run("settle", 120); sample("std0")
+                guard let b = f.metadata.balloons.first else { break }
+                let o = rjLoops(b)[0]
+                let v = o.indices.max { o[$0].x < o[$1].x }!
+                let pt = Vector2(x: o[v].x - 0.005, y: o[v].y)
+                run(scen.hasPrefix("pull") ? "pull" : "press", 240, [.grabBegin(id: id, worldPoint: pt),
+                    .surfaceForceBegin(id: id, worldPoint: pt, mode: scen.hasPrefix("pull") ? .pull : .press, boosted: false)])
+                sample("held")
+                run("released", 90, [.surfaceForceEnd, .grabEnd]); sample("after")
             default:
                 print("unknown scenario \(scen)")
             }
