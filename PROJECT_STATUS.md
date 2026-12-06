@@ -20,7 +20,9 @@
 
 ## 2D 接续线（`claude/2d-continuation`）
 
-2026-12-02 起按交接包 [`docs/BalloonSpace-2D-Handoff-2026-12-02/`](docs/BalloonSpace-2D-Handoff-2026-12-02/START.md)（PLAN 批次 A–C、BACKLOG 13 项）续做 2D 引擎：通用算法（七族同一算法）、物理与渲染提速、侧压/颈部/尖刺与堆入睡等，新机制多为默认关的选项。逐条进展、闸门结果与下一步见 [HANDOFF-PROGRESS.md](HANDOFF-PROGRESS.md)。只做了离屏构建与无头探针，未上屏、未做帧率验收、未签件、未发布。
+2026-12-02 起按交接包 [`docs/BalloonSpace-2D-Handoff-2026-12-02/`](docs/BalloonSpace-2D-Handoff-2026-12-02/START.md)（PLAN 批次 A–C、BACKLOG 13 项）续做 2D 引擎：通用算法（七族同一算法）、物理与渲染提速、侧压/颈部/尖刺与堆入睡等，新机制多为默认关的选项。逐条进展、闸门结果与下一步见 [HANDOFF-PROGRESS.md](HANDOFF-PROGRESS.md)。
+
+**里程碑版本（2026-12-06）**：按用户 2026-12-06 13:50 的要求，在该分支上打标签 `2d-milestone-20261206`。内容、构建与测试命令、验证结果、已知边界和待用户决定的事项见[发布说明](docs/releases/2d-milestone-20261206.md)。dev 包为 1.5.102 build 152（`com.balloonspace.svg-next-candidate`），只在本机上屏冒烟过（2026-12-05 起，数据根放在 tmp），未做帧率与手感验收，未签名、未公证、未合入 `main`。此后的工作按随时可中断、可由其他 agent 接手的方式继续，接手入口仍是 HANDOFF-PROGRESS.md。
 
 ## 整理与后续
 
