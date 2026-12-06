@@ -180,6 +180,7 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     case "ssf": PhysicsWorld.substepStaticFriction = Int(value)   // static friction over the whole substep: 0 off, 1 bodies holding water, 2 every body, 3 bodies holding water and every body the sleep logic counts still
     case "ssfp": PhysicsWorld.substepStaticFrictionPatch = value != 0   // with ssf: hold only the contact patch's mean slide
     case "crushhold": PhysicsWorld.crushRetreatNeedsWindowHold = Int(value)   // crush retreat only while its window release would be blocked: 0 off, 1 bodies holding liquid, 2 every body
+    case "vxt": PhysicsWorld.storedVelocityExcludesTransport = value != 0   // body velocities read the real motion (history transport kept apart; motion unchanged)
     case "lss": PhysicsWorld.liquidSurfaceSleepsSettled = value != 0   // with liquid surfaces on: a body with liquid may sleep once its surfaces are level
     case "deepv": PhysicsWorld.deepPairCancelsApproach = Int(value)   // deep-pair separation cancels the pair's approach (inelastic): 1 always, 2 resting supports only (gap within one step); 0 pure transport
     case "cornerrows": ContactSolver.contactConcaveCornerRows = value != 0   // a point in a peer's concave corner gets a row against both walls

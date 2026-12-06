@@ -173,7 +173,12 @@ public final class SoftBalloon {
     // Owned construction is internal and unpublished until installation. Once
     // installed these APIs always return accepted values, including after poison.
     public var positions: [Vector2] { workingPositions }
-    public var velocities: [Vector2] { workingVelocities }
+    /// The stored velocity. With `SolverOptions.storedVelocityExcludesTransport` it is the real motion of the
+    /// last substep: the solver velocity plus the history transport it carries (`velocityCarry`).
+    public var velocities: [Vector2] {
+        guard velocityCarry.count == vertexCount else { return workingVelocities }
+        return (0..<vertexCount).map { workingVelocities[$0] + velocityCarry[$0] }
+    }
     public var previousPositions: [Vector2] { workingPreviousPositions }
     public var masses: [Double] { workingMasses }
     public var centroid:Vector2 {
@@ -3188,6 +3193,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             workingPreviousPositions[i] = p
             workingVelocities[i] = .zero
         }
+        clearVelocityCarry()
         restartSelfCCDReference()
         updateRegionGeometry()
     }
@@ -3883,6 +3889,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         if resetVelocity {
             workingVelocities = Array(repeating: .zero, count: vertexCount)
             workingPreviousPositions = workingPositions
+            clearVelocityCarry()
         }
         updateRegionGeometry()
     }
@@ -3916,6 +3923,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         provenanceLease.lock(); defer { provenanceLease.unlock() }
         do { try provenanceCheckThread() } catch { return }
         workingVelocities = Array(repeating: v, count: vertexCount)
+        clearVelocityCarry()
     }
 
     /// 整体绕质心均匀缩放，使总面积等于各区域自由面积之和（生成与气量一致的初始状态）。
@@ -3931,6 +3939,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         for i in 0..<vertexCount { workingPositions[i] = c + (workingPositions[i] - c) * s }
         restartSelfCCDReference()
         workingVelocities = Array(repeating: .zero, count: vertexCount)
+        clearVelocityCarry()
         updateRegionGeometry()
         updateVirialPressure(options: options)
     }
@@ -3968,6 +3977,10 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             workingPositions[i] = c + Vector2(x: r.x * ca - r.y * sa, y: r.x * sa + r.y * ca)
             let v = workingVelocities[i]
             workingVelocities[i] = Vector2(x: v.x * ca - v.y * sa, y: v.x * sa + v.y * ca)
+            if velocityCarry.count == vertexCount {
+                let c = velocityCarry[i]
+                velocityCarry[i] = Vector2(x: c.x * ca - c.y * sa, y: c.x * sa + c.y * ca)
+            }
         }
         updateRegionGeometry()
     }
@@ -4067,6 +4080,8 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         selfPenetrationFadeDirection = .zero
         restartSelfCCDReference()
         workingPreviousPositions = workingPositions
+        if options.storedVelocityExcludesTransport { velocityCarryStart = workingPositions }
+        else if !velocityCarry.isEmpty || !velocityCarryStart.isEmpty { velocityCarry = []; velocityCarryStart = [] }
         recordAuthoredDBirthStage("0种子")
         sharedFinalEndpointPrepared=false
         let predictionInherited=regionBendingStageEnabled ? workingVelocities:[]
@@ -9819,6 +9834,30 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     /// 子步末段：速度回算、几何与virial读数、可选每秒阻尼（Q29；参考试验不用）。
     /// 关掉即退回决策172 之前的行为（搬运整份驻留穿透），只给诊断做A/B用。
     public static var transportOnlyNewPenetration = true
+    /// The history transport of the last substep as a velocity (`SolverOptions.storedVelocityExcludesTransport`,
+    /// option, default off; empty while it is off).
+    ///
+    /// Several passes move a vertex together with its history, so that part of the move stays out of the
+    /// velocity reconstruction: the membrane pass by `membraneTransport` of its correction, the knot and
+    /// nozzle-tip projections, new contact penetration, window sweeps. At rest the membrane correction is the
+    /// same every substep (to well under a micrometre) and the area, edge, shape and contact passes take it back,
+    /// so the body stays where it is while the history stays moved: the reconstructed velocity reads
+    /// -transport x correction / dt with no motion behind it. On the App's World a resting dry body stores 25 to
+    /// 240 times its real displacement rate (Round 9.7 against 0.38 mm/s, Treble 14.4 against 0.27 mm/s, up to
+    /// 150 mm/s on single vertices where the outline is pressed out of its goal shape), a body holding water 4 to
+    /// 33 times. That velocity is solver state, not something the solver can drop: the next prediction uses it,
+    /// and the same sustained transport is what lets the membrane dissipate an impact (moving the history only by
+    /// the change of the membrane transport removes the resting part and raises the free-fall rebounds from 37.1
+    /// to 43.5 mm; giving wall friction the real motion moves the drag lag from 19.2 to 6.4 mm).
+    /// With the option the solver keeps its velocity and this array holds `(history - substep start) * k / dt`
+    /// (k the velocity retention of the substep); `velocities`, `momentum` and `centerVelocity` read the solver
+    /// velocity plus it, the real displacement rate of the substep under the same filters. The motion is
+    /// bit-identical with the option on or off.
+    var velocityCarry: [Vector2] = []
+    /// The open substep's start pose (only while the option is on).
+    var velocityCarryStart: [Vector2] = []
+    /// A velocity reset drops the carried transport with the velocity it belongs to.
+    func clearVelocityCarry() { if !velocityCarry.isEmpty { velocityCarry = [] } }
     /// 上一子步各顶点的穿透深度，与本子步的对比给出「新增穿透」（决策172）。
     var lastPenetration: [Double] = []
     var penetrationNow: [Double] = []
@@ -9918,6 +9957,12 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         advanceLocalFill(dt: dt)
         let invDt = 1.0 / dt
         for i in 0..<vertexCount { workingVelocities[i] = (workingPositions[i] - workingPreviousPositions[i]) * invDt }
+        if options.storedVelocityExcludesTransport && velocityCarryStart.count == vertexCount {
+            // This substep's history transport, kept apart so the stored velocity reads the real motion.
+            let k = options.velocityRetentionPerSecond < 1.0 ? pow(options.velocityRetentionPerSecond, dt) : 1.0
+            if velocityCarry.count != vertexCount { velocityCarry = Array(repeating: .zero, count: vertexCount) }
+            for i in 0..<vertexCount { velocityCarry[i] = (workingPreviousPositions[i] - velocityCarryStart[i]) * (k * invDt) }
+        }
         let acceptedConstraintVelocity = constrainedRigidVelocity(workingVelocities)
         finishReferenceNetProjectionVelocity(dt:dt)
         if options.velocityRetentionPerSecond < 1.0 {
@@ -15520,7 +15565,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         let tx_terminalLastCombinedDisplacement=terminalLastCombinedDisplacement;let tx_terminalDisplacementBudgetDiagnostic=terminalDisplacementBudgetDiagnostic;let tx_terminalDisplacementBudgetRecorded=terminalDisplacementBudgetRecorded;let tx_terminalMaximumCombinedDisplacement=terminalMaximumCombinedDisplacement;let tx_contactOrientationLastOuterPasses=contactOrientationLastOuterPasses;let tx_contactOrientationLastQPPivots=contactOrientationLastQPPivots
         let tx_contactOrientationLastUnresolvedPriorCaps=contactOrientationLastUnresolvedPriorCaps;let tx_terminalCapRejectionWitnesses=terminalCapRejectionWitnesses;let tx_restorationRankRejectionWitnesses=restorationRankRejectionWitnesses;let tx_terminalCapWitnessesDropped=terminalCapWitnessesDropped;let tx_restorationRankWitnessesDropped=restorationRankWitnessesDropped;let tx_restorationDependentPivots=restorationDependentPivots
         let tx_restorationDependentDecisions=restorationDependentDecisions;let tx_restorationDependentDecisionsDropped=restorationDependentDecisionsDropped;let tx_restorationBudgetRejectionWitnesses=restorationBudgetRejectionWitnesses;let tx_restorationBudgetWitnessesDropped=restorationBudgetWitnessesDropped;let tx_terminalConstraintCalls=terminalConstraintCalls;let tx_terminalResidualCCDSeeds=terminalResidualCCDSeeds
-        let tx_terminalFirstResidualCCDWitness=terminalFirstResidualCCDWitness;let tx_terminalResidualCCDWitnessesSkipped=terminalResidualCCDWitnessesSkipped;let tx_lastPenetration=lastPenetration;let tx_gasLoadContactBits=gasLoadContactBits;let tx_localFillLag=localFillLag;let tx_localFillDelay=localFillDelay;let tx_localFillHistory=localFillHistory;let tx_localFillClock=localFillClock;let tx_localFillSourceIdle=localFillSourceIdle;let tx_localFillCoordinate=localFillCoordinate;let tx_localFillLastCoordinate=localFillLastCoordinate;let tx_gasLoadArea=gasLoadArea;let tx_gasLoadShapeCoordinate=gasLoadShapeCoordinate;let tx_gasLoadHeldNow=gasLoadHeldNow;let tx_gasLoadDrive=gasLoadDrive;let tx_gasLoadHeld=gasLoadHeld;let tx_gasLoadCompliance=gasLoadCompliance;let tx_penetrationNow=penetrationNow;let tx_windowPenetrationNow=windowPenetrationNow;let tx_implicitMembraneScratch=implicitMembraneScratch
+        let tx_terminalFirstResidualCCDWitness=terminalFirstResidualCCDWitness;let tx_terminalResidualCCDWitnessesSkipped=terminalResidualCCDWitnessesSkipped;let tx_lastPenetration=lastPenetration;let tx_velocityCarry=velocityCarry;let tx_velocityCarryStart=velocityCarryStart;let tx_gasLoadContactBits=gasLoadContactBits;let tx_localFillLag=localFillLag;let tx_localFillDelay=localFillDelay;let tx_localFillHistory=localFillHistory;let tx_localFillClock=localFillClock;let tx_localFillSourceIdle=localFillSourceIdle;let tx_localFillCoordinate=localFillCoordinate;let tx_localFillLastCoordinate=localFillLastCoordinate;let tx_gasLoadArea=gasLoadArea;let tx_gasLoadShapeCoordinate=gasLoadShapeCoordinate;let tx_gasLoadHeldNow=gasLoadHeldNow;let tx_gasLoadDrive=gasLoadDrive;let tx_gasLoadHeld=gasLoadHeld;let tx_gasLoadCompliance=gasLoadCompliance;let tx_penetrationNow=penetrationNow;let tx_windowPenetrationNow=windowPenetrationNow;let tx_implicitMembraneScratch=implicitMembraneScratch
         let tx_implicitMaterialCaches=implicitMaterialCaches;let tx_numericalCurvatureYieldObservation=numericalCurvatureYieldObservation
         let tx_ordinaryMaterialArchive=ordinaryMaterialArchive;let tx_localNeckMaterialIdentity=localNeckMaterialIdentity;let tx_localNeckMaterialSizeScale=localNeckMaterialSizeScale;let tx_localNeckReservePolicy=localNeckReservePolicy;let tx_localNeckComplianceSoftness=localNeckComplianceSoftness;let tx_localNeckComplianceScale=localNeckComplianceScale
         let tx_localNeckStandardStrain=localNeckStandardStrain;let tx_localNeckRestLengths=localNeckRestLengths;let tx_localNeckKeyframes=localNeckKeyframes;let tx_localNeckTargetArea=localNeckTargetArea;let tx_localNeckTargetLengths=localNeckTargetLengths;let tx_localMaterialBirthWindowOpen=localMaterialBirthWindowOpen
@@ -15559,7 +15604,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             terminalLastCombinedDisplacement=tx_terminalLastCombinedDisplacement;terminalDisplacementBudgetDiagnostic=tx_terminalDisplacementBudgetDiagnostic;terminalDisplacementBudgetRecorded=tx_terminalDisplacementBudgetRecorded;terminalMaximumCombinedDisplacement=tx_terminalMaximumCombinedDisplacement;contactOrientationLastOuterPasses=tx_contactOrientationLastOuterPasses;contactOrientationLastQPPivots=tx_contactOrientationLastQPPivots
             contactOrientationLastUnresolvedPriorCaps=tx_contactOrientationLastUnresolvedPriorCaps;terminalCapRejectionWitnesses=tx_terminalCapRejectionWitnesses;restorationRankRejectionWitnesses=tx_restorationRankRejectionWitnesses;terminalCapWitnessesDropped=tx_terminalCapWitnessesDropped;restorationRankWitnessesDropped=tx_restorationRankWitnessesDropped;restorationDependentPivots=tx_restorationDependentPivots
             restorationDependentDecisions=tx_restorationDependentDecisions;restorationDependentDecisionsDropped=tx_restorationDependentDecisionsDropped;restorationBudgetRejectionWitnesses=tx_restorationBudgetRejectionWitnesses;restorationBudgetWitnessesDropped=tx_restorationBudgetWitnessesDropped;terminalConstraintCalls=tx_terminalConstraintCalls;terminalResidualCCDSeeds=tx_terminalResidualCCDSeeds
-            terminalFirstResidualCCDWitness=tx_terminalFirstResidualCCDWitness;terminalResidualCCDWitnessesSkipped=tx_terminalResidualCCDWitnessesSkipped;lastPenetration=tx_lastPenetration;gasLoadContactBits=tx_gasLoadContactBits;localFillLag=tx_localFillLag;localFillDelay=tx_localFillDelay;localFillHistory=tx_localFillHistory;localFillClock=tx_localFillClock;localFillSourceIdle=tx_localFillSourceIdle;localFillCoordinate=tx_localFillCoordinate;localFillLastCoordinate=tx_localFillLastCoordinate;gasLoadArea=tx_gasLoadArea;gasLoadShapeCoordinate=tx_gasLoadShapeCoordinate;gasLoadHeldNow=tx_gasLoadHeldNow;gasLoadDrive=tx_gasLoadDrive;gasLoadHeld=tx_gasLoadHeld;gasLoadCompliance=tx_gasLoadCompliance;penetrationNow=tx_penetrationNow;windowPenetrationNow=tx_windowPenetrationNow;implicitMembraneScratch=tx_implicitMembraneScratch
+            terminalFirstResidualCCDWitness=tx_terminalFirstResidualCCDWitness;terminalResidualCCDWitnessesSkipped=tx_terminalResidualCCDWitnessesSkipped;lastPenetration=tx_lastPenetration;velocityCarry=tx_velocityCarry;velocityCarryStart=tx_velocityCarryStart;gasLoadContactBits=tx_gasLoadContactBits;localFillLag=tx_localFillLag;localFillDelay=tx_localFillDelay;localFillHistory=tx_localFillHistory;localFillClock=tx_localFillClock;localFillSourceIdle=tx_localFillSourceIdle;localFillCoordinate=tx_localFillCoordinate;localFillLastCoordinate=tx_localFillLastCoordinate;gasLoadArea=tx_gasLoadArea;gasLoadShapeCoordinate=tx_gasLoadShapeCoordinate;gasLoadHeldNow=tx_gasLoadHeldNow;gasLoadDrive=tx_gasLoadDrive;gasLoadHeld=tx_gasLoadHeld;gasLoadCompliance=tx_gasLoadCompliance;penetrationNow=tx_penetrationNow;windowPenetrationNow=tx_windowPenetrationNow;implicitMembraneScratch=tx_implicitMembraneScratch
             implicitMaterialCaches=tx_implicitMaterialCaches;numericalCurvatureYieldObservation=tx_numericalCurvatureYieldObservation
             ordinaryMaterialArchive=tx_ordinaryMaterialArchive;localNeckMaterialIdentity=tx_localNeckMaterialIdentity;localNeckMaterialSizeScale=tx_localNeckMaterialSizeScale;localNeckReservePolicy=tx_localNeckReservePolicy;localNeckComplianceSoftness=tx_localNeckComplianceSoftness;localNeckComplianceScale=tx_localNeckComplianceScale
             localNeckStandardStrain=tx_localNeckStandardStrain;localNeckRestLengths=tx_localNeckRestLengths;localNeckKeyframes=tx_localNeckKeyframes;localNeckTargetArea=tx_localNeckTargetArea;localNeckTargetLengths=tx_localNeckTargetLengths;localMaterialBirthWindowOpen=tx_localMaterialBirthWindowOpen
@@ -15827,7 +15872,7 @@ extension SoftBalloon {
         try selectedColdRequire(candidate.count==vertexCount
             && candidate.allSatisfy { $0.x.isFinite && $0.y.isFinite },"cold finite seed")
         workingPositions=candidate;workingPreviousPositions=candidate
-        workingVelocities=Array(repeating:.zero,count:vertexCount)
+        workingVelocities=Array(repeating:.zero,count:vertexCount);clearVelocityCarry()
         restartSelfCCDReference();updateRegionGeometry()
         try prepareSelectedGasReferenceBirth(env:env,options:options)
         try validateSelectedReferenceGoals();try checkLocalMaterialState()
@@ -16191,7 +16236,7 @@ extension SoftBalloon {
         selfCCDStartPositions=workingPositions
         try provenanceBeginEpoch()
         try provenanceCommitCurrentEndpoint(saved.positions,expectedRevision:provenanceRevision)
-        workingVelocities=saved.velocities
+        workingVelocities=saved.velocities;clearVelocityCarry()
         workingPreviousPositions=saved.previous;workingMasses=saved.masses
         selfCCDStartPositions=saved.positions;smoothedDeformation=saved.smoothing
         workingExternalForces=Array(repeating:.zero,count:vertexCount);workingExtraVertexMass=[]

@@ -106,6 +106,9 @@ public struct SolverOptions: Equatable, Sendable {
     public var membraneRelax: Double = 0.3
     /// 修正中当作搬运（同步移动子步起点、不进入速度回算）的比例，相当于给膜的形变模态加阻尼。
     public var membraneTransport: Double = 0.25
+    /// The stored velocity reads the real motion: the history transport of each substep is kept apart from it
+    /// (option, default false; see `SoftBalloon.velocityCarry`). The motion is the same either way.
+    public var storedVelocityExcludesTransport: Bool = false
     /// 形状匹配也扣掉转动分量（决策88）：设计5.5只扣了平移，转动「靠阻尼」。膜变硬、力度到物理量级之后，
     /// 持续偏心的形变会逐子步注入角动量，按压时气球会自旋。默认false保持参考试验逐位不变，世界设true。
     public var removeShapeMatchingSpin: Bool = false

@@ -3110,6 +3110,7 @@ public final class PhysicsWorld {
         for i in 0..<body.vertexCount {
             body.setVertex(i, velocity: oldBody.solverVelocities[i])
         }
+        body.velocityCarry = oldBody.velocityCarry
         body.isTied = oldBody.isTied
         body.extraVertexMass = oldBody.extraVertexMass
         for i in body.worldRegionInputs.indices {
@@ -4553,6 +4554,9 @@ public final class PhysicsWorld {
     /// frame budget (3 balloons 3.6 ms) and waking worker cores would only cost energy.
     public static var parallelBodyStagesMinBalloons = 6
     static var membraneTransport: Double = 0.25
+    /// `SolverOptions.storedVelocityExcludesTransport` for every body (option, default false): each body's
+    /// `velocities` read its real motion instead of the solver velocity, which carries the history transport.
+    public static var storedVelocityExcludesTransport = false
 
     private func currentOptions() -> SolverOptions {
         var o = SolverOptions()
@@ -4588,6 +4592,7 @@ public final class PhysicsWorld {
         o.removeShapeMatchingSpin = true
         o.membraneRelax = PhysicsWorld.membraneRelax
         o.membraneTransport = PhysicsWorld.membraneTransport
+        o.storedVelocityExcludesTransport = PhysicsWorld.storedVelocityExcludesTransport
         return o
     }
 
