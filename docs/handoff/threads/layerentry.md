@@ -12,7 +12,7 @@
 ## 提交与状态
 
 - 分支 `claude/2d-layerentry`，工作树 `data/worktrees/layerentry`，基于 `0c2cf26d`。
-- 提交 `62a81681`。**未编译、未运行任何测试或闸门。**
+- 提交 `62a81681`，22:40 已摘到 `claude/2d-continuation`（主线提交 `80468a1b`）。合入后编译通过；选项关时 ident-g 对合入前探针 ALL IDENTICAL（`p-f148c055` 对 `p-0f8c2937`）。闸门未跑。
 
 ## 设计
 
@@ -44,7 +44,7 @@
 
 ## 接手步骤（按顺序，每步不过就停）
 
-1. **合入**：按 takeover-guide.md 流程 A，`git cherry-pick 62a81681`。
+1. **合入（已完成）**：见上「提交与状态」。下面第 2 步的测试也已跑过一次。
    - 编译错误最可能出在 `private struct OwnedSavedInteraction` 新增的带默认值的可选字段（成员初始化器与 Codable）。若报错，给初始化调用补上该参数，或去掉默认值后在所有构造处显式传 nil。
 2. **新测试**：`--filter 'RetreatLayerEntryBoundTests'`，测试名 `squeezedRoundMovedBehindReinflatesWithinTheFrameBound`。
    - 场景：无重力的 Round，设置里关闭退避。1.2 m 宽的窗口把它压向右屏边，直到间隙为静置宽度的 0.7，保持 30 帧。然后 `.setLayer(ids:[id], layer:.behind, sticky:true)`，再跑 40 帧。
@@ -54,6 +54,12 @@
      - 选项关时最大单帧顶点位移 > 41 mm（对照）；
      - 模式 1、2 时 ≤ 41 mm，最终面积 > 0.9。
    - 「关时 > 41 mm」是审计的预期，不是实测。若不成立，先调测试里的 `gap`（压得更深），**不要据此下结论或改选项**。
+   - **首次运行结果（22:51，主线 f148c055）**：
+     - 关：> 41 mm 成立（对照有效）。
+     - 模式 1：≤ 41 mm，末面积 > 0.9，通过。
+     - **模式 2：47.4 mm，超过 41 mm**。原因推测：球开始时静止，但贴着右屏边回胀、整体向左扩，下一帧把这次回胀自己产生的刚体速度当动量外推，叠在上限之上（未追查确认）。
+     - 处理：测试里模式 2 那一条改成 `withKnownIssue` 并写明实测值，其余期望不变。
+   - 接手时先确认这一推测：在 `run(mode:)` 里打印每帧的 v̄ 与位移。若推测成立，模式 2 的外推要改成「进入那一刻的速度，之后不再更新」。改动仍放在模式 2 内，模式 1 不动；做完重跑本测试，把 `withKnownIssue` 去掉。
 3. **既有测试**：`--filter 'CollapsedFrameEndTests|ClosingWallPinchTests'`，确认 AT 与 V 的选项行为不变。
 4. **逐位不变**：ident-g，选项关，对合入前的冻结探针。必须 `ALL IDENTICAL`。
 5. **闸门**：`layerentry=1` 跑 feelknobs、vscore+vcmp、`matrix.sh rpop`、`matrix.sh wsweep`。

@@ -147,20 +147,38 @@ HANDOFF 条目的时间用 `date '+%H:%M'` 取，本机时区 +08。
 3. 定向测试通过。物理改动还要跑 ident-g：若修复本应改变某些结果，就跑流程 B 的闸门说明差异。
 4. 提交、HANDOFF、推送。
 
-## 7. 截至 2026-12-06 23:00 的未合入工作（接手时先核对 `git worktree list`）
+## 7. 截至 2026-12-06 23:00 的分支与工作树（接手时先核对 `git worktree list` 与 `git log --oneline -15`）
 
-| 分支（工作树） | 内容 | 状态 | 接手说明 |
+### 7.1 已合入 `claude/2d-continuation`（22:40 主线程摘取，11 个提交）
+
+- 合入后的探针 `p-f148c055` 对合入前的 `p-0f8c2937`：ident-g **ALL IDENTICAL**（`$TMPDIR/balloonspace-claude/ident-merge-f148.txt`）。即所有新选项关时，默认物理逐位不变。
+- 定向测试（22:51，`RigidFrameEnd|RetreatLayerEntryBound|L3RigidPushCap|ReturnExtrusionEntry|RetreatReturn|CollapsedFrameEnd|ClosingWallPinch|IdenticalSettings`，8 个套件 19 项）：18 项通过。BI 的 `squeezedRoundMovedBehindReinflatesWithinTheFrameBound` 中模式 2 一条实测 47.4 mm，超过 41 mm（模式 1 与关时对照都对）；该条已改为 `withKnownIssue`，原因与修法见 `docs/handoff/threads/layerentry.md` 第 2 步。BA、BJ 的新测试都通过。
+- 冲突（`PhysicsWorld.swift`、探针 `main.swift`、`SoftBalloon.swift`）都按「两边都留」解决，没有改任何一边的逻辑。
+
+| 原分支 | 原提交 → 主线提交 | 内容 | 合入后剩下的事 |
 |---|---|---|---|
-| `claude/2d-rigidend`（data/worktrees/rigidend） | 刚性模式（柔软度 0）帧末检查与下一帧的严格检查一致；气体更新拒帧记到正确的球 | 提交 02acff34，**未编译、未运行**；测试 `RigidFrameEndTests.rigidFrameEndPredicateRunsTheFrozenAreaTrial`、`RigidFrameEndTests.gasUpdateRefusalNamesItsBalloon` | 线程 BA 的报告摘要见 HANDOFF 22:20 条之后的条目；走流程 A |
-| `claude/2d-neckspike`（data/worktrees/neckspike） | 结口/颈部尖刺：`membraneBendLimit`（默认关），候选 `bendlim=120,bendlimover=0,bendlimscope=2` | 线程 AU；独立审查发现两处缺陷（接触记录不在帧回滚里、范围检查前后不对称），已交 AU 修 | `docs/handoff/threads/neckspike.md`（该分支） |
-| `claude/2d-layerentry`（data/worktrees/layerentry） | R15：进入前/后层 0.35 s 内的位置上限（推广 AT 的 after-passes 上限）`retreatLayerEntryBound` 0/1/2，默认 0，旋钮 `layerentry` | 提交 62a81681，**未编译**；测试 `RetreatLayerEntryBoundTests` | `docs/handoff/threads/layerentry.md` |
-| `claude/2d-l3cap`（data/worktrees/l3cap） | R15：L3 溢出层刚性推出每子步封顶（默认关）；退避返回挤出入口提前结束的修复 | 线程 BJ，**未编译** | `docs/handoff/threads/l3cap.md` |
-| `claude/2d-halfwin`（data/worktrees/halfwin） | R15：半高窗口仍把球抛出、一帧跳 0.4 m 的窗口 | 线程 AW | `docs/handoff/threads/halfwin.md` |
-| `claude/2d-pilenap`（data/worktrees/pilenap） | 10/20 球大堆不全入睡；Heart 尖点接触带亚可见循环 | 线程 AX | `docs/handoff/threads/pilenap.md` |
-| `claude/2d-pressknot`（data/worktrees/pressknot） | 按住按压时结口折叠的机理；诊断选项 `commandHoldReactsOnChamber`（默认关，**不是修复**） | 9e8d2577（探针已构建，ident-g 全同；未跑 Swift 测试），说明 6a4c6d95 已摘到本分支；诊断选项不建议合入，除非下一步做出了真正的修复 | `docs/handoff/threads/pressknot.md` |
-| `claude/2d-firstpuff` | 首吹限速默认开 d4525d09 | 等用户决定（待决定页第 5 项）；用户同意后单独 `git cherry-pick d4525d09`（不要合并整个分支），并把 GasNetworkTests `testRampToStandardCompletesOverTransition` 的等待延到约 1 s | 待决定页第 5 项 |
+| `claude/2d-rigidend` | 02acff34 → e1293acc | 刚性模式（柔软度 0）帧末检查改跑下一帧的严格试算；气体更新拒帧记到正确的球。默认路径的正确性修复，只影响柔软度 0 | 湿＋刚性疑似缺陷见本节末 |
+| `claude/2d-l3cap` | 3523f1a1 → 28e4a347；说明 833da213 → d5c47fae | 缺口 A：L3 刚性推出每子步封顶 `l3RigidPushCap`（关，旋钮 `l3cap=1`）。缺口 B：退避返回挤出的入口在下一帧更长时不再过期（默认路径修复，恒定帧长下逐位不变） | `docs/handoff/threads/l3cap.md`：闸门、默认值待定 |
+| `claude/2d-layerentry` | 62a81681 → 80468a1b | 进入前/后层 0.35 s 内的位置上限 `retreatLayerEntryBound` 0/1/2（关，旋钮 `layerentry`） | `docs/handoff/threads/layerentry.md` 第 5 步起：闸门 |
+| `claude/2d-halfwin` | 6a9e55d8 → 1e9b1f42 | 半高窗口与一帧跳入窗口的提早退避 `closingWallPinchEscape`（关，旋钮 `wpescape=1`，只在 `wallpinch=2` 时起作用） | 闸门已跑完。收益大，但可见尖刺帧变多，等用户上屏定（halfwin.md「闸门结果」）。剩下：取回测试（分支提交 cf9bcd42，未编译）、查 rpop 新增尖刺的来源 |
+| `claude/2d-neckspike` | 00fac376、7016a2b1、18b97575、31eed846、fa9e09b2 → 4cbc13ac、d7e29528、70d9d415、0fae8ac9、26f66402 | 膜最小弯曲半径 `membraneBendLimit`（关），候选 `bendlim=120,bendlimover=0,bendlimscope=2` | `docs/handoff/threads/neckspike.md` 第 1 步：在主线上修审查发现的两处缺陷，再重跑闸门。**`c13e883f`（范围 4/5）只在分支上，改手感，不要合** |
+| `claude/2d-pilenap` | 739aa43d → f148c055 | 入睡抖动带 `sleepJitterBand`（关，旋钮 `sleepband`，候选 `bfavg=9,deepover=2,sleepband=0.5`） | `docs/handoff/threads/pilenap.md` 第 4 步起。分支上 d8d43f0e 是未构建的 `cornerwin` 草稿，**不要合** |
 
-上表各线程的说明文件若在分支上不存在，说明线程没来得及写。以该线程在 HANDOFF 里的最后一条为准，并按流程 A 的判据处理。
+### 7.2 未合入（分支都已推到 origin，22:55）
+
+| 分支 | 内容 | 接手说明 |
+|---|---|---|
+| `claude/2d-pressknot` | 按住按压时结口折叠的机理；诊断选项 `commandHoldReactsOnChamber`（9e8d2577，关，**不是修复**，ident-g 全同、未跑 Swift 测试） | `docs/handoff/threads/pressknot.md`；不合，除非做出了真正的修复 |
+| `claude/2d-firstpuff` | 首吹限速默认开 d4525d09 | 待决定页第 5 项；用户同意后只 `git cherry-pick d4525d09`，并把 GasNetworkTests `testRampToStandardCompletesOverTransition` 的等待延到约 1 s |
+| `claude/2d-halfwin` 的 cf9bcd42 | AW 未编译的两个半高窗口测试 | halfwin.md 第 3 步（改为 `git cherry-pick cf9bcd42`） |
+| `claude/2d-neckspike` 的 c13e883f | 范围 4/5，改手感 | 只作记录 |
+| `claude/2d-pilenap` 的 d8d43f0e | `cornerwin` 草稿，构建被杀，无任何测量 | 只作记录；要用先编译、ident-g、闸门 |
+| 更早的 `claude/2d-mass`、`knotneedle2`、`waterpuff`、`windowsweep`、`seam-candidates`、`worktree-agent-a1cfbcd1b80312240` | 已否决或原型（HANDOFF 里各有一条说明） | 不合；用 `grep -n '<分支名>' HANDOFF-PROGRESS.md` 查结论 |
+
+### 7.3 工作树与临时数据
+
+- 工作树：`data/worktrees/` 下的 7 个工作树已在 22:55–23:00 用 `git worktree remove` 全部移除。移除前它们都没有未提交改动，halfwin、pilenap 的改动先提交到各自分支。分支都已推到 origin；需要时 `git worktree add data/worktrees/<名> claude/2d-<名>` 可原样重建。
+- 各线程的 tmp 目录（`$TMPDIR/balloonspace-claude/<线程>`）里的构建缓存已删；冻结探针、闸门输出与 RESUME 笔记还在，但 tmp 随时可能被清，说明文件里的数字才是持久记录。
 
 **已知但未修的产品缺陷（线程 BA 读码，未运行确认）**：柔软度设为 0 时，含水的球从刚性模式开始的第一帧起就被拒帧，App 约 3 s 后失败。原因是 `updateWorldFreeze` 给所有非喉道区域设了 `frozenArea`，而湿腔目标 `resolveSharedWetTarget`（RegionSelectedDryReference.swift 约 377 行）遇到 `frozenArea` 非空就抛 `invalidStock`。
 
@@ -203,9 +221,9 @@ HANDOFF 条目的时间用 `date '+%H:%M'` 取，本机时区 +08。
 
 每项给出推荐做法、判据和已知死路。待办的完整清单与出处见 backlog-20261206.md。
 
-### 11.1 合入第 7 节的分支（最先做，收益最大、风险最小）
+### 11.1 合入第 7 节的分支（2026-12-06 22:40 已完成，见 7.1）
 
-- **做法**：按流程 A 一个一个合，顺序 rigidend → l3cap → layerentry → neckspike → halfwin → pilenap。先合的改动最小。pressknot 不合。
+- 以后有新分支要合时照此做。**做法**：按流程 A 一个一个合，先合改动最小的。pressknot 不合。
 - 每合一个：构建探针，ident-g 对上一个冻结探针，跑该分支的测试。
 - **判据**：ident-g 全同、测试全过。
 - **常见问题**：未编译过的提交可能有编译错误。只修明显的笔误，例如拼错的属性名、缺的 `try`、访问级别（测试里用 `@testable import BalloonCore`）。要改逻辑才能编译时，不要猜，撤掉这个提交，在 HANDOFF 写明错误信息。
