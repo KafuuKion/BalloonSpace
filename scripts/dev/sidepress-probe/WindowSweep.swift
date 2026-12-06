@@ -11,10 +11,14 @@
 //   snap   one jump of D, then still (lands inside the balloon when D is shorter than the balloon)
 //   cover  a window 10 cm wider than the balloon approaches at D per frame from clear of it and stops
 //          centred on the balloon's settled position
+//   edge   a large window (BS_WS_EDGEW wide, 1.2 m) moves D per frame from clear of the balloon toward the display
+//          edge in `dir` and lands flush with it (the last step is shortened), then stands still: the user's
+//          2026-12-06 case of a big window snapped against the screen edge over the balloon (BS_WS_X places the
+//          balloon, default the display centre; D >= the whole path is one snap)
 // Window heights: full (balloon height + 10 cm) or partial (from 5 cm below to 60 % of its height).
 // Directions: 1 (left to right) or -1. Gravity 0 (balloon at mid-height) or 1 (resting on the floor).
 // Env: BS_WS_FAMILIES, BS_WS_MOTION, BS_WS_TRAVEL, BS_WS_HEIGHT, BS_WS_DIR, BS_WS_GRAVITY, BS_WS_HOLD,
-// BS_WS_RETREAT=off (both retreat switches off), BS_WS_WIDTH (thin window width, 0.06),
+// BS_WS_RETREAT=off (both retreat switches off), BS_WS_WIDTH (thin window width, 0.06), BS_WS_EDGEW, BS_WS_X,
 // BS_OUTLINES=<dir> (drawn outlines per case, .bsol for scripts/dev/visible-spike).
 // Prints one CSV row per case (header first).
 import Foundation
@@ -33,6 +37,8 @@ func runWindowSweep(policies: [BalloonShape: OrdinaryBirthMaterialPolicy], catal
     let gravities = list("BS_WS_GRAVITY", "0,1")
     let hold = Int(env["BS_WS_HOLD"] ?? "120") ?? 120
     let thin = Double(env["BS_WS_WIDTH"] ?? "0.06") ?? 0.06
+    let edgeWidth = Double(env["BS_WS_EDGEW"] ?? "1.2") ?? 1.2
+    let birthX = Double(env["BS_WS_X"] ?? "1.2") ?? 1.2
     let retreatOff = env["BS_WS_RETREAT"] == "off"
     let outlineDir = env["BS_OUTLINES"]
     let trace = env["BS_WS_TRACE"] == "1"   // one line per frame per case
@@ -95,7 +101,7 @@ func runWindowSweep(policies: [BalloonShape: OrdinaryBirthMaterialPolicy], catal
                 f = try w.stepOwned(realElapsed: 0, obstacles: snapshot([]), commands: catalog.map { .registerMesh($0) }, substepsPerFrame: substeps)
                 w.setMaterialTailRowCandidateEnabled(true)
                 let birth = WorldCommand.positionedBirth(shape: shape, color: .ice, decor: .none, placement: .init(
-                    position: Vector2(x: 1.2, y: g == "0" ? 0.8 : 0.45), layer: .normal,
+                    position: Vector2(x: birthX, y: g == "0" ? 0.8 : 0.45), layer: .normal,
                     neckSoftnessDefault: s.neckSoftnessDefault(for: shape.rawValue), sizeScale: s.sizeScale(for: shape.rawValue)))
                 t += dt
                 f = try w.stepOwned(realElapsed: dt, obstacles: snapshot([]), commands: [birth], substepsPerFrame: substeps)
@@ -117,11 +123,20 @@ func runWindowSweep(policies: [BalloonShape: OrdinaryBirthMaterialPolicy], catal
             let area0 = settled.map(signedArea).reduce(0, +)
             let c0 = f.metadata.balloons[i0].areaCentroid
             // Window path (minX of each sampled frame).
-            let ww = motion == "cover" ? box.width + 0.1 : thin
+            let ww = motion == "cover" ? box.width + 0.1 : motion == "edge" ? edgeWidth : thin
             let wy = box.minY - 0.05
             let wh = height == "full" ? box.height + 0.1 : 0.05 + 0.6 * box.height
             var xs: [Double] = []
-            if motion == "cover" {
+            if motion == "edge" {
+                // From clear of the balloon on the side away from the edge to flush with the display edge.
+                let x0 = dir > 0 ? box.minX - 0.02 - ww : box.maxX + 0.02
+                let x1 = dir > 0 ? display.frame.maxX - ww : display.frame.minX
+                xs = [x0]
+                while abs(x1 - xs.last!) > 1e-9 && xs.count <= 400 {
+                    let x = xs.last! + dir * D
+                    xs.append(dir > 0 ? min(x, x1) : max(x, x1))
+                }
+            } else if motion == "cover" {
                 let xc = box.center.x - ww / 2
                 let need = dir > 0 ? (xc + ww - box.minX + 0.02) : (box.maxX + 0.02 - xc)
                 let n = max(1, Int((need / D).rounded(.up)))
@@ -255,7 +270,7 @@ func runWindowSweep(policies: [BalloonShape: OrdinaryBirthMaterialPolicy], catal
                 }
                 if k == raws.count - 1 {
                     selfXEnd = sx; areaEnd = ratio; insideEnd = inside
-                    behindEnd = motion == "cover" ? 0 : inY.filter { dir > 0 ? $0.x < win.minX : $0.x > win.maxX }.count
+                    behindEnd = motion == "cover" || motion == "edge" ? 0 : inY.filter { dir > 0 ? $0.x < win.minX : $0.x > win.maxX }.count
                 }
             }
             _ = lastWindows
