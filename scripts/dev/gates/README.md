@@ -33,4 +33,4 @@ Targeted Swift Testing suites (only `Tests/BalloonCoreTests`, `Tests/BalloonMesh
 BALLOON_SWIFTPM_SCRATCH_PATH=$TMPDIR/balloonspace-testbase BALLOON_TEST_JOBS=3 SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX26.sdk scripts/dev/run_release_tests.sh --filter '<regex>'
 ```
 
-Run only the suites a change can reach; run the full suite at a milestone.
+Run only the suites a change can reach. Run the full suite only when it is necessary, such as at a milestone (user, 2026-12-05/06: avoid the full suite when not necessary; the Mac is short of resources).

@@ -28,7 +28,7 @@
 - **物理原则**（用户定）：
   - 七个形状族用同一套通用算法，不写族专用代码，不加人为的力。
   - 1.2.2 的手感：用户原话是「迭代之后，手感可以用 1.2.2 作对照检查（sanity check）」（confirmed-current.md 2026-12-03 第 3 条），物理不整体向 1.2.2 收敛。开发方的做法更严：把当前数字当作默认路径的不变量，即回弹 37.1/18.5/15.6/13.0 mm、拖拽滞后均值 19.2 mm（最大 28.7）、落地压缩 27.9 mm。改变这些数字的改动只能做成选项，写明代价，由用户决定。
-  - R15：退避不许突然把球抛出去。
+  - R15：退避不许突然把球抛出去（需求原文是 confirmed-current.md 需求表的 R15 行）。
   - 用户原话：「当前预览中的spikes在实际渲染中都是不可接受的」。所以尖刺普查「和基线一样」不等于没有尖刺。
 - **默认值**：新选项一律**默认关**，关时必须逐位不变（ident-g 全同）。把某个选项改成默认开属于用户决定，见待决定页。除非用户在消息里明确同意，否则不改默认。
 - **测试与算力**（用户多次强调）：
@@ -179,7 +179,7 @@ HANDOFF 条目的时间用 `date '+%H:%M'` 取，本机时区 +08。
 ### 7.3 工作树与临时数据
 
 - 工作树：`data/worktrees/` 下的 7 个工作树已在 22:55–23:00 用 `git worktree remove` 全部移除。移除前它们都没有未提交改动，halfwin、pilenap 的改动先提交到各自分支。分支都已推到 origin；需要时 `git worktree add data/worktrees/<名> claude/2d-<名>` 可原样重建。
-- 临时数据：`$TMPDIR/balloonspace-claude` 与 `$TMPDIR/balloonspace-gates` 已在 2026-12-07 抢救并删除。小文本（RESUME/NOTES、工具脚本、补丁、摘要）在 `data/investigations/tmp-salvage-20261207/files/`；指引里所有 `$TMPDIR/balloonspace-claude/...` 路径按该目录 README 的映射表对应到这里。冻结探针和闸门输出的大文件没有保留，需要时从提交重新构建（见第 3 节）；`balloonspace-gates` 的源码本来就在 `scripts/dev/gates/`。
+- 临时数据：`$TMPDIR/balloonspace-claude` 与 `$TMPDIR/balloonspace-gates` 已在 2026-12-07 抢救并删除。小文本（RESUME/NOTES、工具脚本、补丁、摘要）在 `data/investigations/tmp-salvage-20261207/files/`；旧条目与线程说明里提到的 `$TMPDIR/balloonspace-claude/...` 下的已有文件，按该目录 README 的映射表到这里找。第 3 节命令里的 `$TMPDIR/balloonspace-claude/...` 只是构建与输出目录，运行时会重新建立。冻结探针和闸门输出的大文件没有保留，需要时从提交重新构建（见第 3 节）；`balloonspace-gates` 的源码本来就在 `scripts/dev/gates/`。
 
 **已知但未修的产品缺陷（线程 BA 读码，未运行确认）**：柔软度设为 0 时，含水的球从刚性模式开始的第一帧起就被拒帧，App 约 3 s 后失败。原因是 `updateWorldFreeze` 给所有非喉道区域设了 `frozenArea`，而湿腔目标 `resolveSharedWetTarget`（RegionSelectedDryReference.swift 约 377 行）遇到 `frozenArea` 非空就抛 `invalidStock`。
 

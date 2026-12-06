@@ -40,7 +40,7 @@
 - 禁止私有macOS API（开发指引§3.5）。平台能力未知时保留调查范围，不把「限定SDK没找到」写成所有系统永远不支持。〔注 2026-12-07：已由用户 2026-10-17 的私有 API 政策取代：显著提升性能或让实现方便、稳定很多时可以接受，但需确认兼容性（private-api-policy-2026-10-17.md）。〕
 - source、commit、实际嵌入profile、capability、资源、toolchain、测试夹具及消费者必须对应。syntax/leaf typecheck、detached几何证书、测试进度、归档上传或参数调度都不替代实际World/App/GPU/互动验收。
 - 同一源码和夹具的已认证证据可复用，改变材料、几何、profile或组合身份需重算相关身份并验证受影响行为。用户视觉批准只覆盖原图/视频和对应资产；不外推到其它场景或新版本。
-- gas、cold及C1源码限定验收不构成七family正式发布。当前不因文档整理启动App、安装、分发签名、激活、打开或迁移用户存储。`MIGRATION-OPTION.md`仍为提案。
+- gas、cold及C1源码限定验收不构成七family正式发布。当前不因文档整理启动App、安装、分发签名、激活、打开或迁移用户存储〔注 2026-12-07：开发中的屏上测试已获允许，条件见本页第 9、56 行的注与 takeover-guide 第 3 节〕。`MIGRATION-OPTION.md`仍为提案。
 - 颈部柔软度越大，应更易在气压和水重等实际负载下张开/形变；用户已明确作废Q71旧时序解释，不能把旧出生默认/覆盖存档或标准/MAX固定规则当作重新确认。既有记录和字段保留为历史，具体新物理映射、UI/持久化适用性分别核验；本轮只改文档。
 - 用户`Sentinel_fee91c69f3b081919e82781b30b102af`允许在Donut完成时，若Notes与Treble两者均仍无可用方案，当前版本同时省略并延后两者；Donut仍阻塞。保持此时间条件、双项条件与可选许可，不即时移除源码/资产/UI，当前修复继续。
 - Notes本机无GUI Core精确计时：baseline `13730934` 与candidate `fcfccd11` 各完成1000步；同机轨迹完全一致、0 mismatch。candidate held均值97.150ms/1⁄240子步，约为4.167ms预算的23.32倍，不含UI/rendering，仍不能证明可用发布性能。Native/cloud比较仍从step400起差异、每次2322字段不匹配，原因未定位。先前约766ms/步是cloud初报，不是本机值；它与已完成的native证据分开记录。[结果](../../data/investigations/notes-core-native-20261014/RESULTS.md)、[释放回执](../../data/investigations/notes-core-native-20261014/COMPLETED.json)。
@@ -84,4 +84,4 @@ The audit verifies current ignored and changed path inventories and hashes again
 当前cloud固定恢复索引为r85（按本次云端确认）。r75（695 records）仅为历史基线；stable HANDOFF/catalog Drive ID、精确source pins及本地可用的来源路径见[document-sources](document-sources.json)，作为该历史材料的来源身份。r67本机导入件只代表更早快照。不要把cloud工作区相对路径当本机路径，也不要用本地旧快照覆盖更新的Drive CURRENT。
 
 最新owner更新称Donut permitted-v2的111 arithmetic、548 exact-sign、2,388 fixture queries及五视图688,030 samples通过；仍有7个coverage discrepancies且App Gate B未跑。Treble cloud trajectory结束于World494 clean-entry domain refusal；target residual升至15.36%，候选拒绝promotion。不得把限定进度写成发布通过、启动该候选native任务或修改owner任务文件。四个held上传及七个manager-protected worktrees仍按来源地图标记；Donut parent reservation保持活动。
-- 用户最新明确（2026-10-17，父任务从原始用户对话恢复）：允许适度物理/手感变化；已确认资产/视觉以及真实负载下颈部的定性行为必须保留。10月1日启动文案中的逐位全过、性能阶段独占是当时实验安排，不恢复为当前产品硬门；相关报告中的60次/秒只保留为历史诊断语境，不能单独当成本次确认的发布接受阈值。
+- 用户最新明确（2026-10-17，父任务从原始用户对话恢复）：允许适度物理/手感变化；已确认资产/视觉以及真实负载下颈部的定性行为必须保留。10月1日启动文案中的逐位全过、性能阶段独占是当时实验安排，不恢复为当前产品硬门；相关报告中的60次/秒只保留为历史诊断语境〔注 2026-12-07：现行帧率目标见 confirmed-current.md 第 69 行：2D 首版暂以 3 只气球 50 fps 为目标，之后回到 60 fps〕，不能单独当成本次确认的发布接受阈值。
