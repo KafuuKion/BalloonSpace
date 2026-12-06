@@ -317,7 +317,7 @@ final class ContextMenuController: NSObject {
         }
         add(menu, L("极限充气"), enabled: hasBalloon,
             requires: b.map { .inflate(id: $0.id, mode: .toMax, cursor: nil) },
-            refusedTip: L("极限充气需要先开启「启用过充」（设置里的过充开关）；水的填充另有限制")) { [weak self] in
+            refusedTip: Self.toMaxRefusedTip) { [weak self] in
             guard let id = b?.id else { return }
             self?.send([.inflate(id: id, mode: .toMax, cursor: nil)])
         }
@@ -733,6 +733,7 @@ final class ContextMenuController: NSObject {
     // MARK: - 小工具
 
     static var waterRefusedTip: String { L("液态水的自动充气、共享水检查未通过的充水暂不支持；换成气体后可用") }
+    static var toMaxRefusedTip: String { L("极限充气需要先开启「启用过充」（设置里的过充开关）；水的填充另有限制") }
 
     private func admitting(_ item: NSMenuItem, command: WorldCommand?, refusedTip: String? = nil) -> NSMenuItem {
         if let command, !(buildReads?.permits(command) ?? permitsCommand(command)) {

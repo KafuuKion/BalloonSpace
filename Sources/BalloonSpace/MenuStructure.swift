@@ -32,6 +32,23 @@ enum MenuStructure {
         (nextContents ? nextContentSpecies : contentGasSpecies).map { ($0, L($0.displayName)) }
     }
 
+    // MARK: - 批量项的逐球准入
+
+    /// 菜单栏「气球操作」的批量项（全部充气一次、全部极限充气、全部启用自动充气）逐球用右键菜单的同一准入判断
+    /// （`R141OwnedAppRuntime.productMenuReads(gating:)`）。运行时只拒被拒的那几只（液态水、共享水检查未通过），
+    /// 其余照做，所以还有球可做时项保持可用、提示里写明跳过几只；一只都做不了时置灰并给理由。
+    /// `permits`为空（没有气球）或全部准入时不改动该项。
+    static func gateBulk(_ item: NSMenuItem, permits: [Bool], refusedTip: String) {
+        let refused = permits.filter { !$0 }.count
+        guard refused > 0 else { return }
+        if refused == permits.count {
+            item.isEnabled = false
+            item.toolTip = refusedTip
+        } else {
+            item.toolTip = String(format: L("%d 只气球（液态水或共享水检查未通过）不支持此操作，将跳过"), refused)
+        }
+    }
+
     // MARK: - 文案
 
     /// 「移动到所有窗口后面／前面」的父项标题。菜单栏那边作用于全部气球，按`气球操作`子菜单

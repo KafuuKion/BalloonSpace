@@ -5558,16 +5558,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func balloonActionItems() -> [NSMenuItem] {
         let s = settingsStore.settings
+        let inflateOnce = menuItem(L("全部充气一次"), #selector(inflateAll), "")
+        let inflateToMax = hotkeyItem(L("全部极限充气"), .inflateAllToMax, enabled: s.allowOverInflation)
+        let autoInflateAll = hotkeyItem(L("全部启用自动充气"), .autoInflateAll)
+        gateBulkItems([
+            (inflateOnce, { .inflate(id: $0, mode: .once, cursor: nil) }, ContextMenuController.waterRefusedTip),
+            (inflateToMax, { .inflate(id: $0, mode: .toMax, cursor: nil) }, ContextMenuController.toMaxRefusedTip),
+            (autoInflateAll, { .autoInflate(id: $0, on: true) }, ContextMenuController.waterRefusedTip)])
         var items: [NSMenuItem] = [
-            menuItem(L("全部充气一次"), #selector(inflateAll), ""),
-            hotkeyItem(L("全部极限充气"), .inflateAllToMax, enabled: s.allowOverInflation),
+            inflateOnce,
+            inflateToMax,
             menuItem(L("全部放气一次"), #selector(deflateAllOnce), ""),
             menuItem(L("全部完全放气"), #selector(deflateAllToEmpty), ""),
             hotkeyItem(L("解除全部连接"), .disconnectAll),
             hotkeyItem(L("全部解开气嘴"), .openAllNozzles),
             submenu(L("全部更换气体"), items: gasItems(#selector(setGasAll(_:)))),
             submenu(L("全部更换充气气体"), items: gasItems(#selector(setNextGasAll(_:)), nextContents: true)),
-            hotkeyItem(L("全部启用自动充气"), .autoInflateAll),
+            autoInflateAll,
             menuItem(L("全部禁用自动充气"), #selector(disableAutoInflateAll), ""),
             // 「新增气球」父项回到原生（需求方2026-09-18第12条，弃用自绘父项），
             // 「随机气球」放二级菜单第一位（`addBalloonItems()`），与右键菜单同一个`MenuStructure.submenuParent`
@@ -5588,6 +5595,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         ]
         items.removeAll { $0.title.isEmpty && !$0.isSeparatorItem }
         return items
+    }
+
+    /// 批量项逐球准入（`MenuStructure.gateBulk`）：全部球的各类命令在一次世界队列访问里判定，
+    /// 判据与右键菜单相同（`productMenuReads(gating:)`）。快捷键不走这里：运行时照样逐球拒、其余照做。
+    private func gateBulkItems(_ entries: [(item: NSMenuItem, command: (BalloonID) -> WorldCommand, refusedTip: String)]) {
+        guard let runtime = r141OwnedRuntime else { return }
+        let ids = hotkeyTargets(selectedOnly: false)
+        guard !ids.isEmpty else { return }
+        let reads = runtime.productMenuReads(gating: entries.flatMap { entry in ids.map(entry.command) })
+        for entry in entries {
+            MenuStructure.gateBulk(entry.item, permits: ids.map { reads.permits(entry.command($0)) ?? false },
+                                   refusedTip: entry.refusedTip)
+        }
     }
 
     /// 把一组菜单项装进一个`NSMenu`（`submenu(_:items:)`要的是菜单项，`MenuStructure.submenuParent`要的是菜单）。

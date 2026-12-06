@@ -149,6 +149,9 @@ final class R141OwnedAppRuntime {
     private var sharedWetPresentationError: String?
     // Queue-owned admitted pointer lifetime; never inferred from global UI selection.
     private var admittedWaterHold: (id: BalloonID, deflate: Bool)?
+    /// Wet bodies read once for a whole menu gating visit (`productMenuReads`); nil outside it. The World does not step
+    /// inside one queue visit, so every gated command would read the same set.
+    private var gatingWetBodies: Set<BalloonID>?
     private var latest: OwnedWorldFrame?
     // Commands and persistence follow actual accepted World state. Rendering
     // separately follows the matching frame whose wet values are ready.
@@ -1260,6 +1263,11 @@ final class R141OwnedAppRuntime {
         queue.sync {
             drainInputMailboxOnQueue()
             let frame = current()
+            // A bulk menu gates one automatic-pump command per balloon: read the wet bodies once, not per command.
+            if commands.contains(where: { if case .autoInflate(_, true) = $0 { return true }; return false }) {
+                gatingWetBodies = (try? world.sharedWetAcceptedFrame()).map { Set($0.bodies.map(\.balloonID)) }
+            }
+            defer { gatingWetBodies = nil }
             return ProductMenuReads(paused: paused, maxBalloonCount: submittedSettings().maxBalloonCount,
                                     balloons: frame?.metadata.balloons ?? [], pending: pending,
                                     gates: commands.map { ($0, permitsProductMenuCommandOnQueue($0)) })
@@ -1769,7 +1777,7 @@ final class R141OwnedAppRuntime {
             return false
         }
         var wet: Set<BalloonID> = enablesAutomaticInflation
-            ? Set(try world.sharedWetAcceptedFrame().bodies.map(\.balloonID)) : []
+            ? try (gatingWetBodies ?? Set(world.sharedWetAcceptedFrame().bodies.map(\.balloonID))) : []
         for command in pending {
             if case let .setNextGas(species) = command { next = species.rawValue }
             if next == GasSpecies.liquidWater.rawValue {

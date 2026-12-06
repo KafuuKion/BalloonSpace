@@ -76,6 +76,27 @@ import BalloonCore
         #expect(item(menu, L("放气"))?.isEnabled == true)
     }
 
+    /// Menu-bar bulk items (「全部启用自动充气」…): the runtime refuses only the water balloons and applies the rest, so the
+    /// item stays enabled and says how many are skipped; with every balloon refused it is disabled with the reason.
+    @Test func bulkItemsGateEachBalloon() {
+        func gated(_ permits: [Bool]) -> NSMenuItem {
+            let item = NSMenuItem(title: L("全部启用自动充气"), action: nil, keyEquivalent: "")
+            MenuStructure.gateBulk(item, permits: permits, refusedTip: ContextMenuController.waterRefusedTip)
+            return item
+        }
+        let none = gated([false, false])
+        #expect(none.isEnabled == false)
+        #expect(none.toolTip == ContextMenuController.waterRefusedTip)
+        let some = gated([true, false, true, false])
+        #expect(some.isEnabled == true)
+        #expect(some.toolTip == String(format: L("%d 只气球（液态水或共享水检查未通过）不支持此操作，将跳过"), 2))
+        for permits in [[true, true], []] {
+            let all = gated(permits)
+            #expect(all.isEnabled == true)
+            #expect(all.toolTip == nil)
+        }
+    }
+
     @Test func customShapeAvailabilityFollowsBundledManifest() {
         #expect(CustomShapeAuthoringProvider.hasBundledManifest(in: Bundle.main) == CustomShapeAuthoringProvider.availableInProfile)
         let empty = Bundle(path: NSTemporaryDirectory()) ?? Bundle()
