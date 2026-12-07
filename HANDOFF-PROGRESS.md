@@ -16,7 +16,7 @@
 - **待用户决定的默认值**：[docs/reviews/pending-decisions-20261206.md](docs/reviews/pending-decisions-20261206.md)。
 - **无需用户即可做的待办**（按价值排序）：[docs/reviews/backlog-20261206.md](docs/reviews/backlog-20261206.md)。
 - **运行状态**（12-07 09:44）：用户 09:04 回来，原话「已得到最终许可，请继续主线+低成本subagent持续推进，逐步记录进展、推送、清理，优先做有价值的工作」。
-  - 主线程在做，只用 Sonnet/Haiku 子代理；30 分钟唤醒任务 66508b33（每小时 13、43 分，只在本会话内）在运行。
+  - **2026-12-07 11:44 起暂停**：用户原话「额度出现问题，请尽快在安全节点收尾」。唤醒任务 66508b33 已删除，没有运行中的构建、测试或子代理，工作树干净。等用户回来再继续，不要自行重开唤醒。
   - 「最终许可」不含合入 `main`、签名或改默认值。
   - `claude/2d-wetrigid`、`claude/2d-layerentry2` 都已合入；没有待审核的旁支（只作记录的分支见接手指引 7.2）。
 - **旧 tmp 输出**：结论与小脚本在 [data/investigations/tmp-salvage-20261207/](data/investigations/tmp-salvage-20261207/README.md)，tmp 本身已删。
@@ -85,3 +85,7 @@
   - 选项（关，旋钮 `quietnosleep=1`）：休眠关时也计数，但不入睡。开后，休眠关的运行在休眠开第一次入睡之前逐帧哈希相同；之后漂移 0.00–0.01 mm，8 例全过。
   - 闸门：ident-g 关 ALL IDENTICAL。开（`quietnosleep=1`）：顶点哈希都等于常数，输出文件全同；stdout 只多一行 `knobs:`，ident-g 因此报 DIFF。ident-g 的场景都开着休眠，开关本来就不该起作用。另外 many* 的 checkpoint 哈希在同一基线探针两次运行之间也不同，ident-g 不比它。基线探针 p-dryfix2，新探针 p-quietns。
   - 默认值列为待决定页第 13 项，建议开。第 9 项第 1、2 条（欠充体挤压退避、Donut 水＋气滚动）未做。
+- 2026-12-07 11:44：**按用户要求暂停**（「额度出现问题，请尽快在安全节点收尾」）。
+  - 停在安全节点：最后的工作提交 498af032 已推送，没有进行中的构建、测试或子代理；30 分钟唤醒 66508b33 已删除。
+  - tmp 只留 `$TMPDIR/balloonspace-claude/main/` 下的 testbase 构建缓存，以及冻结探针 p-dryfix2、p-quietns（各约 11 MB，可再生）。
+  - 下次接着做：待办第 9 项第 1、2 条，第 2 项后半（coverstop 低尖刺）。待用户决定的新增项：待决定页第 12、13 项。
