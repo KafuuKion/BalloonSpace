@@ -22,7 +22,8 @@
 // Env: BS_RP_FAMILIES, BS_RP_MOTION, BS_RP_D_<motion> (travel lists), BS_RP_FRAC, BS_RP_DIR, BS_RP_GRAVITY,
 // BS_RP_HOLD (frames, 150), BS_RP_AFTER (frames after the windows are clear, 120), BS_RP_LEAVE (0.02),
 // BS_RP_SQUEEZEOFF=1 (window squeeze slider 100: the crush and cover paths remain), BS_RP_TRACE=1,
-// BS_OUTLINES=<dir> (drawn outlines for scripts/dev/visible-spike; frame index = sample index).
+// BS_OUTLINES=<dir> (drawn outlines for scripts/dev/visible-spike; frame index = sample index), BS_RP_NOPROJ=1 (those
+// outlines without the display projection of contact vertices out of windows), BS_RP_STAGES (see below).
 // Prints "C," case rows and "R," release rows (one per return to the normal layer; its response is the release frame and
 // the BS_RP_WINDOW frames after it, 30, ended before a window jump of more than 5 cm, "hitAt"). "wcut" is the World's own retreatReturnCut at the end of the release frame (the
 // state the return gate judged).
@@ -241,12 +242,16 @@ func runRetreatPop(policies: [BalloonShape: OrdinaryBirthMaterialPolicy], catalo
             default: print("unknown motion \(motion)"); continue
             }
 
-            // BS_RP_STAGES=<f0>-<f1>: per solver stage in those frames, the vertex mean, the largest vertex move since the
-            // previous stage (mm) and the vertices inside the current windows.
+            // BS_RP_STAGES=<f0>-<f1>[:<case label>][:v1/v2...]: per solver stage in those frames, the vertex mean, the largest
+            // vertex move since the previous stage (mm) and the vertices inside the current windows; with a case label only
+            // that case (e.g. treble-cover-r-g0-d0.4-f0.0); with vertices, each one's move (dx, dy mm) in that stage.
             var stageFrame = -1
             var stageRects: [BoardRect] = []
             var stagePrev: [Vector2] = []
-            if let spec = env["BS_RP_STAGES"] {
+            let stageParts = env["BS_RP_STAGES"]?.split(separator: ":").map(String.init) ?? []
+            let stageCase = stageParts.dropFirst().first { $0.contains("-") && !$0.contains("/") && Int($0) == nil }
+            let stageWatch = stageParts.dropFirst().last.map { $0.split(separator: "/").compactMap { Int($0) } } ?? []
+            if let spec = stageParts.first, stageCase == nil || stageCase == label {
                 let fr = spec.split(separator: "-").compactMap { Int($0) }
                 let s0 = fr.first ?? 0, s1 = fr.last ?? Int.max
                 SoftBalloon.diagnosticAnyStageHook = { name, body in
@@ -257,9 +262,11 @@ func runRetreatPop(policies: [BalloonShape: OrdinaryBirthMaterialPolicy], catalo
                     mean = mean * (1 / Double(max(x.count, 1)))
                     var best = 0.0
                     if stagePrev.count == x.count { for i in x.indices { best = max(best, x[i].distance(to: stagePrev[i])) } }
+                    let watched = stagePrev.count == x.count ? stageWatch.filter { x.indices.contains($0) }.map {
+                        String(format: " v%d %+.2f,%+.2f", $0, (x[$0].x - stagePrev[$0].x) * 1000, (x[$0].y - stagePrev[$0].y) * 1000) }.joined() : ""
                     stagePrev = x
                     let inside = x.filter { p in stageRects.contains { p.x > $0.minX && p.x < $0.maxX && p.y > $0.minY && p.y < $0.maxY } }.count
-                    print(String(format: "stage f%d %@ mean (%.4f, %.4f) maxmove %.1f mm inside %d", stageFrame, name, mean.x, mean.y, best * 1000, inside))
+                    print(String(format: "stage f%d %@ mean (%.4f, %.4f) maxmove %.1f mm inside %d", stageFrame, name, mean.x, mean.y, best * 1000, inside) + watched)
                 }
             }
             defer { SoftBalloon.diagnosticAnyStageHook = nil }
@@ -294,7 +301,9 @@ func runRetreatPop(policies: [BalloonShape: OrdinaryBirthMaterialPolicy], catalo
                 i32(b.contactNormals.count); for c in b.contactNormals { i32(c.vertex); i32(c.windowID ?? -1) }
                 i32(b.loopSizes.count); b.loopSizes.forEach(i32); for p in b.vertices { f32(p.x); f32(p.y) }
                 if let mesh = outlineMesh, b.selectedHoleRenderPayload == nil, b.vertices.count == asset.vertexCount {
-                    var rv = BalloonMeshBuffers.build(snapshot: b, asset: asset, windows: windows, indices: [], buildInPlaneNormals: false).vertices
+                    // BS_RP_NOPROJ=1: without the display projection of contact vertices out of windows (diagnosis only).
+                    var rv = BalloonMeshBuffers.build(snapshot: b, asset: asset, windows: env["BS_RP_NOPROJ"] == "1" ? [] : windows,
+                                                      indices: [], buildInPlaneNormals: false).vertices
                     mesh.smoothBoundary(&rv, passes: 2, weight: 0.35, skipping: Set(asset.nozzle.vertices))
                     let first = rv.count
                     mesh.appendInserted(to: &rv)

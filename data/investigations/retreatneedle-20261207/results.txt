@@ -1,0 +1,56 @@
+# python3 projcmp.py <slow cover set, projection on>/scan.txt <same, BS_RP_NOPROJ=1>/scan.txt (probe p-stagewatch = main 1fdba67c sources + this probe change)
+family | cases | visible on -> off | marginal on -> off | peak on -> off (px) | cases with fewer visible when off
+bunny | 8 | 314 -> 314 | 529 -> 529 | 12.0 -> 12.0 | 0
+donut | 8 | 440 -> 440 | 1502 -> 1502 | 12.0 -> 12.0 | 0
+heart | 8 | 978 -> 978 | 1533 -> 1533 | 8.2 -> 8.2 | 0
+notes | 8 | 355 -> 355 | 600 -> 600 | 12.0 -> 12.0 | 0
+rabbit-cookie | 8 | 366 -> 366 | 798 -> 798 | 12.0 -> 12.0 | 0
+round | 8 | 806 -> 806 | 1860 -> 1860 | 12.0 -> 12.0 | 0
+treble | 8 | 639 -> 634 | 1021 -> 994 | 12.0 -> 12.0 | 3
+all | 56 | 3898 -> 3893 | 7843 -> 7816
+
+# frame 213-216 hole-loop contact vertices inside the window (cover r g0 D0.4): python3 bsolc.py <bsol> 205 216, truncated to 300 chars
+f205 hole contacts inside window: 0  
+f206 hole contacts inside window: 0  
+f207 hole contacts inside window: 48  v237 L176 T102 v238 L178 T102 v239 L181 T102 v240 L182 T102 v241 L184 T103 v242 L185 T103 v243 L185 T104 v244 L185 T106 v245 L185 T107 v246 L184 T109 v247 L183 T111 v248 L182 T113 v249 L181 T114 v250 L179 T115 v251 L177 T117 v252 L175 T118 v253 L172 T120 v254 L1
+f208 hole contacts inside window: 48  v237 L165 T92 v238 L168 T92 v239 L170 T92 v240 L172 T92 v241 L174 T93 v242 L174 T93 v243 L175 T94 v244 L175 T95 v245 L175 T97 v246 L174 T99 v247 L173 T101 v248 L172 T103 v249 L171 T104 v250 L169 T106 v251 L167 T107 v252 L165 T109 v253 L163 T111 v254 L160 T112 v2
+f209 hole contacts inside window: 48  v237 L152 T80 v238 L154 T79 v239 L157 T79 v240 L159 T80 v241 L160 T80 v242 L161 T81 v243 L162 T82 v244 L162 T83 v245 L162 T84 v246 L161 T86 v247 L160 T88 v248 L159 T90 v249 L158 T91 v250 L156 T93 v251 L154 T95 v252 L152 T96 v253 L149 T98 v254 L147 T99 v255 L143 
+f210 hole contacts inside window: 48  v237 L136 T65 v238 L138 T64 v239 L141 T64 v240 L143 T65 v241 L144 T65 v242 L145 T66 v243 L146 T67 v244 L146 T68 v245 L146 T69 v246 L145 T71 v247 L144 T73 v248 L143 T75 v249 L142 T76 v250 L140 T78 v251 L138 T80 v252 L136 T81 v253 L134 T83 v254 L131 T84 v255 L128 
+f211 hole contacts inside window: 48  v237 L118 T50 v238 L121 T49 v239 L123 T49 v240 L125 T50 v241 L127 T50 v242 L128 T51 v243 L128 T52 v244 L128 T53 v245 L128 T54 v246 L128 T56 v247 L127 T58 v248 L126 T60 v249 L124 T61 v250 L123 T63 v251 L121 T65 v252 L119 T66 v253 L116 T68 v254 L113 T69 v255 L110 
+f212 hole contacts inside window: 48  v237 L99 T35 v238 L102 T34 v239 L104 T34 v240 L106 T35 v241 L108 T35 v242 L109 T36 v243 L109 T37 v244 L109 T38 v245 L109 T39 v246 L108 T41 v247 L107 T43 v248 L106 T45 v249 L105 T46 v250 L103 T48 v251 L101 T50 v252 L99 T51 v253 L97 T53 v254 L94 T54 v255 L91 T55 v
+f213 hole contacts inside window: 48  v237 L78 T20 v238 L81 T19 v239 L84 T19 v240 L86 T20 v241 L87 T20 v242 L88 T21 v243 L89 T22 v244 L89 T23 v245 L88 T24 v246 L88 T26 v247 L87 T28 v248 L86 T30 v249 L85 T31 v250 L83 T33 v251 L81 T35 v252 L79 T36 v253 L76 T38 v254 L74 T39 v255 L71 T40 v256 L68 T42 v2
+f214 hole contacts inside window: 48  v237 L57 T5 v238 L60 T5 v239 L62 T5 v240 L64 T5 v241 L66 T6 v242 L67 T6 v243 L67 T7 v244 L67 T8 v245 L67 T10 v246 L67 T12 v247 L66 T14 v248 L65 T15 v249 L63 T17 v250 L62 T18 v251 L60 T20 v252 L57 T21 v253 L55 T23 v254 L52 T25 v255 L49 T26 v256 L46 T27 v257 L44 T
+f215 hole contacts inside window: 29  v247 L44 T1 v248 L43 T3 v249 L42 T4 v250 L40 T6 v251 L38 T7 v252 L36 T8 v253 L33 T10 v254 L31 T11 v255 L28 T12 v256 L25 T14 v257 L22 T15 v258 L19 T16 v259 L16 T18 v260 L13 T19 v261 L10 T19 v262 L8 T20 v263 L6 T20 v264 L5 T20 v265 L4 T19 v266 L3 T18 v267 L3 T16 v
+f216 hole contacts inside window: 2  v256 L4 T1 v257 L1 T2
+
+# render and physics points near the needle tip, frame 213: python3 bsol.py <bsol> 213 1151 1047.5 25
+frame 213 phys loops [237, 48] render loops [948, 192] exact 0 windows [(1.1509, 0.5611, 0.4339, 0.5339, 0.022)]
+  phys v124 (1131.95, 1058.88) mm dist 22.2
+  phys v125 (1131.73, 1049.95) mm dist 19.4
+  phys v126 (1131.85, 1040.98) mm dist 20.2
+  phys v127 (1132.16, 1031.99) mm dist 24.4
+  render L1 #1053 (1159.84, 1055.03) mm
+  render L1 #1054 (1156.61, 1052.08) mm
+  render L1 #1055 (1154.16, 1049.90) mm
+  render L1 #1056 (1152.39, 1048.39) mm
+  render L1 #1057 (1151.30, 1047.56) mm
+  render L1 #1058 (1150.94, 1047.45) mm
+  render L1 #1059 (1151.27, 1048.01) mm
+  render L1 #1060 (1152.23, 1049.22) mm
+  render L1 #1061 (1153.81, 1051.05) mm
+  render L1 #1062 (1156.02, 1053.52) mm
+  render L1 #1063 (1158.92, 1056.66) mm
+
+# trace f204-f215 (layer returns to normal at f206)
+.0 f204 leave ok layer front 遮盖 cov 0.764 all 0.738 blk 0.738 entry 0.000 c (1.2152, 0.8428) jerk 0.0 inside 205 depth 216.9 cut 0.76 area 1.000 selfX 0
+.0 f205 leave ok layer front 遮盖 cov 0.755 all 0.730 blk 0.730 entry 0.000 c (1.2152, 0.8428) jerk 0.0 inside 198 depth 215.6 cut 0.75 area 1.000 selfX 0
+.0 f206 leave ok layer normal 无 cov 0.746 all 0.722 blk 0.000 entry 0.350 c (1.2152, 0.8428) jerk 0.0 inside 197 depth 212.6 cut 0.74 area 1.000 selfX 0
+.0 f207 leave ok layer normal 无 cov 0.732 all 0.709 blk 0.000 entry 0.333 c (1.2116, 0.8475) jerk 5.9 inside 194 depth 201.4 cut 0.73 area 0.995 selfX 0
+.0 f208 leave ok layer normal 无 cov 0.709 all 0.689 blk 0.000 entry 0.317 c (1.2061, 0.8552) jerk 3.5 inside 162 depth 192.8 cut 0.70 area 0.995 selfX 0
+.0 f209 leave ok layer normal 无 cov 0.678 all 0.660 blk 0.000 entry 0.300 c (1.1982, 0.8663) jerk 4.3 inside 151 depth 182.2 cut 0.66 area 0.994 selfX 0
+.0 f210 leave ok layer normal 无 cov 0.639 all 0.611 blk 0.000 entry 0.283 c (1.1881, 0.8802) jerk 3.5 inside 144 depth 169.4 cut 0.61 area 0.995 selfX 0
+.0 f211 leave ok layer normal 无 cov 0.580 all 0.550 blk 0.000 entry 0.267 c (1.1759, 0.8950) jerk 2.3 inside 125 depth 154.4 cut 0.56 area 0.995 selfX 0
+.0 f212 leave ok layer normal 无 cov 0.508 all 0.487 blk 0.000 entry 0.250 c (1.1618, 0.9095) jerk 2.0 inside 112 depth 137.6 cut 0.50 area 0.995 selfX 0
+.0 f213 leave ok layer normal 无 cov 0.435 all 0.422 blk 0.000 entry 0.233 c (1.1461, 0.9236) jerk 1.5 inside 96 depth 119.6 cut 0.44 area 0.997 selfX 0
+.0 f214 leave ok layer normal 无 cov 0.363 all 0.359 blk 0.000 entry 0.217 c (1.1298, 0.9376) jerk 0.7 inside 88 depth 101.6 cut 0.38 area 0.999 selfX 0
+.0 f215 leave ok layer normal 无 cov 0.294 all 0.299 blk 0.000 entry 0.200 c (1.1133, 0.9511) jerk 0.5 inside 65 depth 83.6 cut 0.32 area 1.000 selfX 0
