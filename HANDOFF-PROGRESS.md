@@ -18,7 +18,7 @@
 - **运行状态**（12-07 09:44）：用户 09:04 回来，原话「已得到最终许可，请继续主线+低成本subagent持续推进，逐步记录进展、推送、清理，优先做有价值的工作」。
   - 主线程在做，只用 Sonnet/Haiku 子代理；30 分钟唤醒任务 66508b33（每小时 13、43 分，只在本会话内）在运行。
   - 「最终许可」不含合入 `main`、签名或改默认值。
-  - `claude/2d-wetrigid` 已合入；未合入、待审核的旁支只剩 `claude/2d-layerentry2`（见接手指引 7.2）。
+  - `claude/2d-wetrigid`、`claude/2d-layerentry2` 都已合入；没有待审核的旁支（只作记录的分支见接手指引 7.2）。
 - **旧 tmp 输出**：结论与小脚本在 [data/investigations/tmp-salvage-20261207/](data/investigations/tmp-salvage-20261207/README.md)，tmp 本身已删。
 
 ## 接手顺序
@@ -55,3 +55,7 @@
   - 证据：ident-g `p-e3639d5f` 对 `p-dryfix2` **ALL IDENTICAL**，基线侧常数也对；`WetRigidTests|RigidFrameEndTests` 12 项全过，无已知问题；6 族干球刚性指纹不变。`RigidFrameEndTests` 的注入改为非正冻结面积（旧注入按设计不再拒帧）。
   - 另记（95960fa5）：待办第 6、10 项读码完毕，新增待决定页第 10、11 项两个问题。
   - 详情：`docs/handoff/threads/wetrigid.md` 文末；接手指引 7.1、7.3、11.2 已更新。
+- 2026-12-07 09:52：**layerentry2 合入**（`67b6e215 1714296a 62d3e189 849ae0d7` → `db24b83f 2d6a45a4 8697b790 9d0d5420`）。
+  - 只有测试诊断、`layerentry.md` 第 2 至 6 步结果与 `data/investigations/layerentry2-20261207/` 的小脚本和汇总，Sources 不变，所以不跑 ident-g。
+  - `RetreatLayerEntryBoundTests` 通过，已知问题 1 个（模式 2 的 47.4 mm，原因已查明，不是修复对象）。
+  - 结论不变：`retreatLayerEntryBound` 两种模式都不宜改默认（释放窗口内尖刺帧与自交增多）；模式 2 的两个候选修法待定，wsweep 未跑。

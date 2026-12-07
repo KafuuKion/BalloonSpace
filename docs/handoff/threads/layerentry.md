@@ -15,7 +15,7 @@
 
 - 分支 `claude/2d-layerentry`，工作树 `data/worktrees/layerentry`，基于 `0c2cf26d`。
 - 提交 `62a81681`，22:40 已摘到 `claude/2d-continuation`（主线提交 `80468a1b`）。合入后编译通过；选项关时 ident-g 对合入前探针 ALL IDENTICAL（`p-f148c055` 对 `p-0f8c2937`）。
-- **续做（2026-12-07 00:20 起，Opus 子线程）**：分支 `claude/2d-layerentry2`，工作树 `data/worktrees/layerentry2`，基于 `421f0de1`（Sources 与 `a3bfac88` 相同）。做了下面第 2–6 步，结果写在各步之下与文末「第 5、6 步闸门结果」。**没有改物理**：模式 2 的推测被实测否定，按时间盒没有另起修法。未合入 `claude/2d-continuation`，由主线程审阅。
+- **续做（2026-12-07 00:20 起，Opus 子线程）**：分支 `claude/2d-layerentry2`，工作树 `data/worktrees/layerentry2`，基于 `421f0de1`（Sources 与 `a3bfac88` 相同）。做了下面第 2–6 步，结果写在各步之下与文末「第 5、6 步闸门结果」。**没有改物理**：模式 2 的推测被实测否定，按时间盒没有另起修法。**12-07 09:50 主线程已摘取合入**：`67b6e215 1714296a 62d3e189 849ae0d7` → `db24b83f 2d6a45a4 8697b790 9d0d5420`（只有测试诊断、说明与数据，Sources 不变）；`RetreatLayerEntryBoundTests` 通过，已知问题 1 个（模式 2 的 47.4 mm，见第 2 步）。
 
 ## 设计
 

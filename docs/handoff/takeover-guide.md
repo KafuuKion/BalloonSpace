@@ -160,7 +160,7 @@ HANDOFF 条目的时间用 `date '+%H:%M'` 取，本机时区 +08。
 |---|---|---|---|
 | `claude/2d-rigidend` | 02acff34 → e1293acc | 刚性模式（柔软度 0）帧末检查改跑下一帧的严格试算；气体更新拒帧记到正确的球。默认路径的正确性修复，只影响柔软度 0 | 湿＋刚性缺陷已修（见下面 wetrigid 一行） |
 | `claude/2d-l3cap` | 3523f1a1 → 28e4a347；说明 833da213 → d5c47fae | 缺口 A：L3 刚性推出每子步封顶 `l3RigidPushCap`（关，旋钮 `l3cap=1`）。缺口 B：退避返回挤出的入口在下一帧更长时不再过期（默认路径修复，恒定帧长下逐位不变） | `docs/handoff/threads/l3cap.md`：闸门、默认值待定 |
-| `claude/2d-layerentry` | 62a81681 → 80468a1b | 进入前/后层 0.35 s 内的位置上限 `retreatLayerEntryBound` 0/1/2（关，旋钮 `layerentry`） | 第 2 至 6 步已在旁支 `claude/2d-layerentry2` 做完（未合入，见 7.2） |
+| `claude/2d-layerentry` | 62a81681 → 80468a1b | 进入前/后层 0.35 s 内的位置上限 `retreatLayerEntryBound` 0/1/2（关，旋钮 `layerentry`） | 第 2 至 6 步在旁支 `claude/2d-layerentry2` 做完，12-07 已摘取合入（db24b83f 至 9d0d5420，只有测试诊断、说明与数据）。两种模式都不宜改默认；模式 2 的两个候选修法待定，wsweep 未跑（layerentry.md） |
 | `claude/2d-halfwin` | 6a9e55d8 → 1e9b1f42 | 半高窗口与一帧跳入窗口的提早退避 `closingWallPinchEscape`（关，旋钮 `wpescape=1`，只在 `wallpinch=2` 时起作用） | 闸门已跑完。收益大，但可见尖刺帧变多，等用户上屏定（halfwin.md「闸门结果」）。剩下：取回测试（分支提交 cf9bcd42，未编译）、查 rpop 新增尖刺的来源 |
 | `claude/2d-neckspike` | 00fac376、7016a2b1、18b97575、31eed846、fa9e09b2 → 4cbc13ac、d7e29528、70d9d415、0fae8ac9、26f66402 | 膜最小弯曲半径 `membraneBendLimit`（关），候选 `bendlim=120,bendlimover=0,bendlimscope=2` | 两处审查缺陷已在主线 5ea364dd 修好（ident-g 全同，34 项测试通过）；接手从 `docs/handoff/threads/neckspike.md` 第 5 步（候选开的闸门）开始。**`c13e883f`（范围 4/5）只在分支上，改手感，不要合** |
 | `claude/2d-pilenap` | 739aa43d → f148c055 | 入睡抖动带 `sleepJitterBand`（关，旋钮 `sleepband`，候选 `bfavg=9,deepover=2,sleepband=0.5`） | `docs/handoff/threads/pilenap.md` 第 4 步起。分支上 d8d43f0e 是未构建的 `cornerwin` 草稿，**不要合** |
@@ -171,7 +171,6 @@ HANDOFF 条目的时间用 `date '+%H:%M'` 取，本机时区 +08。
 | 分支 | 内容 | 接手说明 |
 |---|---|---|
 | `claude/2d-pressknot` | 按住按压时结口折叠的机理；诊断选项 `commandHoldReactsOnChamber`（9e8d2577，关，**不是修复**，ident-g 全同、未跑 Swift 测试） | `docs/handoff/threads/pressknot.md`；不合，除非做出了真正的修复 |
-| `claude/2d-layerentry2`（849ae0d7，12-07） | layerentry 第 2 至 6 步。模式 2 的原推测被推翻：47.4 mm 出在入层那一帧，来自贴墙时的刚体速度；没有改物理。闸门：模式 1、2 手感与 vscore 都不变，入层 pop（jerk ≥ 60）149 → 98，但释放窗口内尖刺帧 41 → 146/71、自交 3 → 9/11，**两种模式都不宜改默认** | 分支上 `docs/handoff/threads/layerentry.md` 与 `data/investigations/layerentry2-20261207/`；合入只合测试诊断与说明（67b6e215 起），模式 2 的两个候选修法待定；wsweep 未跑 |
 | `claude/2d-firstpuff` | 首吹限速默认开 d4525d09 | 待决定页第 5 项；用户同意后只 `git cherry-pick d4525d09`，并把 GasNetworkTests `testRampToStandardCompletesOverTransition` 的等待延到约 1 s |
 | `claude/2d-halfwin` 的 cf9bcd42 | AW 未编译的两个半高窗口测试 | halfwin.md 第 3 步（改为 `git cherry-pick cf9bcd42`） |
 | `claude/2d-neckspike` 的 c13e883f | 范围 4/5，改手感 | 只作记录 |
