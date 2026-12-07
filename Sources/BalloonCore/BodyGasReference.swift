@@ -531,6 +531,13 @@ public final class BodyGasReference: Sendable {
         try prepareSnapshot(points:points,requireCurrentCaps:false)
     }
     private func prepareSnapshot(points: [Point], requireCurrentCaps: Bool) throws -> TrialSnapshot {
+        guard let snapshot = try snapshotIfAdmissible(points:points,requireCurrentCaps:requireCurrentCaps) else {
+            throw BodyReferenceError.refused("no admissible trial domain")
+        }
+        return snapshot
+    }
+    /// The trial snapshot, or nil when the pose admits no trial domain (strict upper area at or below the deflated area).
+    private func snapshotIfAdmissible(points: [Point], requireCurrentCaps: Bool) throws -> TrialSnapshot? {
         guard points.count == poses[0].count, points.allSatisfy({$0.x.isFinite && $0.y.isFinite}) else { throw BodyReferenceError.refused("invalid trial pose") }
         let p=points.map{IP(x:.point($0.x),y:.point($0.y))}
         try Self.validate(p,areaCycles,edges,requireCurrentCaps:requireCurrentCaps)
@@ -539,8 +546,37 @@ public final class BodyGasReference: Sendable {
         var limit=Double.greatestFiniteMagnitude
         for e in edges { let bound=try (a*Interval.point(e.cap).squared()/Self.lengthSquared(p,e)).checked(); limit=min(limit,bound.lo) }
         let upper=limit.nextDown
-        guard upper.isFinite, upper > deflatedArea.hi else { throw BodyReferenceError.refused("no admissible trial domain") }
+        guard upper.isFinite, upper > deflatedArea.hi else { return nil }
         return TrialSnapshot(owner:owner,area:try a.checked(),fullPerimeter:try full.checked(),bodyLambda:try lambda.checked(),strictUpperArea:upper)
+    }
+    /// Rigid mode (softness 0, Q4): the trial snapshot of a pose (`prepareProvisionalTrial` or `prepareTrial`), or nil
+    /// when the pose admits no trial domain: an edge so far over its cap that the strict upper area is at or below the
+    /// deflated area. An invalid pose (winding, nonpositive area, degenerate edge) still throws.
+    public func prepareRigidTrial(points: [Point], provisional: Bool) throws -> TrialSnapshot? {
+        try snapshotIfAdmissible(points:points,requireCurrentCaps:!provisional)
+    }
+    /// Rigid mode (softness 0, Q4): the area a frozen chamber holds at this pose, and its state there. The area is the
+    /// frozen one, raised to the deflated area when below it (the law has no state there). Inside the pose's actual-edge
+    /// trial domain (`trial`, [`deflatedArea.hi`, `strictUpperArea`]) the trial snapshot evaluates it: every case that
+    /// evaluated before, bit for bit. Above that domain, or with none (`trial` nil), the pose's numerical bulk demand
+    /// (`bulk` when given, of the same `points`; else `prepareBulkDemand`: the same law continued beyond the edge caps)
+    /// evaluates it, so the area stays frozen.
+    /// Until 2026-12-07 both cases were refused every frame (a dry Treble with one edge over its cap); clamping the
+    /// area into the domain instead was tried and is a dead end: an edge held at its length limit puts the strict
+    /// upper area 0.2 % below the pose's own area, so the clamped target shrank the rigid body frame by frame
+    /// (Treble 0.073 to 0.0044 m^2 in 178 frames).
+    public func rigidState(frozen: Double, trial: TrialSnapshot?, bulk: BulkDemandSnapshot? = nil, points: [Point],
+                           environment: Environment, tensionScale: Double,
+                           thicknessScale: Double = 1) throws -> (area: Double, state: State) {
+        guard frozen.isFinite, frozen > 0 else { throw BodyReferenceError.refused("invalid frozen area") }
+        let area = max(frozen, deflatedArea.hi)
+        if let trial = trial, area <= trial.strictUpperArea {
+            return (area, try evaluateTrial(trial, area: area, environment: environment, tensionScale: tensionScale,
+                                            thicknessScale: thicknessScale))
+        }
+        let demand = try bulk ?? prepareBulkDemand(points: points)
+        return (area, try evaluateBulkDemandState(demand, area: area, environment: environment, tensionScale: tensionScale,
+                                                  thicknessScale: thicknessScale))
     }
     public func evaluateTrial(_ snapshot: TrialSnapshot, area: Double, environment: Environment, tensionScale: Double, thicknessScale: Double = 1) throws -> State {
         guard snapshot.owner == owner, area.isFinite, area >= deflatedArea.hi, area <= snapshot.strictUpperArea else { throw BodyReferenceError.refused("outside actual-edge trial domain/foreign snapshot") }

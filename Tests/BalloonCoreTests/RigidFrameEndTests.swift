@@ -3,17 +3,21 @@ import Foundation
 @testable import BalloonCore
 
 /// Rigid mode (softness 0) freezes each chamber's area at the frame start (`SoftBalloon.updateWorldFreeze`). The next
-/// frame's gas update then prepares the provisional trial of the pose (`BodyGasReference.prepareProvisionalTrial`) and
-/// evaluates it at the frozen area (`evaluateTrial`), which is refused once the frozen area is above the pose's strict
-/// upper area (a squeezed pose with stretched edges). Such a pose can still have a positive numerical area, so the
-/// frame-end check (`PhysicsWorld.refuseCollapsedFrameEnd`) accepted it and every later frame was refused from it.
-/// `selectedDryAreaCollapsed(rigid:environment:tensionScale:)` now runs the same trial in rigid mode.
+/// frame's gas update prepares the provisional rigid trial of the pose (`BodyGasReference.prepareRigidTrial`) and
+/// evaluates the frozen area there (`BodyGasReference.rigidState`). A pose can have a positive numerical area and still
+/// be refused there, so the frame-end check (`PhysicsWorld.refuseCollapsedFrameEnd`) accepted it and every later frame
+/// was refused from it. `selectedDryAreaCollapsed(rigid:environment:tensionScale:)` now runs the same evaluation in
+/// rigid mode.
+///
+/// Until 2026-12-07 a frozen area above the pose's strict upper area was such a refusal, and these tests injected it.
+/// It is now evaluated on the pose's bulk demand (the frozen area is held; `WetRigidTests`), so the tests inject a
+/// frozen area the gas update still refuses: one that is not positive.
 @Suite(.serialized) struct RigidFrameEndTests {
     private static let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.4, height: 1.6))
 
-    /// A frozen area above the pose's strict upper area is the refusal the next rigid frame's gas update makes; the
-    /// predicate reports it in rigid mode only. Softness above 0 keeps the numerical check (positive area: not collapsed).
-    @Test func rigidFrameEndPredicateRunsTheFrozenAreaTrial() throws {
+    /// The predicate reports in rigid mode only what the next rigid frame's gas update refuses. Softness above 0 keeps
+    /// the numerical check (positive area: not collapsed).
+    @Test func rigidFrameEndPredicateRunsTheFrozenAreaEvaluation() throws {
         var s = PhysicsSettings()
         s.gravity = 0
         let p = try ProductionWorld(s, seed: 1, display: Self.display)
@@ -37,13 +41,20 @@ import Foundation
         region.frozenArea = admitted
         #expect(!body.selectedDryAreaCollapsed(rigid: true, environment: env, tensionScale: 1))
 
-        // Above the pose's strict upper area: the next gas update's `evaluateTrial` refuses it.
+        // Above the pose's strict upper area: outside the trial domain, held on the bulk demand (not collapsed).
         let above = trial.strictUpperArea * 2
         #expect(throws: (any Error).self) {
             _ = try reference.evaluateTrial(trial, area: above, environment: gas, tensionScale: 1)
         }
+        #expect(try reference.rigidState(frozen: above, trial: trial, points: points, environment: gas, tensionScale: 1).area == above)
         region.frozenArea = above
-        #expect(reference.numericalArea(points: points) > 0)
+        #expect(!body.selectedDryAreaCollapsed(rigid: true, environment: env, tensionScale: 1))
+
+        // A frozen area the gas update refuses (not positive): collapsed in rigid mode only.
+        region.frozenArea = 0
+        #expect(throws: (any Error).self) {
+            _ = try reference.rigidState(frozen: 0, trial: trial, points: points, environment: gas, tensionScale: 1)
+        }
         #expect(body.selectedDryAreaCollapsed(rigid: true, environment: env, tensionScale: 1))
         // Leaving rigid mode next frame clears the frozen area: the numerical check applies.
         #expect(!body.selectedDryAreaCollapsed(rigid: false, environment: env, tensionScale: 1))
@@ -52,12 +63,13 @@ import Foundation
         region.frozenArea = nil
         region.area = admitted
         #expect(!body.selectedDryAreaCollapsed(rigid: true, environment: env, tensionScale: 1))
-        region.area = above
+        region.area = 0
         #expect(body.selectedDryAreaCollapsed(rigid: true, environment: env, tensionScale: 1))
     }
 
     /// A refusal in a balloon's gas update names that balloon (phase "gas_update"), so the refused-frame recovery acts on
-    /// it, not on the balloon an earlier phase named last. The first of two balloons gets a frozen area its pose refuses.
+    /// it, not on the balloon an earlier phase named last. The first of two balloons gets a frozen area the gas update
+    /// refuses (not positive).
     @Test func gasUpdateRefusalNamesItsBalloon() throws {
         var s = PhysicsSettings()
         s.gravity = 0
@@ -72,11 +84,8 @@ import Foundation
         for _ in 0..<45 { try p.step() }
         let body = try #require(p.world.body(of: first))
         let region = try #require(try body.legacyRegionReferences().first(where: { $0.selectedDryBinding != nil }))
-        let reference = try #require(region.selectedDryBinding).evaluator
         #expect(region.frozenArea != nil)
-        let trial = try reference.prepareProvisionalTrial(
-            points: body.solverPositions.map { BodyGasReference.Point(x: $0.x, y: $0.y) })
-        region.frozenArea = trial.strictUpperArea * 2
+        region.frozenArea = 0
         #expect(throws: (any Error).self) { _ = try p.step() }
         let refusal = try #require(p.world.lastRefusal)
         #expect(refusal.bodyID == first)

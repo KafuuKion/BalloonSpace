@@ -40,6 +40,11 @@ extension Region {
             selectedDryEmptyMeasurement = try binding.evaluator.measureFinitePose(points:p,requireCurrentCaps:!provisional)
         } else if provisional && frozenArea == nil {
             selectedDryBulkDemand = try binding.evaluator.prepareBulkDemand(points:p)
+        } else if frozenArea != nil {
+            // Rigid: a pose with no trial domain keeps its numerical bulk demand instead, on which
+            // `BodyGasReference.rigidState` evaluates the frozen area.
+            selectedDryGeometry = try binding.evaluator.prepareRigidTrial(points:p,provisional:provisional)
+            if selectedDryGeometry == nil { selectedDryBulkDemand = try binding.evaluator.prepareBulkDemand(points:p) }
         } else {
             selectedDryGeometry = try provisional ? binding.evaluator.prepareProvisionalTrial(points:p)
                                                  : binding.evaluator.prepareTrial(points:p)
@@ -219,6 +224,8 @@ extension Region {
             let p=points.map { BodyGasReference.Point(x:$0.x,y:$0.y) }
             if provisional && fixedArea == nil {
                 bulk = try reference.prepareBulkDemand(points:p)
+            } else if fixedArea != nil {
+                geometry = try reference.prepareRigidTrial(points:p,provisional:provisional)
             } else {
                 geometry = try provisional
                     ? reference.prepareProvisionalTrial(points:p) : reference.prepareTrial(points:p)
@@ -252,13 +259,15 @@ extension Region {
                 shapeAreaError: coordinate.1, demandConflictReceipt: receipt)
         }
         let result: SelectedDryTarget
-        if let fixed = fixedArea {
-            guard let geometry = geometry else { throw SelectedDryReferenceFailure.missingGeometry }
+        if let frozen = fixedArea {
             // Preserve explicit rigid area/EOS behavior; this is not a membrane root.
-            guard fixed.isFinite, fixed > 0 else { throw SelectedDryReferenceFailure.unavailableEOS }
+            guard frozen.isFinite, frozen > 0 else { throw SelectedDryReferenceFailure.unavailableEOS }
+            // The trial snapshot inside its domain; otherwise (above it, or no domain) the pose's bulk demand.
+            let (fixed, state) = try reference.rigidState(frozen:frozen,trial:geometry,bulk:bulk,
+                points:points.map { BodyGasReference.Point(x:$0.x,y:$0.y) },environment:environment,
+                tensionScale:tensionScale,thicknessScale:thicknessScale)
             let root = BodyGasReference.Root(lower:fixed,upper:fixed,iterations:0)
             let coordinate = try dryCoordinate(reference:reference,bracket:root,area:fixed)
-            let state = try reference.evaluateTrial(geometry,area:fixed,environment:environment,tensionScale:tensionScale,thicknessScale:thicknessScale)
             let pressure: Double
             if n == 0 { pressure = 0 }
             else {

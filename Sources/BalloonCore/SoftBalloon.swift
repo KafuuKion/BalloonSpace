@@ -1520,10 +1520,11 @@ func refreshOwnedRegionGeometry(indices: [Int], kind: OwnedRegionGeometryRefresh
 ///   not freeze): "nonpositive numerical area", with the same summation (`BodyGasReference.numericalArea`). Unchanged
 ///   from before rigid mode was covered.
 /// - With one (rigid mode: `updateWorldFreeze` keeps it, or sets it to the region's area, at the next frame's start):
-///   the gas update prepares the provisional trial of this pose (`prepareProvisionalTrial`: positive area interval,
-///   the right winding per cycle, positive edge lengths, an admissible trial domain) and evaluates it at the frozen
-///   area (`evaluateTrial`, refused above the pose's strict upper area). A throw there is collapsed: every later frame
-///   would be refused from this pose. `Region.prepareSelectedDryGeometry` itself is not called: it clears the target
+///   the gas update prepares the provisional rigid trial of this pose (`prepareRigidTrial`: positive area interval,
+///   the right winding per cycle, positive edge lengths; nil without a trial domain) and evaluates the frozen area on
+///   it, or on the pose's bulk demand outside that domain (`BodyGasReference.rigidState`, as the gas update does). A
+///   chamber with no gas and no frozen area is not frozen (zero-stock target). A throw there is collapsed: every later
+///   frame would be refused from this pose. `Region.prepareSelectedDryGeometry` itself is not called: it clears the target
 ///   and geometry caches the snapshot publication after the frame still reads.
 func selectedDryAreaCollapsed(rigid: Bool, environment: GasEnvironment, tensionScale: Double) -> Bool {
     var points: [BodyGasReference.Point]?
@@ -1533,10 +1534,10 @@ func selectedDryAreaCollapsed(rigid: Bool, environment: GasEnvironment, tensionS
         if let fixed = nextFrameFrozenArea(region, rigid: rigid) {
             do {
                 let reference = binding.evaluator
-                let trial = try reference.prepareProvisionalTrial(points: points!)
+                let trial = try reference.prepareRigidTrial(points: points!, provisional: true)
                 let gas = try BodyGasReference.Environment(pressure: environment.pressure, rt: environment.rt)
-                _ = try reference.evaluateTrial(trial, area: fixed, environment: gas, tensionScale: tensionScale,
-                                                thicknessScale: region.thicknessScale)
+                _ = try reference.rigidState(frozen: fixed, trial: trial, points: points!, environment: gas,
+                                             tensionScale: tensionScale, thicknessScale: region.thicknessScale)
             } catch {
                 return true
             }
@@ -1579,7 +1580,9 @@ func selectedDryAreaCollapsed(in pose: [Vector2]) -> Bool {
 private func nextFrameFrozenArea(_ region: Region, rigid: Bool) -> Double? {
     if runtimeBackend == .ownedProduction || region.isThroat { return region.frozenArea }
     if region.sharedWetTargetCavity(moles: region.moles) != nil { return nil }
-    return rigid ? (region.frozenArea ?? region.area) : nil
+    guard rigid else { return nil }
+    if let frozen = region.frozenArea { return frozen }
+    return region.moles != 0 ? region.area : nil
 }
 
 func applyOwnedRegionTarget(index: Int, mutation: OwnedRegionTargetMutation) throws {
@@ -16122,6 +16125,12 @@ extension SoftBalloon {
     /// and admits no frozen area, so a frozen wet chamber refused every rigid frame.
     /// Rigid mode still makes its outline stiff (shape matching 1). A dry chamber
     /// frozen before water arrives is unfrozen at the next frame start.
+    /// A chamber that holds no gas when rigid mode starts is not frozen either: its
+    /// zero-stock target already holds the deflated area at any softness, and an
+    /// emptied pose often lies below the deflated area or has no trial domain at all,
+    /// so freezing it refused every rigid frame (all families, 2026-12-07). The first
+    /// frame start after gas arrives freezes it. A chamber frozen with gas keeps its
+    /// frozen area when the gas leaves, as before.
     func updateWorldFreeze(rigid:Bool, frameDt: Double = 0, releaseDuration: Double = 0) {
         if runtimeBackend == .ownedProduction {
             return
@@ -16129,7 +16138,7 @@ extension SoftBalloon {
         for r in regions where !r.isThroat {
             if rigid {
                 if r.sharedWetTargetCavity(moles:r.moles) != nil {r.frozenArea=nil}
-                else if r.frozenArea==nil {r.frozenArea=r.area}
+                else if r.frozenArea==nil && r.moles != 0 {r.frozenArea=r.area}
                 r.frozenRelease=nil
             } else if let fixed=r.frozenArea {
                 r.frozenArea=nil

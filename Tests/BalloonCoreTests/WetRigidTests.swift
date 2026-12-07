@@ -11,6 +11,16 @@ import Foundation
 /// `resolveSelectedDryTarget` uses to pick it) is not frozen. The wet cavity holds its own volume and pressure; rigid
 /// mode still sets the shape-matching stiffness to 1, so the outline does not deform further. Dry regions freeze and
 /// release exactly as before (`dryBalloonFreezesAndReleasesAsBefore` prints a bit fingerprint for comparison).
+///
+/// Two dry rigid-mode defects found on the way, fixed 2026-12-07 (they refused every rigid frame, so the App failed):
+/// - A dry Treble on this route froze an area 3.5 % above its pose's actual-edge trial domain (one edge 1.8 % over its
+///   cap). The rigid target now evaluates the frozen area on the pose's bulk demand outside that domain, or when the
+///   pose has none (`BodyGasReference.rigidState`; unchanged inside the domain). Clamping the area into the domain
+///   instead shrank the rigid Treble to its deflated area in 178 frames (an edge held at its length limit keeps the
+///   strict upper area 0.2 % below the pose's own area); `dryTrebleHoldsItsFrozenArea` guards against that.
+/// - An emptied body (no gas, no water) froze an area below the deflated area, or had no trial domain at all (Donut,
+///   Treble). A chamber with no gas is no longer frozen when rigid mode starts: its zero-stock target already holds
+///   the deflated area. The first frame start with gas freezes it.
 @Suite(.serialized) struct WetRigidTests {
     static let families = ["round", "heart", "donut", "bunny", "notes", "rabbit-cookie", "treble"]
 
@@ -82,15 +92,11 @@ import Foundation
     }
 
     /// Water puffed into a balloon that is already rigid: the frame-start freeze of the dry chamber is lifted once it
-    /// holds water; no frame may be refused.
-    /// Treble only, before any water: a dry Treble on this route is refused at its first rigid frame (phase gas_update,
-    /// `refused("outside actual-edge trial domain/foreign snapshot")`). A separate, pre-existing rigid-mode defect of
-    /// the dry path (already at a3bfac88), not changed here; see docs/handoff/threads/wetrigid.md.
-    static let dryTrebleRigidIssue: Comment = "dry Treble refused at its first rigid frame (outside actual-edge trial domain)"
-
+    /// holds water; no frame may be refused. (Until 2026-12-07 a dry Treble was refused before any water: the
+    /// frozen-area clamp fixed it.)
     @Test(arguments: families)
     func waterPuffIntoARigidBalloonWithoutRefusal(family: String) throws {
-        try withKnownIssue(Self.dryTrebleRigidIssue) {
+        do {
             let (p, id) = try WaterPuffReproTests.grabRouteWorld(family)
             try Self.setSoftness(p, 0, label: family)
             // Rigid mode reached: the dry chambers are frozen.
@@ -100,14 +106,14 @@ import Foundation
             #expect(water > 0, "\(family) holds no water")
             for r in try Self.chambers(p, id) where r.selectedWetCavity != nil { #expect(r.frozenArea == nil) }
             print("[wetrigid] rigid puff \(family): water \(water) m^3")
-        } when: { family == "treble" }
+        }
     }
 
     /// Dry control: the same route without water. Every chamber is frozen in rigid mode and released after it. The
     /// printed fingerprints (positions, areas, frozen areas) are compared bit for bit before and after the fix.
     @Test(arguments: families)
     func dryBalloonFreezesAndReleasesAsBefore(family: String) throws {
-        try withKnownIssue(Self.dryTrebleRigidIssue) {
+        do {
             let (p, id) = try WaterPuffReproTests.grabRouteWorld(family)
             try Self.setSoftness(p, 0, label: family)
             let chambers = try Self.chambers(p, id)
@@ -118,19 +124,14 @@ import Foundation
             #expect(try Self.chambers(p, id).allSatisfy { $0.frozenArea == nil })
             let released = try Self.fingerprint(p, id)
             print("[wetrigid] dry \(family): rigid \(rigid) released \(released)")
-        } when: { family == "treble" }
+        }
     }
-
-    /// All families, before any water: an emptied body (full deflate: no gas, no water) is refused at its first rigid
-    /// frame (phase gas_update, `shapeOutsideDomain`; Donut and Treble `refused("no admissible trial domain")`). The
-    /// freeze takes the emptied area to the dry target; a wet cavity holding neither gas nor water is on the dry
-    /// zero-stock target (`Region.sharedWetTargetCavity`), so the wet-emptied body is refused the same way. A separate,
-    /// pre-existing rigid-mode defect of the dry path (already at a3bfac88), not changed here; see wetrigid.md.
-    static let emptiedRigidIssue: Comment = "emptied body refused at its first rigid frame (dry zero-stock target with a frozen area)"
 
     /// An emptied body in rigid mode, then a water puff and an air puff; no frame may be refused. With `wetFirst` the
     /// body held water before the deflate (its wet cavity is kept, empty); without, it never held water (the puff
-    /// installs the cavity). Known issue for every family (`emptiedRigidIssue`).
+    /// installs the cavity). Until 2026-12-07 every family was refused at its first rigid frame (phase gas_update,
+    /// `shapeOutsideDomain`; Donut and Treble `refused("no admissible trial domain")`): the freeze took the emptied
+    /// area to the dry zero-stock target, and an empty wet cavity is on that target too.
     static func emptiedBodyTakesWaterWhileRigid(family: String, wetFirst: Bool) throws {
         let (p, id) = try WaterPuffReproTests.grabRouteWorld(family)
         let label = "\(family) \(wetFirst ? "wet" : "dry")-emptied"
@@ -148,11 +149,26 @@ import Foundation
     }
     @Test(arguments: families)
     func wetEmptiedBodyTakesWaterWhileRigid(family: String) throws {
-        try withKnownIssue(Self.emptiedRigidIssue) { try Self.emptiedBodyTakesWaterWhileRigid(family: family, wetFirst: true) }
+        try Self.emptiedBodyTakesWaterWhileRigid(family: family, wetFirst: true)
     }
     @Test(arguments: families)
     func dryEmptiedBodyTakesWaterWhileRigid(family: String) throws {
-        try withKnownIssue(Self.emptiedRigidIssue) { try Self.emptiedBodyTakesWaterWhileRigid(family: family, wetFirst: false) }
+        try Self.emptiedBodyTakesWaterWhileRigid(family: family, wetFirst: false)
+    }
+
+    /// An emptied body in rigid mode stays on its zero-stock target (no frozen area while it holds no gas); an air puff
+    /// then fills it, and the first frame start with gas freezes it. No frame may be refused.
+    @Test(arguments: families)
+    func emptiedBodyTakesAirWhileRigid(family: String) throws {
+        let (p, id) = try WaterPuffReproTests.grabRouteWorld(family)
+        try Self.frames(p, 240, [.inflate(id: id, mode: .toEmpty, cursor: nil)], "\(family) deflate")
+        try Self.setSoftness(p, 0, label: "\(family) emptied")
+        for r in try Self.chambers(p, id) where r.moles == 0 { #expect(r.frozenArea == nil, "\(family): empty chamber frozen") }
+        try Self.frames(p, 120, [.setNextGas(species: .air), .inflate(id: id, mode: .once, cursor: nil)], "\(family) rigid air puff")
+        let moles = try p.gas(id).totalMoles
+        print("[wetrigid] emptied \(family) rigid air puff: gas \(moles) mol, frozen \(try Self.chambers(p, id).map { $0.frozenArea ?? -1 })")
+        #expect(moles > 0, "\(family): the air puff took no gas")
+        #expect(try Self.chambers(p, id).contains { $0.frozenArea != nil }, "\(family): not frozen after the gas arrived")
     }
 
     /// `n` frames, `first` commands in the first; a refused frame names the label, the frame and the refusal.
@@ -206,16 +222,23 @@ import Foundation
     @Test func dryTrebleGoesRigidOnTheAppRecoveryRoute() throws {
         let (p, id) = try WaterPuffReproTests.grabRouteWorld("treble")
         let run = try Self.rigidOnTheAppRecoveryRoute(p, id, label: "dry treble")
-        withKnownIssue(Self.dryTrebleRigidIssue, isIntermittent: true) {
-            #expect(run.outcomes.isEmpty, "refused frames: \(run.outcomes), longest run of dropped frames \(run.longest)")
+        #expect(run.outcomes.isEmpty, "refused frames: \(run.outcomes), longest run of dropped frames \(run.longest)")
+    }
+    /// The dry Treble holds its frozen area over 4 s of rigid frames (no shrink toward the edge-cap domain): the area at
+    /// the end is within 1 % of the frozen one, and no frame is refused.
+    @Test func dryTrebleHoldsItsFrozenArea() throws {
+        let (p, id) = try WaterPuffReproTests.grabRouteWorld("treble")
+        try Self.setSoftness(p, 0, label: "treble", frames: 240)
+        for r in try Self.chambers(p, id) {
+            let frozen = try #require(r.frozenArea)
+            print("[wetrigid] rigid treble after 4 s: area \(r.area), frozen \(frozen)")
+            #expect(abs(r.area - frozen) <= 0.01 * frozen, "treble area \(r.area) left its frozen \(frozen)")
         }
     }
     @Test func emptiedRoundGoesRigidOnTheAppRecoveryRoute() throws {
         let (p, id) = try WaterPuffReproTests.grabRouteWorld("round")
         try Self.frames(p, 240, [.inflate(id: id, mode: .toEmpty, cursor: nil)], "round deflate")
         let run = try Self.rigidOnTheAppRecoveryRoute(p, id, label: "emptied round")
-        withKnownIssue(Self.emptiedRigidIssue, isIntermittent: true) {
-            #expect(run.outcomes.isEmpty, "refused frames: \(run.outcomes), longest run of dropped frames \(run.longest)")
-        }
+        #expect(run.outcomes.isEmpty, "refused frames: \(run.outcomes), longest run of dropped frames \(run.longest)")
     }
 }
