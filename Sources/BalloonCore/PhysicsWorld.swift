@@ -5070,9 +5070,20 @@ public final class PhysicsWorld {
         return sleepers.filter { $0.isSleeping }
     }
 
+    /// The stillness count also while idle sleep is off (the App's "静止气球休眠" switched off); nothing falls asleep then.
+    /// Off by default (the count stops while idle sleep is off).
+    ///
+    /// `substepStaticFriction` mode 3 (default) holds a resting dry body by this count (`sleepQuietSeconds` > 0). With
+    /// idle sleep off the count never runs, so mode 3 acts as mode 1 and a slack dry body creeps along the floor (two
+    /// air puffs after a full deflate: Round 1.60 mm/s, Heart 1.78 mm/s over 6 s; asleep and still with idle sleep on).
+    /// With the option the frames up to the first sleep of idle sleep on are the same with idle sleep off; after it the
+    /// body keeps stepping under the same hold instead of sleeping.
+    public static var quietCountWithoutSleep = false
+
     /// Stillness bookkeeping after a stepped frame; whole still groups fall asleep.
     private func commitIdleSleep(delta: Double) {
         let options = settings.effectiveBalloonSleepOptions
+        let counting = options.enabled || PhysicsWorld.quietCountWithoutSleep
         let env = environment.environment
         let environmentChanged = sleepLastEnvironment.map { $0 != env } ?? false
         sleepLastEnvironment = env
@@ -5092,7 +5103,7 @@ public final class PhysicsWorld {
             let band = PhysicsWorld.sleepJitterBand
             let fast = !(moved <= PhysicsWorld.sleepMaxSpeed * delta)
             let banded = band > 0 && fast && b.sleepQuietAnchor.count == pose.count
-            var still = options.enabled && !environmentChanged && (!fast || banded)
+            var still = counting && !environmentChanged && (!fast || banded)
                 && abs(moles - b.sleepLastMoles) <= 1e-9 * Swift.max(abs(moles), 1e-12) && sleepEligible(b)
             if still {
                 if b.sleepQuietAnchor.count != pose.count { b.sleepQuietAnchor = pose }
@@ -5119,7 +5130,7 @@ public final class PhysicsWorld {
         func restartStillness(_ b: BalloonInstance) {
             if b.isSleeping { wakeFromSleep(b) } else { b.sleepQuietSeconds = 0; b.sleepQuietAnchor = [] }
         }
-        if !options.enabled || environmentChanged {
+        if !counting || environmentChanged {
             for b in live { restartStillness(b) }
             return
         }
@@ -5129,7 +5140,7 @@ public final class PhysicsWorld {
             if !mixed && group.allSatisfy({ quiet[$0] }) {
                 let duration = group.map { live[$0].sleepQuietSeconds }.min()! + delta
                 for k in group { live[k].sleepQuietSeconds = duration }
-                if duration >= options.stillSeconds {
+                if options.enabled && duration >= options.stillSeconds {
                     for k in group { live[k].isSleeping = true; live[k].sleepLayer = live[k].layer }
                 }
             } else {

@@ -205,6 +205,7 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     case "deeparea": PhysicsWorld.deepPairCentre = Int(value)   // deep-pair rule centre: 0 vertex mean (old), 1 area centroid
     case "deepover": PhysicsWorld.deepPairNeedsOverlap = Int(value)   // deep pairs (outside L3) only while a vertex of one is inside the other (2: unless a window touched either)
     case "sleepband": PhysicsWorld.sleepJitterBand = value / 1000   // idle sleep: a frame faster than sleepMaxSpeed still counts while every vertex stays within this band (mm) of the still anchor (0 off)
+    case "quietnosleep": PhysicsWorld.quietCountWithoutSleep = value != 0   // the stillness count (substepStaticFriction 3's hold) also while idle sleep is off
     case "l3pair": PhysicsWorld.l3PairDiscCentre = Int(value)   // L3 ball-ball disc centre: 0 as the deep-pair rule (deeparea), 1 area centroid
     case "l3deep": PhysicsWorld.l3WallByDeepestVertex = value != 0   // L3 wall/window contact by the deepest outline vertex (0: equal-area disc)
     case "closurepasses": PhysicsWorld.latePeerClosurePasses = Int(value)   // late peer closure passes per substep (4)

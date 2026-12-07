@@ -76,3 +76,12 @@
   - 验证：探针新增 `BS_RP_NOPROJ=1`（画轮廓时不投影）。这一例可见 2 帧、边缘 9 帧 → 0；物理列逐字相同。56 例 3898 个可见帧里投影只占 5 帧，全在 Treble 无重力，含待办页说的「约 9.5 mm」（向左、D 0.4，第 213–214 帧）。关掉投影后没有新增尖刺帧。
   - 修法改的是 App 的画法，列为待决定页第 12 项（甲：返回期间不投影；乙：同一圈统一一条边；丙：维持）。建议先上屏看。
   - 探针 `RetreatPop.swift`：`BS_RP_STAGES` 可带用例名与要盯的顶点。脚本与结果在 `data/investigations/retreatneedle-20261207/`。后半（coverstop 低尖刺）未查。
+- 2026-12-07 11:35：**待办第 9 项第 3 条：关掉「静止气球休眠」时松弛的球蠕动，加默认关的选项 `quietCountWithoutSleep`**。
+  - 先核对：AX（pilenap）只管大堆入睡抖动，第 9 项三条都不覆盖。
+  - 复现（新测试 `SlackCreepSleepOffTests`，今天的默认值）：
+    - 休眠关：全放空再吹两口后，6 s 漂移 Round 9.58、Heart 10.65、Donut 10.47、Bunny 6.92 mm（1.15–1.78 mm/s）；连放六次气 0.41–2.65 mm。
+    - 休眠开：全部入睡、不动。
+    - 原因：模式 3 靠休眠的静止计数（`sleepQuietSeconds`）认静止的球，休眠关时计数不跑。
+  - 选项（关，旋钮 `quietnosleep=1`）：休眠关时也计数，但不入睡。开后，休眠关的运行在休眠开第一次入睡之前逐帧哈希相同；之后漂移 0.00–0.01 mm，8 例全过。
+  - 闸门：ident-g 关 ALL IDENTICAL。开（`quietnosleep=1`）：顶点哈希都等于常数，输出文件全同；stdout 只多一行 `knobs:`，ident-g 因此报 DIFF。ident-g 的场景都开着休眠，开关本来就不该起作用。另外 many* 的 checkpoint 哈希在同一基线探针两次运行之间也不同，ident-g 不比它。基线探针 p-dryfix2，新探针 p-quietns。
+  - 默认值列为待决定页第 13 项，建议开。第 9 项第 1、2 条（欠充体挤压退避、Donut 水＋气滚动）未做。

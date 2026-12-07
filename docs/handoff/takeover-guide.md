@@ -164,6 +164,7 @@ HANDOFF 条目的时间用 `date '+%H:%M'` 取，本机时区 +08。
 | `claude/2d-halfwin` | 6a9e55d8 → 1e9b1f42 | 半高窗口与一帧跳入窗口的提早退避 `closingWallPinchEscape`（关，旋钮 `wpescape=1`，只在 `wallpinch=2` 时起作用） | 闸门已跑完。收益大，但可见尖刺帧变多，等用户上屏定（halfwin.md「闸门结果」）。剩下：取回测试（分支提交 cf9bcd42，未编译）、查 rpop 新增尖刺的来源 |
 | `claude/2d-neckspike` | 00fac376、7016a2b1、18b97575、31eed846、fa9e09b2 → 4cbc13ac、d7e29528、70d9d415、0fae8ac9、26f66402 | 膜最小弯曲半径 `membraneBendLimit`（关），候选 `bendlim=120,bendlimover=0,bendlimscope=2` | 两处审查缺陷已在主线 5ea364dd 修好（ident-g 全同，34 项测试通过）；第 5 步（候选开的闸门）12-07 已完成：外凸尖刺帧 1849 → 482，手感不变，但 Heart 接缝 1.70 → 1.82 mm，结果在待决定页第 7 项。剩第 6 步（未确认的问题）与用户上屏后的决定。**`c13e883f`（范围 4/5）只在分支上，改手感，不要合** |
 | `claude/2d-pilenap` | 739aa43d → f148c055 | 入睡抖动带 `sleepJitterBand`（关，旋钮 `sleepband`，候选 `bfavg=9,deepover=2,sleepband=0.5`） | `docs/handoff/threads/pilenap.md` 第 4 步起。分支上 d8d43f0e 是未构建的 `cornerwin` 草稿，**不要合** |
+| 主线 12-07（无旁支，见 HANDOFF 12-07 当日条目） | — | 关闭「静止气球休眠」时也跑静止计数 `quietCountWithoutSleep`（关，旋钮 `quietnosleep=1`），让模式 3 在休眠关时也按住松弛的球 | 待决定页第 13 项，建议开；测试 `SlackCreepSleepOffTests` |
 | `claude/2d-wetrigid`（12-07 09:10 摘取） | 59bc243c、89f0fd5c、43ce6eec、6bb9d20f → 69e40b6e、44ed6a66、2cf20704、e3639d5f；主线后续 6dcfc9cd | 柔软度 0 的三个每帧拒帧缺陷都已修：含水的腔不冻结（湿）；冻结面积超出姿态的边长上限域、或姿态没有域时，改在该姿态的 bulk demand 上取冻结面积（干 Treble）；无气的腔在刚性开始时不冻结（放空后的球，七族）。默认路径修复，只影响柔软度 0；ident-g 对 p-e3639d5f 全同，`WetRigidTests|RigidFrameEndTests` 全过、无已知问题 | 无。说明与死路（把面积夹进域内会让刚性 Treble 逐帧缩到放空面积）见 `docs/handoff/threads/wetrigid.md` |
 
 ### 7.2 未合入（分支都已推到 origin，22:55）
