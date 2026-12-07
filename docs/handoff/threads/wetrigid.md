@@ -2,6 +2,11 @@
 
 分支 `claude/2d-wetrigid`（worktree `data/worktrees/wetrigid`，基于 `a3bfac88`），已推到 origin。主线程审阅后摘取合入 `claude/2d-continuation`；本线程不碰该分支。
 
+**〔2026-12-07 主线程：已合入，未完 1、2 都已修〕**
+- 摘取：`59bc243c 89f0fd5c 43ce6eec 6bb9d20f` → `69e40b6e 44ed6a66 2cf20704 e3639d5f`；两个干刚性缺陷的修复是主线 `6dcfc9cd`。
+- 现状：`WetRigidTests|RigidFrameEndTests` 全部通过，**没有已知问题**；ident-g `p-e3639d5f` 对 `p-dryfix2` **ALL IDENTICAL**，基线侧的常数也对（同时证实了湿修复的合入）。干球指纹表里 6 族修后不变；Treble 修前每帧被拒，修后有了指纹（刚性 `92e64ad822cfa20d`，释放后 `e1f4c6df2e5056fd`）。
+- 修法、数字与死路见文末「主线程 12-07 的干刚性修复」。下面「未完」的原文只作记录。
+
 ## 目标
 
 - 接手指引第 7 节末尾的疑似严重缺陷：柔软度设为 0 时，含水的球从刚性模式的第一帧起被拒帧，App 约 3 s 后失败。
@@ -92,3 +97,28 @@
 ## 死路
 
 - 无。推荐修法一次成功；未完 1、2 只做了复现和读数，没有尝试修。
+
+## 主线程 12-07 的干刚性修复（`6dcfc9cd`）
+
+**修法**（两条，各族相同，不加力）：
+- **未完 1（干 Treble）**：`BodyGasReference.rigidState` 计算冻结面积在当前姿态下的状态。
+  - 面积取冻结值；低于放空面积时取放空面积，因为定律在那以下没有状态。
+  - 冻结面积在姿态的边长上限域 [放空, `strictUpperArea`] 内时，照旧用试算快照，与修前逐位相同。
+  - 在域外，或姿态根本没有域时（`prepareRigidTrial` 返回 nil），改用该姿态的数值 bulk demand（`prepareBulkDemand`），即同一定律在边长上限之外的延续。面积因此保持冻结值。
+  - 气体更新（`evaluateDryTarget` 与 `prepareSelectedDryGeometry`）和帧末检查（`selectedDryAreaCollapsed(rigid:)`）走同一个函数。
+- **未完 2（放空的球）**：刚性开始时，没有气的腔不冻结，走零存量目标（本来就保持放空面积）。之后第一个有气的帧首冻结它。有气时冻结的腔，气放走后仍保持冻结。代码在 `updateWorldFreeze` 与 `nextFrameFrozenArea`。
+
+**死路（已试，不要再做）**：把冻结面积夹进边长上限域。
+- Treble 有一条边被保持在长度上限（cap 的 1.001 倍），于是 `strictUpperArea` 总比姿态自身的面积低 0.2 %。
+- 夹后的目标每帧都比当前面积小，形状跟着收，上限又跟着降。刚性的 Treble 在 178 帧内从 0.0730 m² 缩到放空面积 0.0044 m²，然后姿态没有域，每帧被拒。
+- 诊断时 App 路线上还剩 62 帧被丢，就是这个缩小过程的结尾。新测试 `dryTrebleHoldsItsFrozenArea` 防止回退。
+
+**结果**（release，`--filter 'WetRigidTests|RigidFrameEndTests'`，12 项全过）：
+- 干 Treble 走 App 恢复路径：0 次拒帧。刚性 4 s 后面积 0.072962 m²，冻结值 0.072982 m²（差 0.03 %）。
+- 放空后的 Round 走 App 路径：0 次拒帧。
+- 7 族放空后（湿或干）刚性注水、注气都成功：水 0.00077112 m³，气 0.03206 mol。
+- `emptiedBodyTakesAirWhileRigid`：7 族都在有气后冻结，冻结面积约 0.0046 至 0.0052 m²。
+- `RigidFrameEndTests`：两项原来注入「冻结面积 = 上限 × 2」作为拒帧，现在这种情况按设计会被保持，所以改为注入非正的冻结面积。
+- 「风险」第 3 条（空湿腔在帧内才进存量）已由 `wetEmptiedBodyTakesWaterWhileRigid` 7 族通过确认。
+
+**仍未测**：刚性＋湿球被抓取、被窗口压、刚性中放水；刚性球在 bulk demand 上被窗口长时间压住时的手感（只在柔软度 0 时出现）。

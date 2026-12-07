@@ -15,7 +15,10 @@
 - **里程碑后合入的选项**：全部默认关，关时逐位不变。清单见 [接手指引](docs/handoff/takeover-guide.md) 第 7.1 节。
 - **待用户决定的默认值**：[docs/reviews/pending-decisions-20261206.md](docs/reviews/pending-decisions-20261206.md)。
 - **无需用户即可做的待办**（按价值排序）：[docs/reviews/backlog-20261206.md](docs/reviews/backlog-20261206.md)。
-- **运行状态**（12-07 01:33，用户要求收尾后暂停）：没有正在运行的线程、子代理、构建或定时任务；工作树只剩主树，本会话的 tmp 已清空。**等用户回来再继续，不要自行恢复 30 分钟唤醒。**两个未合入、待审核的旁支：`claude/2d-wetrigid`、`claude/2d-layerentry2`（见接手指引 7.2）。
+- **运行状态**（12-07 09:44）：用户 09:04 回来，原话「已得到最终许可，请继续主线+低成本subagent持续推进，逐步记录进展、推送、清理，优先做有价值的工作」。
+  - 主线程在做，只用 Sonnet/Haiku 子代理；30 分钟唤醒任务 66508b33（每小时 13、43 分，只在本会话内）在运行。
+  - 「最终许可」不含合入 `main`、签名或改默认值。
+  - `claude/2d-wetrigid` 已合入；未合入、待审核的旁支只剩 `claude/2d-layerentry2`（见接手指引 7.2）。
 - **旧 tmp 输出**：结论与小脚本在 [data/investigations/tmp-salvage-20261207/](data/investigations/tmp-salvage-20261207/README.md)，tmp 本身已删。
 
 ## 接手顺序
@@ -45,3 +48,10 @@
   - **湿＋刚性**（旁支 `claude/2d-wetrigid` 6bb9d20f，未合入）：柔软度 0＋含水每帧拒帧已修（刚性模式不冻结湿腔），ident-g 全同。新发现两个未修的干刚性缺陷：干 Treble；放空后的球，七族都是。合入步骤见分支上的 `docs/handoff/threads/wetrigid.md`。
   - **layerentry 第 2 至 6 步**（旁支 `claude/2d-layerentry2` 849ae0d7，未合入）：模式 2 的原推测被推翻，没有改物理。模式 1、2 手感不变，入层 pop 减少，但释放窗口内尖刺帧与自交增多，两种模式都不宜改默认。小脚本与汇总从 tmp 移到分支上的 `data/investigations/layerentry2-20261207/`。
   - **清理**：两个工作树已移除（分支都在 origin），本会话 tmp 约 3.4 GB 已删（都可重建）；可用 53 GiB。30 分钟唤醒 b25b6306 已按用户要求删除。
+- 2026-12-07 09:44：**柔软度 0 的三个每帧拒帧缺陷都已修并合入**（湿 69e40b6e 起 4 个摘取，干 6dcfc9cd）。
+  - 湿：wetrigid 分支原样摘取（刚性模式不冻结湿腔）。
+  - 干 Treble：冻结面积超出姿态的边长上限域、或姿态没有域时，改在该姿态的 bulk demand 上取冻结面积（`BodyGasReference.rigidState`），面积保持冻结。先试的「把面积夹进域内」是死路：刚性 Treble 在 178 帧内缩到放空面积。
+  - 放空的球：无气的腔在刚性开始时不冻结，有气后的第一个帧首才冻结。
+  - 证据：ident-g `p-e3639d5f` 对 `p-dryfix2` **ALL IDENTICAL**，基线侧常数也对；`WetRigidTests|RigidFrameEndTests` 12 项全过，无已知问题；6 族干球刚性指纹不变。`RigidFrameEndTests` 的注入改为非正冻结面积（旧注入按设计不再拒帧）。
+  - 另记（95960fa5）：待办第 6、10 项读码完毕，新增待决定页第 10、11 项两个问题。
+  - 详情：`docs/handoff/threads/wetrigid.md` 文末；接手指引 7.1、7.3、11.2 已更新。
