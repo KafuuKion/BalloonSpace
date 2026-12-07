@@ -96,7 +96,16 @@
 4. **既有测试**：`--filter 'WindowCrowdingUnionTests|WindowEdgeAnchorTests|ClosingWallPinchTests|FoldThroughTests|WindowLifecycleEventTests|WindowFrameInterpolationTests'`（套件名以代码里的为准，AU 记录的是 WindowCrowdingUnion+WindowEdgeAnchor 13 个、其余四个套件共 20 个）。
    - 判据：全部通过。
    - 注：AU 的第一次 filter 没匹配到任何测试（`ContactTests|NozzleSqueezeTests` 等名字不对）。先确认日志里确实有被筛中的套件，不要把「0 个测试」当作通过。
-5. **闸门，候选开**（修完缺陷之后重跑，旧数字作对照）：`bendlim=120,bendlimover=0,bendlimscope=2`。
+5. **〔2026-12-07 10:20 主线程已完成〕** 结果与脚本在 [data/investigations/neckspike-step5-20261207/](../../../data/investigations/neckspike-step5-20261207/README.md)。按下面的判据：
+   - 手感不变：通过。
+   - 外凸帧 1849 → 482（修前 495）：通过；峰值 9.7 → 7.7 px（修前 6.2）不升：通过。
+   - rpop 没有新增拒帧：通过。仍是那一次被恢复的拒帧，与修前相同。
+   - **Heart 接缝不大于基线：按样本加权均值不通过**（1.70 → 1.82 mm，修前 1.69）。逐例均值的平均持平（1.74 → 1.73），最坏单例最大 16.6 → 18.1 mm。
+   - 结论不变：保持默认关，先上屏看。已写进待决定页第 7 项。第 6 步各项仍未查。
+
+   原写法如下，供对照。
+
+   **闸门，候选开**（修完缺陷之后重跑，旧数字作对照）：`bendlim=120,bendlimover=0,bendlimscope=2`。
    - feelknobs；vscore + vcmp；`matrix.sh rpop`；`matrix.sh wsweep`；侧压接缝（Heart、gdonut）。
    - 判据按 takeover-guide.md 流程 B，并对照上表：手感不变（37.1/18.5/15.6/13.0，滞后 19.2）；可见外凸帧与结针明显下降、峰值不升；Heart 接缝不大于基线（约 1.7 mm）；rpop 不新增拒帧。
    - **已知：上表的 rpop 本来就多一次恢复的拒帧（RC cover r g0 D0.4 f210）**。修缺陷后是否仍有，未知/待测。如实记录，不要为了消掉它去调旋钮（`bendlimmax`、`bendlimdepth`、`bendlimmerged`、`bendlimpress` 都试过，见「不要做的事」）。

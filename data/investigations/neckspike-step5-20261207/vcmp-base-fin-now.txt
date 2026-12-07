@@ -1,0 +1,52 @@
+family         scen     |     base out pk inn pk |      fin out pk inn pk |      now out pk inn pk
+round cycle             |            0 0.0 0 0.0 |            0 0.0 0 0.0 |            0 0.0 0 0.0
+heart cycle             |           24 7.9 0 0.0 |            2 2.4 0 0.0 |            1 2.3 0 0.0  <- differs from fin
+donut cycle             |            8 4.3 0 0.0 |            0 0.0 0 0.0 |            0 0.0 0 0.0
+bunny cycle             |            0 0.0 0 0.0 |            0 0.0 0 0.0 |            0 0.0 0 0.0
+notes cycle             |           0 0.0 11 2.8 |           0 0.0 11 2.8 |           0 0.0 11 2.8
+rabbit-cookie cycle     |           14 7.6 0 0.0 |            7 4.6 0 0.0 |            7 4.6 0 0.0
+treble cycle            |          124 6.6 0 0.0 |           35 2.9 0 0.0 |           35 2.9 0 0.0
+round hsqz              |            0 0.0 0 0.0 |            0 0.0 0 0.0 |            0 0.0 0 0.0
+heart hsqz              |          0 0.0 19 12.0 |          0 0.0 19 12.0 |          0 0.0 19 12.0
+donut hsqz              |            0 0.0 0 0.0 |            0 0.0 0 0.0 |            0 0.0 0 0.0
+bunny hsqz              |            0 0.0 0 0.0 |            0 0.0 0 0.0 |            0 0.0 0 0.0
+notes hsqz              |           0 0.0 10 5.8 |           0 0.0 10 5.8 |           0 0.0 10 5.8
+rabbit-cookie hsqz      |          118 2.7 0 0.0 |            0 0.0 0 0.0 |            0 0.0 0 0.0
+treble hsqz             |           0 0.0 34 2.3 |           0 0.0 34 2.3 |           0 0.0 34 2.3
+round neck0             |            0 0.0 0 0.0 |            0 0.0 0 0.0 |            0 0.0 0 0.0
+heart neck0             |           18 8.0 1 1.6 |            0 0.0 2 1.6 |            0 0.0 2 1.6
+donut neck0             |            8 3.6 0 0.0 |            0 0.0 0 0.0 |            0 0.0 0 0.0
+bunny neck0             |            0 0.0 0 0.0 |            0 0.0 0 0.0 |            0 0.0 0 0.0
+notes neck0             |           0 0.0 12 2.8 |           0 0.0 12 2.8 |           0 0.0 12 2.8
+rabbit-cookie neck0     |           12 7.6 0 0.0 |            6 4.5 0 0.0 |            6 4.5 0 0.0
+treble neck0            |          123 6.6 0 0.0 |           47 2.8 0 0.0 |           47 2.8 0 0.0
+round neck100           |            0 0.0 0 0.0 |            0 0.0 0 0.0 |            0 0.0 0 0.0
+heart neck100           |           23 6.7 0 0.0 |            1 2.4 0 0.0 |            1 2.4 0 0.0
+donut neck100           |          104 4.2 2 1.6 |            0 0.0 3 1.6 |            0 0.0 3 1.6
+bunny neck100           |            0 0.0 0 0.0 |            0 0.0 0 0.0 |            0 0.0 0 0.0
+notes neck100           |           0 0.0 47 4.8 |           0 0.0 47 4.8 |           0 0.0 47 4.8
+rabbit-cookie neck100   |           81 7.7 0 0.0 |           10 4.6 0 0.0 |           10 4.6 0 0.0
+treble neck100          |          125 6.5 0 0.0 |           22 2.3 0 0.0 |           22 2.3 0 0.0
+round soft100           |            0 0.0 6 1.7 |            0 0.0 6 1.7 |            0 0.0 6 1.7
+heart soft100           |           4 1.9 17 2.4 |           4 1.9 17 2.4 |           4 1.9 17 2.4
+donut soft100           |           0 0.0 10 2.0 |           0 0.0 10 2.0 |           0 0.0 10 2.0
+bunny soft100           |            0 0.0 4 2.2 |            0 0.0 4 2.2 |            0 0.0 4 2.2
+notes soft100           |            0 0.0 6 2.4 |            0 0.0 6 2.4 |            0 0.0 6 2.4
+rabbit-cookie soft100   |            0 0.0 4 1.9 |            0 0.0 4 1.9 |            0 0.0 4 1.9
+treble soft100          |            0 0.0 7 2.5 |            0 0.0 7 2.5 |            0 0.0 7 2.5
+round wrest             |          98 7.6 14 2.4 |          54 5.2 10 2.1 |           59 5.4 1 1.5  <- differs from fin
+heart wrest             |         113 7.6 71 2.4 |          27 4.5 23 2.0 |           15 4.4 2 1.6  <- differs from fin
+donut wrest             |         101 7.0 20 2.5 |           11 2.7 5 1.9 |            8 2.6 1 1.6  <- differs from fin
+bunny wrest             |           35 4.2 4 2.4 |            1 1.8 0 0.0 |            8 2.3 0 0.0  <- differs from fin
+notes wrest             |          67 4.2 63 2.1 |          31 3.5 41 2.1 |          35 3.2 10 1.8  <- differs from fin
+rabbit-cookie wrest     |         126 7.6 25 2.5 |           16 4.1 2 1.9 |           23 4.4 0 0.0  <- differs from fin
+treble wrest            |         160 9.7 46 2.2 |          84 6.2 43 2.6 |           83 7.7 0 0.0  <- differs from fin
+round wrestn            |          42 3.4 14 2.4 |          17 2.9 10 2.1 |           14 2.9 1 1.5  <- differs from fin
+heart wrestn            |          52 3.4 25 2.4 |          22 3.1 25 2.3 |            9 3.4 2 1.6  <- differs from fin
+donut wrestn            |           29 3.4 9 2.5 |           10 2.7 4 1.9 |            7 2.6 0 0.0  <- differs from fin
+bunny wrestn            |           35 4.2 4 2.4 |            1 1.8 0 0.0 |            8 2.3 0 0.0  <- differs from fin
+notes wrestn            |          52 3.3 63 2.1 |          32 4.1 41 2.1 |          34 3.2 10 1.8  <- differs from fin
+rabbit-cookie wrestn    |          38 7.2 16 2.5 |           19 4.2 2 1.9 |           10 4.2 0 0.0  <- differs from fin
+treble wrestn           |         115 7.1 47 2.2 |          36 4.2 43 2.6 |           36 3.7 0 0.0  <- differs from fin
+total                   |      1849 9.7 611 12.0 |       495 6.2 441 12.0 |       482 7.7 219 12.0  <- differs from fin
+rows 50, rows differing from fin 16; missing in new []

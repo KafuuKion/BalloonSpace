@@ -59,3 +59,9 @@
   - 只有测试诊断、`layerentry.md` 第 2 至 6 步结果与 `data/investigations/layerentry2-20261207/` 的小脚本和汇总，Sources 不变，所以不跑 ident-g。
   - `RetreatLayerEntryBoundTests` 通过，已知问题 1 个（模式 2 的 47.4 mm，原因已查明，不是修复对象）。
   - 结论不变：`retreatLayerEntryBound` 两种模式都不宜改默认（释放窗口内尖刺帧与自交增多）；模式 2 的两个候选修法待定，wsweep 未跑。
+- 2026-12-07 10:22：**neckspike 第 5 步完成**：修缺陷后，候选 `bendlim=120,bendlimover=0,bendlimscope=2` 的闸门全部重跑（探针 p-dryfix2，约 27 分钟）。
+  - 默认侧沿用 AU 的汇总，因为 ident-g 常数相同；侧压接缝基线在同一探针上重跑，与 AU 记录完全相同。
+  - 手感不变。外凸尖刺帧 1849 → 482（修前 495），峰值 9.7 → 7.7 px（修前 6.2），内凹帧 611 → 219（修前 441）。
+  - rpop 无弹出；仍是同一例被恢复的拒帧。wsweep 840 例无拒帧，外凸帧 5209 → 4553，但几类甩窗的峰值升高。
+  - **Heart 侧压接缝 1.70 → 1.82 mm**（修前 1.69；逐例均值的平均持平），判据按样本加权均值不过；gdonut 1.87 → 1.86 mm。
+  - 建议不变：保持默认关，先上屏看。数字写进待决定页第 7 项；汇总与脚本在 `data/investigations/neckspike-step5-20261207/`。第 6 步（未确认的问题）未做。
