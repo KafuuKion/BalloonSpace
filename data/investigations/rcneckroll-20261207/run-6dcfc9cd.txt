@@ -1,0 +1,31 @@
+[rcroll] regions ["0:body", "1:nozzle"]; watch regions v209:0 v210:0 v211:0 v212:0 v213:0 v214:0 v215:0 v216:0 v217:0 v218:0 v219:0 v220:0 v221:0 v222:0 v223:1; mouth regions v224:1 v225:1 v0:1 v1:1
+[rcroll] mouth rootA 223 knotA 224 lipA 225 lipB 0 knotB 1 rootB 2; watch 209...223; vertices 226
+[rcroll] gap 0.0025 f300 settle overhang -3.7 mm at v223; largest stage changes 4边后 -2.03, 6.5附着 +0.82, 5形状后 +0.74
+[rcroll] gap 0.0025 f310 press overhang -0.9 mm at v219; largest stage changes 4边后 -7.16, 6.7墙隙 +4.24, 6.5附着 +2.50
+[rcroll] gap 0.0025 f320 press overhang 2.5 mm at v218; largest stage changes 1预测+膜 +6.59, 6.7墙隙 +6.39, 3面积后 -3.93
+[rcroll] gap 0.0025 f330 press overhang 3.8 mm at v210; largest stage changes 6.7墙隙 +13.90, 1预测+膜 +12.01, 3面积后 -12.01
+[rcroll] gap 0.0025 f340 press overhang 6.2 mm at v212; largest stage changes 6.7墙隙 +23.08, 3面积后 -18.58, 1预测+膜 +12.06
+[rcroll] gap 0.0025 f350 press overhang 8.0 mm at v212; largest stage changes 6.7墙隙 +24.83, 1预测+膜 +19.70, 3面积后 -17.91
+[rcroll] gap 0.0025 f360 press overhang 10.3 mm at v212; largest stage changes 6.7墙隙 +26.11, 3面积后 -17.11, 1预测+膜 +12.06
+[rcroll] gap 0.0025 f370 press overhang 10.6 mm at v212; largest stage changes 6.7墙隙 +27.33, 3面积后 -16.31, 1.7墙窗 -10.63
+[rcroll] gap 0.0025 f380 press overhang 10.6 mm at v212; largest stage changes 6.7墙隙 +28.27, 3面积后 -15.70, 1.7墙窗 -11.00
+[rcroll] gap 0.0025 f390 press overhang 10.2 mm at v212; largest stage changes 6.7墙隙 +26.62, 3面积后 -15.07, 1.7墙窗 -10.96
+[rcroll] gap 0.0025 f400 press overhang 10.2 mm at v212; largest stage changes 6.7墙隙 +26.44, 3面积后 -14.88, 1.7墙窗 -11.05
+[rcroll] frames 330-360, per stage, x motion along the floor (mm): 0.5预测 knotA -48.2 neck-wall min-x -30.5 | 1预测+膜 knotA +237.2 neck-wall min-x +15.7 | 1.7墙窗 knotA +31.4 neck-wall min-x +26.1 | 2接触后 knotA +0.0 neck-wall min-x +0.0 | 3面积后 knotA +0.5 neck-wall min-x -33.1 | 4边后 knotA -88.8 neck-wall min-x +0.4 | 5形状后 knotA -72.3 neck-wall min-x -10.0 | 6兜底后 knotA +0.1 neck-wall min-x +0.0 | 6.5附着 knotA -84.4 neck-wall min-x +0.0 | 6.7墙隙 knotA +0.0 neck-wall min-x +0.0 | 7附着+再兜底后 knotA +0.0 neck-wall min-x +0.0 | 7.5夹持后 knotA +0.0 neck-wall min-x +0.0 | 8终 knotA +0.0 neck-wall min-x +0.0 | 0外力 knotA +0.0 neck-wall min-x +
+[rcroll] f400 positions mm: v211(626.4,0.3) v212(625.7,0.0) v215(626.6,0.0) v219(632.0,0.0) v223(637.9,0.0) v224(637.3,0.0) v225(641.3,0.0) v0(646.1,0.0) v1(650.2,0.0) v2(652.0,0.0) floor y 0.0
+[rcroll] gap 0.0025 wall-gap corrections in the press by vertex: ["v190:371", "v191:285", "v203:235", "v183:186", "v189:168", "v184:153", "v185:132", "v204:96", "v192:82", "v186:62", "v182:54", "v197:51", "v200:47", "v202:44", "v198:41", "v69:40"]
+[rcroll] gap 0.0025 per-stage overhang change over frames 300-400 (mm): 0.5预测 +69.5/-45.9 | 1预测+膜 +1001.1/-0.8 | 1.7墙窗 +6.7/-831.0 | 2接触后 +0.0/0.0 | 3面积后 +0.1/-1248.0 | 4边后 +2.6/-318.9 | 5形状后 +6.7/-402.3 | 6兜底后 +0.7/-0.4 | 6.5附着 +25.5/-179.0 | 6.7墙隙 +1927.2/0.0 | 7附着+再兜底后 +0.0/0.0 | 7.5夹持后 +0.0/0.0 | 8终 +0.0/0.0 | 0外力 +0.0/0.0
+[rcroll] frames 330-360, per stage, x motion along the floor (mm): 0.5预测 knotA -48.2 neck-wall min-x -30.5 | 1预测+膜 knotA +237.2 neck-wall min-x +15.7 | 1.7墙窗 knotA +31.4 neck-wall min-x +26.1 | 2接触后 knotA +0.0 neck-wall min-x +0.0 | 3面积后 knotA +0.5 neck-wall min-x -33.1 | 4边后 knotA -88.8 neck-wall min-x +0.4 | 5形状后 knotA -72.3 neck-wall min-x -10.0 | 6兜底后 knotA +0.1 neck-wall min-x +0.0 | 6.5附着 knotA -84.4 neck-wall min-x +0.0 | 6.55墙序 knotA +0.0 neck-wall min-x +0.0 | 6.6端点 knotA +0.0 neck-wall min-x +0.0 | 6.69晚期 knotA +0.0 neck-wall min-x +0.0 | 6.7墙隙 knotA +0.0 neck-wall min-x +0.0 | 7附着+再兜底后 knotA +0.0 neck-wall min-x +0.0 | 7.5夹持后 knotA +0.0 neck-wall min-x +0.0 | 8终 knotA +0.0 neck-wall min-x +0.0 | 0外力 knotA +0.0 neck-wall min-x +0.0
+[rcroll] gap 0.0 wall-gap corrections in the press by vertex: []
+[rcroll] gap 0.0 per-stage overhang change over frames 300-400 (mm): 0.5预测 +68.0/-45.0 | 1预测+膜 +999.8/-0.8 | 1.7墙窗 +6.7/-826.0 | 2接触后 +0.0/0.0 | 3面积后 +0.1/-1250.2 | 4边后 +2.6/-322.8 | 5形状后 +6.7/-401.3 | 6兜底后 +0.7/-0.4 | 6.5附着 +25.5/-177.1 | 7附着+再兜底后 +1927.3/0.0 | 7.5夹持后 +0.0/0.0 | 8终 +0.0/0.0 | 0外力 +0.0/0.0
+[rcroll] gap 0.0000 f300 settle overhang -3.7 mm at v223; largest stage changes 4边后 -2.03, 6.5附着 +0.82, 5形状后 +0.74
+[rcroll] gap 0.0000 f310 press overhang -0.9 mm at v219; largest stage changes 4边后 -7.16, 7附着+再兜底后 +4.24, 6.5附着 +2.50
+[rcroll] gap 0.0000 f320 press overhang 2.5 mm at v218; largest stage changes 1预测+膜 +6.59, 7附着+再兜底后 +6.39, 3面积后 -3.93
+[rcroll] gap 0.0000 f330 press overhang 4.1 mm at v211; largest stage changes 7附着+再兜底后 +14.85, 3面积后 -12.84, 1预测+膜 +10.96
+[rcroll] gap 0.0000 f340 press overhang 6.2 mm at v212; largest stage changes 7附着+再兜底后 +23.16, 3面积后 -18.66, 1预测+膜 +12.20
+[rcroll] gap 0.0000 f350 press overhang 8.0 mm at v212; largest stage changes 7附着+再兜底后 +24.85, 1预测+膜 +19.69, 3面积后 -17.92
+[rcroll] gap 0.0000 f360 press overhang 10.3 mm at v212; largest stage changes 7附着+再兜底后 +26.03, 3面积后 -17.10, 1预测+膜 +12.04
+[rcroll] gap 0.0000 f370 press overhang 10.6 mm at v212; largest stage changes 7附着+再兜底后 +27.34, 3面积后 -16.30, 1.7墙窗 -10.66
+[rcroll] gap 0.0000 f380 press overhang 10.6 mm at v212; largest stage changes 7附着+再兜底后 +28.26, 3面积后 -15.72, 1.7墙窗 -11.04
+[rcroll] gap 0.0000 f390 press overhang 10.2 mm at v212; largest stage changes 7附着+再兜底后 +26.57, 3面积后 -15.06, 1.7墙窗 -10.98
+[rcroll] gap 0.0000 f400 press overhang 10.1 mm at v212; largest stage changes 7附着+再兜底后 +26.44, 3面积后 -14.86, 1.7墙窗 -11.14
