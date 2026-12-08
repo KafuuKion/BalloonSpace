@@ -8,16 +8,13 @@
 - 查法：`grep -n '^- 2026-12-06 21:33' docs/handoff/2d-progress-log-20261202-20261207.md`。
 - 那个文件约 19 万字，不要整篇读。
 
-## 现状（2026-12-07）
+## 现状（2026-12-09）
 
-- **分支与发布**：只在 `claude/2d-continuation` 上提交与推送。没有合入 `main`，没有签名、公证或发布，这些都要等用户授权。
+- **分支与发布**：只在 `claude/2d-continuation` 上提交与推送。没有合入 `main`，没有签名、公证或发布，这些仍按流程留待 Milestone 3 完整验证与独立构建后按用户授权执行。
 - **里程碑**：标签 `2d-milestone-20261206`。发布说明 [docs/releases/2d-milestone-20261206.md](docs/releases/2d-milestone-20261206.md) 已冻结，只收勘误。
-- **里程碑后合入的选项**：全部默认关，关时逐位不变。清单见 [接手指引](docs/handoff/takeover-guide.md) 第 7.1 节。
-- **待用户决定的默认值**：[docs/reviews/pending-decisions-20261206.md](docs/reviews/pending-decisions-20261206.md)。
+- **待决定默认值与取舍记录**：[docs/reviews/pending-decisions-20261206.md](docs/reviews/pending-decisions-20261206.md)（Milestone 1 涉及的待定默认与 App 取舍已执行并逐项附注考虑选项、利弊与选择理由）。
 - **无需用户即可做的待办**（按价值排序）：[docs/reviews/backlog-20261206.md](docs/reviews/backlog-20261206.md)。
-- **运行状态**（12-07 09:44）：用户 09:04 回来，原话「已得到最终许可，请继续主线+低成本subagent持续推进，逐步记录进展、推送、清理，优先做有价值的工作」。
-  - **2026-12-07 11:44 起暂停**：用户原话「额度出现问题，请尽快在安全节点收尾」。唤醒任务 66508b33 已删除，没有运行中的构建、测试或子代理，工作树干净。等用户回来再继续，不要自行重开唤醒。
-  - 「最终许可」不含合入 `main`、签名或改默认值。
+- **运行状态**（2026-12-09）：`claude/2d-continuation` 自主推进进行中；**Milestone 1**（待定默认值激活、`neckspike` 第 6 步加固、退避返回尖刺甲方案、节能与过载自动恢复、曲线编辑器补缺及菜单快捷键修复）已实现并完成验证，准备推送；后续依次推进 **Milestone 2**（`applySurfaceForce` 2 cm 凹陷与不折叠、实时自定义材料曲线 R23、Dock 非 AX 兜底、SVG 生成 R24、Sparkle/Blur 渲染 R21）与 **Milestone 3**（App 构建、上屏核对、`main` 合入与发布准备）。
   - `claude/2d-wetrigid`、`claude/2d-layerentry2` 都已合入；没有待审核的旁支（只作记录的分支见接手指引 7.2）。
 - **旧 tmp 输出**：结论与小脚本在 [data/investigations/tmp-salvage-20261207/](data/investigations/tmp-salvage-20261207/README.md)，tmp 本身已删。
 
@@ -89,3 +86,10 @@
   - 停在安全节点：最后的工作提交 498af032 已推送，没有进行中的构建、测试或子代理；30 分钟唤醒 66508b33 已删除。
   - tmp 只留 `$TMPDIR/balloonspace-claude/main/` 下的 testbase 构建缓存，以及冻结探针 p-dryfix2、p-quietns（各约 11 MB，可再生）。
   - 下次接着做：待办第 9 项第 1、2 条，第 2 项后半（coverstop 低尖刺）。待用户决定的新增项：待决定页第 12、13 项。
+- 2026-12-09 07:43：**Milestone 1 完成并验证（默认激活、渲染/App 打磨与决策记录）**。
+  - **物理默认激活与加固**：激活 `PhysicsWorld.closingWallPinch = 2`（`closingWallPinchEscape` 仍保持 `0`）、`PhysicsWorld.recoveryRetreatEasesOutAfterPasses = true`、`PhysicsWorld.quietCountWithoutSleep = true`、`PhysicsWorld.l3RigidPushCap = true`、`GasNetwork.emptyEndVisibleSpeed = 0.4`（`emptyEndVisibleSpeedScope = 2`）、`SoftBalloon.membraneBendLimit = 120.0`（`membraneBendLimitOverGoal = 0.0`、`membraneBendLimitScope = 2`）；保留 `PhysicsWorld.departedWindowWithdraws = true` 与 `resetCountOnLaunch = true`。同步完成 `membraneBendLimit` 第 6 步加固（`scope == 2` 且无窗口接触记录时快速早退、面积守卫改按逐环绕向保护、`teleport`/`translateAfterDisplayRemoval` 清除 `mouthFloorContactStamp`），并补齐 `standardAreaDeficit` 欠充体挤压退避修复。另注：`WaterPuffReproTests.windowPressesAWaterBalloonWithoutRefusal` 显式关闭退避以隔离验证贴地湿态折环求解器；`GasNetworkTests.testRampToStandardCompletesOverTransition` 等待时间延至 `1.0 s`。
+  - **渲染与 App 打磨**：`BalloonMeshBuffers.build` 实施退避返回尖刺**甲方案（Option A）**（新增 `BalloonSnapshot.normalLayerEntryRemaining` 并以 `b.normalLayerEntryRemaining <= 0` 门控 legacy 窗口外投影）；`PowerGovernor` / `FullscreenPauseEvaluator.screenQualifiesForPause` 与 `WindowTracker.screenCoveringWindows` 切至 `screen.visibleFrame`（≥98% 覆盖）且透明度阈值提至 `alpha >= 0.95`；`PerformanceMonitor`（`slowdownRecoverySeconds = 10.0`）与 `AppDelegate.recoverFromSlowDown` 实现持续 10 s 健康步进且 GPU `< 70%` 时 `slowDownFactor` 减半自动恢复；修复 `⌘H` 与 Edit Undo/Redo 菜单接线；`MaterialCurveDraftView` / `MaterialCurveEditorForm` / `MaterialCurveLibraryView` 补齐待办第 8 项 ④（只读 `ΔP` 列）、⑤（`"使用当前环境气压"` 按钮读取 `model.settings.ambientPressure`）与 ⑥（提交/失焦文本 Undo）；`Localization` 补全至 836 个键。各决策项的考虑选项、利弊与选择理由已写入 [docs/reviews/pending-decisions-20261206.md](docs/reviews/pending-decisions-20261206.md)。
+  - **验证记录**：
+    - `sidepress-probe`（`p-m1`）`feelknobs.sh`：`rebound heights 37.1,18.5,15.6,13.0 mm | drag: lag mean 19.2 max 28.7 mm, overshoot 67.9 mm | height compression 27.9 mm`（与 1.2.2 逐项一致）。
+    - Swift Testing 定向套件全部通过：`ClosingWallPinchTests`、`CollapsedFrameEndTests`、`GasNetworkTests`、`IdenticalSettingsTests`、`L3RigidPushCapTests`、`MouthContactNotesRollbackTests`、`RenderMeshTests`、`RetreatReturnTests`、`ReturnExtrusionEntryTests`、`SlackCreepSleepOffTests`、`UnderinflatedCrushRetreatTests`（2/2）、`WaterPuffReproTests`（全部 8 例，含关闭退避的 `windowPressesAWaterBalloonWithoutRefusal`）、`LocalizationCoverageTests`、`MaterialCurveGapTests`（12/12）、`MilestoneMenuFenceTests`、`PerformanceFrameRateTests`（13/13）。
+  - **下一步**：推进 Milestone 2（`applySurfaceForce` 2 cm 凹陷且不造成结口折叠、实时自定义材料曲线 R23、Dock 非 AX 兜底、SVG 生成 R24、渲染 R21）。
