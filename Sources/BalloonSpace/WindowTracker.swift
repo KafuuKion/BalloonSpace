@@ -649,7 +649,7 @@ final class WindowTracker {
         }
     }
 
-    /// Layer-0 windows of other processes covering some screen's `frame` per
+    /// Layer-0 windows of other processes covering some screen's `visibleFrame` per
     /// `FullscreenPauseEvaluator.windowCoversScreen`. No physics filter or inset: a
     /// full-screen window is excluded from obstacles by default but still hides the desktop.
     static func screenCoveringWindows(_ rawWindows: [[String: Any]], ownPID: pid_t,
@@ -661,13 +661,13 @@ final class WindowTracker {
         return rawWindows.compactMap { info in
             guard let pid = (info[CGWindowRow.ownerPID] as? NSNumber)?.int32Value, pid != ownPID,
                   (info[CGWindowRow.layer] as? NSNumber)?.intValue == normalWindowLevel,
-                  (info[CGWindowRow.alpha] as? NSNumber)?.doubleValue ?? 1 > 0.01,
+                  (info[CGWindowRow.alpha] as? NSNumber)?.doubleValue ?? 1 >= 0.95,
                   let rect = CGWindowRow.rect(info[CGWindowRow.bounds]),
                   rect.minX.isFinite, rect.minY.isFinite, rect.width.isFinite, rect.height.isFinite,
                   rect.width > 0, rect.height > 0 else { return nil }
             let frame = pointsFrame(cgBounds: rect, mainScreenTop: mainScreenTop, insetPoints: 0)
             return screens.contains(where: {
-                FullscreenPauseEvaluator.windowCoversScreen([board(frame)], screenFrame: board($0.frame))
+                FullscreenPauseEvaluator.windowCoversScreen([board(frame)], screenFrame: board($0.visibleFrame))
             }) ? frame : nil
         }
     }

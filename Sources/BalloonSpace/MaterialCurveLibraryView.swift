@@ -33,7 +33,8 @@ struct MaterialCurveLibraryView: View {
                 importPreview(request)
             } else if let editor = session.editor {
                 let duplicateLabel = materialCurveDuplicateLabels(editor.original.configurations)[editor.draft.id]
-                MaterialCurveDraftView(editor: editor, duplicateLabel: duplicateLabel) { saved in
+                MaterialCurveDraftView(editor: editor, duplicateLabel: duplicateLabel,
+                                       currentAmbientPressurePa: model.settings.ambientPressure) { saved in
                     session.finishEditor(editor, saved: saved)
                 }
                 .id(ObjectIdentifier(editor))
@@ -70,7 +71,7 @@ struct MaterialCurveLibraryView: View {
             }
         }
         .padding(20)
-        .frame(minWidth: 640, idealWidth: 720, minHeight: 640, idealHeight: 680)
+        .frame(minWidth: 740, idealWidth: 800, minHeight: 640, idealHeight: 680)
         .interactiveDismissDisabled(session.editor != nil || session.pendingImport != nil)
         .background(MaterialCurveSheetTerminationPolicy(
             requiresDecision: session.editor != nil || session.pendingImport != nil))
@@ -561,18 +562,28 @@ final class MaterialCurveLibrarySession: ObservableObject {
 }
 
 private struct MaterialCurveDraftView: View {
+    private enum Field: Hashable {
+        case name, maximum, radius, ambient, scale
+        case stretch(UUID), tension(UUID)
+    }
+
     let editor: MaterialCurveSettingsEditor
     let duplicateLabel: String?
+    let currentAmbientPressurePa: Double
     let onDone: (Bool) -> Void
     @State private var form: MaterialCurveEditorForm
     @State private var status = ""
     @State private var showsEndpointDetail = false
     @State private var lastInsertedPoint: UUID?
     @State private var confirmsDiscard = false
+    @State private var editBaseline: MaterialCurveEditorForm.Snapshot?
+    @FocusState private var focusedField: Field?
 
-    init(editor: MaterialCurveSettingsEditor, duplicateLabel: String?, onDone: @escaping (Bool) -> Void) {
+    init(editor: MaterialCurveSettingsEditor, duplicateLabel: String?,
+         currentAmbientPressurePa: Double, onDone: @escaping (Bool) -> Void) {
         self.editor = editor
         self.duplicateLabel = duplicateLabel
+        self.currentAmbientPressurePa = currentAmbientPressurePa
         self.onDone = onDone
         // The adapter was constructed only from an already-validated curve.
         _form = State(initialValue: MaterialCurveEditorForm(editor.draft))
@@ -580,30 +591,40 @@ private struct MaterialCurveDraftView: View {
 
     var body: some View {
         let preview = Result { try form.preview() }
-        let controlPressure = (try? preview.get())?.controlPressure ?? [:]
+        let resolvedPreview = try? preview.get()
+        let controlPressure = resolvedPreview?.controlPressure ?? [:]
+        let controlOverpressure = resolvedPreview?.controlOverpressure ?? [:]
         let canInsertPoint = form.rows.count < 4096 && isValid(preview)
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text(L("曲线名称"))
-                TextField(L("曲线名称"), text: $form.name).labelsHidden()
+                TextField(L("曲线名称"), text: $form.name)
+                    .labelsHidden()
+                    .focused($focusedField, equals: .name)
                 if let duplicateLabel {
                     Text(duplicateLabel).font(.caption).foregroundStyle(.secondary)
                 }
             }
             HStack {
-                field(L("最大拉伸比 λ"), text: $form.maximum)
-                field(L("未拉伸半径 r₀ (m)"), text: $form.radius)
+                field(L("最大拉伸比 λ"), text: $form.maximum, focus: .maximum)
+                field(L("未拉伸半径 r₀ (m)"), text: $form.radius, focus: .radius)
             }
-            HStack {
-                field(L("预览环境气压 (Pa)"), text: $form.ambient)
-                field(L("预览张力倍率"), text: $form.scale)
+            HStack(alignment: .bottom) {
+                field(L("预览环境气压 (Pa)"), text: $form.ambient, focus: .ambient)
+                Button(L("使用当前环境气压")) {
+                    commitPendingEdit(resigningFocus: true)
+                    form.setAmbientPressure(currentAmbientPressurePa)
+                    status = ""
+                }
+                field(L("预览张力倍率"), text: $form.scale, focus: .scale)
             }
             Text(L("控制点按拉伸比递增，张力不得下降。首点固定为 (1, 0)，末点拉伸比跟随上方最大值。"))
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             HStack {
-                Text("λ").frame(width: 150, alignment: .leading)
-                Text("T (N/m)").frame(width: 150, alignment: .leading)
-                Text(L("球形绝对压力 (Pa)")).frame(width: 148, alignment: .leading)
+                Text("λ").frame(width: 115, alignment: .leading)
+                Text("T (N/m)").frame(width: 115, alignment: .leading)
+                Text(L("球形绝对压力 (Pa)")).frame(width: 135, alignment: .leading)
+                Text(L("球形超压 ΔP (Pa)")).frame(width: 135, alignment: .leading)
                 Spacer()
                 Button(L("添加控制点")) { insertPoint() }.disabled(!canInsertPoint)
             }
@@ -620,11 +641,13 @@ private struct MaterialCurveDraftView: View {
                         }
                     }
                     Spacer()
-                    Button(L("撤销点编辑")) {
+                    Button(L("撤销编辑")) {
+                        commitPendingEdit(resigningFocus: true)
                         lastInsertedPoint = form.undoPointEdit()
                         status = ""
                     }.disabled(!form.canUndoPointEdit)
-                    Button(L("重做点编辑")) {
+                    Button(L("重做编辑")) {
+                        commitPendingEdit(resigningFocus: true)
                         lastInsertedPoint = form.redoPointEdit()
                         status = ""
                     }.disabled(!form.canRedoPointEdit)
@@ -635,16 +658,23 @@ private struct MaterialCurveDraftView: View {
                         let endpoint = row.id == form.rows.first?.id || row.id == form.rows.last?.id
                         HStack {
                             if row.id == form.rows.last?.id {
-                                Text(form.maximum).frame(width: 150, alignment: .leading)
+                                Text(form.maximum).frame(width: 115, alignment: .leading)
                             } else {
                                 TextField("λ", text: $row.stretch)
-                                    .frame(width: 150).disabled(row.id == form.rows.first?.id)
+                                    .frame(width: 115)
+                                    .focused($focusedField, equals: .stretch(row.id))
+                                    .disabled(row.id == form.rows.first?.id)
                             }
-                            TextField("T (N/m)", text: $row.tension).frame(width: 150)
+                            TextField("T (N/m)", text: $row.tension)
+                                .frame(width: 115)
+                                .focused($focusedField, equals: .tension(row.id))
                                 .disabled(row.id == form.rows.first?.id)
                             Text(controlPressure[row.id]?.formatted(.number.precision(.fractionLength(0...3))) ?? "—")
                                 .monospacedDigit()
-                                .frame(width: 148, alignment: .leading)
+                                .frame(width: 135, alignment: .leading)
+                            Text(controlOverpressure[row.id]?.formatted(.number.precision(.fractionLength(0...3))) ?? "—")
+                                .monospacedDigit()
+                                .frame(width: 135, alignment: .leading)
                             Spacer()
                             Button { insertPoint(after: row.id) } label: {
                                 Image(systemName: "plus")
@@ -652,7 +682,11 @@ private struct MaterialCurveDraftView: View {
                             .help(L("在此点之后添加控制点"))
                             .accessibilityLabel(L("在此点之后添加控制点"))
                             .disabled(!canInsertPoint || row.id == form.rows.last?.id)
-                            Button(L("移除")) { form.removePoint(id: row.id) }.disabled(endpoint)
+                            Button(L("移除")) {
+                                commitPendingEdit(resigningFocus: true)
+                                form.removePoint(id: row.id)
+                                status = ""
+                            }.disabled(endpoint)
                         }
                     }
                     }
@@ -677,7 +711,13 @@ private struct MaterialCurveDraftView: View {
                 Button(L("取消")) {
                     if form.isDirty { confirmsDiscard = true } else { editor.cancel(); onDone(false) }
                 }.keyboardShortcut(.cancelAction)
-                Button(L("还原到已保存")) { form.revert(); lastInsertedPoint = nil; status = "" }
+                Button(L("还原到已保存")) {
+                    editBaseline = nil
+                    focusedField = nil
+                    form.revert()
+                    lastInsertedPoint = nil
+                    status = ""
+                }
                     .disabled(!form.isDirty)
                 Spacer()
                 Button(L("应用于气球（尚不可用）")) {}.disabled(true)
@@ -688,6 +728,12 @@ private struct MaterialCurveDraftView: View {
                 .keyboardShortcut(.defaultAction)
             }
         }
+        .onSubmit {
+            commitPendingEdit(resigningFocus: false)
+        }
+        .onChange(of: focusedField) { _, _ in
+            commitPendingEdit(resigningFocus: false)
+        }
         .alert(L("放弃未保存的修改？"), isPresented: $confirmsDiscard) {
             Button(L("放弃修改"), role: .destructive) { editor.cancel(); onDone(false) }
             Button(L("继续编辑"), role: .cancel) {}
@@ -695,7 +741,20 @@ private struct MaterialCurveDraftView: View {
         .onDisappear { editor.cancel() }
     }
 
+    private func commitPendingEdit(resigningFocus: Bool) {
+        if let baseline = editBaseline {
+            form.recordEdit(from: baseline)
+        }
+        if resigningFocus {
+            editBaseline = nil
+            focusedField = nil
+        } else {
+            editBaseline = focusedField == nil ? nil : form.captureSnapshot()
+        }
+    }
+
     private func save(asNewCurve: Bool) {
+        commitPendingEdit(resigningFocus: true)
         do {
             editor.draft = try form.draft()
             _ = try editor.preview()
@@ -705,16 +764,19 @@ private struct MaterialCurveDraftView: View {
     }
 
     private func insertPoint(after rowID: UUID? = nil) {
+        commitPendingEdit(resigningFocus: true)
         do {
             lastInsertedPoint = try form.insertPoint(after: rowID)
             status = ""
         } catch { status = materialCurveMessage(error) }
     }
 
-    private func field(_ label: String, text: Binding<String>) -> some View {
+    private func field(_ label: String, text: Binding<String>, focus: Field) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(label).font(.caption)
-            TextField(label, text: text).labelsHidden()
+            TextField(label, text: text)
+                .labelsHidden()
+                .focused($focusedField, equals: focus)
         }.frame(maxWidth: .infinity)
     }
     private func isValid<Value>(_ result: Result<Value, Error>) -> Bool {

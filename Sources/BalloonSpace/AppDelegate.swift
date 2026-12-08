@@ -506,6 +506,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         performance.performAction = { [weak self] action in self?.applyPerformanceAction(action) }
         performance.overloadChanged = { [weak self] overloaded in self?.enqueue([.setOverloaded(overloaded)]) }
+        performance.isSlowedDown = { [weak self] in (self?.slowDownFactor ?? 1) > 1 }
+        performance.recoverSlowDown = { [weak self] in self?.recoverFromSlowDown() }
         performance.start()
         configureIPC()
 
@@ -640,6 +642,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 return (self.layers.renderer?.lastGPUSeconds ?? 0, 1.0 / Double(max(self.settingsStore.settings.maxRenderFPS, 1)))
             }
             performance.performAction = { [weak self] action in self?.applyPerformanceAction(action) }
+            performance.isSlowedDown = { [weak self] in (self?.slowDownFactor ?? 1) > 1 }
+            performance.recoverSlowDown = { [weak self] in self?.recoverFromSlowDown() }
             // Overload by frame rate (user 2026-12-06), not by one core of process CPU: the product world steps
             // balloons in parallel and may use several cores at full rate.
             performance.cadenceSample = { [weak self] in self?.r141OwnedRuntime?.cadenceCounter.read() }
@@ -3987,6 +3991,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
+    private func recoverFromSlowDown() {
+        guard slowDownFactor > 1 else { return }
+        slowDownFactor = max(1, slowDownFactor / 2)
+        if r141OwnedRuntime != nil {
+            reevaluatePower()
+        } else {
+            tracker.stop()
+            tracker.captureHz = max(Double(settingsStore.settings.captureHz) / Double(slowDownFactor), 1)
+            tracker.start(mode: trackerMode())
+        }
+        NSLog("BalloonSpace: 性能恢复，当前减速分频%d", slowDownFactor)
+    }
+
     /// Scale wall elapsed before limiting world elapsed. The four-step budget is stricter than the
     /// former 0.1-second overload limit; idle's fixed small dt retains its existing policy.
     static func scheduledStepElapsed(_ elapsed: Double, slowDownFactor: Int, idleFixedStep: Bool) -> Double {
@@ -4031,6 +4048,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 reevaluatePower()
             }
             performance.reset()
+            performance.resetRecovery()
             return
         }
         renderingSuspended = false
@@ -4039,6 +4057,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         tracker.captureHz = Double(settingsStore.settings.captureHz)
         tracker.start(mode: trackerMode())
         performance.reset()
+        performance.resetRecovery()
         layers.teardown()
         refreshScreenProbeCache()
         applyDisplaySelection()
@@ -5376,11 +5395,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         appMenu.addItem(.separator())
         appMenu.addItem(menuItem(L("新增气球"), #selector(addBalloon), "n"))
         appMenu.addItem(menuItem(L("全部充气一次"), #selector(inflateAll), "i"))
-        appMenu.addItem(menuItem(L("全部换成氦气"), #selector(heliumAll), "h"))
+        appMenu.addItem(menuItem(L("全部换成氦气"), #selector(heliumAll), ""))
         appMenu.addItem(menuItem(L("重置气球"), #selector(resetBalloons), "r"))
         for item in worldFileMenuItems() { appMenu.addItem(item) }
         appMenu.addItem(menuItem(L("设置…"), #selector(openSettings), ","))
         appMenu.addItem(menuItem(L("请求辅助功能权限（事件模式追踪）"), #selector(requestAccessibility), ""))
+        appMenu.addItem(.separator())
+        let hideItem = NSMenuItem(title: L("隐藏 BalloonSpace"), action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        hideItem.target = NSApplication.shared
+        appMenu.addItem(hideItem)
         appMenu.addItem(.separator())
         appMenu.addItem(menuItem(L("退出 BalloonSpace"), #selector(quit), "q"))
         appMenuItem.submenu = appMenu
@@ -5389,6 +5412,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let editTitle = L("编辑")
         let editMenu = NSMenu(title: editTitle)
         // Leave targets unset so AppKit routes editing commands to the active field editor.
+        editMenu.addItem(withTitle: L("撤销"), action: Selector(("undo:")), keyEquivalent: "z")
+        let redoItem = NSMenuItem(title: L("重做"), action: Selector(("redo:")), keyEquivalent: "z")
+        redoItem.keyEquivalentModifierMask = [.command, .shift]
+        editMenu.addItem(redoItem)
+        editMenu.addItem(.separator())
         editMenu.addItem(withTitle: L("剪切"), action: #selector(NSText.cut(_:)), keyEquivalent: "x")
         editMenu.addItem(withTitle: L("复制"), action: #selector(NSText.copy(_:)), keyEquivalent: "c")
         editMenu.addItem(withTitle: L("粘贴"), action: #selector(NSText.paste(_:)), keyEquivalent: "v")

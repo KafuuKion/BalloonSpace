@@ -372,8 +372,9 @@ enum FullscreenPauseEvaluator {
 
     static func screenQualifiesForPause(screen: Screen, normalWindowFrames: [BoardRect],
                                         balloons: [BalloonOnScreen]) -> Bool {
-        guard screen.frame.width > 0, screen.frame.height > 0 else { return false }
-        guard windowCoversScreen(normalWindowFrames, screenFrame: screen.frame) else { return false }
+        guard screen.frame.width > 0, screen.frame.height > 0,
+              screen.visibleFrame.width > 0, screen.visibleFrame.height > 0 else { return false }
+        guard windowCoversScreen(normalWindowFrames, screenFrame: screen.visibleFrame) else { return false }
         guard !balloons.contains(where: { $0.layer == .front }) else { return false }
         // 兜底：质心落在frame里但visibleFrame外（菜单栏/Dock留白），说明这只球其实看得见
         for b in balloons where screen.frame.contains(b.centroid) && !screen.visibleFrame.contains(b.centroid) {

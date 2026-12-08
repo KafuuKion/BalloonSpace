@@ -46,6 +46,10 @@ final class PerformanceMonitor {
     var cadenceSample: (() -> PhysicsCadenceReading?)?
     /// Called after every sample (the App updates its metrics line).
     var sampled: () -> Void = {}
+    /// Whether the App is currently running in performance-alert slow-down (`slowDownFactor > 1`).
+    var isSlowedDown: () -> Bool = { false }
+    /// Steps slow-down back down by one octave when sustained healthy cadence is observed.
+    var recoverSlowDown: () -> Void = {}
     /// Monotonic seconds; tests inject a clock.
     var clock: () -> Double = { ProcessInfo.processInfo.systemUptime }
 
@@ -55,9 +59,12 @@ final class PerformanceMonitor {
     static let scheduleShortfall = 0.1
     /// The scene must have been scheduled to run for at least this share of the window.
     static let minimumScheduledShare = 0.8
+    /// Continuous healthy seconds required before stepping slow-down back up.
+    static let slowdownRecoverySeconds: Double = 10.0
     /// The average world-step rate over the last window (nil until a full window of a running scene).
     private(set) var averageFrameRate: Double?
     private var cadenceHistory: [(time: Double, reading: PhysicsCadenceReading)] = []
+    private var cadenceWindowIsKeepingUp = false
 
     /// 最近一次采样的占用百分比（状态栏显示用）。
     private(set) var cpuPercent: Double = 0
@@ -72,6 +79,7 @@ final class PerformanceMonitor {
     private var alertStarted: Double?
     private var notifiedAlert = false
     private var notifiedAction = false
+    private var healthySince: Double? = nil
 
     private static let threshold = 100.0
 
@@ -87,6 +95,8 @@ final class PerformanceMonitor {
         timer = nil
         cadenceHistory.removeAll()
         averageFrameRate = nil
+        cadenceWindowIsKeepingUp = false
+        healthySince = nil
         setOverloaded(false)
     }
 
@@ -102,6 +112,10 @@ final class PerformanceMonitor {
         isAlerting = false
         notifiedAlert = false
         notifiedAction = false
+    }
+
+    func resetRecovery() {
+        healthySince = nil
     }
 
     /// 单次采样与判定。原来是`private`，只能由内部的`Timer`按1 Hz驱动；改成internal是为了让
@@ -132,8 +146,26 @@ final class PerformanceMonitor {
         if !over {
             // 缓冲期内恢复：终止计时（需求原文）
             reset()
+            if isSlowedDown() {
+                let healthy = gpuPercent < 70.0
+                    && (cadenceSample == nil || (!rateOver && averageFrameRate != nil && cadenceWindowIsKeepingUp))
+                if healthy {
+                    if healthySince == nil { healthySince = now }
+                    if let since = healthySince, now - since >= Self.slowdownRecoverySeconds {
+                        healthySince = nil
+                        cadenceHistory.removeAll()
+                        cadenceWindowIsKeepingUp = false
+                        recoverSlowDown()
+                    }
+                } else {
+                    healthySince = nil
+                }
+            } else {
+                healthySince = nil
+            }
             return
         }
+        healthySince = nil
         isAlerting = true
         if alertStarted == nil {
             alertStarted = now
@@ -165,7 +197,12 @@ final class PerformanceMonitor {
 
     /// The frame-rate rule over the last `frameRateWindow` seconds of samples.
     func frameRateOverloaded(now: Double, reading: PhysicsCadenceReading?) -> Bool {
-        guard let reading else { cadenceHistory.removeAll(); averageFrameRate = nil; return false }
+        guard let reading else {
+            cadenceHistory.removeAll()
+            averageFrameRate = nil
+            cadenceWindowIsKeepingUp = false
+            return false
+        }
         if let last = cadenceHistory.last?.reading,
            reading.fires < last.fires || reading.steps < last.steps || reading.scheduledSeconds < last.scheduledSeconds {
             cadenceHistory.removeAll()   // a new runtime restarted its counters
@@ -176,16 +213,23 @@ final class PerformanceMonitor {
         while cadenceHistory.count > 1 && cadenceHistory[1].time <= oldest { cadenceHistory.removeFirst() }
         guard let first = cadenceHistory.first, first.time <= oldest, now > first.time else {
             averageFrameRate = nil
+            cadenceWindowIsKeepingUp = false
             return false
         }
         let span = now - first.time
         let fires = reading.fires - first.reading.fires, steps = reading.steps - first.reading.steps
         let scheduled = reading.scheduledSeconds - first.reading.scheduledSeconds
         // Paused, frozen or suspended for part of the window: no rate to judge.
-        guard scheduled >= Self.minimumScheduledShare * span, fires > 0 else { averageFrameRate = nil; return false }
+        guard scheduled >= Self.minimumScheduledShare * span, fires > 0 else {
+            averageFrameRate = nil
+            cadenceWindowIsKeepingUp = false
+            return false
+        }
         let rate = Double(steps) / span
         averageFrameRate = rate
-        return rate < Self.minimumFrameRate && Double(steps) < (1 - Self.scheduleShortfall) * Double(fires)
+        let keepingUp = Double(steps) >= (1 - Self.scheduleShortfall) * Double(fires)
+        cadenceWindowIsKeepingUp = keepingUp
+        return rate < Self.minimumFrameRate && !keepingUp
     }
 
     private func alertBody(rateOver: Bool, gpuOver: Bool) -> String {

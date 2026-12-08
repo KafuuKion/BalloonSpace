@@ -1,5 +1,7 @@
 import Testing
 import Foundation
+import CoreGraphics
+import BalloonCore
 @testable import BalloonSpace
 
 /// Performance overload by frame rate (user 2026-12-06: 「近5秒内平均帧率低于30fps就可以算overload」).
@@ -159,5 +161,118 @@ import Foundation
         m.sampled = { calls += 1 }
         for _ in 0..<3 { feed.second(fires: 60, steps: 60, interval: 1.0 / 60); m.sample() }
         #expect(calls == 3)
+    }
+
+    /// Maximized windows covering `visibleFrame` (excluding menu bar and Dock) qualify for fullscreen pause,
+    /// while a balloon centroid in the menu-bar or Dock margin prevents pause.
+    @Test func fullscreenPauseQualifiesForMaximizedVisibleFrameUnlessBalloonInMargins() {
+        let screen = FullscreenPauseEvaluator.Screen(
+            frame: BoardRect(x: 0, y: 0, width: 1512, height: 982),
+            visibleFrame: BoardRect(x: 0, y: 40, width: 1512, height: 918)
+        )
+        let maximized = BoardRect(x: 0, y: 40, width: 1512, height: 918)
+        #expect(FullscreenPauseEvaluator.screenQualifiesForPause(
+            screen: screen, normalWindowFrames: [maximized],
+            balloons: [.init(centroid: Vector2(x: 756, y: 500), layer: .normal)]
+        ))
+        #expect(!FullscreenPauseEvaluator.screenQualifiesForPause(
+            screen: screen, normalWindowFrames: [maximized],
+            balloons: [.init(centroid: Vector2(x: 756, y: 970), layer: .normal)]
+        ))
+        #expect(!FullscreenPauseEvaluator.screenQualifiesForPause(
+            screen: screen, normalWindowFrames: [maximized],
+            balloons: [.init(centroid: Vector2(x: 756, y: 20), layer: .normal)]
+        ))
+        let zeroVisible = FullscreenPauseEvaluator.Screen(
+            frame: BoardRect(x: 0, y: 0, width: 1512, height: 982),
+            visibleFrame: BoardRect(x: 0, y: 0, width: 1512, height: 0)
+        )
+        #expect(!FullscreenPauseEvaluator.screenQualifiesForPause(
+            screen: zeroVisible, normalWindowFrames: [maximized], balloons: []
+        ))
+    }
+
+    /// `WindowTracker.screenCoveringWindows` ignores translucent overlays (`alpha = 0.5`) and detects
+    /// opaque windows (`alpha = 1.0`) covering `visibleFrame`.
+    @Test func screenCoveringWindowsIgnoresTranslucentAndDetectsOpaqueVisibleFrame() {
+        let screen = ScreenProbe(
+            displayID: 1,
+            frame: NSRect(x: 0, y: 0, width: 1512, height: 982),
+            visibleFrame: NSRect(x: 0, y: 40, width: 1512, height: 918)
+        )
+        let normalLayer = Int(CGWindowLevelForKey(.normalWindow))
+        let cgMaximized = CGRect(x: 0, y: 24, width: 1512, height: 918).dictionaryRepresentation as NSDictionary
+        let translucent: [String: Any] = [
+            CGWindowRow.ownerPID: NSNumber(value: 200),
+            CGWindowRow.layer: NSNumber(value: normalLayer),
+            CGWindowRow.alpha: NSNumber(value: 0.5),
+            CGWindowRow.bounds: cgMaximized
+        ]
+        let opaque: [String: Any] = [
+            CGWindowRow.ownerPID: NSNumber(value: 201),
+            CGWindowRow.layer: NSNumber(value: normalLayer),
+            CGWindowRow.alpha: NSNumber(value: 1.0),
+            CGWindowRow.bounds: cgMaximized
+        ]
+        let top = WindowTracker.mainScreenTopPoints(screens: [screen])
+        #expect(WindowTracker.screenCoveringWindows([translucent], ownPID: 100, mainScreenTop: top, screens: [screen]).isEmpty)
+        #expect(WindowTracker.screenCoveringWindows([translucent, opaque], ownPID: 100, mainScreenTop: top, screens: [screen])
+                == [NSRect(x: 0, y: 40, width: 1512, height: 918)])
+    }
+
+    /// After an overload slow-down, 10 s of healthy cadence steps `slowDownFactor` back down by halves.
+    @Test func slowdownAutoRecoversAfterTenHealthySeconds() {
+        let feed = Feed()
+        let (m, r) = monitor(feed)
+        var slowDownFactor = 1
+        m.isSlowedDown = { slowDownFactor > 1 }
+        m.performAction = { action in
+            r.actions.append(action)
+            if action == .slowDown { slowDownFactor = min(slowDownFactor * 2, 64) }
+        }
+        m.recoverSlowDown = {
+            guard slowDownFactor > 1 else { return }
+            slowDownFactor = max(1, slowDownFactor / 2)
+        }
+
+        // Trigger overload -> slowDownFactor becomes 2, then climb to 4 via a second overload.
+        for _ in 0..<5 { feed.second(fires: 60, steps: 25, interval: 1.0 / 60); m.sample() }
+        #expect(slowDownFactor == 2)
+        for _ in 0..<6 { feed.second(fires: 30, steps: 10, interval: 1.0 / 30); m.sample() }
+        #expect(slowDownFactor == 4)
+
+        // New 5 s healthy window at 15 Hz starts `healthySince`, then 10 s recovers 4 -> 2.
+        for _ in 0..<15 { feed.second(fires: 15, steps: 15, interval: 1.0 / 15); m.sample() }
+        #expect(slowDownFactor == 4)
+        feed.second(fires: 15, steps: 15, interval: 1.0 / 15); m.sample()
+        #expect(slowDownFactor == 2)
+
+        // Another 5 s healthy window at 30 Hz + 10 s recovers 2 -> 1.
+        for _ in 0..<15 { feed.second(fires: 30, steps: 30, interval: 1.0 / 30); m.sample() }
+        #expect(slowDownFactor == 2)
+        feed.second(fires: 30, steps: 30, interval: 1.0 / 30); m.sample()
+        #expect(slowDownFactor == 1)
+    }
+
+    /// GPU >= 70% or cadence falling behind schedule prevents slow-down auto-recovery even without overload.
+    @Test func highGPUOrScheduleShortfallPreventsSlowdownRecovery() {
+        let feed = Feed()
+        let (m, _) = monitor(feed)
+        var slowDownFactor = 2
+        var gpuSeconds = 0.75
+        m.gpuSample = { (gpuSeconds, 1.0) }
+        m.isSlowedDown = { slowDownFactor > 1 }
+        m.recoverSlowDown = { slowDownFactor = max(1, slowDownFactor / 2) }
+
+        for _ in 0..<20 { feed.second(fires: 30, steps: 30, interval: 1.0 / 30); m.sample() }
+        #expect(slowDownFactor == 2)
+
+        // Drop GPU below 70% for 9 s (still < 10 s recovery window), then fail keeping up on the 10th second.
+        gpuSeconds = 0.2
+        for _ in 0..<9 { feed.second(fires: 30, steps: 30, interval: 1.0 / 30); m.sample() }
+        #expect(slowDownFactor == 2)
+        feed.second(fires: 60, steps: 40, interval: 1.0 / 60); m.sample()
+        #expect(!m.isOverloaded)
+        #expect(slowDownFactor == 2)
     }
 }

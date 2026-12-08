@@ -23,15 +23,11 @@ struct MaterialCurveEditorForm: Equatable {
     var rows: [Row]
     /// The draft the editor was opened with; `isDirty` and `revert()` compare against it.
     private let opened: MaterialCurveEditorDraft
-    private enum PointEdit: Equatable {
-        case insert(Row, at: Int)
-        case remove(at: Int)
-    }
-    private var undoPointEdits: [PointEdit] = []
-    private var redoPointEdits: [PointEdit] = []
+    private var undoHistory: [Snapshot] = []
+    private var redoHistory: [Snapshot] = []
 
-    var canUndoPointEdit: Bool { !undoPointEdits.isEmpty }
-    var canRedoPointEdit: Bool { !redoPointEdits.isEmpty }
+    var canUndoPointEdit: Bool { !undoHistory.isEmpty }
+    var canRedoPointEdit: Bool { !redoHistory.isEmpty }
 
     init(_ curve: MaterialCurveConfiguration) { self.init(MaterialCurveEditorDraft(curve)) }
     init(_ draft: MaterialCurveEditorDraft) {
@@ -50,9 +46,34 @@ struct MaterialCurveEditorForm: Equatable {
         return current != opened
     }
 
-    /// Resets every field and the point history to the opened draft.
+    /// Resets every field and the edit history to the opened draft.
     mutating func revert() {
         self = Self(opened)
+    }
+
+    struct Snapshot: Equatable {
+        let name: String
+        let maximum: String
+        let radius: String
+        let ambient: String
+        let scale: String
+        let rows: [Row]
+    }
+
+    func captureSnapshot() -> Snapshot {
+        Snapshot(name: name, maximum: maximum, radius: radius, ambient: ambient, scale: scale, rows: rows)
+    }
+
+    mutating func recordEdit(from before: Snapshot) {
+        guard before != captureSnapshot() else { return }
+        undoHistory.append(before)
+        redoHistory.removeAll()
+    }
+
+    mutating func setAmbientPressure(_ pascals: Double) {
+        let before = captureSnapshot()
+        ambient = String(pascals)
+        recordEdit(from: before)
     }
 
     /// Preview defaults of a new curve; CSV import uses the same values.
@@ -99,6 +120,7 @@ struct MaterialCurveEditorForm: Equatable {
         let tensionKnots: [MaterialCurvePoint]
         let pressure: [MaterialPressureSample]
         let controlPressure: [UUID: Double]
+        let controlOverpressure: [UUID: Double]
     }
 
     func preview() throws -> Preview {
@@ -111,12 +133,15 @@ struct MaterialCurveEditorForm: Equatable {
         let knots = try curve.points.filter { !sampledStretches.contains($0.stretch) }
             .map { try curve.pressure($0.stretch) }
         let pressure = (uniform + knots).sorted { $0.stretch < $1.stretch }
-        let pressureAtStretch = Dictionary(pressure.map { ($0.stretch, $0.absolutePressurePa) },
-                                           uniquingKeysWith: { first, _ in first })
-        let controlPressure = Dictionary(uniqueKeysWithValues: zip(rows, curve.points).compactMap { row, point in
-            pressureAtStretch[point.stretch].map { (row.id, $0) }
-        })
-        return Preview(tensionKnots: curve.points, pressure: pressure, controlPressure: controlPressure)
+        let sampleAtStretch = Dictionary(pressure.map { ($0.stretch, $0) },
+                                         uniquingKeysWith: { first, _ in first })
+        let controlSamples = zip(rows, curve.points).compactMap { row, point in
+            sampleAtStretch[point.stretch].map { (row.id, $0) }
+        }
+        let controlPressure = Dictionary(uniqueKeysWithValues: controlSamples.map { ($0.0, $0.1.absolutePressurePa) })
+        let controlOverpressure = Dictionary(uniqueKeysWithValues: controlSamples.map { ($0.0, $0.1.overpressurePa) })
+        return Preview(tensionKnots: curve.points, pressure: pressure,
+                       controlPressure: controlPressure, controlOverpressure: controlOverpressure)
     }
 
     mutating func insertPoint(after rowID: UUID? = nil) throws -> UUID {
@@ -139,47 +164,44 @@ struct MaterialCurveEditorForm: Equatable {
         let stretch = lower.stretch + (higher.stretch - lower.stretch) / 2
         guard stretch > lower.stretch, stretch < higher.stretch else { throw InputFailure.cannotInsertPoint }
         let tension = lower.tensionNPerM + (higher.tensionNPerM - lower.tensionNPerM) / 2
+        let before = captureSnapshot()
         let inserted = Row(stretch: stretch, tension: tension)
-        recordPointEdit(.insert(inserted, at: upper))
+        rows.insert(inserted, at: upper)
+        recordEdit(from: before)
         return inserted.id
     }
 
     mutating func removePoint(id: UUID) {
         guard let index = rows.firstIndex(where: { $0.id == id }), index > 0, index < rows.count - 1 else { return }
-        recordPointEdit(.remove(at: index))
-    }
-
-    // Record only row structure, not text edits in the remaining rows.
-    private mutating func recordPointEdit(_ edit: PointEdit) {
-        let inverse = applyPointEdit(edit).inverse
-        undoPointEdits.append(inverse)
-        redoPointEdits.removeAll()
+        let before = captureSnapshot()
+        rows.remove(at: index)
+        recordEdit(from: before)
     }
 
     @discardableResult
     mutating func undoPointEdit() -> UUID? {
-        guard let edit = undoPointEdits.popLast() else { return nil }
-        let applied = applyPointEdit(edit)
-        redoPointEdits.append(applied.inverse)
-        return applied.insertedID
+        guard let previous = undoHistory.popLast() else { return nil }
+        redoHistory.append(captureSnapshot())
+        return restore(previous)
     }
 
     @discardableResult
     mutating func redoPointEdit() -> UUID? {
-        guard let edit = redoPointEdits.popLast() else { return nil }
-        let applied = applyPointEdit(edit)
-        undoPointEdits.append(applied.inverse)
-        return applied.insertedID
+        guard let next = redoHistory.popLast() else { return nil }
+        undoHistory.append(captureSnapshot())
+        return restore(next)
     }
 
-    private mutating func applyPointEdit(_ edit: PointEdit) -> (inverse: PointEdit, insertedID: UUID?) {
-        switch edit {
-        case .insert(let row, let index):
-            rows.insert(row, at: index)
-            return (.remove(at: index), row.id)
-        case .remove(let index):
-            return (.insert(rows.remove(at: index), at: index), nil)
-        }
+    private mutating func restore(_ snapshot: Snapshot) -> UUID? {
+        let currentIDs = Set(rows.map(\.id))
+        let insertedID = snapshot.rows.first { !currentIDs.contains($0.id) }?.id
+        name = snapshot.name
+        maximum = snapshot.maximum
+        radius = snapshot.radius
+        ambient = snapshot.ambient
+        scale = snapshot.scale
+        rows = snapshot.rows
+        return insertedID
     }
 }
 

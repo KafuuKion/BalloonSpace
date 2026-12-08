@@ -236,4 +236,119 @@ import BalloonCore
             #expect(L(unreadable) != L(empty) && L(unreadable) != unreadable)
         }
     }
+
+    // MARK: Editor preview overpressure, ambient shortcut, and edit undo/redo
+
+    @Test func previewControlOverpressureMatchesOverpressureAtEveryKnot() throws {
+        let c = try curve()
+        let form = MaterialCurveEditorForm(c)
+        let preview = try form.preview()
+        #expect(preview.controlPressure.count == form.rows.count)
+        #expect(preview.controlOverpressure.count == form.rows.count)
+
+        let ambient = c.pressurePreview.ambientPressurePa
+        for (row, knot) in zip(form.rows, preview.tensionKnots) {
+            let sample = try c.pressure(knot.stretch)
+            let absolute = try #require(preview.controlPressure[row.id])
+            let overpressure = try #require(preview.controlOverpressure[row.id])
+            #expect(absolute == sample.absolutePressurePa)
+            #expect(overpressure == sample.overpressurePa)
+            #expect(abs((absolute - ambient) - overpressure) < 1e-9)
+        }
+        #expect(preview.controlOverpressure[form.rows[0].id] == 0)
+    }
+
+    @Test func setAmbientPressureUpdatesPreviewAndParticipatesInUndoRedo() throws {
+        var form = MaterialCurveEditorForm(try curve())
+        let rowID = form.rows[1].id
+        let initialPreview = try form.preview()
+        let initialAbsolute = try #require(initialPreview.controlPressure[rowID])
+        let initialOverpressure = try #require(initialPreview.controlOverpressure[rowID])
+
+        form.setAmbientPressure(85_000)
+        #expect(form.ambient == String(85_000.0))
+        #expect(form.canUndoPointEdit && !form.canRedoPointEdit)
+        let updatedPreview = try form.preview()
+        let updatedAbsolute = try #require(updatedPreview.controlPressure[rowID])
+        let updatedOverpressure = try #require(updatedPreview.controlOverpressure[rowID])
+        #expect(updatedOverpressure == initialOverpressure)
+        #expect(abs((initialAbsolute - updatedAbsolute) - (101_325 - 85_000)) < 1e-9)
+
+        // Repeating the same ambient value is a no-op in history.
+        form.setAmbientPressure(85_000)
+        #expect(form.undoPointEdit() == nil)
+        #expect(form.ambient == String(101_325.0))
+        #expect(!form.canUndoPointEdit && form.canRedoPointEdit)
+        #expect((try form.preview()).controlPressure[rowID] == initialAbsolute)
+
+        #expect(form.redoPointEdit() == nil)
+        #expect(form.ambient == String(85_000.0))
+        #expect(form.canUndoPointEdit && !form.canRedoPointEdit)
+        #expect((try form.preview()).controlPressure[rowID] == updatedAbsolute)
+    }
+
+    @Test func committedTextEditsAndRowEditsUndoAndRedoTogether() throws {
+        var form = MaterialCurveEditorForm(try curve())
+
+        // No-op commit leaves history empty.
+        let noop = form.captureSnapshot()
+        form.recordEdit(from: noop)
+        #expect(!form.canUndoPointEdit && !form.canRedoPointEdit)
+
+        let beforeName = form.captureSnapshot()
+        form.name = "Renamed"
+        form.recordEdit(from: beforeName)
+
+        let beforeMax = form.captureSnapshot()
+        form.maximum = "4"
+        form.rows[2].tension = "40"
+        form.recordEdit(from: beforeMax)
+
+        let beforeTension = form.captureSnapshot()
+        form.rows[1].tension = "15"
+        form.recordEdit(from: beforeTension)
+
+        let insertedID = try form.insertPoint(after: form.rows[0].id)
+        #expect(form.rows.count == 4)
+        form.removePoint(id: insertedID)
+        #expect(form.rows.count == 3)
+
+        // Undo remove -> restores inserted row and returns its ID for scrolling.
+        #expect(form.undoPointEdit() == insertedID)
+        #expect(form.rows.count == 4 && form.rows.contains(where: { $0.id == insertedID }))
+
+        // Undo insert -> removes inserted row, keeps earlier text edit.
+        #expect(form.undoPointEdit() == nil)
+        #expect(form.rows.count == 3 && form.rows[1].tension == "15")
+
+        // Undo tension, maximum+tension, and name edits in reverse order.
+        #expect(form.undoPointEdit() == nil)
+        #expect(form.rows[1].tension == String(10.0))
+
+        #expect(form.undoPointEdit() == nil)
+        #expect(form.maximum == String(3.0) && form.rows[2].tension == String(30.0))
+
+        #expect(form.undoPointEdit() == nil)
+        #expect(form.name == "A" && !form.canUndoPointEdit && !form.isDirty)
+        #expect(form.canRedoPointEdit)
+
+        // Redo all 5 edits back to the removed state.
+        #expect(form.redoPointEdit() == nil)
+        #expect(form.name == "Renamed")
+
+        #expect(form.redoPointEdit() == nil)
+        #expect(form.maximum == "4" && form.rows[2].tension == "40")
+
+        #expect(form.redoPointEdit() == nil)
+        #expect(form.rows[1].tension == "15")
+
+        #expect(form.redoPointEdit() == insertedID)
+        #expect(form.rows.count == 4 && form.rows.contains(where: { $0.id == insertedID }))
+
+        #expect(form.redoPointEdit() == nil)
+        #expect(form.rows.count == 3 && !form.canRedoPointEdit)
+
+        form.revert()
+        #expect(!form.canUndoPointEdit && !form.canRedoPointEdit && !form.isDirty)
+    }
 }

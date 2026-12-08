@@ -31,7 +31,12 @@ enum Localization {
     }
 
     static let english: [String: String] = [
-        "编辑": "Edit", "剪切": "Cut", "复制": "Copy", "粘贴": "Paste", "全选": "Select All",
+        "编辑": "Edit", "撤销": "Undo", "重做": "Redo", "剪切": "Cut", "复制": "Copy", "粘贴": "Paste", "全选": "Select All",
+        "隐藏 BalloonSpace": "Hide BalloonSpace",
+        "球形超压 ΔP (Pa)": "Spherical ΔP (Pa)",
+        "使用当前环境气压": "Use Current Ambient Pressure",
+        "撤销编辑": "Undo Edit",
+        "重做编辑": "Redo Edit",
         "未设置可用的球皮施力组合。": "No mouse modifier combination is set for balloon surface force.",
         "压力关闭或不可用时，可用鼠标和修饰键对球皮施力。": "When pressure effects are off or unavailable, use the mouse and modifier keys to apply force to the balloon surface.",
         "%1$@：按住%2$@，在气球上按住左键。": "%1$@: Hold %2$@ and hold the left button on the balloon.",
@@ -739,7 +744,12 @@ enum Localization {
     static let japanese: [String: String] = [
         // 日文和中文共用同一套全角标点，这两个键原样保留（之前缺项，仅让两张表的键集一致）。
         "；": "；", "。": "。",
-        "编辑": "編集", "剪切": "カット", "复制": "コピー", "粘贴": "ペースト", "全选": "すべてを選択",
+        "编辑": "編集", "撤销": "取り消す", "重做": "やり直す", "剪切": "カット", "复制": "コピー", "粘贴": "ペースト", "全选": "すべてを選択",
+        "隐藏 BalloonSpace": "BalloonSpaceを隠す",
+        "球形超压 ΔP (Pa)": "球形差圧 ΔP (Pa)",
+        "使用当前环境气压": "現在の環境気圧を使用",
+        "撤销编辑": "編集を取り消す",
+        "重做编辑": "編集をやり直す",
         "未设置可用的球皮施力组合。": "気球の表面に力を加える修飾キーの組み合わせが設定されていません。",
         "压力关闭或不可用时，可用鼠标和修饰键对球皮施力。": "圧力効果がオフまたは使用できない場合は、マウスと修飾キーで気球の表面に力を加えられます。",
         "%1$@：按住%2$@，在气球上按住左键。": "%1$@：%2$@を押しながら、気球の上でマウスの左ボタンを長押しします。",
