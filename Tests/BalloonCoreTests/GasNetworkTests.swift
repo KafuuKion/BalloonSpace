@@ -256,9 +256,9 @@ import Foundation
             #expect(gas.totalMoles > (puff + 0.1 * (gas.standardMoles - puff)))
             #expect(gas.totalMoles < mid)
         }
-        try settle(balloon, gas, seconds: 0.3)
+        try settle(balloon, gas, seconds: 0.75)
         #expect(abs(gas.totalMoles - gas.standardMoles) <= gas.standardMoles * 1e-9)
-        #expect(balloon.maxSpeed() < 1.5, "0.5 s过渡后顶点速度应在容差内")
+        #expect(balloon.maxSpeed() < 1.5, "1.0 s过渡后顶点速度应在容差内")
     }
 
     /// Empty-end ramp profile: the full delta arrives within the duration, monotonically,

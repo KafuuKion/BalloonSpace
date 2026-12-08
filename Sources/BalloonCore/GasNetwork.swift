@@ -498,7 +498,7 @@ public final class GasNetwork {
     /// frame-to-frame change 14-18 mm -> 2-4 mm over all seven families; gas totals unchanged).
     public static var emptyEndProfileMode = 2
     /// Visible-size speed bound of gas-adding dry ramps near the empty end (BS_KNOBS evspeed),
-    /// m/s of sqrt(cavity area); 0 is off. Below standard the cavity area grows as
+    /// m/s of sqrt(cavity area); 0 is off (0.4 default since Dec 2026). Below standard the cavity area grows as
     /// A_deflated + (A_standard - A_deflated) * (n / n_standard)^(2/3), so a fixed gas amount
     /// moves the outline farthest from empty: the first 0.1 s puff from empty takes sqrt(A)
     /// 71 -> 121 mm (the second 121 -> 142 mm) and every outline vertex moves with it
@@ -506,11 +506,11 @@ public final class GasNetwork {
     /// seven families, the authored-path goal itself, local fill or not). A ramp whose
     /// empty-end profile would move sqrt(A) faster than this at its peak is lengthened until it
     /// does not; gas amount and profile shape unchanged, ramps that stay slow keep their time.
-    public static var emptyEndVisibleSpeed = 0.0
+    public static var emptyEndVisibleSpeed = 0.4
     /// Which gas-adding ramps the bound applies to: 1 single puffs (and cursor/nozzle puffs),
-    /// 2 also the standard/MAX presets. Gas removal is never lengthened (its speed is the
+    /// 2 also the standard/MAX presets (default since Dec 2026). Gas removal is never lengthened (its speed is the
     /// nozzle flux's, user 2026-12-04).
-    public static var emptyEndVisibleSpeedScope = 1
+    public static var emptyEndVisibleSpeedScope = 2
     enum EmptyEndBound { case none, puff, preset }
 
     /// Deflated and standard cavity area of chamber `ci` (the visible-size law), nil if unknown

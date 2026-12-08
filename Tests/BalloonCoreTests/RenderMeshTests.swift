@@ -108,6 +108,53 @@ import Foundation
         }
     }
 
+    /// 退避返回普通层的渐进窗口内（`normalLayerEntryRemaining > 0`），legacy 渲染不得再按窗口外投影，
+    /// 否则会把物理层正在缓释的轮廓瞬间弹回窗外；窗口归零后恢复 legacy 外投影。
+    @Test func testLegacyWindowProjectionSkippedDuringNormalLayerEntry() throws {
+        let asset = try loadAsset("round")
+        try #require(!asset.usesNC7OrdinaryExactBoundary)
+        let boundary = asset.keyframes.standard.map { SIMD2(Float($0.x), Float($0.y)) }
+        let v0 = boundary[0]
+        var snapshot = BalloonSnapshot(
+            id: 1,
+            shape: .round,
+            color: .ice,
+            layer: .normal,
+            vertices: boundary,
+            loopSizes: asset.loops.isEmpty ? [asset.vertexCount] : asset.loops.map(\.count),
+            lambdaPerVertex: [Float](repeating: 4.35, count: asset.vertexCount),
+            regionShape: [Float](repeating: 0, count: asset.chambers.count + asset.throats.count),
+            nozzle: NozzleSnapshot(base: .zero, axis: SIMD2(0, -1), isTied: true, lipWidth: 0.01),
+            contactNormals: [ContactNormalSnapshot(vertex: 0, normal: SIMD2(0, 1), windowID: 1)],
+            isSelected: false,
+            isGrabbed: false,
+            isPinned: false,
+            isAutoInflating: false,
+            pressureDeltaPa: 0,
+            totalMoles: 0.1,
+            fillRatio: 1.0,
+            dominantSpecies: .air,
+            centroid: .zero
+        )
+        snapshot.windowContactGeometrySolved = false
+        let window = WindowObstacle(
+            id: 1,
+            frame: BoardRect(x: Double(v0.x) - 0.1, y: Double(v0.y) - 0.1, width: 0.2, height: 0.2),
+            previousFrame: nil,
+            velocity: .zero,
+            layer: .normal,
+            cornerRadius: 0
+        )
+
+        snapshot.normalLayerEntryRemaining = 0.2
+        let skipped = BalloonMeshBuffers.build(snapshot: snapshot, asset: asset, windows: [window], buildInPlaneNormals: false)
+        #expect(skipped.vertices[0].position == v0, "normalLayerEntryRemaining > 0 时应跳过 legacy 窗口外投影")
+
+        snapshot.normalLayerEntryRemaining = 0
+        let projected = BalloonMeshBuffers.build(snapshot: snapshot, asset: asset, windows: [window], buildInPlaneNormals: false)
+        #expect(projected.vertices[0].position.y > v0.y + 0.05, "normalLayerEntryRemaining == 0 时应执行 legacy 窗口外投影")
+    }
+
     // MARK: - 辅助
 
     /// 各环有向面积之和（外环正、孔环负），米²。

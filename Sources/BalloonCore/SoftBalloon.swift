@@ -1292,6 +1292,9 @@ public final class SoftBalloon {
     func translateAfterDisplayRemoval(by delta: Vector2) throws {
         try translateBetweenFrames(by: delta, shiftPrevious: true,
             hardContactValidator: nil, usesRecordedPlanes: false)
+        if !mouthFloorContactStamp.isEmpty {
+            mouthFloorContactStamp = [Int](repeating: Int.min / 2, count: mouthFloorContactStamp.count)
+        }
     }
 
     // A removed body leaves the contact solve and its rigid exit animation
@@ -10074,7 +10077,16 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     /// 退避的「被压扁」判据用它（决策164）。
     func standardAreaDeficit() -> Double {
         var area = 0.0, std = 0.0
-        for r in regions where !r.isThroat { area += r.area; std += r.standardArea }
+        for r in regions where !r.isThroat {
+            area += r.area
+            let refArea: Double
+            if let target = r.targetArea, target.isFinite, target > 0 {
+                refArea = Swift.max(r.deflatedArea, Swift.min(r.standardArea, target))
+            } else {
+                refArea = r.standardArea
+            }
+            std += refArea
+        }
         guard std > 1e-12 else { return 0 }
         return Swift.max(0, 1 - area / std)
     }
@@ -10744,6 +10756,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         guard provenancePoseMutationAllowed() else { return }
         workingPositions[i] = p
         workingPreviousPositions[i] = p - v * dt
+        if i < mouthFloorContactStamp.count { mouthFloorContactStamp[i] = Int.min / 2 }
         guard marksSweepContact else { return }
         // A swept window contact moves the vertex here (no penetration record).
         if gasLoadContactBits.count != vertexCount { gasLoadContactBits = [UInt8](repeating: 0, count: vertexCount) }
@@ -17066,8 +17079,10 @@ extension SoftBalloon {
     /// either way, but some rows peak higher (flick full 0.4 outward 9.2 -> 12, snap partial 0.4 inward
     /// 5.6 -> 12). The step cap that avoids the refused frame (`membraneBendLimitMaxStep` 0.2 mm with one
     /// pass) leaves the knot needles at 1438 (peak 9.4 px); 0.5 mm gives 705 (8.0 px).
-    public static var membraneBendLimit = 0.0
-    public static var membraneBendLimitOverGoal = 30.0
+    /// Default `120.0` (with `membraneBendLimitOverGoal = 0.0`, `membraneBendLimitScope = 2` since Dec 2026)
+    /// to suppress window-contact knot needles without disturbing free-space or floor feel.
+    public static var membraneBendLimit = 120.0
+    public static var membraneBendLimitOverGoal = 0.0
     public static var membraneBendLimitArm = 0.002
     public static var membraneBendLimitPasses = 4
     public static var membraneBendLimitPressed = 1
@@ -17078,8 +17093,8 @@ extension SoftBalloon {
     public static var membraneBendLimitWallsHold = true
     /// Which turns are limited, by what pressed the vertices of the turn's span (arm end to arm end)
     /// this substep or the last: 0 all; 1 not where a screen wall pressed one; 2 only where a window
-    /// pressed one and no screen wall did; 3 like 2 with another balloon counting as a window.
-    public static var membraneBendLimitScope = 0
+    /// pressed one and no screen wall did (default since Dec 2026); 3 like 2 with another balloon counting as a window.
+    public static var membraneBendLimitScope = 2
     /// A call whose moves leave a region (body, tied mouth piece) with no area, or a selected dry region the
     /// next substep would refuse ("nonpositive numerical area"), is undone.
     public static var membraneBendLimitKeepsAreas = true
@@ -17110,6 +17125,20 @@ extension SoftBalloon {
     func limitMembraneBend() {
         let capFloor = Self.membraneBendLimit * .pi / 180
         guard capFloor > 0, provenancePoseMutationAllowed(), vertexCount >= 6 else { return }
+        let notes = mouthFloorContactNormal.count == vertexCount && mouthFloorContactStamp.count == vertexCount
+        let scope = Self.membraneBendLimitScope
+        if scope == 2 {
+            guard notes, mouthFloorContactKind.count == vertexCount else { return }
+            let cutoff = mouthFloorSubstep - 1
+            var hasWindowContact = false
+            for v in 0..<vertexCount {
+                if mouthFloorContactKind[v] == 2 && mouthFloorContactStamp[v] >= cutoff {
+                    hasWindowContact = true
+                    break
+                }
+            }
+            guard hasWindowContact else { return }
+        }
         // A window that drove deep into the body this substep (a jump, not a press) leaves the shape to
         // the contact resolution; the limit waits for the press.
         if Self.membraneBendLimitMaxWindowDepth > 0, windowPenetrationNow.count == vertexCount,
@@ -17148,7 +17177,6 @@ extension SoftBalloon {
             let s = (c * c + 4 * t * t * d1 * d2).squareRoot()
             return theta < .pi / 2 ? 2 * d1 * d2 * t / (c + s) : (c + s) / (2 * abs(t))
         }
-        let notes = mouthFloorContactNormal.count == vertexCount && mouthFloorContactStamp.count == vertexCount
         let pressedMode = Self.membraneBendLimitPressed
         let mergedEdge = Self.membraneBendLimitMergedEdge
         let maxStep = Self.membraneBendLimitMaxStep
@@ -17169,7 +17197,6 @@ extension SoftBalloon {
             }
         }
         let transport = Self.membraneBendLimitTransport
-        let scope = Self.membraneBendLimitScope
         var tent: [(Int, Double)] = []
         var moved = 0
         // Taken before the first move: the call is undone when its moves leave a region with no area.
@@ -17277,6 +17304,26 @@ extension SoftBalloon {
                 if !collapsed {
                     for region in regions where region.signedBoundaryArea(in: savedPositions) > 0
                         && !(region.signedBoundaryArea(in: workingPositions) > 0) { collapsed = true; break }
+                }
+            }
+            if !collapsed {
+                func loopSignedArea(_ points: [Vector2], _ range: (start: Int, count: Int)) -> Double {
+                    let origin = points[range.start]
+                    var sum = 0.0
+                    for k in 0..<range.count {
+                        let a = points[range.start + k] - origin
+                        let b = points[range.start + (k + 1) % range.count] - origin
+                        sum += a.cross(b)
+                    }
+                    return 0.5 * sum
+                }
+                for range in loopRanges where range.count >= 3 {
+                    let beforeArea = loopSignedArea(savedPositions, range)
+                    let afterArea = loopSignedArea(workingPositions, range)
+                    if !(beforeArea.isFinite && afterArea.isFinite && beforeArea * afterArea > 0) {
+                        collapsed = true
+                        break
+                    }
                 }
             }
             if collapsed {

@@ -52,11 +52,13 @@ import Foundation
     }
 
     /// Born at (0.7, 0.4) under gravity, tied, 59 frames (WaterGrabTests route).
-    static func grabRouteWorld(_ family: String) throws -> (ProductionWorld, BalloonID) {
+    static func grabRouteWorld(_ family: String, retreatEnabled: Bool = true) throws -> (ProductionWorld, BalloonID) {
         var settings = PhysicsSettings()
         settings.gravity = PhysicsConstants.standardGravity
         settings.skinLeakEnabled = false
         settings.nozzleLeakEnabled = false
+        settings.retreatBehindEnabled = retreatEnabled
+        settings.retreatFrontEnabled = retreatEnabled
         let p = try ProductionWorld(settings, seed: 20260918, display: board13)
         let id = try p.spawn(BalloonShape(rawValue: family)!, at: Vector2(x: 0.7, y: 0.4))
         try p.step([.tieNozzle(id: id)])
@@ -144,7 +146,9 @@ import Foundation
     @Test(arguments: ["round", "heart", "donut", "bunny", "notes", "rabbit-cookie", "treble"])
     func waterPuffsSettleGrabAndEmptyWithoutRefusal(family: String) throws {
         let start = LoopFoldStatistics.snapshot
-        let (p, id) = try Self.grabRouteWorld(family)
+        // `closingWallPinch = 2` is now default ON and would retreat a floor-resting water puddle before
+        // full-width top compression reaches 80% area; disable retreat here to isolate wet loop-fold resolution.
+        let (p, id) = try Self.grabRouteWorld(family, retreatEnabled: false)
         var frames = 0, foldFrames = 0
         func step(_ commands: [WorldCommand] = [], _ phase: String) throws {
             let before = LoopFoldStatistics.snapshot.evaluations
@@ -389,7 +393,9 @@ import Foundation
     @Test(arguments: ["notes", "rabbit-cookie"])
     func windowPressesAWaterBalloonWithoutRefusal(family: String) throws {
         let start = LoopFoldStatistics.snapshot
-        let (p, id) = try Self.grabRouteWorld(family)
+        // `closingWallPinch = 2` is now default ON and would retreat a floor-resting water puddle before
+        // full-width top compression reaches 80% area; disable retreat here to isolate wet loop-fold resolution.
+        let (p, id) = try Self.grabRouteWorld(family, retreatEnabled: false)
         var frames = 0, foldFrames = 0
         func step(_ commands: [WorldCommand] = [], _ obstacles: ObstacleSnapshot? = nil, _ phase: String) throws {
             let before = LoopFoldStatistics.snapshot.evaluations

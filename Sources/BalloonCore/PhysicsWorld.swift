@@ -5071,14 +5071,14 @@ public final class PhysicsWorld {
     }
 
     /// The stillness count also while idle sleep is off (the App's "静止气球休眠" switched off); nothing falls asleep then.
-    /// Off by default (the count stops while idle sleep is off).
+    /// On by default since Dec 2026 (previously off: the count stopped while idle sleep was off).
     ///
     /// `substepStaticFriction` mode 3 (default) holds a resting dry body by this count (`sleepQuietSeconds` > 0). With
     /// idle sleep off the count never runs, so mode 3 acts as mode 1 and a slack dry body creeps along the floor (two
     /// air puffs after a full deflate: Round 1.60 mm/s, Heart 1.78 mm/s over 6 s; asleep and still with idle sleep on).
     /// With the option the frames up to the first sleep of idle sleep on are the same with idle sleep off; after it the
     /// body keeps stepping under the same hold instead of sleeping.
-    public static var quietCountWithoutSleep = false
+    public static var quietCountWithoutSleep = true
 
     /// Stillness bookkeeping after a stepped frame; whole still groups fall asleep.
     private func commitIdleSleep(delta: Double) {
@@ -7015,7 +7015,7 @@ public final class PhysicsWorld {
         body.translate(by: shift); guard body.provenanceFailureReason == nil else { return }
     }
 
-    /// L3 rigid push cap (option, off by default; R15 「退避恢复不把球突然弹开」): the L3 disc push (`pushOutRigid`, from
+    /// L3 rigid push cap (on by default since Dec 2026; R15 「退避恢复不把球突然弹开」): the L3 disc push (`pushOutRigid`, from
     /// `projectWallRigid` and `projectWindowsRigid`) translates the body by at most
     /// max(`settings.maxFrameDisplacement` / substeps, the pushing wall's or window's own travel this substep) per
     /// substep (`l3RigidPushLimit`), the effective cap of `clampContactTransport` (setting or the window's travel,
@@ -7036,7 +7036,7 @@ public final class PhysicsWorld {
     /// speed. A nonpositive or non-finite `settings.maxFrameDisplacement` leaves the push uncapped. Tests:
     /// `L3RigidPushCapTests` (the largest push of a frame is `l3RigidPushLargest`).
     /// Probe knob `l3cap=1`.
-    public static var l3RigidPushCap = false
+    public static var l3RigidPushCap = true
 
     /// Largest translation a single L3 disc push (`pushOutRigid`) applied in the current frame attempt, m (diagnosis
     /// and tests; reset in `beginFrame`, part of the frame transaction; read nowhere in the physics).
@@ -7354,8 +7354,9 @@ public final class PhysicsWorld {
         return capacity - pocketArea < targetArea ? (corridor.blockers, corridor.ceiling != nil) : nil
     }
 
-    /// A window closing a body against the display wall opposite it, on any side (0 off, the default; 1 the gap in the
-    /// current sample; 2 the gap one more step of the same closing motion ahead). Thread V, 2026-12-06 (R15).
+    /// A window closing a body against the display wall opposite it, on any side (0 off; 1 the gap in the
+    /// current sample; 2 the gap one more step of the same closing motion ahead, default since Dec 2026: prevents
+    /// Treble refusal crash and wall-pinch pops). Thread V, 2026-12-06 (R15).
     ///
     /// `closingWindowPinch` knows two corridors: the display top over a window that rises, and two windows from left and
     /// right. A window that moves toward a side wall (or lowers onto the floor) over a balloon is neither, and the other
@@ -7373,7 +7374,7 @@ public final class PhysicsWorld {
     /// retreat it after its dwell, and a closing window only makes it narrower; the body retreats now, before the
     /// projection, like the other closing corridors (`enteredClosedWindowCorridor`, its release and speed bound). Same
     /// rule for every family; no force, no move.
-    public static var closingWallPinch = 0
+    public static var closingWallPinch = 2
     /// A retreat the refused-frame recovery forced (`recoverRefusedFrame`) eases out like a closing-corridor retreat:
     /// while its speed limit runs, `boundCorridorRetreatRecovery` bounds each vertex's move per substep. Off by default:
     /// a trade the user decides. A forced retreat keeps the pose of the state before the refused frame, often deeply
@@ -7394,7 +7395,7 @@ public final class PhysicsWorld {
     /// from where it began it than its share of `settings.maxFrameDisplacement` (the user's single-frame displacement
     /// limit for the retreat speed-limit window, decision 181: 40 mm per frame, 2.4 m/s), with the factor smoothed along
     /// each loop as in `boundCorridorRetreatRecovery`. Takes the place of `recoveryRetreatEasesOut`'s bound for these
-    /// retreats (it needs no other switch). Off by default (probe knob `rcvend`); thread AT, 2026-12-06 (R15).
+    /// retreats (it needs no other switch). On by default since Dec 2026 (probe knob `rcvend`); thread AT, 2026-12-06 (R15).
     ///
     /// Why after the passes (stage dumps of the recovered frame, wsweep edge, BS_WS_STAGE): the bound before the wall
     /// projection holds only the prediction and the membrane pass. The passes after it re-inflate the squeezed outline
@@ -7422,7 +7423,7 @@ public final class PhysicsWorld {
     /// vertex move 193-286 -> 40 mm, outward 240 -> 260 (all knot needles), new inward 67 -> 73. With `closingWallPinch` 2
     /// none of the 48 recovers and this changes nothing. The other 40 cases, the default wsweep (840) and rpop (392)
     /// matrices, the vscore census and the 1.2.2 feel are unchanged (none recovers); off is bit-identical (ident-g).
-    public static var recoveryRetreatEasesOutAfterPasses = false
+    public static var recoveryRetreatEasesOutAfterPasses = true
     /// Every entry into a front/behind layer eases out under `recoveryRetreatEasesOutAfterPasses`'s bound (R15: a retreat
     /// must not suddenly throw a balloon). 0 off (default), 1 on, 2 on and measured from the start carried by the body's
     /// rigid velocity. Probe knob `layerentry`; thread BI, 2026-12-06, not yet measured.
@@ -8583,6 +8584,7 @@ public final class PhysicsWorld {
             snapshot.opticalMembraneStretchPolicyIdentity = OpticalMembraneStretchPolicy.identity
             snapshot.layerIsExplicit = b.layerIsExplicit
             snapshot.isAsleep = b.isSleeping
+            snapshot.normalLayerEntryRemaining = b.normalLayerEntryRemaining
             if fluidStartupContext != nil && !b.gas.hasSelectedDryGasReference {
                 if fluidCaptureFailure == nil {
                     do {

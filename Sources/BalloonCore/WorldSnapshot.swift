@@ -94,6 +94,9 @@ public struct BalloonSnapshot: Equatable, Sendable {
     /// 当前快照的边界已包含物理求解的窗口接触几何，渲染不得按更新的窗口表再次稀疏外投影。
     /// 这不保证边界已追上渲染时的实时窗口；暂时重叠须由后续物理求解处理。legacy默认仍做外投影。
     public var windowContactGeometrySolved: Bool = false
+    /// Remaining normal-layer entry window (s) after returning from a retreated layer; when positive,
+    /// `BalloonMeshBuffers.build` skips legacy window projection so eased retreat return is not snapped.
+    public var normalLayerEntryRemaining: Double = 0
     public var isSelected: Bool
     public var isGrabbed: Bool
     public var isPinned: Bool
