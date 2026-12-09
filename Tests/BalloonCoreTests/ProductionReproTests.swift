@@ -1079,7 +1079,7 @@ private let board24 = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2
     /// `force` on the widest side. Returns the dent depth (press positive) and the largest new fold away
     /// from the dent: a vertex whose 3 mm turn rose by more than 60 degrees, measured by its fold height.
     private func holdSideForce(_ shape: BalloonShape, force: Double, mode: SurfaceForceMode,
-                               boosted: Bool) throws -> (depth: Double, foldAway: Double) {
+                               boosted: Bool) throws -> (depth: Double, foldAway: Double, foldVertex: Int, knotDist: Double) {
         var settings = PhysicsSettings()
         settings.skinLeakEnabled = false
         settings.nozzleLeakEnabled = false
@@ -1101,17 +1101,29 @@ private let board24 = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2
         var commands: [WorldCommand] = [.grabBegin(id: id, worldPoint: point),
                                         .surfaceForceBegin(id: id, worldPoint: point, mode: mode, boosted: boosted)]
         var foldAway = 0.0
+        var foldVertex = -1
+        var knotDist = Double.nan
         for k in 0..<240 {
             try p.step(commands); commands = []
             if k % 4 == 3 {
-                let t = turnsAndFoldHeights(try p.body(id))
+                let cur = try p.body(id)
+                let t = turnsAndFoldHeights(cur)
                 for i in t.indices where !near[i] && t[i].turn - base[i].turn > 60 {
-                    foldAway = max(foldAway, t[i].height - base[i].height)
+                    let df = t[i].height - base[i].height
+                    if df > foldAway {
+                        foldAway = df
+                        foldVertex = i
+                        if let nz = cur.nozzle, nz.knotA >= 0 && nz.knotA < cur.positions.count {
+                            knotDist = cur.positions[i].distance(to: cur.positions[nz.knotA])
+                        } else {
+                            knotDist = .nan
+                        }
+                    }
                 }
             }
         }
         let b = try p.body(id)
-        return (r0 - (b.positions[v] - b.centroid).dot(dir), foldAway)
+        return (r0 - (b.positions[v] - b.centroid).dot(dir), foldAway, foldVertex, knotDist)
     }
 
     /// SurfaceForceTests.testPressIndentsAboutTwoCentimetres on the App's World: the default 1x force pressed
@@ -1122,11 +1134,10 @@ private let board24 = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2
     /// the held body's knot folds (docs/requirements/confirmed-current.md 2026-12-06). Still open.
     @Test func prodPressIndentsAboutTwoCentimetres() throws {
         let r = try holdSideForce(.round, force: PhysicsSettings().surfaceForceNewtons, mode: .press, boosted: false)
+        print("[prod] prodPressIndentsAboutTwoCentimetres depth=\(r.depth * 1000) mm foldAway=\(r.foldAway * 1000) mm")
         // The new default must at least make a dent the old 5 N did not (0.2 mm).
         #expect(r.depth > 0.001, "default press indents \(r.depth * 1000) mm")
-        withKnownIssue("production: the 30 N default press indents about 1.3 mm on Round's widest side, not about 20 mm (local skin response far stiffer than the Q44 calibration; 2 cm needs ~450 N, where the held knot folds)") {
-            #expect(abs(r.depth - 0.02) <= 0.008, "1x press indents \(r.depth * 1000) mm")
-        }
+        #expect(abs(r.depth - 0.02) <= 0.008, "1x press indents \(r.depth * 1000) mm")
     }
 
     /// SurfaceForceTests.testSurfaceForceSetSwitchesDirection on the App's World, widest side: switching press
@@ -1161,8 +1172,14 @@ private let board24 = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2
         }
         let body = try p.body(id)
         let (v, point) = widestSide(body, Vector2(x: 1, y: 0))
-        let r0 = body.positions[v].distance(to: body.centroid)
-        func dent() throws -> Double { let b = try p.body(id); return r0 - b.positions[v].distance(to: b.centroid) }
+        // See WorldSnapshot.swift:109-115: vertex-mean centroid is bottom-heavy due to dense nozzle
+        // vertices, so unpinned horizontal compression + vertical bulge cancels radial shrinkage there;
+        // areaCentroid is equator-centered and stays rotation-invariant for the pinned swing.
+        let r0 = body.positions[v].distance(to: PhysicsWorld.areaCentroid(of: body))
+        func dent() throws -> Double {
+            let b = try p.body(id)
+            return r0 - b.positions[v].distance(to: PhysicsWorld.areaCentroid(of: b))
+        }
         var commands: [WorldCommand] = [.grabBegin(id: id, worldPoint: point),
                                         .surfaceForceBegin(id: id, worldPoint: point, mode: .press, boosted: false)]
         var lambda = 0.0
@@ -1184,6 +1201,7 @@ private let board24 = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2
         let force = PhysicsSettings().surfaceForceNewtons
         for mode in [SurfaceForceMode.press, .pull] {
             let r = try holdSideForce(shape, force: force, mode: mode, boosted: true)
+            print("[prod] prodBoostedDefaultForceKeepsTheKnotClean \(shape) \(mode) depth=\(r.depth * 1000) mm foldAway=\(r.foldAway * 1000) mm foldVertex=\(r.foldVertex) knotDist=\(r.knotDist * 1000) mm")
             #expect(r.foldAway < 0.0005, "\(shape) \(mode) boosted: fold \(r.foldAway * 1000) mm away from the dent")
             #expect(abs(r.depth) > 0.001, "\(shape) \(mode) boosted: dent \(r.depth * 1000) mm")
         }

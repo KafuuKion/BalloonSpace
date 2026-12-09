@@ -39,6 +39,6 @@ public struct MaterialCurveEditorDraft: Equatable, Sendable {
 
 public enum MaterialCurveCandidatePolicy {
     public static var enabled: Bool {
-        return false
+        return true
     }
 }

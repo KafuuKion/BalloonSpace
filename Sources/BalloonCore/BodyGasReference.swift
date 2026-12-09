@@ -85,11 +85,47 @@ public final class BodyGasReference: Sendable {
     }
     public struct Law: Sendable {
         public let c1: Double; public let c2: Double; public let t0: Double; public let limit: Double; public let hardenExponent: Double
-        public init(c1: Double, c2: Double, t0: Double, limit: Double, hardenExponent: Double = 4) throws {
-            guard [c1,c2,t0,limit].allSatisfy({$0.isFinite}), c1 >= 0, c2 >= 0, t0 > 0, limit > 1, hardenExponent.isFinite, hardenExponent > 0 else { throw BodyReferenceError.refused("invalid monotone law") }
+        public let customCurve: MaterialCurveConfiguration?
+        public init(c1: Double, c2: Double, t0: Double, limit: Double, hardenExponent: Double = 4, customCurve: MaterialCurveConfiguration? = nil) throws {
+            guard [c1,c2,t0,limit].allSatisfy({$0.isFinite}), c1 >= 0, c2 >= 0, t0 > 0, limit > 1,
+                  (customCurve != nil || (hardenExponent.isFinite && hardenExponent > 0)) else {
+                throw BodyReferenceError.refused("invalid monotone law")
+            }
+            if let curve = customCurve {
+                guard curve.points.count >= 2, curve.maxStretch.isFinite, curve.maxStretch > 1 else {
+                    throw BodyReferenceError.refused("invalid monotone law")
+                }
+            }
             self.c1=c1; self.c2=c2; self.t0=t0; self.limit=limit; self.hardenExponent=hardenExponent
+            self.customCurve=customCurve
         }
         fileprivate func tension(_ lambda: Interval) -> Interval {
+            if let curve = customCurve {
+                func curveValue(_ x: Double) -> Interval {
+                    if x <= 1 { return .point(0) }
+                    let pts = curve.points
+                    guard pts.count >= 2 else { return .invalid }
+                    if x > curve.maxStretch {
+                        let a = pts[pts.count - 2], b = pts[pts.count - 1]
+                        let slope = (Interval.point(b.tensionNPerM) - .point(a.tensionNPerM)) / (Interval.point(b.stretch) - .point(a.stretch))
+                        let dx = Interval.point(x) - .point(curve.maxStretch)
+                        return (.point(b.tensionNPerM) + slope * dx).nonnegative()
+                    }
+                    var lo = 1, hi = pts.count - 1
+                    while lo < hi {
+                        let mid = (lo + hi) / 2
+                        if pts[mid].stretch < x { lo = mid + 1 } else { hi = mid }
+                    }
+                    let a = pts[lo - 1], b = pts[lo]
+                    if x == b.stretch { return Interval.point(b.tensionNPerM).nonnegative() }
+                    let frac = (Interval.point(x) - .point(a.stretch)) / (Interval.point(b.stretch) - .point(a.stretch))
+                    return (.point(a.tensionNPerM) + frac * (Interval.point(b.tensionNPerM) - .point(a.tensionNPerM))).nonnegative()
+                }
+                guard lambda.valid, lambda.lo >= 0 else { return .invalid }
+                let loVal = curveValue(max(1, lambda.lo)), hiVal = curveValue(max(1, lambda.hi))
+                guard loVal.valid, hiVal.valid else { return .invalid }
+                return Interval(rawLo: loVal.lo, rawHi: hiVal.hi).nonnegative()
+            }
             func value(_ x: Double) -> Interval {
                 if x <= 1 { return .point(0) }
                 let l = Interval.point(x), l2 = l.squared(), l6 = l2*l2*l2

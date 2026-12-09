@@ -487,6 +487,7 @@ public final class SoftBalloon {
                                                         installed: DryReferenceInstallation) throws -> UnifiedMaterialProfile {
         try provenanceCheckThread()
         guard materialTailRowCandidateEnabled,
+              law.customCurve == nil,
               dryReferenceInstallation?.bodyIndex == installed.bodyIndex,
               regions.indices.contains(installed.bodyIndex),
               regions[installed.bodyIndex].hasSelectedDryGasReference,
@@ -1846,7 +1847,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     /// A finite C1 continuation of the old material curve. lambdaMax is a curve
     /// boundary, not a position clamp for the numerical approximation.
     private func referenceMaterialResponse(_ lambda:Double)->(tension:Double,slope:Double) {
-        let join=max(1,law.lambdaMax*0.8),x=max(lambda,1)
+        let join=law.customCurve != nil ? law.lambdaMax : max(1,law.lambdaMax*0.8),x=max(lambda,1)
         let tangent=law.tensionSlope(at:min(x,join))
         let value=x<=join ? law.tension(x):law.tension(join)+tangent*(x-join)
         return (value,tangent)
@@ -11866,7 +11867,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             }
             let geometryTarget = localTarget ?? terminalTarget
             if let target = geometryTarget { lamTarget = target / l0 }
-            if materialTailRowCandidateEnabled, len > law.lambdaMax * l0,
+            if materialTailRowCandidateEnabled, law.customCurve == nil, len > law.lambdaMax * l0,
                len <= 2 * law.lambdaMax * l0, lamTarget <= 2 * law.lambdaMax,
                mask == nil, geometryTarget == nil, !implicitOwnsEdges,
                let installed = dryReferenceInstallation,
@@ -14356,7 +14357,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
               regions.filter({ !$0.isThroat }).count == 1,
               let bodyIndex = regions.firstIndex(where: { !$0.isThroat }),
               regions.allSatisfy({ $0.liquidVolume == 0 }), law.admittedMaterialParameters,
-              law.hardenExponent > 0 else {
+              (law.customCurve != nil || law.hardenExponent > 0) else {
             throw LocalNeckMaterialRecipe.Failure.invalidMaterialState("dry reference birth boundary")
         }
         let body = regions[bodyIndex]
@@ -14381,7 +14382,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         let environment = GasEnvironment.standardAir
         let evaluator = try BodyGasReference(poses: poses, areaCycles: body.boundaryDomain?.cycles ?? [body.vertexIDs], edges: edges,
             normalVolume: body.standardVolume,
-            law: .init(c1: law.c1, c2: law.c2, t0: law.t0, limit: law.lambdaMax, hardenExponent:law.hardenExponent),
+            law: .init(c1: law.c1, c2: law.c2, t0: law.t0, limit: law.lambdaMax, hardenExponent:law.hardenExponent, customCurve: law.customCurve),
             canonicalEnvironment: .init(pressure: environment.pressure, rt: environment.rt), stablePoseArea: false,
             requireAuthoredCaps: ordinaryMaterialArchive?.preservesRegisteredAssetMaterial != true)
         guard let nz = nozzle, regions.indices.contains(nz.regionIndex), nz.chamberIndex == bodyIndex else {

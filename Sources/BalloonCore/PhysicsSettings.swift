@@ -64,6 +64,8 @@ public struct LatexProperties: Equatable, Codable, Sendable {
     public var c1: Double = 0.18e6
     public var c2: Double = 0.018e6
     public var hardenExponent: Double = 4.0
+    /// 可选自定义单调张力曲线（R23）。为nil时使用Mooney-Rivlin参数。
+    public var customCurve: MaterialCurveConfiguration? = nil
 
     public init() {}
 
@@ -81,7 +83,11 @@ public struct LatexProperties: Equatable, Codable, Sendable {
     }
     /// 按这组性质造律。全部取默认时与`LatexLaw.calibrated`逐位相同。
     public var law: LatexLaw {
-        LatexLaw(c1: c1, c2: c2, t0: unstretchedThickness, lambdaMax: lambdaMax, hardenExponent: hardenExponent)
+        if let curve = customCurve {
+            return LatexLaw(c1: c1, c2: c2, t0: unstretchedThickness, lambdaMax: curve.maxStretch,
+                            hardenExponent: hardenExponent, customCurve: curve)
+        }
+        return LatexLaw(c1: c1, c2: c2, t0: unstretchedThickness, lambdaMax: lambdaMax, hardenExponent: hardenExponent)
     }
 }
 

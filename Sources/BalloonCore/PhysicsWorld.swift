@@ -542,6 +542,7 @@ public final class PhysicsWorld {
         /// 受力面顶点与权重，按下时固定；光标移动时清空重取。
         var patch: [(Int, Double)] = []
         var clickedPatch: [(Int, Double)] = []
+        var originOutward: Vector2? = nil
         /// Gesture-start material pose; immutable, copied by the existing frame transaction.
         var heldBodyReference: [Vector2] = []
         var heldBodyWeights: [Double] = []
@@ -858,6 +859,7 @@ public final class PhysicsWorld {
         self.selectedPresetInflationExperimentPolicy = selectedPresetInflationExperimentPolicy
         self.birthMaterialPolicies = birthMaterialPolicies
         self.settings = settings
+        self.law = settings.latex.law
         self.environment = EnvironmentTransition(settings: settings)
         self.rng = rng
         // 出生时也要同步一次（IF-5）：`updateSettings`只在设置**变了**的时候跑，
@@ -1803,6 +1805,12 @@ public final class PhysicsWorld {
                 // The original normal style keeps this material patch; cursor style follows Move.
                 state.patch = makeSurfacePatch(body: b.body, worldPoint: point)
                 state.clickedPatch = state.patch
+                if let first = state.patch.first?.0, let last = state.patch.last?.0 {
+                    let (start, end) = state.patch.count == 1 ? (b.body.prevVertex[first], b.body.nextVertex[first]) : (first, last)
+                    let chord = b.body.solverPositions[end] - b.body.solverPositions[start]
+                    let fallback = (point - Self.areaCentroid(of: b.body)).normalized(or: .zero)
+                    state.originOutward = Vector2(x: chord.y, y: -chord.x).normalized(or: fallback)
+                }
                 state.heldBodyReference = b.body.solverPositions
                 let bodyMasses = b.body.solverMasses
                 let bodyTotal = bodyMasses.reduce(0,+)
@@ -1827,7 +1835,8 @@ public final class PhysicsWorld {
         case let .surfaceForceMove(point):
             if var state = surfaceForce {
                 state.worldPoint = point
-                if settings.surfaceGestureStyle == .cursorPull, let b = instance(state.balloonID) {
+                if settings.surfaceGestureStyle == .cursorPull, let b = instance(state.balloonID),
+                   Self.shouldUpdateCursorPullPatch(point: point, state: state) {
                     state.patch = makeSurfacePatch(body: b.body, worldPoint: point)
                     applyHandMass(body: b.body, patch: state.patch)
                 }
@@ -2061,7 +2070,9 @@ public final class PhysicsWorld {
             case .normalPress:
                 state.patch = state.clickedPatch
             case .cursorPull:
-                state.patch = makeSurfacePatch(body: body, worldPoint: state.worldPoint)
+                if Self.shouldUpdateCursorPullPatch(point: state.worldPoint, state: state) {
+                    state.patch = makeSurfacePatch(body: body, worldPoint: state.worldPoint)
+                }
             }
             state.referenceRadius = nil
             applyHandMass(body: body, patch: state.patch)
@@ -4209,10 +4220,49 @@ public final class PhysicsWorld {
         // 同样气量下2 N与4 N都稳定，纯拖动分毫不动。现实里瘪气球本来就是一按就折，不该吃满「按实的手劲」。
         let fill = b.gas.committedHandFillFraction
         let fillFade = min(max(fill / PhysicsWorld.surfaceForceFullFill, 0.0), 1.0)
+        var maxPatchLambda = 0.0
+        for (i, _) in state.patch {
+            if i >= 0 && i < n {
+                let next = body.nextVertex[i]
+                let rest = body.restEdgeLengths[i]
+                if next >= 0 && next < n && rest > 1e-12 {
+                    let lam = (body.solverPositions[next] - body.solverPositions[i]).length / rest
+                    maxPatchLambda = max(maxPatchLambda, lam)
+                }
+            }
+            let prev = body.prevVertex[i]
+            if prev >= 0 && prev < n {
+                let rest = body.restEdgeLengths[prev]
+                if rest > 1e-12 {
+                    let lam = (body.solverPositions[i] - body.solverPositions[prev]).length / rest
+                    maxPatchLambda = max(maxPatchLambda, lam)
+                }
+            }
+        }
+        let lMax = body.law.lambdaMax
+        let localStretchFade = (lMax.isFinite && lMax > 1.0 && maxPatchLambda > 0.85 * lMax)
+            ? max(0.0, min(1.0, (1.02 * lMax - maxPatchLambda) / (0.17 * lMax)))
+            : 1.0
+        var globalStretchFade = 1.0
+        if body.keyframeSet != nil, lMax.isFinite, lMax > 1.0 {
+            var maxBodyLambda = 0.0
+            for i in 0..<n {
+                let next = body.nextVertex[i]
+                let rest = body.restEdgeLengths[i]
+                if next >= 0 && next < n && rest > 1e-12 {
+                    let lam = (body.solverPositions[next] - body.solverPositions[i]).length / rest
+                    maxBodyLambda = max(maxBodyLambda, lam)
+                }
+            }
+            if maxBodyLambda > 1.14 * lMax {
+                globalStretchFade = max(0.0, min(1.0, (1.22 * lMax - maxBodyLambda) / (0.08 * lMax)))
+            }
+        }
+        let stretchFade = localStretchFade * globalStretchFade
         let total = settings.surfaceForceNewtons * pressureGains(for: state.balloonID).command
             * (state.boosted ? settings.surfaceForceBoostMultiplier : 1.0)
             * pullScale
-            * ramp * depthFade * speedFade * fillFade
+            * ramp * depthFade * speedFade * fillFade * stretchFade
         // A force fade ends the applied load, not the damping of existing local motion.
         let constrainedBody = grab?.balloonID == state.balloonID && pins[state.balloonID] == nil
         guard wAll > 0, constrainedBody || total > 0 else { return }
@@ -4245,48 +4295,52 @@ public final class PhysicsWorld {
                 separationDirection: body.selfPenetrationFadeDirection)
             if damping > 0 { applied[i] -= (body.solverVelocities[i] - frameVelocity) * (damping * body.solverMasses[i] * w) }
         }
-        // An active whole-body pose constraint already supplies its reaction.
-        // Do not also spread a force/torque reaction onto the light skin, or run
-        // the old free-body brake against the heavy local hand mass.
-        // Standalone / pinned legacy controls retain their separate existing behavior.
-        if !constrainedBody {
         // 自平衡：净力按质量分摊扣回，净力矩按转动惯量分摊扣回。分摊用气球自身的质量分布（扣掉手的附加质量），
         // 否则手的质量占大头时反作用力几乎全部落回受力面，等于没施力。
+        // 被抓取时（constrainedBody）按从结口量起的弧长平滑排除气嘴/颈部，避免反作用力抽打结口；
+        // 未抓取（悬空/钉住）保持全周均匀分布与旧刚体阻尼。
         var net = Vector2.zero
         for f in applied { net += f }
         let hand = body.extraVertexMass
         @inline(__always) func bodyMass(_ i: Int) -> Double {
             hand.isEmpty ? body.solverMasses[i] : max(body.solverMasses[i] - hand[i], 1e-9)
         }
+        let reactionWeights = constrainedBody ? Self.surfaceForceReactionWeights(body: body, bodyMass: bodyMass) : nil
+        var wm = [Double](repeating: 0.0, count: n)
         var mTotal = 0.0
-        for i in 0..<n { mTotal += bodyMass(i) }
+        for i in 0..<n {
+            let m = (reactionWeights?[i] ?? 1.0) * bodyMass(i)
+            wm[i] = m
+            mTotal += m
+        }
         if mTotal > 0 {
-            for i in 0..<n { applied[i] -= net * (bodyMass(i) / mTotal) }
+            for i in 0..<n { applied[i] -= net * (wm[i] / mTotal) }
         }
         // 力矩要绕质量中心扣，不是绕顶点平均：绕顶点平均扣时Σ(-perp(r)·α·m) = -α·perp(M·(质心 - 顶点平均))不为零，
         // 等于每子步给气球注入一股净力（实测拉扯14 N时气球以1.3 m/s飞出去）。扣完再收一次净力，保证合力严格为零。
         var com = Vector2.zero
-        for i in 0..<n { com += body.solverPositions[i] * bodyMass(i) }
+        for i in 0..<n { com += body.solverPositions[i] * wm[i] }
         if mTotal > 0 { com *= 1.0 / mTotal }
         var torque = 0.0
         var inertia = 0.0
         for i in 0..<n {
             let r = body.solverPositions[i] - com
             torque += r.x * applied[i].y - r.y * applied[i].x
-            inertia += bodyMass(i) * r.lengthSquared
+            inertia += wm[i] * r.lengthSquared
         }
         if inertia > 1e-12 {
             let alpha = torque / inertia
             for i in 0..<n {
                 let r = body.solverPositions[i] - com
-                applied[i] -= Vector2(x: -r.y, y: r.x) * (alpha * bodyMass(i))
+                applied[i] -= Vector2(x: -r.y, y: r.x) * (alpha * wm[i])
             }
         }
         if mTotal > 0 {
             var residual = Vector2.zero
             for f in applied { residual += f }
-            for i in 0..<n { applied[i] -= residual * (bodyMass(i) / mTotal) }
+            for i in 0..<n { applied[i] -= residual * (wm[i] / mTotal) }
         }
+        if !constrainedBody {
         // 刚体阻尼（决策87、91）：按住期间把整只气球的平移与自转也压住，等价于「手按着球」。只动刚体模态，不碰形变。
         // 刚体模态与力的分布都必须用积分实际用的质量（含手的附加质量），不能用扣掉手的`bodyMass`：
         // 手的附加质量是气球本身的十倍且全压在受力面上，按`bodyMass`分布时同一个「刚体」阻尼场在受力面上
@@ -4323,6 +4377,76 @@ public final class PhysicsWorld {
         }
         }
         for i in 0..<n { body.externalForces[i] += applied[i] }
+    }
+
+    /// Computes per-vertex self-balancing reaction weights for a grabbed body,
+    /// smoothly excluding the neck/nozzle by inflated arc length from the knot.
+    private static func surfaceForceReactionWeights(body: SoftBalloon,
+                                                    bodyMass: (Int) -> Double) -> [Double] {
+        let n = body.vertexCount
+        var w = [Double](repeating: 1.0, count: n)
+        guard let nz = body.nozzle, n > 0 else { return w }
+        var s = [Double](repeating: .infinity, count: n)
+        var queue: [Int] = []
+        var head = 0
+        for seed in [nz.knotA, nz.knotB, nz.lipA, nz.lipB] where seed >= 0 && seed < n {
+            if s[seed] > 0 {
+                s[seed] = 0.0
+                queue.append(seed)
+            }
+        }
+        while head < queue.count {
+            let u = queue[head]
+            head += 1
+            let su = s[u]
+            if su >= 0.082 { continue }
+            let fwd = body.nextVertex[u]
+            if fwd >= 0 && fwd < n {
+                let cand = su + (body.solverPositions[fwd] - body.solverPositions[u]).length
+                if cand < s[fwd] {
+                    s[fwd] = cand
+                    queue.append(fwd)
+                }
+            }
+            let bwd = body.prevVertex[u]
+            if bwd >= 0 && bwd < n {
+                let cand = su + (body.solverPositions[u] - body.solverPositions[bwd]).length
+                if cand < s[bwd] {
+                    s[bwd] = cand
+                    queue.append(bwd)
+                }
+            }
+        }
+        let regions = body.worldRegionInputs
+        var throatVertices = Set<Int>()
+        if regions.indices.contains(nz.regionIndex), regions[nz.regionIndex].isThroat {
+            throatVertices.formUnion(regions[nz.regionIndex].vertexIDs)
+        }
+        for i in 0..<n {
+            if throatVertices.contains(i) || s[i] <= 0.048 {
+                w[i] = 0.0
+            } else if s[i] < 0.082 {
+                let t = (s[i] - 0.048) / 0.034
+                w[i] = t * t * (3.0 - 2.0 * t)
+            }
+        }
+        var rawTotal = 0.0
+        var weightedTotal = 0.0
+        for i in 0..<n {
+            let mi = bodyMass(i)
+            rawTotal += mi
+            weightedTotal += w[i] * mi
+        }
+        if weightedTotal < 0.1 * rawTotal {
+            for i in 0..<n { w[i] = 1.0 }
+        }
+        return w
+    }
+
+    private static func shouldUpdateCursorPullPatch(point: Vector2, state: SurfaceForceState) -> Bool {
+        guard let origin = state.origin, let out = state.originOutward, out != .zero else { return true }
+        let inward = -(point - origin).dot(out)
+        return inward <= 0.015
     }
 
     /// 把「手的有效质量」按权重加到受力面顶点上（决策79）；`patch`为空时清除。

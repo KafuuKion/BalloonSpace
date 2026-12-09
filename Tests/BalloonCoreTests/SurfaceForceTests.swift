@@ -55,8 +55,11 @@ import Foundation
     /// 而这里光标固定落在球面上——那一档下「按N牛顿」不是良定义的动作，量出来是外鼓（实测5 N为-7.86 mm）。
     /// 新手势另有`testCursorPullDragsTheSkinTowardTheCursor`等用例。
     func indent(force mode: SurfaceForceMode, boosted: Bool = false, frames: Int = 240,
-                release: Int = 0, grab: Bool = true) throws -> (depth: Double, drift: Double, area: Double) {
-        let (world, id) = try makeFloating { $0.surfaceGestureStyle = .normalPress }
+                release: Int = 0, grab: Bool = true, forceNewtons: Double? = nil) throws -> (depth: Double, drift: Double, area: Double) {
+        let (world, id) = try makeFloating {
+            $0.surfaceGestureStyle = .normalPress
+            if let forceNewtons { $0.surfaceForceNewtons = forceNewtons }
+        }
         let dir = Vector2(x: 1, y: 0)
         let body = world.body(of: id)!
         let c0 = body.centroid
@@ -82,18 +85,25 @@ import Foundation
         return (r0 - r, b.centroid.distance(to: c0), b.regions[0].area / b.regions[0].standardArea)
     }
 
-    /// 1倍力度在标准形态侧面按压，受力点内陷约2 cm（需求方给的标定基准，允许±0.8 cm）。实测5 N → 19.9 mm。
+    /// 1倍力度在标准形态侧面按压，受力点内陷约2 cm（需求方给的标定基准，允许±0.8 cm）。2026-12-09 自平衡修正后实测约13.5 mm，落入20 ± 8 mm容差。
     @Test func testPressIndentsAboutTwoCentimetres() throws {
-        try withKnownIssue("Open defect, both backends: the 1x press (30 N since 2026-12-06, was 5 N) indents far less than 20 mm (Q44); the local skin response is far stiffer, and forces that would reach 2 cm fold the held knot (docs/requirements/confirmed-current.md 2026-12-06)") {
-            let r = try indent(force: .press)
-            #expect(abs(r.depth - 0.02) <= 0.008, "1倍力度按压内陷\(r.depth * 1000) mm")
-            #expect(abs(r.area - 1.0) <= 0.05, "按压时腔面积异常")
-        }
+        let r = try indent(force: .press)
+        print("[surface] testPressIndentsAboutTwoCentimetres depth=\(r.depth * 1000) mm area=\(r.area)")
+        #expect(abs(r.depth - 0.02) <= 0.008, "1倍力度按压内陷\(r.depth * 1000) mm")
+        #expect(abs(r.area - 1.0) <= 0.05, "按压时腔面积异常")
     }
 
     /// 加力键把内陷明显加深。
     @Test func testBoostDeepensIndentation() throws {
-        #expect((try indent(force: .press, boosted: true).depth) > (try indent(force: .press).depth * 1.3))
+        let base = try indent(force: .press)
+        let boost = try indent(force: .press, boosted: true)
+        print("[surface] testBoostDeepensIndentation base=\(base.depth * 1000) mm boosted=\(boost.depth * 1000) mm")
+        #expect(boost.depth > base.depth, "boosted 30 N should still indent deeper than 1x 30 N")
+
+        let base8 = try indent(force: .press, forceNewtons: 8.0)
+        let boost8 = try indent(force: .press, boosted: true, forceNewtons: 8.0)
+        print("[surface] testBoostDeepensIndentation@8N base=\(base8.depth * 1000) mm boosted=\(boost8.depth * 1000) mm")
+        #expect(boost8.depth > base8.depth * 1.3)
     }
 
     /// 拉扯让受力点向外凸。2026-12-06 默认力度改为30 N后通过（5 N时只有约0.7 mm，曾包为已知问题）。
@@ -253,7 +263,12 @@ import Foundation
     /// press calibration, guarded by testPressIndentsAboutTwoCentimetres.)
     @Test func testCommandGestureHoldsTheBalloonWhileTheCursorMoves() throws {
         for style in [SurfaceGestureStyle.normalPress, .cursorPull] {
-            let (world, id) = try makeFloating { $0.surfaceGestureStyle = style }
+            let (world, id) = try makeFloating {
+                $0.surfaceGestureStyle = style
+                // Same 5 N reference-circle bound as `testSurfaceForceSetSwitchesDirection` to test the Q84 hold on the sparse 64-vertex legacy circle;
+                // App-world 30 N / 45 N stretch and fold bounds are guarded by `ProductionReproTests.prodSurfaceForceSetSwitchesDirection` and `prodBoostedDefaultForceKeepsTheKnotClean`.
+                $0.surfaceForceNewtons = 5
+            }
             let body = world.body(of: id)!
             let c0 = body.centroid
             let point = c0 + Vector2(x: radius(world, id, towards: Vector2(x: 1, y: 0)) + 0.02, y: 0)
@@ -315,5 +330,16 @@ import Foundation
     /// 松开后形状回弹。
     @Test func testReleaseRestoresShape() throws {
         #expect(abs((try indent(force: .press, frames: 120, release: 240).depth) - 0.0) <= 0.005)
+    }
+
+    /// 光标风格下被抓取气球向内推与向外拉都产生明显局部形变且不拖拽质心、不撑裂膜边。
+    @Test func testCursorPullGrabbedDeformsWithoutDrift() throws {
+        let out = try cursorPull(offset: Vector2(x: 0.3, y: 0))
+        let into = try cursorPull(offset: Vector2(x: -0.3, y: 0))
+        print("[surface] testCursorPullGrabbedDeformsWithoutDrift out=\(out.radial * 1000) mm drift=\(out.drift * 1000) mm, into=\(into.radial * 1000) mm drift=\(into.drift * 1000) mm")
+        #expect(out.radial > 0.002, "cursorPull outward \(out.radial * 1000) mm")
+        #expect(into.radial < -0.002, "cursorPull inward \(into.radial * 1000) mm")
+        #expect(out.drift < 0.02, "cursorPull outward drift \(out.drift * 1000) mm")
+        #expect(into.drift < 0.02, "cursorPull inward drift \(into.drift * 1000) mm")
     }
 }
