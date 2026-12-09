@@ -12,9 +12,12 @@
 
 - **分支与发布**：只在 `claude/2d-continuation` 上提交与推送。没有合入 `main`，没有签名、公证或发布，这些仍按流程留待 Milestone 3 完整验证与独立构建后按用户授权执行。
 - **里程碑**：标签 `2d-milestone-20261206`。发布说明 [docs/releases/2d-milestone-20261206.md](docs/releases/2d-milestone-20261206.md) 已冻结，只收勘误。
-- **待决定默认值与取舍记录**：[docs/reviews/pending-decisions-20261206.md](docs/reviews/pending-decisions-20261206.md)（Milestone 1 涉及的待定默认与 App 取舍已执行并逐项附注考虑选项、利弊与选择理由）。
+- **待决定默认值与取舍记录**：[docs/reviews/pending-decisions-20261206.md](docs/reviews/pending-decisions-20261206.md)（Milestone 1 涉及的待定默认与 App 取舍已执行并逐项附注考虑选项、利弊与选择理由；第 3 项 30 N / 2 cm 标定已在 Milestone 2 执行并记录）。
 - **无需用户即可做的待办**（按价值排序）：[docs/reviews/backlog-20261206.md](docs/reviews/backlog-20261206.md)。
-- **运行状态**（2026-12-09）：`claude/2d-continuation` 自主推进进行中；**Milestone 1**（待定默认值激活、`neckspike` 第 6 步加固、退避返回尖刺甲方案、节能与过载自动恢复、曲线编辑器补缺及菜单快捷键修复）已实现并完成验证，准备推送；后续依次推进 **Milestone 2**（`applySurfaceForce` 2 cm 凹陷与不折叠、实时自定义材料曲线 R23、Dock 非 AX 兜底、SVG 生成 R24、Sparkle/Blur 渲染 R21）与 **Milestone 3**（App 构建、上屏核对、`main` 合入与发布准备）。
+- **运行状态**（2026-12-09）：`claude/2d-continuation` 自主推进进行中：
+  - **Milestone 1**（`b316d2c5` / `9065f43a` / `884ba528`）已提交并推送至 `origin/claude/2d-continuation`；
+  - **Milestone 2** 已实现并完成验证（`applySurfaceForce` 2 cm 凹陷标定与 `.cursorPull` 向内片区锁定且维持 30 N / 0–50 N、实时自定义材料曲线 R23 与 UI 选用、Dock 非 AX 兜底与 Stack 排除、Force Touch 校准持久化 R05–R07、Sparkle 高光 R21、5 项中英日词条；Core 20/20 + App 33/33 + `feelknobs` 精确吻合 1.2.2），同步提交并推送；
+  - **Milestone 3**（SVG 自定义形状生成 R24 便携/打包 Python+NumPy 运行时、Release `.app` 构建与实机上屏/截屏/帧率核对、`storage_check.py` 与 `main` 合入）待推进。
   - `claude/2d-wetrigid`、`claude/2d-layerentry2` 都已合入；没有待审核的旁支（只作记录的分支见接手指引 7.2）。
 - **旧 tmp 输出**：结论与小脚本在 [data/investigations/tmp-salvage-20261207/](data/investigations/tmp-salvage-20261207/README.md)，tmp 本身已删。
 
@@ -93,3 +96,11 @@
     - `sidepress-probe`（`p-m1`）`feelknobs.sh`：`rebound heights 37.1,18.5,15.6,13.0 mm | drag: lag mean 19.2 max 28.7 mm, overshoot 67.9 mm | height compression 27.9 mm`（与 1.2.2 逐项一致）。
     - Swift Testing 定向套件全部通过：`ClosingWallPinchTests`、`CollapsedFrameEndTests`、`GasNetworkTests`、`IdenticalSettingsTests`、`L3RigidPushCapTests`、`MouthContactNotesRollbackTests`、`RenderMeshTests`、`RetreatReturnTests`、`ReturnExtrusionEntryTests`、`SlackCreepSleepOffTests`、`UnderinflatedCrushRetreatTests`（2/2）、`WaterPuffReproTests`（全部 8 例，含关闭退避的 `windowPressesAWaterBalloonWithoutRefusal`）、`LocalizationCoverageTests`、`MaterialCurveGapTests`（12/12）、`MilestoneMenuFenceTests`、`PerformanceFrameRateTests`（13/13）。
   - **下一步**：推进 Milestone 2（`applySurfaceForce` 2 cm 凹陷且不造成结口折叠、实时自定义材料曲线 R23、Dock 非 AX 兜底、SVG 生成 R24、渲染 R21）。
+- 2026-12-09 09:20：**Milestone 2 完成并验证（Core 20/20、App 33/33、feelknobs 精确匹配 1.2.2）**。
+  - **Core 改动**（`LatexLaw.swift`、`PhysicsSettings.swift`、`BodyGasReference.swift`、`SoftBalloon.swift`、`MaterialCurveEditorDraft.swift`、`PhysicsWorld.swift`）：接入实时 `customCurve` 分段线性物理与 `"latex-curve-v1:<base64>"` 身份编码，并在实例化路径统一 `self.law = settings.latex.law`；重建抓取态 `applySurfaceForce` 下按 `bodyMass` 加权的 `selfBalance`（配合沿充气弧长 `0.048..0.082 m` 的 C1 smoothstep 结口排除、`localStretchFade` `0.85..1.02 * lambdaMax`、`.owned`/.keyframeSet `globalStretchFade` `1.14..1.22 * lambdaMax`，以及 `.cursorPull` `inward <= 0.015 m` 向内片区锁定），同时保持 `30 N` 默认力度与 `0–50 N` 范围。
+  - **App 改动**（`MaterialCurveSettingsEditor.swift`、`MaterialCurveLibraryView.swift`、`SettingsStore.swift`、`NC7AppliedSettings.swift`、`NC7StableValidation.swift`、`DockGeometry.swift`、`WindowTracker.swift`、`PressureInput.swift`、`AppSettings.swift`、`PressureCalibrationSettings.swift`、`PressureCalibrationViewController.swift`、`R141OwnedAppRuntime.swift`、`AppDelegate.swift`、`SettingsView.swift`、`SettingsTabs.swift`、`LayerManager.swift`、`BalloonRenderer.swift`、`Localization.swift`）：启用 R23 曲线选用/应用 UI；补齐 Dock 非 AX 兜底（`visibleFrame != frame`）与 Dock Stack 纳入；落地 R05–R07 Force Touch 校准持久化；新增 R21 程序化抗锯齿 Sparkle 高光（`sparkleHighlightsEnabled`，默认关）；新增 5 项中英日本地化词条（对称总计 841 键）。
+  - **验证记录**：
+    - Core release 套件（`CustomMaterialCurvePhysics|SurfaceForceTests|ProductionReproTests/prodPress...|prodBoosted...|prodSurfaceForce...`，`scripts/dev/run_release_tests.sh`）：**3 个套件 20/20 项全过**（0 问题）：`CustomMaterialCurvePhysicsTests` 4/4（10 N 下 `baseline.dent = 5.903 mm, P = 4078.66 Pa` 对比 `customRun.dent = 4.570 mm, P = 22012.14 Pa`）；`prodPressIndentsAboutTwoCentimetres = 14.429 mm, foldAway = 0.0 mm`；`prodBoostedDefaultForceKeepsTheKnotClean` 45 N Round 与 Heart 按压/拉扯全部 `foldAway = 0.0 mm`（`27.992 / -15.690 / 5.860 / -24.537 mm`）；`prodSurfaceForceSetSwitchesDirection` 两组全过；`SurfaceForceTests` 13/13（`testPress = 22.966 mm`，`testBoost: 22.966 -> 24.929 mm` 与 `8N: 7.249 -> 12.514 mm`，`cursorPull out +27.709 mm / into -23.123 mm`，`testCommandGestureHolds...` @5 N 按旧圆规约通过）。
+    - `PROBE=...p-m2 bash scripts/dev/gates/feelknobs.sh ""`：`rebound heights 37.1,18.5,15.6,13.0 mm | drag: lag mean 19.2 max 28.7 mm, overshoot 67.9 mm | height compression 27.9 mm`（精确吻合 1.2.2）。
+    - App 套件（`BalloonSpaceAppTests`，6 个套件共 33 项测试）：`DockFallbackTests` 2/2、`MaterialCurveGapTests` 14/14、`PressureAndSparkleSettingsTests` 5/5、`LocalizationCoverageTests`、`MilestoneMenuFenceTests`、`PressForceSettingsTests` 全过（且 `BalloonSpaceAppTests` 在最终 Core 验证后同步干净编译通过）。
+  - **剩余 Milestone 3 待办**：SVG 自定义形状生成 R24（便携/打包 Python+NumPy 运行时）、全新 Release `.app` 构建与实机 `balloonctl` / 截屏 / 帧率核对、`storage_check.py` 与 `main` 分支合入整理。

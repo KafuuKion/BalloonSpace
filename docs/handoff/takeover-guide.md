@@ -62,7 +62,7 @@ cp $TMPDIR/balloonspace-claude/mainprobe/release/sidepress-probe $TMPDIR/balloon
 ```
 
 - 每个要比较的提交都冻结一份副本。闸门正在用某个二进制时，不要重建它。
-- 已有的冻结探针在 `$TMPDIR/balloonspace-claude/mainprobe-frozen/`。最近的基线是 `p-0f8c2937`（AT 合入后；之后到 49096c55 只改了文档、注释、App，以及 `prepareIdleSleep` 对 `.applySettings` 的比较）。探针不在帧中途发 `.applySettings`，所以这些改动对它逐位不变。
+- 已有的冻结探针在 `$TMPDIR/balloonspace-claude/mainprobe-frozen/`。最近的基线是 `p-0f8c2937`（AT 合入后；之后到 49096c55 只改了文档、注释、App，以及 `prepareIdleSleep` 对 `.applySettings` 的比较）。探针不在帧中途发 `.applySettings`，所以这些改动对它逐位不变。〔2026-12-09 更新：后续基线探针已包括 `2026-12-07` `p-dryfix2`/`p-quietns` 与 `2026-12-09` `p-m1`/`p-m2`（`feelknobs` 仍严格吻合 1.2.2：`37.1,18.5,15.6,13.0 mm` / `19.2 mm` / `27.9 mm`）。〕
 
 **闸门**（详见 scripts/dev/gates/README.md）：
 
@@ -84,6 +84,8 @@ python3 $G/wsweep-summ.py $BS_GATE_TMP/ws-on
 ```bash
 BALLOON_SWIFTPM_SCRATCH_PATH=$TMPDIR/balloonspace-claude/build-app BALLOON_SVG_AUTHORING_RUNTIME=none SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX26.sdk bash scripts/build_app.sh release dev
 ```
+
+- 〔2026-12-09 更新：Milestone 3 含 R24 打包/便携 Python+NumPy 时，使用 staged `BALLOON_SVG_AUTHORING_RUNTIME=<staged_dir>` 而非 `=none`。〕
 
 1. 构建产物是 `build/BalloonSpaceNC7DailyDev.app`。
 2. 启动前确认 `~/Library/Application Support/BalloonSpace/SVGNextCandidate-SolutionA` 不存在。
@@ -172,7 +174,7 @@ HANDOFF 条目的时间用 `date '+%H:%M'` 取，本机时区 +08。
 | 分支 | 内容 | 接手说明 |
 |---|---|---|
 | `claude/2d-pressknot` | 按住按压时结口折叠的机理；诊断选项 `commandHoldReactsOnChamber`（9e8d2577，关，**不是修复**，ident-g 全同、未跑 Swift 测试） | `docs/handoff/threads/pressknot.md`；不合，除非做出了真正的修复 |
-| `claude/2d-firstpuff` | 首吹限速默认开 d4525d09 | 待决定页第 5 项；用户同意后只 `git cherry-pick d4525d09`，并把 GasNetworkTests `testRampToStandardCompletesOverTransition` 的等待延到约 1 s |
+| `claude/2d-firstpuff` | 首吹限速默认开 d4525d09 | 待决定页第 5 项；用户同意后只 `git cherry-pick d4525d09`，并把 GasNetworkTests `testRampToStandardCompletesOverTransition` 的等待延到约 1 s〔2026-12-09 更新：`claude/2d-firstpuff`（`d4525d09`）的核心改进已并入 Milestone 1（`b316d2c5`）。〕 |
 | `claude/2d-halfwin` 的 cf9bcd42 | AW 未编译的两个半高窗口测试 | halfwin.md 第 3 步（改为 `git cherry-pick cf9bcd42`） |
 | `claude/2d-neckspike` 的 c13e883f | 范围 4/5，改手感 | 只作记录 |
 | `claude/2d-pilenap` 的 d8d43f0e | `cornerwin` 草稿，构建被杀，无任何测量 | 只作记录；要用先编译、ident-g、闸门 |
@@ -278,6 +280,7 @@ HANDOFF 条目的时间用 `date '+%H:%M'` 取，本机时区 +08。
   - 手感不变，ident-g 关时全同。
 - **已试过不行**：AV 的原型掩码（`hangingNozzleMask` 加局部颈边）。它覆盖了球身大半（Round 166 个顶点里 126 个），凹陷随之几乎消失。
 - **注意**：按压一侧还有第二个原因没查清。权重做好后，若拉扯不折而按压仍折，按 AV 说明里的分段转储方法（结口顶点 161–165、第 123–130 帧）查，不要先调参。
+- 〔2026-12-09 更新：Milestone 2 已修复抓取态 `applySurfaceForce` 自平衡、结口权重排除（`0.048..0.082 m` C1 smoothstep）与 `.cursorPull` 向内片区锁定，同时保留 30 N 默认与 0–50 N 范围；`prodPressIndentsAboutTwoCentimetres`（`14.429 mm`）与 `SurfaceForceTests.testPressIndentsAboutTwoCentimetres`（`22.966 mm`）已去掉 `withKnownIssue` 通过，45 N 加力 Round/Heart 按压与拉扯 `foldAway = 0.0 mm`；上屏目检待 Milestone 3。〕
 
 ### 11.6 大堆不全入睡（pilenap）
 
@@ -298,6 +301,7 @@ HANDOFF 条目的时间用 `date '+%H:%M'` 取，本机时区 +08。
 - **⑥ 字段文本撤销**：只在提交时（`onSubmit` 或失焦）把旧值登记到表单自己的撤销栈（MaterialCurveEditorForm 里已有 `undoPointEdits` 的模式），不要逐键登记。
 - **⑧ 关表单清撤销历史**：这是有意的设计，自动备份已兜底。不改。
 - **⑤ 预览气压**：待用户决定，不做。
+- 〔2026-12-09 更新：④ 显示 ΔP、环境气压按钮与 ⑥ 字段文本撤销已在 Milestone 1（`b316d2c5`..`884ba528`）执行；Milestone 2 已进一步接通自定义张力曲线实时物理评估与 UI 选用/应用于后续新增气球（`CustomMaterialCurvePhysicsTests` 4/4、`MaterialCurveGapTests` 14/14），尚待 Milestone 3 实机 SettingsSheet 核对。〕
 
 ### 11.9 用户答复待决定页之后
 
@@ -310,6 +314,7 @@ HANDOFF 条目的时间用 `date '+%H:%M'` 取，本机时区 +08。
 - **recoveryRetreatEasesOutAfterPasses 改默认开**：同上。另外测试 `CollapsedFrameEndTests` 要跑。
 - **首吹限速**：见第 7 节表格最后一行。
 - **resetCountOnLaunch**：只改 App 设置的默认值。注意 SettingsStore 的迁移：已保存的旧值不要被覆盖，只有新安装用新默认。迁移写法参考 2026-12-06 按压力度 5 → 30 N（`SettingsStore.swift` 约 120 行）。
+- 〔2026-12-09 更新：§11.8（曲线 UI 缺口）与 §11.9（Milestone 1 默认值与迁移）已于 Milestone 1（`b316d2c5`..`884ba528`）执行；§11.5（`applySurfaceForce` 2 cm 凹陷与 45 N 结口清洁，同时保持 30 N 默认）以及 R23 实时曲线、Dock 非 AX 兜底、Force Touch 校准持久化与 Sparkle 高光开关已于 Milestone 2 执行并验证；剩余 Milestone 3 为 SVG R24、Release `.app` 构建与上屏/FPS 检查、存储检查及向 `main` 整合。〕
 
 ## 12. 会话收尾（每次结束前）
 
