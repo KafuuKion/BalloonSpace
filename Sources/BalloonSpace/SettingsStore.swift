@@ -230,6 +230,9 @@ final class SettingsStore {
         p.shapeNeckSoftnessDefault = s.shapeNeckSoftnessDefault
         p.globalSizeScale = s.globalSizeScale
         p.latex = s.latex
+        p.latex.customCurve = s.materialCurves.selectedID.flatMap { id in
+            s.materialCurves.configurations.first { $0.id == id }
+        }
         // 覆盖表只认内置五种（IF-5）：自定义气体的摩尔质量在`customGases`里，
         // 两边都写会让改过名的旧条目反过来盖住新定义
         let builtInIDs = Set(GasSpecies.builtInDefinitions.map { $0.id })

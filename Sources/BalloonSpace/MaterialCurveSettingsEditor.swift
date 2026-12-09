@@ -11,6 +11,7 @@ final class MaterialCurveSettingsEditor {
     var draft: MaterialCurveEditorDraft
     /// Backup of `original` written before a save replaced an existing curve.
     private(set) var lastBackup: String?
+    private(set) var appliedToFutureBirths = false
     private var closed = false
     convenience init(store: SettingsStore, curve: MaterialCurveConfiguration) {
         self.init(curve: curve, current: { store.settings.materialCurves },
@@ -36,9 +37,9 @@ final class MaterialCurveSettingsEditor {
         // A stored library this build cannot read is never replaced by a save.
         try MaterialCurveLibraryUnreadable.refuseWriteIfUnreadable(libraryUnreadable())
         guard !closed, currentLibrary() == original else { throw MaterialCurveFailure.staleEditor }
-        // Dynamic custom-law callers, cold identity and failure propagation are not
-        // accepted yet, including in non-daily candidate builds. Library-only editing remains usable.
-        guard !applyToFutureBirths else { throw MaterialCurveFailure.candidateDisabled }
+        if applyToFutureBirths && !MaterialCurveCandidatePolicy.enabled {
+            throw MaterialCurveFailure.candidateDisabled
+        }
         var curve = try draft.validatedCurve()
         if asNewCurve {
             var id = UUID().uuidString
@@ -46,12 +47,14 @@ final class MaterialCurveSettingsEditor {
             curve = try MaterialCurveConfiguration(id: id, name: curve.name, maxStretch: curve.maxStretch,
                 points: curve.points, pressurePreview: curve.pressurePreview)
         }
-        let library = try original.replacing(curve, selectedID: original.selectedID)
+        let selectedID = applyToFutureBirths ? curve.id : original.selectedID
+        let library = try original.replacing(curve, selectedID: selectedID)
         // An edit that overwrites a stored curve keeps the previous library on disk first.
         if let replaced = original.configurations.first(where: { $0.id == curve.id }), replaced != curve {
             lastBackup = MaterialCurveLibraryFile.backup(original, root: backupRoot)
         }
         try commit(library)
+        appliedToFutureBirths = applyToFutureBirths
         closed = true
     }
     static func select(_ id: String?, in store: SettingsStore) throws {

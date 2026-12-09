@@ -56,7 +56,7 @@ final class BalloonRenderer {
         var overlayShape: (SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>)
         /// 逐层颜色：rgb着色、a着色强度。
         var overlayTint: (SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>)
-        /// 花纹色：玛瑙用`tint0`（纹路色）；彩云三个都用。a未使用。
+        /// 花纹色：玛瑙用`tint0`（纹路色）；彩云三个都用。`tint0.w`用作高光微闪开关（0关、1开），`tint1.w`/`tint2.w`未使用。
         var tint0: SIMD4<Float>
         var tint1: SIMD4<Float>
         var tint2: SIMD4<Float>
@@ -400,7 +400,7 @@ final class BalloonRenderer {
         float4 overlayPlacement[4];// xy锚点 z半宽 w旋转
         float4 overlayShape[4];    // x半高 y片索引 z不透明度 w着色模式
         float4 overlayTint[4];     // rgb着色 a强度
-        float4 tint0;          // 花纹色1
+        float4 tint0;          // 花纹色1；w=高光微闪开关（0关 1开）
         float4 tint1;          // 花纹色2（彩云）
         float4 tint2;          // 花纹色3（彩云）
         float4 lightPositions[8];
@@ -857,12 +857,36 @@ final class BalloonRenderer {
             gainRGB = mix(gainRGB, gainRGB * shift * 1.6, clamp(in.iridGain * fres, 0.0, 1.0));
         }
         // 高光是加在已经预乘过的颜色上的加性光：它让球皮更亮，但不改变遮挡关系
+        float sparkleAdd = 0.0;
+        if (u.tint0.w > 0.5) {
+            float highlightMask = smoothstep(0.08, 0.45, spec + rim * 0.75)
+                                * clamp(continuousOptics ? u.extra.x * opticalStretch : in.specular, 0.0, 2.0);
+            float2 grid = puv * 56.0;
+            float2 cell = floor(grid);
+            float2 f = fract(grid);
+            float h1 = pHash(cell + float2(13.7, 29.3) + u.patternB.xy);
+            float h2 = pHash(cell * 1.37 + float2(7.1, 19.3));
+            float h3 = pHash(cell * 2.11 + float2(41.9, 5.7));
+            float active = step(0.82, h1);
+            float2 center = float2(0.2 + 0.6 * h2, 0.2 + 0.6 * h3);
+            float2 delta = f - center;
+            float aa = max(length(fwidth(grid)) * 0.75, 0.035);
+            float dotGlint = 1.0 - smoothstep(0.06, 0.06 + aa, length(delta));
+            float starAxis = (1.0 - smoothstep(0.015, 0.015 + aa * 0.5, abs(delta.x)))
+                           * (1.0 - smoothstep(0.08, 0.24 + aa, abs(delta.y)))
+                           + (1.0 - smoothstep(0.015, 0.015 + aa * 0.5, abs(delta.y)))
+                           * (1.0 - smoothstep(0.08, 0.24 + aa, abs(delta.x)));
+            float glint = clamp(dotGlint + starAxis * 0.45, 0.0, 1.0);
+            float edrHeadroom = u.patternC.w > 0.5 ? 1.85 : 0.75;
+            sparkleAdd = active * glint * highlightMask * (0.65 + 0.35 * h1) * edrHeadroom;
+            gainRGB += float3(sparkleAdd);
+        }
         float3 rgb = base * a + gainRGB * (0.35 + 0.65 * a);
         // alpha永远不能超过1（无论SDR还是EDR，预乘alpha的source-over合成都要求这一条）；
         // rgb在EDR渲染目标（rgba16Float，u.patternC.w非0）上不钳到1.0，
         // 让决策124的镜面高光能亮过白色上限（EDR渲染侧待办）——
         // 关掉开关时u.patternC.w恒为0，这一分支不会被走到，输出与改前逐位相同。
-        float alphaOut = min(a + gain * 0.35, 1.0);
+        float alphaOut = min(a + (gain + sparkleAdd) * 0.35, 1.0);
         if (u.patternC.w > 0.5) {
             return float4(rgb, alphaOut);
         }
@@ -1290,6 +1314,8 @@ final class BalloonRenderer {
     static let diffuseGainAtFullSlider: Float = 0.36
     /// 镜面高光强度（滑块值0到1），与散射分开控制（需求方2026-09-16：高光过强且不受光照强度滑块控制）。
     var specularGain: Float = 0.45
+    /// 高光微闪开关（R21）：默认关。
+    var sparkleHighlightsEnabled = false
     /// 高光的主光方向（世界坐标的xy，屏幕左上方来光）。固定不变，否则气球一转高光就跳（决策128）。
     static let keyLightDirection = SIMD2<Float>(-0.62, 0.62)
     /// 每只气球最多参与光照演算的光源数（需求4.2.3.3要求可设置；着色器上限8）。
@@ -2036,6 +2062,7 @@ final class BalloonRenderer {
                     // 连接线／辉光／描边的`patternC`整个清零，这个标记不会漏到那些路径上。
                     if edrTarget { uniforms.patternC.w = 1 }
                     uniforms.tint0 = d.pattern.tints.0
+                    uniforms.tint0.w = sparkleHighlightsEnabled ? 1 : 0
                     uniforms.tint1 = d.pattern.tints.1
                     uniforms.tint2 = d.pattern.tints.2
                     var liquidOrigins = (SIMD4<Float>.zero, SIMD4<Float>.zero, SIMD4<Float>.zero,

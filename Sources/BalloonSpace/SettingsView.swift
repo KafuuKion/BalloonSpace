@@ -511,7 +511,7 @@ struct GeneralSettingsTab: View {
             Section(L("触摸板压力")) {
                 Button(L("校准当前气球画布")) { model.preparePressureCalibration() }
                 Text(L(model.pressureCalibrationMessageKey)).font(.caption)
-                Text(L("校准结果只在本次启动内有效，不会保存；下次启动需重新校准。"))
+                Text(L("校准结果会自动保存并在下次启动时恢复，可随时重新校准。"))
                     .font(.caption).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 let instructions = Self.mouseSurfaceInstructions(model.settings)

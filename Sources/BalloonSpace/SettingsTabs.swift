@@ -675,6 +675,8 @@ struct PhysicsSettingsTab: View {
                 Text(L("可用高光亮度取决于显示器和当前亮度条件。支持扩展亮度时，受光部分可超过普通白色；其余部分保持原有颜色和亮度。"))
                     .font(.callout).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
+                Toggle(L("高光微闪（Sparkle）"), isOn: $model.settings.sparkleHighlightsEnabled)
+                    .disabled(!model.settings.lightingEnabled)
                 SectionResetButton(model: model) { d, s in
                     s.lightingEnabled = d.lightingEnabled
                     s.lightingGain = d.lightingGain
@@ -684,6 +686,7 @@ struct PhysicsSettingsTab: View {
                     s.windowLightingMultiplier = d.windowLightingMultiplier
                     s.windowLighting = d.windowLighting
                     s.edrHighlightsEnabled = d.edrHighlightsEnabled
+                    s.sparkleHighlightsEnabled = d.sparkleHighlightsEnabled
                 }
             }
             Section(L("球皮拉伸性质")) {

@@ -597,9 +597,13 @@ final class WindowTracker {
     static func isFullScreen(_ cgBounds: CGRect, screens: [ScreenProbe]) -> Bool {
         let window = pointsFrame(cgBounds: cgBounds, mainScreenTop: mainScreenTopPoints(screens: screens),
                                  insetPoints: 0)
-        return screens.contains { screen in
-            abs(window.minX - screen.frame.minX) < 2 && abs(window.minY - screen.frame.minY) < 2
-                && abs(window.width - screen.frame.width) < 2 && abs(window.height - screen.frame.height) < 2
+        return !fullScreenMatches(window, screens: screens).isEmpty
+    }
+
+    private static func fullScreenMatches(_ windowPoints: NSRect, screens: [ScreenProbe]) -> [ScreenProbe] {
+        screens.filter { screen in
+            abs(windowPoints.minX - screen.frame.minX) < 2 && abs(windowPoints.minY - screen.frame.minY) < 2
+                && abs(windowPoints.width - screen.frame.width) < 2 && abs(windowPoints.height - screen.frame.height) < 2
         }
     }
 
@@ -629,12 +633,13 @@ final class WindowTracker {
     }
 
     static func pointerWindowRegions(_ rawWindows: [[String: Any]], ownPID: pid_t,
-                                     mainScreenTop: CGFloat, dockPIDs: Set<pid_t>) -> [NSRect] {
+                                     mainScreenTop: CGFloat, dockPIDs: Set<pid_t>,
+                                     screens: [ScreenProbe] = [],
+                                     dockEdge: DockGeometry.Edge = .bottom) -> [NSRect] {
         let normalWindowLevel = Int(CGWindowLevelForKey(.normalWindow))
+        let screenFrames = screens.map(\.frame)
         return rawWindows.compactMap { info in
             guard let pid = (info[CGWindowRow.ownerPID] as? NSNumber)?.int32Value,
-                  !dockPIDs.contains(pid),
-                  info[CGWindowRow.ownerName] as? String != "Dock",
                   let layer = (info[CGWindowRow.layer] as? NSNumber)?.intValue, layer >= 0,
                   // Our Settings window can cover a behind balloon, just like
                   // another app's window. Our balloon surfaces use other levels.
@@ -643,9 +648,17 @@ final class WindowTracker {
                   let rect = CGWindowRow.rect(info[CGWindowRow.bounds]),
                   rect.minX.isFinite, rect.minY.isFinite, rect.width.isFinite, rect.height.isFinite,
                   rect.width > 0, rect.height > 0 else { return nil }
+            let points = pointsFrame(cgBounds: rect, mainScreenTop: mainScreenTop, insetPoints: 0)
+            let isDock = dockPIDs.contains(pid) || (info[CGWindowRow.ownerName] as? String == "Dock")
+            if isDock {
+                guard !screens.isEmpty,
+                      !isFullScreen(rect, screens: screens),
+                      DockGeometry.backgroundRect(points, screens: screenFrames, edge: dockEdge) == nil
+                else { return nil }
+            }
             // No 48 pt threshold, category/fullscreen filter, inset or world conversion.
-            // Dock's fullscreen containers are handled by its existing dedicated bar path.
-            return pointsFrame(cgBounds: rect, mainScreenTop: mainScreenTop, insetPoints: 0)
+            // Dock's fullscreen containers and bar are handled by its dedicated dockRegions path.
+            return points
         }
     }
 
@@ -983,15 +996,28 @@ final class WindowTracker {
             if ownerName == "Dock" || dockPIDs.contains(ownerPID) {
                 let points = WindowTracker.pointsFrame(cgBounds: cgBounds, mainScreenTop: mainScreenTop, insetPoints: 0)
                 let cgBackground = layer > 0 ? DockGeometry.backgroundRect(points, screens: screenFrames, edge: dockEdge) : nil
+                let fallbackBackground: NSRect?
+                if layer > 0, cgBackground == nil, axBackgrounds[windowID] == nil,
+                   retainedDock[windowID] == nil, axSample.availability == .unavailable,
+                   Self.isFullScreen(cgBounds, screens: screens) {
+                    fallbackBackground = Self.fullScreenMatches(points, screens: screens).compactMap {
+                        DockGeometry.fallbackDockRect(frame: $0.frame, visibleFrame: $0.visibleFrame, edge: dockEdge)
+                    }.first
+                } else {
+                    fallbackBackground = nil
+                }
                 dockRect = layer > 0
-                    ? (cgBackground ?? axBackgrounds[windowID] ?? retainedDock[windowID]) : nil
+                    ? (cgBackground ?? axBackgrounds[windowID] ?? retainedDock[windowID] ?? fallbackBackground) : nil
                 if let dockRect {
                     dockRegions.append(dockRect)
-                    let retained = cgBackground == nil && axBackgrounds[windowID] == nil
-                    let source = cgBackground != nil ? "CGWindow" : retained ? "lastConfirmedAXList" : "AXList"
+                    let retained = cgBackground == nil && axBackgrounds[windowID] == nil && fallbackBackground == nil
+                    let source = cgBackground != nil ? "CGWindow"
+                        : axBackgrounds[windowID] != nil ? "AXList"
+                        : retained ? "lastConfirmedAXList"
+                        : "visibleFrameFallback"
                     if retained {
                         nextConfirmedDock[windowID] = confirmedDock[windowID]
-                    } else if let screen = screenFrames.first(where: {
+                    } else if fallbackBackground == nil, let screen = screenFrames.first(where: {
                         DockGeometry.backgroundRect(dockRect, screens: [$0], edge: dockEdge) == dockRect
                     }) {
                         nextConfirmedDock[windowID] = ConfirmedDockBackground(pid: ownerPID,
@@ -1037,7 +1063,8 @@ final class WindowTracker {
         // together before window lifecycle work or the World queue.
         publishPointerWindows(.sampled(at: queryStart, interval: pollingInterval,
             regions: Self.pointerWindowRegions(rawWindows, ownPID: ownPID,
-                mainScreenTop: mainScreenTop, dockPIDs: dockPIDs),
+                mainScreenTop: mainScreenTop, dockPIDs: dockPIDs,
+                screens: screens, dockEdge: dockEdge),
             dockRegions: dockRegions), generation: generation)
         publishScreenCoveringWindows(Self.screenCoveringWindows(rawWindows, ownPID: ownPID,
             mainScreenTop: mainScreenTop, screens: screens), generation: generation)

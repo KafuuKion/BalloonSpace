@@ -111,6 +111,10 @@ struct NC7AppliedSettings {
         set(\.latex.c1, s.latex.c1)
         set(\.latex.c2, s.latex.c2)
         set(\.latex.hardenExponent, s.latex.hardenExponent)
+        let selectedCurve = s.materialCurves.selectedID.flatMap { id in
+            s.materialCurves.configurations.first { $0.id == id }
+        }
+        set(\.latex.customCurve, selectedCurve)
         // 覆盖表只认内置五种（IF-5）：自定义气体的摩尔质量在`customGases`里，
         // 两边都写会让改过名的旧条目反过来盖住新定义
         let builtInIDs = Set(GasSpecies.builtInDefinitions.map { $0.id })

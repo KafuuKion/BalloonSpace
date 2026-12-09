@@ -10,6 +10,7 @@ final class PressureCalibrationViewController: NSViewController {
     private let consumerAvailable: Bool
     private let supportedModes: [PressureMode]
     private let saveModePreference: (PressureMode) throws -> Void
+    private let saveConfiguration: (PressureConfiguration) throws -> Void
     private var cancelled = false
     private var statusKey = "功能默认关闭。先测量普通点击，再测量舒适重按。"
     private let status = NSTextField(wrappingLabelWithString: "")
@@ -33,15 +34,25 @@ final class PressureCalibrationViewController: NSViewController {
 
     init(profile: PressureProfile, consumerAvailable: Bool = false, supportedModes: [PressureMode] = [.depthPress, .amplify],
          preferredMode: PressureMode = .depthPress,
+         initialConfiguration: PressureConfiguration? = nil,
          saveModePreference: @escaping (PressureMode) throws -> Void = { _ in },
+         saveConfiguration: @escaping (PressureConfiguration) throws -> Void = { _ in },
          apply: @escaping (PressureConfiguration) throws -> Void,
          revoke: @escaping () throws -> Void) throws {
-        let initial = try PressureCalibrationSettings(profile: profile, preferredMode: preferredMode)
-        // A previously configured host must really be OFF, not merely displayed OFF.
+        let initial = try PressureCalibrationSettings(profile: profile, preferredMode: preferredMode,
+                                                      initialConfiguration: initialConfiguration)
+        // A previously configured host must match the initial state (OFF for fresh calibration,
+        // or the validated restored configuration when reopening Settings).
         try apply(initial.configuration)
         model = initial
         self.saveModePreference = saveModePreference
+        self.saveConfiguration = saveConfiguration
         self.apply = apply; self.revoke = revoke; self.consumerAvailable = consumerAvailable; self.supportedModes = supportedModes
+        if initial.configuration.enabled {
+            statusKey = "已按明确选择开启。"
+        } else if initial.hasInstalledRange {
+            statusKey = "校准已安装，效果仍关闭。重按值必须高于普通点击值。"
+        }
         super.init(nibName: nil, bundle: nil)
     }
     required init?(coder: NSCoder) { return nil }
@@ -103,10 +114,20 @@ final class PressureCalibrationViewController: NSViewController {
         refresh()
     }
 
+    private func applyAndSave(_ next: PressureConfiguration) throws {
+        let previous = model.configuration
+        try apply(next)
+        do { try saveConfiguration(next) }
+        catch {
+            try? apply(previous)
+            throw error
+        }
+    }
+
     private func refresh() {
         func display(_ value: Double?) -> String { value.map { String(format: "%.3f", $0) } ?? L("未标记") }
         values.stringValue = String(format: L("普通点击：%@；舒适重按：%@"),
-                                    display(model.draft.ordinary), display(model.draft.comfortable))
+                                    display(model.ordinary), display(model.comfortable))
         status.stringValue = L(statusKey)
         mode.selectItem(at: model.configuration.mode == .depthPress ? 0 : 1)
         mode.isEnabled = !cancelled
@@ -121,13 +142,15 @@ final class PressureCalibrationViewController: NSViewController {
         do {
             let selected: PressureMode = mode.indexOfSelectedItem == 0 ? .depthPress : .amplify
             if model.configuration.enabled && !supportedModes.contains(selected) {
-                try model.setEnabled(false, apply: apply)
+                try model.setEnabled(false, apply: applyAndSave)
             }
             let previous = model.configuration
             try model.selectMode(selected) { next in
                 try apply(next)
-                do { try saveModePreference(selected) }
-                catch {
+                do {
+                    try saveModePreference(selected)
+                    try saveConfiguration(next)
+                } catch {
                     try? apply(previous)
                     throw error
                 }
@@ -138,7 +161,7 @@ final class PressureCalibrationViewController: NSViewController {
     }
     @objc private func multiplierChanged() {
         guard !cancelled, consumerAvailable else { refresh(); return }
-        do { try model.setMultiplier(multiplier.doubleValue, apply: apply) }
+        do { try model.setMultiplier(multiplier.doubleValue, apply: applyAndSave) }
         catch { statusKey = "未应用压力倍率，请重新进入校准。" }
         refresh()
     }
@@ -146,7 +169,7 @@ final class PressureCalibrationViewController: NSViewController {
     @objc private func enableChanged() {
         guard consumerAvailable, supportedModes.contains(model.configuration.mode), !cancelled else { refresh(); return }
         do {
-            try model.setEnabled(enabled.state == .on, apply: apply)
+            try model.setEnabled(enabled.state == .on, apply: applyAndSave)
             statusKey = model.configuration.enabled ? "已按明确选择开启。" : "已关闭压力效果。"
         } catch { statusKey = "未开启：校准上下文已失效，请重新进入校准。" }
         refresh()
@@ -156,7 +179,7 @@ final class PressureCalibrationViewController: NSViewController {
         do {
             // Engineering initial relative hysteresis, not a physical safety limit
             // or user-mandated constant; existing mapper validates the measured range.
-            try model.install(hysteresis: (high - low) * 0.05, apply: apply)
+            try model.install(hysteresis: (high - low) * 0.05, apply: applyAndSave)
             statusKey = "校准已安装，效果仍关闭。重按值必须高于普通点击值。"
         } catch { statusKey = "未安装：请确认舒适重按高于普通点击，且校准上下文仍有效。" }
         refresh()
@@ -165,13 +188,18 @@ final class PressureCalibrationViewController: NSViewController {
     var isSessionActive: Bool { !cancelled }
 
     @objc private func cancelCalibration() { invalidate() }
-    func invalidate() {
+    func invalidate(preservePersisted: Bool = false) {
         guard !cancelled else { return }
         cancelled = true; pad.invalidate()
         // Revoke even if a configuration callback has failed. Do not re-enable
         // or mint a replacement calibration behind the user's back.
         do { try revoke(); statusKey = "校准已取消，压力效果关闭。重新校准需重新进入此页面。" }
         catch { statusKey = "此校准上下文已失效；本面板已停用。" }
+        if !preservePersisted {
+            var cleared = PressureConfiguration()
+            cleared.mode = model.configuration.mode
+            try? saveConfiguration(cleared)
+        }
         refresh()
     }
     func dismissPane() {

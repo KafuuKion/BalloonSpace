@@ -266,23 +266,50 @@ final class R141OwnedAppRuntime {
             return true
         }
     }
-    // Bind the calibrated desktop session to both existing consumers. Opening
-    // the pane still leaves pressure off until the user enables a mode.
     @MainActor
-    func makeFuturePressureSettings(host: AppKitPressureHost<BalloonID>,
-        calibration: AppKitPressureHost<BalloonID>.Coordinator.Calibration,
-        preferredMode: PressureMode, saveModePreference: @escaping (PressureMode) throws -> Void,
-        depthTuning: PressureDepthTuning = .initialVisual) throws -> PressureCalibrationViewController {
+    private func bindFuturePressureHost(
+        _ host: AppKitPressureHost<BalloonID>,
+        calibration: AppKitPressureHost<BalloonID>.Coordinator.Calibration
+    ) throws {
         _ = try host.calibrationProfile(for: calibration)
         queue.sync { pressureSettingsCalibration = calibration }
         host.demandSink = { [weak self] demand in self?.receiveFuturePressure(demand) }
         host.resumeDemandSink = { [weak self, weak host] demand in
-            guard let self,let host,(try? host.calibrationProfile(for:calibration)) != nil else {return false}
-            return self.resumeFuturePressure(demand,calibration:calibration)
+            guard let self, let host, (try? host.calibrationProfile(for: calibration)) != nil else { return false }
+            return self.resumeFuturePressure(demand, calibration: calibration)
         }
+    }
+
+    @MainActor
+    func restoreFuturePressure(
+        host: AppKitPressureHost<BalloonID>,
+        calibration: AppKitPressureHost<BalloonID>.Coordinator.Calibration,
+        configuration: PressureConfiguration,
+        depthTuning: PressureDepthTuning = .initialVisual
+    ) throws {
+        try configuration.validate()
+        try bindFuturePressureHost(host, calibration: calibration)
+        try configureFuturePressure(configuration, calibration: calibration, depthTuning: depthTuning)
+        try host.configure(configuration, for: calibration)
+    }
+
+    // Bind the calibrated desktop session to both existing consumers. Opening
+    // the pane keeps any restored calibration or leaves pressure off if uncalibrated.
+    @MainActor
+    func makeFuturePressureSettings(host: AppKitPressureHost<BalloonID>,
+        calibration: AppKitPressureHost<BalloonID>.Coordinator.Calibration,
+        preferredMode: PressureMode,
+        initialConfiguration: PressureConfiguration? = nil,
+        saveModePreference: @escaping (PressureMode) throws -> Void,
+        saveConfiguration: @escaping (PressureConfiguration) throws -> Void = { _ in },
+        depthTuning: PressureDepthTuning = .initialVisual) throws -> PressureCalibrationViewController {
+        try bindFuturePressureHost(host, calibration: calibration)
         let controller = try PressureCalibrationViewController(profile: host.calibrationProfile(for: calibration),
             consumerAvailable: true, supportedModes: [.depthPress,.amplify],
-            preferredMode: preferredMode, saveModePreference: saveModePreference,
+            preferredMode: preferredMode,
+            initialConfiguration: initialConfiguration,
+            saveModePreference: saveModePreference,
+            saveConfiguration: saveConfiguration,
             apply: { [weak self, weak host] config in
                 guard let self, let host else { throw IPCError("Pressure owner unavailable") }
                 _ = try host.calibrationProfile(for: calibration)
@@ -297,7 +324,7 @@ final class R141OwnedAppRuntime {
                     self.latestPressureDemand = nil; self.consumedPressure = nil
                 } }
             })
-        host.didInvalidate = { [weak controller] in controller?.invalidate() }
+        host.didInvalidate = { [weak controller] in controller?.invalidate(preservePersisted: true) }
         return controller
     }
     func receiveFuturePressure(_ demand: AppKitPressureHost<BalloonID>.Demand) {

@@ -876,6 +876,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if !LiquidReleaseBootstrap.isHeadless, settingsStore.settings.launchAtLogin {
             settingsStore.applyLaunchAtLogin(true)
         }
+        MainActor.assumeIsolated { restorePersistedPressureCalibrationIfNeeded() }
     }
 
     private func resetRestoredWorldInput() {
@@ -1144,6 +1145,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         applyHotkeySettings(settingsStore.settings)
         refreshR141Menus()
+        MainActor.assumeIsolated { restorePersistedPressureCalibrationIfNeeded() }
     }
 
     private func refreshR141Menus() {
@@ -3889,6 +3891,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @MainActor
+    private func restoredPressureConfigurationFromSettings() -> PressureConfiguration? {
+        let persisted = settingsStore.settings.pressureCalibration
+        guard !persisted.ranges.isEmpty else { return nil }
+        let config = PressureConfiguration(
+            enabled: persisted.enabled,
+            mode: settingsStore.settings.pressureModePreference,
+            ranges: persisted.ranges,
+            multiplier: persisted.multiplier
+        )
+        guard (try? config.validate()) != nil else { return nil }
+        return config
+    }
+
+    @MainActor
+    private func restorePersistedPressureCalibrationIfNeeded() {
+        guard let runtime = r141OwnedRuntime,
+              layers.futurePressureHost == nil,
+              layers.router != nil,
+              layers.nativeDesktopVisible || (layers.r141PreviewDiagnostics()["windowVisible"] as? Bool == true),
+              let config = restoredPressureConfigurationFromSettings() else { return }
+        do {
+            let host = try layers.prepareFuturePressureHostForSettings()
+            let calibration = try host.installCalibration(behavior: .generic, stage: 1)
+            try runtime.restoreFuturePressure(host: host, calibration: calibration,
+                                              configuration: config, depthTuning: .initialVisual)
+        } catch {
+            layers.invalidateFuturePressure()
+            NSLog("Pressure calibration restore failed: %@", String(describing: error))
+        }
+    }
+
+    @MainActor
     private func prepareFuturePressureCalibration() {
         guard let model = settingsWindow?.model else { return }
         guard let runtime = r141OwnedRuntime else { model.pressureCalibrationMessageKey = "当前运行路径未提供压力消费。"; return }
@@ -3902,13 +3936,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         do {
             let host = try layers.prepareFuturePressureHostForSettings()
             let calibration = try host.installCalibration(behavior: .generic, stage: 1)
+            let restored = restoredPressureConfigurationFromSettings()
             model.pressureCalibrationController = try runtime.makeFuturePressureSettings(
-                host: host, calibration: calibration, preferredMode: settingsStore.settings.pressureModePreference,
+                host: host, calibration: calibration,
+                preferredMode: settingsStore.settings.pressureModePreference,
+                initialConfiguration: restored,
                 saveModePreference: { [weak self] mode in
                     guard let self else { throw IPCError("Pressure settings owner unavailable") }
                     try self.settingsStore.updateAdmitted { $0.pressureModePreference = mode }
+                },
+                saveConfiguration: { [weak self] config in
+                    guard let self else { throw IPCError("Pressure settings owner unavailable") }
+                    try self.settingsStore.updateAdmitted { settings in
+                        settings.pressureModePreference = config.mode
+                        settings.pressureCalibration = PersistedPressureCalibration(
+                            enabled: config.enabled,
+                            ranges: config.ranges,
+                            multiplier: config.multiplier
+                        )
+                    }
                 })
-            model.pressureCalibrationMessageKey = "已绑定当前气球画布。压力默认关闭；校准后可选择局部按压或加力。"
+            model.pressureCalibrationMessageKey = restored?.enabled == true
+                ? "已按明确选择开启。"
+                : "已绑定当前气球画布。压力默认关闭；校准后可选择局部按压或加力。"
         } catch {
             layers.invalidateFuturePressure()
             model.pressureCalibrationMessageKey = "未建立校准。请确认气球画布可用后重试。"
@@ -4712,6 +4762,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // EDR高光开关注入`LayerManager`：只是把值传过去，`settingsChanged`里那条判据变化时
         // 触发的`rebuild(displays:)`才是真正按新值建表面的地方（像素格式建表面时钉死，改值本身不生效）。
         layers.edrHighlightsEnabled = s.edrHighlightsEnabled
+        layers.sparkleHighlightsEnabled = s.sparkleHighlightsEnabled
     }
 
     /// 「默认气球大小」首次运行时按1:8显示比例反推成屏幕宽度百分比（需求4.1.4.3）。
@@ -4854,6 +4905,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         do { try runtime.refreshPresentation(rebuildDesktop: displayMappingChanged) }
         catch { NSLog("R141 settings redraw failed: %@", String(describing: error)) }
+        if displayMappingChanged {
+            MainActor.assumeIsolated { restorePersistedPressureCalibrationIfNeeded() }
+        }
         applyApplicationEnergySourceSettings()
         reevaluatePower()
     }

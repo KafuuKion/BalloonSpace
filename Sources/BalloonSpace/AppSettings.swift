@@ -457,6 +457,26 @@ struct HotkeyBinding: Codable, Equatable {
     var modifiers: UInt
 }
 
+/// 持久化的触摸板压力校准状态（R05–R07）。仅保存标定范围与用户偏好；非法项在 `clamped()` 中过滤。
+struct PersistedPressureCalibration: Codable, Equatable {
+    var enabled: Bool = false
+    var ranges: [Int: StageRange] = [:]
+    var multiplier: Double = 1.0
+
+    init(enabled: Bool = false, ranges: [Int: StageRange] = [:], multiplier: Double = 1.0) {
+        self.enabled = enabled
+        self.ranges = ranges
+        self.multiplier = multiplier
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        enabled = try c.decodeIfPresent(Bool.self, forKey: .enabled) ?? false
+        ranges = try c.decodeIfPresent([Int: StageRange].self, forKey: .ranges) ?? [:]
+        multiplier = try c.decodeIfPresent(Double.self, forKey: .multiplier) ?? 1.0
+    }
+}
+
 /// 应用层设置（需求4.1.4五个页签）。物理相关字段经`SettingsStore.physicsSettings`换算成`PhysicsSettings`。
 /// 全部字段都有默认值，且`Codable`解码时缺字段回退到默认值，因此旧配置文件可以直接读。
 struct AppSettings: Codable, Equatable {
@@ -707,6 +727,7 @@ struct AppSettings: Codable, Equatable {
     /// 方向隐含在光标怎么走里，因此这一档下shift不再切换按压与拉扯。
     var surfaceGestureStyle: SurfaceGestureStyle = .cursorPull
     var pressureModePreference: PressureMode = .depthPress
+    var pressureCalibration: PersistedPressureCalibration = .init()
     /// Q62：2.x移动输入是否允许气球随迎风阻力转向；缺键与出厂默认均为允许。
     var allowRotationWhileMoving = true
     /// Q62：2.x抓取输入是否允许气球绕抓取点自转；缺键与出厂默认均为允许。
@@ -739,6 +760,8 @@ struct AppSettings: Codable, Equatable {
     /// **默认关**：显示侧（透明覆盖窗口合成到桌面时头空间是否保留、非HDR屏上的实际表现）
     /// 今晚没有屏幕可看、无法实机验证，1.0.0前要交给需求方在真机上确认，不能冒「覆盖窗口变黑」的险。
     var edrHighlightsEnabled = false
+    /// 高光微闪（Sparkle，R21）：在镜面与轮廓高光区域叠加细腻的程序化微闪亮点。默认关。
+    var sparkleHighlightsEnabled = false
 
     // MARK: 快捷键
     var globalHotkeys = false
@@ -860,6 +883,7 @@ struct AppSettings: Codable, Equatable {
         d.windowLightingMultiplier = get(.windowLightingMultiplier, d.windowLightingMultiplier)
         d.windowLighting = get(.windowLighting, d.windowLighting)
         d.edrHighlightsEnabled = get(.edrHighlightsEnabled, d.edrHighlightsEnabled)
+        d.sparkleHighlightsEnabled = get(.sparkleHighlightsEnabled, d.sparkleHighlightsEnabled)
         d.surfaceForceNewtons = get(.surfaceForceNewtons, d.surfaceForceNewtons)
         d.surfaceForceBoostMultiplier = get(.surfaceForceBoostMultiplier, d.surfaceForceBoostMultiplier)
         d.surfaceForcePatchWidthMM = get(.surfaceForcePatchWidthMM, d.surfaceForcePatchWidthMM)
@@ -875,6 +899,7 @@ struct AppSettings: Codable, Equatable {
         d.globalSizeScale = get(.globalSizeScale, d.globalSizeScale)
         d.surfaceGestureStyle = get(.surfaceGestureStyle, d.surfaceGestureStyle)
         d.pressureModePreference = get(.pressureModePreference, d.pressureModePreference)
+        d.pressureCalibration = get(.pressureCalibration, d.pressureCalibration)
         d.allowRotationWhileMoving = get(.allowRotationWhileMoving, d.allowRotationWhileMoving)
         d.allowSpinWhileGrabbed = get(.allowSpinWhileGrabbed, d.allowSpinWhileGrabbed)
         d.interactionBindings = get(.interactionBindings, d.interactionBindings)
@@ -986,6 +1011,19 @@ struct AppSettings: Codable, Equatable {
         let knownGases = Set(GasSpecies.builtInDefinitions.map { $0.id })
             .union(s.customGases.map { $0.name.trimmingCharacters(in: .whitespacesAndNewlines) })
         if !knownGases.contains(s.ambientMedium.rawValue) { s.ambientMedium = .air }
+        let pressureMultiplier = s.pressureCalibration.multiplier
+        s.pressureCalibration.multiplier = pressureMultiplier.isFinite
+            ? min(max(pressureMultiplier, PressureConfiguration.multiplierRange.lowerBound),
+                  PressureConfiguration.multiplierRange.upperBound)
+            : 1.0
+        s.pressureCalibration.ranges = s.pressureCalibration.ranges.filter { stage, r in
+            stage > 0 && r.baseline.isFinite && r.saturation.isFinite && r.hysteresis.isFinite
+                && r.baseline >= 0 && r.saturation > r.baseline
+                && r.hysteresis > 0 && r.hysteresis < r.saturation - r.baseline
+        }
+        if s.pressureCalibration.ranges.isEmpty {
+            s.pressureCalibration.enabled = false
+        }
         // 「后方」与「前方」都勾选时，前方概率由后方实时算出（需求4.1.4.3）
         if s.retreatBehindEnabled && s.retreatFrontEnabled {
             s.retreatFrontProbability = 100 - s.retreatBehindProbability

@@ -74,6 +74,12 @@ enum NC7StableValidation {
                    "Material law arithmetic must remain finite")
         try demand(derived.allSatisfy { $0.isFinite && $0 > 0 },
                    "Material parameters must produce finite positive derived geometry and stiffness")
+        if let customCurve = p.customCurve {
+            try demand(customCurve.maxStretch.isFinite && customCurve.maxStretch > 1
+                && (customCurve.maxStretch * customCurve.maxStretch).isFinite
+                && customCurve.points.count >= 2,
+                "Custom material curve must have finite stretch limit greater than 1")
+        }
     }
     static func validatedSettings(_ raw: CandidateJSON) throws -> AppSettings {
         try admittedSettings(raw).settings

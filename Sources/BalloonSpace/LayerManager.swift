@@ -441,6 +441,14 @@ final class LayerManager {
             invalidateFrameCache()
         }
     }
+    /// 高光微闪开关（R21）：默认关。同步到 `BalloonRenderer.sparkleHighlightsEnabled`。
+    var sparkleHighlightsEnabled = false {
+        didSet {
+            guard oldValue != sparkleHighlightsEnabled else { return }
+            renderer?.sparkleHighlightsEnabled = sparkleHighlightsEnabled
+            invalidateFrameCache()
+        }
+    }
 
     /// Main-thread drawable configuration only: never rebuild/show windows or
     /// change display mapping, hidden intent, cadence meters or input identity.

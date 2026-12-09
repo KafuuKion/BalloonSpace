@@ -67,6 +67,23 @@ enum DockGeometry {
         return nil
     }
 
+    /// 无法拿到Dock AX元素且仅看到全屏容器时，由屏的可见区退回推测非自动隐藏的Dock栏体。
+    static func fallbackDockRect(frame: NSRect, visibleFrame: NSRect, edge: Edge) -> NSRect? {
+        let candidate: NSRect
+        switch edge {
+        case .bottom:
+            candidate = NSRect(x: frame.minX, y: frame.minY,
+                               width: frame.width, height: visibleFrame.minY - frame.minY)
+        case .left:
+            candidate = NSRect(x: frame.minX, y: frame.minY,
+                               width: visibleFrame.minX - frame.minX, height: frame.height)
+        case .right:
+            candidate = NSRect(x: visibleFrame.maxX, y: frame.minY,
+                               width: frame.maxX - visibleFrame.maxX, height: frame.height)
+        }
+        return backgroundRect(candidate, screens: [frame], edge: edge)
+    }
+
     private static func isFinitePositive(_ rect: NSRect) -> Bool {
         !rect.isNull && rect.origin.x.isFinite && rect.origin.y.isFinite
             && rect.size.width.isFinite && rect.size.height.isFinite

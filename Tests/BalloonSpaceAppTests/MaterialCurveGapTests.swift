@@ -351,4 +351,47 @@ import BalloonCore
         form.revert()
         #expect(!form.canUndoPointEdit && !form.canRedoPointEdit && !form.isDirty)
     }
+
+    // MARK: Applying selected curve to future births and physics plumbing
+
+    @Test func saveApplyingToFutureBirthsSelectsSavedCurve() throws {
+        let root = try temporaryRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let first = try curve(id: "curve-a", name: "A")
+        let second = try curve(id: "curve-b", name: "B")
+        let original = try MaterialCurveLibrary(configurations: [first, second], selectedID: nil)
+        var stored = original
+        let editor = MaterialCurveSettingsEditor(curve: second, current: { stored },
+                                                 commit: { stored = $0 }, backupRoot: root)
+        var form = MaterialCurveEditorForm(editor.draft)
+        form.rows[1].tension = "14"
+        editor.draft = try form.draft()
+        try editor.save(applyToFutureBirths: true)
+
+        #expect(editor.appliedToFutureBirths)
+        #expect(stored.selectedID == "curve-b")
+        #expect(stored.configurations[1].points[1].tensionNPerM == 14)
+        #expect(editor.lastBackup != nil)
+    }
+
+    @Test func selectedMaterialCurveMapsIntoPhysicsSettingsAndClearsWhenUnselected() throws {
+        let first = try curve(id: "curve-a", name: "A")
+        let second = try curve(id: "curve-b", name: "B")
+        var settings = AppSettings()
+        settings.materialCurves = try MaterialCurveLibrary(configurations: [first, second], selectedID: "curve-b")
+        try NC7StableValidation.settings(settings)
+
+        let applied = NC7AppliedSettings.physics(settings)
+        #expect(applied.latex.customCurve == second)
+        try NC7StableValidation.latexProperties(applied.latex)
+
+        settings.materialCurves = try MaterialCurveLibrary(configurations: [first, second], selectedID: nil)
+        try NC7StableValidation.settings(settings)
+
+        let cleared = NC7AppliedSettings.physics(settings)
+        #expect(cleared.latex.customCurve == nil)
+        let incrementalCleared = NC7AppliedSettings.physics(settings, over: applied, replacing: applied)
+        #expect(incrementalCleared.latex.customCurve == nil)
+        try NC7StableValidation.latexProperties(cleared.latex)
+    }
 }

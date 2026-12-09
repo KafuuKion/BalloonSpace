@@ -736,6 +736,11 @@ enum Localization {
         "选区未明确包含可用气嘴，请调整原颈部选区或选择标准气嘴。": "The selection does not clearly contain a usable nozzle. Adjust the original neck selection or choose a standard nozzle.",
         "随机换一组": "Shuffle",
         "静态生成配方无效。": "The static generation recipe is invalid.",
+        "选择此曲线应用于后续新增气球": "Select this curve for newly added balloons",
+        "应用于气球": "Apply to Balloons",
+        "编辑单调张力曲线并预览球形压力；选中后应用于后续新增气球。": "Edit monotone tension curves and preview spherical pressure; selected curves apply to newly added balloons.",
+        "校准结果会自动保存并在下次启动时恢复，可随时重新校准。": "Calibration is saved automatically and restored on next launch; you can recalibrate anytime.",
+        "高光微闪（Sparkle）": "Sparkle Highlights",
         "%@ 已在曲线库中（内容相同），未重复添加。": "%@ is already in the curve library (identical content) and was not added again.",
         "曲线库无法读取，此版本无法显示其中的曲线。文件保持原样，未被改动；为避免覆盖，已禁止修改曲线库。": "The curve library could not be read, so this version cannot show its curves. The file is left exactly as it is; editing the library is disabled so that it is not overwritten.",
         "曲线库无法读取，文件保持原样、未被改动；为避免覆盖，此版本不会修改曲线库。": "The curve library could not be read. The file is left untouched, and this version will not change the library so that it is not overwritten."
@@ -1445,6 +1450,11 @@ enum Localization {
         "选区未明确包含可用气嘴，请调整原颈部选区或选择标准气嘴。": "選択範囲に使用できる空気口が明確に含まれていません。元の首の選択範囲を調整するか、標準の空気口を選んでください。",
         "随机换一组": "ランダムに入れ替え",
         "静态生成配方无效。": "静的な生成レシピが無効です。",
+        "选择此曲线应用于后续新增气球": "この曲線を新しく追加する風船に適用",
+        "应用于气球": "風船に適用",
+        "编辑单调张力曲线并预览球形压力；选中后应用于后续新增气球。": "単調張力曲線を編集して球形圧力をプレビューします。選択すると新しく追加する風船に適用されます。",
+        "校准结果会自动保存并在下次启动时恢复，可随时重新校准。": "キャリブレーション結果は自動保存され次回起動時に復元されます。いつでも再調整できます。",
+        "高光微闪（Sparkle）": "スパークルハイライト",
         "%@ 已在曲线库中（内容相同），未重复添加。": "%@ はすでに曲線ライブラリにあります（内容が同じ）。重複して追加していません。",
         "曲线库无法读取，此版本无法显示其中的曲线。文件保持原样，未被改动；为避免覆盖，已禁止修改曲线库。": "曲線ライブラリを読み込めないため、このバージョンでは中の曲線を表示できません。ファイルは元のまま変更されていません。上書きを防ぐため、ライブラリの編集は無効になっています。",
         "曲线库无法读取，文件保持原样、未被改动；为避免覆盖，此版本不会修改曲线库。": "曲線ライブラリを読み込めません。ファイルは元のまま変更されていません。上書きを防ぐため、このバージョンではライブラリを変更しません。"

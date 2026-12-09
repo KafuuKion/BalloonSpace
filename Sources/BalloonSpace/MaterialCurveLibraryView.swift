@@ -26,7 +26,7 @@ struct MaterialCurveLibraryView: View {
         let completeExport = exportCompletion
         return VStack(alignment: .leading, spacing: 12) {
             Text(L("材料曲线库")).font(.title2)
-            Text(L("编辑单调张力曲线并预览球形压力。仅保存配置，尚不应用于气球。"))
+            Text(L("编辑单调张力曲线并预览球形压力；选中后应用于后续新增气球。"))
                 .font(.callout).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             if let request = session.pendingImport {
@@ -154,9 +154,6 @@ struct MaterialCurveLibraryView: View {
         let duplicateLabels = materialCurveDuplicateLabels(configurations)
         return ScrollView {
             VStack(alignment: .leading, spacing: 8) {
-                Text(L("曲线暂未应用到气球，选择尚不可用；曲线库可先编辑、导入与导出。"))
-                    .font(.caption).foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
                 if model.materialCurvesUnreadable {
                     Text(L("曲线库无法读取，此版本无法显示其中的曲线。文件保持原样，未被改动；为避免覆盖，已禁止修改曲线库。"))
                         .foregroundStyle(.orange).padding(.vertical, 24)
@@ -176,8 +173,8 @@ struct MaterialCurveLibraryView: View {
                             Image(systemName: selected ? "largecircle.fill.circle" : "circle")
                         }
                         .buttonStyle(.borderless)
-                        .disabled(true)
-                        .help(L("曲线暂未应用到气球，选择尚不可用"))
+                        .disabled(model.materialCurvesUnreadable)
+                        .help(L("选择此曲线应用于后续新增气球"))
                         .accessibilityLabel(L(selected ? "已选曲线" : "选择曲线") + " " + accessibleName)
                         VStack(alignment: .leading, spacing: 3) {
                             Text(curve.name).lineLimit(2)
@@ -321,8 +318,11 @@ final class MaterialCurveLibrarySession: ObservableObject {
                 registerUndo(restoring: expected.original, replacing: current, change: .edit)
             }
         }
-        status = saved ? L("曲线已保存到库；气球物理未改变。")
-            + (expected.lastBackup.map { " " + L("原曲线库已自动备份：") + $0 } ?? "") : ""
+        status = saved
+            ? (expected.appliedToFutureBirths
+                ? (expected.lastBackup.map { L("原曲线库已自动备份：") + $0 } ?? "")
+                : L("曲线已保存到库；气球物理未改变。") + (expected.lastBackup.map { " " + L("原曲线库已自动备份：") + $0 } ?? ""))
+            : ""
         presentExternalImportIfReady()
     }
     /// Undo only lives while this sheet is open. Before a remove, a replace or
@@ -720,7 +720,8 @@ private struct MaterialCurveDraftView: View {
                 }
                     .disabled(!form.isDirty)
                 Spacer()
-                Button(L("应用于气球（尚不可用）")) {}.disabled(true)
+                Button(L("应用于气球")) { save(asNewCurve: false, applyToFutureBirths: true) }
+                    .disabled(!isValid(preview))
                 Button(L("另存为新曲线")) { save(asNewCurve: true) }
                     .disabled(!isValid(preview) || editor.original.configurations.count >= 64)
                 Button(L("保存到曲线库")) { save(asNewCurve: false) }
@@ -753,12 +754,12 @@ private struct MaterialCurveDraftView: View {
         }
     }
 
-    private func save(asNewCurve: Bool) {
+    private func save(asNewCurve: Bool, applyToFutureBirths: Bool = false) {
         commitPendingEdit(resigningFocus: true)
         do {
             editor.draft = try form.draft()
             _ = try editor.preview()
-            try editor.save(asNewCurve: asNewCurve)
+            try editor.save(applyToFutureBirths: applyToFutureBirths, asNewCurve: asNewCurve)
             onDone(true)
         } catch { status = materialCurveMessage(error) }
     }
