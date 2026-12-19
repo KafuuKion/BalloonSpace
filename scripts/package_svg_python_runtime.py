@@ -16,6 +16,8 @@ FLOOR = 10 * 1024**3
 SKIP_DIRECTORIES = {"__pycache__", "test", "tests", "idlelib", "tkinter", "turtledemo",
                     "ensurepip", "venv", "config-3.14-darwin"}
 NUMPY_FOLDERS = {"numpy", "numpy-2.5.1.dist-info"}
+PROVIDER_MANIFEST = Path(__file__).resolve().parents[1] / "packaging/svg-next/CustomShapeAuthoringProvider.json"
+PACKAGE_DIRECTORY = "CustomShapePythonRuntime"
 PROBE_SOURCE = r'''import ctypes, hashlib, json, os, pathlib, ssl, sys
 import _curses, _curses_panel
 import compression.zstd
@@ -80,9 +82,14 @@ def prepare(output, framework, provider_path):
         raise ValueError("Keep10GiB plus200MiB copy budget")
     provider = json.loads(provider_path.read_text())
     runtime_pins = provider["numericalRuntimePins"]
-    executable = Path(unquote(urlsplit(provider["python"]).path))
-    if executable != framework / "bin/python3.14" or executable.is_symlink():
-        raise ValueError("Expected original regular Python3.14 binary")
+    specification = provider.get("bundledRuntime")
+    if specification:
+        canonical_prefix = Path(specification["canonicalPrefix"])
+    else:
+        canonical_prefix = Path(unquote(urlsplit(provider["python"]).path)).parent.parent
+    executable = framework / "bin/python3.14"
+    if not executable.is_file() or executable.is_symlink():
+        raise ValueError(f"Pinned Python 3.14 executable is missing: {executable}")
     if digest(executable) != provider["closurePins"]["python"]:
         raise ValueError("Pinned Python binary drift")
     selected = {"bin/python3.14": executable, "Python": framework / "Python",
@@ -129,8 +136,8 @@ def prepare(output, framework, provider_path):
                 raise ValueError("Unexpected source stdlib/package symlink: " + str(source))
             selected[str(source.relative_to(framework))] = source
     for canonical, expected in runtime_pins.items():
-        source = Path(canonical)
-        relative = str(source.relative_to(framework))
+        relative = str(Path(canonical).relative_to(canonical_prefix))
+        source = framework / relative
         if not source.is_file() or source.is_symlink() or digest(source) != expected:
             raise ValueError("Original numerical runtime pin mismatch: " + canonical)
         selected[relative] = source
@@ -146,9 +153,9 @@ def prepare(output, framework, provider_path):
         for dependency in loaded:
             if dependency.startswith(("/usr/lib/", "/System/Library/")):
                 continue
-            if dependency.startswith(str(framework) + "/"):
-                dep = Path(dependency)
-                relative = str(dep.relative_to(framework))
+            if dependency.startswith(str(canonical_prefix) + "/"):
+                relative = str(Path(dependency).relative_to(canonical_prefix))
+                dep = framework / relative
                 if relative.startswith("Frameworks/"):
                     raise ValueError("Unselected Tcl/Tk dependency: " + dependency)
                 if relative not in selected:
@@ -159,7 +166,7 @@ def prepare(output, framework, provider_path):
                 continue
             raise ValueError("Unresolved external native dependency: " + dependency)
     output.mkdir(parents=True, exist_ok=False)
-    package = output / "CustomShapePythonRuntime"
+    package = output / PACKAGE_DIRECTORY
     version = package / "Frameworks/Python.framework/Versions/3.14"
     version.mkdir(parents=True)
     source_rows, runtime_rows, licenses = [], [], []
@@ -181,10 +188,12 @@ def prepare(output, framework, provider_path):
             licenses.append(row)
     manifest = package / "RUNTIME-FILES.json"
     save(manifest, dict(schema="bundled-python-runtime/1", files=runtime_rows))
-    relocation = [dict(canonicalPath=canonical, path=str((version / Path(canonical).relative_to(framework)).relative_to(package)), SHA256=expected)
+    if specification and digest(manifest) != specification["manifestSHA256"]:
+        raise ValueError("Copied Python runtime contents differ from the product manifest")
+    relocation = [dict(canonicalPath=canonical, path=str((version / Path(canonical).relative_to(canonical_prefix)).relative_to(package)), SHA256=expected)
                   for canonical, expected in sorted(runtime_pins.items())]
     receipt = dict(atUTC=now(), status="COPIED_PINNED_RUNTIME_NOT_PROBED", packageRoot=str(package),
-                   sourceFramework=str(framework), canonicalPrefix=str(framework),
+                   sourceFramework=str(framework), canonicalPrefix=str(canonical_prefix),
                    pythonPath="Frameworks/Python.framework/Versions/3.14/bin/python3.14",
                    versionPath="Frameworks/Python.framework/Versions/3.14", frameworksPath="Frameworks",
                    librariesPath="Frameworks/Python.framework/Versions/3.14/lib", manifestPath="RUNTIME-FILES.json",
@@ -200,29 +209,66 @@ def prepare(output, framework, provider_path):
     save(output / "COPY-SOURCE-PINS.json", dict(files=source_rows, excludedPaths=sorted(excluded)))
     save(output / "NATIVE-DEPENDENCIES.json", dict(files=dependency_rows))
     save(output / "LICENSES.json", dict(status="EXACT_INSTALLED_PYTHON_AND_NUMPY_LICENSE_FILES", files=licenses))
-    save(output / "NUMERICAL-RUNTIME-RELOCATION.json", dict(canonicalPrefix=str(framework), files=relocation))
+    save(output / "NUMERICAL-RUNTIME-RELOCATION.json", dict(canonicalPrefix=str(canonical_prefix), files=relocation))
     (output / "PROBE-SOURCE.py").write_text(PROBE_SOURCE)
     save(output / "RUNTIME-RECEIPT.json", receipt)
     return receipt
 
 
-def probe(output, name):
+def verify_package(package, manifest_path, expected_digest, python_path=None):
+    if package.is_symlink() or not package.is_dir():
+        raise ValueError("Expected a real staged Python runtime directory")
+    catalog = package / manifest_path
+    if (catalog.is_symlink() or not catalog.is_file() or catalog.stat().st_size > 2_000_000
+            or digest(catalog) != expected_digest):
+        raise ValueError("Prepared runtime manifest does not match the pinned provider")
+    manifest = json.loads(catalog.read_text())
+    expected = {row["path"]: row for row in manifest["files"]}
+    if manifest["schema"] != "bundled-python-runtime/1" or len(expected) != len(manifest["files"]):
+        raise ValueError("Invalid staged runtime manifest")
+    remaining = set(expected)
+    for path in package.rglob("*"):
+        relative = path.relative_to(package).as_posix()
+        if path.is_symlink():
+            raise ValueError("Unexpected alias in staged runtime: " + relative)
+        if path.is_dir() or relative == manifest_path:
+            continue
+        row = expected.get(relative)
+        if (row is None or not path.is_file() or path.stat().st_size != row["bytes"]
+                or digest(path) != row["SHA256"]):
+            raise ValueError("Unexpected or changed staged runtime file: " + relative)
+        remaining.remove(relative)
+    if remaining:
+        raise ValueError("Missing staged runtime file: " + min(remaining))
+    if python_path and (python_path not in expected or not os.access(package / python_path, os.X_OK)):
+        raise ValueError("Pinned staged Python launcher is not executable")
+    return dict(status="PASS_PINNED_RUNTIME_FILES", packageRoot=str(package.resolve(strict=True)),
+                manifestSHA256=expected_digest, files=len(expected),
+                logicalBytes=sum(row["bytes"] for row in expected.values()))
+
+
+def probe(output, name, provider_path):
     if not re.fullmatch(r"probe-[0-9]{2}", name):
         raise ValueError("Expected a new probe-NN name")
     receipt = json.loads((output / "RUNTIME-RECEIPT.json").read_text())
-    package = Path(receipt["packageRoot"])
-    if digest(package / receipt["manifestPath"]) != receipt["manifestSHA256"]:
-        raise ValueError("Prepared runtime manifest changed")
+    provider = json.loads(provider_path.read_text())
+    specification = provider.get("bundledRuntime") or receipt
+    manifest_path = specification["manifestPath"]
+    manifest_digest = specification["manifestSHA256"]
+    package = output / PACKAGE_DIRECTORY
+    verify_package(package, manifest_path, manifest_digest, specification["pythonPath"])
+    # dyld reports /private/var paths even when the caller uses /var.
+    package = package.resolve(strict=True)
     evidence = output / name
     evidence.mkdir(exist_ok=False)
-    environment = {key: value for key, value in os.environ.items()
-                   if not key.startswith(("PYTHON", "DYLD_", "BALLOON_"))}
-    internal = dict(DYLD_FRAMEWORK_PATH=str(package / receipt["frameworksPath"]),
-                    DYLD_LIBRARY_PATH=str(package / receipt["librariesPath"]),
+    environment = {"PATH": "/usr/bin:/bin", "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1",
+                   "MKL_NUM_THREADS": "1", "PYTHONDONTWRITEBYTECODE": "1"}
+    internal = dict(DYLD_FRAMEWORK_PATH=str(package / specification["frameworksPath"]),
+                    DYLD_LIBRARY_PATH=str(package / specification["librariesPath"]),
                     DYLD_PRINT_LIBRARIES="1", VECLIB_MAXIMUM_THREADS="1")
     environment.update(internal)
-    argv = [str(package / receipt["pythonPath"]), "-I", "-B", str(output / "PROBE-SOURCE.py"),
-            str(package / receipt["versionPath"])]
+    argv = [str(package / specification["pythonPath"]), "-I", "-B", "-c", PROBE_SOURCE,
+            str(package / specification["versionPath"])]
     with (evidence / "stdout.json").open("xb") as stdout, (evidence / "dyld-and-stderr.log").open("xb") as stderr:
         result = subprocess.run(argv, cwd=evidence, env=environment, stdout=stdout, stderr=stderr)
     text = (evidence / "dyld-and-stderr.log").read_text()
@@ -233,10 +279,10 @@ def probe(output, name):
                          if line.startswith("dyld[") and "/" in line})
     local = [path for path in loaded if path.startswith(str(package) + "/")]
     non_system_external = [path for path in loaded if not path.startswith((str(package) + "/", "/usr/lib/", "/System/Library/"))]
-    python_library = str(package / receipt["versionPath"] / "Python")
+    python_library = str(package / specification["versionPath"] / "Python")
     row = dict(atUTC=now(), status="PASS_LOCAL_PYTHON_NUMPY_RUNTIME" if result.returncode == 0 else "FIRST_RUNTIME_PROBE_FAILURE",
                argv=argv, trustedChildEnvironment=internal, userEnvironmentRequired=False, exitCode=result.returncode,
-               packageRoot=str(package), manifestSHA256=receipt["manifestSHA256"], loadedImages=loaded,
+               packageRoot=str(package), manifestSHA256=manifest_digest, loadedImages=loaded,
                localImages=local, nonSystemExternalImages=non_system_external,
                expectedLocalPythonLibrary=python_library, actualLocalPythonLibraryLoaded=python_library in loaded,
                stdout="stdout.json", stderr="dyld-and-stderr.log", AppStarts=0, network=False, install=False,
@@ -249,6 +295,7 @@ def probe(output, name):
     if row["status"] != "PASS_LOCAL_PYTHON_NUMPY_RUNTIME":
         return row, 1
     receipt.update(status="PASS_COPIED_LOCAL_RUNTIME_AND_NUMPY_PROBE", probePending=False,
+                   packageRoot=str(package),
                    successfulProbe=str(evidence / "PROBE-RECEIPT.json"), freeBytesAfterProbe=shutil.disk_usage(output).free)
     save(output / "RUNTIME-RECEIPT.json", receipt)
     return row, 0
@@ -258,18 +305,22 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--framework-source", type=Path, default=Path("/Library/Frameworks/Python.framework/Versions/3.14"))
-    parser.add_argument("--provider-manifest", type=Path)
-    parser.add_argument("--probe-existing", action="store_true")
+    parser.add_argument("--provider-manifest", type=Path, default=PROVIDER_MANIFEST)
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument("--probe-existing", action="store_true")
+    action.add_argument("--verify-runtime", action="store_true", help="verify --output as a staged runtime directory")
     parser.add_argument("--probe-name", default="probe-01")
     args = parser.parse_args()
     output = args.output.absolute()
     if ".." in output.parts or output.is_symlink():
         raise ValueError("Use a new real private output path")
     if args.probe_existing:
-        value, code = probe(output, args.probe_name)
+        value, code = probe(output, args.probe_name, args.provider_manifest)
+    elif args.verify_runtime:
+        specification = json.loads(args.provider_manifest.read_text())["bundledRuntime"]
+        value, code = verify_package(output, specification["manifestPath"], specification["manifestSHA256"],
+                                     specification["pythonPath"]), 0
     else:
-        if not args.provider_manifest:
-            parser.error("--provider-manifest required for a fresh copy")
         value, code = prepare(output, args.framework_source.resolve(strict=True), args.provider_manifest.resolve(strict=True)), 0
     summary_keys = ["status", "packageRoot", "manifestSHA256", "manifestBytes", "files", "logicalBytes",
                     "allocatedBytes", "exitCode", "actualLocalPythonLibraryLoaded", "nonSystemExternalImages"]

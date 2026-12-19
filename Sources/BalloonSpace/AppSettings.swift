@@ -774,7 +774,11 @@ struct AppSettings: Codable, Equatable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         var d = AppSettings()
         func get<T: Decodable>(_ key: CodingKeys, _ fallback: T) -> T {
-            (try? c.decodeIfPresent(T.self, forKey: key)) .flatMap { $0 } ?? fallback
+            do { return try c.decodeIfPresent(T.self, forKey: key) ?? fallback }
+            catch {
+                (decoder.userInfo[.settingsDecodeIssues] as? SettingsDecodeIssues)?.fields.append(key.stringValue)
+                return fallback
+            }
         }
         // 缺这个键说明是首发时存的配置，按1处理，交给`SettingsStore`迁移
         d.schemaVersion = get(.schemaVersion, 1)
@@ -1112,4 +1116,10 @@ enum SettingsInput {
               (whole + fraction).utf8.allSatisfy({ (48...57).contains($0) }) else { return nil }
         return sign + whole + (parts.count == 2 ? "." + fraction : "") + exponent
     }
+}
+
+/// Per-decode diagnostics, kept local to the caller. Missing legacy keys are not errors.
+final class SettingsDecodeIssues: @unchecked Sendable { var fields: [String] = [] }
+extension CodingUserInfoKey {
+    static let settingsDecodeIssues = CodingUserInfoKey(rawValue: "BalloonSpace.settingsDecodeIssues")!
 }

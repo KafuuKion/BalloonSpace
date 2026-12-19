@@ -1,0 +1,18 @@
+p4-root-control
+bunny total visible frames 63 release visible frames 24 visible peak @ ('2.466', '4.94', '109', '232')
+bunny root peak sampled vertical speed m/s, vertex, frame = (0.12299020774662538, 232, 121)
+bunny release sampled crossings max, first peak frame, frames with crossings 3 75 2
+treble-left total visible frames 6 release visible frames 6 visible peak @ ('1.973', '0.62', '302', '234')
+treble-left root peak sampled vertical speed m/s, vertex, frame = (0.9869742393493688, 234, 215)
+treble-left release sampled crossings max, first peak frame, frames with crossings 2 293 9
+current drop: first floor contact 6.02 s, rebound heights 36.7,18.6,15.8,13.1 mm, settle 9.50 s, min h/w 0.877 | drag: lag mean 19.5 max 29.2 mm, overshoot 67.9 mm, settle after stop 0.70 s, swing after release 34.4 mm
+current landing: impact 0.80 m/s, first contact 0.167 s, height compression 27.9 mm (h 0.383 -> 0.355), width change +2.2 mm, floor-clearance hops 14.2,3.3 mm, lies on its side: 2.60 s after first contact
+p4-root-candidate
+bunny total visible frames 15 release visible frames 15 visible peak @ ('3.059', '4.12', '88', '233')
+bunny root peak sampled vertical speed m/s, vertex, frame = (0.18246039049699966, 232, 99)
+bunny release sampled crossings max, first peak frame, frames with crossings 3 98 12
+treble-left total visible frames 2 release visible frames 2 visible peak @ ('1.954', '1.75', '305', '1')
+treble-left root peak sampled vertical speed m/s, vertex, frame = (0.9869742393493688, 234, 215)
+treble-left release sampled crossings max, first peak frame, frames with crossings 3 302 14
+current drop: first floor contact 6.02 s, rebound heights 36.1,17.8,15.2,12.5 mm, settle 9.50 s, min h/w 0.877 | drag: lag mean 18.5 max 27.6 mm, overshoot 68.1 mm, settle after stop 0.67 s, swing after release 35.3 mm
+current landing: impact 0.80 m/s, first contact 0.167 s, height compression 27.9 mm (h 0.383 -> 0.355), width change +2.2 mm, floor-clearance hops 14.2,3.3 mm, lies on its side: 2.63 s after first contact

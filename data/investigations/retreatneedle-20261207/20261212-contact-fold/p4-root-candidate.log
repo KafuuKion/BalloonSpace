@@ -1,0 +1,9 @@
+R,bunny,coverstop,r,1,0.4,0.35,0,71,leave,遮盖,0.908,0.868,0.868,1.017,91,175.5,0.659,0.534,1.000,0.1,5.5,1,15.9,0.996,2,3,0,0.0,0,-1
+C,bunny,coverstop,r,1,0.4,0.35,0,0,0,0,0,,1,1,normal,0.6,1.000,152
+bunny-coverstop-r-g1-d0.4-f0.35: frames 142, visible 15, marginal 53, peak +3.48 px f74 v232, preview miter >= 2 px 35 (max 7.2)
+R,treble,cover,l,0,0.4,0.0,0,206,leave,遮盖,0.756,0.731,0.731,3.250,215,209.8,0.744,0.749,1.000,0.0,6.1,1,23.6,0.996,1,0,0,0.0,0,-1
+C,treble,cover,l,0,0.4,0.0,0,0,0,0,0,,1,1,normal,0.3,0.999,610
+treble-cover-l-g0-d0.4-f0.0: frames 600, visible 2, marginal 6, peak -2.57 px f295 v234, preview miter >= 2 px 12 (max 5.6)
+current drop: first floor contact 6.02 s, rebound heights 36.1,17.8,15.2,12.5 mm, settle 9.50 s, min h/w 0.877 | drag: lag mean 18.5 max 27.6 mm, overshoot 68.1 mm, settle after stop 0.67 s, swing after release 35.3 mm
+current landing: impact 0.80 m/s, first contact 0.167 s, height compression 27.9 mm (h 0.383 -> 0.355), width change +2.2 mm, floor-clearance hops 14.2,3.3 mm, lies on its side: 2.63 s after first contact
+current area-centroid drag: lag mean -50.9 max -28.9 mm, lag at stop -28.9 mm, overshoot 167.8 mm, settle after stop 0.80 s, swing after release 59.1 mm, max floor clearance while held 51.0 mm, min h/w while moving 0.923

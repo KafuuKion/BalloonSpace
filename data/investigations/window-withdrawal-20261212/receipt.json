@@ -1,0 +1,80 @@
+{
+  "date": "2026-12-12",
+  "title": "实窗快速撤压与跨层接触的P2离屏回放",
+  "build_identity_sha256": {
+    "p1": "7705456eeec65cd29196700378f78b19b5283cc88e4dda58761893e6fbb888ba",
+    "p2": "04e8f36b2f4858d3aa9ab79c9f4f7fd5153cc03f8ca271e0e7b82aad685eb3be"
+  },
+  "sample_hz": 60,
+  "nice": 15,
+  "peak_probe_processes": 1,
+  "input": {
+    "ordinary": "含重力，上窗从55mm（Bunny）或75mm（Round）的名义压入深度起步。比较1.5m/s快撤、实窗消失、0.10m/s慢撤。legacy是在同一个P2中临时打开wgone的快撤对照。",
+    "cross_layer": "P1/P2各跑宽上窗Bunny和双窗Round。Bunny撤窗时真实接触解除，Round双窗回撤到仍与实体相交的位置后停住。"
+  },
+  "timing": {
+    "first_frame_mm": "撤窗动作首个模拟帧的最大单顶点移动。",
+    "peak_shape_only_mm": "逐帧扣除轮廓最佳刚体配准后的最大形变峰值。",
+    "settled_frame_count": "观测90帧中，最后一个存在至少0.5mm单帧顶点移动的帧之后的计数，上限90。",
+    "cross_layer_timeline": "事件标签以原始样本帧为基准。moving为开始施压，retreat为进入退避层，leave为开始撤窗，return为归普通层，clear为归层后接触持续清空，after为预设的末端保持，end为最后样本。"
+  },
+  "cross_layer_key_events": {
+    "bunny": {
+      "withdraw_sample": 87,
+      "return_sample_p1_p2": 91,
+      "vertices_in_real_window_at_return_p1_p2": 0,
+      "edge_crossings_at_end_p1_p2": 1
+    },
+    "round": {
+      "withdraw_sample": 77,
+      "return_sample_p1_p2": 77,
+      "stable_clear_sample_p1": 116,
+      "stable_clear_sample_p2": 113,
+      "vertices_in_real_window_at_return_p2": 27,
+      "overlap_depth_mm_at_return_p2": 38.3
+    }
+  },
+  "raw_logs": "/var/folders/61/xkzbh2bd0v7_m0vjv_cr0q940000gr/T/bs-dec12-retreat/p2-verify.VoubvA",
+  "rows": {
+    "cross-layer-timeline.csv": 198,
+    "ordinary-withdrawal.csv": 8,
+    "cross-layer-cases.csv": 4,
+    "cross-layer-returns.csv": 4
+  },
+  "command_status": {
+    "ordinary-bunny-fast-default": 0,
+    "ordinary-bunny-gone-default": 0,
+    "ordinary-bunny-slow-default": 0,
+    "ordinary-bunny-fast-legacy": 0,
+    "ordinary-round-fast-default": 0,
+    "ordinary-round-gone-default": 0,
+    "ordinary-round-slow-default": 0,
+    "ordinary-round-fast-legacy": 0,
+    "cross-lid-p2": 0,
+    "cross-squeeze2stop-p2": 0,
+    "cross-lid-p1": 0,
+    "cross-squeeze2stop-p1": 0
+  },
+  "scope": "离屏生产Core与实际窗几何的定向回放。跨层Bunny在两版均保留一次轮廓对边交叉。",
+  "artifact_sha256": {
+    "cross-layer-cases.csv": "dfd71365b32bc6dd8961a4e4f54316d4d712e5d7447a4054c23dda7ace7121d0",
+    "cross-layer-returns.csv": "0aaece52dc9276d65a4789f4a273078ecac76d7f8de31810b30763556a1b180f",
+    "cross-layer-timeline.csv": "a99020ecbd46149ef2d409b602eedc4434d2b55c4d485e3c93f3736eb3487f26",
+    "ordinary-withdrawal.csv": "04c40554792dcf2f9129a5cbc66039c7eb216156fa747390e5f3bb3668c3fb37",
+    "run-probe.sh": "5597a03d82c456b7cb16216dcd9d30ca7a277afc0e8847cfb7e4a0fde1a5f8cf",
+    "summarize.py": "b7302bc90e2e44f89403ee710d8ad9c4a718f9efe75018b5bdbb6b4a43bceae8",
+    "round-slow-gap.json": "006e7adc6f0a6a06ab629acbb8f015d0421fd9f3f601b23e4f1bd8d621e9d62b",
+    "load-response.json": "f42ca0caa8c709cac3424c09337c185e98126e7d6bf7e4d7b5e0f1fe42a13fc1",
+    "analyze-window-load.py": "eb429f192ea9bddf51fb26cb22d2a4cab5960d2eb548c0b28620a106c311a930"
+  },
+  "slow_contact_qualification": "round-slow-gap.json",
+  "load_response_qualification": "load-response.json",
+  "p3_test_receipt": {
+    "probe_sha256": "7f463d2d34991b04c4a45ab9e4ec67da0e858365601866ee162639ef7f8ff89c",
+    "log": "bs-dec12-shared/release-tests-p3.log",
+    "suite_start_line": 544,
+    "suite_pass_line": 563,
+    "elapsed_s": 9.42,
+    "cases_passed": 6
+  }
+}

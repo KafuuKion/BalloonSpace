@@ -3,7 +3,7 @@ import Foundation
 @testable import BalloonCore
 
 /// A large window closing a balloon against the screen edge, on the App's World (`ProductionWorld`), R15
-/// 「退避恢复不把球突然弹开」 (thread V, 2026-12-06; option `PhysicsWorld.closingWallPinch`, off by default).
+/// 「退避恢复不把球突然弹开」 (thread V, 2026-12-06; `PhysicsWorld.closingWallPinch`).
 ///
 /// The wsweep "edge" case of scripts/dev/sidepress-probe: a 1.2 m window moves 0.1 m per frame toward the right display
 /// edge over a balloon near it and lands flush. Without the option nothing retreats the balloon while the window crushes
@@ -14,7 +14,18 @@ import Foundation
     private static let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.4, height: 1.6))
     private let dt = 1.0 / 60.0
 
-    private struct Response { var areaMinNormal = 9.0, retreatFrame = -1, moveMaxAfter = 0.0 }
+    private enum WindowPath {
+        case slowToEdge
+        case closesInOneSample
+        case partialWindowClosesInOneSample
+        case stopsWithRoom
+    }
+
+    private struct Response {
+        var areaMinNormal = 9.0, areaAtFirstMove = 0.0, retreatFrame = -1
+        var moveAtFirstSample = 0.0, moveMaxAfter = 0.0
+        var returnFrame = -1, layerChanges = 0, refusedFrames = 0
+    }
 
     private static func area(_ pts: [Vector2], _ sizes: [Int]) -> Double {
         var k = 0, a = 0.0
@@ -25,17 +36,15 @@ import Foundation
         return 0.5 * a
     }
 
-    /// One balloon settled at (2.05, 0.8) without gravity; a 1.2 m window as tall as the balloon plus 10 cm stands 2 cm
-    /// left of it for 10 frames, moves right 0.1 m per frame until flush with the display edge, then stays 60 frames.
-    /// Fed as the App feeds windows (WindowFrameInterpolator; a refused frame recovered or dropped). Returns the lowest area
-    /// ratio while the balloon is on the normal layer before it first leaves it, the frame it leaves, and the largest
-    /// per-frame centroid move from then on.
-    private func run(_ shape: BalloonShape, mode: Int) throws -> Response {
+    /// A 1.2 m window starts 2 cm to the left of the balloon.
+    /// Feed the path through the same interpolator and recovery as the App.
+    private func run(_ shape: BalloonShape, mode: Int? = nil, path windowPath: WindowPath = .slowToEdge) throws -> Response {
         let saved = PhysicsWorld.closingWallPinch
-        PhysicsWorld.closingWallPinch = mode
+        if let mode { PhysicsWorld.closingWallPinch = mode }
         defer { PhysicsWorld.closingWallPinch = saved }
         var s = PhysicsSettings()
-        s.gravity = 0
+        let restsOnFloor = windowPath == .closesInOneSample
+        if !restsOnFloor { s.gravity = 0 }
         let p = try ProductionWorld(s, seed: 1, display: Self.display)
         var t = 0.0
         func obstacles(_ ws: [WindowObstacle]) -> ObstacleSnapshot {
@@ -43,7 +52,7 @@ import Foundation
         }
         t += dt
         var f = try p.world.stepOwned(realElapsed: dt, obstacles: obstacles([]),
-                                      commands: [p.birth(shape, at: Vector2(x: 2.05, y: 0.8))],
+                                      commands: [p.birth(shape, at: Vector2(x: 2.05, y: restsOnFloor ? 0.45 : 0.8))],
                                       substepsPerFrame: p.substeps)
         var guardCount = 0
         while f.metadata.balloons.isEmpty && guardCount < 30 {
@@ -52,7 +61,7 @@ import Foundation
             guardCount += 1
         }
         let id = try #require(f.metadata.balloons.first?.id)
-        for _ in 0..<20 {
+        for _ in 0..<(restsOnFloor ? 150 : 20) {
             t += dt
             f = try p.world.stepOwned(realElapsed: dt, obstacles: obstacles([]), commands: [], substepsPerFrame: p.substeps)
         }
@@ -60,14 +69,34 @@ import Foundation
         let settled = f.physicalBoundary(i0)
         let minX = settled.map(\.x).min()!, minY = settled.map(\.y).min()!, maxY = settled.map(\.y).max()!
         let area0 = Self.area(settled, f.metadata.balloons[i0].loopSizes)
-        let ww = 1.2, x1 = Self.display.frame.maxX - ww
-        func rect(_ x: Double) -> BoardRect { BoardRect(x: x, y: minY - 0.05, width: ww, height: maxY - minY + 0.1) }
+        let ww = 1.2
+        let height = windowPath == .partialWindowClosesInOneSample
+            ? 0.05 + 0.6 * (maxY - minY)
+            : 0.1 + maxY - minY
+        func rect(_ x: Double) -> BoardRect { BoardRect(x: x, y: minY - 0.05, width: ww, height: height) }
         var xs = [minX - 0.02 - ww]
-        while xs.last! < x1 - 1e-9 { xs.append(min(xs.last! + 0.1, x1)) }
-        let path = Array(repeating: xs[0], count: 10) + xs.dropFirst() + Array(repeating: x1, count: 60)
+        let edgeX = Self.display.frame.maxX - ww
+        switch windowPath {
+        case .slowToEdge:
+            while xs.last! < edgeX - 1e-9 { xs.append(min(xs.last! + 0.1, edgeX)) }
+        case .closesInOneSample, .partialWindowClosesInOneSample:
+            xs.append(min(xs[0] + 0.4, edgeX))
+        case .stopsWithRoom:
+            let width = settled.map(\.x).max()! - minX
+            xs.append(edgeX - 0.8 * width)
+        }
+        let stillFrames = 10
+        let holdFrames = 60
+        var path = Array(repeating: xs[0], count: stillFrames) + xs.dropFirst()
+            + Array(repeating: xs.last!, count: holdFrames)
+        let withdrawalFrame = path.count
+        if windowPath == .closesInOneSample || windowPath == .partialWindowClosesInOneSample {
+            path += Array(repeating: xs[0], count: holdFrames)
+        }
         var interp = WindowFrameInterpolator()
         var out = Response()
         var last: Vector2?
+        var lastLayer = BalloonLayer.normal
         for (k, x) in path.enumerated() {
             t += dt
             let previous = k > 0 ? rect(path[k - 1]) : nil
@@ -78,15 +107,25 @@ import Foundation
             do {
                 f = try p.world.stepOwned(realElapsed: dt, obstacles: obs, commands: [], substepsPerFrame: p.substeps)
             } catch {
+                out.refusedFrames += 1
                 let r = p.world.recoverRefusedFrame(realElapsed: dt, obstacles: obs, commands: [], substepsPerFrame: p.substeps)
                 if let fr = r.frame { f = fr }
             }
             let bi = try #require(f.metadata.balloons.firstIndex { $0.id == id })
             let b = f.metadata.balloons[bi]
             let c = Vector2(x: Double(b.areaCentroid.x), y: Double(b.areaCentroid.y))
+            let areaRatio = Self.area(f.physicalBoundary(bi), b.loopSizes) / area0
+            if k == stillFrames, let last {
+                out.areaAtFirstMove = areaRatio
+                out.moveAtFirstSample = (c - last).length * 1000
+            }
+            if b.layer != lastLayer {
+                out.layerChanges += 1
+                if b.layer == .normal, out.returnFrame < 0 { out.returnFrame = k - withdrawalFrame }
+            }
             if out.retreatFrame < 0 {
                 if b.layer == .normal {
-                    out.areaMinNormal = min(out.areaMinNormal, Self.area(f.physicalBoundary(bi), b.loopSizes) / area0)
+                    out.areaMinNormal = min(out.areaMinNormal, areaRatio)
                 } else {
                     out.retreatFrame = k
                 }
@@ -95,6 +134,7 @@ import Foundation
                 out.moveMaxAfter = max(out.moveMaxAfter, (c - l).length * 1000)
             }
             last = c
+            lastLayer = b.layer
         }
         return out
     }
@@ -114,5 +154,22 @@ import Foundation
         #expect(r.retreatFrame >= 0)
         #expect(r.areaMinNormal < 0.5, "area \(r.areaMinNormal)")
         #expect(r.moveMaxAfter >= 80, "move \(r.moveMaxAfter) mm")
+    }
+
+    @Test(arguments: [WindowPath.closesInOneSample, .partialWindowClosesInOneSample])
+    private func oneSampleClosureRetreatsAndReturnsAfterTheWindowWithdraws(_ path: WindowPath) throws {
+        let shape: BalloonShape = path == .closesInOneSample ? .rabbitCookie : .round
+        let r = try run(shape, path: path)
+        #expect(r.retreatFrame == 10, "retreat frame \(r.retreatFrame)")
+        #expect(r.areaAtFirstMove > 0.95, "area \(r.areaAtFirstMove)")
+        #expect(r.moveAtFirstSample < 40, "first movement \(r.moveAtFirstSample) mm")
+        #expect(r.refusedFrames == 0)
+        #expect(r.layerChanges == 2)
+        #expect((0..<20).contains(r.returnFrame), "return frame after withdrawal \(r.returnFrame)")
+    }
+
+    @Test func firstContactWithRoomDoesNotRetreatOnLookaheadAlone() throws {
+        let r = try run(.round, path: .stopsWithRoom)
+        #expect(r.retreatFrame < 0 || r.retreatFrame > 10, "retreat frame \(r.retreatFrame)")
     }
 }

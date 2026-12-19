@@ -1,0 +1,5 @@
+binary,family,motion,dir,g,D,frac,squeezeOff,throws,recovered,drops,failed,firstErr,retreats,releases,layerEnd,jerkMaxOut_mm,areaMinOut,frames
+p1,bunny,lid,r,1,0.02,0.25,0,0,0,0,0,,1,1,normal,21.3,0.938,157
+p2,bunny,lid,r,1,0.02,0.25,0,0,0,0,0,,1,1,normal,21.3,0.938,157
+p1,round,squeeze2stop,r,0,0.02,0.25,0,0,0,0,0,,1,1,normal,14.7,0.419,143
+p2,round,squeeze2stop,r,0,0.02,0.25,0,0,0,0,0,,1,1,normal,12.7,0.418,143

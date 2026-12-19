@@ -2,8 +2,8 @@ import AppKit
 import UserNotifications
 
 /// Cumulative physics-cadence counters of the product runtime, for the performance alert's frame-rate rule.
-/// `fires`: physics timer events (a coalesced event counts every period it covers); `steps`: world steps attempted
-/// on them; `scheduledSeconds`: fires x the scheduled interval, i.e. the time the scene was meant to run.
+/// `fires`: physics timer events (a coalesced event counts each period it covers); `steps`: accepted world steps.
+/// `scheduledSeconds`: fires x the scheduled interval, i.e. the time the scene was meant to run.
 struct PhysicsCadenceReading: Equatable {
     var fires = 0
     var steps = 0
@@ -33,8 +33,8 @@ final class PhysicsCadenceCounter: @unchecked Sendable {
 final class PerformanceMonitor {
     /// 累计CPU秒数。测试可注入固定读数，避免把测试进程自身的瞬时CPU占用误判为警报。
     var cpuSample: () -> Double = { PerformanceMonitor.processCPUSeconds() }
-    /// 取当前GPU每帧耗时（秒）与帧间隔（秒）。由App注入。
-    var gpuSample: () -> (gpuSeconds: Double, frameSeconds: Double) = { (0, 1) }
+    /// 当前GPU每帧耗时（秒）与帧间隔（秒）。没有新样本时返回nil。
+    var gpuSample: () -> (gpuSeconds: Double, frameSeconds: Double)? = { (0, 1) }
     /// 执行警报后行为。
     var performAction: (PerformanceAction) -> Void = { _ in }
     /// 原始过载状态的边沿信号，供2.x世界切换可选求解容差；独立于警报缓冲计时。
@@ -82,6 +82,8 @@ final class PerformanceMonitor {
     private var healthySince: Double? = nil
 
     private static let threshold = 100.0
+    // Explicit opt-out for an isolated on-screen run that still exercises the monitor.
+    private static let systemNotificationsEnabled = !CommandLine.arguments.contains("--skip-performance-notifications")
 
     func start() {
         lastCPUSeconds = cpuSample()
@@ -130,8 +132,10 @@ final class PerformanceMonitor {
         cpuPercent = (cpu - lastCPUSeconds) / wall * 100.0
         lastCPUSeconds = cpu
         lastSampleTime = now
-        let g = gpuSample()
-        gpuPercent = g.frameSeconds > 0 ? g.gpuSeconds / g.frameSeconds * 100.0 : 0
+        let gpuReading = gpuSample().flatMap { sample in
+            sample.frameSeconds > 0 ? sample.gpuSeconds / sample.frameSeconds * 100.0 : nil
+        }
+        gpuPercent = gpuReading ?? 0
 
         let s = settings()
         let gpuOver = gpuPercent > PerformanceMonitor.threshold
@@ -147,7 +151,7 @@ final class PerformanceMonitor {
             // 缓冲期内恢复：终止计时（需求原文）
             reset()
             if isSlowedDown() {
-                let healthy = gpuPercent < 70.0
+                let healthy = gpuReading.map { $0 < 70.0 } == true
                     && (cadenceSample == nil || (!rateOver && averageFrameRate != nil && cadenceWindowIsKeepingUp))
                 if healthy {
                     if healthySince == nil { healthySince = now }
@@ -263,7 +267,7 @@ final class PerformanceMonitor {
     var notifyOverride: ((_ title: String, _ body: String) -> Void)?
 
     private func requestNotificationAuthorization() {
-        guard Bundle.main.bundleIdentifier != nil else { return }
+        guard Self.systemNotificationsEnabled, Bundle.main.bundleIdentifier != nil else { return }
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert]) { _, _ in }
     }
 
@@ -272,6 +276,7 @@ final class PerformanceMonitor {
             notifyOverride(title, body)
             return
         }
+        guard Self.systemNotificationsEnabled else { return }
         // 未打包运行（无bundle id）时`UNUserNotificationCenter`会抛异常，退回日志
         guard Bundle.main.bundleIdentifier != nil else {
             NSLog("BalloonSpace: %@ %@", title, body)

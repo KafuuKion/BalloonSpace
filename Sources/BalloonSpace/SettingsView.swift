@@ -128,11 +128,10 @@ final class SettingsModel: ObservableObject {
     /// Availability follows the active physical owner's actual capability.
     @Published var handRotationControlsAvailable = false
     @Published var grabSpinControlAvailable = false
-    /// 「气球休眠」一节暂时隐藏，应用稳定后加回休眠功能（用户2026-11-30决定）。设置字段、存储键、选项与本地化文字都保留。
-    /// 加回时把右侧换回原条件`!CommandLine.arguments.contains(World2BackendCandidate.legacyWorld1LaunchArgument)`
-    /// （默认2.x权威后端消费休眠设置；显式1.x诊断后端不展示无效控制）。
-    @Published var balloonSleepControlsAvailable = false
-    @Published var overloadIterationControlAvailable = false
+    // The optional implicit solver has no membrane iteration budget.
+    var overloadIterationControlAvailable: Bool {
+        PhysicsWorld.membraneSolver == .iterative && !SoftBalloon.numericalConstraintResponseDefault
+    }
     /// 世界里还装着的内容物名字（IF-5）：气体页签据此禁用「删除」。
     /// 做成闭包而不是`@Published`快照拷贝：设置窗口开着时用户随时会换气体，
     /// 每次画界面现问最新快照比按帧往界面里推一份省事，也不会有推漏的时刻。
@@ -615,7 +614,7 @@ struct GeneralSettingsTab: View {
                 }
                 if model.overloadIterationControlAvailable {
                     Toggle(L("过载时可选削减求解迭代"), isOn: $model.settings.reduceSolverIterationsWhenOverloaded)
-                    Text(L("此选项可能改变回弹与能量。旧版削减预算原型曾测得恢复系数升高20%至47%；当前容差方案尚未测量。"))
+                    Text(L("过载时减少球皮求解次数，可能改变气球的形变与回弹。"))
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 SectionResetButton(model: model) { d, s in
@@ -626,18 +625,16 @@ struct GeneralSettingsTab: View {
                     s.reduceSolverIterationsWhenOverloaded = d.reduceSolverIterationsWhenOverloaded
                 }
             }
-            if model.balloonSleepControlsAvailable {
-                Section(L("气球休眠")) {
-                    Toggle(L("静止气球休眠"), isOn: $model.settings.balloonSleepEnabled)
-                    ValidatedDoubleField(title: L("静止多久后休眠"), value: $model.settings.balloonSleepAfterSeconds,
-                                         range: 0.5...60, suffix: L("秒"), format: "%.1f")
-                        .disabled(!model.settings.balloonSleepEnabled)
-                    Text(L("休眠后气球停止演算；被推动或操作时唤醒，站在气嘴上的气球可能不会慢慢倒下。"))
-                        .font(.caption).foregroundStyle(.secondary)
-                    SectionResetButton(model: model) { d, s in
-                        s.balloonSleepEnabled = d.balloonSleepEnabled
-                        s.balloonSleepAfterSeconds = d.balloonSleepAfterSeconds
-                    }
+            Section(L("气球休眠")) {
+                Toggle(L("静止气球休眠"), isOn: $model.settings.balloonSleepEnabled)
+                ValidatedDoubleField(title: L("静止多久后休眠"), value: $model.settings.balloonSleepAfterSeconds,
+                                     range: 0.5...60, suffix: L("秒"), format: "%.1f")
+                    .disabled(!model.settings.balloonSleepEnabled)
+                Text(L("休眠后气球停止演算；被推动或操作时唤醒，站在气嘴上的气球可能不会慢慢倒下。"))
+                    .font(.caption).foregroundStyle(.secondary)
+                SectionResetButton(model: model) { d, s in
+                    s.balloonSleepEnabled = d.balloonSleepEnabled
+                    s.balloonSleepAfterSeconds = d.balloonSleepAfterSeconds
                 }
             }
             IdlePowerSavingSection(model: model)

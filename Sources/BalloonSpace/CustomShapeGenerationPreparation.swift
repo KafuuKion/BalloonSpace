@@ -10,6 +10,15 @@ enum CustomShapeGenerationPreparation {
         let cutDepthSVGUnits: Double
         let transitionHeightMeters: Double
         let transitionSegments: Int
+        var interiorSteinerSpacingFactor: Double? = nil
+        var contourSampling: CustomShapeStandardMeshBuilder.Boundary.Sampling? = nil
+
+        func applying(_ height: Double) -> Self {
+            guard height != transitionHeightMeters else { return self }
+            return Self(revision: revision + "-shoulder-height-fit-v1", cutDepthSVGUnits: cutDepthSVGUnits,
+                        transitionHeightMeters: height, transitionSegments: transitionSegments)
+        }
+
         /// An explicit connection comes from saved nozzle options; older drafts retain the standard cut.
         static func singleRegion(transitionHeightMeters: Double, connection: CustomShapeImportOptions.StandardNeckConnection? = nil) -> Self {
             Self(revision: "existing-single-region-hole-preserving-static-chain-v2",
@@ -23,7 +32,8 @@ enum CustomShapeGenerationPreparation {
         let generation: CustomShapeGeneration
         let recipe: Recipe
     }
-    static func prepare(draft: CustomShapeDraftFiles, recipe: Recipe) throws -> Prepared {
+    static func prepare(draft: CustomShapeDraftFiles, recipe: Recipe,
+                        automaticallyFitTransitionHeight: Bool = false) throws -> Prepared {
         try Task.checkCancellation()
         try CustomShapeGenerationInputGuard.validate(draft.sourceSVG)
         guard recipe.revision == "existing-single-region-hole-preserving-static-chain-v2",
@@ -38,22 +48,27 @@ enum CustomShapeGenerationPreparation {
         let boundary: CustomShapeStandardMeshBuilder.Boundary
         let appliedNeck: CustomShapeAppliedNeck
         var appliedRecipe = recipe
+        let editsDefaultHeight = automaticallyFitTransitionHeight && draft.record.options.standardNeckConnection == nil &&
+            recipe.transitionHeightMeters == CustomShapeImportOptions.StandardNeckConnection.defaults.transitionHeightMeters
+        let transitionPolicy: CustomShapeStandardNeckBoundary.TransitionHeightPolicy = editsDefaultHeight ? .fitDefault : .reportLimit
         if case .preserveSVGNeck = input.selection {
             boundary = try .init(preserving: input)
             appliedNeck = .preservedSVGNeck
         } else {
             do {
-                boundary = .init(try Self.standardBoundary(input, recipe: recipe))
+                let standard = try Self.standardBoundary(input, recipe: recipe, transitionPolicy: transitionPolicy)
+                boundary = .init(standard)
+                appliedRecipe = recipe.applying(standard.recipe.transitionHeightMeters)
             } catch {
                 guard case .automaticStandard = input.selection,
                       (error as? CustomShapeNeckCutGeometry.PreparationError) == .ambiguousCut
                         || (error as? CustomShapeStandardNeckBoundary.PreparationError) == .cutTooNarrow else { throw error }
                 // Reuse the archived hole-preserving shape support only for the
-                // explicit automatic choice. No change to the requested height.
+                // explicit automatic choice. Recheck the same height policy at the new cut.
                 input = try CustomShapeGeometryInput.prepare(id: input.id, sourceSVG: input.sourceSVG,
                     expectedSourceSHA256: input.sourceSHA256, options: input.requestedOptions,
                     automaticAnchorPolicy: .holePreservingOuterSupportV2)
-                let result = try Self.selectBoundary(input: input, recipe: recipe)
+                let result = try Self.selectBoundary(input: input, recipe: recipe, transitionPolicy: transitionPolicy)
                 boundary = .init(result.boundary)
                 appliedRecipe = result.recipe
             }
@@ -62,7 +77,9 @@ enum CustomShapeGenerationPreparation {
         // Reuse the reviewed one-region seed construction. The body walk retains
         // every hole with a forward/reverse bridge; bridge contributions cancel.
         // Material regions never create separate runtime contents inventories.
-        let specification = singleRegionSpecification(boundary)
+        let runtimeBoundary = boundary.sampledForRuntime()
+        appliedRecipe.contourSampling = runtimeBoundary.sampling
+        let specification = singleRegionSpecification(runtimeBoundary)
         var triangulation = Triangulator.Options()
         triangulation.steinerSpacingFactor = 1; triangulation.boundaryClearance = 0.25
         let limits = CustomShapeStandardMeshBuilder.Limits(boundaryVertices: 4096, regions: 32,
@@ -72,15 +89,20 @@ enum CustomShapeGenerationPreparation {
         let material = CustomShapeStandardMeshBuilder.Material(lambdaMax: 5.805714285714285,
             nozzleLambdaStd: 1.15, nozzleThicknessScale: 1, nozzleTipThickening: [2, 4],
             nozzleMaxStretchRatio: 2, nozzleTransitionLengthMeters: 0.01842420974433299)
-        let mesh = try CustomShapeStandardMeshBuilder.prepare(boundary: boundary,
+        let seedPlanEntryLimit = 1_000_000
+        let mesh = try CustomShapeStandardMeshBuilder.prepare(boundary: runtimeBoundary,
             regions: specification,
-            material: material, triangulation: triangulation, accuracy: accuracy, limits: limits)
+            material: material, triangulation: triangulation, accuracy: accuracy, limits: limits,
+            adaptiveSeedPlanEntryLimit: seedPlanEntryLimit)
+        if mesh.interiorSpacingFactor != triangulation.steinerSpacingFactor {
+            appliedRecipe.interiorSteinerSpacingFactor = mesh.interiorSpacingFactor
+        }
         let context = CustomShapeStandardMeshSeedExporter.InitializationContext(
             ringSectorMaxLambdaFraction: 0.9, knotWidthRatio: 0.9, knotTipRatio: 0)
         let exportLimits = CustomShapeStandardMeshSeedExporter.Limits(sourceBytes: SVGOutlineReader.maxSourceBytes,
             bindingBytes: CustomShapeCandidateBundle.generatedPayloadByteLimit,
             seedBytes: CustomShapeCandidateBundle.generatedPayloadByteLimit, textBytes: 16384,
-            planEntries: 1000000, regionPairWork: 100000)
+            planEntries: seedPlanEntryLimit, regionPairWork: 100000)
         let preparedHash = try CustomShapeStandardMeshSeedExporter.bindingSHA256(
             prepared: mesh, initializationContext: context, limits: exportLimits)
         try Task.checkCancellation()
@@ -96,7 +118,8 @@ enum CustomShapeGenerationPreparation {
     }
 
 
-    private static func standardBoundary(_ input: CustomShapeGeometryInput, recipe: Recipe) throws -> CustomShapeStandardNeckBoundary {
+    private static func standardBoundary(_ input: CustomShapeGeometryInput, recipe: Recipe,
+        transitionPolicy: CustomShapeStandardNeckBoundary.TransitionHeightPolicy) throws -> CustomShapeStandardNeckBoundary {
         try Task.checkCancellation()
         let cut = try CustomShapeNeckCutGeometry.prepare(input: input,
             cutDepthMeters: recipe.cutDepthSVGUnits * input.conversionRecipe.metersPerSVGUnit,
@@ -105,7 +128,7 @@ enum CustomShapeGenerationPreparation {
             recipe: .init(referenceRecipeID: FrozenRoundStandardNeckProfile.recipeID,
                           referenceSHA256: FrozenRoundStandardNeckProfile.sourceSHA256,
                           transitionHeightMeters: recipe.transitionHeightMeters,
-                          transitionSegments: recipe.transitionSegments))
+                          transitionSegments: recipe.transitionSegments), transitionPolicy: transitionPolicy)
     }
 
 
@@ -114,10 +137,12 @@ enum CustomShapeGenerationPreparation {
         let recipe: Recipe
     }
 
-    private static func selectBoundary(input: CustomShapeGeometryInput, recipe: Recipe) throws -> BoundarySelection {
+    private static func selectBoundary(input: CustomShapeGeometryInput, recipe: Recipe,
+        transitionPolicy: CustomShapeStandardNeckBoundary.TransitionHeightPolicy) throws -> BoundarySelection {
         let firstFailure: Error
         do {
-            return .init(boundary: try standardBoundary(input, recipe: recipe), recipe: recipe)
+            let boundary = try standardBoundary(input, recipe: recipe, transitionPolicy: transitionPolicy)
+            return .init(boundary: boundary, recipe: recipe.applying(boundary.recipe.transitionHeightMeters))
         } catch {
             guard (error as? CustomShapeNeckCutGeometry.PreparationError) == .ambiguousCut
                 || (error as? CustomShapeStandardNeckBoundary.PreparationError) == .cutTooNarrow else { throw error }
@@ -152,7 +177,8 @@ enum CustomShapeGenerationPreparation {
                   crossings.max()! > FrozenRoundStandardNeckProfile.right.last!.x + eps * 32 else { continue }
             let applied = Recipe(revision: recipe.revision, cutDepthSVGUnits: depth,
                 transitionHeightMeters: recipe.transitionHeightMeters, transitionSegments: recipe.transitionSegments)
-            return .init(boundary: try standardBoundary(input, recipe: applied), recipe: applied)
+            let boundary = try standardBoundary(input, recipe: applied, transitionPolicy: transitionPolicy)
+            return .init(boundary: boundary, recipe: applied.applying(boundary.recipe.transitionHeightMeters))
         }
         throw firstFailure
     }

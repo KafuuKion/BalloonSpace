@@ -1,0 +1,4 @@
+04e8f36b2f4858d3aa9ab79c9f4f7fd5153cc03f8ca271e0e7b82aad685eb3be  /var/folders/61/xkzbh2bd0v7_m0vjv_cr0q940000gr/T/bs-dec12-shared/p2
+7f463d2d34991b04c4a45ab9e4ec67da0e858365601866ee162639ef7f8ff89c  /var/folders/61/xkzbh2bd0v7_m0vjv_cr0q940000gr/T/bs-dec12-shared/p3
+9442ebe97735e3538ae197026a2bd26d299209fbb694f80686ad0cf7c0efe331  /var/folders/61/xkzbh2bd0v7_m0vjv_cr0q940000gr/T/bs-dec12-shared/p4
+945e4c487aafd4ade945fac39388ed568344c5c37b529bff21946b423219f231  /var/folders/61/xkzbh2bd0v7_m0vjv_cr0q940000gr/T/bs-dec12-shared/p0

@@ -3,6 +3,27 @@ import Foundation
 @testable import BalloonSpace
 
 @Suite struct PressureAndSparkleSettingsTests {
+    @Test func restoredCalibrationRequiresMatchingStage() throws {
+        let profile = PressureProfile(scope: 7, behavior: .generic, selectedStage: 1)
+        let range = StageRange(baseline: 0.2, saturation: 0.8, hysteresis: 0.03)
+        var configuration = PressureConfiguration()
+        configuration.enabled = true
+        configuration.ranges = [2: range]
+        var unmatched = try PressureCalibrationSettings(profile: profile, initialConfiguration: configuration)
+        #expect(!unmatched.hasInstalledRange)
+        #expect(!unmatched.configuration.enabled)
+        #expect(unmatched.ordinary == nil)
+        #expect(throws: PressureCalibrationSettings.Failure.self) {
+            try unmatched.setEnabled(true) { _ in }
+        }
+
+        configuration.ranges[1] = range
+        let matched = try PressureCalibrationSettings(profile: profile, initialConfiguration: configuration)
+        #expect(matched.hasInstalledRange)
+        #expect(matched.configuration.enabled)
+        #expect(matched.ordinary == range.baseline)
+        #expect(matched.comfortable == range.saturation)
+    }
     @Test func persistedPressureCalibrationRoundTrip() throws {
         var settings = AppSettings()
         settings.pressureModePreference = .amplify

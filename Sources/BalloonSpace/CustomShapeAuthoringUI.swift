@@ -18,8 +18,18 @@ enum CustomShapeAuthoringStatus: Equatable {
              CustomShapeNeckCutGeometry.PreparationError.ambiguousProjection,
              CustomShapeNeckCutGeometry.PreparationError.axisNotOutward: return "nozzle_selection"
         case CustomShapeStandardNeckBoundary.PreparationError.cutTooNarrow: return "cut_too_narrow"
+        case let CustomShapeStandardNeckBoundary.PreparationError.transitionHeightLimit(height):
+            let millimeters = (height * 10_000).rounded(.down) / 10
+            return reasonPrefix + String(format: L("此处连接过渡高度最多%.1f毫米。请调低后重试。"),
+                                         locale: Locale.current, millimeters)
+        case CustomShapeStandardNeckBoundary.PreparationError.transitionHeightUnavailable:
+            return reasonPrefix + L("此处没有可用的过渡高度。请调整气嘴位置或切深后重试。")
         case CustomShapeStandardNeckBoundary.PreparationError.transitionNotMonotone: return "transition_not_monotone"
-        case CustomShapeStandardMeshSeedExporter.ExportError.resourceLimit: return "resource_limit"
+        case CustomShapeStandardMeshBuilder.PreparationError.resourceLimit,
+             CustomShapeStandardMeshSeedExporter.ExportError.resourceLimit:
+            return reasonPrefix + L("当前轮廓细节过多。请简化SVG轮廓后重试，原草稿已保留。")
+        case let failure as ContactLifecycleFailure where failure.description == "contact_provenance_initialization_overflow":
+            return reasonPrefix + L("当前轮廓细节过多。请简化SVG轮廓后重试，原草稿已保留。")
         default: return "failed"
         }
     }

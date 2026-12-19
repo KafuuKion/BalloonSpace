@@ -22,13 +22,13 @@
 ## 2. 硬规则（违反任何一条都要先停下）
 
 - **项目身份**：本机同时有另一个项目 BalloonBox。它的文件、进程、构建一律不碰。结束进程只按确切 PID，且只结束自己启动的。
-- **分支**：只在 `claude/2d-continuation` 上提交并推送。不推、不改 `codex/paused-1.5.17`。不合入 main，不签名、不公证、不发布：这些用户从未授权。
+- **分支与同步**：按用户本轮明确授权的目标分支执行提交与推送；推送前回读远端目标分支并确认快进关系，禁止强推。该授权只适用于本轮明确范围，不构成未来自动推送 `main` 的常设授权。`codex/paused-1.5.17`仍不在本轮范围内。对外发布、签名及公证仍需单独授权，并遵守个人资料边界。
 - **冻结文件**：`docs/releases/2d-milestone-20261206.md` 已冻结，只收勘误。里程碑后的进展只写 HANDOFF-PROGRESS.md。
 - **不碰的文件**：未跟踪的 `docs/BalloonSpace-2D-Requirements-Supplement-2026-12-02.zip` 原样留着。`~/Library/Application Support/BalloonSpace/` 下 9 月 28 日的 settings.json 与 world.json 不碰。
 - **物理原则**（用户定）：
   - 七个形状族用同一套通用算法，不写族专用代码，不加人为的力。
   - 1.2.2 的手感：用户原话是「迭代之后，手感可以用 1.2.2 作对照检查（sanity check）」（confirmed-current.md 2026-12-03 第 3 条），物理不整体向 1.2.2 收敛。开发方的做法更严：把当前数字当作默认路径的不变量，即回弹 37.1/18.5/15.6/13.0 mm、拖拽滞后均值 19.2 mm（最大 28.7）、落地压缩 27.9 mm。改变这些数字的改动只能做成选项，写明代价，由用户决定。
-  - R15：退避不许突然把球抛出去（需求原文是 confirmed-current.md 需求表的 R15 行）。
+  - R15：退避不许突然把球抛出去（需求原文是 confirmed-current.md 需求表的 R15 行）。〔注 2026-12-12：窗口深挤压后快速移开时用户接受突然弹起，按`docs/requirements/confirmed-current.md`最新条目执行。〕
   - 用户原话：「当前预览中的spikes在实际渲染中都是不可接受的」。所以尖刺普查「和基线一样」不等于没有尖刺。
 - **默认值**：新选项一律**默认关**，关时必须逐位不变（ident-g 全同）。把某个选项改成默认开属于用户决定，见待决定页。除非用户在消息里明确同意，否则不改默认。
 - **测试与算力**（用户多次强调）：
@@ -95,7 +95,7 @@ BALLOON_SWIFTPM_SCRATCH_PATH=$TMPDIR/balloonspace-claude/build-app BALLOON_SVG_A
    - 用户对截屏权限答过「Not now」，只能用 `balloonctl capture`。
 5. 退出后执行 `mv -n` 把 `SVGNextCandidate-SolutionA` 移到 `$TMPDIR/balloonspace-claude/onscreen/dataroot-N`（N 取下一个未用的号；1–5 已用）。再确认上层目录仍只有 9 月 28 日那两个文件。
 
-**提交与推送**：
+**提交与推送**：按本轮授权目标分支，先回读远端确认基线与快进关系，再正常推送；不得强推。核验远端目标分支已包含提交。
 
 ```bash
 git commit -q -F - <<'EOF'
@@ -105,8 +105,11 @@ git commit -q -F - <<'EOF'
 
 Co-Authored-By: <你的模型署名>
 EOF
-git -c http.version=HTTP/1.1 push -q origin claude/2d-continuation
-git ls-remote origin claude/2d-continuation   # 必须等于 git rev-parse HEAD
+target_branch=main  # 2026-12-15本次授权的目标，后续按实际授权设置
+git fetch origin "$target_branch" &&
+  git merge-base --is-ancestor FETCH_HEAD HEAD &&
+  git push origin "HEAD:refs/heads/$target_branch"
+git ls-remote origin "refs/heads/$target_branch"   # 回读并核对远端提交
 ```
 
 HANDOFF 条目的时间用 `date '+%H:%M'` 取，本机时区 +08。
@@ -194,7 +197,7 @@ HANDOFF 条目的时间用 `date '+%H:%M'` 取，本机时区 +08。
 ## 8. 何时必须停下来问用户
 
 - 任何默认值改动：待决定页列的都是。
-- 合入 main、签名、公证、发布。
+- 合入 `main`、签名、公证、发布：仅当缺少本次目标授权时再询问；已明确授权的范围内照授权执行。
 - 删除不可恢复的数据或 Git 历史（AGENTS.md 第 6 条）。
 - 需要 Drive/f130 等外部数据。
 - 需要屏幕录制权限的上屏核对。
@@ -247,6 +250,8 @@ HANDOFF 条目的时间用 `date '+%H:%M'` 取，本机时区 +08。
 4. **若不可行**（例如湿腔在刚性模式下另有失败）：不要深挖。改做产品侧的拦截：柔软度设为 0 时若有含水的球，就拒绝这次设置并给出提示。这是产品取舍，先在待决定页写明，问用户。
 
 ### 11.3 R15 退避抛球（layerentry、l3cap、halfwin 三个分支合入之后）
+
+〔注 2026-12-12：深挤压后快速移窗的回弹以`docs/requirements/confirmed-current.md`最新用户观感为准，以下历史判据不能单凭弹起幅度否决自然恢复。〕
 
 - **做法**：对 layerentry 的旋钮（见该分支说明）走流程 B 的全套闸门，与 `wallpinch=2,rcvend=1` 组合着比。
 - **判据**：rpop 的 jerk ≥ 60 例数与面积 < 0.7 例数下降；手感不变；尖刺不变多；无新的拒帧或丢帧。

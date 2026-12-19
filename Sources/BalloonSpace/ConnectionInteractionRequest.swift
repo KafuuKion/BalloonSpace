@@ -8,6 +8,12 @@ struct ConnectionReconnectRequest {
     let anchor: WindowEdgeAnchor
 }
 
+struct ConnectionPointerHit {
+    let connection: ConnectionSnapshot
+    let scope: AnyObject?
+    var projection: ConnectionHitTest.SegmentProjection?
+}
+
 /// A displayed polyline position captured at press time. The backend must map it to its actual rope material.
 struct ConnectionDragRequest {
     let connection: ConnectionSnapshot
@@ -15,6 +21,11 @@ struct ConnectionDragRequest {
     let segmentIndex: Int
     let segmentFraction: Double
     let worldPoint: Vector2
+
+    // Nodes are material coordinates, not arc-length coordinates of the stretched rope.
+    var materialPosition: Double {
+        (Double(segmentIndex) + segmentFraction) / Double(connection.points.count + 1)
+    }
 }
 
 enum ConnectionInteractionRequest {
@@ -35,24 +46,11 @@ enum ConnectionInteractionRequest {
         return endpoint.distance(to: point) <= tolerance
     }
 
-    static func drag(_ connection: ConnectionSnapshot, scope: AnyObject, point: Vector2) -> ConnectionDragRequest? {
-        guard connection.id != nil, connection.isActive, point.x.isFinite, point.y.isFinite else { return nil }
-        let points = [connection.endpointA] + connection.points + [connection.endpointB]
-        guard points.allSatisfy({ $0.x.isFinite && $0.y.isFinite }) else { return nil }
-        var best: (index: Int, fraction: Double, distance: Double)?
-        for index in 0..<(points.count - 1) {
-            let a = Vector2(x: Double(points[index].x), y: Double(points[index].y))
-            let b = Vector2(x: Double(points[index + 1].x), y: Double(points[index + 1].y))
-            let delta = b - a
-            let squared = delta.x * delta.x + delta.y * delta.y
-            guard squared > 1e-24 else { continue }
-            let offset = point - a
-            let fraction = min(1, max(0, (offset.x * delta.x + offset.y * delta.y) / squared))
-            let distance = (a + delta * fraction).distance(to: point)
-            if best == nil || distance < best!.distance { best = (index, fraction, distance) }
-        }
-        guard let best else { return nil }
-        return .init(connection: connection, scope: scope, segmentIndex: best.index,
-                     segmentFraction: best.fraction, worldPoint: point)
+    static func drag(_ connection: ConnectionSnapshot, scope: AnyObject, point: Vector2,
+                     projection: ConnectionHitTest.SegmentProjection? = nil) -> ConnectionDragRequest? {
+        guard connection.id != nil, connection.isActive, point.x.isFinite, point.y.isFinite,
+              let segment = projection ?? ConnectionHitTest.nearestSegment(in: connection, to: point) else { return nil }
+        return .init(connection: connection, scope: scope, segmentIndex: segment.index,
+                     segmentFraction: segment.fraction, worldPoint: point)
     }
 }

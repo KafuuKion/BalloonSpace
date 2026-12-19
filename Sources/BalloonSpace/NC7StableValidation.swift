@@ -39,14 +39,6 @@ enum NC7StableValidation {
     static func decode<T: Codable>(_ raw: CandidateJSON, as type: T.Type) throws -> T {
         try JSONDecoder().decode(type, from: CandidateJSONCodec.encode(raw))
     }
-    /// Settings commit against the accepted owned World with `presentBodies` bodies. The
-    /// count only admits new births: an opened or restored World can hold more bodies than
-    /// it (Core keeps them all). Refuse only an edit that lowers the count below those
-    /// bodies; every other edit, including raising a count still below them, is admitted.
-    static func ownedBirthCount(_ settings: AppSettings, previous: AppSettings, presentBodies: Int) throws {
-        try demand(settings.maxBalloonCount >= presentBodies || settings.maxBalloonCount >= previous.maxBalloonCount,
-            "Settings cap conflicts with accepted owned world")
-    }
     static func defaults() -> AppSettings {
         var settings = AppSettings().clamped()
         settings.launchAtLogin = false
@@ -88,12 +80,16 @@ enum NC7StableValidation {
     /// every field that passes its own check and reset only the failing ones to
     /// their defaults. One bad value never makes the whole settings file unreadable.
     static func admittedSettings(_ raw: CandidateJSON) throws -> (settings: AppSettings, resetFields: [String]) {
-        var s = SettingsStore.migrate(try decode(raw, as: AppSettings.self)).clamped()
-        var reset = try settingsRules(&s, repair: true)
+        let issues = SettingsDecodeIssues()
+        let decoder = JSONDecoder()
+        decoder.userInfo[.settingsDecodeIssues] = issues
+        var s = SettingsStore.migrate(try decoder.decode(AppSettings.self, from: CandidateJSONCodec.encode(raw))).clamped()
+        var reset = issues.fields
+        for field in try settingsRules(&s, repair: true) where !reset.contains(field) { reset.append(field) }
         // AppSettings decodes an unreadable curve library as empty; report it.
         if let stored = raw["materialCurves"], stored != .null, s.materialCurves == .empty,
            stored != (try? json(MaterialCurveLibrary.empty)) {
-            reset.append("materialCurves")
+            if !reset.contains("materialCurves") { reset.append("materialCurves") }
         }
         try settings(s)
         return (s, reset)
@@ -121,8 +117,10 @@ enum NC7StableValidation {
         try rule("schemaVersion", { try demand($0.schemaVersion == AppSettings.currentSchemaVersion, "Settings schema") },
                  fix: { $0.schemaVersion = AppSettings.currentSchemaVersion })
         try rule("materialCurves", { _ = try $0.materialCurves.savedData() }, fix: { $0.materialCurves = d.materialCurves })
-        try rule("defaultBalloonCount", { try demand((0...200).contains($0.defaultBalloonCount), "Default balloon count") },
+        try rule("defaultBalloonCount", { try demand($0.defaultBalloonCount >= 0, "Default balloon count") },
                  fix: { $0.defaultBalloonCount = d.defaultBalloonCount })
+        try rule("maxBalloonCount", { try demand((1...200).contains($0.maxBalloonCount), "Maximum balloon count") },
+                 fix: { $0.maxBalloonCount = d.maxBalloonCount })
         try rule("customGases", { v in
                      try demand(v.customGases.indices.allSatisfy { v.customGasNameIssue(at: $0) == nil },
                                 "Custom gas names must be nonempty and unique")

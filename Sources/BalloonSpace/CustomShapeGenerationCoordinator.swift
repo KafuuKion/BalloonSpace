@@ -21,6 +21,7 @@ actor CustomShapeGenerationCoordinator {
         let options: CustomShapeImportOptions
         let preparationRecipe: CustomShapeGenerationPreparation.Recipe
         let requestedPreparationRecipe: CustomShapeGenerationPreparation.Recipe?
+        let requestedAutomaticTransitionHeight: Bool?
         let seedSHA256: String
         let rawMeshSHA256: String
         let packagedMeshSHA256: String
@@ -50,7 +51,8 @@ actor CustomShapeGenerationCoordinator {
     func generate(id: CustomShapeID, expectedDraftRevision: UUID, expectedSourceSHA256: String,
                   expectedOptions: CustomShapeImportOptions,
                   recipe: CustomShapeGenerationPreparation.Recipe,
-                  expectedCandidateRevision: UUID? = nil) async throws -> Result {
+                  expectedCandidateRevision: UUID? = nil,
+                  automaticallyFitTransitionHeight: Bool = false) async throws -> Result {
         guard active.insert(id).inserted else {
             throw CustomShapeGenerationFailure(code: "duplicate_request", reason: "此形状已有生成任务，请等待或取消该任务。")
         }
@@ -60,7 +62,8 @@ actor CustomShapeGenerationCoordinator {
         guard draft.record.sourceSHA256 == expectedSourceSHA256, draft.record.options == expectedOptions else {
             throw CustomShapeGenerationFailure(code: "stale_draft", reason: "来源或导入参数已改变，未启动生成。")
         }
-        let preparation = try CustomShapeGenerationPreparation.prepare(draft: draft, recipe: recipe)
+        let preparation = try CustomShapeGenerationPreparation.prepare(draft: draft, recipe: recipe,
+            automaticallyFitTransitionHeight: automaticallyFitTransitionHeight)
         let output = try await tool.run(seed: preparation.seed.bytes,
             expectedSHA256: preparation.seed.sha256, sourceID: preparation.seed.seed.source.sourceID)
         try Task.checkCancellation()
@@ -97,6 +100,7 @@ actor CustomShapeGenerationCoordinator {
             futureReport: "pending", semanticValidation: "unvalidated", sourceDraftRevision: expectedDraftRevision,
             sourceSHA256: expectedSourceSHA256, options: expectedOptions, preparationRecipe: preparation.recipe,
             requestedPreparationRecipe: preparation.recipe == recipe ? nil : recipe,
+            requestedAutomaticTransitionHeight: automaticallyFitTransitionHeight ? true : nil,
             seedSHA256: preparation.seed.sha256, rawMeshSHA256: rawHash, packagedMeshSHA256: packagedHash,
             nativeImplementationSHA256: nativeImplementationSHA256, seedBytes: preparation.seed.bytes,
             toolReceiptBytes: output.receipt,

@@ -67,6 +67,13 @@ enum CustomShapeStandardMeshBuilder {
     }
     struct Boundary: Equatable {
         typealias Standard = CustomShapeStandardNeckBoundary
+        struct Sampling: Codable, Equatable, Sendable {
+            let revision: String
+            let toleranceMeters: Double
+            let originalLoopCounts: [Int]
+            let retainedOuterIndices: [Int]
+            let retainedHoleIndices: [[Int]]
+        }
         let outer: [Vector2]
         let holes: [[Vector2]]
         let semantics: Standard.Semantics
@@ -74,17 +81,19 @@ enum CustomShapeStandardMeshBuilder {
         let recipe: Standard.Recipe
         let revision: String
         fileprivate let standard: Standard?
+        let sampling: Sampling?
         var appliedTubeLengthMultiplier: Double { input.conversionRecipe.neckLengthMultiplier }
 
         init(_ standard: Standard) {
             outer = standard.outer; holes = standard.holes; semantics = standard.semantics
             input = standard.cut.input; recipe = standard.recipe; self.standard = standard
+            sampling = nil
             revision = Standard.strategyRevision
         }
         init(preserving input: CustomShapeGeometryInput) throws {
             outer = input.outer; holes = input.holes
             semantics = try CustomShapePreservedNeckBoundary.recognize(input)
-            self.input = input; standard = nil
+            self.input = input; standard = nil; sampling = nil
             revision = CustomShapePreservedNeckBoundary.revision
             recipe = .init(referenceRecipeID: revision, referenceSHA256: input.sourceSHA256,
                            transitionHeightMeters: 0, transitionSegments: 0)
@@ -96,6 +105,95 @@ enum CustomShapeStandardMeshBuilder {
             }
             return recipe.referenceSHA256 == input.sourceSHA256 && recipe.referenceRecipeID == revision
         }
+        fileprivate var standardVertexSources: [Standard.VertexSource] {
+            guard let standard else { return [] }
+            return sampling?.retainedOuterIndices.map { standard.vertexSources[$0] } ?? standard.vertexSources
+        }
+
+        private init(original: Self, sampledOuter: [Vector2], sampledHoles: [[Vector2]], sampling: Sampling) {
+            outer = sampledOuter; holes = sampledHoles
+            input = original.input; recipe = original.recipe; revision = original.revision; standard = original.standard
+            self.sampling = sampling
+            let newIndex = Dictionary(uniqueKeysWithValues: sampling.retainedOuterIndices.enumerated().map { ($1, $0) })
+            let s = original.semantics
+            semantics = .init(orderedMarks: s.orderedMarks.map { .init(role: $0.role, vertexID: newIndex[$0.vertexID]!) },
+                nozzleVertices: s.nozzleVertices.map { newIndex[$0]! }, lips: s.lips.map { newIndex[$0]! },
+                knot: s.knot.map { newIndex[$0]! }, nozzleRoots: s.nozzleRoots.map { newIndex[$0]! }, outwardAxis: s.outwardAxis)
+        }
+
+        func sampledForRuntime() -> Self {
+            let counts = [outer.count] + holes.map(\.count)
+            let count = counts.reduce(0, +)
+            // A pair-cost trigger for removing redundant samples. Core still
+            // checks the actual eligible pairs and owns contact certification.
+            guard Double(count) * Double(count - 1) / 2 > Double(SparseContactCoverage.maximumPairCount) else { return self }
+            let left = semantics.orderedMarks.first { $0.role == .leftBodyJoin }!.vertexID
+            let right = semantics.orderedMarks.first { $0.role == .rightBodyJoin }!.vertexID
+            let forward = left <= right ? Array(left...right) : Array(left..<outer.count) + Array(0...right)
+            var protected = Set(forward)
+            if !protected.isSuperset(of: semantics.nozzleVertices) {
+                protected = Set(outer.indices).subtracting(forward)
+                protected.formUnion([left, right])
+            }
+            for join in [left, right] {
+                protected.insert((join + outer.count - 1) % outer.count)
+                protected.insert((join + 1) % outer.count)
+            }
+            protected.formUnion(semantics.orderedMarks.map(\.vertexID))
+
+            // Apply at the authored 1x scale, after exact scale and nozzle
+            // placement are bound. Retry more conservatively for tight gaps.
+            for tolerance in [0.00025, 0.000125] {
+                let outerIDs = Self.sampleIndices(outer, protecting: protected, tolerance: tolerance)
+                let holeIDs = holes.map { Self.sampleIndices($0, protecting: [], tolerance: tolerance) }
+                guard outerIDs.count + holeIDs.reduce(0, { $0 + $1.count }) < count else { continue }
+                let sampledOuter = outerIDs.map { outer[$0] }
+                let sampledHoles = zip(holes, holeIDs).map { hole, ids in ids.map { hole[$0] } }
+                guard Standard.samplingPreservesTopology(outer: sampledOuter, holes: sampledHoles,
+                    originalOuter: outer, originalHoles: holes) else { continue }
+                let sampling = Sampling(revision: "protected-contour-deviation-v1", toleranceMeters: tolerance,
+                    originalLoopCounts: counts, retainedOuterIndices: outerIDs, retainedHoleIndices: holeIDs)
+                return Self(original: self, sampledOuter: sampledOuter, sampledHoles: sampledHoles, sampling: sampling)
+            }
+            return self
+        }
+
+        private static func sampleIndices(_ points: [Vector2], protecting protected: Set<Int>, tolerance: Double) -> [Int] {
+            let n = points.count
+            var kept = protected
+            // Exact extrema preserve the footprint. Keep sharp turns even if
+            // their point-to-segment deviation happens to be small.
+            kept.insert(points.indices.min { points[$0].x < points[$1].x }!)
+            kept.insert(points.indices.max { points[$0].x < points[$1].x }!)
+            kept.insert(points.indices.min { points[$0].y < points[$1].y }!)
+            kept.insert(points.indices.max { points[$0].y < points[$1].y }!)
+            let cornerCosine = cos(Double.pi / 12)
+            for i in points.indices {
+                let incoming = points[i] - points[(i + n - 1) % n]
+                let outgoing = points[(i + 1) % n] - points[i]
+                if incoming.dot(outgoing) <= cornerCosine * incoming.length * outgoing.length { kept.insert(i) }
+            }
+            guard kept.count >= 3 else { return Array(points.indices) }
+            let fixed = kept.sorted()
+            var arcs = Array(zip(fixed, Array(fixed.dropFirst()) + [fixed[0] + n]))
+            while let (first, last) = arcs.popLast() {
+                let segment = (points[first % n], points[last % n])
+                var largest = tolerance
+                var split: Int?
+                for i in (first + 1)..<last {
+                    let point = points[i % n]
+                    let distance = point.distance(to: PolygonMath.closestPoint(on: segment.0, segment.1, to: point))
+                    if distance > largest { largest = distance; split = i }
+                }
+                if let split {
+                    kept.insert(split % n)
+                    arcs.append((first, split))
+                    arcs.append((split, last))
+                }
+            }
+            return kept.sorted()
+        }
+
         fileprivate func verify() throws {
             let rebuilt: Boundary
             if let standard {
@@ -105,7 +203,7 @@ enum CustomShapeStandardMeshBuilder {
                     expectedSourceSHA256: input.sourceSHA256, options: input.requestedOptions)
                 rebuilt = try Boundary(preserving: reparsed)
             }
-            guard rebuilt == self else { throw PreparationError.boundaryDrift }
+            guard (sampling == nil ? rebuilt : rebuilt.sampledForRuntime()) == self else { throw PreparationError.boundaryDrift }
         }
     }
     struct Prepared {
@@ -115,6 +213,7 @@ enum CustomShapeStandardMeshBuilder {
         let mapping: BoundaryMap
         let material: Material
         let budget: Budget
+        var interiorSpacingFactor = Triangulator.Options().steinerSpacingFactor
         var stage: Stage { .standardMeshPrepared }
         /// No D/M, Delta, areaTables or rest values are fabricated to satisfy a wrapper.
         func standardSSFInputBytes() throws -> Data { throw PreparationError.incompleteDerivedFields }
@@ -128,7 +227,8 @@ enum CustomShapeStandardMeshBuilder {
     }
 
     static func prepare(boundary: Boundary, regions specification: RegionSpecification, material: Material,
-                        triangulation: Triangulator.Options, accuracy: Accuracy, limits: Limits) throws -> Prepared {
+                        triangulation: Triangulator.Options, accuracy: Accuracy, limits: Limits,
+                        adaptiveSeedPlanEntryLimit: Int? = nil) throws -> Prepared {
         // Apply cheap allocation/work bounds BEFORE upstream quadratic reconstruction.
         let ringCounts = [boundary.outer.count] + boundary.holes.map(\.count)
         guard ringCounts.allSatisfy({ $0 >= 3 }), limitsAreValid(limits) else { throw PreparationError.invalidParameters }
@@ -181,7 +281,7 @@ enum CustomShapeStandardMeshBuilder {
         }
         guard roleIDs.count == (boundary.standard == nil ? 8 : 12) else { throw PreparationError.invalidSemantics }
         var frozen: [Int: Int] = [:]
-        for (i, source) in (boundary.standard?.vertexSources ?? []).enumerated() {
+        for (i, source) in boundary.standardVertexSources.enumerated() {
             if case .frozenStandardVertex(let referenceID) = source {
                 guard frozen[referenceID] == nil else { throw PreparationError.invalidSemantics }
                 frozen[referenceID] = oldToNew[i]
@@ -253,13 +353,23 @@ enum CustomShapeStandardMeshBuilder {
         throats.append(nozzleThroat)
         let plan = RegionPlan(positions: positions, loops: loops, chambers: chambers, throats: throats, nozzle: nozzle,
                               skeletonFeet: [], localWidths: [], warnings: ["Explicit region partition; skeleton diagnostics not computed. No three-state generation or certification."])
-        let budget = try preflight(positions: positions, loops: loops, options: triangulation, limits: limits)
+        var interiorOptions = triangulation
+        let budget: Budget
+        do {
+            budget = try preflight(positions: positions, loops: loops, options: interiorOptions, limits: limits)
+        } catch PreparationError.resourceLimit {
+            guard let adaptiveSeedPlanEntryLimit else { throw PreparationError.resourceLimit }
+            let fitted = try fittedInteriorSpacing(plan: plan, options: triangulation, limits: limits,
+                                                  seedPlanEntryLimit: adaptiveSeedPlanEntryLimit)
+            interiorOptions = fitted.options
+            budget = fitted.budget
+        }
         try validateRegions(plan, accuracy: accuracy, limits: limits)
-        let interior = try Triangulator.build(positions: positions, loops: loops, options: triangulation)
+        let interior = try Triangulator.build(positions: positions, loops: loops, options: interiorOptions)
         try validateInterior(interior, plan: plan, accuracy: accuracy, limits: limits)
         return Prepared(boundary: boundary, plan: plan, interior: interior,
                         mapping: BoundaryMap(oldToNew: oldToNew, newToOld: oldOrder, edges: edges, roleIDs: roleIDs, frozenStandardIDs: frozen),
-                        material: material, budget: budget)
+                        material: material, budget: budget, interiorSpacingFactor: interiorOptions.steinerSpacingFactor)
     }
 
     private static func limitsAreValid(_ l: Limits) -> Bool {
@@ -280,6 +390,59 @@ enum CustomShapeStandardMeshBuilder {
     private static func boundedProduct(_ a: Int, _ b: Int, limit: Int) throws -> Int {
         guard a >= 0, b >= 0, b == 0 || a <= limit / b else { throw PreparationError.resourceLimit }
         return a * b
+    }
+
+    private static func fittedInteriorSpacing(plan: RegionPlan, options: Triangulator.Options,
+        limits: Limits, seedPlanEntryLimit: Int) throws -> (options: Triangulator.Options, budget: Budget) {
+        let positions = plan.positions
+        let chamberEntries = plan.chambers.flatMap { [$0.vertexIDs.count, $0.adjacentThroats.count, $0.adjacentChambers.count] }
+        let throatEntries = plan.throats.flatMap { [$0.vertexIDs.count, $0.sideRanges.count, $0.neighbors.count] }
+        // The seed exporter also counts triangle indices and both the weight
+        // indices and values. Include those arrays before allocating a grid.
+        func estimate(_ candidate: Triangulator.Options) throws -> Budget {
+            let budget = try preflight(positions: positions, loops: plan.loops, options: candidate, limits: limits)
+            let triangleIndices = try boundedProduct(budget.totalVertexUpperBound, 6, limit: seedPlanEntryLimit)
+            let weightEntries = try boundedProduct(budget.denseWeightCellUpperBound, 2, limit: seedPlanEntryLimit)
+            // Fixed positions plus three boundary mapping arrays, then both
+            // per-vertex arrays for UV and boundary distance.
+            let other = [4 * positions.count, plan.loops.count, budget.latticeCandidateUpperBound,
+                         budget.totalVertexUpperBound, budget.totalVertexUpperBound, triangleIndices, weightEntries]
+            _ = try boundedSum(other + chamberEntries + throatEntries, limit: seedPlanEntryLimit)
+            return budget
+        }
+        // Spacing is measured in mean boundary edge lengths. The boundary
+        // point count makes a grid step at least one perimeter, already wider
+        // than either dimension of a valid outer loop and its contained holes.
+        let maximumFactor = Double(positions.count)
+        var failingFactor = options.steinerSpacingFactor
+        guard failingFactor < maximumFactor else { throw PreparationError.resourceLimit }
+        var passing = options
+        passing.steinerSpacingFactor = min(maximumFactor,
+            max(Triangulator.Options().steinerSpacingFactor, failingFactor * 2))
+        var passingBudget: Budget
+        while true {
+            do {
+                passingBudget = try estimate(passing)
+                break
+            } catch PreparationError.resourceLimit {
+                guard passing.steinerSpacingFactor < maximumFactor else { throw PreparationError.resourceLimit }
+                failingFactor = passing.steinerSpacingFactor
+                passing.steinerSpacingFactor = min(maximumFactor, failingFactor * 2)
+            }
+        }
+        // Only preflight runs while narrowing the interval. Keep the passing
+        // side and stop within 1% of the finest spacing that fits the ceilings.
+        while passing.steinerSpacingFactor - failingFactor > passing.steinerSpacingFactor * 0.01 {
+            var probe = passing
+            probe.steinerSpacingFactor = (passing.steinerSpacingFactor + failingFactor) / 2
+            do {
+                passingBudget = try estimate(probe)
+                passing = probe
+            } catch PreparationError.resourceLimit {
+                failingFactor = probe.steinerSpacingFactor
+            }
+        }
+        return (passing, passingBudget)
     }
 
     static func preflight(positions: [Vector2], loops: [LoopInfo], options: Triangulator.Options, limits: Limits) throws -> Budget {

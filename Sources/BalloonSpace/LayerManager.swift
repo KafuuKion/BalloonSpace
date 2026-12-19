@@ -671,6 +671,17 @@ final class LayerManager {
                                      dockRegions: [NSRect] = [], dockEdge: DockGeometry.Edge = .bottom,
                                      pointerWindows: PointerWindowSnapshot? = nil,
                                      now: Double = ProcessInfo.processInfo.systemUptime) -> ConnectionSnapshot? {
+        visibleConnectionProjection(snapshot: snapshot, surfaces: surfaces, screenPoint: screenPoint,
+            worldPoint: worldPoint, pointsToMeters: pointsToMeters, windows: windows, dockRegions: dockRegions,
+            dockEdge: dockEdge, pointerWindows: pointerWindows, now: now)?.connection
+    }
+
+    static func visibleConnectionProjection(snapshot: WorldSnapshot, surfaces: [SurfaceProbeLike], screenPoint: NSPoint,
+                                            worldPoint: Vector2, pointsToMeters: Double, windows: [WindowObstacle],
+                                            dockRegions: [NSRect] = [], dockEdge: DockGeometry.Edge = .bottom,
+                                            pointerWindows: PointerWindowSnapshot? = nil,
+                                            now: Double = ProcessInfo.processInfo.systemUptime)
+        -> (connection: ConnectionSnapshot, projection: ConnectionHitTest.SegmentProjection)? {
         guard pointsToMeters.isFinite, pointsToMeters > 0,
               newPressAllowed(surfaces: surfaces, screenPoint: screenPoint,
                               dockRegions: dockRegions, dockEdge: dockEdge,
@@ -690,24 +701,24 @@ final class LayerManager {
                 guard let index = DisplayDiagnostics.surfaceIndex(centerPoints: center, layer: layer, surfaces: surfaces).index,
                       surfaces[index].probeScreenFrame.contains(screenPoint), layerIsVisible(layer, at: worldPoint, windows: windows,
                           screenPoint: screenPoint, pointerWindows: pointerWindows, now: now) else { continue }
-                if ConnectionHitTest.contains(connection, point: worldPoint, tolerance: connectionHitRadiusPoints * pointsToMeters,
-                    isPointVisible: { point in
+                if let projection = ConnectionHitTest.nearestSegment(in: connection, to: worldPoint,
+                    tolerance: connectionHitRadiusPoints * pointsToMeters, isPointVisible: { point in
                         let screen = NSPoint(x: point.x / pointsToMeters, y: point.y / pointsToMeters)
                         return surfaces[index].probeScreenFrame.contains(screen) && layerIsVisible(layer, at: point, windows: windows,
                             screenPoint: screen, pointerWindows: pointerWindows, now: now)
-                    }) { return connection }
+                    }) { return (connection, projection) }
             }
         }
         return nil
     }
 
     private func connection(at screenPoint: NSPoint) -> ConnectionSnapshot? {
-        scopedConnection(at: screenPoint)?.0
+        scopedConnection(at: screenPoint)?.connection
     }
 
     var connectionHitState: (() -> ConnectionInteractionState)?
 
-    private func scopedConnection(at screenPoint: NSPoint) -> (ConnectionSnapshot, AnyObject?)? {
+    private func scopedConnection(at screenPoint: NSPoint) -> ConnectionPointerHit? {
         guard let router else { return nil }
         let state: ConnectionInteractionState
         if let read = connectionHitState ?? router.connectionState {
@@ -715,11 +726,11 @@ final class LayerManager {
             guard state.scope != nil else { return nil }
         } else { state = .init(snapshot: router.snapshot(), scope: router.connectionScope()) }
         guard let snapshot = state.snapshot, !snapshot.connections.isEmpty,
-              let connection = Self.visibleConnectionHit(snapshot: snapshot, surfaces: surfaces, screenPoint: screenPoint,
+              let hit = Self.visibleConnectionProjection(snapshot: snapshot, surfaces: surfaces, screenPoint: screenPoint,
                                           worldPoint: router.toWorld(screenPoint), pointsToMeters: router.pointsToMeters,
                                           windows: windows, dockRegions: dockClickRegions, dockEdge: DockGeometry.currentEdge(),
                                           pointerWindows: pointerWindowSnapshot) else { return nil }
-        return (connection, state.scope)
+        return .init(connection: hit.connection, scope: state.scope, projection: hit.projection)
     }
 
     /// 渲染层自己发现「画不出来」时请上层抓一份显示器状态快照并落盘（决策137的后续）。

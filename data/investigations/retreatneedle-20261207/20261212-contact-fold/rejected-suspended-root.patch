@@ -1,0 +1,228 @@
+--- a/Sources/BalloonCore/SoftBalloon.swift
++++ b/Sources/BalloonCore/SoftBalloon.swift
+@@ -17390,11 +17390,11 @@
+     public static var diagnosticBendLimitUndone = 0
+     public static var diagnosticBendLimitVertices: [Int: (count: Int, turn: Double, goal: Double, pressed: Bool)] = [:]
+ 
+-    /// Limit relative slip between the two distal pairs when the same wall
+-    /// supports both and that slip would tighten an already folded mouth.
+-    /// The correction does not move the pose or change either pair's internal
+-    /// motion. The two tangential impulses cancel on the common support plane.
+-    private func constrainSupportedMouthShear(capFloor: Double, cutoff: Int) {
++    /// Probe control for comparing the root bend constraint on the same build.
++    package static var diagnosticSkipSupportedMouthRootBend = false
++
++    private func constrainSupportedMouth(capFloor: Double, cutoff: Int,
++                                        permitsRootMove: (BoardRect) -> Bool) {
+         guard let nz = nozzle, workingPositions.indices.contains(nz.knotA), isTied,
+               mouthFloorContactStamp[nz.knotA] >= cutoff, mouthFloorContactKind[nz.knotA] == 1 else { return }
+         let distal = [nz.knotA, nz.lipA, nz.lipB, nz.knotB]
+@@ -17424,6 +17424,23 @@
+             (workingPositions[$1] - workingPositions[$0]).dot(axis) >= 0
+         }) else { return }
+ 
++        let goal = bendingGoal.count == vertexCount ? bendingGoal : restPositions
++        let authoredAllowance = Self.membraneBendLimitOverGoal * .pi / 180
++        constrainSupportedMouthShear(nozzle: nz, mouth: mouth, distal: distal, axis: axis, goal: goal,
++                                    capFloor: capFloor, authoredAllowance: authoredAllowance)
++        guard !Self.diagnosticSkipSupportedMouthRootBend else { return }
++        for root in [nz.rootA, nz.rootB] where mouthFloorContactStamp[root] < cutoff {
++            projectSupportedMouthRootBend(root, normal: normal, tangent: tangent, planeOffset: offset,
++                                         goal: goal, capFloor: capFloor, authoredAllowance: authoredAllowance,
++                                         permitsMove: permitsRootMove)
++        }
++    }
++
++    /// Resist only the slip that would tighten a fold under the common support.
++    /// The two tangential impulses cancel and each pair's internal motion is kept.
++    private func constrainSupportedMouthShear(nozzle nz: NozzleDescriptor, mouth: [Int], distal: [Int],
++                                              axis: Vector2, goal: [Vector2], capFloor: Double,
++                                              authoredAllowance: Double) {
+         func displacement(_ v: Int) -> Double {
+             (workingPositions[v] - workingPreviousPositions[v]).dot(axis)
+         }
+@@ -17446,8 +17463,6 @@
+             }
+         }
+ 
+-        let goal = bendingGoal.count == vertexCount ? bendingGoal : restPositions
+-        let authoredAllowance = Self.membraneBendLimitOverGoal * .pi / 180
+         var straightensFold = false
+         for i in mouth {
+             let p = prevVertex[i], q = nextVertex[i]
+@@ -17472,7 +17487,76 @@
+         for v in distal { workingPreviousPositions[v] -= correction(v) }
+     }
+ 
+-    func limitMembraneBend() {
++    /// Under the same support, a free neck root can buckle away from the wall.
++    /// Move it toward its chord until it satisfies the bend limit. The chord's
++    /// tangential order and all supported points stay fixed during this row.
++    private func projectSupportedMouthRootBend(_ root: Int, normal: Vector2, tangent: Vector2,
++                                               planeOffset: Double, goal: [Vector2], capFloor: Double,
++                                               authoredAllowance: Double, permitsMove: (BoardRect) -> Bool) {
++        let p = prevVertex[root], q = nextVertex[root]
++        let a = workingPositions[p], b = workingPositions[root], c = workingPositions[q]
++        let span = (c - a).dot(tangent)
++        guard abs(span) > 1e-9 else { return }
++        let along = (b - a).dot(tangent) / span
++        guard along > 0, along < 1 else { return }
++        let chord = a + (c - a) * along
++        let height = (b - chord).dot(normal)
++        guard height > 0, Self.membraneBendLimitArm > 0 else { return }
++
++        func turn(_ incoming: Vector2, _ outgoing: Vector2) -> Double {
++            atan2(incoming.cross(outgoing), incoming.dot(outgoing))
++        }
++        let angle = turn(b - a, c - b)
++        let authoredAngle = turn(goal[root] - goal[p], goal[q] - goal[root])
++        let cap = max(capFloor, abs(authoredAngle) + authoredAllowance)
++        guard abs(angle) > cap else { return }
++        let supportedChordHeight = max(0, planeOffset - chord.dot(normal))
++        let lowest = chord + normal * supportedChordHeight
++        guard supportedChordHeight < height, abs(turn(lowest - a, c - lowest)) <= cap else { return }
++
++        // Inside the tangential span, the turn grows monotonically away from
++        // the chord. Find the smallest normal correction to the allowed turn.
++        var allowed = supportedChordHeight, folded = height
++        for _ in 0..<12 {
++            let mid = (allowed + folded) * 0.5
++            let trial = chord + normal * mid
++            if abs(turn(trial - a, c - trial)) <= cap { allowed = mid } else { folded = mid }
++        }
++        let stepCap = Self.membraneBendLimitMaxStep > 0
++            ? min(Self.membraneBendLimitArm, Self.membraneBendLimitMaxStep) : Self.membraneBendLimitArm
++        let proposed = b - normal * min(height - allowed, stepCap)
++        let minX = min(a.x, b.x, c.x, proposed.x), minY = min(a.y, b.y, c.y, proposed.y)
++        let maxX = max(a.x, b.x, c.x, proposed.x), maxY = max(a.y, b.y, c.y, proposed.y)
++        let sweep = BoardRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)
++        guard permitsMove(sweep) else { return }
++
++        // Each incident edge sweeps a triangle. Reject an intervening piece
++        // of membrane, including a contact that the final edges would miss.
++        func crossesSweep(_ u: Vector2, _ v: Vector2, anchor: Vector2) -> Bool {
++            func strictlyInside(_ x: Vector2) -> Bool {
++                let p = (b - anchor).cross(x - anchor)
++                let q = (proposed - b).cross(x - b)
++                let r = (anchor - proposed).cross(x - proposed)
++                return (p > 0 && q > 0 && r > 0) || (p < 0 && q < 0 && r < 0)
++            }
++            return strictlyInside(u) || strictlyInside(v) ||
++                PolygonMath.segmentsIntersect(u, v, anchor, b) ||
++                PolygonMath.segmentsIntersect(u, v, b, proposed) ||
++                PolygonMath.segmentsIntersect(u, v, proposed, anchor)
++        }
++        for i in 0..<vertexCount {
++            let j = nextVertex[i]
++            guard i != root, j != root else { continue }
++            let u = workingPositions[i], v = workingPositions[j]
++            guard min(u.x, v.x) <= maxX, max(u.x, v.x) >= minX,
++                  min(u.y, v.y) <= maxY, max(u.y, v.y) >= minY else { continue }
++            if crossesSweep(u, v, anchor: a) || crossesSweep(u, v, anchor: c) { return }
++        }
++        // Normal velocity follows the ordinary substep reconstruction.
++        workingPositions[root] = proposed
++    }
++
++    func limitMembraneBend(permitsSupportedRootMove: (BoardRect) -> Bool = { _ in false }) {
+         let capFloor = Self.membraneBendLimit * .pi / 180
+         guard capFloor > 0, provenancePoseMutationAllowed(), vertexCount >= 6 else { return }
+         let notes = mouthFloorContactNormal.count == vertexCount && mouthFloorContactStamp.count == vertexCount
+@@ -17481,7 +17565,7 @@
+             guard notes, mouthFloorContactKind.count == vertexCount else { return }
+             let cutoff = mouthFloorSubstep - 1
+             if mouthFloorContactOffset.count == vertexCount {
+-                constrainSupportedMouthShear(capFloor: capFloor, cutoff: cutoff)
++                constrainSupportedMouth(capFloor: capFloor, cutoff: cutoff, permitsRootMove: permitsSupportedRootMove)
+             }
+             var hasWindowContact = false
+             for v in 0..<vertexCount {
+--- a/Sources/BalloonCore/PhysicsWorld.swift
++++ b/Sources/BalloonCore/PhysicsWorld.swift
+@@ -6460,7 +6460,20 @@
+         }
+         // Option, off by default: the membrane keeps a minimum bend radius (extreme turns only).
+         if SoftBalloon.membraneBendLimit > 0 {
+-            for b in balloons { b.body.limitMembraneBend() }
++            for b in balloons {
++                b.body.limitMembraneBend { bounds in
++                    func overlaps(_ window: WindowObstacle) -> Bool {
++                        guard window.blocksAllBalloonLayers || window.layer == b.layer else { return false }
++                        let current = window.frame, previous = window.previousFrame ?? current
++                        let x = min(current.minX, previous.minX), y = min(current.minY, previous.minY)
++                        let swept = BoardRect(x: x, y: y, width: max(current.maxX, previous.maxX) - x,
++                                              height: max(current.maxY, previous.maxY) - y)
++                        return swept.intersects(bounds)
++                    }
++                    return !frameWindows.contains { overlaps($0.obstacle) }
++                        && !(departedWindows[b.id] ?? []).contains { overlaps($0.current) }
++                }
++            }
+             try checkProvenanceBodyFailures(phase: "membrane_bend_limit")
+         }
+         // Free wall gap (default 2.5 mm since 2026-12-05): facing walls of a cleft stop closing at a visible gap.
+--- a/Tests/BalloonCoreTests/SupportedMouthShearTests.swift
++++ b/Tests/BalloonCoreTests/SupportedMouthShearTests.swift
+@@ -2,14 +2,14 @@
+ @testable import BalloonCore
+ 
+ @Suite struct SupportedMouthShearTests {
+-    private enum Fold: Equatable { case knot, root, none }
++    private enum Fold: Equatable { case knot, root, supportedRoot, none }
+ 
+     private func body(_ fold: Fold, worsening: Bool = true, differentPlane: Bool = false) throws -> SoftBalloon {
+         let rest = [
+             Vector2(x: -0.004, y: 0.004), Vector2(x: -0.004, y: 0.001),
+             Vector2(x: -0.002, y: 0), Vector2(x: 0.002, y: 0),
+             Vector2(x: 0.004, y: 0.001), Vector2(x: 0.004, y: 0.004),
+-            Vector2(x: 0.04, y: 0.06), Vector2(x: -0.04, y: 0.06)
++            Vector2(x: 0.04, y: 0.06), Vector2(x: -0.04, y: 0.06), Vector2(x: -0.006, y: 0.005)
+         ]
+         var nozzle = NozzleDescriptor(regionIndex: 0, chamberIndex: 0, knotA: 1, knotB: 4, lipA: 2, lipB: 3)
+         nozzle.rootA = 0
+@@ -27,9 +27,13 @@
+             pose[3].x = 0.0035
+         } else if fold == .root {
+             pose[0] = Vector2(x: -0.00337, y: 0.00297)
+-            pose[7] = Vector2(x: -0.00450, y: 0.00025)
++            pose[8] = Vector2(x: -0.00450, y: 0.00025)
++        } else if fold == .supportedRoot {
++            pose[0].y = 0.003
++            pose[1].x = -0.0035
++            pose[8] = Vector2(x: -0.0045, y: 0.0008)
+         }
+-        let knotVelocity = Vector2(x: worsening ? -0.4 : 0.4, y: 0)
++        let knotVelocity = fold == .supportedRoot ? .zero : Vector2(x: worsening ? -0.4 : 0.4, y: 0)
+         for i in pose.indices {
+             let velocity = i == nozzle.knotA || i == nozzle.knotB ? knotVelocity : .zero
+             body.teleport(vertex: i, to: pose[i], velocity: velocity, dt: 1.0 / 240, marksSweepContact: false)
+@@ -70,4 +74,19 @@
+             #expect(body.previousPositions == previous)
+         }
+     }
++
++    @Test func straightensOnlyTheFreeRootAndHonorsTheSweptObstacleCheck() throws {
++        let body = try body(.supportedRoot)
++        let before = body.positions, previous = body.previousPositions
++        let window = BoardRect(x: -0.005, y: 0, width: 0.005, height: 0.004)
++        body.limitMembraneBend { !window.intersects($0) }
++        #expect(body.positions == before)
++
++        body.limitMembraneBend { _ in true }
++        #expect(body.positions[0].x == before[0].x)
++        #expect(body.positions[0].y < before[0].y)
++        #expect(body.positions[0].y > 0)
++        #expect(body.positions.dropFirst() == before.dropFirst())
++        #expect(body.previousPositions == previous)
++    }
+ }
+--- a/scripts/dev/sidepress-probe/main.swift
++++ b/scripts/dev/sidepress-probe/main.swift
+@@ -94,6 +94,7 @@
+     case "lfchain": SoftBalloon.localFillChainPlacement = value != 0   // goal by chain placement from the mouth (not per-vertex paths)
+     case "lfsections": SoftBalloon.localFillSectionPlacement = value != 0
+     case "shoulderload": SoftBalloon.gasAreaShoulderResponseEnabled = value != 0
++    case "supportrootbend": SoftBalloon.diagnosticSkipSupportedMouthRootBend = value == 0
+     case "lfslack": SoftBalloon.localFillSlackRamp = value   // pressure model: edge allowance grows over this share of deflated->standard (0 off)
+     case "lfwidth": SoftBalloon.localFillWidthExponent = value
+     case "lfchan": SoftBalloon.localFillChannel = value   // internal gas channel (Q82): localFillSeconds per ln(chamber/own width), 0 off

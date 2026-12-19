@@ -7,7 +7,7 @@ import BalloonCore
 /// Performance overload by frame rate (user 2026-12-06: 「近5秒内平均帧率低于30fps就可以算overload」).
 /// On 2026-12-06 the on-screen App ran 20 balloons at a real 60 Hz on about three cores, and the old rule (process
 /// CPU over one core) slowed it down twice. The product runtime now feeds `PerformanceMonitor` its physics timer
-/// fires and attempted world steps: overload is a 5 s window in which the scene ran, averaged under 30 fps and fell
+/// fires and accepted world steps: overload is a 5 s window in which the scene ran, averaged under 30 fps and fell
 /// more than a tenth short of its own schedule. Runs on a fake clock and cadence (no real timer, no waiting).
 @Suite(.serialized) struct PerformanceFrameRateTests {
     /// Each `second` advances the clock one second and adds the timer fires, world steps and three cores of CPU.
@@ -67,6 +67,7 @@ import BalloonCore
     @Test func underThirtyFramesPerSecondIsOverloadAfterFiveSeconds() {
         let feed = Feed()
         let (m, r) = monitor(feed)
+        m.gpuSample = { nil }
         for _ in 0..<4 {
             feed.second(fires: 60, steps: 25, interval: 1.0 / 60)
             m.sample()
@@ -252,6 +253,43 @@ import BalloonCore
         #expect(slowDownFactor == 2)
         feed.second(fires: 30, steps: 30, interval: 1.0 / 30); m.sample()
         #expect(slowDownFactor == 1)
+    }
+
+    @Test func missingGPUReadingClearsAlertAndPreventsSlowdownRecovery() {
+        let feed = Feed()
+        let (m, r) = monitor(feed)
+        var gpuSeconds: Double? = 1.2
+        var factor = 2
+        m.gpuSample = { gpuSeconds.map { ($0, 1.0) } }
+        m.isSlowedDown = { factor > 1 }
+        m.recoverSlowDown = { factor /= 2 }
+        m.settings = {
+            var s = AppSettings()
+            s.performanceAction = .slowDown
+            s.performanceAlertBufferSeconds = 2
+            return s
+        }
+
+        feed.second(fires: 30, steps: 30, interval: 1.0 / 30)
+        m.sample()
+        #expect(m.isAlerting)
+
+        gpuSeconds = nil
+        for _ in 0..<20 {
+            feed.second(fires: 30, steps: 30, interval: 1.0 / 30)
+            m.sample()
+        }
+        #expect(!m.isAlerting)
+        #expect(!m.isOverloaded)
+        #expect(r.actions.isEmpty)
+        #expect(factor == 2)
+
+        gpuSeconds = 0.2
+        for _ in 0..<11 {
+            feed.second(fires: 30, steps: 30, interval: 1.0 / 30)
+            m.sample()
+        }
+        #expect(factor == 1)
     }
 
     /// GPU >= 70% or cadence falling behind schedule prevents slow-down auto-recovery even without overload.

@@ -10,6 +10,11 @@ VARIANT="${2:-}"
 BUILD_JOBS="${BALLOON_BUILD_JOBS:-2}"
 ENABLE_MODULE_TESTABILITY="${BALLOON_ENABLE_MODULE_TESTABILITY:-0}"
 WINDOW_CAPTURE_QA="${BALLOON_BUILD_WINDOW_CAPTURE_QA:-0}"
+APP_OUTPUT_DIR="${BALLOON_BUILD_OUTPUT_DIR:-}"
+if [[ -n "$APP_OUTPUT_DIR" && "$APP_OUTPUT_DIR" != /* ]]; then
+  echo "BALLOON_BUILD_OUTPUT_DIR must be an absolute path." >&2
+  exit 1
+fi
 BUILD_CACHE_VARIANT="${BALLOON_SWIFTPM_CACHE_VARIANT:-${BUILD_CACHE_VARIANT:-}}"
 if [[ -z "$BUILD_CACHE_VARIANT" ]]; then
   if [[ "$VARIANT" == "dev" ]]; then BUILD_CACHE_VARIANT="dev"; else BUILD_CACHE_VARIANT="main"; fi
@@ -31,6 +36,14 @@ case "$ENABLE_MODULE_TESTABILITY" in
   1) SWIFT_EXTRA_ARGS=(-Xswiftc -enable-testing) ;;
   *) echo "BALLOON_ENABLE_MODULE_TESTABILITY must be 0 or 1" >&2; exit 1 ;;
 esac
+SWIFT_FRONTEND_THREADS="${BALLOON_SWIFT_FRONTEND_THREADS:-}"
+if [[ -n "$SWIFT_FRONTEND_THREADS" ]]; then
+  if [[ ! "$SWIFT_FRONTEND_THREADS" =~ ^[1-9][0-9]*$ ]]; then
+    echo "BALLOON_SWIFT_FRONTEND_THREADS must be a positive integer." >&2
+    exit 1
+  fi
+  SWIFT_EXTRA_ARGS+=(-Xswiftc -num-threads -Xswiftc "$SWIFT_FRONTEND_THREADS")
+fi
 # The active source profile selects a dedicated entry identity. Detect that
 # identity from the same module profile read by Package.swift; never package a
 # daily-runtime binary under the generic bundle ID.
@@ -61,16 +74,6 @@ case "$APP_BUNDLE_PROFILE" in
     INCLUDE_NC7_RESOURCES=1
     INCLUDE_R141_OWNED_RESOURCES=1
     SVG_AUTHORING_RUNTIME="${BALLOON_SVG_AUTHORING_RUNTIME:-}"
-    if [[ "$SVG_AUTHORING_RUNTIME" == "none" ]]; then
-      # Explicit opt-out for local test builds: everything except SVG shape generation.
-      echo "WARNING: packaging without the SVG authoring runtime; custom shape generation will be unavailable." >&2
-      SVG_AUTHORING_RUNTIME=""
-    elif [[ -z "$SVG_AUTHORING_RUNTIME" || ! -s "$SVG_AUTHORING_RUNTIME/RUNTIME-FILES.json" ]]; then
-      echo "Stage the pinned SVG authoring runtime with scripts/package_svg_python_runtime.py and set BALLOON_SVG_AUTHORING_RUNTIME (or =none for a test build without SVG generation)." >&2
-      exit 1
-    else
-      SVG_AUTHORING_RUNTIME="$(cd "$SVG_AUTHORING_RUNTIME" && pwd -P)"
-    fi
     ;;
   nc7-ordinary1x-daily|nc7-ordinary1x-daily-liquid|nc7-ordinary1x-gas-product|nc7-ordinary1x-gas-product-tests)
     echo "This source profile does not have a reviewed matching bundle identity." >&2
@@ -100,24 +103,56 @@ if [[ "$ICON_RESOURCE_NAME" != *.icns ]]; then
 fi
 if [[ "$VARIANT" == "dev" ]]; then
   if [[ "$APP_BUNDLE_PROFILE" == "generic" ]]; then
-    APP="$ROOT/build/BalloonSpaceDev.app"
+    APP_FILENAME="BalloonSpaceDev.app"
   else
-    APP="$ROOT/build/BalloonSpaceNC7DailyDev.app"
+    APP_FILENAME="BalloonSpaceNC7DailyDev.app"
   fi
 else
   if [[ "$APP_BUNDLE_PROFILE" == "generic" ]]; then
-    APP="$ROOT/build/BalloonSpace-$VERSION.app"
+    APP_FILENAME="BalloonSpace-$VERSION.app"
   else
-    APP="$ROOT/build/BalloonSpace-SVGNextCandidate-$VERSION.app"
+    APP_FILENAME="BalloonSpace-SVGNextCandidate-$VERSION.app"
   fi
 fi
-if [[ "$WINDOW_CAPTURE_QA" == 1 && -e "$APP" ]]; then
-  echo "Window capture QA requires a new bundle path: $APP" >&2
+APP="${APP_OUTPUT_DIR:-$ROOT/build}/$APP_FILENAME"
+if [[ ( "$WINDOW_CAPTURE_QA" == 1 || -n "$APP_OUTPUT_DIR" ) && ( -e "$APP" || -L "$APP" ) ]]; then
+  echo "This build requires a new bundle path: $APP" >&2
   exit 1
 fi
 CONTENTS="$APP/Contents"
 MACOS="$CONTENTS/MacOS"
 RESOURCES="$CONTENTS/Resources"
+
+if [[ "$APP_BUNDLE_PROFILE" == nc7-ordinary1x-daily-svg ]]; then
+  if [[ "$SVG_AUTHORING_RUNTIME" == "none" ]]; then
+    if [[ -e "$RESOURCES/CustomShapeAuthoringProvider.json" || -e "$RESOURCES/CustomShapePythonRuntime" ||
+          -e "$RESOURCES/CustomShapeAuthoringRuntime" ]]; then
+      echo "An SVG runtime is already installed at $APP. Use BALLOON_BUILD_OUTPUT_DIR for a fresh opt-out build." >&2
+      exit 1
+    fi
+    # Explicit opt-out for local test builds: everything except SVG shape generation.
+    echo "WARNING: packaging without the SVG authoring runtime; custom shape generation will be unavailable." >&2
+    SVG_AUTHORING_RUNTIME=""
+  elif [[ -z "$SVG_AUTHORING_RUNTIME" ]]; then
+    SVG_RUNTIME_STAGE="$(mktemp -d "${TMPDIR:-/tmp}/balloonspace-svg-runtime.XXXXXXXX")/stage"
+    if ! python3 "$ROOT/scripts/package_svg_python_runtime.py" --output "$SVG_RUNTIME_STAGE" ||
+       ! python3 "$ROOT/scripts/package_svg_python_runtime.py" --output "$SVG_RUNTIME_STAGE" --probe-existing; then
+      echo "Could not stage the pinned SVG authoring runtime. Set BALLOON_SVG_AUTHORING_RUNTIME to a verified staged runtime." >&2
+      exit 1
+    fi
+    SVG_AUTHORING_RUNTIME="$SVG_RUNTIME_STAGE/CustomShapePythonRuntime"
+  else
+    if [[ ! -d "$SVG_AUTHORING_RUNTIME" ]]; then
+      echo "BALLOON_SVG_AUTHORING_RUNTIME must point to a staged CustomShapePythonRuntime directory." >&2
+      exit 1
+    fi
+    SVG_AUTHORING_RUNTIME="$(cd -- "$SVG_AUTHORING_RUNTIME" && pwd -P)"
+    if ! python3 "$ROOT/scripts/package_svg_python_runtime.py" --output "$SVG_AUTHORING_RUNTIME" --verify-runtime; then
+      echo "BALLOON_SVG_AUTHORING_RUNTIME must point to a verified staged CustomShapePythonRuntime directory." >&2
+      exit 1
+    fi
+  fi
+fi
 
 cd "$ROOT"
 # With only Command Line Tools installed, the macOS 27 SDK declares SwiftUI
@@ -142,6 +177,9 @@ export SWIFTPM_MODULECACHE_OVERRIDE="$SCRATCH_PATH/module-cache"
 export CLANG_MODULE_CACHE_PATH="$SCRATCH_PATH/clang-module-cache"
 mkdir -p "$SWIFTPM_MODULECACHE_OVERRIDE" "$CLANG_MODULE_CACHE_PATH"
 echo "Build jobs: $BUILD_JOBS (BALLOON_BUILD_JOBS)"
+if [[ -n "$SWIFT_FRONTEND_THREADS" ]]; then
+  echo "Swift frontend threads: $SWIFT_FRONTEND_THREADS (BALLOON_SWIFT_FRONTEND_THREADS)"
+fi
 echo "SwiftPM cache: $SCRATCH_PATH"
 echo "Module testability: $ENABLE_MODULE_TESTABILITY (BALLOON_ENABLE_MODULE_TESTABILITY)"
 echo "Build cache variant: $BUILD_CACHE_VARIANT (BALLOON_SWIFTPM_CACHE_VARIANT)"
@@ -162,7 +200,7 @@ fi
 # 先请它自己退出，等不到就报错让人工处理，不强杀。
 # 只看本次要覆盖的那一个包：版本化命名之后，需求方开着别的版本对比是正常的，不该被打断。
 APP_PROCESS="$(basename "$APP")/Contents/MacOS/$APP_EXECUTABLE_NAME"
-if [[ "$VARIANT" != "dev" ]] && pgrep -f "$APP_PROCESS" >/dev/null 2>&1; then
+if [[ -z "$APP_OUTPUT_DIR" && "$VARIANT" != "dev" ]] && pgrep -f "$APP_PROCESS" >/dev/null 2>&1; then
   echo "检测到正在运行的BalloonSpace，先请它退出…"
   CTL="$BIN_DIR/balloonctl"
   [[ -x "$CTL" ]] && "$CTL" quit >/dev/null 2>&1 || true
@@ -176,6 +214,10 @@ if [[ "$VARIANT" != "dev" ]] && pgrep -f "$APP_PROCESS" >/dev/null 2>&1; then
   fi
 fi
 
+if [[ -n "$APP_OUTPUT_DIR" ]]; then
+  mkdir -p "$APP_OUTPUT_DIR"
+  mkdir "$APP"
+fi
 mkdir -p "$MACOS" "$RESOURCES"
 cp "$EXECUTABLE" "$MACOS/$APP_EXECUTABLE_NAME"
 # balloonctl一起放进包里：用户直接使用bundle内的CLI，不依赖开发缓存路径。
@@ -207,29 +249,50 @@ if RELEASE_INPUT_STATUS="$(git -C "$ROOT" status --porcelain --untracked-files=a
 else
   SOURCE_TREE_STATE="unknown"
 fi
-RELEASE_INPUTS_SHA256="$(
-  {
-    printf '%s\n' "$ROOT/Package.swift" "$ROOT/packaging/Info.plist" "$APP_INFO_TEMPLATE" "$ROOT/packaging/liquid/build-profile.json" \
-      "$ROOT/scripts/build_app.sh" "$ROOT/scripts/package_resources.sh" \
-      "$ROOT/Package.resolved" "$ROOT/Resources/$ICON_RESOURCE_NAME"
-    source_dirs=("$ROOT/Sources" "$ROOT/Resources/meshes" "$ROOT/Resources/MenuBar")
-    if [[ "$INCLUDE_NC7_RESOURCES" == "1" ]]; then source_dirs+=("$ROOT/Resources/NC7"); fi
-    if [[ "$INCLUDE_R141_OWNED_RESOURCES" == "1" ]]; then source_dirs+=("$ROOT/Resources/R141Owned"); fi
-    if [[ -n "$SVG_AUTHORING_RUNTIME" ]]; then
-      printf '%s\n' "$ROOT/scripts/package_svg_python_runtime.py"
-      source_dirs+=("$ROOT/packaging/svg-next" "$ROOT/packaging/liquid/Resources")
-    fi
-    for source_dir in "${source_dirs[@]}"; do
-      if [[ -d "$source_dir" ]]; then
-        find "$source_dir" -type f
-      fi
-    done
-  } | LC_ALL=C sort -u | while IFS= read -r source_file; do
-    [[ -f "$source_file" && ! -L "$source_file" ]] || continue
-    source_relative="${source_file#"$ROOT"/}"
-    source_hash="$(shasum -a 256 "$source_file" | awk '{print $1}')"
-    printf '%s\t%s\n' "$source_relative" "$source_hash"
-  done | shasum -a 256 | awk '{print $1}'
+RELEASE_INPUTS_SHA256="$(python3 - "$ROOT" "$APP_INFO_TEMPLATE" "$ICON_RESOURCE_NAME" \
+  "$INCLUDE_NC7_RESOURCES" "$INCLUDE_R141_OWNED_RESOURCES" "$SVG_AUTHORING_RUNTIME" <<'PY'
+import hashlib
+import os
+from pathlib import Path
+import sys
+
+root = Path(sys.argv[1])
+info = Path(sys.argv[2])
+icon, include_nc7, include_r141, svg_runtime = sys.argv[3:]
+files = {root / "Package.swift", root / "Package.resolved", root / "packaging/Info.plist", info,
+         root / "packaging/liquid/build-profile.json", root / "scripts/build_app.sh",
+         root / "scripts/package_resources.sh", root / "Resources" / icon}
+directories = ["Sources", "Resources/meshes", "Resources/MenuBar"]
+if include_nc7 == "1":
+    directories.append("Resources/NC7")
+if include_r141 == "1":
+    directories.append("Resources/R141Owned")
+if svg_runtime:
+    files.add(root / "scripts/package_svg_python_runtime.py")
+    directories.extend(["packaging/svg-next", "packaging/liquid/Resources"])
+
+
+def fail_walk(error):
+    raise error
+
+
+for relative in directories:
+    directory = root / relative
+    if directory.is_dir() and not directory.is_symlink():
+        for folder, _, filenames in os.walk(directory, onerror=fail_walk):
+            files.update(Path(folder) / filename for filename in filenames)
+
+manifest = hashlib.sha256()
+for source in sorted(files, key=os.fsencode):
+    if not source.is_file() or source.is_symlink():
+        continue
+    content = hashlib.sha256()
+    with source.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            content.update(chunk)
+    manifest.update(os.fsencode(source.relative_to(root)) + b"\t" + content.hexdigest().encode("ascii") + b"\n")
+print(manifest.hexdigest())
+PY
 )"
 if [[ ! "$RELEASE_INPUTS_SHA256" =~ ^[0-9a-f]{64}$ ]]; then
   echo "Could not compute release input fingerprint" >&2

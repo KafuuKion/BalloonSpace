@@ -18,14 +18,13 @@
 
 多球与高速耳拖暂未定位可下手的默认产品热区，不合入猜测性改动。未上屏、未做帧率验收、未发布。
 
-## 2D 接续线（`claude/2d-continuation`）
+## 2D接续线
 
-2026-12-02 起按交接包 [`docs/BalloonSpace-2D-Handoff-2026-12-02/`](docs/BalloonSpace-2D-Handoff-2026-12-02/START.md)（PLAN 批次 A–C、BACKLOG 13 项）续做 2D 引擎：通用算法（七族同一算法）、物理与渲染提速、侧压/颈部/尖刺与堆入睡等，当时里程碑前新机制多为默认关的选项。现状与新进展见 [HANDOFF-PROGRESS.md](HANDOFF-PROGRESS.md)；2026-12-02 至 12-07 的逐条记录在 [2d-progress-log-20261202-20261207.md](docs/handoff/2d-progress-log-20261202-20261207.md)。接手的 agent 从[接手指引](docs/handoff/takeover-guide.md)开始。
+12-12 P5 Release定向矩阵48项中47项通过、1项失败；Rabbit-Cookie贴地自交留待另批算法处理，SVG本轮暂缓。本机正式Release候选包为[build/BalloonSpace-SVGNextCandidate-1.5.111.app](build/BalloonSpace-SVGNextCandidate-1.5.111.app)，从基于Revision `57a1ca1d2`的未提交工作树构建，以`release_inputs_sha256=a7c1f5c7a3bd3cc3863f9a6b45e4df3a1e1c2b9cdd14d4d25ee16e3e357bf533`识别。12-15补充Release回归测试`--skip-build`运行48项、10个suite，48/48通过，用时50.985秒；与12-12 P5矩阵分开记录。候选本机adhoc签名和包内runtime核验通过，当前未发布。隔离App在本机单屏两段12秒窗口中，三球稳定时behind和normal各为59.42帧/秒，Notes充气时behind和normal各为59.75帧/秒；重启恢复精确，ID4 Notes在重启后充至标准气量，两次均正常退出。未做硬件压力输入或鼠标/键盘交互。回执、截屏、存档和适用范围见[接手进展](HANDOFF-PROGRESS.md)及[候选验收记录](data/build-evidence/dec15-b161-candidate/README.md)。
 
-**里程碑版本（2026-12-06）**：按用户 2026-12-06 13:50 的要求，在该分支上打标签 `2d-milestone-20261206`。内容、构建与测试命令、验证结果、已知边界和待用户决定的事项见[发布说明](docs/releases/2d-milestone-20261206.md)。dev 包为 1.5.102 build 152（`com.balloonspace.svg-next-candidate`），只在本机上屏冒烟过（2026-12-05 起，数据根放在 tmp），未做帧率与手感验收，未签名、未公证、未合入 `main`。后续进展：
-- **Milestone 1**（`b316d2c5` / `9065f43a` / `884ba528`）已合入并推送至 `origin/claude/2d-continuation`，在 [待决定页](docs/reviews/pending-decisions-20261206.md) 记录决策与理由并激活已验证的物理默认与 App 改进；
-- **Milestone 2**（R23 实时自定义材料曲线与 UI 选用、`applySurfaceForce` 2 cm 凹陷标定与 `.cursorPull` 向内片区锁定且维持 30 N / 0–50 N、Dock 非 AX 兜底与 Stack 排除、Force Touch 校准持久化 R05–R07、Sparkle 高光 R21、5 项中英日词条；Core 20/20 + App 33/33 + `feelknobs` 吻合 1.2.2）在本轮同步提交并推送；
-- **Milestone 3 待办**：R24 便携/打包 Python+NumPy SVG 自定义形状生成、完整 Release `.app` 构建与实机上屏/截屏/帧率验收、`storage_check.py` 与按用户授权合入 `main`。
+2026-12-06里程碑标签`2d-milestone-20261206`及当时的构建、验证范围见[发布说明](docs/releases/2d-milestone-20261206.md)。后续Milestone 1和2的实现及定向验证记录见[接手进展](HANDOFF-PROGRESS.md)和[历史记录](docs/handoff/2d-progress-log-20261202-20261207.md)。这些结果按各自测试范围使用。Dock栏体物理障碍排除Stack弹层，后方指针遮挡采样纳入弹层，见`WindowTracker.swift`和`DockFallbackTests.swift`。
+
+首个production App和CLI的1.5.102 build152隔离构建与实测记录、12-12 P5详细结果、存储整理和本机Git引用快照均保留在[接手进展](HANDOFF-PROGRESS.md)对应的日期条目中；这些记录不代表当前候选包的验收结果。
 
 ## 整理与后续
 

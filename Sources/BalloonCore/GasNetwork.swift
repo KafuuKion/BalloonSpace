@@ -1927,6 +1927,13 @@ public final class GasNetwork {
                 && selectedDryLastEmptyCompletions.allSatisfy { $0.goal == goal }
             currentSelectedDryEmptyGoal = nil
         }
+        // In a single chamber the inventory is shared, but the point where the
+        // pump adds gas still determines which part of the membrane opens first.
+        func notePumpFlow(_ amount: Double) {
+            guard amount > 0 else { return }
+            if settings.autoInflatePlacement == .uniform { balloon.noteUniformGasInjection() }
+            else { balloon.noteGasInjection(at: nil) }
+        }
         // 2. 自动充气：到标准即停
         if autoInflateEnabled && env.pressure > 0 {
             // 有液体在场或选的介质是液体时，「满没满」按同一份环境等效体积算，加的也是选定的介质。
@@ -1947,9 +1954,11 @@ public final class GasNetwork {
                     // 泵的额定流量是环境体积口径（Q2）：补气时折成摩尔数，补水时就是真实体积
                     if autoInflateSpecies.isLiquid {
                         let dv = min(settings.autoInflateRate * dt, remaining * goals.volume)
+                        notePumpFlow(dv)
                         for (ci, f) in shares { mixtures[ci].liquidVolume += dv * f }
                     } else {
                         let dn = min(env.pressure * settings.autoInflateRate * dt / rt, remaining * goals.moles)
+                        notePumpFlow(dn)
                         for (ci, f) in shares { mixtures[ci].add(species: autoInflateSpecies, moles: dn * f, using: speciesCatalog) }
                     }
                 } else {
@@ -1960,6 +1969,7 @@ public final class GasNetwork {
             if total < standardMoles {
                 let rate = env.pressure * settings.autoInflateRate / rt
                 let dn = min(rate * dt, standardMoles - total)
+                notePumpFlow(dn)
                 if settings.autoInflatePlacement == .uniform {
                     let vTotal = chamberIndices.reduce(0.0) { $0 + regionStandardVolume(at:$1) }
                     for ci in chamberIndices {

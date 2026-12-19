@@ -155,6 +155,56 @@ import Foundation
         #expect(projected.vertices[0].position.y > v0.y + 0.05, "normalLayerEntryRemaining == 0 时应执行 legacy 窗口外投影")
     }
 
+    @Test func returningTrebleKeepsItsHoleWhenMovingWindowsOverlap() throws {
+        let catalog = try ProductionWorld.catalog()
+        let asset = try #require(catalog.assets.first { $0.shape == BalloonShape.treble.rawValue })
+        try #require(!asset.usesNC7OrdinaryExactBoundary)
+        let hole = try #require(asset.loops.first { $0.kind == .hole })
+        try #require(hole.count >= 3)
+        let mesh = BalloonRenderMesh.build(asset: asset, level: 2)
+        try #require(mesh.inserted.contains { $0.p1 == hole.start && $0.p2 == hole.start + 1 })
+        let boundary = asset.keyframes.standard.map { SIMD2(Float($0.x), Float($0.y)) }
+        let a = asset.keyframes.standard[hole.start], b = asset.keyframes.standard[hole.start + 1]
+        let left = BoardRect(x: a.x - 0.03, y: a.y - 0.10, width: 0.20, height: 0.20)
+        let top = BoardRect(x: b.x - 0.10, y: b.y - 0.17, width: 0.20, height: 0.20)
+        let windows = [
+            WindowObstacle(id: 1, frame: left,
+                           previousFrame: BoardRect(x: left.minX - 0.003, y: left.minY, width: left.width, height: left.height),
+                           velocity: Vector2(x: 0.18, y: 0), cornerRadius: 0.014),
+            WindowObstacle(id: 2, frame: top, cornerRadius: 0.014)
+        ]
+        try #require(left.intersects(top))
+        var snapshot = BalloonSnapshot(
+            id: 1, shape: .treble, color: .ice, layer: .normal,
+            vertices: boundary, loopSizes: asset.loops.map(\.count),
+            lambdaPerVertex: Array(repeating: 4.35, count: asset.vertexCount),
+            regionShape: Array(repeating: 0, count: asset.chambers.count + asset.throats.count),
+            nozzle: NozzleSnapshot(base: .zero, axis: SIMD2(0, -1), isTied: true, lipWidth: 0.01),
+            contactNormals: [
+                ContactNormalSnapshot(vertex: hole.start, normal: SIMD2(-1, 0), windowID: 1),
+                ContactNormalSnapshot(vertex: hole.start + 1, normal: SIMD2(0, 1), windowID: 2)
+            ],
+            isSelected: false, isGrabbed: false, isPinned: false, isAutoInflating: false,
+            pressureDeltaPa: 0, totalMoles: 0.1, fillRatio: 1, dominantSpecies: .air, centroid: .zero
+        )
+        func drawnVertices(windows: [WindowObstacle]) -> [BalloonMeshBuffers.Vertex] {
+            var vertices = BalloonMeshBuffers.build(snapshot: snapshot, asset: asset, windows: windows,
+                                                    buildInPlaneNormals: false).vertices
+            mesh.smoothBoundary(&vertices, passes: 2, weight: 0.35, skipping: Set(asset.nozzle.vertices))
+            mesh.appendInserted(to: &vertices)
+            return vertices
+        }
+
+        let physicalPoseDrawing = drawnVertices(windows: [])
+        snapshot.normalLayerEntryRemaining = 0.2
+        #expect(drawnVertices(windows: windows) == physicalPoseDrawing)
+
+        snapshot.normalLayerEntryRemaining = 0
+        let legacyDrawing = drawnVertices(windows: windows)
+        #expect(legacyDrawing[hole.start].position.x < physicalPoseDrawing[hole.start].position.x - 0.01)
+        #expect(legacyDrawing[hole.start + 1].position.y > physicalPoseDrawing[hole.start + 1].position.y + 0.01)
+    }
+
     // MARK: - 辅助
 
     /// 各环有向面积之和（外环正、孔环负），米²。

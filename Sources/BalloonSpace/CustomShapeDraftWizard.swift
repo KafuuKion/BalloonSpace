@@ -90,13 +90,39 @@ final class CustomShapeDraftWizardModel: ObservableObject {
     @Published private(set) var rejectedNozzleLocation: CGPoint?
     @Published var transitionHeightMillimeters = CustomShapeImportOptions.StandardNeckConnection.defaults.transitionHeightMeters * 1000
     private var generatedFallbackHeightMillimeters: Double?
+    private var fallbackTransitionHeightWasEdited = false
+    private var defaultTransitionHeightMillimeters: Double {
+        CustomShapeImportOptions.StandardNeckConnection.defaults.transitionHeightMeters * 1000
+    }
+    var usesAutomaticTransitionHeight: Bool {
+        usesFallbackTransitionHeight && !fallbackTransitionHeightWasEdited &&
+            transitionHeightMillimeters == defaultTransitionHeightMillimeters
+    }
+    func editFallbackTransitionHeight(_ height: Double) {
+        fallbackTransitionHeightWasEdited = true
+        transitionHeightMillimeters = height
+    }
+    func useAutomaticTransitionHeight() {
+        fallbackTransitionHeightWasEdited = false
+        transitionHeightMillimeters = defaultTransitionHeightMillimeters
+    }
     weak var ownerWindow: NSWindow?
     var onSaved: (CustomShapeRecord) -> Void = { _ in }
     var onCancel: () -> Void = {}
     var confirmDiscardBeforeImport: (@escaping (Bool) -> Void) -> Void = { $0(false) }
     var onUseCandidate: ((CustomShapeCandidateStore.Snapshot) throws -> Void)?
     var canUseCandidate: Bool {
-        resultIsCurrent && !isBusy && onUseCandidate != nil && generatedPreview?.boundaryDisposition == .validateDynamicContinuity
+        resultIsCurrent && !isBusy && onUseCandidate != nil && candidateAdmissionIssue == nil
+    }
+    var candidateAdmissionIssue: String? {
+        guard resultIsCurrent else { return nil }
+        guard let preview = generatedPreview, preview.usesRuntimeBody else {
+            return L("候选的物理体加载失败。请调整SVG或气嘴、颈部设置后重新生成。")
+        }
+        if preview.boundaryDisposition != .validateDynamicContinuity {
+            return L("候选未通过轮廓检查。请调整SVG或气嘴、颈部设置后重新生成。")
+        }
+        return nil
     }
     func useCandidate() {
         guard canUseCandidate, let snapshot = generationResult, let onUseCandidate else { return }
@@ -128,8 +154,16 @@ final class CustomShapeDraftWizardModel: ObservableObject {
             (transitionHeightMillimeters.isFinite && transitionHeightMillimeters > 0 && transitionHeightMillimeters <= 1000)) }
     var resultIsCurrent: Bool { resultMatchesDraft && !resultUsesPreviousTransitionHeight }
     var resultUsesPreviousTransitionHeight: Bool {
-        guard resultMatchesDraft, usesFallbackTransitionHeight, let generatedFallbackHeightMillimeters else { return false }
-        return transitionHeightMillimeters != generatedFallbackHeightMillimeters
+        guard resultMatchesDraft, usesFallbackTransitionHeight, let generatedFallbackHeightMillimeters,
+              let bundle = generationResult?.bundle else { return false }
+        return transitionHeightMillimeters != generatedFallbackHeightMillimeters ||
+            usesAutomaticTransitionHeight != bundle.requestedAutomaticTransitionHeight
+    }
+    var fittedTransitionHeightMillimeters: Double? {
+        guard resultIsCurrent, let bundle = generationResult?.bundle,
+              let applied = bundle.recordedTransitionHeightMeters,
+              let requested = bundle.requestedTransitionHeightMeters, applied < requested else { return nil }
+        return applied * 1000
     }
     private var resultMatchesDraft: Bool {
         guard !isDirty, let savedRecord, let generationResult else { return false }
@@ -168,7 +202,8 @@ final class CustomShapeDraftWizardModel: ObservableObject {
         let height = usesFallbackTransitionHeight ? transitionHeightMillimeters / 1000
             : savedRecord.options.standardNeckConnection?.transitionHeightMeters ?? CustomShapeImportOptions.StandardNeckConnection.defaults.transitionHeightMeters
         let request = CustomShapeAuthoringService.Request(record: savedRecord, transitionHeightMeters: height,
-            previousCandidateRevision: generationResult?.revision)
+            previousCandidateRevision: generationResult?.revision,
+            automaticallyFitTransitionHeight: usesAutomaticTransitionHeight)
         rejectedNozzleLocation = nil
         authoringStatus = .running; generationStartedAt = Date()
         generationTask = Task { [weak self] in
@@ -221,9 +256,11 @@ final class CustomShapeDraftWizardModel: ObservableObject {
     }
     private func recordResult(_ result: CustomShapeCandidateStore.Snapshot, restoreHeight: Bool) {
         generationResult = result
-        generatedFallbackHeightMillimeters = result.bundle.recordedTransitionHeightMeters.map { $0 * 1000 }
+        generatedFallbackHeightMillimeters = result.bundle.requestedTransitionHeightMeters.map { $0 * 1000 }
         if restoreHeight, resultMatchesDraft, usesFallbackTransitionHeight, let generatedFallbackHeightMillimeters {
             transitionHeightMillimeters = generatedFallbackHeightMillimeters
+            // Older recipes did not identify the mode. Preserve their saved height as a fixed setting.
+            fallbackTransitionHeightWasEdited = !result.bundle.requestedAutomaticTransitionHeight
         }
     }
     private func acceptResult(_ result: CustomShapeCandidateStore.Snapshot, restoreHeight: Bool) {
@@ -303,6 +340,7 @@ final class CustomShapeDraftWizardModel: ObservableObject {
             }
             document = result.transfer.document(); displayName = result.name; options = result.options
             // A replacement draft does not inherit the previous draft's unsaved generator height.
+            fallbackTransitionHeightWasEdited = false
             transitionHeightMillimeters = CustomShapeImportOptions.StandardNeckConnection.defaults.transitionHeightMeters * 1000
             resetKnownDraftFiles(opened: result.openedFile)
             editorInitialOptions = options; editorIdentity = UUID()
@@ -322,6 +360,7 @@ final class CustomShapeDraftWizardModel: ObservableObject {
         closeAuthoringSession()
         if self.id != id {
             generationResult = nil; generatedPreview = nil; savedRecord = nil; generatedFallbackHeightMillimeters = nil
+            fallbackTransitionHeightWasEdited = false
             transitionHeightMillimeters = CustomShapeImportOptions.StandardNeckConnection.defaults.transitionHeightMeters * 1000
         }
         let token = UUID(); readToken = token; isReading = true; errorMessage = nil; lastError = nil
@@ -509,8 +548,7 @@ struct CustomShapeDraftWizardView: View {
                     }
                     HStack {
                         if model.usesFallbackTransitionHeight {
-                            Text(L("连接过渡高度（毫米）"))
-                            TextField("", value: $model.transitionHeightMillimeters, format: .number).frame(width: 70).disabled(model.isBusy)
+                            transitionHeightControls
                         }
                         Button(L("生成未认证候选")) { model.startGeneration() }.disabled(!model.canGenerate)
                         Button(L("取消生成")) { model.cancelGeneration() }.disabled(!model.isGenerating)
@@ -523,9 +561,15 @@ struct CustomShapeDraftWizardView: View {
                         Text(L("已生成候选；未作完整动态认证。")).font(.caption)
                         Button(L("添加此候选气球")) { model.useCandidate() }.disabled(!model.canUseCandidate)
                         if model.resultUsesPreviousTransitionHeight {
-                            Text(L("过渡高度已更改，请重新生成候选。")).font(.caption).foregroundStyle(.secondary)
+                            Text(L("过渡高度设置已更改，请重新生成候选。")).font(.caption).foregroundStyle(.secondary)
                         } else if !model.resultIsCurrent {
                             Text(L("此结果属于先前保存的草稿。保存修改后可重新生成。")).font(.caption).foregroundStyle(.secondary)
+                        } else if let issue = model.candidateAdmissionIssue {
+                            Text(issue).font(.caption).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
+                        }
+                        if let height = model.fittedTransitionHeightMillimeters {
+                            Text(String(format: L("实际连接过渡高度为%.1f毫米。"), locale: Locale.current, height))
+                                .font(.caption).foregroundStyle(.secondary)
                         }
                         if let preview = model.generatedPreview { CustomShapeGeneratedPreviewView(preview: preview) }
                         else { Text(L("此候选不提供轮廓预览。")).font(.caption) }
@@ -541,6 +585,19 @@ struct CustomShapeDraftWizardView: View {
                 Button(L("保存草稿")) { Task { await model.save() } }.disabled(!model.canSave)
             }
         }.padding().frame(minWidth: 650, minHeight: 640).disabled(model.libraryCloseInProgress)
+    }
+    @ViewBuilder private var transitionHeightControls: some View {
+        if model.usesAutomaticTransitionHeight {
+            Button(L("手动设定过渡高度")) { model.editFallbackTransitionHeight(model.transitionHeightMillimeters) }
+                .disabled(model.isBusy)
+        } else {
+            Text(L("连接过渡高度（毫米）"))
+            TextField("", value: Binding(get: { model.transitionHeightMillimeters },
+                set: { model.editFallbackTransitionHeight($0) }), format: .number)
+                .frame(width: 70).disabled(model.isBusy)
+            Button(L("恢复自动过渡高度")) { model.useAutomaticTransitionHeight() }
+                .disabled(model.isBusy)
+        }
     }
     private func editor(for document: CustomShapeImportPreviewDocument) -> AnyView {
         do {

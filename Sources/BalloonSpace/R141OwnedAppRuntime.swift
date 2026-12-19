@@ -7,6 +7,31 @@ import BalloonCore
 /// Scheduling policy only: reduced mode slows real scheduling without increasing
 /// a physical step or changing the durable user pause saved in the checkpoint.
 struct R141OwnedPowerCadence {
+    // Compare physical obstacles only. Window order and sampling metadata
+    // may change even though no collision boundary moved.
+    static func windowGeometryChanged(_ old: [WindowObstacle], _ current: [WindowObstacle]) -> Bool {
+        guard old.count == current.count else { return true }
+        func sameBoundary(_ a: WindowObstacle, _ b: WindowObstacle) -> Bool {
+            a.id == b.id && a.frame == b.frame && a.layer == b.layer
+                && a.cornerRadius == b.cornerRadius && a.blocksAllBalloonLayers == b.blocksAllBalloonLayers
+        }
+        if old.elementsEqual(current, by: sameBoundary) { return false }
+        let byID = Dictionary(old.map { ($0.id, $0) }, uniquingKeysWith: { _, newer in newer })
+        return current.contains { window in
+            guard let previous = byID[window.id] else { return true }
+            return !sameBoundary(previous, window)
+        }
+    }
+
+    /// Tracking continues between idle physics ticks. The first real sweep
+    /// starts at the last stationary sample, not the beginning of the idle tick.
+    static func prepareWindowWake(from previous: ObstacleSnapshot, to next: ObstacleSnapshot,
+                                  interpolator: inout WindowFrameInterpolator) -> Bool {
+        guard windowGeometryChanged(previous.windows, next.windows) else { return false }
+        interpolator.rebase(on: previous)
+        return true
+    }
+
     let physicsStepInterval: Double
     let scheduledPhysicsInterval: Double
     let renderInterval: Double
@@ -56,6 +81,7 @@ final class R141OwnedAppRuntime {
     private var world: PhysicsWorld {
         didSet {
             world.transactionalFrames = true
+            world.hostIsOverloaded = oldValue.hostIsOverloaded
             restoredRetirementIDs.removeAll()
         }
     }
@@ -849,6 +875,13 @@ final class R141OwnedAppRuntime {
             }
             let previous = self.obstacles
             self.obstacles = next
+            // Restore active cadence on the first changed tracker sample.
+            if self.quietReported, !self.paused, !self.systemSuspended,
+               R141OwnedPowerCadence.prepareWindowWake(from: previous, to: next, interpolator: &self.windowInterpolator),
+               self.wakeFromQuiet() {
+                self.quietReported = false
+                DispatchQueue.main.async { [weak self] in self?.onQuietMotionChanged?() }
+            }
             let resumedTracker = self.waitingForTrackerSnapshot
             self.waitingForTrackerSnapshot = false
             if !self.initialized { self.nativeStartupTrackerSource = "live-tracker" }
@@ -1246,6 +1279,11 @@ final class R141OwnedAppRuntime {
     func productLayerMoveAllState() -> ([BalloonSnapshot], [WindowObstacle]) {
         queue.sync { (current()?.metadata.balloons ?? [], obstacles.windows) }
     }
+    /// A monitor edge is local to this host. Do not queue it among user commands
+    /// that survive a pause, checkpoint or transfer to a different computer.
+    func setHostOverloaded(_ value: Bool) {
+        queue.async { [weak self] in self?.world.hostIsOverloaded = value }
+    }
     func setProductPaused(_ value: Bool) { queue.sync { requestPausedOnQueue(value) } }
 
     func resumeProductFromUserPause() throws {
@@ -1446,13 +1484,9 @@ final class R141OwnedAppRuntime {
                   connection.windowID == request.connection.windowID,
                   request.segmentIndex >= 0, request.segmentIndex <= request.connection.points.count,
                   request.segmentFraction.isFinite, (0...1).contains(request.segmentFraction) else { return false }
-            // Published rope vertices are material nodes. Arc-length normalization would
-            // silently slide the grip to different material as the chain stretches.
-            let materialS = (Double(request.segmentIndex) + request.segmentFraction) /
-                Double(request.connection.points.count + 1)
             cancelProductConnectionDragOnQueue()
             guard let lease = world.beginRopeMidpointDrag(connectionID: id,
-                materialS: materialS, pointer: request.worldPoint) else { return false }
+                materialS: request.materialPosition, pointer: request.worldPoint) else { return false }
             ropeInteractionLease = lease; ropeInteractionSequence = 0
             lastAppliedRopePointer = request.worldPoint
             return true
@@ -2072,6 +2106,14 @@ final class R141OwnedAppRuntime {
     }
     /// Performance-alert slow-motion factor, kept across later cadence changes.
     private var slowDownFactor = 1
+    private var performanceRenderInterval = 1.0 / 60.0
+
+    /// Main-thread status for the monitor. An intentional power-saving cadence clears its observation window.
+    func activePerformanceRenderInterval() -> Double? {
+        precondition(Thread.isMainThread)
+        guard powerLevel == .full, !productPublishedPaused() else { return nil }
+        return performanceRenderInterval
+    }
 
     /// The governor owns transient suspension, never the saved user pause. Lower
     /// cadence keeps the normal step dt (slow motion), rather than doing a larger
@@ -2086,6 +2128,7 @@ final class R141OwnedAppRuntime {
         let cadence = R141OwnedPowerCadence(level: level, physicsHz: physicsHz,
             maxRenderFPS: maxRenderFPS, reducedPhysicsHz: reducedPhysicsHz,
             reducedRenderFPS: reducedRenderFPS, slowDown: slowDownFactor)
+        performanceRenderInterval = max(cadence.renderInterval, cadence.scheduledPhysicsInterval)
         let changes = queue.sync { () -> (physics: Bool, render: Bool) in
             if level >= .frozen { cancelProductConnectionDragOnQueue() }
             // Frozen time is discarded; quiet is judged afresh after a thaw (§7).
@@ -2420,6 +2463,7 @@ final class R141OwnedAppRuntime {
         // Pointer lifetimes belong to the old process. Preserve discrete work
         // other than a selection already installed in the paused frame.
         var restoredCommands = saved.version == 3 ? saved.pending.filter { !Self.isPointerHoldCommand($0) } : saved.pending
+        restoredCommands.removeAll { if case .setOverloaded = $0 { return true }; return false }
         if saved.version == 3, let remapDecor {
             restoredCommands = try R141OwnedSession.remapPendingDecor(restoredCommands, frame: frame, using: remapDecor)
         }
@@ -2674,11 +2718,13 @@ final class R141OwnedAppRuntime {
             if forcedWake || !commands.isEmpty { quietDetector.wake() }
             // Raw tracker table, before interpolation: changed rectangles or tracked velocity.
             let windows = obstacles.windows
-            let windowsChanged = quietPreviousWindows.map { $0 != windows } ?? true
+            let windowsChanged = quietPreviousWindows.map {
+                R141OwnedPowerCadence.windowGeometryChanged($0, windows)
+            } ?? true
                 || WindowFrameInterpolator.anyWindowMoving(windows)
             quietPreviousWindows = windows
             let interactionActive = quietGestureActive || admittedPointerHold != nil
-                || admittedWaterHold != nil || consumedPressure != nil
+                || admittedWaterHold != nil || consumedPressure != nil || ropeInteractionLease != nil
                 || snapshot.balloons.contains { $0.isGrabbed }
             quietDetector.persistenceSeconds = persistence
             quiet = quietDetector.observe(balloons: snapshot.balloons, now: ProcessInfo.processInfo.systemUptime,
@@ -3146,7 +3192,6 @@ final class R141OwnedAppRuntime {
         do {
             let pipelineBegin = pipelineEnabled ? CACurrentMediaTime() : 0
             var frame: OwnedWorldFrame
-            if scheduledFires > 0 { cadenceCounter.addStep() }
             do {
                 frame = try world.stepOwned(realElapsed: physicsFrameInterval, obstacles: stepObstacles, commands: commands, substepsPerFrame: physicsSubstepsPerFrame)
             } catch {
@@ -3181,6 +3226,7 @@ final class R141OwnedAppRuntime {
             durations.append((ProcessInfo.processInfo.systemUptime - start) * 1000)
             if durations.count > 2048 { durations.removeFirst(1024) }
             retainAcceptedFrame(frame)
+            if scheduledFires > 0 { cadenceCounter.addStep() }
             observeQuietMotionOnQueue(frame.metadata, commands: commands)
             let request = try world.captureSharedWetAcceptedFrame()
             guard request.tick == frame.metadata.tick, request.bodyIDs == frame.metadata.balloons.map(\.id) else {

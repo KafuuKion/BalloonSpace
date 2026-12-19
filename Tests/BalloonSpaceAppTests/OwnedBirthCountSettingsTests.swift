@@ -28,7 +28,7 @@ import BalloonCore
     }
 
     /// A World file holding three Rounds, opened while the user's setting allows one.
-    private func openedOverCountWorld() throws -> (frame: OwnedWorldFrame, preferences: AppSettings) {
+    private func openedOverCountWorld() throws -> (world: PhysicsWorld, frame: OwnedWorldFrame, preferences: AppSettings) {
         let selection = try NC7OrdinaryWorldConstruction.prepareDaily(resources: Self.resources)
         let savedPreferences = NC7StableValidation.defaults()
         let physics = NC7AppliedSettings(settings: savedPreferences).physics
@@ -56,40 +56,63 @@ import BalloonCore
         // restoreCheckpoint queues the current preferences after the opened World.
         let frame = try opened.stepOwned(realElapsed: dt, obstacles: obstacles(saved.metadata.simTime + dt),
             commands: [.applySettings(NC7AppliedSettings(settings: preferences).physics)], substepsPerFrame: 4)
-        return (frame, preferences)
+        return (opened, frame, preferences)
     }
 
-    @Test func openedWorldAboveTheCountStillAdmitsOtherSettingsEdits() throws {
-        let (frame, preferences) = try openedOverCountWorld()
-        #expect(frame.metadata.balloons.count == 3, "Core keeps every opened body above the count")
+    @Test func loweringTheCapKeepsExistingBalloonsAndLimitsOnlyNewBirths() throws {
+        let (world, frame, preferences) = try openedOverCountWorld()
+        let ids = frame.metadata.balloons.map(\.id)
+        #expect(ids.count == 3)
         var edited = preferences
-        edited.maxRenderFPS = preferences.maxRenderFPS == 60 ? 30 : 60
-        try NC7StableValidation.ownedBirthCount(edited, previous: preferences, presentBodies: frame.metadata.balloons.count)
-        // Raising the count, even to a value still below the bodies present, is admitted.
-        var raised = preferences
-        raised.maxBalloonCount = 2
-        try NC7StableValidation.ownedBirthCount(raised, previous: preferences, presentBodies: frame.metadata.balloons.count)
+        var at = frame.metadata.simTime
+        let birth = WorldCommand.positionedBirth(shape: .round, color: .ice, decor: .none,
+            placement: .init(position: Vector2(x: 1, y: 1), layer: .normal,
+                             neckSoftnessDefault: 50, sizeScale: 1))
+        func step(_ commands: [WorldCommand]) throws -> OwnedWorldFrame {
+            at += dt
+            return try world.stepOwned(realElapsed: dt, obstacles: obstacles(at),
+                                       commands: commands, substepsPerFrame: 4)
+        }
+        for count in [2, 1] {
+            edited.maxBalloonCount = count
+            edited.maxRenderFPS = 30
+            try NC7StableValidation.settings(edited)
+            let actual = try step([.applySettings(NC7AppliedSettings(settings: edited).physics), birth, birth])
+            #expect(actual.metadata.balloons.map(\.id) == ids)
+            #expect(!world.hasPendingBirths)
+        }
+        let saved = try world.captureOwnedCheckpoint()
+        let selection = try NC7OrdinaryWorldConstruction.prepareDaily(resources: Self.resources)
+        let physics = NC7AppliedSettings(settings: edited).physics
+        let reopened = appWorld(physics, selection)
+        let restored = try reopened.restoreOwnedCheckpoint(saved, obstacles: obstacles(at), assets: selection.familyAssets)
+        #expect(restored.metadata.balloons.map(\.id) == ids)
+        var actual = try step(ids.map { .removeBalloon(id: $0) } + [birth, birth, birth])
+        for _ in 0..<90 {
+            if !world.hasPendingBirths && !actual.metadata.balloons.contains(where: { ids.contains($0.id) }) { break }
+            actual = try step([])
+        }
+        #expect(actual.metadata.balloons.count == 1)
+        let first = try #require(actual.metadata.balloons.first)
+        #expect(!ids.contains(first.id))
+        #expect(!world.hasPendingBirths)
     }
 
-    @Test func loweringTheCountBelowPresentBodiesIsStillRefused() {
-        var previous = NC7StableValidation.defaults()
-        previous.maxBalloonCount = 20
-        var lowered = previous
-        lowered.maxBalloonCount = 2
-        #expect(throws: (any Error).self) {
-            try NC7StableValidation.ownedBirthCount(lowered, previous: previous, presentBodies: 3)
+    @Test func defaultCountIsLimitedAtGenerationAndRoundTripsUnchanged() throws {
+        var settings = NC7StableValidation.defaults()
+        settings.maxBalloonCount = 3
+        for requested in [0, 1, 301, Int.max] {
+            settings.defaultBalloonCount = requested
+            try NC7StableValidation.settings(settings)
+            let reloaded = try NC7StableValidation.validatedSettings(NC7StableValidation.json(settings))
+            #expect(reloaded.defaultBalloonCount == requested)
+            let births = NC7BirthCommandNormalizer.defaultBirths(settings: reloaded, shapes: [.round],
+                colors: [.ice], resolveDecor: { _ in .none })
+            #expect(births.count == min(requested, settings.maxBalloonCount))
         }
-        var overCount = previous
-        overCount.maxBalloonCount = 2
-        var lowerStill = overCount
-        lowerStill.maxBalloonCount = 1
-        #expect(throws: (any Error).self) {
-            try NC7StableValidation.ownedBirthCount(lowerStill, previous: overCount, presentBodies: 3)
-        }
-        var atCount = previous
-        atCount.maxBalloonCount = 3
-        #expect(throws: Never.self) {
-            try NC7StableValidation.ownedBirthCount(atCount, previous: previous, presentBodies: 3)
-        }
+        let parsed = SettingsInput.integer("３０１", in: 0...Int.max)
+        #expect(parsed == 301)
+        #expect(SettingsInput.integer("3.1", in: 0...Int.max) == nil)
+        #expect(SettingsInput.integer("-1", in: 0...Int.max) == nil)
     }
 }

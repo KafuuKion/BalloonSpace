@@ -12,6 +12,8 @@ Useful recovery data remains outside the disposable root `__deprecated/`. A succ
 
 | Current package | Recovery entry | Reviewed scope |
 |---|---|---|
+| `balloonspace-b94-recovery-20261127` | [README.md](balloonspace-b94-recovery-20261127/README.md) | build94签名包、源码增量与恢复记录。 |
+| `interaction-audit-20261129` | [README.md](interaction-audit-20261129/README.md) | 外部交互审计保全载体与恢复回执。 |
 | `g2-fluid-demonstrator-20261002` | [README.md](g2-fluid-demonstrator-20261002/README.md) | 310 regular files / 31,880,410 logical bytes; all 290 delivery-manifest entries and the complete source-tree inventory verified, with an independent full restore passed. Restore the preserved `source/task-2` tree using the linked metadata recipe and `verify_source_tree.py`. Limitation: the historical Codex worktree registration is prunable; unknown dirty/untracked data from that old worktree is not claimed recoverable. |
 | `managed-successor-source-evidence-20261008-20261015` | [README.md](managed-successor-source-evidence-20261008-20261015/README.md) | 4,142 work source/evidence files plus 17 unchanged original `.tar.xz` packages verified; original directory moved to the dated Codex `__deprecated` batch, not deleted. |
 | `codex-oct03-shared-git-recovery-20261015` | [README.md](codex-oct03-shared-git-recovery-20261015/README.md) | Two shallow shared Git stores independently restored: 37 refs/20,348 objects (including 3 unreachable) and 1 ref/16,711 objects; 12 exact dirty/untracked source files preserved. Worktree lifecycle unchanged. |

@@ -618,6 +618,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         tracker.start(mode: trackerMode())
         r141OwnedRuntime = runtime
+        runtime.setHostOverloaded(performance.isOverloaded)
         runtime.nativeResetCountOnLaunch = !resumingEnergyRelease && settingsStore.settings.resetCountOnLaunch
         runtime.nativeStartupBirths = NC7BirthCommandNormalizer.defaultBirths(
             settings: settingsStore.settings, shapes: availableShapes(), colors: settingsStore.balloonColors,
@@ -638,15 +639,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             // User-required performance alert (v1 §4.1.4): notify, then pause / slow down / stop / quit.
             performance.settings = { [weak self] in self?.settingsStore.settings ?? AppSettings() }
             performance.gpuSample = { [weak self] in
-                guard let self else { return (0, 1) }
-                return (self.layers.renderer?.lastGPUSeconds ?? 0, 1.0 / Double(max(self.settingsStore.settings.maxRenderFPS, 1)))
+                guard let self,
+                      let gpuSeconds = self.layers.renderer?.takeOnscreenGPUSeconds(),
+                      self.layers.nativeDesktopVisible,
+                      let interval = self.r141OwnedRuntime?.activePerformanceRenderInterval() else { return nil }
+                return (gpuSeconds, interval)
             }
             performance.performAction = { [weak self] action in self?.applyPerformanceAction(action) }
+            performance.overloadChanged = { [weak self] overloaded in
+                self?.r141OwnedRuntime?.setHostOverloaded(overloaded)
+            }
             performance.isSlowedDown = { [weak self] in (self?.slowDownFactor ?? 1) > 1 }
             performance.recoverSlowDown = { [weak self] in self?.recoverFromSlowDown() }
             // Overload by frame rate (user 2026-12-06), not by one core of process CPU: the product world steps
             // balloons in parallel and may use several cores at full rate.
-            performance.cadenceSample = { [weak self] in self?.r141OwnedRuntime?.cadenceCounter.read() }
+            performance.cadenceSample = { [weak self] in
+                guard let runtime = self?.r141OwnedRuntime,
+                      runtime.activePerformanceRenderInterval() != nil else { return nil }
+                return runtime.cadenceCounter.read()
+            }
             performance.sampled = { [weak self] in self?.updateR141MetricsTitle() }
             performance.start()
             r141PerformanceMonitorStarted = true
@@ -984,8 +995,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         router.connectionScope = { [weak self] in self?.r141OwnedRuntime?.productConnectionState().scope }
         router.beginConnectionDrag = { [weak self] request in
-            guard let self, self.r141InputVisible else { return false }
-            return self.r141OwnedRuntime?.beginProductConnectionDrag(request) ?? false
+            guard let self, self.r141InputVisible, let runtime = self.r141OwnedRuntime,
+                  runtime.beginProductConnectionDrag(request) else { return false }
+            self.r141WakeFromQuiet(runtime)
+            return true
         }
         router.moveConnectionDrag = { [weak self] point, scope in
             self?.r141OwnedRuntime?.moveProductConnectionDrag(point, scope: scope)
@@ -3783,6 +3796,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             controller.model.requestQuit = { [weak self] in self?.quit() }
             controller.model.removeAllBalloons = { [weak self] in self?.removeAllBalloons() }
             controller.model.isWorldReleased = worldReleased
+            controller.model.handRotationControlsAvailable = true
             controller.model.grabSpinControlAvailable = true
             controller.model.openCustomShapeDrafts = { [weak self] in self?.openCustomShapeDrafts() }
             controller.model.openDroppedBalloonSpaceFiles = { [weak self] urls in self?.enqueueDocumentOpen(urls) }
@@ -3893,7 +3907,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @MainActor
     private func restoredPressureConfigurationFromSettings() -> PressureConfiguration? {
         let persisted = settingsStore.settings.pressureCalibration
-        guard !persisted.ranges.isEmpty else { return nil }
+        // The desktop host installs the generic stage-1 profile below. A range
+        // measured for another stage cannot calibrate that profile.
+        guard persisted.ranges[1] != nil else { return nil }
         let config = PressureConfiguration(
             enabled: persisted.enabled,
             mode: settingsStore.settings.pressureModePreference,
@@ -3931,7 +3947,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
            layers.futurePressureCancellation.isCurrent(host.cancellationEpoch) {
             return
         }
-        model.pressureCalibrationController?.invalidate()
+        model.pressureCalibrationController?.invalidate(preservePersisted: true)
         model.pressureCalibrationController = nil
         do {
             let host = try layers.prepareFuturePressureHostForSettings()
@@ -4570,7 +4586,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case .addRandomBalloon:
             enqueue([randomBalloonCommand()])
         case .addSelectedCountBalloons:
-            enqueue((0..<max(settingsStore.settings.defaultBalloonCount, 1)).map { _ in randomBalloonCommand() })
+            let settings = settingsStore.settings
+            let count = min(max(settings.defaultBalloonCount, 1), settings.maxBalloonCount)
+            enqueue((0..<count).map { _ in randomBalloonCommand() })
         case .removeRandomBalloon:
             if let id = randomBalloonID() { enqueue([.removeBalloon(id: id)]) }
         case .removeSelectedBalloons:

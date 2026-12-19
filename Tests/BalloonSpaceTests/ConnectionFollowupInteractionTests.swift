@@ -107,7 +107,7 @@ final class ConnectionFollowupInteractionTests: XCTestCase {
         router.snapshot = { state.snapshot }
         router.connectionState = { state }
         router.toWorld = { .init(x: Double($0.x), y: Double($0.y)) }
-        router.visibleScopedConnectionAt = { _ in (connection, scope) }
+        router.visibleScopedConnectionAt = { _ in .init(connection: connection, scope: scope) }
         router.beginConnectionDrag = { starts.append($0); return true }
         router.moveConnectionDrag = { point, owner in XCTAssertTrue(owner === scope); moves.append(point) }
         router.endConnectionDrag = { owner, cancelled in XCTAssertTrue(owner === scope); endings.append(cancelled) }
@@ -128,7 +128,7 @@ final class ConnectionFollowupInteractionTests: XCTestCase {
         let state = ConnectionInteractionState(snapshot: snapshot(connection), scope: scope)
         router.snapshot = { state.snapshot }; router.connectionState = { state }
         router.toWorld = { .init(x: Double($0.x), y: Double($0.y)) }
-        router.visibleScopedConnectionAt = { _ in (connection, scope) }
+        router.visibleScopedConnectionAt = { _ in .init(connection: connection, scope: scope) }
         router.beginConnectionDrag = { _ in true }; router.moveConnectionDrag = { _, _ in }
         var endings: [Bool] = []
         router.endConnectionDrag = { _, cancelled in endings.append(cancelled) }
@@ -146,7 +146,7 @@ final class ConnectionFollowupInteractionTests: XCTestCase {
         let router = InputRouter(), scope = NSObject(), connection = rope()
         router.snapshot = { self.snapshot(connection) }
         router.toWorld = { .init(x: Double($0.x), y: Double($0.y)) }
-        router.visibleScopedConnectionAt = { _ in (connection, scope) }
+        router.visibleScopedConnectionAt = { _ in .init(connection: connection, scope: scope) }
         router.mouseDown(at: .init(x: 1, y: 1), modifiers: [], rightButton: false)
         XCTAssertFalse(router.isActive)
         router.beginConnectionDrag = { _ in XCTFail("balloon and protected presses must take precedence"); return true }

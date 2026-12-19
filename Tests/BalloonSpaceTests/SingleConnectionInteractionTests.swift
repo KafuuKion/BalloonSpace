@@ -230,7 +230,9 @@ final class SingleConnectionInteractionTests: XCTestCase {
         var queue = ScopedConnectionCommandQueue()
         var unscoped: [WorldCommand] = []
         router.toWorld = { .init(x: Double($0.x), y: Double($0.y)) }
-        router.visibleScopedConnectionAt = { _ in published.scope.map { (connection, $0) } }
+        router.visibleScopedConnectionAt = { _ in
+            published.scope.map { .init(connection: connection, scope: $0) }
+        }
         router.openConnectionMenu = { connection, scope, _, done in
             menu = controller.buildConnection(for: connection, scope: scope); done()
         }

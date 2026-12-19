@@ -18,7 +18,7 @@ struct PressureCalibrationSettings {
         if let initial = initialConfiguration {
             try initial.validate()
             var next = initial
-            if let range = initial.ranges[profile.selectedStage] ?? initial.ranges.values.first {
+            if let range = initial.ranges[profile.selectedStage] {
                 hasInstalledRange = true
                 restoredRange = range
                 let baseEvent = PressureEventValue(sequence: 0, scope: profile.scope, timestamp: 0,

@@ -1,0 +1,9 @@
+shape,nominal_press_mm,withdrawal,window_speed_mps,mode,loading_mm,pressed_centroid_mm,peak_mm,peak_shape_only_mm,peak_frame,first_frame_mm,frames_over_5_mm,rise_above_rest_mm,rise_above_pressed_mm,settled_frame_count
+bunny,55,fast,1.5,default,12.69,-24.0,24.35,19.89,0,24.35,19,84.6,108.6,90
+bunny,55,fast,1.5,legacy,12.69,-24.0,3.93,2.56,2,3.79,0,10.6,34.6,44
+bunny,55,gone,,default,12.69,-24.0,24.35,19.89,0,24.35,19,84.6,108.6,90
+bunny,55,slow,0.1,default,12.69,-24.0,2.08,1.41,2,1.70,0,5.3,29.3,49
+round,75,fast,1.5,default,19.35,-4.5,6.80,5.34,0,6.80,1,3.3,7.8,90
+round,75,fast,1.5,legacy,19.35,-4.5,3.86,2.65,1,3.75,0,2.7,7.2,90
+round,75,gone,,default,19.35,-4.5,6.80,5.34,0,6.80,1,3.3,7.8,90
+round,75,slow,0.1,default,19.35,-4.5,3.58,1.75,48,1.68,0,-0.3,4.2,84

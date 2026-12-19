@@ -1,0 +1,256 @@
+{
+  "capture_type": "product-world published physical loops at 60 Hz, exact-boundary assets",
+  "scenario": {
+    "probe_mode": "reqj",
+    "case": "hsqz",
+    "shape": [
+      "donut",
+      "bunny",
+      "rabbit-cookie"
+    ],
+    "gravity_m_s2": 0,
+    "neck_softness": 50,
+    "window_gap_fraction": 0.6,
+    "pressed_frames": 120,
+    "window_retract_frames": 60,
+    "settled_after_release_frames": 90
+  },
+  "probe_builds": {
+    "P0": {
+      "revision": "57a1ca1d2",
+      "sha256": "945e4c487aafd4ade945fac39388ed568344c5c37b529bff21946b423219f231",
+      "knobs": "gasload=1"
+    },
+    "P2": {
+      "sha256": "04e8f36b2f4858d3aa9ab79c9f4f7fd5153cc03f8ca271e0e7b82aad685eb3be",
+      "knobs": "gasload=1,lfsections=0"
+    },
+    "P3": {
+      "sha256": "7f463d2d34991b04c4a45ab9e4ec67da0e858365601866ee162639ef7f8ff89c",
+      "knobs": "gasload=1,lfsections=0"
+    },
+    "P4": {
+      "sha256": "9442ebe97735e3538ae197026a2bd26d299209fbb694f80686ad0cf7c0efe331",
+      "knobs": "gasload=1,lfsections=0,shoulderload=0 (control) or 1 (candidate)"
+    }
+  },
+  "width_measurement": "Material points at 15 and 29 vertex steps from the knots on each side of the outer ring.",
+  "steady_measurements": "Median of the last thirty frames in each phase, with positive mid-minus-shoulder indicating an overhang.",
+  "outline_comparison": "Last frame in each phase, after rotation and translation to a shared knot coordinate system, common millimetre scale.",
+  "rebuild_figure": [
+    "python3",
+    "plot_shoulder_comparison.py",
+    ".",
+    "--samples-input",
+    "shoulder-outline-samples.json",
+    "--shapes",
+    "donut,bunny,rabbit-cookie"
+  ],
+  "held_shoulder_tests": {
+    "shape_softness_pairs": 9,
+    "passed": 9,
+    "tested_softness": [
+      0,
+      50,
+      100
+    ]
+  },
+  "floor_roll_trial": {
+    "capture_type": "product-world published physical boundary",
+    "shape": "rabbit-cookie",
+    "route": "Three air puffs, 120 frames at rest, then one full-width window closing towards the floor.",
+    "fixture": "Tests/BalloonCoreTests/NeckGroundTests.swift",
+    "test_result": "failed",
+    "thresholds": {
+      "required_peak_reduction_fraction": 0.3,
+      "required_duration_reduction_fraction": 0.5
+    },
+    "baseline": {
+      "peak_mm": 8.447110652923584,
+      "peak_press_frame": 37,
+      "frames_above_3_mm": 28,
+      "knot_reversal_mm": 4.3776631355285645
+    },
+    "area_only_trial": {
+      "peak_mm": 8.222043514251709,
+      "peak_press_frame": 37,
+      "frames_above_3_mm": 28,
+      "knot_reversal_mm": 4.260718822479248
+    },
+    "image_samples": [
+      20,
+      30,
+      40
+    ],
+    "rebuild_figure": [
+      "python3",
+      "plot_floor_roll.py",
+      "."
+    ],
+    "off_floor_proper_crossings": {
+      "definition": "Transverse intersections of nonadjacent outer edges within 25 mm from the knot along the floor and at least 0.54 mm above the floor. Overlapping edges on the floor are excluded.",
+      "frames": [
+        20,
+        30,
+        40
+      ],
+      "baseline_counts": [
+        1,
+        3,
+        1
+      ],
+      "area_only_trial_counts": [
+        1,
+        3,
+        1
+      ],
+      "baseline_height_mm_range": [
+        2.7,
+        7.84
+      ],
+      "baseline_crossing_starting_edges": [
+        193,
+        194,
+        195,
+        196,
+        197,
+        198,
+        199
+      ],
+      "interpretation": "The off-floor contour folds through itself in these samples. Neck travel along the floor is reported separately."
+    }
+  },
+  "edge_turn_measurement": "At each axial height, angle between two 4 mm secants on each side of the held outline, after aligning at the knot.",
+  "p3_outline_comparison": {
+    "directory": "p3",
+    "comparison": "P0 vs P3 product-world snapshots; steady measurements include P2."
+  },
+  "p3_regression": {
+    "shoulder_turn_checks_failed": 20,
+    "floor_overhang_checks_failed": 2,
+    "floor_peak_mm": 8.331120014190674,
+    "floor_peak_frame": 37,
+    "floor_frames_above_3_mm": 28,
+    "floor_knot_reversal_mm": 4.193603992462158,
+    "floor_neck_beyond_root_mm": 12.09723949432373,
+    "floor_off_floor_crossings": {
+      "20": [
+        {
+          "edges": [
+            195,
+            198
+          ],
+          "height_mm": 7.845
+        }
+      ],
+      "30": [
+        {
+          "edges": [
+            181,
+            204
+          ],
+          "height_mm": 0.779
+        },
+        {
+          "edges": [
+            182,
+            204
+          ],
+          "height_mm": 0.788
+        },
+        {
+          "edges": [
+            193,
+            197
+          ],
+          "height_mm": 4.226
+        },
+        {
+          "edges": [
+            194,
+            199
+          ],
+          "height_mm": 3.552
+        },
+        {
+          "edges": [
+            196,
+            199
+          ],
+          "height_mm": 3.284
+        }
+      ],
+      "40": [
+        {
+          "edges": [
+            196,
+            198
+          ],
+          "height_mm": 2.862
+        }
+      ]
+    },
+    "floor_comparison": "p3/floor-roll-comparison.png",
+    "status": "Neither evaluated defect is resolved in P3."
+  },
+  "continuous_arc_model_selection": {
+    "table": "shoulder-single-step-estimates.csv",
+    "method": "Recompute a single transverse pressure adjustment from the last saved P0 pressure-stage positions at held frame 299. Guide coordinates 0.45, 0.65 and 0.85 are alternative assumptions in the offline estimate.",
+    "fixed_input_build": "P0",
+    "shape_samples": [
+      "donut",
+      "bunny",
+      "rabbit-cookie"
+    ],
+    "selected_extent_as_fraction_of_authored_body_width": 0.45,
+    "candidate_method": "Two overlapping endpoint-flat pressure distributions over live material arc, with the amount chosen by the full predicted profile mismatch and limited to the pressure opening available in the donating distribution.",
+    "reproduction": "Freeze P0, run reqj/hsqz for each shape with BS_STAGEDUMP=<shape>:hsqz:299-299:<all outer vertex ids>, read the stage before and after 3面积后, evaluate the guide widths from the accepted standard/MAX keyframes."
+  },
+  "p4_outline_comparison": {
+    "directory": "p4",
+    "comparison": "Same P4 probe with only the continuous shoulder response toggled, exact-boundary P4 product-world snapshots."
+  },
+  "p4_regression": {
+    "donut_and_bunny_softness_cases_passed": 6,
+    "rabbit_cookie_shoulder_checks_failed": 5,
+    "floor_regression_checks_failed": 2,
+    "floor_peak_mm": 8.83716344833374,
+    "floor_peak_frame": 38,
+    "floor_frames_above_3_mm": 29,
+    "floor_knot_reversal_mm": 4.063427448272705,
+    "floor_neck_beyond_root_mm": 11.894047260284424
+  },
+  "user_image_measured_cross_sections": [
+    {
+      "shape_in_photo": "Donut",
+      "image_section_thickness_px": [
+        55,
+        46,
+        56
+      ],
+      "p4_world_neck_width_change_mm_at_axial_68_mm": -0.41,
+      "p4_world_shoulder_width_change_mm_at_axial_76_to_88_mm": [
+        1.18,
+        2.96
+      ]
+    },
+    {
+      "shape_in_photo": "Bunny",
+      "image_section_thickness_px": [
+        55,
+        47,
+        56
+      ],
+      "p4_world_neck_width_change_mm_at_axial_68_mm": 0.66,
+      "p4_world_shoulder_width_change_mm_at_axial_76_to_88_mm": [
+        1.53,
+        2.44
+      ]
+    }
+  ],
+  "adaptive_receiving_model_selection": {
+    "table": "shoulder-adaptive-single-step-estimates.csv",
+    "method": "Same P0 step and guide samples as the continuous-arc estimate, with the receiving distribution centred at the arc-weighted predicted constriction and spread over its local half width.",
+    "scope": "Single-step numerical estimate kept separately from the P4/P5 stepped product-world measurements."
+  }
+}

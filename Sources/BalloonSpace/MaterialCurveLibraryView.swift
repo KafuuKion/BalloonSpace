@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 import BalloonCore
 
 /// Library-only entry for requirements §4.1.4.4 / Q5: edit monotone T(λ),
-/// preview derived spherical pressure. No World commands or physics binding.
+/// preview derived spherical pressure and choose a curve for future balloons.
 struct MaterialCurveLibraryView: View {
     @ObservedObject var model: SettingsModel
     @Environment(\.dismiss) private var dismiss
@@ -100,7 +100,7 @@ struct MaterialCurveLibraryView: View {
         let duplicateLabels = materialCurveDuplicateLabels(configurations)
         return VStack(alignment: .leading, spacing: 8) {
             Text(L("导入文件中的曲线？")).font(.headline)
-            Text(String(format: L("文件中有 %d 条曲线。勾选只影响添加副本；替换会导入整个备份并移除现有曲线。不会启用自定义物理。"),
+            Text(String(format: L("文件中有 %d 条曲线。勾选只影响添加副本；替换会导入文件中的整个曲线库及其曲线选择。"),
                         request.count))
                 .font(.callout).fixedSize(horizontal: false, vertical: true)
             if let note = request.note {
@@ -222,6 +222,17 @@ private func materialCurveImportPreviewDetail(_ curve: MaterialCurveConfiguratio
 /// Ephemeral UI ownership for one appearance and one panel request. The durable
 /// model and custom-physics quarantine are unchanged. The callback factories are
 /// also the explicit offscreen injection boundary; they never create file panels.
+protocol MaterialCurveLibraryModel: AnyObject {
+    var settings: AppSettings { get }
+    var materialCurvesUnreadable: Bool { get }
+    func materialCurveEditor(for curve: MaterialCurveConfiguration) -> MaterialCurveSettingsEditor
+    func selectMaterialCurve(_ id: String?) throws
+    func restoreMaterialCurveLibrary(_ data: Data, replacing expected: MaterialCurveLibrary) throws
+    func restoreMaterialCurveLibrary(_ library: MaterialCurveLibrary, replacing expected: MaterialCurveLibrary) throws
+}
+
+extension SettingsModel: MaterialCurveLibraryModel {}
+
 final class MaterialCurveLibrarySession: ObservableObject {
     struct PendingImport {
         let id: UUID
@@ -240,7 +251,8 @@ final class MaterialCurveLibrarySession: ObservableObject {
     private(set) var exportData = Data()
     private(set) var exportFilename = MaterialCurveLibraryFile.libraryExportFilename
     private(set) var isActive = false
-    private unowned let model: SettingsModel
+    private unowned let model: any MaterialCurveLibraryModel
+    private let backupRoot: URL?
     private enum LibraryChange {
         case edit, replace, append, remove
 
@@ -274,7 +286,10 @@ final class MaterialCurveLibrarySession: ObservableObject {
         return pendingImport?.id != request.id
     }
 
-    init(model: SettingsModel) { self.model = model }
+    init(model: any MaterialCurveLibraryModel, backupRoot: URL? = LiquidReleaseBootstrap.dataRoot) {
+        self.model = model
+        self.backupRoot = backupRoot
+    }
     func appear() {
         guard !isActive else { return }
         epoch = UUID(); isActive = true; status = ""
@@ -287,7 +302,6 @@ final class MaterialCurveLibrarySession: ObservableObject {
         if let request = externalImport { finishExternalImport(request.id) }
         invalidateRequests()
         editor?.cancel(); editor = nil
-        libraryUndoManager.removeAllActions()
     }
     private func invalidateRequests() {
         importID = nil; exportID = nil; pendingImport = nil
@@ -321,16 +335,16 @@ final class MaterialCurveLibrarySession: ObservableObject {
         status = saved
             ? (expected.appliedToFutureBirths
                 ? (expected.lastBackup.map { L("原曲线库已自动备份：") + $0 } ?? "")
-                : L("曲线已保存到库；气球物理未改变。") + (expected.lastBackup.map { " " + L("原曲线库已自动备份：") + $0 } ?? ""))
+                : L("曲线已保存到库。") + (expected.lastBackup.map { " " + L("原曲线库已自动备份：") + $0 } ?? ""))
             : ""
         presentExternalImportIfReady()
     }
-    /// Undo only lives while this sheet is open. Before a remove, a replace or
+    /// Undo lives for the settings model's lifetime, including sheet reopenings. Before a remove, a replace or
     /// an edit that overwrites a curve, keep the previous library as an
     /// automatic .bscurve backup (newest 10) so long-term curves are never lost
     /// for good. Returns the backup's file name.
     private func backupLibrary(_ library: MaterialCurveLibrary) -> String? {
-        MaterialCurveLibraryFile.backup(library, root: LiquidReleaseBootstrap.dataRoot)
+        MaterialCurveLibraryFile.backup(library, root: backupRoot)
     }
     func remove(_ curve: MaterialCurveConfiguration) {
         guard canReplayChange else { return }
@@ -457,7 +471,7 @@ final class MaterialCurveLibrarySession: ObservableObject {
                 if pending.original != pending.imported {
                     registerUndo(restoring: pending.original, replacing: pending.imported, change: .replace)
                 }
-                status = L("曲线库已导入；气球物理未改变。") + (backup.map { " " + L("原曲线库已自动备份：") + $0 } ?? "")
+                status = L("曲线库已导入。") + (backup.map { " " + L("原曲线库已自动备份：") + $0 } ?? "")
             }
             completeImport(requestID)
         } catch {
@@ -468,6 +482,7 @@ final class MaterialCurveLibrarySession: ObservableObject {
     private var canReplayChange: Bool {
         isActive && editor == nil && pendingImport == nil && importID == nil && exportID == nil
     }
+    var ownsLibraryUndo: Bool { isActive && editor == nil && pendingImport == nil }
     var canUndoChange: Bool { canReplayChange && libraryUndoManager.canUndo }
     var canRedoChange: Bool { canReplayChange && libraryUndoManager.canRedo }
 
@@ -497,13 +512,12 @@ final class MaterialCurveLibrarySession: ObservableObject {
         manager.registerUndo(withTarget: self) { session in
             let current = session.model.settings.materialCurves
             // A different selection is safe to capture for redo; changed presets are not.
-            guard current.configurations == applied.configurations else {
-                session.status = materialCurveMessage(MaterialCurveFailure.staleEditor)
-                return
-            }
             do {
+                guard current.configurations == applied.configurations else {
+                    throw MaterialCurveFailure.staleEditor
+                }
                 var selection = current.selectedID
-                if change != .edit && selection == applied.selectedID {
+                if selection == applied.selectedID {
                     selection = previous.selectedID
                 }
                 if let selected = selection, !previous.configurations.contains(where: { $0.id == selected }) {

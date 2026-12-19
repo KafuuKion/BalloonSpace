@@ -27,10 +27,12 @@ public struct OrdinaryMaterialArchive: Codable, Equatable, Sendable {
         "rabbit-cookie": "c9498f8bc0fe63a66592627da6b3a059940b766ddd0ac96cc1d1280dedc2f447",
         "notes": "84bbf6696a93f645a4f11b499f70c4799494920f27f799fbcb4d7dd1c331781d"
     ]
-    /// This recipe installs a real local neck arc; the asset-preserving recipe
-    /// deliberately retains its authored material without such an arc.
+    /// The local-arc recipe changes edge stiffness and the contact-loaded neck.
+    /// Preserved built-in assets retain their authored edges and use the same
+    /// softness control for neck growth under load.
     public var hasAdjustableNeckMaterial: Bool {
-        schemaVersion == 2 && softnessPolicyIdentity == OrdinaryLocalNeckSoftness.identity
+        guard softnessPolicyIdentity == OrdinaryLocalNeckSoftness.identity else { return false }
+        return schemaVersion == 2 || (preservesRegisteredAssetMaterial && BalloonShape(rawValue: family)?.isCustom == false)
     }
     /// Strict persisted-value admission; never clamp archive data.
     public func admitsSoftness(_ value: Double) -> Bool {

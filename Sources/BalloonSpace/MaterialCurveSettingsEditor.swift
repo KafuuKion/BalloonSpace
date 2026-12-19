@@ -66,7 +66,7 @@ final class MaterialCurveSettingsEditor {
 
     static func restore(_ data: Data, into store: SettingsStore) throws {
         let library = try MaterialCurveLibrary.read(data)
-        // Import preserves stored configurations; selection does not activate physics.
+        // The archive includes its selected curve for future balloons.
         try store.commitMaterialCurves(library)
     }
 }

@@ -1,6 +1,23 @@
 import AppKit
 import BalloonCore
 
+enum IPCAddCount {
+    static func resolve(_ value: IPCValue?, maximum: Int) throws -> Int {
+        guard let value else { return 1 }
+        let requested: Double?
+        switch value {
+        case .number(let number): requested = number
+        case .string(let text): requested = Double(SettingsInput.normalize(text))
+        default: requested = nil
+        }
+        guard let number = requested, number.isFinite, number >= 0,
+              number.rounded(.towardZero) == number else {
+            throw IPCError(L("气球数量必须是非负整数。"))
+        }
+        return Int(min(number, Double(maximum)))
+    }
+}
+
 /// IPC命令的实现（需求4.3.1）。命令一律翻译成`WorldCommand`或设置变更，不绕过世界改状态。
 extension AppDelegate {
     func configureIPC() {
@@ -218,7 +235,9 @@ extension AppDelegate {
                     "balloonsAsleep": .number(Double((snap?.balloons ?? []).filter(\.isAsleep).count))]
 
         case "add":
-            let count = args["count"]?.intValue ?? 1
+            // Bound work before generating colors, decorations and one command
+            // per requested balloon. Core also checks the remaining live slots.
+            let count = try IPCAddCount.resolve(args["count"], maximum: settingsStore.settings.maxBalloonCount)
             let shapes = availableShapes()
             let colors = settingsStore.balloonColors
             var shape: BalloonShape?
@@ -237,7 +256,7 @@ extension AppDelegate {
             // 数据竞争。本函数其余分支处理设置变更时也是同一个理由用`DispatchQueue.main.async`，
             // 这里需要结果所以用`onMain`同步等一次，不会死锁（主线程从不反过来等IPC队列）。
             let outcome: (Int, StartupCommandTransfer.SubmissionResult) = onMain {
-                let commands: [WorldCommand] = (0..<max(count, 0)).map { _ in
+                let commands: [WorldCommand] = (0..<count).map { _ in
                     let s = shape ?? shapes[Int.random(in: 0..<shapes.count)]
                     let c = color ?? (colors.isEmpty ? .ice : colors[Int.random(in: 0..<colors.count)])
                     return .addBalloon(shape: s, color: c, decor: resolveOverlayDecor(shape: s), count: 1)

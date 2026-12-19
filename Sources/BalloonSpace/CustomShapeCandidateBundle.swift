@@ -83,14 +83,21 @@ enum CustomShapeCandidateBundle {
         var futureReport: FutureReport { .pending }
         var semanticValidation: SemanticValidation { .unvalidated }
         /// The existing generator attachment records this separately from draft options.
-        var recordedTransitionHeightMeters: Double? {
+        var recordedTransitionHeightMeters: Double? { recordedPreparation?.preparationRecipe.transitionHeightMeters }
+        var requestedTransitionHeightMeters: Double? {
+            guard let recorded = recordedPreparation else { return nil }
+            return recorded.requestedPreparationRecipe?.transitionHeightMeters ?? recorded.preparationRecipe.transitionHeightMeters
+        }
+        var requestedAutomaticTransitionHeight: Bool { recordedPreparation?.requestedAutomaticTransitionHeight == true }
+        private var recordedPreparation: RecordedPreparation? {
             guard let file = files.first(where: { $0.role == .mappingRecipe }) else { return nil }
-            return (try? JSONDecoder().decode(RecordedPreparation.self, from: file.bytes))?
-                .preparationRecipe.transitionHeightMeters
+            return try? JSONDecoder().decode(RecordedPreparation.self, from: file.bytes)
         }
         private struct RecordedPreparation: Decodable {
             struct Recipe: Decodable { let transitionHeightMeters: Double }
             let preparationRecipe: Recipe
+            let requestedPreparationRecipe: Recipe?
+            let requestedAutomaticTransitionHeight: Bool?
         }
         // Deliberately no registration-eligibility property or certification report.
     }

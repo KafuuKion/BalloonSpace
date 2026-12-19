@@ -232,6 +232,30 @@
         "scope": "concise on-disk report/input plus conserved historical source bodies; old active reservations released by approved A-G cleanup",
         "entry": "data/investigations/project-cleanup-audit-20261115/preservation/README.md"
       }
+    },
+    {
+      "path": "data/build-cache",
+      "purpose": "项目SwiftPM的main、dev及已登记任务缓存。",
+      "lifecycle": "active_cache",
+      "source_identity": "项目构建脚本和任务缓存登记",
+      "recovery": "data/README.md",
+      "owner": "project maintainers",
+      "references": [
+        "data/README.md",
+        "PROJECT_LAYOUT.md"
+      ]
+    },
+    {
+      "path": "data/worktrees",
+      "purpose": "按Git生命周期登记的项目工作树。",
+      "lifecycle": "active_worktree_root",
+      "source_identity": "Git worktree list及项目目录约定",
+      "recovery": "PROJECT_LAYOUT.md",
+      "owner": "project maintainers",
+      "references": [
+        "PROJECT_LAYOUT.md",
+        "AGENTS.md"
+      ]
     }
   ],
   "packages": [
@@ -6355,11 +6379,16 @@
       "recovery": "data/investigations/1.2.1-field-test/README.md",
       "owner": "Original task owner not conclusively identified in the package sources reviewed; preserve existing ownership/provenance receipts and ask owner only if disposition requires source loss.",
       "references": [
-        "Tests/BalloonSpaceTests/LiquidSurfaceFieldTestRenderTests.swift",
         "docs/handoff/claude-opus-water-rendering-2026-09-19.md",
         "docs/handoff/solver-principles-2026-09-19.md",
         "data/investigations/1.2.1-field-test/README.md",
         "data/investigations/project-cleanup-audit-20261115/preservation/README.md"
+      ],
+      "historical_references": [
+        {
+          "path": "Tests/BalloonSpaceTests/LiquidSurfaceFieldTestRenderTests.swift",
+          "removed_in": "463d01c13f7c0b486acaaf1d22024890caa80a32"
+        }
       ],
       "recovery_assessment": {
         "status": "BLOCKED: no small package-level restoration/readback/manifest contract found in reviewed docs; do not claim a verified backup.",
@@ -6384,9 +6413,14 @@
       "recovery": "data/investigations/accelerate-threading-control-2026-10-01/README.md",
       "owner": "Original task owner not conclusively identified in the package sources reviewed; preserve existing ownership/provenance receipts and ask owner only if disposition requires source loss.",
       "references": [
-        "scripts/dev/export_source_handoff.py",
         "data/investigations/accelerate-threading-control-2026-10-01/README.md",
         "data/investigations/project-cleanup-audit-20261115/preservation/README.md"
+      ],
+      "historical_references": [
+        {
+          "path": "scripts/dev/export_source_handoff.py",
+          "removed_in": "463d01c13f7c0b486acaaf1d22024890caa80a32"
+        }
       ],
       "recovery_assessment": {
         "status": "BLOCKED: no small package-level restoration/readback/manifest contract found in reviewed docs; do not claim a verified backup.",
@@ -6590,9 +6624,14 @@
       "owner": "Original task owner not conclusively identified in the package sources reviewed; preserve existing ownership/provenance receipts and ask owner only if disposition requires source loss.",
       "references": [
         "docs/handoff/v2.1-release-scope-2026-09-30.md",
-        "scripts/dev/export_source_handoff.py",
         "data/investigations/cohort-assembly-abba-2026-10-01/native-run-8730537/README.md",
         "data/investigations/project-cleanup-audit-20261115/preservation/README.md"
+      ],
+      "historical_references": [
+        {
+          "path": "scripts/dev/export_source_handoff.py",
+          "removed_in": "463d01c13f7c0b486acaaf1d22024890caa80a32"
+        }
       ],
       "recovery_assessment": {
         "status": "BLOCKED: no small package-level restoration/readback/manifest contract found in reviewed docs; do not claim a verified backup.",
@@ -7150,14 +7189,34 @@
       "recovery": "data/investigations/deflated-render-smoothing/README.md",
       "owner": "Original task owner not conclusively identified in the package sources reviewed; preserve existing ownership/provenance receipts and ask owner only if disposition requires source loss.",
       "references": [
-        "Tests/BalloonSpaceTests/B17FrameCostBreakdownTests.swift",
-        "Tests/BalloonSpaceTests/DeflatedRenderSmoothingInvestigationTests.swift",
-        "Tests/BalloonSpaceTests/DeflatedRenderSmoothingTests.swift",
-        "Tests/BalloonSpaceTests/EDRMSAACoverageTests.swift",
-        "Tests/BalloonSpaceTests/LiquidSurfaceFieldTestRenderTests.swift",
-        "Tests/BalloonSpaceTests/LiquidSurfaceRenderTests.swift",
         "data/investigations/deflated-render-smoothing/README.md",
         "data/investigations/project-cleanup-audit-20261115/preservation/README.md"
+      ],
+      "historical_references": [
+        {
+          "path": "Tests/BalloonSpaceTests/B17FrameCostBreakdownTests.swift",
+          "removed_in": "463d01c13f7c0b486acaaf1d22024890caa80a32"
+        },
+        {
+          "path": "Tests/BalloonSpaceTests/DeflatedRenderSmoothingInvestigationTests.swift",
+          "removed_in": "463d01c13f7c0b486acaaf1d22024890caa80a32"
+        },
+        {
+          "path": "Tests/BalloonSpaceTests/DeflatedRenderSmoothingTests.swift",
+          "removed_in": "463d01c13f7c0b486acaaf1d22024890caa80a32"
+        },
+        {
+          "path": "Tests/BalloonSpaceTests/EDRMSAACoverageTests.swift",
+          "removed_in": "463d01c13f7c0b486acaaf1d22024890caa80a32"
+        },
+        {
+          "path": "Tests/BalloonSpaceTests/LiquidSurfaceFieldTestRenderTests.swift",
+          "removed_in": "463d01c13f7c0b486acaaf1d22024890caa80a32"
+        },
+        {
+          "path": "Tests/BalloonSpaceTests/LiquidSurfaceRenderTests.swift",
+          "removed_in": "463d01c13f7c0b486acaaf1d22024890caa80a32"
+        }
       ],
       "recovery_assessment": {
         "status": "BLOCKED: no small package-level restoration/readback/manifest contract found in reviewed docs; do not claim a verified backup.",
@@ -7299,9 +7358,14 @@
         "Tests/BalloonCoreTests/EarCaptureTests.swift",
         "docs/handoff/next-round-plan-2026-09-19.md",
         "docs/handoff/solver-strategy-review-2026-09-19.md",
-        "scripts/dev/ear_capture_main.swift",
         "data/investigations/ear-capture/README.md",
         "data/investigations/project-cleanup-audit-20261115/preservation/README.md"
+      ],
+      "historical_references": [
+        {
+          "path": "scripts/dev/ear_capture_main.swift",
+          "removed_in": "463d01c13f7c0b486acaaf1d22024890caa80a32"
+        }
       ],
       "recovery_assessment": {
         "status": "BLOCKED: no small package-level restoration/readback/manifest contract found in reviewed docs; do not claim a verified backup.",
@@ -7378,10 +7442,15 @@
       "recovery": "data/investigations/edr-msaa-coverage/README.md",
       "owner": "Original task owner not conclusively identified in the package sources reviewed; preserve existing ownership/provenance receipts and ask owner only if disposition requires source loss.",
       "references": [
-        "Tests/BalloonSpaceTests/EDRMSAACoverageTests.swift",
         "docs/development-guide.md",
         "data/investigations/edr-msaa-coverage/README.md",
         "data/investigations/project-cleanup-audit-20261115/preservation/README.md"
+      ],
+      "historical_references": [
+        {
+          "path": "Tests/BalloonSpaceTests/EDRMSAACoverageTests.swift",
+          "removed_in": "463d01c13f7c0b486acaaf1d22024890caa80a32"
+        }
       ],
       "recovery_assessment": {
         "status": "BLOCKED: no small package-level restoration/readback/manifest contract found in reviewed docs; do not claim a verified backup.",
@@ -7538,7 +7607,6 @@
       "recovery": "data/investigations/island-parallel-2026-09-30/README.md",
       "owner": "Original task owner not conclusively identified in the package sources reviewed; preserve existing ownership/provenance receipts and ask owner only if disposition requires source loss.",
       "references": [
-        "Tests/BalloonWorld2Tests/IslandParallelReleaseBenchmarkTests.swift",
         "docs/handoff/codex-session-2026-09-30.md",
         "docs/handoff/compatibility-metadata-2026-09-30.md",
         "docs/handoff/pause-checkpoint-2026-09-30.md",
@@ -7546,6 +7614,12 @@
         "docs/handoff/release-contract-g0-g3-math-red-audit-2026-10-01.md",
         "data/investigations/island-parallel-2026-09-30/README.md",
         "data/investigations/project-cleanup-audit-20261115/preservation/README.md"
+      ],
+      "historical_references": [
+        {
+          "path": "Tests/BalloonWorld2Tests/IslandParallelReleaseBenchmarkTests.swift",
+          "removed_in": "463d01c13f7c0b486acaaf1d22024890caa80a32"
+        }
       ],
       "recovery_assessment": {
         "status": "BLOCKED: no small package-level restoration/readback/manifest contract found in reviewed docs; do not claim a verified backup.",
@@ -7926,9 +8000,14 @@
       "owner": "Original task owner not conclusively identified in the package sources reviewed; preserve existing ownership/provenance receipts and ask owner only if disposition requires source loss.",
       "references": [
         "docs/development-guide.md",
-        "scripts/dev/liquid_main.swift",
         "data/investigations/liquid-water-outflow/README.md",
         "data/investigations/project-cleanup-audit-20261115/preservation/README.md"
+      ],
+      "historical_references": [
+        {
+          "path": "scripts/dev/liquid_main.swift",
+          "removed_in": "463d01c13f7c0b486acaaf1d22024890caa80a32"
+        }
       ],
       "recovery_assessment": {
         "status": "BLOCKED: no small package-level restoration/readback/manifest contract found in reviewed docs; do not claim a verified backup.",
@@ -8684,12 +8763,20 @@
       "references": [
         "Sources/BalloonCore/BalloonRenderMesh.swift",
         "Sources/BalloonSpace/BalloonRenderer.swift",
-        "Tests/BalloonCoreTests/DeflatedSilhouetteAliasingTests.swift",
-        "Tests/BalloonSpaceTests/OutlineCornerJoinTests.swift",
         "docs/development-guide.md",
         "docs/handoff/next-round-plan-2026-09-19.md",
         "data/investigations/outline-and-silhouette-aliasing/README.md",
         "data/investigations/project-cleanup-audit-20261115/preservation/README.md"
+      ],
+      "historical_references": [
+        {
+          "path": "Tests/BalloonCoreTests/DeflatedSilhouetteAliasingTests.swift",
+          "removed_in": "463d01c13f7c0b486acaaf1d22024890caa80a32"
+        },
+        {
+          "path": "Tests/BalloonSpaceTests/OutlineCornerJoinTests.swift",
+          "removed_in": "463d01c13f7c0b486acaaf1d22024890caa80a32"
+        }
       ],
       "recovery_assessment": {
         "status": "BLOCKED: no small package-level restoration/readback/manifest contract found in reviewed docs; do not claim a verified backup.",
@@ -9068,9 +9155,14 @@
         "docs/handoff/native-paired-performance-results-2026-10-01.md",
         "docs/handoff/solver-hotspots-checkpoint-2026-10-01.md",
         "docs/handoff/v2.1-release-scope-2026-09-30.md",
-        "scripts/dev/export_source_handoff.py",
         "data/investigations/presentation-cadence-2026-10-01/README.md",
         "data/investigations/project-cleanup-audit-20261115/preservation/README.md"
+      ],
+      "historical_references": [
+        {
+          "path": "scripts/dev/export_source_handoff.py",
+          "removed_in": "463d01c13f7c0b486acaaf1d22024890caa80a32"
+        }
       ],
       "recovery_assessment": {
         "status": "BLOCKED: no small package-level restoration/readback/manifest contract found in reviewed docs; do not claim a verified backup.",
@@ -9517,9 +9609,14 @@
       "owner": "Original task owner not conclusively identified in the package sources reviewed; preserve existing ownership/provenance receipts and ask owner only if disposition requires source loss.",
       "references": [
         "docs/handoff/sparse-buffer-checkpoint-2026-10-01.md",
-        "scripts/dev/export_source_handoff.py",
         "data/investigations/scalar-buffer-candidate-2026-10-01/README.md",
         "data/investigations/project-cleanup-audit-20261115/preservation/README.md"
+      ],
+      "historical_references": [
+        {
+          "path": "scripts/dev/export_source_handoff.py",
+          "removed_in": "463d01c13f7c0b486acaaf1d22024890caa80a32"
+        }
       ],
       "recovery_assessment": {
         "status": "BLOCKED: no small package-level restoration/readback/manifest contract found in reviewed docs; do not claim a verified backup.",
@@ -9627,9 +9724,14 @@
         "docs/handoff/cohort-assembly-checkpoint-2026-10-01.md",
         "docs/handoff/solver-hotspots-checkpoint-2026-10-01.md",
         "docs/handoff/v2.1-release-scope-2026-09-30.md",
-        "scripts/dev/export_source_handoff.py",
         "data/investigations/solver-hotspots-2026-10-01/README.md",
         "data/investigations/project-cleanup-audit-20261115/preservation/README.md"
+      ],
+      "historical_references": [
+        {
+          "path": "scripts/dev/export_source_handoff.py",
+          "removed_in": "463d01c13f7c0b486acaaf1d22024890caa80a32"
+        }
       ],
       "recovery_assessment": {
         "status": "BLOCKED: no small package-level restoration/readback/manifest contract found in reviewed docs; do not claim a verified backup.",
@@ -9685,9 +9787,14 @@
       "owner": "Original task owner not conclusively identified in the package sources reviewed; preserve existing ownership/provenance receipts and ask owner only if disposition requires source loss.",
       "references": [
         "docs/handoff/sparse-buffer-checkpoint-2026-10-01.md",
-        "scripts/dev/export_source_handoff.py",
         "data/investigations/sparse-refactor-research-2026-10-01/README.md",
         "data/investigations/project-cleanup-audit-20261115/preservation/README.md"
+      ],
+      "historical_references": [
+        {
+          "path": "scripts/dev/export_source_handoff.py",
+          "removed_in": "463d01c13f7c0b486acaaf1d22024890caa80a32"
+        }
       ],
       "recovery_assessment": {
         "status": "BLOCKED: no small package-level restoration/readback/manifest contract found in reviewed docs; do not claim a verified backup.",
@@ -9741,9 +9848,14 @@
       "owner": "Original task owner not conclusively identified in the package sources reviewed; preserve existing ownership/provenance receipts and ask owner only if disposition requires source loss.",
       "references": [
         "docs/development-guide.md",
-        "scripts/dev/retreat_flicker_main.swift",
         "data/investigations/squeeze-retreat-regression-2026-09-19/README.md",
         "data/investigations/project-cleanup-audit-20261115/preservation/README.md"
+      ],
+      "historical_references": [
+        {
+          "path": "scripts/dev/retreat_flicker_main.swift",
+          "removed_in": "463d01c13f7c0b486acaaf1d22024890caa80a32"
+        }
       ],
       "recovery_assessment": {
         "status": "BLOCKED: no small package-level restoration/readback/manifest contract found in reviewed docs; do not claim a verified backup.",
@@ -10191,9 +10303,14 @@
       "owner": "Original task owner not conclusively identified in the package sources reviewed; preserve existing ownership/provenance receipts and ask owner only if disposition requires source loss.",
       "references": [
         "docs/development-guide.md",
-        "scripts/dev/test_fast.sh",
         "data/investigations/test-parallelization/README.md",
         "data/investigations/project-cleanup-audit-20261115/preservation/README.md"
+      ],
+      "historical_references": [
+        {
+          "path": "scripts/dev/test_fast.sh",
+          "removed_in": "9a8c688c46106de0dfb2a56e91b99880ad5777fd"
+        }
       ],
       "recovery_assessment": {
         "status": "BLOCKED: no small package-level restoration/readback/manifest contract found in reviewed docs; do not claim a verified backup.",
@@ -10421,9 +10538,14 @@
       "owner": "Original task owner not conclusively identified in the package sources reviewed; preserve existing ownership/provenance receipts and ask owner only if disposition requires source loss.",
       "references": [
         "docs/development-guide.md",
-        "scripts/dev/band_main.swift",
         "data/investigations/wip-merge-retreat-half/README.md",
         "data/investigations/project-cleanup-audit-20261115/preservation/README.md"
+      ],
+      "historical_references": [
+        {
+          "path": "scripts/dev/band_main.swift",
+          "removed_in": "463d01c13f7c0b486acaaf1d22024890caa80a32"
+        }
       ],
       "recovery_assessment": {
         "status": "BLOCKED: no small package-level restoration/readback/manifest contract found in reviewed docs; do not claim a verified backup.",
@@ -20255,6 +20377,142 @@
         "scope": "concise on-disk report/input plus conserved historical source bodies; old active reservations released by approved A-G cleanup",
         "entry": "data/investigations/project-cleanup-audit-20261115/preservation/README.md"
       }
+    },
+    {
+      "path": "data/archives/balloonspace-b94-recovery-20261127",
+      "purpose": "1.5.68 build94签名包与源码增量恢复资料",
+      "lifecycle": "retained",
+      "source_identity": "见恢复入口的来源、提交及范围记录",
+      "recovery": "data/archives/balloonspace-b94-recovery-20261127/README.md",
+      "owner": "project maintainers",
+      "references": [
+        "data/archives/balloonspace-b94-recovery-20261127/README.md"
+      ]
+    },
+    {
+      "path": "data/archives/interaction-audit-20261129",
+      "purpose": "外部交互审计保全载体及恢复回执",
+      "lifecycle": "retained",
+      "source_identity": "见恢复入口的来源、提交及范围记录",
+      "recovery": "data/archives/interaction-audit-20261129/README.md",
+      "owner": "project maintainers",
+      "references": [
+        "data/archives/interaction-audit-20261129/README.md"
+      ]
+    },
+    {
+      "path": "data/investigations/interaction-audit-20261129",
+      "purpose": "外部交互审计与后续保全记录",
+      "lifecycle": "retained",
+      "source_identity": "见恢复入口的来源、提交及范围记录",
+      "recovery": "data/investigations/interaction-audit-20261129/continuation-preservation-20261130/README.md",
+      "owner": "project maintainers",
+      "references": [
+        "data/investigations/interaction-audit-20261129/continuation-preservation-20261130/README.md"
+      ]
+    },
+    {
+      "path": "data/investigations/layerentry2-20261207",
+      "purpose": "入层退避第2至6步诊断与闸门摘要",
+      "lifecycle": "retained",
+      "source_identity": "见恢复入口的来源、提交及范围记录",
+      "recovery": "data/investigations/layerentry2-20261207/README.md",
+      "owner": "project maintainers",
+      "references": [
+        "data/investigations/layerentry2-20261207/README.md"
+      ]
+    },
+    {
+      "path": "data/investigations/neckspike-step5-20261207",
+      "purpose": "颈部尖刺候选第5步闸门与结果",
+      "lifecycle": "retained",
+      "source_identity": "见恢复入口的来源、提交及范围记录",
+      "recovery": "data/investigations/neckspike-step5-20261207/README.md",
+      "owner": "project maintainers",
+      "references": [
+        "data/investigations/neckspike-step5-20261207/README.md"
+      ]
+    },
+    {
+      "path": "data/investigations/rcneckroll-20261207",
+      "purpose": "Rabbit-Cookie颈壁贴地滚出诊断",
+      "lifecycle": "retained",
+      "source_identity": "见恢复入口的来源、提交及范围记录",
+      "recovery": "data/investigations/rcneckroll-20261207/README.md",
+      "owner": "project maintainers",
+      "references": [
+        "data/investigations/rcneckroll-20261207/README.md"
+      ]
+    },
+    {
+      "path": "data/investigations/retreatneedle-20261207",
+      "purpose": "Treble退避返回尖刺诊断",
+      "lifecycle": "retained",
+      "source_identity": "见恢复入口的来源、提交及范围记录",
+      "recovery": "data/investigations/retreatneedle-20261207/README.md",
+      "owner": "project maintainers",
+      "references": [
+        "data/investigations/retreatneedle-20261207/README.md"
+      ]
+    },
+    {
+      "path": "data/investigations/tmp-salvage-20261207",
+      "purpose": "临时测试数据中保留的小文本、脚本和摘要",
+      "lifecycle": "retained",
+      "source_identity": "见恢复入口的来源、提交及范围记录",
+      "recovery": "data/investigations/tmp-salvage-20261207/README.md",
+      "owner": "project maintainers",
+      "references": [
+        "data/investigations/tmp-salvage-20261207/README.md"
+      ]
+    },
+    {
+      "path": "data/investigations/neck-pressure-20261212",
+      "purpose": "颈部与肩部受压轮廓、贴地滚出及P0至P4对照",
+      "lifecycle": "active_investigation",
+      "source_identity": "本轮调查，范围与来源见对应记录",
+      "recovery": "data/investigations/neck-pressure-20261212/run.json",
+      "owner": "project maintainers",
+      "references": [
+        "data/investigations/neck-pressure-20261212/run.json",
+        "docs/reviews/product-intent-20261212.md"
+      ]
+    },
+    {
+      "path": "data/investigations/notes-local-fill-20261212",
+      "purpose": "Notes气嘴局部充盈轮廓样本和对照图",
+      "lifecycle": "active_investigation",
+      "source_identity": "本轮调查，范围与来源见对应记录",
+      "recovery": "data/investigations/notes-local-fill-20261212/outline-frames.json",
+      "owner": "project maintainers",
+      "references": [
+        "data/investigations/notes-local-fill-20261212/outline-frames.json",
+        "docs/reviews/product-intent-20261212.md"
+      ]
+    },
+    {
+      "path": "data/investigations/wet-rest-20261212",
+      "purpose": "Donut混气水静置与滚动衰减采样",
+      "lifecycle": "active_investigation",
+      "source_identity": "本轮调查，范围与来源见对应记录",
+      "recovery": "data/investigations/wet-rest-20261212/README.md",
+      "owner": "project maintainers",
+      "references": [
+        "data/investigations/wet-rest-20261212/README.md",
+        "docs/reviews/product-intent-20261212.md"
+      ]
+    },
+    {
+      "path": "data/investigations/window-withdrawal-20261212",
+      "purpose": "窗口撤压、跨层接触及负载响应回放",
+      "lifecycle": "active_investigation",
+      "source_identity": "本轮调查，范围与来源见对应记录",
+      "recovery": "data/investigations/window-withdrawal-20261212/receipt.json",
+      "owner": "project maintainers",
+      "references": [
+        "data/investigations/window-withdrawal-20261212/receipt.json",
+        "docs/reviews/product-intent-20261212.md"
+      ]
     }
   ],
   "indexes": {

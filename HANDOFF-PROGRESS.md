@@ -1,6 +1,6 @@
 # BalloonSpace 2D｜接手进展（Claude）
 
-本页是 `claude/2d-continuation` 的进度入口。上半部分是现状摘要，只改发生变化的事实；下半部分按时间追加新条目，最新的在最下面。
+本页是2D进度入口。现状和本轮实证记录在上方，历史条目按时间保留。
 
 **旧条目在哪里**：2026-12-02 至 12-07 的全部条目已在 2026-12-07 原样移到 [docs/handoff/2d-progress-log-20261202-20261207.md](docs/handoff/2d-progress-log-20261202-20261207.md)，字节不变，可用 `git log --follow` 追溯。
 
@@ -8,9 +8,47 @@
 - 查法：`grep -n '^- 2026-12-06 21:33' docs/handoff/2d-progress-log-20261202-20261207.md`。
 - 那个文件约 19 万字，不要整篇读。
 
-## 现状（2026-12-09）
+## 当前状态（2026-12-15）
 
-- **分支与发布**：只在 `claude/2d-continuation` 上提交与推送。没有合入 `main`，没有签名、公证或发布，这些仍按流程留待 Milestone 3 完整验证与独立构建后按用户授权执行。
+- 12-12 P5 Release定向矩阵48项中47项通过、1项失败；Rabbit-Cookie贴地自交仍留待另批算法处理，详细数据见下方12-12历史记录。SVG本轮按用户要求暂缓。
+- 正式Release配置的本机候选包为[`build/BalloonSpace-SVGNextCandidate-1.5.111.app`](build/BalloonSpace-SVGNextCandidate-1.5.111.app)，版本1.5.111 build161，Bundle ID为`com.balloonspace.svg-next-candidate`。包从基于`57a1ca1d2`的未提交工作树构建，以`release_inputs_sha256=a7c1f5c7a3bd3cc3863f9a6b45e4df3a1e1c2b9cdd14d4d25ee16e3e357bf533`识别；构建前后输入指纹相同。包已adhoc签名且本机验签通过，当前未发布。版本号选择依据为[既有1.5.110 build160的Info.plist](data/source-candidates/balloonspace-user-files-20261128/b115-svg-authoring/manual-standard-wet-2621a2c/b160-r22-visibility-signed-20261201/local-builds/BalloonSpace-SVGNextCandidate-1.5.110.app/Contents/Info.plist)。
+- 包内Python/NumPy runtime按固定清单核验通过，共1,085个文件、76,567,204逻辑字节，manifest SHA-256为`fac8d7d166543bad9d5dd6e2c6af36f24d4555f771b99381d67a1812f791e9c9`。旧临时stage缺991个文件；已从本机核实过的前版runtime按固定清单逐项恢复到新tmp，原件保留未改。`scripts/build_app.sh`新增可选环境参数`BALLOON_SWIFT_FRONTEND_THREADS`，本次构建使用2线程。
+- 12-15低优先级补充回归测试单独运行：`--skip-build`，SwiftPM jobs=1、Swift frontend threads=1、`nice`增量10；过滤WetRestTrace、PerformanceFrameRate、PointerProductInteraction、CommandDisplayAttenuation、ConnectionHit、AuthoredModeMass、SurfaceForce、指定RenderMesh和ProductionRepro测试及绳中点拖动测试。48项、10个suite全部通过，用时50.985秒。`balloonctl --help`退出码为0。该结果与12-12 P5定向矩阵47/48分开记录，不合并计分；原始回执见[候选验收记录](data/build-evidence/dec15-b161-candidate/README.md)。
+- 隔离App在本机单屏运行。激活并等待稳定后，三球稳定段12.032402秒内behind和normal各收到715次Metal回调，复算均为59.42帧/秒；Notes从近空充到标准的12.082759秒段各收到722次，复算均为59.75帧/秒。异常回调计数在两个窗口均无增量。负载、取样字段和计算式见[帧率复算](data/build-evidence/dec15-b161-candidate/qa/frame-cadence-recalculation.md)。
+- 第一次正常退出保存559,384字节的`direct-mixed-v3`存档；第二进程恢复到tick31596，`exactStateMatch=true`，ID4 Notes保持0.1602819068mol。随后同一ID4充至标准气量0.7187030904mol，约6秒后fill=1；第二次正常退出的最终存档包含ID1 Donut、ID2 Round和ID4 Notes。隔离设置中的`resetCountOnLaunch=false`及三个关入睡/节能设置均在重启后保留。两次均正常退出，进程和子进程随后均不存在。
+- 两张640*640图由App内置capture生成，分别显示Notes部分充气和重启后的标准气量；不用于计算帧率。两次进程日志都有非致命`BalloonRenderMesh`诊断：144个顶点的网格有6个三角形、285个顶点的网格有94个三角形未避免翻转。这些日志信息未被判为已确认的可见缺陷。
+- 本次实机验收限于本机单屏，未使用硬件压力输入或鼠标/键盘交互，未发布。完整条件、存档摘要、图片和原始小回执见[QA结果](data/build-evidence/dec15-b161-candidate/qa/RESULTS.md)及[帧率复算](data/build-evidence/dec15-b161-candidate/qa/frame-cadence-recalculation.md)。
+- 收尾时7个`ssf_standard`遗留`.pyc`通过同卷无覆盖归档，原字节和文件身份逐项相同；逻辑200,004字节、分配212,992字节、物理回收0字节。[恢复映射与校验值](data/build-evidence/dec15-b161-candidate/cleanup/ssf-standard-cache-move.json)及[归档目录](data/build-evidence/main-cache-extras/retired-ssf-standard-20261215/scripts/ssf_standard/__pycache__)已保留。`python3 scripts/dev/storage_check.py`于17:06:26（GMT+8）完成，`ok=true`、0 issues，检查后可用空间约49.8GiB。
+
+## 历史结果（2026-12-12 P5验证与清理）
+
+P5 Release定向运行结束：48项中47项通过、1项失败、0项跳过，日志为`$TMPDIR/bs-dec12-shared/release-tests-p5-codex-20261212T123526+0800.log`。本轮未发布；源码仍在工作区且未提交。
+
+- **通过项**：颈肩9组通过；快撤、慢撤和Notes默认四项通过。肩部轮廓比较见`data/investigations/neck-pressure-20261212/p5/shoulder-test-metrics.csv`及`shoulder-outline-comparison.png`。
+- **未通过项**：`rabbitCookieWindowPress`第37帧有两处球皮自交，交点分别高于地面2.659mm和4.262mm；第38帧最低点穿地0.134mm，另有3处离地自交。第37帧峰值越结7.958mm，超过3mm共28帧。超出当前判据的两项分别为峰值低于6mm、超3mm帧数低于14。轮廓和指标见`data/investigations/neck-pressure-20261212/p5/floor-roll-contours.csv`、`floor-roll-metrics.csv`及`floor-roll-comparison.png`。
+- **双孔SVG**：降采样由759点减至197点，Swift准备测试通过；真App在选定输入上以`band_infeasible`拒绝。临时诊断拟合能生成网格，但`remainingFaces=[0]`且未认证；这表示编号为0的一处网格面仍未解决，不是参考网格面数量为0。固定弧配方计算69.165mm，单调伸长允许区间为96.341-411.106mm；seed SHA-256前缀`6599f4c2`。临时诊断只对手选嘴串调用已有`fit_authored_arc`，三态外轮廓和孔检查通过。真App回执位于`/private/tmp/bsc12.qQkWNy/data/state/custom-shape-authoring/jobs/d590cbee-609a-4560-b484-8ae03e7319ce/receipt.json`，诊断回执位于`/private/tmp/bsdiag.4OoflR/job/receipt.json`。正式生成器未改。
+- **后续范围**：按用户要求只在现有事项接近完成时继续，不开启新验证线。当前产品问题与验收范围见[产品意图复核](docs/reviews/product-intent-20261212.md)。
+- **存储整理**：3个非历史脚本缓存`.pyc`已无覆盖移入`__deprecated/20261212-local-caches/`，分别在`__deprecated/20261212-local-caches/scripts/dev/__pycache__/`、`__deprecated/20261212-local-caches/scripts/dev/visible-spike/mouth/__pycache__/`、`__deprecated/20261212-local-caches/scripts/physics/__pycache__/`。共68,822逻辑字节、77,824分配字节，同卷移动物理回收0字节。其余7个`ssf_standard`缓存因源码来源版本未核实，已恢复到原路径`scripts/ssf_standard/__pycache__/`。26个旧状态目录`data/test-data/untracked/`、3组调查与候选材料（`data/investigations/interaction-audit-20261129/`、`data/investigations/native-2d-continuation-20261105/build43-integration-20261123/`、`data/source-candidates/balloonspace-user-files-20261128/`）、源码与测试、两张肩部截图均保留。`python3 scripts/dev/storage_check.py --max-entries 5000000 --max-seconds 600`于12:55:10（GMT+8）完成，`ok=true`、0 issues，完整扫描99,675项、15,765个目录，可用69,911,908,352字节。检查时SwiftPM缓存逻辑22,549字节、分配24,576字节。清理开始前可用70,076,387,328字节；最终快照少164,478,976字节，期间可用空间随系统活动变化，同卷移动本身回收0字节。系统拒绝将检查调至低优先级（`setpriority: Operation not permitted`），因此检查以普通优先级完成。
+
+## 2026-12-12 12:25:32（GMT+8）安全停工（历史状态，已由下方P5验证回执取代）
+
+额度从12:20:11的24%升至100%，按要求停工。P5源码已写入工作区，尚未提交：包括按实际收腰处分配肩部压力、将Notes已验证候选0.10改为默认并补4项测试、面积步接触防横穿、双孔SVG偏差限定采样。P5构建被要求中止，尚未验证；续接查看`$TMPDIR/bs-dec12-shared/release-tests-p5.log`及同批filter和脚本。
+
+P4已验证事项见下方检查点；P4向法线推悬空根的失败候选已撤。原有3组未跟踪调查与候选材料保留。
+
+## 2026-12-12 10:14（GMT+8）转入Codex会话（历史状态）
+
+用户要求停工后重开会话。6个子任务均已停止，各自启动的构建和探针会话均已退出。未启动App。当前检出的`main`、本机记录的`origin/main`和`origin/claude/2d-continuation`同为`57a1ca1d2`。先核对`git status -sb`和未提交差异，保留原有3组未跟踪的调查与候选目录。
+
+- **SVG生成**。已改`scripts/build_app.sh`和`scripts/package_svg_python_runtime.py`，处理正式清单引用旧路径、自动准备运行时和macOS路径别名。正式清单的1,085个文件共76,567,204字节，独立Python和NumPy加载通过，非系统依赖来自包内。运行时和回执在`$TMPDIR/bs-dec12-svg/staged-current/`。下一步用实际Release包验证双孔SVG生成、认证、选用、插入、存档、重启恢复及无效输入回退。
+- **材料曲线**。已改`Sources/BalloonSpace/MaterialCurveLibraryView.swift`和`Localization.swift`，保留关闭曲线库后的撤销历史并修正文案。新增`Tests/BalloonSpaceAppTests/MaterialCurveSessionHistoryTests.swift`，须编译并运行相关定向测试。上述5个文件均未提交。
+- **物理**。本轮没有修改物理源码。先共用一份基线探针，核对Notes局部充盈的光标源与气嘴源、窄处阻力、材料曲线和统一抬高充盈下限对阶段顺序的影响，再查Rabbit-Cookie贴地颈壁滚出、coverstop尖刺和含水Donut滚动。Treble在限速返回期间已关闭旧的窗口外投影。还需按实际产品路径复核⌘拉扯、绳中段、Dock点击与触控板。
+- **构建和验收**。缓存分别在`$TMPDIR/bs-dec12-{release,app,fill,contour}`。本轮并发冷编译使机器明显变慢，宜共用编译产物。原环境需把Clang和SwiftPM模块缓存移到可写临时目录，SwiftPM内层沙盒启动失败时用`--disable-sandbox`。默认App数据根已有用户资料，先隔离，`CFFIXED_USER_HOME`已验证可重定向Foundation目录。旧会话没有可用屏幕或Metal设备，Unix socket绑定被拒。新会话先复核环境，再做独立Release应用、CLI、三球活动场景实际呈现帧率（先50fps）、画面和交互验收。里程碑收尾运行`python3 scripts/dev/storage_check.py`。
+- **调度**。主线程协调，实际工作分给Sol、Terra、Luna，按用户实际需求自主推进。2026-12-12 11:30（GMT+8）起频繁检查剩余额度，发现额度上涨即安全停工、保留进度。本轮额度接口未返回有效读数，未设置后台监控，新会话需重新取基线。
+
+## 历史快照（2026-12-09）
+
+- **分支与发布**：分支与推送目标按当次明确授权执行；本轮用户授权直接推送至远端 `main`，仅限本轮范围。对外发布、签名、公证及个人资料边界仍需遵守各自约束。
 - **里程碑**：标签 `2d-milestone-20261206`。发布说明 [docs/releases/2d-milestone-20261206.md](docs/releases/2d-milestone-20261206.md) 已冻结，只收勘误。
 - **待决定默认值与取舍记录**：[docs/reviews/pending-decisions-20261206.md](docs/reviews/pending-decisions-20261206.md)（Milestone 1 涉及的待定默认与 App 取舍已执行并逐项附注考虑选项、利弊与选择理由；第 3 项 30 N / 2 cm 标定已在 Milestone 2 执行并记录）。
 - **无需用户即可做的待办**（按价值排序）：[docs/reviews/backlog-20261206.md](docs/reviews/backlog-20261206.md)。
@@ -29,7 +67,7 @@
 
 ## 写法
 
-- 每完成一块：提交，在本页末尾追加一条 `- YYYY-MM-DD HH:MM：**摘要**。……`，然后推送。时间用本地时间（+08），取自 `date '+%Y-%m-%d %H:%M'`。
+- 每完成一块：提交，在本页末尾追加一条 `- YYYY-MM-DD HH:MM：**摘要**。……`。是否推送及目标分支按当次明确授权执行；推送前回读远端并核对快进关系，禁止强推。时间用本地时间（+08），取自 `date '+%Y-%m-%d %H:%M'`。
 - 现状段只改发生变化的事实，不往里堆历史。
 
 ## 条目（2026-12-07 起）

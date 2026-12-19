@@ -362,6 +362,8 @@ public final class PhysicsWorld {
     private var tick = 0
     private var simTime = 0.0
     private var isPaused = false { didSet { if isPaused { pressureForce.end() } } }
+    // The host's current load is transient. A saved world does not own it.
+    package var hostIsOverloaded = false
     private var nextGas: GasSpecies = .air
     private var grabSpinReference: [Vector2]?
     /// Hand-orientation grip state of the grab hold and of the whole-body move hold; reset
@@ -543,6 +545,14 @@ public final class PhysicsWorld {
         var patch: [(Int, Double)] = []
         var clickedPatch: [(Int, Double)] = []
         var originOutward: Vector2? = nil
+        var inwardPatchReach = 0.015
+        struct InwardContact {
+            let pointer: Vector2
+            let pointerTangent: Vector2
+            let patch: [(Int, Double)]
+            let center: Int
+        }
+        var inwardContact: InwardContact?
         /// Gesture-start material pose; immutable, copied by the existing frame transaction.
         var heldBodyReference: [Vector2] = []
         var heldBodyWeights: [Double] = []
@@ -1789,6 +1799,13 @@ public final class PhysicsWorld {
             inflateHold = nil
         case let .autoInflate(id, on):
             if let b = instance(id), !b.isRemoving {
+                // Like a manual puff, starting a pump below standard respects auto-tie.
+                // Once running, let the user deliberately open the nozzle and vent.
+                if on, !b.gas.autoInflateEnabled, settings.autoTieOnInflate, !b.body.isTied,
+                   settings.autoInflateRate > 0, currentEnvironment.pressure > 0, b.gas.needsStandardTopUp {
+                    b.body.isTied = true
+                    b.autoUntieArmed = false
+                }
                 b.gas.autoInflateEnabled = on
                 // Turning off a pump must not install the next manual-fill substance.
                 if on { b.gas.autoInflateSpecies = nextGas }
@@ -1808,8 +1825,18 @@ public final class PhysicsWorld {
                 if let first = state.patch.first?.0, let last = state.patch.last?.0 {
                     let (start, end) = state.patch.count == 1 ? (b.body.prevVertex[first], b.body.nextVertex[first]) : (first, last)
                     let chord = b.body.solverPositions[end] - b.body.solverPositions[start]
-                    let fallback = (point - Self.areaCentroid(of: b.body)).normalized(or: .zero)
-                    state.originOutward = Vector2(x: chord.y, y: -chord.x).normalized(or: fallback)
+                    // Contours are oriented with material to their left, including hole rims.
+                    let outward = Vector2(x: chord.y, y: -chord.x).normalized(or: .zero)
+                    state.originOutward = outward
+                    if outward != .zero, let center = state.patch.first(where: { $0.1 == 1 })?.0 {
+                        let inward = outward * -1
+                        let rayStart = b.body.solverPositions[center] + inward * 1e-6
+                        if let exit = ContactSolver.rayExit(from: rayStart, along: inward,
+                            edges: Array(0..<b.body.vertexCount), on: b.body) {
+                            let pressDepth = max(0, (point - rayStart).dot(inward))
+                            state.inwardPatchReach = min(state.inwardPatchReach, max(0, exit.distance * 0.5 - pressDepth))
+                        }
+                    }
                 }
                 state.heldBodyReference = b.body.solverPositions
                 let bodyMasses = b.body.solverMasses
@@ -1834,10 +1861,10 @@ public final class PhysicsWorld {
             }
         case let .surfaceForceMove(point):
             if var state = surfaceForce {
+                let previousPoint = state.worldPoint
                 state.worldPoint = point
-                if settings.surfaceGestureStyle == .cursorPull, let b = instance(state.balloonID),
-                   Self.shouldUpdateCursorPullPatch(point: point, state: state) {
-                    state.patch = makeSurfacePatch(body: b.body, worldPoint: point)
+                if settings.surfaceGestureStyle == .cursorPull, let b = instance(state.balloonID) {
+                    retargetCursorPullPatch(body: b.body, state: &state, previousPoint: previousPoint)
                     applyHandMass(body: b.body, patch: state.patch)
                 }
                 surfaceForce = state
@@ -2036,9 +2063,8 @@ public final class PhysicsWorld {
             }
             let previousSoftnessTarget=environment.softness.to
             try updateSettings(newSettings)
-        case .setOverloaded:
-            // 1.x世界没有Q65可选容差；2.x适配层消费此命令。
-            break
+        case let .setOverloaded(overloaded):
+            hostIsOverloaded = overloaded
         case let .registerMesh(asset):
             if let shape = BalloonShape(rawValue: asset.shape) { meshes[shape] = asset }
         case .pause:
@@ -2068,11 +2094,11 @@ public final class PhysicsWorld {
         if surfaceStyleChanged, var state = surfaceForce, let body = instance(state.balloonID)?.body {
             switch settings.surfaceGestureStyle {
             case .normalPress:
+                state.inwardContact = nil
                 state.patch = state.clickedPatch
             case .cursorPull:
-                if Self.shouldUpdateCursorPullPatch(point: state.worldPoint, state: state) {
-                    state.patch = makeSurfacePatch(body: body, worldPoint: state.worldPoint)
-                }
+                let previousPoint = state.origin ?? state.worldPoint
+                retargetCursorPullPatch(body: body, state: &state, previousPoint: previousPoint)
             }
             state.referenceRadius = nil
             applyHandMass(body: body, patch: state.patch)
@@ -2807,11 +2833,8 @@ public final class PhysicsWorld {
         return BoardRect(x: c.x - w / 2, y: c.y - h / 2, width: w, height: h)
     }
 
-    /// 回到普通层（决策169）。**必须和退避那一刻一样限速**：回去的瞬间球可能正埋在窗口里，
-    /// 而普通层是与窗口碰撞的，接触求解会在**一帧**里把整个穿透推平——
-    /// 实测90%覆盖的场景下单帧质心位移冲到382 mm，屏幕上就是需求方报的
-    /// 「移开窗口后气球瞬间拉扯到整个屏幕高度然后瞬移到另一边」。
-    /// 复用退避那条限速：0.35秒内把形变速度夹在`retreatMaxSpeed`以内，让它「挤出来」而不是「弹出去」。
+    /// Return to the normal layer. During re-entry, corrections against a real window may still be paced.
+    /// Once the window clears the membrane, its elastic response proceeds at the solver's natural speed.
     private func returnToNormal(_ b: BalloonInstance) {
         b.layer = .normal
         b.layerIsExplicit = false
@@ -2983,6 +3006,7 @@ public final class PhysicsWorld {
     }
 
     private func limitRetreatSpeed(_ b: BalloonInstance) {
+        guard retreatWindowStillReaches(b) else { return }
         // 只夹**形变**速度（决策147）：原来夹的是每个顶点的总速度，于是一只抛出去的球只要触发退避，
         // 刚体速度就被拉到0.9 m/s；而且逐顶点按各自速度缩放不同比例，刚体分量被重新加权、方向也会漂。
         // 这正是决策120在`endSubstep`里修掉的那个形态，退避这条路径上漏了一份。
@@ -4443,10 +4467,38 @@ public final class PhysicsWorld {
         return w
     }
 
-    private static func shouldUpdateCursorPullPatch(point: Vector2, state: SurfaceForceState) -> Bool {
-        guard let origin = state.origin, let out = state.originOutward, out != .zero else { return true }
-        let inward = -(point - origin).dot(out)
-        return inward <= 0.015
+    private func retargetCursorPullPatch(body: SoftBalloon, state: inout SurfaceForceState, previousPoint: Vector2) {
+        let point = state.worldPoint
+        guard let origin = state.origin, let outward = state.originOutward,
+              -(point - origin).dot(outward) > state.inwardPatchReach else {
+            state.inwardContact = nil
+            state.patch = makeSurfacePatch(body: body, worldPoint: point)
+            return
+        }
+
+        if state.inwardContact == nil, let center = state.patch.first(where: { $0.1 == 1 })?.0 {
+            // Entering a deep push captures the actual direction of the hand. Solver
+            // motion or a small angle to the skin normal must not turn a straight push
+            // into a slide across the material.
+            let inward = outward * -1
+            let entryDirection = (point - previousPoint).normalized(or: inward)
+            let axis = entryDirection.dot(inward) > 0 ? entryDirection : inward
+            state.inwardContact = .init(pointer: point, pointerTangent: .init(x: -axis.y, y: axis.x),
+                                        patch: state.patch, center: center)
+        }
+        guard let contact = state.inwardContact else { return }
+
+        let sideways = (point - contact.pointer).dot(contact.pointerTangent)
+        if abs(sideways) < 1e-9 {
+            state.patch = contact.patch
+        } else {
+            // A real change of direction still moves the load along the contacted
+            // boundary. Query tangentially from the material anchor, away from the
+            // opposite side that the actual pointer can have crossed by now.
+            let tangent = Vector2(x: outward.y, y: -outward.x)
+            let projected = body.solverPositions[contact.center] + tangent * sideways
+            state.patch = makeSurfacePatch(body: body, worldPoint: projected, onLoopContaining: contact.center)
+        }
     }
 
     /// 把「手的有效质量」按权重加到受力面顶点上（决策79）；`patch`为空时清除。
@@ -4464,17 +4516,45 @@ public final class PhysicsWorld {
         body.extraVertexMass = extra
     }
 
-    /// 受力面：离光标最近的外环顶点两侧各取半个受力宽度的弧，权重为抬升余弦（中心1、两端0）。
-    private func makeSurfacePatch(body: SoftBalloon, worldPoint: Vector2) -> [(Int, Double)] {
-        let n = body.vertexCount
-        let outer = body.loopRanges.first.map { Array($0.start..<($0.start + $0.count)) } ?? Array(0..<n)
-        var center = outer[0]
-        var best = Double.infinity
-        for i in outer {
-            let d = body.solverPositions[i].distance(to: worldPoint)
-            if d < best { best = d; center = i }
+    /// 受力面以离光标最近的轮廓为准，两侧各取半个受力宽度，权重为抬升余弦。
+    private func makeSurfacePatch(body: SoftBalloon, worldPoint: Vector2,
+                                  onLoopContaining vertex: Int? = nil) -> [(Int, Double)] {
+        let positions = body.solverPositions
+        let contactedLoop = vertex.flatMap { index in
+            body.loopRanges.first { $0.start <= index && index < $0.start + $0.count }
         }
-        let half = max(settings.surfaceForcePatchWidth, 1e-4) * 0.5
+        let candidates = contactedLoop.map { $0.start..<($0.start + $0.count) } ?? positions.indices
+        var center = candidates.lowerBound
+        var best = Double.infinity
+        if body.loopRanges.count > 1 {
+            // Use edges to compare the hole and outer contours even when their
+            // sampling densities differ. Walk the chosen contour via prev/next.
+            for i in candidates {
+                let next = body.nextVertex[i]
+                let closest = PolygonMath.closestPoint(on: positions[i], positions[next], to: worldPoint)
+                let distance = (closest - worldPoint).lengthSquared
+                if distance < best {
+                    best = distance
+                    center = (closest - positions[i]).lengthSquared <= (closest - positions[next]).lengthSquared ? i : next
+                }
+            }
+        } else {
+            for i in candidates {
+                let distance = positions[i].distance(to: worldPoint)
+                if distance < best { best = distance; center = i }
+            }
+        }
+        var half = max(settings.surfaceForcePatchWidth, 1e-4) * 0.5
+        if let loop = body.loopRanges.first(where: { $0.start <= center && center < $0.start + $0.count }) {
+            // A small rim can be shorter than the requested patch.
+            // Keep its two arcs local and prevent counting the same vertices twice.
+            var perimeter = 0.0
+            for i in loop.start..<(loop.start + loop.count) {
+                perimeter += positions[i].distance(to: positions[body.nextVertex[i]])
+                if perimeter >= 4 * half { break }
+            }
+            half = min(half, perimeter * 0.25)
+        }
         var before: [(Int, Double)] = [], after: [(Int, Double)] = []
         for direction in 0..<2 {
             var v = center
@@ -4530,7 +4610,8 @@ public final class PhysicsWorld {
             b.gas.rampTotal(to: target, species: nextGas, duration: settings.effectiveTransitionDuration, env: env,
                             increasingOnly: mode == .fillToStandard)
             // Preset amounts enter through the nozzle.
-            if settings.inflatePlacement != .uniform { b.body.noteGasInjection(at: nil) }
+            if settings.inflatePlacement == .uniform { b.body.noteUniformGasInjection() }
+            else { b.body.noteGasInjection(at: nil) }
         case .toEmpty:
             if b.gas.autoInflateEnabled { return }
             b.gas.rampTotal(to: .empty, species: .air, duration: settings.effectiveTransitionDuration, env: env)
@@ -4542,7 +4623,7 @@ public final class PhysicsWorld {
     /// cursor is inside the balloon, otherwise the nozzle; none for uniform placement.
     private func noteInflationSource(_ b: BalloonInstance, cursor: Vector2?, cursorChamber: Int?) {
         switch settings.inflatePlacement {
-        case .uniform: return
+        case .uniform: b.body.noteUniformGasInjection()
         case .cursor: b.body.noteGasInjection(at: cursorChamber != nil ? cursor : nil)
         case .nozzle: b.body.noteGasInjection(at: nil)
         }
@@ -4757,7 +4838,13 @@ public final class PhysicsWorld {
         let iterations = count <= PhysicsWorld.membraneFullQualityCount ? PhysicsWorld.membraneIterations
             : (count <= PhysicsWorld.membraneHalfQualityCount ? max(PhysicsWorld.membraneIterations / 2, 2)
                                                               : max(PhysicsWorld.membraneIterations / 4, 2))
-        o.membraneIterations = iterations
+        // Q65. Reuse the existing reduced-quality tier only while opted in and
+        // overloaded. Keep the two-pass stability floor and the same physical dt.
+        if hostIsOverloaded && settings.effectiveReduceSolverIterationsWhenOverloaded {
+            o.membraneIterations = min(iterations, max(2, PhysicsWorld.membraneIterations / 2))
+        } else {
+            o.membraneIterations = iterations
+        }
         o.maxVertexSpeed = PhysicsWorld.maxVertexSpeed
         o.maxEdgeStretch = PhysicsWorld.maxEdgeStretch
         o.membraneSolver = PhysicsWorld.membraneSolver
@@ -4896,8 +4983,8 @@ public final class PhysicsWorld {
             }
             if !covered, !txnIsHeld(b.id),
                let pinch = closingWindowPinch(b) ?? (PhysicsWorld.closingWallPinch != 0 ? closingWallPinch(b) : nil) {
-                // Keep the last accepted pose and velocity. A window closing
-                // against the display top leaves a receding one-sided support.
+                // Keep the last accepted pose and velocity. Record a top pinch
+                // so its return waits for clearance from the real window.
                 b.retreat.forceRetreat(blockers: pinch.blockers, crowded: false,
                                        speedLimitSeconds: PhysicsWorld.retreatSpeedLimitSeconds)
                 b.retreat.enteredClosedWindowCorridor = true
@@ -5048,7 +5135,6 @@ public final class PhysicsWorld {
         if r.speedLimitRemaining > 0 { return "retreatSpeed" }
         if r.compressionDuration > 0 { return "compression" }
         if r.crowdDuration > 0 { return "crowd" }
-        if r.topWindowRelease != nil { return "topRelease" }
         if b.normalLayerEntryRemaining > 0 { return "layerEntry" }
         if b.spawnFitWatchFramesRemaining > 0 { return "spawnFit" }
         if l3ActiveLayers.contains(b.layer) { return "l3" }
@@ -5661,18 +5747,7 @@ public final class PhysicsWorld {
             let dragged = (drag?.id == b.id) || (grab?.balloonID == b.id)
             let skipWalls = b.isRemoving || (settings.boundaryMode == .soft && dragged)
             let rigid = l3ActiveLayers.contains(b.layer)
-            var walls = skipWalls ? [] : wallsFor(b)
-            if let floor = b.retreat.topWindowRelease?.floor {
-                if txnIsHeld(b.id) || !walls.contains(where: { $0.normal == Vector2(x: 0, y: -1) }) {
-                    b.retreat.topWindowRelease?.floor = nil
-                } else {
-                    let speed = max(settings.retreatMaxSpeed, 1e-3)
-                    let nextFloor = floor - speed * dt
-                    b.retreat.topWindowRelease?.floor = nextFloor
-                    walls.append(HalfPlaneWall(normal: Vector2(x: 0, y: 1), offset: nextFloor,
-                                               velocity: Vector2(x: 0, y: -speed), friction: 0))
-                }
-            }
+            let walls = skipWalls ? [] : wallsFor(b)
             substepWalls[b.id] = walls
             b.body.currentNumericalEndpointWallPlanes=walls.filter{$0.velocity.lengthSquared==0}.map{($0.normal,$0.offset)}
             b.heldWallContacts.removeAll(keepingCapacity: true)
@@ -6471,7 +6546,8 @@ public final class PhysicsWorld {
             o.maxVertexSpeed = vertexSpeedLimit(for: b)
             o.maxRigidSpeed = PhysicsWorld.maxVertexSpeed
             // Do not turn rebound from releasing opposed window contacts into a throw.
-            if b.retreat.speedLimitRemaining > 0, !txnIsHeld(b.id), isContactWindowRetreat(b) {
+            if b.retreat.speedLimitRemaining > 0, !txnIsHeld(b.id),
+               isContactWindowRetreat(b), retreatWindowStillReaches(b) {
                 o.maxRigidSpeed = max(settings.retreatMaxSpeed, 1e-3)
                 o.maxVertexSpeed = min(o.maxVertexSpeed, o.maxRigidSpeed)
             }
@@ -6526,12 +6602,6 @@ public final class PhysicsWorld {
                 return (result.features, provenanceCallbackFailureReason() ?? result.rejection)
             }, deferVelocity: deferVelocity)
             if deferVelocity { deferredVelocityOptions[bodyIndex] = o }
-            // Once the accepted contour has separated, the support no longer
-            // carries load and the body continues under the real screen walls.
-            if let floor = b.retreat.topWindowRelease?.floor,
-               b.body.solverBoundingBox.minY > floor + 4 * floor.ulp {
-                b.retreat.topWindowRelease?.floor = nil
-            }
             try checkProvenanceBodyFailures(phase: "end_substep")
             if let hook = SoftBalloon.diagnosticAnyStageHook { hook("8终", b.body) }
             if b.body.currentNumericalEndpointCommits == 1 {
@@ -6717,8 +6787,8 @@ public final class PhysicsWorld {
                                      contactVertices: b.contactNormals, allowPeerOnlySqueeze: true) {
                     b.retreat.forceRetreat(blockers: b.retreat.blockerIDs, crowded: false,
                                            speedLimitSeconds: PhysicsWorld.retreatSpeedLimitSeconds)
-                    // The timed squeeze can admit a retreat even with an open side.
-                    // Carry the accepted support into recovery just as the closed-corridor path does.
+                    // A timed top squeeze can occur with an open side. Record it
+                    // so the return checks the real window before changing layers.
                     if !txnIsHeld(b.id), b.body.loopRanges.count == 1,
                        !b.frameContacts.contains(where: \.isBalloon),
                        b.frameContacts.contains(where: { $0.windowID == nil && $0.normal == Vector2(x: 0, y: -1) }),
@@ -7281,6 +7351,7 @@ public final class PhysicsWorld {
 
     /// 刚出现的窗口把接触修正从0渐进到满的时长（秒，决策173）。设0即退回原行为。
     public static var newWindowRampSeconds = 0.25
+    /// Legacy diagnostic A/B mode, disabled in the product since 2026-12-12.
     /// A window that disappears, or moves away faster than a bound, while it presses a balloon
     /// is taken away from it at that bound, not at once. While a window holds a squashed
     /// membrane, every substep the membrane pass moves the pressed vertices back towards their
@@ -7308,7 +7379,7 @@ public final class PhysicsWorld {
     /// Speed scale measured (window over the top pressing 30 mm, then gone; largest per-frame
     /// vertex move / rise above the pre-press rest): 0.25: 3.8-4.5 mm / -3 to 9 mm; 0.4: 6-7 mm /
     /// 4-22 mm; 0.5: 7.5-8.7 mm / 11-23 mm; 1.0: 11.5-15 mm / 19-48 mm (off: 11.5-20.5 / 19-49).
-    public static var departedWindowWithdraws = true
+    public static var departedWindowWithdraws = false
     public static var departedWindowSpeedScale = 0.25
     /// Longest a departed window is kept while the balloon still touches it (s): 0.225 m of
     /// withdrawal at the default speed, deeper than any press it can hold.
@@ -7389,13 +7460,14 @@ public final class PhysicsWorld {
     /// 球被别的路径重新退避或放回之后，时刻对不上，这一项自动失效。只有这些球多一道放回前提，其余退避照旧（决策194）。
     private var newWindowRetreatTicks: [BalloonID: Int] = [:]
 
-    /// Previous accepted contacts identify who's actually pinching. Use the
-    /// current sample's gap before projection, rather than grading the crushed pose.
+    /// A compressed membrane can lengthen, and the enclosed gas can compress.
+    /// A fixed-perimeter stadium is not a capacity bound on this balloon.
+    /// Ordinary two-sided pressure uses the local material sections and dwell
+    /// in RetreatStateMachine.observe. Only intercept a closing trap here.
     private func closingWindowPinch(_ b: BalloonInstance) -> (blockers: Set<Int>, atTop: Bool)? {
         let contacts = b.frameContacts
-        let hasPeerContact = contacts.contains(where: \.isBalloon)
-        let singleLoop = b.body.loopRanges.count == 1
-        guard settings.squeezeThreshold.isFinite, contacts.count >= 2,
+        let threshold = settings.squeezeThreshold
+        guard threshold.isFinite, contacts.count >= 2,
               let display = lastObstacles.displays.first(where: {
                   $0.frame.contains(b.body.solverBoundingBox.center)
               })?.frame else { return nil }
@@ -7408,74 +7480,39 @@ public final class PhysicsWorld {
             return lastObstacles.windows.first { $0.id == id && $0.layer == .normal }
         }
 
-        var corridor: (width: Double, blockers: Set<Int>, ceiling: Double?)?
+        // Preserve the top support's blocker set and its return semantics.
+        // A stationary or withdrawing support cannot create a new closing slit.
         if contacts.contains(where: { !$0.isBalloon && $0.windowID == nil && $0.normal == y * -1 }),
-           let window = window(pushing: y) {
+           let window = window(pushing: y), let before = window.previousFrame,
+           window.frame.maxY > before.maxY,
+           display.maxY - window.frame.maxY <= (1 - threshold) * b.body.goalWidth(along: y) {
             let span = b.body.goalWidth(along: x)
-            let isClosing = window.previousFrame.map { window.frame.maxY > $0.maxY } ?? false
             let frame = window.frame
             let radius = max(0, min(window.cornerRadius, frame.width / 2, frame.height / 2))
             let center = b.body.solverBoundingBox.center.x
-            // A rising local window can close the vertical slit under the whole
-            // body before either side of the window is reachable by normal motion.
             let fullySupported = center - span / 2 >= frame.minX + radius
                 && center + span / 2 <= frame.maxX - radius
-            let blockers = topSupportBlockers(startingAt: window, in: display, escapeWidth: span)
-                ?? (isClosing && (fullySupported || (!singleLoop && risingRimSupportsOutline(b, window: window)))
-                    ? Set([window.id]) : nil)
-            if let blockers {
-                let gap = display.maxY - frame.maxY
-                // A peer contact cannot veto a closing slit supported by both the window and the display wall.
-                if hasPeerContact && !isClosing { return nil }
-                if !singleLoop {
-                    guard isClosing, let outer = b.body.loopRanges.first else { return nil }
-                    // Only the outer loop bounds the occupied footprint. Including
-                    // the hole's perimeter makes a closing slit look larger than it is.
-                    let points = b.body.solverPositions
-                    var perimeter = 0.0, twiceArea = 0.0
-                    let origin = points[outer.start]
-                    for i in outer.start..<(outer.start + outer.count) {
-                        let next = points[b.body.nextVertex[i]]
-                        perimeter += points[i].distance(to: next)
-                        twiceArea += (points[i] - origin).cross(next - origin)
-                    }
-                    let width = min(max(gap, 0), perimeter / .pi)
-                    let capacity = width * (perimeter * 0.5 - .pi * width * 0.25)
-                    // Reuse the existing strip capacity before projection. The
-                    // accepted outline includes the hole's actual footprint.
-                    return capacity < abs(twiceArea) * 0.5 ? (blockers, true) : nil
-                }
-                corridor = (gap, blockers, display.maxY)
+            if let blockers = topSupportBlockers(startingAt: window, in: display, escapeWidth: span) {
+                return (blockers, true)
+            }
+            if fullySupported || risingRimSupportsOutline(b, window: window) {
+                return ([window.id], true)
             }
         }
-        if singleLoop, !hasPeerContact, corridor == nil, let left = window(pushing: x), let right = window(pushing: x * -1),
-           left.id != right.id {
-            let span = b.body.goalWidth(along: y)
-            if [left, right].allSatisfy({
-                $0.frame.minY - display.minY < span && display.maxY - $0.frame.maxY < span
-            }) {
-                corridor = (right.frame.minX - left.frame.maxX, [left.id, right.id], nil)
-            }
-        }
-        guard let corridor, let regions = try? b.body.legacyRegionReferences() else { return nil }
-        let targetArea = regions.reduce(0.0) { area, region in
-            region.isThroat ? area : area + (region.targetArea ?? region.area)
-        }
-        guard targetArea > 0 else { return nil }
-        let points = b.body.solverPositions
-        var perimeter = 0.0
-        for i in points.indices { perimeter += points[i].distance(to: points[b.body.nextVertex[i]]) }
-        var pocketArea = 0.0
-        if let ceiling = corridor.ceiling,
-           let profile = supportedTopProfile(points, previous: b.body.prevVertex, ceiling: ceiling) {
-            perimeter = profile.perimeter
-            pocketArea = profile.pocketArea
-        }
-        // The maximum-area outline at a fixed perimeter in a strip is a
-        // stadium (or a circle once the strip no longer constrains it).
-        let width = min(max(corridor.width, 0), perimeter / .pi)
-        let capacity = width * (perimeter * 0.5 - .pi * width * 0.25)
-        return capacity - pocketArea < targetArea ? (corridor.blockers, corridor.ceiling != nil) : nil
+
+        guard !contacts.contains(where: \.isBalloon),
+              let left = window(pushing: x), let right = window(pushing: x * -1), left.id != right.id else { return nil }
+        let gap = right.frame.minX - left.frame.maxX
+        let previousGap = (right.previousFrame ?? right.frame).minX - (left.previousFrame ?? left.frame).maxX
+        let closing = previousGap - gap
+        // A brief squeeze is allowed. Bypass the dwell only when the slit is
+        // closing completely by the next sample and the configured width is lost.
+        guard closing > 0, gap <= closing, gap <= (1 - threshold) * b.body.goalWidth(along: x) else { return nil }
+        let span = b.body.goalWidth(along: y)
+        guard [left, right].allSatisfy({
+            $0.frame.minY - display.minY < span && display.maxY - $0.frame.maxY < span
+        }) else { return nil }
+        return ([left.id, right.id], false)
     }
 
     /// A window closing a body against the display wall opposite it, on any side (0 off; 1 the gap in the
@@ -7489,15 +7526,12 @@ public final class PhysicsWorld {
     /// frames; only then, flush with the edge, does it cover the body and retreat it, and the body re-inflates in the
     /// other layer against the display wall and slides out at 85-190 mm per frame.
     ///
-    /// The rule: a normal-layer window that touched the body in the last accepted frame, whose face moved toward a display
-    /// wall since its previous sample, with the body's centre ahead of that face (and not yet behind the whole window:
-    /// a thin window that jumped past it in one sample leaves it behind) and the face spanning the middle half of the
-    /// body's current extent across the motion (a window that presses only one end lets it bulge past the window's end:
-    /// natural squeeze, no retreat), leaves a corridor between face and wall. When that corridor is narrower than the
-    /// squeeze the user allows (`1 - squeezeThreshold` of the body's rest width along the motion), the squeeze path would
-    /// retreat it after its dwell, and a closing window only makes it narrower; the body retreats now, before the
-    /// projection, like the other closing corridors (`enteredClosedWindowCorridor`, its release and speed bound). Same
-    /// rule for every family; no force, no move.
+    /// The window must move toward a display wall from the side it contacted or approached. The corridor is too
+    /// narrow when it falls below `1 - squeezeThreshold` of the body's rest width. An established contact spanning
+    /// the middle half of the body can look one sample ahead in mode 2. A first contact or a partial-height face
+    /// needs a narrow gap and contact with the actual outline in the current sample. A partial-height face also
+    /// needs to block exits that the body could clear within the frame displacement budget. This gives ordinary
+    /// side pressure and corner contact room to deform or roll out. Retreat uses the existing closing-corridor path.
     public static var closingWallPinch = 2
     /// A retreat the refused-frame recovery forced (`recoverRefusedFrame`) eases out like a closing-corridor retreat:
     /// while its speed limit runs, `boundCorridorRetreatRecovery` bounds each vertex's move per substep. Off by default:
@@ -7601,6 +7635,7 @@ public final class PhysicsWorld {
     /// start itself, as before).
     private func boundCorridorRetreatRecovery(_ b: BalloonInstance, dt: Double, cap capOverride: Double? = nil,
                                               carry: Vector2? = nil) {
+        guard retreatWindowStillReaches(b) else { return }
         let body = b.body
         var start = body.selfCCDStartPositions
         guard start.count == body.vertexCount else { return }
@@ -7677,19 +7712,18 @@ public final class PhysicsWorld {
         guard threshold.isFinite else { return nil }
         let touched = Set(b.frameContacts.compactMap(\.windowID))
         let escape = PhysicsWorld.closingWallPinchEscape != 0
-        guard !touched.isEmpty || escape else {
-            if PhysicsWorld.diagnosticRetreatCountsEnabled { PhysicsWorld.diagnosticRetreatCounts["wp-nocontact", default: 0] += 1 }
-            return nil
-        }
-        let walls = wallsFor(b)
+        var displayWalls: [HalfPlaneWall]?
         let box = b.body.solverBoundingBox
         let center = box.center
         let sides = [Vector2(x: 1, y: 0), Vector2(x: -1, y: 0), Vector2(x: 0, y: 1), Vector2(x: 0, y: -1)]
-        // The coordinate along d of the display wall that faces d (points p on a wall have p.normal = offset).
-        func wallAlong(_ d: Vector2) -> Double? { walls.first(where: { $0.normal == d * -1 }).map { -$0.offset } }
-        for w in lastObstacles.windows where w.layer == .normal
-            && (touched.contains(w.id) || (escape && w.frame.intersects(box))) {
-            guard let previous = w.previousFrame else { continue }
+        for w in lastObstacles.windows where w.layer == .normal {
+            let touchedWindow = touched.contains(w.id)
+            guard let previous = w.previousFrame, previous != w.frame,
+                  touchedWindow || w.frame.intersects(box) else { continue }
+            let walls = displayWalls ?? wallsFor(b)
+            displayWalls = walls
+            // A point on the wall opposite d has p.d = -offset.
+            func wallAlong(_ d: Vector2) -> Double? { walls.first(where: { $0.normal == d * -1 }).map { -$0.offset } }
             for n in sides {
                 // The window's leading and trailing faces along n (now and at the previous sample).
                 func face(_ r: BoardRect) -> Double { n.x > 0 ? r.maxX : n.x < 0 ? -r.minX : n.y > 0 ? r.maxY : -r.minY }
@@ -7711,33 +7745,43 @@ public final class PhysicsWorld {
                 let (lo, hi) = n.x != 0 ? (w.frame.minY, w.frame.maxY) : (w.frame.minX, w.frame.maxX)
                 let (bodyLo, bodyHi) = n.x != 0 ? (box.minY, box.maxY) : (box.minX, box.maxX)
                 let quarter = (bodyHi - bodyLo) / 4
+                let spansBody = bodyLo + quarter >= lo && bodyHi - quarter <= hi
+                let currentGap = wallAt - now
+                let squeezeLimit = (1 - threshold) * b.body.goalWidth(along: n)
+                let canAnticipate = escape || (touchedWindow && spansBody)
+                if !canAnticipate && currentGap >= squeezeLimit { continue }
+
                 var step = PhysicsWorld.closingWallPinch == 2 ? now - before : 0
-                if !(bodyLo + quarter >= lo && bodyHi - quarter <= hi) {
-                    // `closingWallPinchEscape`: how far the body must move across the motion to clear an open end.
-                    var clear: Double?
+                if !spansBody {
+                    let across = n.x != 0 ? Vector2(x: 0, y: 1) : Vector2(x: 1, y: 0)
+                    let rest = b.body.goalWidth(along: across)
+                    var clear = Double.infinity
+                    if wallAlong(across).map({ $0 - hi >= rest }) ?? true { clear = hi - bodyLo }
+                    if wallAlong(across * -1).map({ -$0 <= lo - rest }) ?? true {
+                        clear = Swift.min(clear, bodyHi - lo)
+                    }
                     if escape {
-                        let across = n.x != 0 ? Vector2(x: 0, y: 1) : Vector2(x: 1, y: 0)
-                        let rest = b.body.goalWidth(along: across)
-                        if (wallAlong(across).map { $0 - hi >= rest } ?? true) { clear = hi - bodyLo }
-                        if (wallAlong(across * -1).map { -$0 <= lo - rest } ?? true) {
-                            clear = Swift.min(clear ?? .infinity, bodyHi - lo)
-                        }
+                        guard clear.isFinite, clear > 0 else { continue }
+                        let frames = clear / Swift.max(settings.maxFrameDisplacement, 1e-6)
+                        step = Swift.max(step, (now - before) * frames)
+                    } else {
+                        guard clear > settings.maxFrameDisplacement else { continue }
                     }
-                    guard let clear, clear > 0 else {
-                        if PhysicsWorld.diagnosticRetreatCountsEnabled {
-                            PhysicsWorld.diagnosticRetreatCounts[String(format: "wp-span %.3f..%.3f in %.3f..%.3f", bodyLo, bodyHi, lo, hi), default: 0] += 1
-                        }
-                        continue
-                    }
-                    let frames = clear / Swift.max(settings.maxFrameDisplacement, 1e-6)
-                    step = Swift.max(step, (now - before) * frames)
                 }
-                let gap = wallAt - now - step
+                let gap = canAnticipate ? currentGap - step : currentGap
                 if PhysicsWorld.diagnosticRetreatCountsEnabled {
-                    PhysicsWorld.diagnosticRetreatCounts[String(format: "wp-gap %.3f limit %.3f", gap, (1 - threshold) * b.body.goalWidth(along: n)), default: 0] += 1
+                    PhysicsWorld.diagnosticRetreatCounts[String(format: "wp-gap %.3f limit %.3f", gap, squeezeLimit), default: 0] += 1
                 }
-                if gap < (1 - threshold) * b.body.goalWidth(along: n) { return ([w.id], false) }
+                guard gap < squeezeLimit else { continue }
+                if !canAnticipate {
+                    let obstacle = w.sdf
+                    guard b.body.solverPositions.contains(where: { obstacle.evaluate($0).distance < 0 }) else { continue }
+                }
+                return ([w.id], false)
             }
+        }
+        if PhysicsWorld.diagnosticRetreatCountsEnabled && touched.isEmpty && !escape {
+            PhysicsWorld.diagnosticRetreatCounts["wp-nocontact", default: 0] += 1
         }
         return nil
     }
@@ -7799,44 +7843,6 @@ public final class PhysicsWorld {
         return blockers
     }
 
-    private func supportedTopProfile(_ points: [Vector2], previous: [Int], ceiling: Double)
-        -> (perimeter: Double, pocketArea: Double)? {
-        let supported = points.map { point in
-            abs(point.y - ceiling) <= 4 * max(point.x.ulp, point.y.ulp, ceiling.ulp)
-        }
-        guard points.indices.filter({ supported[$0] && !supported[previous[$0]] }).count > 1 else {
-            return nil
-        }
-
-        // Between separate loaded runs, recessed membrane does not extend
-        // the exterior span. Its pocket is also unavailable to the chamber.
-        let sorted = points.sorted { $0.x == $1.x ? $0.y < $1.y : $0.x < $1.x }
-        func chain(_ ordered: some Sequence<Vector2>) -> [Vector2] {
-            var hull: [Vector2] = []
-            for point in ordered {
-                while hull.count >= 2,
-                      (hull[hull.count - 1] - hull[hull.count - 2]).cross(point - hull[hull.count - 1]) <= 0 {
-                    hull.removeLast()
-                }
-                hull.append(point)
-            }
-            return hull
-        }
-        let outline = chain(sorted).dropLast() + chain(sorted.reversed()).dropLast()
-        guard outline.count > 2 else { return nil }
-        var perimeter = 0.0, hullArea = 0.0, materialArea = 0.0
-        let origin = outline[0]
-        for i in outline.indices {
-            let next = outline[(i + 1) % outline.count]
-            perimeter += outline[i].distance(to: next)
-            hullArea += (outline[i] - origin).cross(next - origin)
-        }
-        for i in points.indices {
-            materialArea += (points[previous[i]] - origin).cross(points[i] - origin)
-        }
-        return (perimeter, max(0, (hullArea - abs(materialArea)) * 0.5))
-    }
-
     private func isContactWindowRetreat(_ b: BalloonInstance) -> Bool {
         // Old saves without the entry reason retain their previous return policy.
         let closedCorridor = b.retreat.enteredClosedWindowCorridor ?? (b.retreat.blockerIDs.count == 2)
@@ -7844,6 +7850,19 @@ public final class PhysicsWorld {
             !b.retreat.isCrowded && !b.retreat.isCovered && !b.retreat.isCrushed &&
             !b.retreat.isManualOnce && !b.retreat.isSpawnedBehind &&
             newWindowRetreatTicks[b.id] != b.retreatEnteredTick
+    }
+
+    /// Bound a window-driven layer transition only while a live obstacle can still reach the accepted membrane.
+    private func retreatWindowStillReaches(_ b: BalloonInstance) -> Bool {
+        let slop = terminalContactResidualSlop
+        let zone = b.body.solverBoundingBox.expanded(by: slop)
+        let blockers = b.retreat.blockerIDs
+        return lastObstacles.windows.contains { w in
+            guard (w.layer == .normal || w.layer == b.layer || w.blocksAllBalloonLayers),
+                  (blockers.isEmpty || blockers.contains(w.id)), w.frame.intersects(zone) else { return false }
+            let obstacle = w.sdf
+            return b.body.solverPositions.contains { obstacle.evaluate($0).distance <= slop }
+        }
     }
 
     private func windowSqueezeReturnBlocked(_ b: BalloonInstance) -> Bool {

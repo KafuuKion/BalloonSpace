@@ -369,8 +369,27 @@ final class BalloonRenderer {
         setPatternImages([])
     }
     private var bufferIndex = 0
-    /// 上一帧的GPU耗时（秒），供性能记录用。
-    private(set) var lastGPUSeconds: Double = 0
+    private let gpuMetricsLock = NSLock()
+    private var lastCompletedGPUSeconds = 0.0
+    private var pendingOnscreenGPUSeconds: Double?
+    /// Recent GPU duration for timings, including offscreen captures.
+    var lastGPUSeconds: Double { gpuMetricsLock.withLock { lastCompletedGPUSeconds } }
+
+    // The alert monitor reads each sample at most once and only uses live drawable work.
+    func takeOnscreenGPUSeconds() -> Double? {
+        gpuMetricsLock.withLock {
+            defer { pendingOnscreenGPUSeconds = nil }
+            return pendingOnscreenGPUSeconds
+        }
+    }
+
+    private func recordGPUCompletion(_ seconds: Double, onscreen: Bool) {
+        guard seconds > 0, seconds.isFinite else { return }
+        gpuMetricsLock.withLock {
+            lastCompletedGPUSeconds = seconds
+            if onscreen { pendingOnscreenGPUSeconds = seconds }
+        }
+    }
     private let pipelineObservationEnabled = ProcessInfo.processInfo.environment["BALLOON_R141_PIPELINE_OBSERVATION"] == "1"
     private(set) var pipelineOffscreenCompletion: (hostTime: Double, success: Bool)?
 
@@ -2325,9 +2344,10 @@ final class BalloonRenderer {
             guard let resolveEncoder = commands.makeRenderCommandEncoder(descriptor: resolvePass) else { return false }
             resolveEncoder.endEncoding()
         }
+        let presentsDrawable = present != nil
         commands.addCompletedHandler { [weak self] buffer in
-            let gpu = buffer.gpuEndTime - buffer.gpuStartTime
-            if gpu > 0 { self?.lastGPUSeconds = gpu }
+            self?.recordGPUCompletion(buffer.gpuEndTime - buffer.gpuStartTime,
+                                      onscreen: presentsDrawable && buffer.status == .completed)
         }
         if let present {
             if let meter = presentationMetrics {
@@ -2347,8 +2367,7 @@ final class BalloonRenderer {
             if pipelineObservationEnabled {
                 pipelineOffscreenCompletion = (CACurrentMediaTime(), (drew || clearsEmptyFrame) && commands.status == .completed)
             }
-            let gpu = commands.gpuEndTime - commands.gpuStartTime
-            if gpu > 0 { lastGPUSeconds = gpu }
+            recordGPUCompletion(commands.gpuEndTime - commands.gpuStartTime, onscreen: false)
         }
         return drew || (clearsEmptyFrame && (present != nil || commands.status == .completed))
     }

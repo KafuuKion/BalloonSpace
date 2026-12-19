@@ -69,7 +69,7 @@ final class InputRouter {
     var openConnectionMenu: (ConnectionSnapshot, AnyObject?, NSPoint, @escaping () -> Void) -> Void = { _, _, _, done in done() }
     var connectionScope: () -> AnyObject? = { nil }
     var connectionState: (() -> ConnectionInteractionState)?
-    var visibleScopedConnectionAt: ((NSPoint) -> (ConnectionSnapshot, AnyObject?)?)?
+    var visibleScopedConnectionAt: ((NSPoint) -> ConnectionPointerHit?)?
     /// Install as a set only after the backend can apply a force to the captured rope material position.
     var beginConnectionDrag: ((ConnectionDragRequest) -> Bool)?
     var moveConnectionDrag: ((Vector2, AnyObject) -> Void)?
@@ -361,22 +361,26 @@ final class InputRouter {
         let contextPress = rightButton || (!contextBinding.isEmpty &&
             contextBinding.matches(command: m.command, shift: m.shift, option: m.option, control: m.control))
         guard let id = balloon(at: screenPoint) else {
-            let hit: (ConnectionSnapshot, AnyObject?)?
+            let hit: ConnectionPointerHit?
             if let scopedHit = visibleScopedConnectionAt { hit = scopedHit(screenPoint) }
-            else { hit = visibleConnectionAt(screenPoint).map { ($0, connectionScope()) } }
-            if contextPress, let (connection, scope) = hit, connection.id != nil {
+            else {
+                hit = visibleConnectionAt(screenPoint).map { .init(connection: $0, scope: connectionScope()) }
+            }
+            if contextPress, let hit, hit.connection.id != nil {
                 begin(Gesture(kind: .connectionMenu, balloonID: nil, startWorld: world,
                               startTime: Date.timeIntervalSinceReferenceDate, moved: false, pressTimestamp: timestamp,
-                              startScreen: screenPoint, fromRightButton: rightButton, connection: connection, connectionScope: scope), pressureDispatch: pressureDispatch)
+                              startScreen: screenPoint, fromRightButton: rightButton,
+                              connection: hit.connection, connectionScope: hit.scope), pressureDispatch: pressureDispatch)
                 return
             }
-            if !contextPress, let (connection, optionalScope) = hit, let scope = optionalScope,
+            if !contextPress, let hit, let scope = hit.scope,
                let beginConnectionDrag, moveConnectionDrag != nil, endConnectionDrag != nil,
-               let request = ConnectionInteractionRequest.drag(connection, scope: scope, point: world),
+               let request = ConnectionInteractionRequest.drag(hit.connection, scope: scope, point: world,
+                                                                projection: hit.projection),
                beginConnectionDrag(request) {
                 begin(Gesture(kind: .connectionDrag, balloonID: nil, startWorld: world,
                               startTime: Date.timeIntervalSinceReferenceDate, moved: false, pressTimestamp: timestamp,
-                              startScreen: screenPoint, connection: connection, connectionScope: scope), pressureDispatch: pressureDispatch)
+                              startScreen: screenPoint, connection: hit.connection, connectionScope: scope), pressureDispatch: pressureDispatch)
                 return
             }
             if contextPress {
@@ -403,7 +407,7 @@ final class InputRouter {
             begin(Gesture(kind: .surfaceForce, balloonID: id, startWorld: world,
                           startTime: Date.timeIntervalSinceReferenceDate, moved: false,
                           mode: mode, boosted: boosted, pressTimestamp: timestamp), pressureDispatch: pressureDispatch)
-            // 按住期间同时视为抓住：移动鼠标就拖动气球（需求方2026-09-15澄清）
+            // Q84：先抓住整体姿态，随后移动光标只改变局部施力。
             send(clearSelectionIfOutside(id)
                  + [.grabBegin(id: id, worldPoint: world),
                     .surfaceForceBegin(id: id, worldPoint: world, mode: mode, boosted: boosted)])

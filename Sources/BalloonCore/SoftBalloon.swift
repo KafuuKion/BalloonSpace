@@ -261,7 +261,14 @@ public final class SoftBalloon {
     private static let gasLoadPeerNow: UInt8 = 1, gasLoadSweepNow: UInt8 = 4
     /// Neck geometry derived from the authored standard keyframe (pure function of
     /// immutable keyframes and mouth region; recomputed when either changes).
-    struct GasLoadNeck { let weights: [Double]; let rootA: Int; let rootB: Int; let endA: Int; let endB: Int }
+    struct GasLoadNeck {
+        let weights: [Double]
+        let rootA: Int
+        let rootB: Int
+        let endA: Int
+        let endB: Int
+        let shoulderSections: [(Int, Int)]
+    }
     private var gasLoadNeckCache: (key: Int, neck: GasLoadNeck?)?
     /// Gas load (m^2 of free-equilibrium area that contact holds out and the free
     /// membrane carries instead) and the authored-path coordinate it reached.
@@ -288,18 +295,11 @@ public final class SoftBalloon {
     private static let gasLoadHeldBound = 1.5
     /// Local fill (Q63/R09, Q82/R10; see `localFillPoints`): switch for A/B diagnosis only.
     public static var localFillEnabled = true
-    /// Local fill from the latex pressure response (see `advanceLocalFillPressure`) instead
-    /// of the arrival-delay field (public for A/B diagnosis; the arrival model is
-    /// `localFillPressureModel = false` with `localFillChainPlacement = false`). Notes nozzle
-    /// puffs open LH, LS, BL, BR, RS, RH in turn (lobe stretch crossing half way at 5.2, 5.3,
-    /// 5.6, 5.7, 6.0, 6.9 s; arrival model: all within 0.6 s, RH third); the cursor at the right
-    /// head opens RH, RS, BR, BL, LS, LH. With chain placement, the edge limit of 0.2 and the
-    /// slack ramp no fill frame of the seven families has an outline corner over 60 degrees
-    /// beyond the authored one, and the neck-junction teeth (frames over 150 degrees) stay at
-    /// the arrival model's count but for one frame of Notes puffs (sidepress-probe reqj cycle,
-    /// injectn, inject, injecthold, injectsave). Below standard a part filled first stays fuller
-    /// at rest (history, R09); at and above standard the authored path is the rest shape.
+    /// Local fill from the latex pressure response instead of the arrival-delay field.
     public static var localFillPressureModel = true
+    /// Fit the outline with section-relative edge limits and use the open sections'
+    /// area reserve before involving the closed sections. Switch for A/B diagnosis.
+    public static var localFillSectionPlacement = true
     /// How far (coordinate) a part looks for its balance point in one substep: with the
     /// material response time this bounds how fast a part opens or closes (0.5: a whole part,
     /// deflated to standard, takes at least about a quarter second).
@@ -330,8 +330,8 @@ public final class SoftBalloon {
     /// Per-vertex authored-path coordinate that lags behind the arriving gas; nil when
     /// settled (the body goal is then exactly the uniform authored shape).
     private var localFillLag: [Double]?
-    /// Per-vertex delay (s) for the gas from the latest injection source to arrive; nil
-    /// without a source.
+    /// Source from the latest injection. The arrival model uses per-vertex delays in
+    /// seconds. The pressure model uses the same saved field with zero marking each inlet.
     private var localFillDelay: [Double]?
     /// Recent uniform coordinates (local clock s, coordinate) back to the longest delay.
     private var localFillHistory: [Double] = []
@@ -344,6 +344,8 @@ public final class SoftBalloon {
     /// Standard-keyframe geometry of the cavity (pure function of the immutable keyframes).
     struct LocalFillGeometry {
         let width: [Double]; let neighbours: [[(Int, Double)]]; let size: Double
+        /// Authored movement relative to the center of the touching cavity section.
+        let sectionSpeed: [Double]
         /// Plain lengths of the same graph (outline edges and inscribed-circle chords).
         let lengths: [[(Int, Double)]]
     }
@@ -355,7 +357,7 @@ public final class SoftBalloon {
     private var localFillEdgeScratch: [Vector2] = []
     private var localFillWalkCoordinate: [Double] = [], localFillWalkPressure: [Double] = []
     /// Last local-fill goal and the exact inputs it came from (a pure function of them).
-    private var localFillGoalCache: (s0: Double, lag: [Double], mode: Int, chain: Bool, edge: Double, region: ObjectIdentifier,
+    private var localFillGoalCache: (s0: Double, lag: [Double], mode: Int, chain: Bool, sections: Bool, edge: Double, region: ObjectIdentifier,
                                      keyframes: [[Vector2]], result: (points: [Vector2], area: Double, offsets: [Double]))?
     /// Time scale of the delay (public for A/B diagnosis only): the gas reaches a vertex
     /// one cavity size (sqrt of the standard area) away, through parts as wide as the
@@ -390,11 +392,10 @@ public final class SoftBalloon {
     /// the neck rule, and 0.1 delays the narrow left stem of Notes behind the beam
     /// (nozzle order LH>BL>LS instead of LH>LS>BL).
     public static var localFillEdgeChange = 0.15
-    /// The same limit for the pressure model (its parts differ more). With chain placement
-    /// 0.2 keeps the Notes order (RH opens 1.6 s after LH; 0.15: 0.85 s) and an inflate-to-
-    /// standard ramp from empty without corners over 60 degrees (0.25: one Notes frame at
-    /// 71-81 degrees at the neck flare).
-    public static var localFillPressureEdgeChange = 0.2
+    /// The pressure model applies this limit to each section's movement relative to
+    /// its centerline. A 0.10 share keeps the opening sequence and bounds the bend
+    /// around the throat as the pressure redistributes.
+    public static var localFillPressureEdgeChange = 0.10
     /// Pressure model: share of the way from deflated to standard over which the goal's
     /// edge-change allowance grows from 0 to its full value (see `localFillPoints`). Without it
     /// the first puff from empty buckled a hook into the slack neck (Bunny cursor puffs: 4
@@ -11144,6 +11145,122 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     /// contact a clipped pair keeps.
     public static var gasAreaFoldClipKeep = 0.5
 
+    /// Probe control for comparing the local pressure contact on one build.
+    package static var diagnosticSkipAreaLocalContact = false
+
+    /// Earliest vertex/edge contact between two linearly moving segments.
+    private static func firstAreaEdgeContact(_ start: [Vector2], _ end: [Vector2])
+        -> (time: Double, vertex: Int, edgeStart: Int, edgeEnd: Int)? {
+        var best: (time: Double, vertex: Int, edgeStart: Int, edgeEnd: Int)?
+        for (vertex, u, w) in [(0, 2, 3), (1, 2, 3), (2, 0, 1), (3, 0, 1)] {
+            let e0 = start[u], e1 = end[u], f0 = start[w], f1 = end[w]
+            let p0 = start[vertex], p1 = end[vertex]
+            let ea = f0 - e0, eb = (f1 - e1) - ea, pc = p0 - e0, pd = (p1 - e1) - pc
+            let k0 = ea.cross(pc), k1 = ea.cross(pd) + eb.cross(pc), k2 = eb.cross(pd)
+            var roots: [Double] = []
+            if k2 == 0 { if k1 != 0 { roots.append(-k0 / k1) } }
+            else {
+                let disc = k1 * k1 - 4 * k2 * k0
+                if disc >= 0 {
+                    let s = disc.squareRoot(), h = -0.5 * (k1 + (k1 >= 0 ? s : -s))
+                    if h != 0 { roots.append(k0 / h) }
+                    roots.append(h / k2)
+                }
+            }
+            for t in roots where t >= 0 && t <= 1 && t < (best?.time ?? .infinity) {
+                let e = e0 + (e1 - e0) * t, f = f0 + (f1 - f0) * t, p = p0 + (p1 - p0) * t
+                let ef = f - e, l2 = ef.lengthSquared
+                let along = l2 > 0 ? (p - e).dot(ef) / l2 : 0
+                if along >= -1e-9 && along <= 1 + 1e-9 { best = (t, vertex, u, w) }
+            }
+        }
+        return best
+    }
+
+    /// Remove the penetration at the first local pressure contact. Point and
+    /// edge receive only opposite normal displacements, with inverse mass and
+    /// edge interpolation weights. A supported point has zero inverse mass.
+    static func resolveNewAreaCrossing(_ corners: [Int], from start: [Vector2], to end: inout [Vector2],
+                                       inverseMass: [Double], floorNormal: Vector2, floorOffset: Double) -> Bool {
+        let original = corners.map { start[$0] }, moved = corners.map { end[$0] }
+        guard PolygonMath.segmentsIntersect(moved[0], moved[1], moved[2], moved[3]),
+              !PolygonMath.segmentsIntersect(original[0], original[1], original[2], original[3]),
+              let hit = firstAreaEdgeContact(original, moved) else { return false }
+        let v = corners[hit.vertex], a = corners[hit.edgeStart], b = corners[hit.edgeEnd]
+        let edge = end[b] - end[a], edgeLength = edge.length
+        let sourceEdge = start[b] - start[a]
+        guard edgeLength > 1e-12, sourceEdge.dot(edge) > 0 else { return false }
+        let side = sourceEdge.cross(start[v] - start[a])
+        guard side != 0 else { return false }
+        let normal = Vector2(x: -edge.y, y: edge.x) * ((side > 0 ? 1.0 : -1.0) / edgeLength)
+        let depth = -normal.dot(end[v] - end[a])
+        guard depth > 0 else { return false }
+        let fraction = ((end[v] - end[a]).dot(edge) / edge.lengthSquared).clamped(to: 0...1)
+        let va = 1 - fraction, vb = fraction
+        let weight = inverseMass[v] + va * va * inverseMass[a] + vb * vb * inverseMass[b]
+        guard weight > 0 else { return false }
+        let impulse = normal * ((depth + 1e-12) / weight)
+        let trial = [(v, end[v] + impulse * inverseMass[v]),
+                     (a, end[a] - impulse * (va * inverseMass[a])),
+                     (b, end[b] - impulse * (vb * inverseMass[b]))]
+        guard trial.allSatisfy({ i, p in p.dot(floorNormal) >= min(floorOffset, end[i].dot(floorNormal)) - 1e-12 }) else { return false }
+        for (i, p) in trial { end[i] = p }
+        return true
+    }
+
+    private func areaLocalContactFloor() -> (normal: Vector2, offset: Double)? {
+        guard !Self.diagnosticSkipAreaLocalContact, let nz = nozzle,
+              mouthFloorContactStamp.count == vertexCount else { return nil }
+        let cutoff = mouthFloorSubstep - 1
+        let mouth = [nz.knotA, nz.knotB, nz.lipA, nz.lipB]
+        guard let v = mouth.first(where: { workingPositions.indices.contains($0) &&
+            mouthFloorContactStamp[$0] >= cutoff && mouthFloorContactKind[$0] == 1 }),
+              mouthFloorContactKind.indices.contains(where: {
+                  mouthFloorContactKind[$0] == 2 && mouthFloorContactStamp[$0] >= cutoff
+              }) else { return nil }
+        return (mouthFloorContactNormal[v], mouthFloorContactOffset[v])
+    }
+
+    /// Check the final pressure displacement, after its rigid component was
+    /// removed. This bounded local scan runs only when the mouth has wall
+    /// support and a window is loading the membrane.
+    private func resolveAreaLocalContacts(from start: [Vector2], floorNormal: Vector2, floorOffset: Double) {
+        let n = vertexCount, ring = Self.numericalSelfContactLocalRing
+        let inverseMass = (0..<n).map { v in
+            mouthFloorContactStamp[v] >= mouthFloorSubstep - 1 ? 0 : 1 / workingMasses[v]
+        }
+        var end = workingPositions
+        var lo = [Vector2](repeating: .zero, count: n), hi = lo
+        var changed = false
+        for _ in 0..<ContactSolver.selfCCDPasses {
+            for i in 0..<n {
+                let j = nextVertex[i]
+                lo[i] = Vector2(x: min(start[i].x, start[j].x, end[i].x, end[j].x),
+                                y: min(start[i].y, start[j].y, end[i].y, end[j].y))
+                hi[i] = Vector2(x: max(start[i].x, start[j].x, end[i].x, end[j].x),
+                                y: max(start[i].y, start[j].y, end[i].y, end[j].y))
+            }
+            var touched = false
+            for i in 0..<n {
+                let i1 = nextVertex[i]
+                var j = i1
+                for _ in 2...ring {
+                    j = nextVertex[j]
+                    let j1 = nextVertex[j]
+                    if j == i || j1 == i { break }
+                    guard lo[i].x <= hi[j].x, lo[j].x <= hi[i].x,
+                          lo[i].y <= hi[j].y, lo[j].y <= hi[i].y else { continue }
+                    if Self.resolveNewAreaCrossing([i, i1, j, j1], from: start, to: &end,
+                                                   inverseMass: inverseMass, floorNormal: floorNormal,
+                                                   floorOffset: floorOffset) { touched = true }
+                }
+            }
+            if !touched { break }
+            changed = true
+        }
+        if changed { workingPositions = end }
+    }
+
     /// Per-vertex fractions of the area pass's `step` that make no new local crossing, or nil
     /// when the whole step makes none. Pairs that already cross before the pass are left alone.
     private func gasAreaLocalFoldScales(_ step: [Vector2]) -> [Double]? {
@@ -11153,34 +11270,6 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         var scale = [Double](repeating: 1, count: n), end = q
         var lo = [Vector2](repeating: .zero, count: n), hi = lo
         var clipped = false
-        /// First time in [0, 1] at which a vertex of one edge touches the other edge, both moving
-        /// linearly from (a0, a1, b0, b1) to (c0, c1, d0, d1); 0 if no touch is resolved.
-        func firstContact(_ a0: Vector2, _ a1: Vector2, _ b0: Vector2, _ b1: Vector2,
-                          _ c0: Vector2, _ c1: Vector2, _ d0: Vector2, _ d1: Vector2) -> Double {
-            var best = Double.infinity
-            for (p0, p1, e0, e1, f0, f1) in [(a0, c0, b0, d0, b1, d1), (a1, c1, b0, d0, b1, d1),
-                                             (b0, d0, a0, c0, a1, c1), (b1, d1, a0, c0, a1, c1)] {
-                let ea = f0 - e0, eb = (f1 - e1) - ea, pc = p0 - e0, pd = (p1 - e1) - pc
-                let k0 = ea.cross(pc), k1 = ea.cross(pd) + eb.cross(pc), k2 = eb.cross(pd)
-                var roots: [Double] = []
-                if k2 == 0 { if k1 != 0 { roots.append(-k0 / k1) } }
-                else {
-                    let disc = k1 * k1 - 4 * k2 * k0
-                    if disc >= 0 {
-                        let s = disc.squareRoot(), h = -0.5 * (k1 + (k1 >= 0 ? s : -s))
-                        if h != 0 { roots.append(k0 / h) }
-                        roots.append(h / k2)
-                    }
-                }
-                for t in roots where t >= 0 && t <= 1 && t < best {
-                    let e = e0 + (e1 - e0) * t, f = f0 + (f1 - f0) * t, p = p0 + (p1 - p0) * t
-                    let ef = f - e, l2 = ef.lengthSquared
-                    let u = l2 > 0 ? (p - e).dot(ef) / l2 : 0
-                    if u >= -1e-9 && u <= 1 + 1e-9 { best = t }
-                }
-            }
-            return best.isFinite ? best : 0
-        }
         for pass in 0..<n {
             for i in 0..<n { end[i] = q[i] + step[i] * scale[i] }
             for i in 0..<n {
@@ -11206,7 +11295,9 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                     guard Swift.min(gap(q[a], q[b], q[b1]), gap(q[a1], q[b], q[b1]), gap(q[b], q[a], q[a1]), gap(q[b1], q[a], q[a1]))
                             >= ContactSolver.selfContactGapFloor else { continue }
                     // After a few rounds the remaining pairs simply keep their place.
-                    let keep = pass < 8 ? firstContact(q[a], q[a1], q[b], q[b1], end[a], end[a1], end[b], end[b1]) * Self.gasAreaFoldClipKeep : 0
+                    let first = pass < 8 ? Self.firstAreaEdgeContact([q[a], q[a1], q[b], q[b1]],
+                                                                          [end[a], end[a1], end[b], end[b1]]) : nil
+                    let keep = (first?.time ?? 0) * Self.gasAreaFoldClipKeep
                     for v in [a, a1, b, b1] { next[v] = Swift.min(next[v], scale[v] * keep) }
                     changed = true
                 }
@@ -11240,6 +11331,12 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     /// 1470 needle frames but peak 9.9 px, Round wrest peak 7.6 -> 9.7 px, and the heart
     /// side-press seam worsens (mean 2.75 -> 3.37 mm, max 11.4 -> 16.9 mm).
     public static var gasAreaMouthRigidRoots = true
+    /// Enables the loaded neck-shoulder pressure sharing in production, with an A/B path for tests.
+    public static var gasAreaShoulderResponseEnabled = true
+    /// Diagnostic displacement of the receiving region, in local membrane radii.
+    public static var gasAreaShoulderReceiverShift = 0.0
+    /// Diagnostic scale for pressure available to redistribute from the tube.
+    public static var gasAreaShoulderDonorScale = 1.0
 
     /// Replaces the mouth piece's steps by their best rigid motion; false when there is no piece.
     private func gasAreaRigidMouthStep(_ step: inout [Vector2]) -> Bool {
@@ -11324,6 +11421,19 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             for g in grads { g2 += g.lengthSquared }
             for g in mouthGrads { g2 += g.lengthSquared }
         }
+        if Self.gasAreaShoulderResponseEnabled, c < 0, g2 > 1e-18, gasLoadArea > 0, gasLoadDrive > 0,
+           let keyframes = localNeckKeyframes, let neck = gasLoadNeck(keyframes),
+           let bodyIndex = dryReferenceInstallation?.bodyIndex, let goal = selectedReferenceGoals[bodyIndex] {
+            var estimatedStep = -c / g2
+            if maxCorrection.isFinite {
+                let bodyMaximum = grads.lazy.map(\.length).max() ?? 0
+                let mouthMaximum = mouthGrads.lazy.map(\.length).max() ?? 0
+                let maximum = max(bodyMaximum, mouthMaximum)
+                if maximum > 0 { estimatedStep = min(estimatedStep, maxCorrection / maximum) }
+            }
+            g2 += balanceGasShoulderField(&grads, original: gradsIn, ids: ids, neck: neck, goal: goal.points,
+                                          pressureStep: estimatedStep)
+        }
         guard g2 > 1e-18 else { return }
         var dl = -c / g2
         if maxCorrection.isFinite {
@@ -11365,6 +11475,8 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         var inertia = 0.0
         for i in 0..<vertexCount { inertia += workingMasses[i] * (workingPositions[i] - com).lengthSquared }
         let v = p * (1.0 / mass), omega = inertia > 1e-18 ? l / inertia : 0.0
+        let contactFloor = c < 0 ? areaLocalContactFloor() : nil
+        let contactStart = contactFloor == nil ? [] : workingPositions
         if let step = clippedStep {
             for i in 0..<vertexCount { workingPositions[i] += step[i] }
         } else {
@@ -11374,6 +11486,9 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         for i in 0..<vertexCount {
             let r = workingPositions[i] - com
             workingPositions[i] -= v + Vector2(x: -omega * r.y, y: omega * r.x)
+        }
+        if let (normal, offset) = contactFloor {
+            resolveAreaLocalContacts(from: contactStart, floorNormal: normal, floorOffset: offset)
         }
     }
 
@@ -11429,6 +11544,18 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                 projectEdgeSweep(dt: dt, options: options, mask: mask)
             }
         }
+    }
+
+    /// Sum of squared similarity-row gradients divided by their vertex masses.
+    /// Both components of the vector row share this effective inverse mass.
+    @inline(__always)
+    static func authoredModeInverseMass(centerMass: Double, previousMass: Double, nextMass: Double,
+                                       u: Double, v: Double) -> Double {
+        let lateralWeight = v * v
+        let previousOffset = 1 - u
+        let previousWeight = (previousOffset * previousOffset + lateralWeight) / previousMass
+        let nextWeight = (u * u + lateralWeight) / nextMass
+        return 1 / centerMass + previousWeight + nextWeight
     }
 
     /// One Jacobi pass of tension-only finite springs to the same authored
@@ -11532,8 +11659,8 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                         let chord=goal[q]-goal[p],g2=chord.lengthSquared
                         guard bodyMode || mouthMode || junction,g2>1e-18 else {continue}
                         let a=goal[i]-goal[p],u=a.dot(chord)/g2,v=chord.cross(a)/g2
-                        // Preserve the existing two-term material compliance.
-                        let inverseMass=1/workingMasses[i]+((1-u)*(1-u)+v*v)/workingMasses[p]
+                        let inverseMass = Self.authoredModeInverseMass(centerMass: workingMasses[i],
+                            previousMass: workingMasses[p], nextMass: workingMasses[q], u: u, v: v)
                         let stiffness=rate*invDt2/inverseMass
                         guard stiffness>0 else {continue}
                         localRows.append((i,p,q,u,v,stiffness))
@@ -12236,7 +12363,11 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             for (k, rows) in spans.enumerated() {
                 if !accumulateSpans(rows, neighbourSpan: orderGuard && strides[k] == 1) { continue }
                 if smoothFraction > 0 { smoothDelta(stride: strides[k]) }
-                relax = strides[k] >= SoftBalloon.membraneCoarseRelaxFromStride ? relaxBase * SoftBalloon.membraneCoarseRelaxScale : relaxBase; if SoftBalloon.membraneEdgeCollapseLimit > 0 { relax = limitMembraneEdgeCollapse(&delta, relax: relax) }
+                let stride = strides[k]
+                relax = stride >= Self.membraneCoarseRelaxFromStride ? relaxBase * Self.membraneCoarseRelaxScale : relaxBase
+                if Self.membraneEdgeCollapseLimit > 0 {
+                    relax = limitMembraneEdgeCollapse(&delta, relax: relax, stride: stride)
+                }
                 applyBendingDelta()
                 relax = relaxBase
                 if SoftBalloon.diagnosticMembraneStages, let hook = SoftBalloon.diagnosticAnyStageHook {
@@ -13058,11 +13189,8 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                                 if !(bodyMode || mouthMode || junctionMode) || !(g2 > 1e-18) { continue }
                                 let a = bendingGoal[i] - bendingGoal[p]
                                 let u = a.dot(g) / g2, v = g.cross(a) / g2
-                                // Preserve the successful material/mouth response's existing
-                                // two-term effective compliance. Its source's line-start
-                                // `+(u*u+v*v)/mass[q]` was a separate unused unary expression;
-                                // including q only in this cache silently softened the modes.
-                                let effectiveModeInverseMass = 1 / workingMasses[i] + ((1-u)*(1-u)+v*v) / workingMasses[p]
+                                let effectiveModeInverseMass = Self.authoredModeInverseMass(centerMass: workingMasses[i],
+                                    previousMass: workingMasses[p], nextMass: workingMasses[q], u: u, v: v)
                                 let stiffness = dryBendRate * invDt2 / effectiveModeInverseMass
                                 if mouthMode { mouth = true }
                                 // Match the original preserveMode row guard,
@@ -13227,8 +13355,8 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                             let chord=workingPositions[q]-workingPositions[p]
                             let goal=workingPositions[p]+chord*u+Vector2(x:-chord.y,y:chord.x)*v
                             let residual=workingPositions[i]-goal
-                            let inverseMass=1/workingMasses[i]+((1-u)*(1-u)+v*v)/workingMasses[p]
-                                +(u*u+v*v)/workingMasses[q]
+                            let inverseMass = Self.authoredModeInverseMass(centerMass: workingMasses[i],
+                                previousMass: workingMasses[p], nextMass: workingMasses[q], u: u, v: v)
                             // Each mode has finite mass-balanced compliance;
                             // the shared matrix, not row-count averaging or a
                             // sequence of point writes, resolves overlaps.
@@ -14780,10 +14908,135 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                 let f = min(max((t - 1) / 0.5, 0), 1)
                 weights[v] = max(weights[v], 1 - f * f * (3 - 2 * f))
             }
-            neck = GasLoadNeck(weights: weights, rootA: first, rootB: last, endA: a, endB: b)
+            // Follow material pairs through the flare as well as the tube. The centre of the
+            // shoulder is where the outline first opens to a substantial part of the body span.
+            // Keep the existing tube weights for the load and local-filling consumers.
+            let across = (S[last] - S[first]).normalized()
+            let projections = S.map { $0.dot(across) }
+            let shoulderWidth = 0.45 * ((projections.max() ?? 0) - (projections.min() ?? 0))
+            var sections: [(Int, Int)] = []
+            var p = first, q = last
+            for _ in 0..<(vertexCount / 2) {
+                let nextA = awayA(p), nextB = awayB(q)
+                guard nextA != q, nextB != p, nextA != nextB else { break }
+                sections.append((nextA, nextB))
+                p = nextA; q = nextB
+                if S[p].distance(to: S[q]) >= shoulderWidth { break }
+            }
+            neck = GasLoadNeck(weights: weights, rootA: first, rootB: last, endA: a, endB: b,
+                               shoulderSections: sections)
         }
         gasLoadNeckCache = (key, neck)
         return neck
+    }
+
+    /// Distribute a pressured neck's positive transverse response over the material length
+    /// between the knot and shoulder. Fit one smooth pressure adjustment to the full loaded
+    /// width profile. The two overlapping distributions meet the surrounding membrane with
+    /// zero value and slope, and their exchange conserves the pressure opening budget.
+    private func balanceGasShoulderField(_ field: inout [Vector2], original: [Vector2], ids: [Int],
+                                         neck: GasLoadNeck, goal: [Vector2], pressureStep: Double) -> Double {
+        guard neck.shoulderSections.count >= 3, pressureStep.isFinite, pressureStep > 0 else { return 0 }
+        var indices = [Int](repeating: -1, count: vertexCount)
+        for i in ids.indices { indices[ids[i]] = i }
+        struct Section {
+            let a: Int, b: Int
+            let axis: Vector2
+            let distance: Double, goalWidth: Double, ratio: Double, opening: Double
+            let projectedWidth: Double, shortage: Double
+        }
+        var sections: [Section] = []
+        sections.reserveCapacity(neck.shoulderSections.count)
+        var distance = 0.0
+        var previous: (Int, Int)?
+        var upstreamWidth = 0.0, upstreamGoal = 0.0
+        for (a, b) in neck.shoulderSections {
+            let ia = indices[a], ib = indices[b]
+            let axis = workingPositions[b] - workingPositions[a], width = axis.length
+            let wanted = goal[a].distance(to: goal[b])
+            guard ia >= 0, ib >= 0, width > 1e-9, wanted > 1e-9 else { continue }
+            if let (p, q) = previous {
+                distance += 0.5 * (workingPositions[a].distance(to: workingPositions[p])
+                                + workingPositions[b].distance(to: workingPositions[q]))
+            }
+            previous = (a, b)
+            let n = axis * (1 / width)
+            let opening = max(0, pressureStep * (field[ib] - field[ia]).dot(n) / wanted)
+            let projectedWidth = width + opening * wanted
+            let shortage = wanted >= upstreamGoal ? max(0, upstreamWidth - projectedWidth) : 0
+            if projectedWidth > upstreamWidth {
+                upstreamWidth = projectedWidth
+                upstreamGoal = wanted
+            }
+            sections.append(Section(a: ia, b: ib, axis: n, distance: distance, goalWidth: wanted,
+                                    ratio: width / wanted, opening: opening,
+                                    projectedWidth: projectedWidth, shortage: shortage))
+        }
+        guard sections.count >= 3, distance > 1e-9 else { return 0 }
+
+        // The local area contribution is normalized opening × loaded width × material arc.
+        // Donating and receiving pressure both fade to zero before the joins into the
+        // terminal and surrounding body. The tube participates at most by the opening
+        // it already gets from the unmodified pressure field.
+        let last = sections.count - 1
+        var weights = [Double](repeating: 0, count: sections.count)
+        var donors = weights, receivers = weights
+        let donorScale = Self.gasAreaShoulderDonorScale
+        let receiverShift = Self.gasAreaShoulderReceiverShift
+        guard donorScale.isFinite, donorScale > 0, receiverShift.isFinite else { return 0 }
+        var donorBudget = 0.0
+        var missingArea = 0.0, missingAreaCentre = 0.0, missingAreaWidth = 0.0
+        for i in sections.indices {
+            let section = sections[i]
+            let arc = 0.5 * (sections[min(last, i + 1)].distance - sections[max(0, i - 1)].distance)
+            let weight = section.goalWidth * arc
+            let t = section.distance / distance
+            let toMouth = (1 - t) * (1 - t), toBody = t * t
+            let envelope = 16 * toMouth * toBody
+            weights[i] = weight
+            donors[i] = section.opening * min(1, donorScale * envelope * toMouth)
+            donorBudget += weight * donors[i]
+            let shortage = arc * section.shortage
+            missingArea += shortage
+            missingAreaCentre += shortage * section.distance
+            missingAreaWidth += shortage * section.projectedWidth
+        }
+        guard donorBudget > 1e-18, missingArea > 1e-18 else { return 0 }
+
+        // The constriction locates the receiving span. Spread the response over the
+        // local radius of its loaded membrane, with the same smooth terminal envelope.
+        let reach = 0.5 * missingAreaWidth / missingArea
+        let centre = missingAreaCentre / missingArea + receiverShift * reach
+        guard reach > 1e-9 else { return 0 }
+        var receiverTotal = 0.0
+        for i in sections.indices {
+            let section = sections[i]
+            let t = section.distance / distance
+            let envelope = 16 * t * t * (1 - t) * (1 - t)
+            let offset = (section.distance - centre) / reach
+            receivers[i] = envelope * Foundation.exp(-0.5 * offset * offset)
+            receiverTotal += weights[i] * receivers[i]
+        }
+        guard receiverTotal > 1e-18 else { return 0 }
+
+        var fit = 0.0, norm = 0.0
+        for i in sections.indices {
+            let change = receivers[i] / receiverTotal - donors[i] / donorBudget
+            receivers[i] = change
+            fit += weights[i] * (sections[i].ratio + sections[i].opening) * change
+            norm += weights[i] * change * change
+        }
+        guard fit < 0, norm > 0 else { return 0 }
+        let transfer = min(donorBudget, -fit / norm)
+        var areaDerivative = 0.0
+        for i in sections.indices where receivers[i] != 0 {
+            let section = sections[i]
+            let shift = section.axis * (0.5 * section.goalWidth * transfer * receivers[i] / pressureStep)
+            field[section.a] -= shift
+            field[section.b] += shift
+            areaDerivative += (original[section.b] - original[section.a]).dot(shift)
+        }
+        return areaDerivative
     }
 
     // MARK: Local fill (Q63/R09, Q82/R10)
@@ -14807,6 +15060,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         guard Self.localFillEnabled, let keyframes = localNeckKeyframes,
               let geometry = localFillGeometry(keyframes), workingPositions.count == vertexCount else { return }
         let n = vertexCount
+        let usePressureInlet = Self.localFillPressureModel
         let widest = geometry.width.max() ?? 0
         func cost(_ w: Double) -> Double { pow(widest / w, Self.localFillNarrowExponent) }
         var distance = [Double](repeating: .infinity, count: n)
@@ -14815,7 +15069,11 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             // within twice the distance of the nearest one.
             let reach = workingPositions.map { p.distance(to: $0) }
             guard let nearest = reach.min(), nearest.isFinite else { return }
-            for i in 0..<n where reach[i] <= 2 * nearest { distance[i] = (reach[i] - nearest) * cost(geometry.width[i]) }
+            if usePressureInlet {
+                for i in 0..<n where reach[i] == nearest { distance[i] = 0 }
+            } else {
+                for i in 0..<n where reach[i] <= 2 * nearest { distance[i] = (reach[i] - nearest) * cost(geometry.width[i]) }
+            }
         } else if let neck = gasLoadNeck(keyframes) {
             // Through the nozzle the gas reaches the cavity along the neck tube.
             for i in 0..<n where neck.weights[i] >= 1 { distance[i] = 0 }
@@ -14823,6 +15081,13 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             for i in regions[nz.regionIndex].vertexIDs where i < n { distance[i] = 0 }
         }
         guard distance.contains(where: { $0.isFinite }) else { return }
+        if usePressureInlet {
+            // The pressure advances through the open cross-sections on the cavity graph.
+            // As soon as the inlet is marked the per-vertex response can use it.
+            localFillDelay = distance.map { $0 == 0 ? 0 : 1 }
+            localFillSourceIdle = 0
+            return
+        }
         // Dijkstra over the outline and its inscribed-circle chords (O(n^2), n ~ 300).
         var done = [Bool](repeating: false, count: n)
         for _ in 0..<n {
@@ -14837,6 +15102,12 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         localFillSourceIdle = 0
     }
 
+    /// A uniform injection has no inlet. Sections can retain their existing local fills.
+    func noteUniformGasInjection() {
+        localFillDelay = nil
+        localFillSourceIdle = 0
+    }
+
     /// Width of the cavity at every vertex of the standard keyframe (diameter of the
     /// largest inscribed circle touching it, lightly smoothed along the outline) and the
     /// path graph: outline edges plus a chord to where that circle touches the outline
@@ -14848,7 +15119,8 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         var geometry: LocalFillGeometry? = nil
         defer { localFillGeometryCache = (key, geometry) }
         let n = vertexCount
-        guard S.count == n, n >= 3, let installed = dryReferenceInstallation, regions.indices.contains(installed.bodyIndex) else { return nil }
+        guard S.count == n, n >= 3, keyframes.deflated.count == n, keyframes.max.count == n,
+              let installed = dryReferenceInstallation, regions.indices.contains(installed.bodyIndex) else { return nil }
         let orientation: [Double] = loopRanges.enumerated().map { li, range in
             var twice = 0.0
             for v in range.start..<(range.start + range.count) { twice += S[v].cross(S[nextVertex[v]]) }
@@ -14885,7 +15157,15 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                 lengths[i].append((k, lk)); lengths[k].append((i, lk))
             }
         }
-        geometry = LocalFillGeometry(width: width, neighbours: neighbours, size: size, lengths: lengths)
+        let sectionSpeed = (0..<n).map { i in
+            let j = touch[i]
+            let empty = keyframes.deflated[i] - keyframes.deflated[j]
+            let normal = S[i] - S[j]
+            let maximum = keyframes.max[i] - keyframes.max[j]
+            return 0.5 * max(normal.distance(to: empty), normal.distance(to: maximum))
+        }
+        geometry = LocalFillGeometry(width: width, neighbours: neighbours, size: size,
+                                     sectionSpeed: sectionSpeed, lengths: lengths)
         return geometry
     }
 
@@ -14956,26 +15236,29 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         guard Self.localFillEnabled, let state = localFillLag, state.count == vertexCount,
               keyframes.standard.count == vertexCount, localFillCoordinate.isFinite else { return nil }
         let s0 = localFillCoordinate, n = vertexCount
-        // Pressure model: the goal shows the state within what the outline can carry without
-        // folding: no part more than its own fill ahead of the cavity, none below
-        // `localFillLeastShare` of it (the arrival model's bound).
+        let chain = Self.localFillChainPlacement
+        let usesSections = Self.localFillPressureModel && chain && Self.localFillSectionPlacement
         let lag: [Double]
-        if Self.localFillPressureModel {
-            let lower = -1 + Self.localFillLeastShare * (min(s0, 0) + 1), upper = s0 + Self.localFillAhead * (s0 + 1)
+        if Self.localFillPressureModel, !usesSections {
+            let lower = -1 + Self.localFillLeastShare * (min(s0, 0) + 1)
+            let upper = s0 + Self.localFillAhead * (s0 + 1)
             lag = state.map { min(max($0, lower), upper) }
         } else { lag = state }
         let mode = Self.localFillNeckShiftMode
-        let chain = Self.localFillChainPlacement
         // The goal is rebuilt several times per substep from the same inputs.
         let paths = [keyframes.deflated, keyframes.standard, keyframes.max]
         if let cache = localFillGoalCache, cache.s0.bitPattern == s0.bitPattern, cache.mode == mode, cache.chain == chain,
+           cache.sections == usesSections,
            cache.edge.bitPattern == Self.localFillEdgeNow.bitPattern, cache.region == ObjectIdentifier(region),
            cache.lag == lag, cache.keyframes == paths { return cache.result }
         if localFillScratch.count != n { localFillScratch = [Vector2](repeating: .zero, count: n) }
         for i in 0..<n { localFillScratch[i] = keyframes.position(i, s: s0) }
         let want = region.signedBoundaryArea(in: localFillScratch)
         guard want.isFinite, want > 0 else { return nil }
-        var limits = localFillEdgeLimits(uniform: localFillScratch, keyframes: keyframes)
+        let neck = gasLoadNeck(keyframes)?.weights ?? []
+        let sectionSpeed = usesSections ? localFillGeometry(keyframes)?.sectionSpeed : nil
+        var limits = localFillEdgeLimits(uniform: localFillScratch, keyframes: keyframes,
+                                         sectionSpeed: sectionSpeed, neck: neck)
         // Pressure model: near empty the latex is slack and buckles (neck hooks in the first
         // puff) where the goal asks for different edge lengths, so the edge change it may show
         // grows with the stretch, reaching its full share `localFillSlackRamp` of the way to
@@ -14984,13 +15267,24 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             let scale = max(s0 + 1, 0) / Self.localFillSlackRamp
             for i in 0..<n { limits[i] *= scale }
         }
-        let tube = mode != 0 ? (gasLoadNeck(keyframes)?.weights ?? []) : []
-        let weight = (0..<n).map { i in i < tube.count ? min(max(tube[i], 0), 1) : 0 }
+        let weight = (0..<n).map { i in mode != 0 && i < neck.count ? min(max(neck[i], 0), 1) : 0 }
+        // Within the authored shape limits, the open sections carry the cavity's
+        // area correction. Closed sections enter the correction only if the open
+        // sections have exhausted their reserve.
+        let openSectionShift = 40.0
+        let availableFill = max(s0 + 1, 1e-9)
+        let areaShare = usesSections ? lag.map { min(max(($0 + 1) / availableFill, 0), 1) } : []
         // One set of buffers for every evaluation of the bisection.
         var c = [Double](repeating: 0, count: n), lower = c, upper = c
         func field(_ shift: Double) {
             for i in 0..<n {
-                let free = lag[i] + shift
+                let free: Double
+                if usesSections {
+                    let openShift = min(shift, openSectionShift)
+                    free = lag[i] + areaShare[i] * openShift + max(0, shift - openSectionShift)
+                } else {
+                    free = lag[i] + shift
+                }
                 // The tube follows the shift only up to the standard shape (mode 2), where
                 // its authored path hardly moves; beyond it, it keeps its own coordinate.
                 let tubeCoordinate = mode == 1 ? lag[i] : (shift > 0 ? max(lag[i], min(free, 0)) : free)
@@ -15010,6 +15304,19 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         var lo = min(0, s0 - (lag.max() ?? s0)), hi = max(0, s0 - (lag.min() ?? s0)) + 1
         var shift: Double
         var fLo = excess(lo), fHi = fLo < 0 ? excess(hi) : 0
+        if usesSections, fLo > 0 {
+            lo = -openSectionShift
+            fLo = excess(lo)
+            fHi = excess(hi)
+        }
+        if usesSections, fLo < 0, fHi < 0 {
+            hi = openSectionShift
+            fHi = excess(hi)
+            if fHi < 0 {
+                hi += 2
+                fHi = excess(hi)
+            }
+        }
         if !(fLo < 0) { shift = lo } else if !(fHi > 0) { shift = hi } else {
             // The area grows monotonically and smoothly with the shift: bracketed regula
             // falsi (Illinois) needs a handful of evaluations where bisection needed ~35.
@@ -15042,7 +15349,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         }
         let area = region.signedBoundaryArea(in: points)
         guard area.isFinite, area > 0, shift.isFinite, points.allSatisfy({ $0.x.isFinite && $0.y.isFinite }) else { return nil }
-        localFillGoalCache = (s0, lag, mode, chain, Self.localFillEdgeNow, ObjectIdentifier(region), paths, (points, area, offsets))
+        localFillGoalCache = (s0, lag, mode, chain, usesSections, Self.localFillEdgeNow, ObjectIdentifier(region), paths, (points, area, offsets))
         return (points, area, offsets)
     }
 
@@ -15102,7 +15409,8 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     /// Largest coordinate difference along each edge (edge i -> nextVertex[i]) of the
     /// local-fill field: `localFillEdgeChange` of the edge's uniform goal length over the
     /// faster of its two vertices' authored path displacements (per unit coordinate).
-    private func localFillEdgeLimits(uniform: [Vector2], keyframes: KeyframeSet) -> [Double] {
+    private func localFillEdgeLimits(uniform: [Vector2], keyframes: KeyframeSet,
+                                     sectionSpeed: [Double]?, neck: [Double]) -> [Double] {
         let n = vertexCount
         var limit = [Double](repeating: .infinity, count: n)
         guard uniform.count == n, Self.localFillEdgeNow > 0 else { return limit }
@@ -15110,7 +15418,17 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             max(keyframes.standard[i].distance(to: keyframes.deflated[i]), keyframes.max[i].distance(to: keyframes.standard[i]))
         }
         for i in 0..<n {
-            let j = nextVertex[i], speed = max(pathSpeed(i), pathSpeed(j))
+            let j = nextVertex[i]
+            let pathDisplacement = max(pathSpeed(i), pathSpeed(j))
+            var speed = pathDisplacement
+            if let sectionSpeed {
+                let tube = neck.isEmpty ? 0 : max(neck[i], neck[j])
+                // Chain placement carries the common motion of each cross-section.
+                // Keep the original bound at the mouth, where the nozzle is anchored.
+                let sectionDisplacement = max(sectionSpeed[i], sectionSpeed[j])
+                let bound = pathDisplacement * (0.25 + 0.75 * tube)
+                speed = min(pathDisplacement, max(sectionDisplacement, bound))
+            }
             if speed > 1e-12 { limit[i] = Self.localFillEdgeNow * uniform[i].distance(to: uniform[j]) / speed }
         }
         return limit
@@ -15259,10 +15577,17 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         let areaD = region.signedBoundaryArea(in: keyframes.deflated), areaS = region.signedBoundaryArea(in: S)
         let areaM = region.signedBoundaryArea(in: keyframes.max)
         guard areaD > 0, areaS > areaD, areaM > areaS else { return nil }
-        // Latex law (LatexLaw.calibrated): tension without the 2 t0 factor, hardening toward `limit`.
-        let law = LatexLaw.calibrated, lstd = BalloonCalibration.lambdaStd, lmax = law.lambdaMax, ratioMax = lmax / lstd
+        let lmax = law.lambdaMax
+        let lstd = min(materialReferenceLambdaStd, 1 + 0.99 * (lmax - 1))
+        guard lstd > 1, lmax > lstd, law.t0 > 0 else { return nil }
+        let ratioMax = lmax / lstd
+        // The selected material sets the pressure curve. For a local section, move its
+        // limiting stretch with its authored width, retaining the calibrated tube law.
         func tension(_ l: Double, _ limit: Double) -> Double {
             guard l > 1 else { return 0 }
+            if law.customCurve != nil {
+                return law.tension(l) / (2 * law.t0)
+            }
             let x = min(max((l * l - 1) / (limit * limit - 1), 0), 0.999)
             return (law.c1 + law.c2 * l * l) * (1 - pow(l, -6)) / (1 - pow(x, law.hardenExponent))
         }
@@ -15272,7 +15597,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         // Smallest standard stretch past the dip of its own curve, plus 5 %.
         var floor = 1.6
         while floor < lstd, tension(floor, floor * ratioMax) / floor <= tension(floor - 0.01, floor * ratioMax) / (floor - 0.01) { floor += 0.005 }
-        floor *= 1.05
+        floor = min(lstd, floor * 1.05)
         let g = Self.localFillTableSteps
         func coordinate(_ k: Int) -> Double { -1 + 2 * Double(k) / Double(g) }
         let reference: [Double] = (0...g).map { k in
@@ -15296,10 +15621,21 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                 row[k] = l <= 1 ? 0 : thickness * tension(l, limit) / (l * r0)
             }
             // Maxwell propagation pressure between the opening peak and the dip.
-            var peak = 0
-            for k in 0...(g / 2) where row[k] > row[peak] { peak = k }
-            var dip = peak
-            for k in peak...(g / 2) where row[k] < row[dip] { dip = k }
+            var peak = 0, dip = 0
+            if law.customCurve != nil {
+                var precedingPeak = 0
+                for k in 1...(g / 2) {
+                    if row[k] > row[precedingPeak] { precedingPeak = k }
+                    if row[precedingPeak] - row[k] > row[peak] - row[dip] {
+                        peak = precedingPeak
+                        dip = k
+                    }
+                }
+            } else {
+                for k in 0...(g / 2) where row[k] > row[peak] { peak = k }
+                dip = peak
+                for k in peak...(g / 2) where row[k] < row[dip] { dip = k }
+            }
             if row[dip] < row[peak] * (1 - 1e-9) {
                 func excess(_ p: Double) -> (sum: Double, open: Int) {
                     var lo = 0; while lo < peak && row[lo] < p { lo += 1 }
@@ -15342,35 +15678,72 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
               let installed = dryReferenceInstallation, regions.indices.contains(installed.bodyIndex),
               let tables = localFillPressureTables(keyframes, region: regions[installed.bodyIndex]) else { clearLocalFill(); return }
         let rising = previous.isFinite && s0 > previous
-        if localFillDelay != nil {   // the injection source expires a second after the gas stops rising
-            if rising { localFillSourceIdle = 0 } else { localFillSourceIdle += dt; if localFillSourceIdle > 1 { localFillDelay = nil } }
+        // Expire an unused injection, and retain the inlet of a running fill while its
+        // membrane settles. The last inlet and the gas-connected sections are independent
+        // of how long the user has held the inflation control.
+        if localFillDelay != nil {
+            if rising { localFillSourceIdle = 0 }
+            else if localFillLag == nil {
+                localFillSourceIdle += dt
+                if localFillSourceIdle > 1 { localFillDelay = nil }
+            }
         }
         var q: [Double]
         if let lag = localFillLag, lag.count == n { q = lag } else {
             guard rising, localFillDelay != nil else { return }   // only an injection redistributes
             q = [Double](repeating: previous, count: n); localFillClock = 0
         }
-        // While the gas leaves, every part above the cavity follows it down at once (as the
-        // arrival model does); parts still closed below it wait until it reaches them.
-        if previous.isFinite && s0 < previous {
-            for i in 0..<n { q[i] = min(q[i], s0) }
+        if s0 == -1, regions[installed.bodyIndex].moles == 0 {
+            clearLocalFill()
+            return
+        }
+        if rising, localFillDelay == nil {
+            // A uniform injection advances every section by the same increment,
+            // keeping any uneven fill remaining from earlier injections.
+            let increment = s0 - previous
+            for i in 0..<n { q[i] = min(q[i] + increment, 1) }
             localFillClock = 0
-            if (0..<n).allSatisfy({ abs(q[$0] - s0) < Self.localFillSettled }) { clearLocalFill() } else { localFillLag = q }
+            localFillLag = q.allSatisfy { abs($0 - s0) < Self.localFillSettled } ? nil : q
             return
         }
         // At rest: the cavity holds and nothing has moved for half a second.
         if previous.bitPattern == s0.bitPattern && localFillClock > 0.5 { return }
+        let lowerAreaRange = tables.areaS - tables.areaD
+        let upperAreaRange = tables.areaM - tables.areaS
+        func areaOnPath(_ c: Double) -> Double {
+            c <= 0 ? tables.areaD + lowerAreaRange * (c + 1) : tables.areaS + upperAreaRange * c
+        }
         func partArea(_ i: Int, _ c: Double) -> Double {
-            tables.share[i] * (c <= 0 ? tables.areaD + (tables.areaS - tables.areaD) * (c + 1) : tables.areaS + (tables.areaM - tables.areaS) * c)
+            tables.share[i] * areaOnPath(c)
         }
         let target = (0..<n).reduce(0.0) { $0 + partArea($1, s0) }
-        // Reach: the neck tube and the injection source, then through open parts.
+        if previous.isFinite, s0 < previous {
+            // The gas equilibrium sets this substep's loss of cavity area. Withdraw
+            // only that amount from the sections, in proportion to their expansion.
+            // The shared pressure can still move gas between connected sections.
+            localFillClock = 0
+            let lostArea = areaOnPath(previous) - areaOnPath(s0)
+            let expandedArea = (0..<n).reduce(0.0) { sum, i in
+                sum + tables.share[i] * (areaOnPath(q[i]) - tables.areaD)
+            }
+            if expandedArea > 0 {
+                let retained = max(0, 1 - lostArea / expandedArea)
+                for i in 0..<n {
+                    let area = tables.areaD + retained * (areaOnPath(q[i]) - tables.areaD)
+                    q[i] = area <= tables.areaS ? (area - tables.areaD) / lowerAreaRange - 1
+                                               : (area - tables.areaS) / upperAreaRange
+                }
+            }
+        }
+        // Pressure reaches the selected inlet and any already open sections, including
+        // gas retained from an earlier injection. The neck conducts only once the gas
+        // reaches it. Seeding it for a cursor injection would create a second inlet.
         let source = localFillDelay.map { delay in (0..<n).map { delay.count == n && delay[$0] <= 1e-9 } } ?? [Bool](repeating: false, count: n)
-        var reach = [Bool](repeating: false, count: n)
-        var stack = (0..<n).filter { tables.conduct[$0] || source[$0] }
-        for i in stack { reach[i] = true }
+        let open = (0..<n).map { !tables.conduct[$0] && q[$0] + 1 >= (tables.openAt[$0] + 1) * Self.localFillOpenFraction }
+        var reach = (0..<n).map { source[$0] || open[$0] }
+        var stack = (0..<n).filter { reach[$0] }
         while let u = stack.popLast() {
-            guard tables.conduct[u] || source[u] || q[u] + 1 >= (tables.openAt[u] + 1) * Self.localFillOpenFraction else { continue }
+            guard tables.conduct[u] || source[u] || open[u] else { continue }
             for v in tables.neighbours[u] where !reach[v] { reach[v] = true; stack.append(v) }
         }
         // A reached part relaxes toward its balance point p(c) = p (never past it) with the
@@ -15413,7 +15786,11 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         func advance(_ p: Double) {
             for i in 0..<n {
                 // The neck tube carries the gas and follows the cavity with the material response.
-                guard reach[i], !tables.conduct[i] else { moved[i] = tables.conduct[i] ? q[i] + (s0 - q[i]) * follow : q[i]; continue }
+                guard reach[i] else { moved[i] = q[i]; continue }
+                if tables.conduct[i] {
+                    moved[i] = q[i] + (s0 - q[i]) * follow
+                    continue
+                }
                 let c0 = q[i], up = p > startPressure[i]
                 let base = i * stride + (up ? 0 : steps), count = up ? upCount[i] : downCount[i]
                 var lo = 0, hi = count   // first step whose running pressure crosses p (count: none)
@@ -16417,19 +16794,28 @@ extension SoftBalloon {
     /// near this, so a taut or pressed membrane is untouched.
     public static var membraneEdgeCollapseLimit = 0.0
     /// 1: trim only the along-edge part of the offending pair (pair sum and normal parts kept);
-    /// 2: scale the whole stride's relax so no edge loses more than the limit.
+    /// 2: scale the stride's relax to limit contraction throughout the outline.
+    /// 3: apply the span limit only to coarse rows whose footprint reaches the throat.
     public static var membraneEdgeCollapseMode = 1
 
     /// Applies the limit to one stride's accumulated correction `delta` (applied later as
     /// `delta * relax`); returns the relax to apply.
-    func limitMembraneEdgeCollapse(_ delta: inout [Vector2], relax: Double) -> Double {
+    func limitMembraneEdgeCollapse(_ delta: inout [Vector2], relax: Double, stride: Int) -> Double {
         let kappa = SoftBalloon.membraneEdgeCollapseLimit
         guard kappa > 0, relax > 0 else { return relax }
         let pos = workingPositions
-        if SoftBalloon.membraneEdgeCollapseMode == 2 {
+        let mode = Self.membraneEdgeCollapseMode
+        if mode == 2 || mode == 3 {
+            let throatOnly = mode == 3
+            if throatOnly, stride < 2 || bendingThroatDistance.count != vertexCount { return relax }
+            // A coarse span can transfer its endpoint correction as far as the two
+            // arms of the span. Short edges beyond that footprint are unrelated to
+            // the transition between the supported nozzle and the free membrane.
+            let footprint = 2 * stride + Self.bendingFadeVertices
             var worst = 0.0
             for v in 0..<vertexCount {
                 let n = nextVertex[v]
+                if throatOnly, min(bendingThroatDistance[v], bendingThroatDistance[n]) > footprint { continue }
                 let e = pos[n] - pos[v]
                 let l2 = e.lengthSquared
                 if l2 < 1e-18 { continue }
@@ -16578,7 +16964,9 @@ extension SoftBalloon {
     }
 
     /// Whether contact corrections note their normal and plane per vertex (the mouth options read them).
-    static var mouthContactNotesWanted: Bool { mouthSolidAreaFloor > 0 || mouthSolidCap > 0 || membraneBendLimit > 0 }
+    static var mouthContactNotesWanted: Bool {
+        mouthSolidAreaFloor > 0 || mouthSolidCap > 0 || membraneBendLimit > 0
+    }
 
     /// Option (stiffness per application, 0 = off; probe knob `mcap`): the tied mouth piece
     /// (rootA, knotA, lipA, lipB, knotB, rootB) is solid rubber and keeps its shape while a window
@@ -17123,6 +17511,88 @@ extension SoftBalloon {
     public static var diagnosticBendLimitUndone = 0
     public static var diagnosticBendLimitVertices: [Int: (count: Int, turn: Double, goal: Double, pressed: Bool)] = [:]
 
+    /// Limit relative slip between the two distal pairs when the same wall
+    /// supports both and that slip would tighten an already folded mouth.
+    /// The correction does not move the pose or change either pair's internal
+    /// motion. The two tangential impulses cancel on the common support plane.
+    private func constrainSupportedMouthShear(capFloor: Double, cutoff: Int) {
+        guard let nz = nozzle, workingPositions.indices.contains(nz.knotA), isTied,
+              mouthFloorContactStamp[nz.knotA] >= cutoff, mouthFloorContactKind[nz.knotA] == 1 else { return }
+        let distal = [nz.knotA, nz.lipA, nz.lipB, nz.knotB]
+        let mouth = [nz.rootA] + distal + [nz.rootB]
+        guard mouth.allSatisfy(workingPositions.indices.contains),
+              zip(mouth, mouth.dropFirst()).allSatisfy({ nextVertex[$0] == $1 }) else { return }
+        let normal = mouthFloorContactNormal[nz.knotA]
+        let offset = mouthFloorContactOffset[nz.knotA]
+        guard distal.allSatisfy({ v in
+            mouthFloorContactStamp[v] >= cutoff && mouthFloorContactKind[v] == 1 &&
+            mouthFloorContactNormal[v] == normal && abs(workingPositions[v].dot(normal) - offset) <= 1e-4
+        }) else { return }
+        guard max(mouthFloorContactStamp[nz.knotA], mouthFloorContactStamp[nz.knotB]) == mouthFloorSubstep,
+              max(mouthFloorContactStamp[nz.lipA], mouthFloorContactStamp[nz.lipB]) == mouthFloorSubstep else { return }
+        let shoulders = [prevVertex[nz.rootA], nz.rootA, nz.rootB, nextVertex[nz.rootB]]
+        guard shoulders.allSatisfy({ v in
+            mouthFloorContactStamp[v] < cutoff ||
+            (mouthFloorContactKind[v] == 1 && mouthFloorContactNormal[v] == normal &&
+             abs(mouthFloorContactOffset[v] - offset) <= 1e-4)
+        }) else { return }
+
+        let tangent = Vector2(x: -normal.y, y: normal.x)
+        let span = (workingPositions[nz.knotB] - workingPositions[nz.knotA]).dot(tangent)
+        guard span != 0 else { return }
+        let axis = span > 0 ? tangent : -tangent
+        guard zip(distal, distal.dropFirst()).allSatisfy({
+            (workingPositions[$1] - workingPositions[$0]).dot(axis) >= 0
+        }) else { return }
+
+        func displacement(_ v: Int) -> Double {
+            (workingPositions[v] - workingPreviousPositions[v]).dot(axis)
+        }
+        let knotMass = workingMasses[nz.knotA] + workingMasses[nz.knotB]
+        let lipMass = workingMasses[nz.lipA] + workingMasses[nz.lipB]
+        guard knotMass > 0, lipMass > 0 else { return }
+        let knotMotion = (workingMasses[nz.knotA] * displacement(nz.knotA) +
+                          workingMasses[nz.knotB] * displacement(nz.knotB)) / knotMass
+        let lipMotion = (workingMasses[nz.lipA] * displacement(nz.lipA) +
+                         workingMasses[nz.lipB] * displacement(nz.lipB)) / lipMass
+        let shear = lipMotion - knotMotion
+        guard shear.isFinite, abs(shear) > 1e-12 else { return }
+        let knotChange = axis * (shear * lipMass / (knotMass + lipMass))
+        let lipChange = axis * (-shear * knotMass / (knotMass + lipMass))
+        func correction(_ v: Int) -> Vector2 {
+            switch v {
+            case nz.knotA, nz.knotB: return knotChange
+            case nz.lipA, nz.lipB: return lipChange
+            default: return .zero
+            }
+        }
+
+        let goal = bendingGoal.count == vertexCount ? bendingGoal : restPositions
+        let authoredAllowance = Self.membraneBendLimitOverGoal * .pi / 180
+        var straightensFold = false
+        for i in mouth {
+            let p = prevVertex[i], q = nextVertex[i]
+            let incoming = workingPositions[i] - workingPositions[p]
+            let outgoing = workingPositions[q] - workingPositions[i]
+            guard incoming.lengthSquared > 1e-12, outgoing.lengthSquared > 1e-12 else { continue }
+            let turn = atan2(incoming.cross(outgoing), incoming.dot(outgoing))
+            let goalIn = goal[i] - goal[p], goalOut = goal[q] - goal[i]
+            guard goalIn.lengthSquared > 1e-12, goalOut.lengthSquared > 1e-12 else { continue }
+            let goalTurn = atan2(goalIn.cross(goalOut), goalIn.dot(goalOut))
+            guard abs(turn) > max(capFloor, abs(goalTurn) + authoredAllowance) else { continue }
+            // d angle(edge) = cross(edge, d edge) / |edge|². Apply only if
+            // removing the shear opens an existing fold without tightening
+            // another existing fold on this same supported piece.
+            let incomingChange = incoming.cross(correction(i) - correction(p)) / incoming.lengthSquared
+            let outgoingChange = outgoing.cross(correction(q) - correction(i)) / outgoing.lengthSquared
+            let absoluteTurnChange = (turn > 0 ? 1.0 : -1.0) * (outgoingChange - incomingChange)
+            if absoluteTurnChange > 0 { return }
+            if absoluteTurnChange < 0 { straightensFold = true }
+        }
+        guard straightensFold else { return }
+        for v in distal { workingPreviousPositions[v] -= correction(v) }
+    }
+
     func limitMembraneBend() {
         let capFloor = Self.membraneBendLimit * .pi / 180
         guard capFloor > 0, provenancePoseMutationAllowed(), vertexCount >= 6 else { return }
@@ -17131,6 +17601,9 @@ extension SoftBalloon {
         if scope == 2 {
             guard notes, mouthFloorContactKind.count == vertexCount else { return }
             let cutoff = mouthFloorSubstep - 1
+            if mouthFloorContactOffset.count == vertexCount {
+                constrainSupportedMouthShear(capFloor: capFloor, cutoff: cutoff)
+            }
             var hasWindowContact = false
             for v in 0..<vertexCount {
                 if mouthFloorContactKind[v] == 2 && mouthFloorContactStamp[v] >= cutoff {

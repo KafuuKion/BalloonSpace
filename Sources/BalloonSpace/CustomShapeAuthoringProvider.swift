@@ -7,6 +7,7 @@ struct CustomShapeAuthoringService: Sendable {
         let record: CustomShapeRecord
         let transitionHeightMeters: Double
         let previousCandidateRevision: UUID?
+        var automaticallyFitTransitionHeight = false
     }
     let generate: @Sendable (Request) async throws -> CustomShapeCandidateStore.Snapshot
     let load: @Sendable (CustomShapeRecord) async throws -> CustomShapeCandidateStore.Snapshot?
@@ -185,7 +186,8 @@ enum CustomShapeAuthoringProvider {
                 expectedSourceSHA256: request.record.sourceSHA256, expectedOptions: request.record.options,
                 recipe: .singleRegion(transitionHeightMeters: request.transitionHeightMeters,
                                       connection: request.record.options.standardNeckConnection),
-                expectedCandidateRevision: request.previousCandidateRevision).candidate
+                expectedCandidateRevision: request.previousCandidateRevision,
+                automaticallyFitTransitionHeight: request.automaticallyFitTransitionHeight).candidate
         }, load: { record in
             try CustomShapeCandidateStore(root: candidateRoot).loadGenerated(draft: record, dependencies: dependencies, previousDependencies: previousDependencies)
         })

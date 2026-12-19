@@ -443,8 +443,12 @@ func runRetreatPop(policies: [BalloonShape: OrdinaryBirthMaterialPolicy], catalo
             // Largest jerk and lowest area outside every release response window (the case's own motion).
             var jOut = 0.0, aOut = 9.0
             let inRelease: (Int) -> Bool = { j in
-                layers.indices.contains(j) && (max(0, j - window)...j).contains { i in
-                    i > 0 && layers[i] == "normal" && layers[i - 1] != "normal" && !((i + 1)...max(i + 1, j)).contains { $0 <= j && jumped($0) }
+                guard layers.indices.contains(j) else { return false }
+                let responseWindow = max(0, j - window)...j
+                return responseWindow.contains { i in
+                    guard i > 0, layers[i] == "normal", layers[i - 1] != "normal" else { return false }
+                    let afterRelease = (i + 1)...max(i + 1, j)
+                    return !afterRelease.contains { $0 <= j && jumped($0) }
                 }
             }
             for j in 0...max(0, last) where j < areas.count && !inRelease(j) {

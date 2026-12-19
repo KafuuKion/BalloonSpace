@@ -92,6 +92,11 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     case "lfpedge": SoftBalloon.localFillPressureEdgeChange = value
     case "lfahead": SoftBalloon.localFillAhead = value
     case "lfchain": SoftBalloon.localFillChainPlacement = value != 0   // goal by chain placement from the mouth (not per-vertex paths)
+    case "lfsections": SoftBalloon.localFillSectionPlacement = value != 0
+    case "shoulderload": SoftBalloon.gasAreaShoulderResponseEnabled = value != 0
+    case "shouldershift": SoftBalloon.gasAreaShoulderReceiverShift = value
+    case "shoulderdonor": SoftBalloon.gasAreaShoulderDonorScale = value
+    case "arealocalcontact": SoftBalloon.diagnosticSkipAreaLocalContact = value == 0
     case "lfslack": SoftBalloon.localFillSlackRamp = value   // pressure model: edge allowance grows over this share of deflated->standard (0 off)
     case "lfwidth": SoftBalloon.localFillWidthExponent = value
     case "lfchan": SoftBalloon.localFillChannel = value   // internal gas channel (Q82): localFillSeconds per ln(chamber/own width), 0 off
@@ -706,8 +711,12 @@ if args.count > 7 && args[7] == "birthfit" {
         do {
             tt += dt
             f = try w.stepOwned(realElapsed: dt, obstacles: fitSnapshot(tt), commands: [], substepsPerFrame: substeps)
-            moves = zip(placed, f.metadata.balloons.map(\.vertices)).map { a, b in
-                a.count == b.count ? Double(zip(a, b).map { simd_distance($0, $1) }.max() ?? 0) : .nan }
+            let current = f.metadata.balloons.map(\.vertices)
+            moves = zip(placed, current).map { before, after in
+                guard before.count == after.count else { return .nan }
+                let distances: [Float] = zip(before, after).map { simd_distance($0, $1) }
+                return Double(distances.max() ?? 0)
+            }
             for _ in 0..<120 {
                 tt += dt
                 f = try w.stepOwned(realElapsed: dt, obstacles: fitSnapshot(tt), commands: [], substepsPerFrame: substeps)
@@ -1195,8 +1204,12 @@ if args.count > 7 && args[7].hasPrefix("drag") {
     // BS_DRAG_LAYOUT=<k>: rotate the family order by k and shift the pile k%3 * 40 mm (other pile configurations).
     let layout = Int(ProcessInfo.processInfo.environment["BS_DRAG_LAYOUT"] ?? "") ?? 0
     if pileLoad == nil {
-    f = try w.stepOwned(realElapsed: 0, obstacles: snapshot(0, []), commands: (0..<pileCount).map { k in
-        birth(families[(k + layout) % families.count], Vector2(x: 0.3 + Double(k % 6) * 0.45 + Double(layout % 3) * 0.04, y: 0.5 + Double(k / 6) * 0.5)) }, substepsPerFrame: substeps)
+        let commands: [WorldCommand] = (0..<pileCount).map { k in
+            let x = 0.3 + Double(k % 6) * 0.45 + Double(layout % 3) * 0.04
+            let y = 0.5 + Double(k / 6) * 0.5
+            return birth(families[(k + layout) % families.count], Vector2(x: x, y: y))
+        }
+        f = try w.stepOwned(realElapsed: 0, obstacles: snapshot(0, []), commands: commands, substepsPerFrame: substeps)
     }
     // BS_DRAG_SETTLE=<s> (default 15); the last second's per-balloon largest vertex speed is printed.
     let settleFrames = Int((Double(ProcessInfo.processInfo.environment["BS_DRAG_SETTLE"] ?? "") ?? 15) * 60)
@@ -1365,11 +1378,17 @@ if args.count > 7 && args[7].hasPrefix("drag") {
         for _ in 0..<12 { tt += dt; f = try w.stepOwned(realElapsed: dt, obstacles: snapshot(tt, []), commands: [], substepsPerFrame: substeps)
             history.append(f.metadata.balloons.first { $0.id == worst.id }!.vertices) }
         let n = worst.vertices.count
-        let v = (0..<n).max { i, j in (1..<history.count).map { simd_distance(history[$0][i], history[$0 - 1][i]) }.max()! < (1..<history.count).map { simd_distance(history[$0][j], history[$0 - 1][j]) }.max()! }!
+        func peakMove(at vertex: Int) -> Float {
+            let distances = (1..<history.count).map { frame in
+                simd_distance(history[frame][vertex], history[frame - 1][vertex])
+            }
+            return distances.max()!
+        }
+        let v = (0..<n).max { peakMove(at: $0) < peakMove(at: $1) }!
         let moves = (1..<history.count).map { String(format: "%+.2f,%+.2f", (history[$0][v].x - history[$0 - 1][v].x) * 1000, (history[$0][v].y - history[$0 - 1][v].y) * 1000) }
         let p = history.last![v]
         let others = f.metadata.balloons.filter { $0.id != worst.id }.map { o in (o.shape.rawValue, o.vertices.map { simd_distance($0, p) }.min()!) }.min { $0.1 < $1.1 }!
-        let fastCount = (0..<n).filter { i in (1..<history.count).map { simd_distance(history[$0][i], history[$0 - 1][i]) }.max()! > 0.0005 }.count
+        let fastCount = (0..<n).filter { peakMove(at: $0) > 0.0005 }.count
         print("flutter: \(worst.shape.rawValue) id \(worst.id) vertex \(v)/\(n) (loopSizes \(worst.loopSizes)) at (\(String(format: "%.3f,%.3f", p.x, p.y))); per-frame moves mm: \(moves.joined(separator: " ")); nearest other outline \(others.0) \(String(format: "%.1f", others.1 * 1000)) mm; vertices moving >0.5 mm/frame: \(fastCount)")
     }
     // BS_DRAG_SKIP=1: stop after the settle report (pile-sleep measurements).
@@ -1470,8 +1489,11 @@ if args.count > 7 && args[7].hasPrefix("many") {
     // Physics cost with N mixed balloons resting on screen (no window).
     let count = Int(args[7].dropFirst(4)) ?? 5
     let families: [BalloonShape] = [.round, .heart, .bunny, .notes, .rabbitCookie, .treble] + (generalDonut ? [.donut] : [])
-    let extra = (0..<max(0, count - 2)).map { k in
-        birth(families[(k + 2) % families.count], Vector2(x: 0.3 + Double(k % 6) * 0.45, y: 0.5 + Double(k / 6) * 0.5)) }
+    let extra: [WorldCommand] = (0..<max(0, count - 2)).map { k in
+        let x = 0.3 + Double(k % 6) * 0.45
+        let y = 0.5 + Double(k / 6) * 0.5
+        return birth(families[(k + 2) % families.count], Vector2(x: x, y: y))
+    }
     frame = try world.stepOwned(realElapsed: 0, obstacles: snapshot(t, []), commands: extra, substepsPerFrame: substeps)
     for _ in 0..<120 { t += dt; frame = try world.stepOwned(realElapsed: dt, obstacles: snapshot(t, []), commands: [], substepsPerFrame: substeps); foldTrace(frame) }
     var total = 0.0, worst = 0.0
@@ -1893,7 +1915,16 @@ if args.count > 7 && args[7] == "reqj" {
         let n = o.count
         let D = a.keyframes.deflated.prefix(n).map { P($0.x, $0.y) }, S = a.keyframes.standard.prefix(n).map { P($0.x, $0.y) }
         let M = a.keyframes.max.prefix(n).map { P($0.x, $0.y) }
-        func path(_ s: Double) -> [P] { (0..<n).map { s <= 0 ? D[$0] + (s + 1) * (S[$0] - D[$0]) : S[$0] + s * (M[$0] - S[$0]) } }
+        func path(_ s: Double) -> [P] {
+            (0..<n).map { i in
+                if s <= 0 {
+                    let delta = S[i] - D[i]
+                    return D[i] + (s + 1) * delta
+                }
+                let delta = M[i] - S[i]
+                return S[i] + s * delta
+            }
+        }
         let want = abs(shoelace(o))
         var lo = -1.0, hi = 1.0
         for _ in 0..<40 { let mid = 0.5 * (lo + hi); if abs(shoelace(path(mid))) < want { lo = mid } else { hi = mid } }

@@ -1,0 +1,2 @@
+treble-cover-l-g0-d0.4-f0.0: 600 frames, two rings 948+192 pts, holes with original winding 600, hole area range 728–750 mm²
+treble-cover-r-g0-d0.4-f0.0: 600 frames, two rings 948+192 pts, holes with original winding 600, hole area range 722–747 mm²

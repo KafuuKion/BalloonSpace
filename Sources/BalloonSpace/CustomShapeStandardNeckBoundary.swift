@@ -66,11 +66,39 @@ struct CustomShapeStandardNeckBoundary: Equatable, Sendable {
         case cutTooNarrow
         case unsupportedBodyTangent
         case transitionNotMonotone
+        case transitionHeightLimit(Double)
+        case transitionHeightUnavailable
         case invalidBoundary
         case holeAffected
     }
 
-    static func prepare(cut: CustomShapeNeckCutGeometry, recipe: Recipe) throws -> Self {
+    enum TransitionHeightPolicy: Equatable { case strict, reportLimit, fitDefault }
+
+    struct Shoulder {
+        let rise: Double
+        let width: Double
+        let slope: Double
+    }
+
+    static func transitionHeight(requested: Double, shoulders: [Shoulder], tolerance: Double,
+                                 policy: TransitionHeightPolicy) throws -> Double {
+        guard shoulders.contains(where: { !($0.slope * $0.rise <= 3 * $0.width) }) else { return requested }
+        guard policy != .strict else { throw PreparationError.transitionNotMonotone }
+        // Neck tops translate by -h. For a different h, every axial rise
+        // changes by the same amount; shoulder width and tangent stay fixed.
+        let lower = max(tolerance, shoulders.map { requested - $0.rise + tolerance }.max() ?? 0)
+        let upper = shoulders.filter { $0.slope > 0 }.map {
+            requested - $0.rise + 3 * $0.width / $0.slope
+        }.min() ?? .infinity
+        // Leave a rounding margin when the waist is rebuilt from its new height.
+        let safe = upper - max(tolerance, upper.ulp * 8)
+        guard safe.isFinite, safe > lower, safe < requested else { throw PreparationError.transitionHeightUnavailable }
+        guard policy == .fitDefault else { throw PreparationError.transitionHeightLimit(safe) }
+        return safe
+    }
+
+    static func prepare(cut: CustomShapeNeckCutGeometry, recipe: Recipe,
+                        transitionPolicy: TransitionHeightPolicy = .strict) throws -> Self {
         // Preserve upstream errors, including source hash and unsupported original-neck selection.
         let verified = try CustomShapeNeckCutGeometry.prepare(input: cut.input,
                                                                cutDepthMeters: cut.cutDepthMeters,
@@ -80,7 +108,8 @@ struct CustomShapeStandardNeckBoundary: Equatable, Sendable {
               recipe.referenceSHA256 == FrozenRoundStandardNeckProfile.sourceSHA256 else {
             throw PreparationError.referenceDrift
         }
-        let h = recipe.transitionHeightMeters, eps = cut.arithmeticGuardMeters
+        var h = recipe.transitionHeightMeters
+        let eps = cut.arithmeticGuardMeters
         guard h.isFinite, (h * h).isFinite, h > eps * 32, recipe.transitionSegments >= 2 else {
             throw PreparationError.invalidRecipe
         }
@@ -125,8 +154,8 @@ struct CustomShapeStandardNeckBoundary: Equatable, Sendable {
                 return Vector2(x: p.x, y: y - h)
             }
         }
-        let lp = mappedProfile(leftRef, bottom: FrozenRoundStandardNeckProfile.leftTubeBottomOffset)
-        let rp = mappedProfile(rightRef, bottom: FrozenRoundStandardNeckProfile.rightTubeBottomOffset)
+        var lp = mappedProfile(leftRef, bottom: FrozenRoundStandardNeckProfile.leftTubeBottomOffset)
+        var rp = mappedProfile(rightRef, bottom: FrozenRoundStandardNeckProfile.rightTubeBottomOffset)
 
         struct Sample { let point: Vector2; let source: VertexSource; let roles: [Role] }
         func bodyTangent(_ join: CustomShapeNeckCutGeometry.Intersection) throws -> Vector2 {
@@ -140,8 +169,8 @@ struct CustomShapeStandardNeckBoundary: Equatable, Sendable {
             }
             return delta
         }
-        func waist(_ side: Side, top: Vector2, join: Vector2,
-                   intersection: CustomShapeNeckCutGeometry.Intersection) throws -> [Sample] {
+        func shoulder(_ side: Side, top: Vector2, join: Vector2,
+                      intersection: CustomShapeNeckCutGeometry.Intersection) throws -> Shoulder {
             let sign = side == .left ? -1.0 : 1.0
             let dy = join.y - top.y
             let dw = sign * (join.x - top.x)
@@ -152,7 +181,23 @@ struct CustomShapeStandardNeckBoundary: Equatable, Sendable {
                   endSlope.isFinite, endSlope >= 0 else {
                 throw PreparationError.unsupportedBodyTangent
             }
-            let m = endSlope * dy
+            return Shoulder(rise: dy, width: dw, slope: endSlope)
+        }
+        if transitionPolicy != .strict {
+            let shoulders = try [shoulder(.left, top: lp.last!, join: leftJoin, intersection: frame.left),
+                                 shoulder(.right, top: rp.last!, join: rightJoin, intersection: frame.right)]
+            h = try transitionHeight(requested: h, shoulders: shoulders, tolerance: eps * 32,
+                                     policy: transitionPolicy)
+            if h != recipe.transitionHeightMeters {
+                lp = mappedProfile(leftRef, bottom: FrozenRoundStandardNeckProfile.leftTubeBottomOffset)
+                rp = mappedProfile(rightRef, bottom: FrozenRoundStandardNeckProfile.rightTubeBottomOffset)
+            }
+        }
+        func waist(_ side: Side, top: Vector2, join: Vector2,
+                   intersection: CustomShapeNeckCutGeometry.Intersection) throws -> [Sample] {
+            let sign = side == .left ? -1.0 : 1.0
+            let span = try shoulder(side, top: top, join: join, intersection: intersection)
+            let dy = span.rise, dw = span.width, m = span.slope * dy
             guard m.isFinite, m <= 3 * dw else { throw PreparationError.transitionNotMonotone }
             return (1..<recipe.transitionSegments).map { i in
                 let t = Double(i) / Double(recipe.transitionSegments), t2 = t * t, t3 = t2 * t
@@ -217,7 +262,9 @@ struct CustomShapeStandardNeckBoundary: Equatable, Sendable {
             edges[i] = .originalOuterEdge(edge: edge, fromFraction: from, toFraction: to)
         }
         let midpoint = (frame.left.point + frame.right.point) / 2
-        return Self(cut: cut, recipe: recipe, outer: points, vertexSources: samples.map(\.source), edgeSources: edges,
+        let appliedRecipe = Recipe(referenceRecipeID: recipe.referenceRecipeID, referenceSHA256: recipe.referenceSHA256,
+                                   transitionHeightMeters: h, transitionSegments: recipe.transitionSegments)
+        return Self(cut: cut, recipe: appliedRecipe, outer: points, vertexSources: samples.map(\.source), edgeSources: edges,
                     holes: cut.holes, holeOriginalVertexIndices: cut.holes.map { Array($0.indices) },
                     holeOriginalEdgeIndices: cut.holes.map { Array($0.indices) }, arithmeticGuardMeters: boundaryGuard,
                     semantics: Semantics(orderedMarks: marks, nozzleVertices: nozzlePath,
@@ -258,6 +305,23 @@ struct CustomShapeStandardNeckBoundary: Equatable, Sendable {
     }
     private static func loopsTouch(_ a: [Vector2], _ b: [Vector2], _ eps: Double) -> Bool {
         a.indices.contains { i in b.indices.contains { j in touches(a[i], a[(i + 1) % a.count], b[j], b[(j + 1) % b.count], eps) } }
+    }
+
+    static func samplingPreservesTopology(outer: [Vector2], holes: [[Vector2]],
+                                          originalOuter: [Vector2], originalHoles: [[Vector2]]) -> Bool {
+        guard holes.count == originalHoles.count, outer.count >= 3 else { return false }
+        let magnitude = outer.reduce(1e-9) { max($0, abs($1.x), abs($1.y)) }
+        let epsilon = magnitude * Double.ulpOfOne * 128
+        guard simple(outer, epsilon), (signedArea(outer) > 0) == (signedArea(originalOuter) > 0) else { return false }
+        for (index, hole) in holes.enumerated() {
+            guard simple(hole, epsilon), (signedArea(hole) > 0) == (signedArea(originalHoles[index]) > 0),
+                  hole.allSatisfy({ strictInside($0, outer, epsilon) }), !loopsTouch(outer, hole, epsilon) else { return false }
+            for other in holes.prefix(index) {
+                guard !loopsTouch(hole, other, epsilon), !strictInside(hole[0], other, epsilon),
+                      !strictInside(other[0], hole, epsilon) else { return false }
+            }
+        }
+        return true
     }
     private static func strictInside(_ p: Vector2, _ loop: [Vector2], _ eps: Double) -> Bool {
         guard loop.indices.allSatisfy({ segmentDistance(p, loop[$0], loop[($0 + 1) % loop.count]) > eps }) else { return false }

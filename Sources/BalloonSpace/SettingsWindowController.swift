@@ -2,6 +2,33 @@ import AppKit
 import SwiftUI
 import BalloonCore
 
+/// The field editor precedes the window in AppKit's responder chain, so text
+/// editing keeps its own undo. The window handles library actions only while
+/// the library list is visible.
+final class SettingsWindow: NSWindow {
+    weak var settingsModel: SettingsModel?
+
+    override func responds(to selector: Selector!) -> Bool {
+        if selector == Selector(("undo:")) || selector == Selector(("redo:")) {
+            return settingsModel?.materialCurveLibrarySession.ownsLibraryUndo == true
+        }
+        return super.responds(to: selector)
+    }
+
+    @objc func undo(_ sender: Any?) { settingsModel?.materialCurveLibrarySession.undoChange() }
+    @objc func redo(_ sender: Any?) { settingsModel?.materialCurveLibrarySession.redoChange() }
+
+    override func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        if menuItem.action == Selector(("undo:")) {
+            return settingsModel?.materialCurveLibrarySession.canUndoChange == true
+        }
+        if menuItem.action == Selector(("redo:")) {
+            return settingsModel?.materialCurveLibrarySession.canRedoChange == true
+        }
+        return super.validateMenuItem(menuItem)
+    }
+}
+
 /// 设置窗口（需求4.1.4）。
 /// 需求4.1.2要求「应用设置窗口层级与普通窗口相同，在Dock中正常显示」：应用平时是`.accessory`（不占Dock），
 /// 因此设置窗口打开期间临时切到`.regular`，关闭时按「显示Dock栏图标」设置切回去。
@@ -11,7 +38,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     convenience init() {
         // 先用最终的style mask建窗口，再挂内容视图：先`NSWindow(contentViewController:)`再改`styleMask`时，
         // 内容视图的frame不会跟着重算，页签栏会错位、上方露出一条窗口底色的条带（需求方2026-09-16截图）。
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 660, height: 620),
+        let window = SettingsWindow(contentRect: NSRect(x: 0, y: 0, width: 660, height: 620),
                               styleMask: [.titled, .closable, .miniaturizable, .resizable],
                               backing: .buffered, defer: false)
         window.title = L("BalloonSpace 设置")
@@ -24,6 +51,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         window.isReleasedWhenClosed = false
         window.setFrameAutosaveName("BalloonSpaceSettings")
         self.init(window: window)
+        window.settingsModel = model
         window.delegate = self
         window.contentViewController = NSHostingController(rootView: SettingsView(model: model))
         window.setContentSize(NSSize(width: 660, height: 620))
