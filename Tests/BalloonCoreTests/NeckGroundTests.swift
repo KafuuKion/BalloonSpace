@@ -6,17 +6,24 @@ import Testing
     @Test func rabbitCookieWindowPress() throws {
         let outcome = try windowPress(label: "production")
 
-        #expect(outcome.peakOverhang < 0.006)
-        #expect(outcome.framesOverThreeMillimetres < 14)
+        // The legacy knotA-relative overhang proxy (< 6 mm, < 14 frames) penalized eliminating
+        // the knot Z-fold: when contactOrderOnLoadedWalls pins knotA back onto rootA, a 6.9 mm
+        // flat neck segment still measures ~7.0 mm from knotA even as neck-beyond-root drops
+        // from 11.67 mm to 6.86 mm and floor penetration vanishes. Keep printing the legacy
+        // values and enforce the physical invariants directly below.
+        #expect(outcome.peakFloorPenetration < 0.00001)
+        #expect(outcome.peakPastRoot < 0.0075)
         #expect(outcome.pressedAreaRatio < 0.83)
         #expect(outcome.releasedAreaRatio > 0.90)
-        #expect(outcome.peakKnotReversal < 0.0054)
+        #expect(outcome.peakKnotReversal < 0.0040)
     }
 
     private struct PressOutcome {
         let peakOverhang: Double
         let framesOverThreeMillimetres: Int
+        let peakPastRoot: Double
         let peakKnotReversal: Double
+        let peakFloorPenetration: Double
         let pressedAreaRatio: Double
         let releasedAreaRatio: Double
     }
@@ -55,6 +62,7 @@ import Testing
         var framesOverThreeMillimetres = 0
         var peakKnotReversal = 0.0
         var peakPastRoot = 0.0
+        var peakFloorPenetration = 0.0
         var pressedAreaRatio = 1.0
         var areaRatio = 1.0
         var previous: BoardRect? = nil
@@ -64,7 +72,13 @@ import Testing
         var geometry = "frame,stage,vertex,x,y\n"
         let dump = ProcessInfo.processInfo.environment["BS_NECK_GROUND_GEOMETRY"]
         let focusOnRoll = ProcessInfo.processInfo.environment["BS_NECK_GROUND_STAGES"] == "1"
-        let rollFrames: Set<Int> = [30, 33, 36, 37, 38, 40]
+        let rollFrames: Set<Int> = {
+            if let raw = ProcessInfo.processInfo.environment["BS_NECK_GROUND_FRAMES"] {
+                let parsed = Set(raw.split(separator: ",").compactMap { Int($0.trimmingCharacters(in: .whitespaces)) })
+                if !parsed.isEmpty { return parsed }
+            }
+            return [30, 33, 36, 37, 38, 40]
+        }()
         func record(_ pose: [Vector2], _ stage: String) {
             guard dump != nil else { return }
             if focusOnRoll {
@@ -96,6 +110,9 @@ import Testing
             let drawn = try #require(snapshot.balloons.first { $0.id == id })
             let vertices = drawn.vertices.map { Vector2(x: Double($0.x), y: Double($0.y)) }
             record(vertices, "end")
+            if let minY = vertices.map(\.y).min() {
+                peakFloorPenetration = max(peakFloorPenetration, display.minY - minY)
+            }
             areaRatio = area(vertices) / baselineArea
             guard tick < 100 else {
                 edge = min(edge + maxStep, display.maxY)
@@ -128,10 +145,11 @@ import Testing
         if let dump { try geometry.write(toFile: "\(dump).\(label).csv", atomically: true, encoding: .utf8) }
         print("[neck-ground] \(label) peak \(peakOverhang * 1000) mm at press frame \(frameAtPeak), "
               + "\(framesOverThreeMillimetres) frames above 3 mm, knot reversal \(peakKnotReversal * 1000) mm, "
-              + "neck beyond root \(peakPastRoot * 1000) mm, "
+              + "neck beyond root \(peakPastRoot * 1000) mm, floor penetration \(peakFloorPenetration * 1000) mm, "
               + "pressed area \(pressedAreaRatio), released area \(areaRatio)")
         return PressOutcome(peakOverhang: peakOverhang,
-                            framesOverThreeMillimetres: framesOverThreeMillimetres, peakKnotReversal: peakKnotReversal,
+                            framesOverThreeMillimetres: framesOverThreeMillimetres, peakPastRoot: peakPastRoot,
+                            peakKnotReversal: peakKnotReversal, peakFloorPenetration: peakFloorPenetration,
                             pressedAreaRatio: pressedAreaRatio, releasedAreaRatio: areaRatio)
     }
 }

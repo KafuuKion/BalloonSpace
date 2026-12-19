@@ -6463,6 +6463,10 @@ public final class PhysicsWorld {
             for b in balloons { b.body.limitMembraneBend() }
             try checkProvenanceBodyFailures(phase: "membrane_bend_limit")
         }
+        // Close any new local self-crossings left by the internal passes or late
+        // projections before keepFreeWallGap runs.
+        for b in balloons { b.body.resolveLateLocalPressureContacts() }
+        try checkProvenanceBodyFailures(phase: "late_local_pressure_contact")
         // Free wall gap (default 2.5 mm since 2026-12-05): facing walls of a cleft stop closing at a visible gap.
         if SoftBalloon.freeWallGapFloor > 0 {
             let wallGapStart = DispatchTime.now().uptimeNanoseconds
@@ -7088,6 +7092,9 @@ public final class PhysicsWorld {
         let body = b.body
         var touched = false
         let holds = wall.velocity.lengthSquared == 0 && wall.friction > 0 && holdsSubstepStaticFriction(b)
+        let orderWall = wall.velocity.lengthSquared == 0 && SoftBalloon.contactOrderOnFlatFaces
+            && SoftBalloon.contactOrderOnLoadedWalls && body.hasRecentWindowContact()
+        var wallContacts: [(vertex: Int, normal: Vector2)] = []
         let tangent = Vector2(x: -wall.normal.y, y: wall.normal.x)
         for i in 0..<body.vertexCount {
             let point = body.solverPositions[i]
@@ -7099,12 +7106,14 @@ public final class PhysicsWorld {
                                     friction: normalOnly ? 0 : wall.friction, dt: dt,
                                     hardContactOffset: SoftBalloon.contactLambdaFalloff ? nil : wall.offset); guard body.provenanceFailureReason == nil else { return }
                 b.contactNormals[i] = ContactNormalSnapshot(vertex: i, normal: SIMD2(Float(wall.normal.x), Float(wall.normal.y)), windowID: nil)
+                if orderWall { wallContacts.append((i, wall.normal)) }
                 if holds && !normalOnly {
                     b.heldWallContacts.append(HeldWallContact(vertex: i, normal: wall.normal, offset: wall.offset,
                         friction: wall.friction, depth: -distance, used: (body.solverPositions[i] - point).dot(tangent)))
                 }
             }
         }
+        if wallContacts.count > 1 { body.preserveFlatContactOrder(wallContacts, wallOffset: wall.offset) }
         if holds && normalOnly { holdStaticWallContacts(wall, on: b) }
         if touched && !b.frameContacts.contains(where: { $0.windowID == nil && $0.normal == wall.normal }) {
             b.frameContacts.append(WindowContactObservation(normal: wall.normal, windowID: nil))

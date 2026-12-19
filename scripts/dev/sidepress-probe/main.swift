@@ -96,6 +96,7 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     case "shoulderload": SoftBalloon.gasAreaShoulderResponseEnabled = value != 0
     case "shouldershift": SoftBalloon.gasAreaShoulderReceiverShift = value
     case "shoulderdonor": SoftBalloon.gasAreaShoulderDonorScale = value
+    case "neckwclamp": SoftBalloon.neckWidthClampEnabled = value != 0
     case "arealocalcontact": SoftBalloon.diagnosticSkipAreaLocalContact = value == 0
     case "lfslack": SoftBalloon.localFillSlackRamp = value   // pressure model: edge allowance grows over this share of deflated->standard (0 off)
     case "lfwidth": SoftBalloon.localFillWidthExponent = value
@@ -107,6 +108,7 @@ for item in (ProcessInfo.processInfo.environment["BS_KNOBS"] ?? "").split(separa
     case "orderguard": SoftBalloon.membraneOrderGuard = value != 0
     case "sleepv": PhysicsWorld.sleepMaxSpeed = value   // idle sleep still threshold, m/s (0: never still)
     case "ordc": SoftBalloon.contactOrderOnFlatFaces = value != 0   // flat-face contact keeps the outline's material order
+    case "ordw": SoftBalloon.contactOrderOnLoadedWalls = value != 0   // flat-face material order also applies on window-loaded static walls
     case "marea": SoftBalloon.chamberAreaFollowsMouthOutline = value != 0   // chamber area gradient at the mouth follows the outline, not the root chord
     case "ordb": SoftBalloon.contactOrderBridgesNearFace = value != 0   // flat-face order runs include vertices resting just off the face next to a contact
     case "ordl": SoftBalloon.contactOrderLaysBridgedOnFace = value != 0   // a resting vertex put back in order is laid on the face

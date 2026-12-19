@@ -3029,9 +3029,12 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         let sNozzle: Double
         do { sNozzle = try checkedNozzleShapeParameter() }
         catch { abortSelectedGasReference(error); return }
+        let loadBlend = shoulderGasLoadBlend()
         for _ in 0..<Swift.max(SoftBalloon.neckWidthSweeps, 1) {
             var moved = false
             for c in caps {
+                let relax = c.relaxesUnderGasLoad ? c.relax * (1 - loadBlend) : c.relax
+                guard relax > 0 else { continue }
                 var cap = c.cap
                 if c.followsShapeParameter, let kf = keyframeSet {
                     cap = kf.position(c.a, s: sNozzle).distance(to: kf.position(c.b, s: sNozzle)) * c.allowance
@@ -3043,7 +3046,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                 let w = wa + wb
                 guard w > 1e-18 else { continue }
                 let n = d * (1.0 / len)
-                let excess = (len - cap) * c.relax
+                let excess = (len - cap) * relax
                 let da = n * (excess * wa / w)
                 let db = n * (-excess * wb / w)
                 workingPositions[c.a] += da
@@ -3068,6 +3071,21 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         /// 气嘴自己那几条取 1（一步到位）：它们不与边界接触耦合，半步收不住
         /// （实测 heart 从上压 0.90 档唇边仍被拉到关键形态上限的 1.76 倍）。
         var relax = 1.0
+        /// Chamber-side neck stations (`j >= 3`) relax smoothly under active gas load so the
+        /// neck can round outward into the shoulder instead of pinching into a square shelf.
+        var relaxesUnderGasLoad = false
+    }
+
+    private func shoulderGasLoadBlend() -> Double {
+        guard Self.gasAreaShoulderResponseEnabled,
+              gasLoadArea > 0,
+              hasRecentNonWallContact(),
+              areaLocalContactFloor() == nil else { return 0 }
+        let standardArea = regions.first(where: { !$0.isThroat })?.standardArea ?? 0
+        guard standardArea > 0 else { return 0 }
+        let lo = standardArea * 0.005, span = standardArea * 0.02
+        let u = Swift.min(Swift.max((gasLoadArea - lo) / span, 0), 1)
+        return u * u * (3 - 2 * u)
     }
     private var neckWidthCapCache: [NeckWidthCap] = []
     private var neckWidthCapKey: String = ""
@@ -3117,7 +3135,8 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                 if j == 2 { rootRef = w0 }                       // 站2＝气嘴区两端，颈根的参照
                 if j > 2, rootRef > 1e-9, w0 > rootRef * SoftBalloon.neckWidthSpanGuard { break }
                 out.append(NeckWidthCap(a: a, b: b, cap: w0 * SoftBalloon.neckWidthAllowance,
-                                        relax: SoftBalloon.neckWidthRelax))
+                                        relax: SoftBalloon.neckWidthRelax,
+                                        relaxesUnderGasLoad: j >= 3))
             }
         }
         if SoftBalloon.knotBeyondClampEnabled {
@@ -10580,6 +10599,29 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     /// friction-held floor vertices slide and changed the tuned floor drag (lag
     /// 19 -> 9 mm) and one side-press frame. The probe knob `ordc=0` turns it off.
     public static var contactOrderOnFlatFaces = true
+    /// Apply the same material-order rule on static screen walls when the body is
+    /// actively loaded by a window (probe knob `ordw=0` turns it off). Free wall
+    /// bounces and drags stay untouched so floor drag feel is preserved.
+    public static var contactOrderOnLoadedWalls = true
+    func hasRecentWindowContact() -> Bool {
+        guard mouthFloorContactKind.count == vertexCount,
+              mouthFloorContactStamp.count == vertexCount else { return false }
+        let cutoff = mouthFloorSubstep - 1
+        for v in 0..<vertexCount {
+            if mouthFloorContactKind[v] == 2 && mouthFloorContactStamp[v] >= cutoff { return true }
+        }
+        return false
+    }
+    func hasRecentNonWallContact() -> Bool {
+        guard mouthFloorContactKind.count == vertexCount,
+              mouthFloorContactStamp.count == vertexCount else { return false }
+        let cutoff = mouthFloorSubstep - 1
+        for v in 0..<vertexCount {
+            let kind = mouthFloorContactKind[v]
+            if (kind == 2 || kind == 3) && mouthFloorContactStamp[v] >= cutoff { return true }
+        }
+        return false
+    }
     /// Vertices resting just off the face next to a run (between two of its contacts or
     /// continuing it at either end) belong to the run: the membrane there lies on the
     /// face and only happened to end a fraction of a millimetre outside it, so it was
@@ -10595,31 +10637,45 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     /// offset: Rabbit-Cookie then leaves a 0.3 mm needle at the knot in 87 of 135 frames).
     public static var contactOrderBridgesNearFace = true
     public static var contactOrderLaysBridgedOnFace = true
-    func preserveFlatContactOrder(_ contacts: [(vertex: Int, normal: Vector2)], surface: RoundedRectSDF? = nil) {
+    func preserveFlatContactOrder(_ contacts: [(vertex: Int, normal: Vector2)], surface: RoundedRectSDF? = nil,
+                                  wallOffset: Double? = nil) {
         guard SoftBalloon.contactOrderOnFlatFaces, contacts.count > 1, provenancePoseMutationAllowed() else { return }
         var normalOf = [Int: Vector2](minimumCapacity: contacts.count)
         for c in contacts { normalOf[c.vertex] = c.normal }
         let gapFloor = ContactSolver.selfContactGapFloor
         // Face offset of each bridged vertex (absent for the contacts themselves).
         var bridgedFace: [Int: Double] = [:]
-        if SoftBalloon.contactOrderBridgesNearFace, let surface, gapFloor > 0 {
+        if SoftBalloon.contactOrderBridgesNearFace, gapFloor > 0, (surface != nil || wallOffset != nil) {
             var bridged: [Int: (normal: Vector2, offset: Double)] = [:]
             for c in contacts {
                 let n = c.normal
-                guard let face = ContactSolver.LateWindowSupport(surface: surface, normal: n) else { continue }
+                let faceOffset: Double
+                let tangentSpan: (min: Double, max: Double)?
+                if let surface {
+                    guard let face = ContactSolver.LateWindowSupport(surface: surface, normal: n) else { continue }
+                    faceOffset = face.offset
+                    tangentSpan = (face.tangentMin, face.tangentMax)
+                } else if let wallOffset {
+                    faceOffset = wallOffset
+                    tangentSpan = nil
+                } else { continue }
                 func onFace(_ v: Int) -> Bool {
                     guard normalOf[v] == nil else { return false }
                     let p = workingPositions[v]
-                    let gap = p.dot(n) - face.offset
-                    let along = n.x == 0 ? p.x : p.y
-                    return gap >= 0 && gap <= gapFloor && along > face.tangentMin && along < face.tangentMax
+                    let gap = p.dot(n) - faceOffset
+                    guard gap >= 0 && gap <= gapFloor else { return false }
+                    if let span = tangentSpan {
+                        let along = n.x == 0 ? p.x : p.y
+                        return along > span.min && along < span.max
+                    }
+                    return true
                 }
                 // Both ways along the outline from this contact, through the vertices
                 // resting just off the same face (a contact of another face ends it).
                 for forward in [true, false] {
                     var v = forward ? nextVertex[c.vertex] : prevVertex[c.vertex], steps = 0
                     while steps < vertexCount, onFace(v) {
-                        if bridged[v] == nil { bridged[v] = (n, face.offset) }
+                        if bridged[v] == nil { bridged[v] = (n, faceOffset) }
                         v = forward ? nextVertex[v] : prevVertex[v]; steps += 1
                     }
                 }
@@ -11181,7 +11237,10 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     /// edge receive only opposite normal displacements, with inverse mass and
     /// edge interpolation weights. A supported point has zero inverse mass.
     static func resolveNewAreaCrossing(_ corners: [Int], from start: [Vector2], to end: inout [Vector2],
-                                       inverseMass: [Double], floorNormal: Vector2, floorOffset: Double) -> Bool {
+                                       inverseMass: [Double], floorNormal: Vector2, floorOffset: Double,
+                                       wallPlanes: [(normal: Vector2, offset: Double)] = [],
+                                       nextVertex: [Int]? = nil, prevVertex: [Int]? = nil,
+                                       loopRange: (start: Int, count: Int)? = nil) -> Bool {
         let original = corners.map { start[$0] }, moved = corners.map { end[$0] }
         guard PolygonMath.segmentsIntersect(moved[0], moved[1], moved[2], moved[3]),
               !PolygonMath.segmentsIntersect(original[0], original[1], original[2], original[3]),
@@ -11203,7 +11262,49 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         let trial = [(v, end[v] + impulse * inverseMass[v]),
                      (a, end[a] - impulse * (va * inverseMass[a])),
                      (b, end[b] - impulse * (vb * inverseMass[b]))]
-        guard trial.allSatisfy({ i, p in p.dot(floorNormal) >= min(floorOffset, end[i].dot(floorNormal)) - 1e-12 }) else { return false }
+        guard trial.allSatisfy({ i, p in
+            guard p.dot(floorNormal) >= min(floorOffset, end[i].dot(floorNormal)) - 1e-12 else { return false }
+            for wall in wallPlanes {
+                if p.dot(wall.normal) < min(wall.offset, end[i].dot(wall.normal)) - 1e-12 { return false }
+            }
+            return true
+        }) else { return false }
+        if let nextVertex, let prevVertex, let loopRange {
+            @inline(__always) func cand(_ idx: Int) -> Vector2 {
+                if idx == v { return trial[0].1 }
+                if idx == a { return trial[1].1 }
+                if idx == b { return trial[2].1 }
+                return end[idx]
+            }
+            var affected: [Int] = []
+            affected.reserveCapacity(5)
+            if inverseMass[v] > 0 { affected.append(prevVertex[v]); affected.append(v) }
+            if inverseMass[a] > 0 { affected.append(prevVertex[a]); affected.append(a) }
+            if inverseMass[b] > 0 { affected.append(a); affected.append(b) }
+            let stop = loopRange.start + loopRange.count
+            var seen = 0
+            for ai in affected {
+                let isDup = affected.prefix(seen).contains(ai)
+                seen += 1
+                if isDup { continue }
+                let ai1 = nextVertex[ai]
+                let oa = end[ai], ob = end[ai1]
+                let na = cand(ai), nb = cand(ai1)
+                let minX = min(na.x, nb.x), maxX = max(na.x, nb.x)
+                let minY = min(na.y, nb.y), maxY = max(na.y, nb.y)
+                for j in loopRange.start..<stop {
+                    let j1 = nextVertex[j]
+                    if j == ai || j == ai1 || j1 == ai || j1 == ai1 { continue }
+                    let nc = cand(j), nd = cand(j1)
+                    if max(nc.x, nd.x) < minX || min(nc.x, nd.x) > maxX
+                        || max(nc.y, nd.y) < minY || min(nc.y, nd.y) > maxY { continue }
+                    if PolygonMath.segmentsIntersect(na, nb, nc, nd),
+                       !PolygonMath.segmentsIntersect(oa, ob, end[j], end[j1]) {
+                        return false
+                    }
+                }
+            }
+        }
         for (i, p) in trial { end[i] = p }
         return true
     }
@@ -11221,13 +11322,31 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         return (mouthFloorContactNormal[v], mouthFloorContactOffset[v])
     }
 
+    /// Resolve any self-crossings newly created since substep start before the
+    /// final free-wall-gap pass, under the same wall+window support guard.
+    func resolveLateLocalPressureContacts() {
+        guard selfCCDStartPositions.count == vertexCount,
+              let (normal, offset) = areaLocalContactFloor() else { return }
+        resolveAreaLocalContacts(from: selfCCDStartPositions, floorNormal: normal, floorOffset: offset)
+    }
+
     /// Check the final pressure displacement, after its rigid component was
-    /// removed. This bounded local scan runs only when the mouth has wall
+    /// removed. This full same-loop scan runs only when the mouth has wall
     /// support and a window is loading the membrane.
     private func resolveAreaLocalContacts(from start: [Vector2], floorNormal: Vector2, floorOffset: Double) {
-        let n = vertexCount, ring = Self.numericalSelfContactLocalRing
-        let inverseMass = (0..<n).map { v in
-            mouthFloorContactStamp[v] >= mouthFloorSubstep - 1 ? 0 : 1 / workingMasses[v]
+        let n = vertexCount
+        guard n >= 4, start.count == n, workingMasses.count == n else { return }
+        let wallPlanes = currentNumericalEndpointWallPlanes
+        let cutoff = mouthFloorSubstep - 1
+        let inverseMass: [Double] = (0..<n).map { v in
+            if mouthFloorContactStamp.count == n && mouthFloorContactStamp[v] >= cutoff {
+                if mouthFloorContactKind[v] == 2 { return 0.0 }
+                if workingPositions[v].dot(floorNormal) - floorOffset <= 1e-4 { return 0.0 }
+            }
+            for wall in wallPlanes {
+                if workingPositions[v].dot(wall.normal) - wall.offset <= 1e-4 { return 0.0 }
+            }
+            return 1.0 / workingMasses[v]
         }
         var end = workingPositions
         var lo = [Vector2](repeating: .zero, count: n), hi = lo
@@ -11241,18 +11360,22 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                                 y: max(start[i].y, start[j].y, end[i].y, end[j].y))
             }
             var touched = false
-            for i in 0..<n {
-                let i1 = nextVertex[i]
-                var j = i1
-                for _ in 2...ring {
-                    j = nextVertex[j]
-                    let j1 = nextVertex[j]
-                    if j == i || j1 == i { break }
-                    guard lo[i].x <= hi[j].x, lo[j].x <= hi[i].x,
-                          lo[i].y <= hi[j].y, lo[j].y <= hi[i].y else { continue }
-                    if Self.resolveNewAreaCrossing([i, i1, j, j1], from: start, to: &end,
-                                                   inverseMass: inverseMass, floorNormal: floorNormal,
-                                                   floorOffset: floorOffset) { touched = true }
+            for range in loopRanges where range.count >= 4 {
+                let stop = range.start + range.count
+                for i in range.start..<stop {
+                    let i1 = nextVertex[i]
+                    if i + 2 >= stop { continue }
+                    for j in (i + 2)..<stop {
+                        let j1 = nextVertex[j]
+                        if j == i1 || j1 == i { continue }
+                        guard lo[i].x <= hi[j].x, lo[j].x <= hi[i].x,
+                              lo[i].y <= hi[j].y, lo[j].y <= hi[i].y else { continue }
+                        if Self.resolveNewAreaCrossing([i, i1, j, j1], from: start, to: &end,
+                                                       inverseMass: inverseMass, floorNormal: floorNormal,
+                                                       floorOffset: floorOffset, wallPlanes: wallPlanes,
+                                                       nextVertex: nextVertex, prevVertex: prevVertex,
+                                                       loopRange: (range.start, range.count)) { touched = true }
+                    }
                 }
             }
             if !touched { break }
@@ -11336,7 +11459,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     /// Diagnostic displacement of the receiving region, in local membrane radii.
     public static var gasAreaShoulderReceiverShift = 0.0
     /// Diagnostic scale for pressure available to redistribute from the tube.
-    public static var gasAreaShoulderDonorScale = 1.0
+    public static var gasAreaShoulderDonorScale = 0.75
 
     /// Replaces the mouth piece's steps by their best rigid motion; false when there is no piece.
     private func gasAreaRigidMouthStep(_ step: inout [Vector2]) -> Bool {
@@ -11386,8 +11509,11 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             // of the current outline, the last vertex weighted by the part of its edge inside, and
             // the sum is divided by the covered length in mean edges. With even edges this is the
             // window above; gathered vertices (zero-length edges) neither stretch nor dilute it.
+            // Under active gas load, smoothly blend into arc-length smoothing so the shoulder-to-body
+            // mesh-density jump does not bend into an S-kink while free drop/drag stay unchanged.
+            let arcBlend = Self.gasAreaSmoothByArcLength ? 1.0 : (c < 0 && gasLoadDrive > 0 ? shoulderGasLoadBlend() : 0.0)
             var meanEdge = 0.0
-            if Self.gasAreaSmoothByArcLength {
+            if arcBlend > 0 {
                 var total = 0.0, count = 0
                 for v in 0..<vertexCount where member[v] && member[nextVertex[v]] {
                     total += (workingPositions[nextVertex[v]] - workingPositions[v]).length; count += 1
@@ -11413,7 +11539,16 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                 }
                 return sum * (1.0 / (1 + covered / meanEdge))
             }
-            let smooth: (Int) -> Vector2 = meanEdge > 1e-12 ? smoothedByArc : smoothed
+            let smooth: (Int) -> Vector2
+            if arcBlend >= 1.0 && meanEdge > 1e-12 {
+                smooth = smoothedByArc
+            } else if arcBlend > 0 && meanEdge > 1e-12 {
+                smooth = { v in
+                    smoothed(v) * (1 - arcBlend) + smoothedByArc(v) * arcBlend
+                }
+            } else {
+                smooth = smoothed
+            }
             // The area change per unit step is the plain gradient dotted with the smoothed field.
             for k in ids.indices { grads[k] = smooth(ids[k]); g2 += gradsIn[k].dot(grads[k]) }
             for k in mouthIDs.indices { mouthGrads[k] = smooth(mouthIDs[k]); g2 += mouthGradsIn[k].dot(mouthGrads[k]) }
@@ -14994,7 +15129,10 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             let toMouth = (1 - t) * (1 - t), toBody = t * t
             let envelope = 16 * toMouth * toBody
             weights[i] = weight
-            donors[i] = section.opening * min(1, donorScale * envelope * toMouth)
+            // 16 * t^2 * (1 - t)^4 peaks at 256/729 (t = 1/3); scale to unit peak so
+            // donorScale = 1 uses the full C^2 kernel without plateau clipping.
+            let donorKernel = (729.0 / 256.0) * envelope * toMouth
+            donors[i] = section.opening * min(1, donorScale * donorKernel)
             donorBudget += weight * donors[i]
             let shortage = arc * section.shortage
             missingArea += shortage
@@ -18022,9 +18160,65 @@ extension SoftBalloon {
                     let den = wv + (1 - t) * (1 - t) * wa + t * t * wb
                     guard den > 0, c > 0 else { continue }
                     let lambda = c / den
-                    pos[v] += dir * (wv * lambda)
-                    pos[e] -= dir * ((1 - t) * wa * lambda)
-                    pos[f] -= dir * (t * wb * lambda)
+                    let oldV = pos[v], oldE = pos[e], oldF = pos[f]
+                    let newV = oldV + dir * (wv * lambda)
+                    let newE = oldE - dir * ((1 - t) * wa * lambda)
+                    let newF = oldF - dir * (t * wb * lambda)
+                    // Never push a vertex deeper past a static screen wall plane.
+                    let wallPlanes = currentNumericalEndpointWallPlanes
+                    if !wallPlanes.isEmpty {
+                        var hitsWall = false
+                        for wall in wallPlanes {
+                            if (wv > 0 && newV.dot(wall.normal) < Swift.min(wall.offset, oldV.dot(wall.normal)) - 1e-12)
+                                || (wa > 0 && newE.dot(wall.normal) < Swift.min(wall.offset, oldE.dot(wall.normal)) - 1e-12)
+                                || (wb > 0 && newF.dot(wall.normal) < Swift.min(wall.offset, oldF.dot(wall.normal)) - 1e-12) {
+                                hitsWall = true
+                                break
+                            }
+                        }
+                        if hitsWall { continue }
+                    }
+                    // Never introduce a new segment crossing between the moved incident
+                    // edges and any non-adjacent edge on the outline.
+                    do {
+                        @inline(__always) func cand(_ idx: Int) -> Vector2 {
+                            idx == v ? newV : (idx == e ? newE : (idx == f ? newF : pos[idx]))
+                        }
+                        var affected: [Int] = []
+                        affected.reserveCapacity(5)
+                        if wv > 0 { affected.append(prevVertex[v]); affected.append(v) }
+                        if wa > 0 { affected.append(prevVertex[e]); affected.append(e) }
+                        if wb > 0 { affected.append(e); affected.append(f) }
+                        var createsCrossing = false
+                        var seen = 0
+                        for ai in affected {
+                            let isDup = affected.prefix(seen).contains(ai)
+                            seen += 1
+                            if isDup { continue }
+                            let ai1 = nextVertex[ai]
+                            let oa = pos[ai], ob = pos[ai1]
+                            let na = cand(ai), nb = cand(ai1)
+                            let minX = Swift.min(na.x, nb.x), maxX = Swift.max(na.x, nb.x)
+                            let minY = Swift.min(na.y, nb.y), maxY = Swift.max(na.y, nb.y)
+                            for j in 0..<n {
+                                let j1 = nextVertex[j]
+                                if j == ai || j == ai1 || j1 == ai || j1 == ai1 { continue }
+                                let nc = cand(j), nd = cand(j1)
+                                if Swift.max(nc.x, nd.x) < minX || Swift.min(nc.x, nd.x) > maxX
+                                    || Swift.max(nc.y, nd.y) < minY || Swift.min(nc.y, nd.y) > maxY { continue }
+                                if PolygonMath.segmentsIntersect(na, nb, nc, nd),
+                                   !PolygonMath.segmentsIntersect(oa, ob, pos[j], pos[j1]) {
+                                    createsCrossing = true
+                                    break
+                                }
+                            }
+                            if createsCrossing { break }
+                        }
+                        if createsCrossing { continue }
+                    }
+                    pos[v] = newV
+                    pos[e] = newE
+                    pos[f] = newF
                     any = true; moved = true
                     // The count is read under the lock too: bodies run this pass on several workers.
                     Self.diagnosticCounterLock.lock()

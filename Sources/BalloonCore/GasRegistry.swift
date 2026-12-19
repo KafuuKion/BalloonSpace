@@ -113,11 +113,12 @@ public struct GasSpecies: RawRepresentable, Hashable, Codable, Sendable {
         return m
     }()
     /// 与`gasSlots`同序的摩尔质量缓存，kg/mol。`meanMolarMass`每子步每腔都要读，
-    /// 走这张表就不必在热路径上反复做字符串哈希；覆盖表或注册表一变就重算。
-    static var slotMolarMass: [Double] =
+    /// 走这张表就不必在热路径上反复做字符串哈希；稳定注册表拒绝摩尔质量覆盖与自定义气体，
+    /// 因此保持为不可变常量以避免并发读写竞争。
+    static let slotMolarMass: [Double] =
         GasSpecies.builtInDefinitions.filter { !$0.isLiquid }.map { $0.molarMass }
 
-    private static var overrideStorage: [String: Double] = [:]
+    private static let overrideStorage: [String: Double] = [:]
 
     /// 逐气体的摩尔质量覆盖（决策159，需求方2026-09-17需求6「气体类型配置」），kg/mol。
     /// 键为`rawValue`。由`PhysicsWorld.updateSettings`从设置同步过来；非法值忽略。
@@ -127,8 +128,6 @@ public struct GasSpecies: RawRepresentable, Hashable, Codable, Sendable {
         get { overrideStorage }
         set {
             precondition(newValue.isEmpty, "Stable daily registry rejects molar mass overrides")
-            overrideStorage = newValue
-            refreshMolarMassCache()
         }
     }
 
@@ -138,10 +137,6 @@ public struct GasSpecies: RawRepresentable, Hashable, Codable, Sendable {
     public static func registerCustomGases(_ custom: [GasDefinition]) -> [GasDefinition] {
         precondition(custom.isEmpty, "Stable daily registry rejects custom gases")
         return []
-    }
-
-    private static func refreshMolarMassCache() {
-        slotMolarMass = gasSlots.map { $0.molarMass }
     }
 
     /// 注册表里的定义；没注册时为nil。
