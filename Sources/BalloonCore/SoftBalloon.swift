@@ -11568,6 +11568,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             }
             g2 += balanceGasShoulderField(&grads, original: gradsIn, ids: ids, neck: neck, goal: goal.points,
                                           pressureStep: estimatedStep)
+            g2 += fairLoadedNeck(&grads, original: gradsIn, ids: ids, neck: neck, pressureStep: estimatedStep)
         }
         guard g2 > 1e-18 else { return }
         var dl = -c / g2
@@ -15065,6 +15066,63 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         return neck
     }
 
+    /// Smooth a loaded wall's proposed pressure step in material order. Sample at
+    /// equal arc intervals so a change in mesh density cannot stamp a crease into
+    /// the neck. The seven-point quadratic fit preserves linear and quadratic profiles.
+    private func fairLoadedNeck(_ field: inout [Vector2], original: [Vector2], ids: [Int],
+                                neck: GasLoadNeck, pressureStep: Double) -> Double {
+        let blend = shoulderGasLoadBlend()
+        guard blend > 0, pressureStep.isFinite, pressureStep > 1e-12 else { return 0 }
+        var index = [Int](repeating: -1, count: vertexCount)
+        for i in ids.indices { index[ids[i]] = i }
+        var derivative = 0.0
+        for left in [true, false] {
+            // Root (j = 2) is a fixed endpoint. Stop at the first supported
+            // vertex so the stencil cannot pull a flat contact off the window.
+            let root = left ? neck.rootA : neck.rootB
+            guard index[root] >= 0 else { continue }
+            var slots = [index[root]]
+            for pair in neck.shoulderSections {
+                let v = left ? pair.0 : pair.1
+                guard index[v] >= 0 else { break }
+                slots.append(index[v])
+                if penetrationNow[v] > 0 || lastPenetration[v] > 0 ||
+                    mouthFloorContactStamp[v] >= mouthFloorSubstep - 1 { break }
+            }
+            guard slots.count >= 7 else { continue }
+            let points = slots.map { workingPositions[ids[$0]] + field[$0] * pressureStep }
+            let last = points.count - 1
+            var arc = [Double](repeating: 0, count: points.count)
+            for i in 1...last { arc[i] = arc[i - 1] + points[i].distance(to: points[i - 1]) }
+            for i in 1..<last {
+                let reach = min(arc[last] * 0.22, arc[i], arc[last] - arc[i])
+                guard reach > 1e-9 else { continue }
+                func sample(_ offset: Double) -> Vector2 {
+                    let target = arc[i] + offset
+                    var j = i
+                    while j > 0 && arc[j] > target { j -= 1 }
+                    while j + 1 < last && arc[j + 1] < target { j += 1 }
+                    let t = (target - arc[j]) / max(1e-12, arc[j + 1] - arc[j])
+                    return points[j] + (points[j + 1] - points[j]) * t
+                }
+                let h = reach / 3, a = sample(-h), b = sample(h)
+                let tangent = (b - a).normalized()
+                let normal = Vector2(x: -tangent.y, y: tangent.x)
+                let near = (a + b - points[i] * 2) * 6
+                let mid = (sample(-2 * h) + sample(2 * h) - points[i] * 2) * 3
+                let far = (sample(-reach) + sample(reach) - points[i] * 2) * 2
+                // Bound the normal correction by this vertex's pressure displacement.
+                // The area solver accounts for it before removing rigid motion.
+                let k = slots[i], limit = field[k].length
+                let correction = (near + mid - far).dot(normal) / (21 * pressureStep)
+                let delta = normal * (blend * min(limit, max(-limit, correction)))
+                field[k] += delta
+                derivative += original[k].dot(delta)
+            }
+        }
+        return derivative
+    }
+
     /// Distribute a pressured neck's positive transverse response over the material length
     /// between the knot and shoulder. Fit one smooth pressure adjustment to the full loaded
     /// width profile. The two overlapping distributions meet the surrounding membrane with
@@ -15429,6 +15487,16 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                 c[i] = min(max(weight[i] * tubeCoordinate + (1 - weight[i]) * free, -1), 1)
             }
             localFillLimit(&c, limits: limits, lower: &lower, upper: &upper)
+            // The hole subtracts area from this chamber; it is not a gas
+            // pocket. A closed inner loop cannot share the outer chain's
+            // area correction: its independent mean would jump when the
+            // first section opens. Carry it on the chamber's authored path
+            // throughout the solve, including each area evaluation.
+            if usesSections {
+                for range in loopRanges.dropFirst() {
+                    for i in range.start..<(range.start + range.count) { c[i] = s0 }
+                }
+            }
         }
         func excess(_ shift: Double) -> Double {
             field(shift)
