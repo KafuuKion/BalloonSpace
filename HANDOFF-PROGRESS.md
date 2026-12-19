@@ -8,7 +8,14 @@
 - 查法：`grep -n '^- 2026-12-06 21:33' docs/handoff/2d-progress-log-20261202-20261207.md`。
 - 那个文件约 19 万字，不要整篇读。
 
-## 当前状态（2026-12-19 P6 收尾，版本 1.5.112 build 162）
+## 当前状态（2026-12-19，1.5.113 build 163）
+
+- 本机[Release应用包](build/BalloonSpace-SVGNextCandidate-1.5.113.app)由`29e3ab748`构建，`source_tree_state=clean`。严格签名、包内运行时和CLI帮助校验通过。保留1.5.111及1.5.112。SVG继续暂缓。
+- 七族受压颈部按弧长平滑，结口前三站保留。Treble重新充气最大单帧形变从200.7mm降至15.1mm，原断言保留。[P7验收记录](data/investigations/neck-pressure-20261212/p7/README.md)含对比图、视频位置和Notes的逐帧检查结果。
+- 13套并发Release测试73/73通过，0次SIGABRT。手感与1.5.112一致。rpop 392例、wsweep 840例均通过，存储检查无问题。
+- [7组历史资料冷存索引](data/indexes/cold-archive-20261219.md)记录私有Drive目录、文件ID和校验值。本地原件保留。
+
+## 历史状态（2026-12-19 P6，1.5.112 build 162）
 
 - **P6 物理算法收尾完毕并分两笔提交**（Commit 1 保留既有 12-12/12-15 暂存改动与 b161 基线；Commit 2 为 P6 修复、测试、证据与 `1.5.112` build `162` 升版），随后构建 Release `.app` 并推送 `origin/main`。SVG 按用户要求继续暂缓。详情、图表与探针 SHA-256 见 [P6 记录](data/investigations/neck-pressure-20261212/p6/README.md)。
 - **颈肩鼓包与近结口方角改善**：`balanceGasShoulderField` 供体 C² 核补齐单位峰值系数 `729.0 / 256.0` 并取 `gasAreaShoulderDonorScale = 0.75`；新增 `shoulderGasLoadBlend()`（仅在 `hasRecentNonWallContact() && areaLocalContactFloor() == nil` 时从 `0.5%` 到 `2.5%` 平滑爬升），受压时放松 `j >= 3` 横向封顶并保留结口（`j = 0, 1, 2`），同时在 `projectGasAreaUniform` 中按该权重过渡至弧长平滑 `smoothedByArc`。对比图见 [all7-neck-p6final-f300.png](data/investigations/neck-pressure-20261212/p6/all7-neck-p6final-f300.png) 与 [donut-shoulder-p6final.png](data/investigations/neck-pressure-20261212/p6/donut-shoulder-p6final.png)。
@@ -161,3 +168,5 @@ P4已验证事项见下方检查点；P4向法线推悬空根的失败候选已�
   - **增量改动**：`Sources/BalloonCore/GasRegistry.swift`（`slotMolarMass` / `overrideStorage` 改为不可变 `static let`，消除并行 Swift Testing SIGABRT）、`Sources/BalloonCore/SoftBalloon.swift`（`gasAreaShoulderDonorScale = 0.75`；新增 `hasRecentNonWallContact()` 与 `shoulderGasLoadBlend()`，仅在非墙面接触且不贴地锁住时放松 `j >= 3` 并过渡到 `smoothedByArc`，保留结口 `j = 0, 1, 2`）、`scripts/dev/sidepress-probe/main.swift`（`neckwclamp` 旋钮）、`packaging/SVGNext-Info.plist`（`1.5.112` / `162`）。
   - **验证**：`p-p6final-v2`（SHA-256 `392a91a70edad5058c3afb00cf1cd4c63471a04fb5d1e817e64837cdf8cf72ed`）`feelknobs` 与基线完全相同（`36.7,18.6,15.7,13.1 mm | lag mean 19.5 max 29.2 mm, overshoot 67.9 mm | height compression 27.9 mm`）；定向 Release 复测 `rabbitCookieWindowPress` PASS（`floorPen 0.0 mm`, `ovhR 6.909 mm`, `knotRev 3.782 mm`）、`heldShoulderOpensWithTheNeck` 9/9 PASS（`reversal 0.0 mm`）、`AreaLocalContactTests` 4/4 PASS；13 套（73 项）并发跑零 SIGABRT。`ProductionReproTests.prodInflateDeflateSnapshotsAreContinuous` 中 `treble retie toStandard` 仍为 `200.7 mm/frame`（< `150 mm/frame`），其余 6 族与该套件其余项全过。`storage_check.py` `ok=true`、`issues=[]`。
   - **交接**：残余颈中段波纹带、`treble retie toStandard` 与 SVG 一并移交后续全新重构会话（已整理 Google Drive 交接包供 Gemini Web Neon 审计与设计）。
+
+- 2026-12-19 15:21（GMT+8）完成本机1.5.113 build 163构建。基于`5f6c072df`，`e8023cbb2`记录冷存回执，`29e3ab748`修复受压颈中段波纹及重新充气时的内孔跳变。9组肩部宽度反转均为0，Rabbit-Cookie地板穿透0mm。13套并发Release测试全部通过，退避返回与快速扫窗共1232例无失败、掉落或抛出。构建后存储检查`ok=true`、`issues=[]`。详见[P7验收记录](data/investigations/neck-pressure-20261212/p7/README.md)。
