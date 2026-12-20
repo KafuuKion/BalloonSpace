@@ -1,6 +1,8 @@
 # BalloonSpace历史资料冷存
 
-2026-12-19按[归档清单](<redacted-private-drive-link>)全文末节的修订范围，从`main`的`5f6c072df`工作区归档7组未跟踪载荷。只收录表中目录下通过筛查的内容。保留本地原件、已跟踪的审计回执与引用路径。第4组仍有`experiment_history.py`和`history_identity.py`引用。
+2026-12-19从`main@5f6c072df`建立7组冷存，范围见[原归档清单](<redacted-private-drive-link>)末节。本机后续整理按[1.5.113清单](<redacted-private-drive-link>)执行。表中路径是冷存包内的原始位置。恢复请使用Drive，日常查询只读取项目内保留的索引。
+
+截至本机审计，已迁出62265项。第02组与两个独立Git仓库重合的5669项仍随原仓库保留，以保护未入包的Git和GitAI数据。第04组保留Git跟踪的程序、映射和回执，原始数据池由Drive恢复。第06组保留空的`data/exports/`作为新交付入口。
 
 ## 恢复入口
 
@@ -36,4 +38,8 @@
 | 06 | `f9f47fccebf74c75f8ec867ae1574343c82a733271088e334bb5a10aea4a924a` |
 | 07 | `7427753599b84d30c2b05eace47945245532c3d192c523bbe092378344d06880` |
 
-本地7组均已独立恢复并对照成员清单，分卷重新拼接后整包校验一致。临时回执在`$TMPDIR/bs-cold-abdt19a4/ready/`的`*.receipt.json`、`*.members.jsonl`和`drive96/`。
+归档时已独立恢复7组并对照成员清单，分卷按序拼接后整包校验一致。本机整理时重新核对云端43个文件的ID、归属、修改时间、大小和SHA-256，均与回执一致。
+
+## 历史查询
+
+关键词、旧提交号和文档路径可直接按[历史查询说明](experiment-history.md)检索。完整旧源码正文和已退役的空目录明细按需恢复第04组。在独立目录放置与`fce6ba8a8`对应的已跟踪文件，再将核验过的第04组解压到该目录，按[原始读取说明](../investigations/project-cleanup-audit-20261115/preservation/README.md)运行读取程序。保留当前项目和本地用户资料原样。

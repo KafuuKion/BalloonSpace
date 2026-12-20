@@ -36,9 +36,7 @@ let package = Package(
             swiftSettings: flags("BalloonSpace") + windowCaptureQA,
             linkerSettings: [.linkedFramework("AppKit"), .linkedFramework("QuartzCore"), .linkedFramework("Metal"), .linkedFramework("CoreGraphics"), .linkedFramework("CoreVideo"), .linkedFramework("IOKit"), .linkedFramework("Accelerate"), .linkedFramework("CoreMotion")]),
         // Swift Testing behaviour regressions; run in release via scripts/dev/run_release_tests.sh.
-        // ContactTests.swift (provenance/certificate machinery) is a deletion candidate and stays out.
-        .testTarget(name: "BalloonCoreTests", dependencies: ["BalloonCore"], path: "Tests/BalloonCoreTests",
-            exclude: ["ContactTests.swift"]),
+        .testTarget(name: "BalloonCoreTests", dependencies: ["BalloonCore"], path: "Tests/BalloonCoreTests"),
         .testTarget(name: "BalloonMeshKitTests", dependencies: ["BalloonMeshKit", "BalloonCore"], path: "Tests/BalloonMeshKitTests",
             resources: [.copy("Fixtures")]),
         // App-level product rules, importing the executable module @testable (no AppKit run loop).

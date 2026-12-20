@@ -13,7 +13,8 @@
 - 本机[Release应用包](build/BalloonSpace-SVGNextCandidate-1.5.113.app)由`29e3ab748`构建，`source_tree_state=clean`。严格签名、包内运行时和CLI帮助校验通过。保留1.5.111及1.5.112。SVG继续暂缓。
 - 七族受压颈部按弧长平滑，结口前三站保留。Treble重新充气最大单帧形变从200.7mm降至15.1mm，原断言保留。[P7验收记录](data/investigations/neck-pressure-20261212/p7/README.md)含对比图、视频位置和Notes的逐帧检查结果。
 - 13套并发Release测试73/73通过，0次SIGABRT。手感与1.5.112一致。rpop 392例、wsweep 840例均通过，存储检查无问题。
-- [7组历史资料冷存索引](data/indexes/cold-archive-20261219.md)记录私有Drive目录、文件ID和校验值。本地原件保留。
+- [本机审计与清理](data/indexes/local-audit-20261219.md)已核对7组历史资料。日常查询保留在项目内，旧源码正文及历史交付物按[Drive冷存索引](data/indexes/cold-archive-20261219.md)恢复。P7临时目录仅保留两份成片，其他临时探针及过程数据已清理。
+- 本机审计另跑默认Release测试432项，397项通过、28项跳过、1项取消、6项失败。失败涉及塌陷对照、退避返回和Rabbit-Cookie水球受压，均已在清理前的`fce6ba8a8`复现。详见[对照记录](data/indexes/local-audit-20261219.md#release复核)。
 
 ## 历史状态（2026-12-19 P6，1.5.112 build 162）
 

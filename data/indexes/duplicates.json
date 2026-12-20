@@ -10,8 +10,8 @@
   "restore_entry": "data/archives/consolidation-forensic-records-20261014/README.md",
   "instructions": "Historical full hash census is cold. Extract only needed members into a NEW empty directory, verify the original member SHA, and query that disposable extraction; current compact summary and dispositions stay live.",
   "current_cleanup": {
-    "entry": "data/investigations/project-cleanup-audit-20261115/preservation/README.md",
-    "identity": "SHA256 content pools; source path mappings and xz carriers under current cleanup preservation",
+    "entry": "data/indexes/cold-archive-20261219.md",
+    "identity": "Historical SHA256 pools and source maps are in Drive group 04. Use the tracked preservation reader in a separate restored checkout.",
     "prior_census": "historical evidence; old carriers retired by approved A-G cleanup"
   }
 }

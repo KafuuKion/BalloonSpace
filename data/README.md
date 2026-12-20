@@ -4,6 +4,8 @@
 
 ## 保存位置
 
+2026-12-19的7组历史资料通过[Drive冷存索引](indexes/cold-archive-20261219.md)恢复。原始导出、旧版恢复包和历史源码池按需读取。现行程序、测试与历史查询使用正常目录中的文件。
+
 - [investigations](investigations/)保存各专题调查、实验条件、结果和必要恢复输入；[tests](tests/)保存既有测试记录。
 - [archives](archives/README.md)保存冷载体和恢复说明；[indexes](indexes/)保存可检索的身份、路径与生命周期索引；`exports/`保存对外交付和回执（只在原 Mac 本地，从未进入 Git）。
 - 许多专题和索引里的证据链接指向 ignored 或只在原 Mac/Drive 上的资料（`git log --all -- <路径>` 为空）。在别的检出里缺失是预期的，不要当成断链删掉。

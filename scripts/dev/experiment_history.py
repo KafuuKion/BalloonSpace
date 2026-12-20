@@ -42,7 +42,12 @@ def main() -> int:
             command = [sys.executable, "-B", str(READER), "--source", args.source]
             if args.sha256:
                 command += ["--sha256", args.sha256]
-            return subprocess.run(command).returncode
+            result = subprocess.run(command, stderr=subprocess.PIPE)
+            sys.stderr.buffer.write(result.stderr)
+            if result.returncode and any(text in result.stderr for text in
+                                         (b"no preserved body", b"unavailable from a normal pool")):
+                print("如需查询冷存的历史源码，请按data/indexes/cold-archive-20261219.md恢复第04组。", file=sys.stderr)
+            return result.returncode
         else:
             rows = []
             with INDEX.open(encoding="utf-8") as stream:

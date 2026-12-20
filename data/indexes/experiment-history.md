@@ -16,7 +16,7 @@ python3 -B scripts/dev/experiment_history.py --identity c3df95ef7
 python3 -B scripts/dev/history_identity.py --path 'PROJECT_STATUS.md#2026-11-07-mac已安全收束并范围提交两包同步仍被审核阻断'
 ```
 
-`history_identity.py --path`要读 ignored 的`data/investigations/project-cleanup-audit-20261115/followup-review/implementation-20261116/raw/`。本检出没有该目录，运行报 No such file（2026-12-07 实测）。没有时直接在[迁移表](document-history-map.json)里搜锚点，再读`docs/handoff/entry-history-20261116/`里的原字节副本。
+旧路径查询直接读取Git内的[迁移表](document-history-map.json)和历史索引。需要旧源码正文或完整迁移明细时，按[冷存索引](cold-archive-20261219.md)在独立目录恢复第04组。
 
 可用`--field`限制目标、方法、条件、结论、采用、代码或来源字段；`--case`精确选择ID，`--json`输出结构化结果。默认按文字导航。
 

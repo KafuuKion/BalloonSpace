@@ -1,4 +1,12 @@
-## 2026-11-15 当前归并入口
+## 2026-12-19 本机恢复入口
+
+[Drive冷存索引](../indexes/cold-archive-20261219.md)提供7组资料的文件ID、分卷顺序和SHA-256。历史源码池在第04组。当前项目只使用正常目录中的工作文件。
+
+### 已完成的SwiftPM任务
+
+20条已退役的本机任务记录保留了各自的来源和日期。第03组保存交互审计、验证和交付资料，第02组保存缓存退役回执。按本机任务登记表的`archive_members`选择分组和包内成员。两个独立Git仓库的原始Git和GitAI数据仍在本地保护目录。
+
+## 2026-11-15 归并入口
 
 本轮暂停清理已按A-G批准退役大部分旧载体，以下表格保存历史核验结果。当前有用代码、配置、输入和结论通过[源码检索入口](../investigations/project-cleanup-audit-20261115/preservation/README.md)读取，具体处置见[最终报告](../investigations/project-cleanup-audit-20261115/FINAL-REPORT.md)。
 
@@ -12,8 +20,8 @@ Useful recovery data remains outside the disposable root `__deprecated/`. A succ
 
 | Current package | Recovery entry | Reviewed scope |
 |---|---|---|
-| `balloonspace-b94-recovery-20261127` | [README.md](balloonspace-b94-recovery-20261127/README.md) | build94签名包、源码增量与恢复记录。 |
-| `interaction-audit-20261129` | [README.md](interaction-audit-20261129/README.md) | 外部交互审计保全载体与恢复回执。 |
+| `balloonspace-b94-recovery-20261127` | [Drive第05组](../indexes/cold-archive-20261219.md) | build94签名包、源码增量与恢复记录。 |
+| [交互审计本地保留项](interaction-audit-20261129/) | [Drive第02及03组](../indexes/cold-archive-20261219.md) | 本地保留两个独立Git仓库和未归档原件。 |
 | `g2-fluid-demonstrator-20261002` | [README.md](g2-fluid-demonstrator-20261002/README.md) | 310 regular files / 31,880,410 logical bytes; all 290 delivery-manifest entries and the complete source-tree inventory verified, with an independent full restore passed. Restore the preserved `source/task-2` tree using the linked metadata recipe and `verify_source_tree.py`. Limitation: the historical Codex worktree registration is prunable; unknown dirty/untracked data from that old worktree is not claimed recoverable. |
 | `managed-successor-source-evidence-20261008-20261015` | [README.md](managed-successor-source-evidence-20261008-20261015/README.md) | 4,142 work source/evidence files plus 17 unchanged original `.tar.xz` packages verified; original directory moved to the dated Codex `__deprecated` batch, not deleted. |
 | `codex-oct03-shared-git-recovery-20261015` | [README.md](codex-oct03-shared-git-recovery-20261015/README.md) | Two shallow shared Git stores independently restored: 37 refs/20,348 objects (including 3 unreachable) and 1 ref/16,711 objects; 12 exact dirty/untracked source files preserved. Worktree lifecycle unchanged. |

@@ -18,7 +18,7 @@ macOS桌面软体气球项目。1.5.x 生产线冻结在 1.5.17 build43；2D 引
 
 开发恢复时按现行profile选择构建、测试或运行入口。构建前先查对应说明与输入；临时缓存按项目规范生成。旧实验的代码、条件与结论通过历史入口查询。
 
-上一轮[整理报告](data/investigations/project-cleanup-audit-20261115/FINAL-REPORT.md)记录Git映射和保留集合。`__deprecated/`是用户可清空的回收目录，有价值的唯一内容先保留在正常项目目录。
+当前保留范围见[本机审计](data/indexes/local-audit-20261219.md)。旧资料按[Drive冷存索引](data/indexes/cold-archive-20261219.md)恢复，既有Git映射见[11月整理报告](data/investigations/project-cleanup-audit-20261115/FINAL-REPORT.md)。`__deprecated/`可随时清空。
 
 ### CLI（SVG QA 候选）
 

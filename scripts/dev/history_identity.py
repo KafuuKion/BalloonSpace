@@ -154,7 +154,7 @@ def locate_path(root: Path, value: str) -> dict:
             pass
     result = {"query": value, "original_path": original, "fragment": fragment, "locations": []}
     current = root / original
-    if current.exists() and "__deprecated" not in Path(original).parts:
+    if "__deprecated" not in Path(original).parts and current.exists():
         result["locations"].append({"kind": "current", "path": original})
     mapping = root / "data/indexes/document-history-map.json"
     if mapping.is_file():
@@ -175,10 +175,11 @@ def locate_path(root: Path, value: str) -> dict:
         migration_data = read_json(migration)
         entries = list(migration_data.get("records", []))
         details = migration_data.get("details_file")
-        if details:
-            path = root / details
-            if not path.is_file():
-                path = path.with_name(path.name + ".xz")
+        # The tracked records stand alone. A restored audit can supply more detail.
+        path = root / details if details else None
+        if path and not path.is_file() and path.suffix != ".xz":
+            path = path.with_name(path.name + ".xz")
+        if path and path.is_file():
             with (lzma.open(path, "rt", encoding="utf-8") if path.suffix == ".xz" else path.open()) as stream:
                 known = {entry["source"] for entry in entries}
                 for line in stream:
@@ -188,7 +189,11 @@ def locate_path(root: Path, value: str) -> dict:
         for entry in entries:
             source = entry["source"]
             if original == source or original.startswith(source.rstrip("/") + "/"):
-                result["locations"].append({**entry, "kind": "cleanup-migration", "migration_kind": entry.get("kind")})
+                if "__deprecated" in Path(entry.get("destination", "")).parts:
+                    result["locations"].append({"kind": "retired", "source": source,
+                                                "migration_kind": entry.get("kind")})
+                else:
+                    result["locations"].append({**entry, "kind": "cleanup-migration", "migration_kind": entry.get("kind")})
     result["preserved_source_reader"] = str(AUDIT / "preservation/read_preserved_source.py")
     result["source_lookup"] = ["python3", result["preserved_source_reader"], "--source",
                                str(root / original) if not Path(original).is_absolute() else original]
