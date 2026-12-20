@@ -412,7 +412,7 @@ final class ContextMenuController: NSObject {
 
     /// R14：操作当前右键的这一只，不改变其他选中球的局部材料。
     private func neckSoftnessMenu(for b: BalloonSnapshot?) -> NSMenuItem {
-        let materialAvailable = NC7OrdinaryAppCandidate.selected || ProcessInfo.processInfo.arguments.contains(World2BackendCandidate.legacyWorld1LaunchArgument)
+        let materialAvailable = NC7OrdinaryAppCandidate.selected
         let sub = NSMenu()
         sub.autoenablesItems = false
         let row = NSMenuItem(title: L("颈部柔软度"), action: nil, keyEquivalent: "")

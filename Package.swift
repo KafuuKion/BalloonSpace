@@ -19,8 +19,7 @@ let package = Package(
         .executable(name: "BalloonSpace", targets: ["BalloonSpace"]),
         .executable(name: "balloonctl", targets: ["balloonctl"]),
         .library(name: "BalloonCore", targets: ["BalloonCore"]),
-        .library(name: "BalloonMeshKit", targets: ["BalloonMeshKit"]),
-        .library(name: "BalloonWorld2", targets: ["BalloonWorld2"])
+        .library(name: "BalloonMeshKit", targets: ["BalloonMeshKit"])
     ],
     targets: [
         .target(name: "OrientationEnvironment", path: "Sources/OrientationEnvironment", publicHeadersPath: "include"),
@@ -29,9 +28,7 @@ let package = Package(
         .executableTarget(name: "sidepress-probe", dependencies: ["BalloonCore"], path: "scripts/dev/sidepress-probe"),
         .target(name: "BalloonCore", dependencies: ["OrientationEnvironment"], sources: profile.sources["BalloonCore"], swiftSettings: flags("BalloonCore") + [.unsafeFlags(["-enforce-exclusivity=unchecked"], .when(configuration: .release))]),
         .target(name: "BalloonMeshKit", dependencies: ["BalloonCore"], sources: profile.sources["BalloonMeshKit"], swiftSettings: flags("BalloonMeshKit")),
-        .target(name: "BalloonWorld2", dependencies: ["BalloonCore"], sources: profile.sources["BalloonWorld2"], swiftSettings: flags("BalloonWorld2"),
-                linkerSettings: [.linkedFramework("Accelerate")]),
-        .executableTarget(name: "BalloonSpace", dependencies: ["BalloonCore", "BalloonMeshKit", "BalloonWorld2"],
+        .executableTarget(name: "BalloonSpace", dependencies: ["BalloonCore", "BalloonMeshKit"],
             sources: profile.sources["BalloonSpace"],
             swiftSettings: flags("BalloonSpace") + windowCaptureQA,
             linkerSettings: [.linkedFramework("AppKit"), .linkedFramework("QuartzCore"), .linkedFramework("Metal"), .linkedFramework("CoreGraphics"), .linkedFramework("CoreVideo"), .linkedFramework("IOKit"), .linkedFramework("Accelerate"), .linkedFramework("CoreMotion")]),

@@ -78,25 +78,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var r141OwnedRuntime: R141OwnedAppRuntime?
     private var r141SaveError: Error?
     private var r141InputVisible = false
-    /// The candidate can also supply an explicitly requested App snapshot after its archive is readable.
-    private var world2BackendCandidate: World2BackendCandidate?
-    /// Cached at startup (before IPC) or released-world reconstruction (under lock). Legacy diagnostics use nil.
-    private var world2ConfiguredIslandParallelism: Int?
-    private var world2ConfiguredCohortAssemblyParallelism: Bool?
-    private var world2ConfiguredSparseBaseValuesBuffered: Bool?
-    /// Physics-thread writer. An unsupported command, snapshot, or archive ends this experimental authority for the run.
-    private var world2AuthoritativeActive = false
-    /// Explicit experiment starts from two fresh balloons and never reads or writes the user's saved world.
-    private var world2IsolatedPreview: Bool {
-        World2BackendCandidate.isolatedPreviewEnabled(arguments: CommandLine.arguments)
-    }
-    /// Once a 2.x frame has reached the App, never publish a divergent 1.x shadow frame after a 2.x failure.
-    private var world2AuthorityStalled = false
-    private var world2AuthorityRequested = true
     /// Main-thread selection used when an unplaced add command becomes a positioned restore command.
     private var nextSpawnGas: GasSpecies = .air
-    /// Diagnostic-only reason for an explicit 2.x authority that never published or later stalled.
-    private var world2FailureReason: String?
     private var physicsThread: Thread?
     private var running = true
     let lock = NSRecursiveLock()
@@ -108,8 +91,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var latestSnapshot: WorldSnapshot?
     /// UI identity published with its accepted snapshot; read and written under lock.
     private var latestConnectionScope: AnyObject?
-    /// Protected by `lock` with `latestSnapshot`; preserving Q80 mixed gas requires the 2.x archive.
-    private var latestWorld2Archive: WorldPersistence.SavedWorld?
     /// Used once when the physics world is rebuilt after release, so a pending asynchronous disk write is not reread.
     private var startupArchiveOverride: WorldPersistence.SavedWorld?
     /// 出生命令分多帧执行，连接必须等计划内气球全部拿到实际新ID后再补。
@@ -136,9 +117,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var selectedDryWorldActive = false
     /// Correlated with world/generation/command admission under the same App lock.
     private var ordinaryGasRouteState = NC7OrdinaryGasRouteState()
-    /// Keep the 1.x replay until the first complete 2.x archive has actually been published. Startup commands are
-    /// assembled after configureWorld2Backend, so clearing the replay during configuration would be overwritten.
-    private var world2StartupConnectionsInArchive = false
     private var trackingMetrics = WindowTrackingMetrics(mode: .auto, effectiveMode: .polling, sampleRateHz: 0, queryDurationMilliseconds: 0, cpuSeconds: 0, accessibilityTrusted: false)
     private var displayLink: CADisplayLink?
     private var statusItem: NSStatusItem!
@@ -376,19 +354,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private static let diagnosticArguments = [
         "--measure-tracking", "--render-bench", "--render-preview", "--lighting-preview", "--settings-preview",
         "--rope-preview", "--material-preview", "--pattern-stability", "--overlay-preview",
-        "--overlay-stability", "--gravity-preview", "--puff-preview", "--power-bench", "--icon-render",
-        "--world2-bridge-smoke"
+        "--overlay-stability", "--gravity-preview", "--puff-preview", "--power-bench", "--icon-render"
     ]
 
     /// Normal UI launch options are checked separately from the early-return diagnostic modes.
     static func unknownInteractiveArgument(in arguments: [String]) -> String? {
         let supported: Set<String> = [
-            "--debug-menu", NC7OrdinaryAppCandidate.launchArgument, NC7OrdinaryAppCandidate.familiesLaunchArgument, World2BackendCandidate.launchArgument,
-            World2BackendCandidate.authorityLaunchArgument,
-            World2BackendCandidate.legacyWorld1LaunchArgument,
-            World2BackendCandidate.experimentalConnectionsLaunchArgument,
-            World2BackendCandidate.experimentalSeedDeferralLaunchArgument,
-            World2BackendCandidate.isolatedPreviewLaunchArgument
+            "--debug-menu", NC7OrdinaryAppCandidate.launchArgument, NC7OrdinaryAppCandidate.familiesLaunchArgument
         ]
         return arguments.dropFirst().first { $0.hasPrefix("--") && !supported.contains($0) }
     }
@@ -415,17 +387,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let mode = WindowTracker.Mode(rawValue: args.count > idx + 1 ? args[idx + 1] : "auto") ?? .auto
             let seconds = args.count > idx + 2 ? Double(args[idx + 2]) ?? 60 : 60
             runTrackingMeasurement(mode: mode, seconds: seconds)
-            return
-        }
-        if args.contains("--world2-bridge-smoke") {
-            do {
-                let sample = try World2ProductSmoke.run(assets: loadMeshAssets(), settings: effectivePhysicsSettings)
-                print("world2-bridge-smoke shape=round boundary=\(sample.boundaryVertexCount) material=\(sample.materialParticleCount) segments=\(sample.committedSegments) time=\(sample.worldTime)")
-                NSApp.terminate(nil)
-            } catch {
-                FileHandle.standardError.write(Data("BalloonSpace: 2.x产品资产桥接失败：\(error)\n".utf8))
-                exit(1)
-            }
             return
         }
         // 走到这里说明没有任何诊断模式匹配。此时若命令行里还留着`--`开头的参数，说明是打错或用了这个
@@ -1515,7 +1476,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         do { ordinaryFluidSession = try OrdinaryFluidAppBridge.mintIfSelected(world: world, archive: saved) }
         catch { throw error }
-        configureWorld2Backend(assets: assets, startupArchive: saved)
+        nextSpawnGas = GasSpecies(rawValue: saved?.nextGasSpeciesID ?? "air") ?? .air
         startupArchiveOverride = saved
         lock.lock()
         latestObstacles = ObstacleSnapshot(timestamp: 0, displays: displays.regions, windows: [])
@@ -1539,8 +1500,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             selectedDryWorldActive = ordinaryGasRouteState.captureSelectedDryCold
         }
         pendingConnectionRestoration?.sourceGeneration = startupGeneration
-        birthWork.complete(backendPending: world2AuthorityRequested
-            ? world2BackendCandidate?.hasPendingBirths == true : world.hasPendingBirths)
+        birthWork.complete(backendPending: world.hasPendingBirths)
         lock.unlock()
         DispatchQueue.main.asyncAfter(deadline: .now() + AppDelegate.startupSpawnGraceSeconds) { [weak self] in
             self?.releaseStartupBalloonsIfReady(gotWindowSnapshot: false, expectedGeneration: startupGeneration)
@@ -1566,11 +1526,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             try self?.validateOrdinarySettingsUpdate(settings)
         }
         latestObstacles = ObstacleSnapshot(timestamp: 0, displays: displays.regions, windows: [])
-        world2BackendCandidate = nil
-        world2AuthorityRequested = false; world2AuthoritativeActive = false; world2AuthorityStalled = false
-        world2FailureReason = nil; world2StartupConnectionsInArchive = false
-        world2ConfiguredIslandParallelism = nil; world2ConfiguredCohortAssemblyParallelism = nil
-        world2ConfiguredSparseBaseValuesBuffered = nil
         startupTransfer.beginStartup(pendingCommands: &pendingCommands)
         _ = startupTransfer.appendReleasedConfiguration(pendingCommands: &pendingCommands)
         let generation = startupTransfer.deferCommands([])
@@ -1646,7 +1601,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 world = prepared.core.world
                 latestSnapshot = prepared.core.snapshot
                 latestConnectionScope = startupTransfer.connectionScope
-                latestWorld2Archive = nil
                 latestOrdinaryArchive = prepared.archive
                 ordinaryRestoreAdmission = prepared.admission
                 ordinarySubmissionRevision = prepared.core.snapshot.ordinaryAppliedCommandRevision
@@ -1765,13 +1719,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // approved donut so IPC inflate/deflate commands exercise this World.
         startupArchiveOverride = nil
         return [.addBalloon(shape: .donut, color: .ice, decor: .none, count: 1)]
-        if world2IsolatedPreview {
-            startupArchiveOverride = nil
-            return [
-                .addBalloon(shape: .round, color: .ice, decor: .none, count: 1),
-                .addBalloon(shape: .bunny, color: .ice, decor: .none, count: 1)
-            ]
-        }
         let saved = s.resetCountOnLaunch ? nil : (startupArchivePrepared
             ? startupArchiveOverride : (startupArchiveOverride ?? worldPersistence.load()))
         startupArchiveOverride = nil
@@ -1823,63 +1770,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 settings: effectivePhysicsSettings, obstacles: obstacles, existing: existing,
                 resolveDecor: { self.resolveOverlayDecor(shape: $0) })
         } catch { NC7StableCheckpoint.failClosed(error) }
-    }
-
-    private func configureWorld2Backend(assets: [BalloonMeshAsset],
-                                        startupArchive: WorldPersistence.SavedWorld?) {
-        lock.lock()
-        latestConnectionScope = nil
-        lock.unlock()
-        nextSpawnGas = GasSpecies(rawValue: startupArchive?.nextGasSpeciesID ?? "air") ?? .air
-        let arguments = CommandLine.arguments
-        let legacyRequested = NC7OrdinaryAppCandidate.svgFutureSelected || NC7Ordinary1xDailyEntry.profileRequested
-            || NC7OrdinaryAppCandidate.selected || arguments.contains(World2BackendCandidate.legacyWorld1LaunchArgument)
-        let authorityRequested = !legacyRequested
-        world2AuthorityRequested = authorityRequested
-        // The daily profile never constructs a World2 backend, even if a caller
-        // bypasses main admission and passes an experimental World2 argument.
-        guard !NC7Ordinary1xDailyEntry.profileRequested,
-              authorityRequested || arguments.contains(World2BackendCandidate.launchArgument) else {
-            world2BackendCandidate = nil
-            world2ConfiguredIslandParallelism = nil
-            world2ConfiguredCohortAssemblyParallelism = nil
-            world2ConfiguredSparseBaseValuesBuffered = nil
-            world2AuthoritativeActive = false
-            world2StartupConnectionsInArchive = false
-            world2FailureReason = nil
-            return
-        }
-        let explicitTuning = World2BackendCandidate.experimentalConnectionTuning(arguments: arguments)
-        let connectionTuning = explicitTuning ?? (legacyRequested ? nil : World2BackendCandidate.defaultConnectionTuning)
-        let automaticSeedDeferralEnabled = World2BackendCandidate.experimentalSeedDeferralEnabled(arguments: arguments)
-        let canRestore = (startupArchive?.connections.isEmpty ?? true) || connectionTuning != nil
-        let initialArchive = authorityRequested && canRestore && !settingsStore.settings.resetCountOnLaunch
-            ? startupArchive : nil
-        world2StartupConnectionsInArchive = connectionTuning != nil
-            && initialArchive?.connections.isEmpty == false
-        var candidateSettings = World2BackendCandidate.isolatedPreviewSettings(effectivePhysicsSettings,
-                                                                               arguments: arguments)
-        if authorityRequested {
-            candidateSettings = World2BackendCandidate.uniformGasSettings(candidateSettings)
-        }
-        physicsPublicationMetrics?.reset()
-        world2BackendCandidate = World2BackendCandidate(assets: assets, settings: candidateSettings,
-                                                        connectionTuning: connectionTuning,
-                                                        automaticSeedDeferralEnabled: automaticSeedDeferralEnabled,
-                                                        initialArchive: initialArchive)
-        world2ConfiguredIslandParallelism = authorityRequested
-            ? world2BackendCandidate?.configuredIslandParallelism : nil
-        world2ConfiguredCohortAssemblyParallelism = authorityRequested
-            ? world2BackendCandidate?.configuredCohortAssemblyParallelism : nil
-        world2ConfiguredSparseBaseValuesBuffered = authorityRequested
-            ? world2BackendCandidate?.configuredSparseBaseValuesBuffered : nil
-        world2FailureReason = world2BackendCandidate?.fallbackReason
-        if let reason = world2FailureReason { NSLog("World2 candidate stopped: %@", reason) }
-        world2AuthoritativeActive = authorityRequested && canRestore && world2BackendCandidate?.fallbackReason == nil
-        if authorityRequested && !canRestore {
-            world2FailureReason = "startup connection restoration needs explicit G parameters"
-            NSLog("World2 authority stays off: startup connection restoration needs explicit G parameters")
-        }
     }
 
     /// 已启用且有资产的形状。没有资产时退回程序化圆形。
@@ -2199,7 +2089,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             var lastQuietCatchUp = ProcessInfo.processInfo.systemUptime
             var lastReportedQuiet = false
             var lastReportedEmpty: Bool? = nil
-            var gestureTerminationFollowup = false
             // 窗口帧插值（需求方2026-09-18 第10条）。与上面两个一样只在这条线程手里，不需要锁；
             // 线程重开时天然是空的，等于一次`reset()`——与`quietDetector.reset()`同一个精神。
             var windowInterpolator = WindowFrameInterpolator()
@@ -2324,124 +2213,42 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 PhysicsWorld.liquidSurfacesEnabled = liquidSurfaceVisible
                 self.lock.lock()
                 let lastSnapshot = self.latestSnapshot
-                let lastArchive = self.latestWorld2Archive
-                let lastConnectionScope = self.latestConnectionScope
-                let wasStalled = self.world2AuthorityStalled
                 let captureSelectedDryCold = self.selectedDryWorldActive
                 self.lock.unlock()
                 var nextSnapshot = lastSnapshot
-                if !self.world2AuthorityRequested {
-                    do {
-                        nextSnapshot = try self.world.step(realElapsed: realElapsedForStep, obstacles: obstacles,
-                            commands: commands, maxSubsteps: maxSubstepsForStep,
-                            fluidStartup: {
-                                return fluidControl
-                            }(), captureSelectedDryCold: captureSelectedDryCold)
-                    } catch let refusal as OrdinaryMaterialCommandFailure {
-                        self.lock.lock()
-                        if let prior = self.ordinaryAdmissionBeforePending { self.ordinaryRestoreAdmission = prior }
-                        self.ordinarySubmittedSettings = self.ordinarySettingsBeforePending ?? self.ordinarySubmittedSettings
-                        self.ordinaryAdmissionBeforePending = nil; self.ordinarySettingsBeforePending = nil
-                        self.ordinaryMaterialState = self.world.ordinaryMaterialCommandState
-                        self.lock.unlock()
-                        NSLog("NC7 control refused; valid World retained: %@", refusal.reason)
-                        continue
-                    } catch {
-                        let message = String(describing: error)
-                        self.lock.lock()
-                        self.ordinaryProvenanceFailure = message
-                        self.ordinaryFailedFrame = (commands, obstacles, error)
-                        self.ordinaryStorageEligible = false
-                        let failure = OrdinaryPersistenceBoundary.recordProducerFailure(message,
-                            hold: &self.ordinaryCheckpointHold,
-                            invalidateAdmission: { self.ordinaryRestoreAdmission.invalidate() },
-                            markMutationPending: { NC7StableCheckpoint.mutationPending() },
-                            requestStop: { self.running = false; self.physicsWakeSignal.signal() })
-                        self.lock.unlock()
-                        NSLog("BalloonSpace physics stopped: %@", message)
-                        DispatchQueue.main.async { [weak self] in self?.enterOrdinaryCheckpointQuarantine(failure) }
-                        // Use the normal thread cleanup/signal below; no later physics.
-                        break
-                    }
+                do {
+                    nextSnapshot = try self.world.step(realElapsed: realElapsedForStep, obstacles: obstacles,
+                        commands: commands, maxSubsteps: maxSubstepsForStep,
+                        fluidStartup: {
+                            return fluidControl
+                        }(), captureSelectedDryCold: captureSelectedDryCold)
+                } catch let refusal as OrdinaryMaterialCommandFailure {
+                    self.lock.lock()
+                    if let prior = self.ordinaryAdmissionBeforePending { self.ordinaryRestoreAdmission = prior }
+                    self.ordinarySubmittedSettings = self.ordinarySettingsBeforePending ?? self.ordinarySubmittedSettings
+                    self.ordinaryAdmissionBeforePending = nil; self.ordinarySettingsBeforePending = nil
+                    self.ordinaryMaterialState = self.world.ordinaryMaterialCommandState
+                    self.lock.unlock()
+                    NSLog("NC7 control refused; valid World retained: %@", refusal.reason)
+                    continue
+                } catch {
+                    let message = String(describing: error)
+                    self.lock.lock()
+                    self.ordinaryProvenanceFailure = message
+                    self.ordinaryFailedFrame = (commands, obstacles, error)
+                    self.ordinaryStorageEligible = false
+                    let failure = OrdinaryPersistenceBoundary.recordProducerFailure(message,
+                        hold: &self.ordinaryCheckpointHold,
+                        invalidateAdmission: { self.ordinaryRestoreAdmission.invalidate() },
+                        markMutationPending: { NC7StableCheckpoint.mutationPending() },
+                        requestStop: { self.running = false; self.physicsWakeSignal.signal() })
+                    self.lock.unlock()
+                    NSLog("BalloonSpace physics stopped: %@", message)
+                    DispatchQueue.main.async { [weak self] in self?.enterOrdinaryCheckpointQuarantine(failure) }
+                    // Use the normal thread cleanup/signal below; no later physics.
+                    break
                 }
-                var nextConnectionScope: AnyObject? = executionScope
-                var world2Archive = self.world2AuthorityRequested ? lastArchive : nil
-                var acceptedWorld2Cadence: (tick: Int, time: Double, advance: Double, work: PhysicsFrameWorkSnapshot?)?
-                var recoveredTerminationPublished = false
-                if let candidate = self.world2BackendCandidate,
-                   !wasStalled || !commands.isEmpty || windowsChanged || discontinuity || gestureTerminationFollowup {
-                    // A recovered release may have queued the original layer for the next accepted piece.
-                    // Try once, then retain the existing stalled behavior if normal physics still rejects it.
-                    gestureTerminationFollowup = false
-                    switch candidate.step(realElapsed: realElapsedForStep,
-                                          maxSubsteps: maxSubstepsForStep,
-                                          commands: commands, obstacles: obstacles,
-                                          discontinuity: discontinuity) {
-                    case let .frame(frame, productSnapshot):
-                        if self.world2AuthorityRequested {
-                            do {
-                                world2Archive = try candidate.archive()
-                                nextSnapshot = productSnapshot
-                                let work = self.physicsPublicationMetrics != nil ? PhysicsFrameWorkSnapshot(
-                                    tick: frame.tick, substeps: frame.substeps, committedSegments: frame.committedSegments,
-                                    islandSolveCount: frame.islandSolveCount,
-                                    maximumSolvedIslandBodyCount: frame.maximumSolvedIslandBodyCount,
-                                    maximumFinalAwakeIslandCount: frame.maximumFinalAwakeIslandCount,
-                                    sleepingBodyCount: frame.sleepingBodyCount, splitCount: frame.splitCount,
-                                    extraF1Segments: frame.extraF1Segments, seedDeferralRetries: frame.seedDeferralRetries,
-                                    frozenIslandCount: frame.frozenIslandCount, activeCrossContactRows: frame.activeCrossContactRows) : nil
-                                acceptedWorld2Cadence = (frame.tick, frame.worldTime, frame.advancedTime,
-                                    work)
-                                self.world2AuthoritativeActive = true
-                                self.lock.lock()
-                                self.world2AuthorityStalled = false
-                                self.world2FailureReason = nil
-                                self.lock.unlock()
-                            } catch {
-                                self.lock.lock()
-                                self.world2FailureReason = "archive rejected: \(error)"
-                                self.world2AuthorityStalled = true
-                                self.lock.unlock()
-                            }
-                        }
-                    case let .fellBack(reason):
-                        if self.world2AuthorityRequested { self.physicsPublicationMetrics?.recordRejected() }
-                        NSLog("World2 frame rejected, retaining last committed state: %@", reason)
-                        if self.world2AuthorityRequested, let released = candidate.recoveredTerminationSnapshot {
-                            do {
-                                world2Archive = try candidate.archive()
-                                nextSnapshot = released
-                                recoveredTerminationPublished = true
-                                gestureTerminationFollowup = true
-                            } catch {
-                                NSLog("World2 gesture release archive unavailable: %@", String(describing: error))
-                            }
-                        }
-                        self.lock.lock()
-                        self.world2FailureReason = reason
-                        self.world2AuthorityStalled = self.world2AuthorityRequested
-                        self.lock.unlock()
-                    case .inactive:
-                        if !candidate.isWaitingForInitialArchive {
-                            self.lock.lock()
-                            self.world2FailureReason = candidate.fallbackReason ?? "candidate became inactive"
-                            self.world2AuthorityStalled = self.world2AuthorityRequested
-                            self.lock.unlock()
-                        }
-                    }
-                }
-                if self.world2AuthorityRequested {
-                    // Archive success is part of acceptance, including a recovered gesture-termination frame.
-                    let actualScope = self.world2BackendCandidate?.connectionScope
-                    if acceptedWorld2Cadence != nil || recoveredTerminationPublished {
-                        nextConnectionScope = actualScope
-                    } else if let previous = lastConnectionScope, let actualScope, previous === actualScope {
-                        nextConnectionScope = previous
-                    } else {
-                        // Retain the old pixels while preventing their IDs from targeting a replacement scene.
-                        nextConnectionScope = nil
-                    }
-                }
+                let nextConnectionScope: AnyObject? = executionScope
                 let snapshot = nextSnapshot ?? WorldSnapshot(tick: 0, simTime: 0, balloons: [],
                     connections: [], sharedNozzleNodes: [], isPaused: false,
                     effectiveTimeScale: 0, stepDuration: 0)
@@ -2460,14 +2267,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                                                        interactionActive: interactionActive)
 
                 self.lock.lock()
-                if world2Archive != nil && self.world2StartupConnectionsInArchive {
-                    // The first complete 2.x archive owns these connections. Until it exists, retain the
-                    // restoration record instead of consuming links from a rejected startup.
-                    if self.pendingConnectionRestoration?.replacing.isEmpty == true {
-                        self.pendingConnectionRestoration = nil
-                    }
-                    self.world2StartupConnectionsInArchive = false
-                }
                 // An autosave failure can arrive while Core finishes its current tick.
                 // Keep that World in memory; never re-admit or drain another command.
                 guard self.ordinaryCheckpointFailure == nil else {
@@ -2509,8 +2308,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                         revision: self.ordinarySubmissionRevision, commands: connectionCommands)
                     self.pendingConnectionRestoration = nil
                 }
-                self.birthWork.complete(backendPending: self.world2AuthorityRequested
-                    ? self.world2BackendCandidate?.hasPendingBirths == true : self.world.hasPendingBirths)
+                self.birthWork.complete(backendPending: self.world.hasPendingBirths)
                 self.latestSnapshot = snapshot
                 self.ordinaryMaterialState = self.world.ordinaryMaterialCommandState
                 self.ordinaryAdmissionBeforePending = nil; self.ordinarySettingsBeforePending = nil
@@ -2565,13 +2363,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     }
                 }
                 self.latestConnectionScope = nextConnectionScope
-                if let published = acceptedWorld2Cadence {
-                    self.physicsPublicationMetrics?.recordAccepted(tick: published.tick,
-                        worldTime: published.time, advancedTime: published.advance,
-                        work: published.work)
-                }
-                if recoveredTerminationPublished { self.physicsPublicationMetrics?.recordRecoveredTermination() }
-                self.latestWorld2Archive = world2Archive
                 self.allQuietFlag = quiet
                 self.physicsStepDurations.append(snapshot.stepDuration)
                 if self.physicsStepDurations.count > 600 { self.physicsStepDurations.removeFirst(self.physicsStepDurations.count - 600) }
@@ -3409,8 +3200,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         latestSnapshot = nil
         latestConnectionScope = nil
         scopedConnectionCommands.clear()
-        latestWorld2Archive = nil
-        world2AuthorityStalled = false
         startupTransfer.cancelForWorldReplacement(pendingCommands: &pendingCommands)
         ordinaryRestoreAdmission.cancelForWorldReplacement()
         selectedDryPendingRestore = nil
@@ -3520,8 +3309,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             selectedDryWorldActive = ordinaryGasRouteState.captureSelectedDryCold
         }
         pendingConnectionRestoration?.sourceGeneration = startupGeneration
-        birthWork.complete(backendPending: world2AuthorityRequested
-            ? world2BackendCandidate?.hasPendingBirths == true : world.hasPendingBirths)
+        birthWork.complete(backendPending: world.hasPendingBirths)
         lock.unlock()
         worldConfiguredAt = Date()
         if presentationEnabled {
@@ -3860,8 +3648,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @MainActor
     private func useCustomShapeCandidate(_ snapshot: CustomShapeCandidateStore.Snapshot) throws {
-        guard CustomShapeAuthoringProvider.availableInProfile, !world2AuthoritativeActive else {
-            throw CustomShapeError.invalidInput("此候选当前使用既有 World1 后端；请在 SVG 开发构建中使用 --legacy-world1-backend。")
+        guard CustomShapeAuthoringProvider.availableInProfile else {
+            throw CustomShapeError.invalidInput("此构建配置不支持自定义 SVG 形状。")
         }
         let m = snapshot.bundle.manifest
         if let old = customShapeWorldAssetReferences[m.id.rawValue],
@@ -5116,20 +4904,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 statusMetricsItem?.title ?? appMetricsItem?.title)
     }
 
-    func world2DiagnosticState() -> (authority: String, isolatedPreview: Bool, failure: String?, islandParallelism: Int?, cohortAssemblyParallelism: Bool?, sparseBaseValuesBuffered: Bool?) {
-        lock.lock()
-        let published = latestWorld2Archive != nil
-        let stalled = world2AuthorityStalled
-        let failure = world2FailureReason
-        let islandParallelism = world2ConfiguredIslandParallelism
-        let cohortAssemblyParallelism = world2ConfiguredCohortAssemblyParallelism
-        let sparseBaseValuesBuffered = world2ConfiguredSparseBaseValuesBuffered
-        lock.unlock()
-        let requested = world2AuthorityRequested
-        let state = !requested ? "not-requested" : stalled ? "stalled" : published ? "published" : "not-published"
-        return (state, world2IsolatedPreview, failure, islandParallelism, cohortAssemblyParallelism, sparseBaseValuesBuffered)
-    }
-
     var performanceCPUPercent: Double { performance.cpuPercent }
     var performanceGPUPercent: Double { performance.gpuPercent }
 
@@ -5140,7 +4914,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             catch { r141SaveError = error; FileHandle.standardError.write(Data(("R141 save failed; live state retained: \(error)\n").utf8)) }
             return
         }
-        guard !world2IsolatedPreview else { return }
         lock.lock()
         // Keep selection and synchronous commit atomic with command enqueue/publication.
         defer { lock.unlock() }
@@ -5149,15 +4922,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             return
         }
         let snapshot = latestSnapshot
-        let world2Archive = latestWorld2Archive
-        let windows = latestObstacles.windows
         let ordinaryAdmitted = ordinaryRestoreAdmission.canCommit && !startupTransfer.isDeferred
             && !startupTransfer.isScheduled && pendingCommands.isEmpty && !scopedConnectionCommands.hasPending
             && pendingConnectionRestoration == nil
         guard let snapshot else { return }
         guard ordinaryAdmitted else { NSLog("NC7 save withheld: world restoration/commands incomplete; current retained"); return }
-        // A failed or pending 2.x restoration must never overwrite the input archive with a blank or legacy state.
-        guard !world2AuthorityRequested || world2Archive != nil else { return }
         guard ordinaryStorageEligible, let archive = latestOrdinaryArchive else { return }
         if case let .failed(incoming) = worldPersistence.saveOrdinary(archive,
             settings: settingsStore.settings, epoch: snapshot.ordinaryWorldEpoch,

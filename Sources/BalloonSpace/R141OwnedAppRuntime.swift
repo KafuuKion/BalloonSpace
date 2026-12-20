@@ -4298,8 +4298,8 @@ final class R141OwnedAppRuntime {
                 "renderSubmissionPolicy": "timerVisibleOnly_captureSynchronousOffscreen",
                 "nativeRenderTimingScope": "CPU render call duration; GPU completion wait only on offscreen path",
                 "nativeGPUTimingScope": "latest completed command buffer; not necessarily this visible submission"]
-        // The owned metrics route bypasses AppDelegate.runIPC(metrics). Export
-        // its existing per-surface presentation meters, not legacy World2 rates.
+        // The owned metrics route bypasses AppDelegate.runIPC(metrics) and exports
+        // its existing per-surface presentation meters directly.
         // This only reads meters; it never enables diagnostics or renders a frame.
         let now = CACurrentMediaTime()
         let cadence = FrameCadenceDiagnosticsSnapshot(enabled: FrameCadenceDiagnostics.enabled,

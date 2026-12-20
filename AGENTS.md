@@ -11,7 +11,7 @@ Shared instructions for every agent working in this repository. Current user ins
 
 **On demand (read when relevant):**
 - Layout & conventions: [PROJECT_LAYOUT.md](PROJECT_LAYOUT.md), [docs/development-guide.md](docs/development-guide.md), [user guidance (2026-10-30)](docs/requirements/user-guidance-20261030/README.md).
-- Branch history & reusable math/code from retired branches: [remote-branch-cleanup-20261220.md](data/indexes/remote-branch-cleanup-20261220.md).
+- Branch history & retired V2 lessons (avoid repeating dead ends): [remote-branch-cleanup-20261220.md](data/indexes/remote-branch-cleanup-20261220.md), [world2-lessons-and-pitfalls.md](data/indexes/world2-lessons-and-pitfalls.md).
 - Storage cleanup, cold archiving & data recovery: [Storage & Cleanup SOP](docs/storage-and-cleanup-sop.md), [cold-archive-20261219.md](data/indexes/cold-archive-20261219.md).
 - Historical 2D continuation notes: [docs/handoff/takeover-guide.md](docs/handoff/takeover-guide.md) (superseded where it cites retired `claude/2d-*` branches). Historical `docs/handoff/**` and `data/investigations/**` remain provenance and do not restart superseded work.
 

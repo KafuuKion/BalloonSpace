@@ -61,12 +61,6 @@
       "BALLOON_NC7_NORMAL_CHART_OFFSCREEN_PROBE_V1",
       "SWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE",
       "SWIFT_PACKAGE"
-    ],
-    "BalloonWorld2": [
-      "BALLOON_NC7_NORMAL_CHART_OFFSCREEN_PROBE_V1",
-      "BALLOON_PRODUCT_LOCAL_FILL",
-      "SWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE",
-      "SWIFT_PACKAGE"
     ]
   },
   "sources": {
@@ -249,8 +243,6 @@
       "TemperatureSource.swift",
       "WindowLighting.swift",
       "WindowTracker.swift",
-      "World2BackendCandidate.swift",
-      "World2ProductSmoke.swift",
       "WorldPersistence.swift",
       "main.swift",
       "R141ConsumedInputJournal.swift",
@@ -297,24 +289,6 @@
       "Resampler.swift",
       "SVGOutline.swift",
       "Triangulator.swift"
-    ],
-    "BalloonWorld2": [
-      "BoundedIslandExecutor.swift",
-      "Kernel.swift",
-      "P3ContactMath.swift",
-      "P3GasMediumMath.swift",
-      "P3LFAssetAdapter.swift",
-      "P3LFTransportAllocation.swift",
-      "P3LFTransportNetwork.swift",
-      "P3LocalFill.swift",
-      "P3RetreatController.swift",
-      "PortableSparseCholesky.swift",
-      "World.swift",
-      "World2FixedScene.swift",
-      "World2ProductProbe.swift",
-      "WorldGas.swift",
-      "WorldLocalFill.swift",
-      "WorldProductReadings.swift"
     ]
   }
 }
