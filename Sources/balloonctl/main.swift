@@ -1,15 +1,7 @@
 import Foundation
 
-/// BalloonSpace的命令行控制工具（需求4.3.1）。经本机Unix域套接字与主进程通信，一行一条JSON。
-///
-/// 用法：
-///   balloonctl list
-///   balloonctl add --shape heart --color 浅粉色 --count 3
-///   balloonctl inflate --all --mode toStandard
-///   balloonctl settings.set --key softness --value 70
-///   balloonctl --json '{"command":"list"}'
-///
-/// 退出码：0成功，1应用返回错误，2连不上应用，3参数有误。
+/// BalloonSpace 命令行控制工具，经本机 Unix 域套接字与主进程通信（一行一条 JSON）。
+/// 退出码：0 成功，1 应用返回错误，2 连不上应用，3 参数有误。
 
 func controlSocketPath() -> String {
     if let i = CommandLine.arguments.firstIndex(of: "--socket"), i + 1 < CommandLine.arguments.count {
@@ -74,17 +66,14 @@ func parseArguments(_ argv: [String]) -> [String: Any] {
         let token = argv[i]
         guard token.hasPrefix("--") else { i += 1; continue }
         let key = String(token.dropFirst(2))
-        // Raw controls only the response presentation; do not consume the next flag.
         if key == "raw" { i += 1; continue }
         if key == "socket" || key == "json" { i += 2; continue }
-        // 无值的开关（--all、--selected）按true
         if i + 1 >= argv.count || argv[i + 1].hasPrefix("--") {
             args[key] = true
             i += 1
             continue
         }
         let raw = argv[i + 1]
-        // `--slots`/`--tints`（图案批次6`decor`命令的下标数组）与`--ids`同一口径：逗号分隔转数组。
         if key == "ids" || key == "slots" || key == "tints" {
             args[key] = raw.split(separator: ",").compactMap { Int($0.trimmingCharacters(in: .whitespaces)) }
         } else if let v = Int(raw) {
@@ -144,9 +133,7 @@ func send(_ request: [String: Any]) -> [String: Any] {
     return object
 }
 
-/// 人类可读的输出。
 func present(_ command: String, _ result: [String: Any]) -> String {
-    // `displays`的正文由应用侧排好版，这里原样打出来再补一行文件路径，需求方复制粘贴或直接发文件都行
     if (command == "displays" || command == "retreat"), let report = result["report"] as? String {
         var lines = [report]
         if let log = result["log"] as? String {

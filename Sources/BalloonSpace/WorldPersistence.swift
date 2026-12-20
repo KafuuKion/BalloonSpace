@@ -54,11 +54,11 @@ final class WorldPersistence {
         var sizeScale: Double? = nil
         /// Q73：已出生气球的单球滑块值，旧存档缺键按1倍。
         var sizeMultiplier: Double? = nil
-        /// 2.x逐物种摩尔分数。旧存档缺键时由`species`恢复成单一气体。
+        /// 逐物种摩尔分数。旧存档缺键时由`species`恢复成单一气体。
         var gasComposition: [GasComponent]? = nil
         /// 自动充气在开启时捕获的气体种类，与后来切换的`nextGasSpeciesID`分开。
         var autoInflateSpeciesID: String? = nil
-        /// 2.x removal in progress; old archives restore as an active balloon.
+        /// 是否处于移除中；旧存档缺键按活动气球恢复。
         var isRemoving: Bool? = nil
         var ordinaryGasArchive: Ordinary1xGasArchive? = nil
         var ordinaryMaterialArchive: OrdinaryMaterialArchive? = nil
@@ -91,7 +91,7 @@ final class WorldPersistence {
         var savedAt: Date
         var balloons: [SavedBalloon]
         var connections: [SavedConnection]
-        /// 2.x手动充气后续选择；旧存档没有时按空气。
+        /// 手动充气后续气体选择；旧存档缺键时按空气。
         var nextGasSpeciesID: String? = nil
         /// Only custom assets used by this world; omitted in old/built-in archives.
         var customAssetReferences: [String: CustomShapeWorldAssetReference]? = nil

@@ -1,7 +1,7 @@
 import Foundation
 import BalloonCore
 
-/// 资产管线的几何输入：外环（逆时针，米）、孔环（顺时针，米）、气嘴提示。SVG解析与单位换算属`balloonc`外围。
+/// 资产管线的几何输入：外环（逆时针，米）、孔环（顺时针，米）、气嘴提示。
 public struct OutlineInput: Equatable, Sendable {
     public var outer: [Vector2]
     public var holes: [[Vector2]]

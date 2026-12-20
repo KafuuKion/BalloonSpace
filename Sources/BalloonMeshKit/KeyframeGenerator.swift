@@ -31,7 +31,7 @@ public enum KeyframeGenerator {
         public init() {}
     }
 
-    /// 诊断钩子：形态生成每帧回调（阶段名「max」「deflated」、帧号、软体、气体网络）。balloonc的`--trace`用它打印逐帧面积与压力。
+    /// 诊断钩子：形态生成每帧回调（阶段名「max」「deflated」、帧号、软体、气体网络）。
     public static var traceHandler: ((String, Int, SoftBalloon, GasNetwork) -> Void)?
 
     /// 由划分建立`Region`列表（委托`MeshInstantiation.makeRegions`）。

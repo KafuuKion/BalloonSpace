@@ -86,7 +86,6 @@ public enum Resampler {
                 if dist <= span { weight[i] *= factor }
             }
         }
-        // 加权累计
         var wacc = [0.0]
         for i in 0..<dense { wacc.append(wacc[i] + weight[i] * (total / Double(dense))) }
         let wtotal = wacc[dense]
@@ -107,7 +106,6 @@ public enum Resampler {
         return out
     }
 
-    /// 判断折线是否逆时针；不是则反转。
     public static func makeCounterClockwise(_ pts: [Vector2]) -> [Vector2] {
         PolygonMath.signedArea(pts) >= 0 ? pts : Array(pts.reversed())
     }
