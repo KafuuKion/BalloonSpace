@@ -65,6 +65,23 @@ public struct ContactCandidate: Equatable, Sendable {
     public var materialInterior: Bool = false
 }
 
+/// 共享气嘴的帧级接触豁免。数组与候选生成的气球顺序一致，未绑定成员的组号为-1。
+/// 邻域顶点只对同一共享节点的两个成员生效，不影响它们与第三球或自身的接触。
+public struct SharedNozzleContactExclusions: Sendable {
+    public var groupIDs: [Int]
+    public var vertices: [Set<Int>]
+
+    public init(groupIDs: [Int], vertices: [Set<Int>]) {
+        self.groupIDs = groupIDs
+        self.vertices = vertices
+    }
+
+    @inline(__always)
+    func sharesNode(_ i: Int, _ j: Int) -> Bool {
+        groupIDs[i] >= 0 && groupIDs[i] == groupIDs[j]
+    }
+}
+
 /// 气球间与自碰撞求解（算法设计5.6）：按层级分组建网格，顶点对胶囊（半径3 mm世界尺度），排除同气球±3邻边与共享气嘴邻域，
 /// 法向修正加库仑摩擦，质量加权（两球正碰时动量守恒）。
 /// 候选生成用稠密计数网格（CSR）、时间戳去重与排序分组，不用字典与集合：60只以上密排时哈希开销曾占每帧95%。
@@ -582,10 +599,10 @@ public struct ContactSolver {
     public init() {}
 
     /// 生成候选。`layers[i]`为第i只气球的层级；`excluded(i, j)`为true时两球不碰（不同层级已自动排除）；
-    /// `excludedVertices[i]`为第i只气球不参与碰撞的顶点集合（共享气嘴邻域，Q11）。
+    /// `sharedNozzleExclusions`仅排除同一共享节点成员对的气嘴邻域（Q11）。
     public mutating func buildCandidates(balloons: [SoftBalloon], layers: [BalloonLayer],
                                          excluded: (Int, Int) -> Bool = { _, _ in false },
-                                         excludedVertices: [Set<Int>]? = nil,
+                                         sharedNozzleExclusions: SharedNozzleContactExclusions? = nil,
                                          skipLayers: Set<BalloonLayer> = [],
                                          frameDt: Double, materialInteriors: Bool = false,
                                          includeSelf: Bool = true) -> [ContactCandidate] {
@@ -760,7 +777,6 @@ public struct ContactSolver {
                 let qr = capsuleRadius + speedMargin[bi]
                 let myPos = positionsOf[bi]
                 for v in 0..<n {
-                    if let ex = excludedVertices, ex[bi].contains(v) { continue }
                     let p = myPos[v]
                     stamp &+= 1
                     if stamp == Int32.max {
@@ -832,8 +848,9 @@ public struct ContactSolver {
                                     if excludedPair[pair] == 0 { excludedPair[pair] = excluded(bi, ob) ? 1 : 2 }
                                     if excludedPair[pair] == 1 { continue }
                                     if let loops = peerLoopOf[ob], loops[edge] != 0 { continue }
-                                    if let ex = excludedVertices {
-                                        if ex[ob].contains(edge) || ex[ob].contains(nextOf[ob][edge]) { continue }
+                                    if let ex = sharedNozzleExclusions, ex.sharesNode(bi, ob) {
+                                        if ex.vertices[bi].contains(v) || ex.vertices[ob].contains(edge)
+                                            || ex.vertices[ob].contains(nextOf[ob][edge]) { continue }
                                     }
                                 }
                                 let otherPos = positionsOf[ob]
@@ -918,7 +935,8 @@ public struct ContactSolver {
             var domains:[Int:MaterialDomainIndex]=[:]
             // Exclusion membership and edge order depend only on the host, not
             // on which overlapping body is querying it during this build.
-            var hostEdges:[Int:[Int]]=[:]
+            var hostAllEdges:[Int:[Int]]=[:]
+            var hostSharedEdges:[Int:[Int]]=[:]
             var index:[Int:Int]=[:]
             for (k,row) in out.enumerated() {
                 index[(offsets[row.vertexBalloon]+row.vertex)*balloons.count+row.edgeBalloon]=k
@@ -938,14 +956,23 @@ public struct ContactSolver {
                     // the peer's outer loop: a point that tunnelled into a hole is
                     // pushed back out instead of being kept there.
                     let outer=b.loopRanges.first.map{$0.start..<($0.start+$0.count)} ?? 0..<b.vertexCount
+                    let sharesNode = sharedNozzleExclusions?.sharesNode(bi, bj) == true
                     let edges:[Int]
-                    if let cached=hostEdges[bj] {edges=cached}
-                    else {
-                        edges=outer.filter {e in
-                            guard let excludedVertices else{return true}
-                            return !excludedVertices[bj].contains(e) && !excludedVertices[bj].contains(b.nextVertex[e])
+                    if sharesNode {
+                        if let cached=hostSharedEdges[bj] {edges=cached}
+                        else {
+                            edges=outer.filter {e in
+                                guard let ex = sharedNozzleExclusions else { return true }
+                                return !ex.vertices[bj].contains(e) && !ex.vertices[bj].contains(b.nextVertex[e])
+                            }
+                            hostSharedEdges[bj]=edges
                         }
-                        hostEdges[bj]=edges
+                    } else {
+                        if let cached=hostAllEdges[bj] {edges=cached}
+                        else {
+                            edges=Array(outer)
+                            hostAllEdges[bj]=edges
+                        }
                     }
                     if edges.isEmpty {continue}
                     if domains[bj]==nil {
@@ -955,7 +982,7 @@ public struct ContactSolver {
                     }
                     let domain=domains[bj]!
                     for v in 0..<a.vertexCount {
-                        if excludedVertices?[bi].contains(v)==true {continue}
+                        if sharesNode && sharedNozzleExclusions?.vertices[bi].contains(v)==true {continue}
                         let p=positions[v]
                         let key=(offsets[bi]+v)*balloons.count+bj
                         // A row initially outside may enter after another contact
@@ -1343,7 +1370,7 @@ public struct ContactSolver {
     private mutating func commitNumericalSamples(_ samples:[NumericalSample],balloons:[SoftBalloon],
         positions:[[Vector2]],previous:[[Vector2]]?,masses:[[Double]],totals:[Double],
         supports:[MaterialContactSupport],externalClosurePairs:[(Int,Int)]=[],
-        closureExcludedVertices:[Set<Int>]?=nil,staticWindowSides:StaticWindowSides=[],
+        closureExcludedVertices:SharedNozzleContactExclusions?=nil,staticWindowSides:StaticWindowSides=[],
         currentLegalContacts:[NumericalSample]=[],desiredPositions:[[Vector2]]?=nil,
         inputPreparationMS:Double=0,preparedPose:PreparedMaterialPose?=nil) {
         let measureStages=Self.measureContactStages && desiredPositions != nil
@@ -3380,11 +3407,12 @@ public struct ContactSolver {
                             next:balloons[bj].nextVertex,includeContactSearch:true)
                     }
                     let domain=domains[bj]!,body=balloons[bi]
+                    let sharesNode = closureExcludedVertices?.sharesNode(bi, bj) == true
                     for v in positions[bi].indices {
-                        if closureExcludedVertices?[bi].contains(v)==true {continue}
+                        if sharesNode && closureExcludedVertices?.vertices[bi].contains(v)==true {continue}
                         let p=positions[bi][v],searchReach=(runResponse ? localReach[bi][v]:proposal[bi][v].length)+reach[bj]+gap
                         guard let near=domain.nearestBoundary(to:p,within:searchReach,
-                            excluding:closureExcludedVertices?[bj]) else{continue}
+                            excluding:sharesNode ? closureExcludedVertices?.vertices[bj]:nil) else{continue}
                         // Existing penetrating points already own positive rows.
                         // Only preserve a free gap here, never invent repulsion.
                         if domain.contains(p) {continue}
@@ -3824,7 +3852,7 @@ public struct ContactSolver {
     // constrained response. No second event pass or trial pose is introduced.
     private mutating func limitMaterialDirection(_ samples:[NumericalSample],balloons:[SoftBalloon],
         positions:[[Vector2]],delta:inout [[Vector2]],currentLegalContacts:[NumericalSample],
-        externalClosurePairs:[(Int,Int)],closureExcludedVertices:[Set<Int>]?,materialLayers:Bool,
+        externalClosurePairs:[(Int,Int)],closureExcludedVertices:SharedNozzleContactExclusions?,materialLayers:Bool,
         deferredStaticSides:[Int]=[],staticWindowSides:StaticWindowSides=[],preparedPose:PreparedMaterialPose?=nil)->(fraction:Double,pairs:Int,cause:[String:Any]) {
         let gap=min(capsuleRadius,0.00005)
         var geometricStepFraction=1.0,geometricEventPairs=0
@@ -3905,10 +3933,13 @@ public struct ContactSolver {
                     || (materialLayers && isSurfaceCrossingPair(balloons[a.body],a.first,b.first))
             }
             if !externalPairs.contains(min(a.body,b.body)*balloons.count+max(a.body,b.body)) {return false}
-            return closureExcludedVertices?[a.body].contains(a.first) != true
-                && closureExcludedVertices?[a.body].contains(a.last) != true
-                && closureExcludedVertices?[b.body].contains(b.first) != true
-                && closureExcludedVertices?[b.body].contains(b.last) != true
+            if let ex = closureExcludedVertices, ex.sharesNode(a.body, b.body) {
+                return !ex.vertices[a.body].contains(a.first)
+                    && !ex.vertices[a.body].contains(a.last)
+                    && !ex.vertices[b.body].contains(b.first)
+                    && !ex.vertices[b.body].contains(b.last)
+            }
+            return true
         }
         func crossingAt(_ a:SweptEdge,_ b:SweptEdge,_ t:Double)->Bool {
             proper(a.a+a.da*t,a.b+a.db*t,b.a+b.da*t,b.b+b.db*t)
@@ -4275,7 +4306,7 @@ public struct ContactSolver {
                     }.sorted{$0.lexicographicallyPrecedes($1)}
                 },
                 "externalClosurePairs":externalClosurePairs.map{[$0.0,$0.1]},
-                "closureExcludedVertices":closureExcludedVertices?.map{$0.sorted()} ?? [],
+                "closureExcludedVertices":closureExcludedVertices?.vertices.map{$0.sorted()} ?? [],
                 "recoverySides":recoverySide.map{key,value in
                     ["body":key.body,"vertex":key.vertex,"host":key.host,"hostLoop":key.hostLoop,
                      "hostEdge":key.edge ?? -1,"desiredLeft":value] as [String:Any]},
@@ -4314,7 +4345,7 @@ public struct ContactSolver {
     @discardableResult
     mutating func projectMaterialInteriors(_ candidates:[ContactCandidate],balloons:[SoftBalloon],
                                            classifiedAtCurrentPositions:Bool=false,includeCrossLoops:Bool=false,
-                                           externalClosurePairs:[(Int,Int)]=[],closureExcludedVertices:[Set<Int>]?=nil,
+                                           externalClosurePairs:[(Int,Int)]=[],closureExcludedVertices:SharedNozzleContactExclusions?=nil,
                                            staticWindowSides:StaticWindowSides=[],desiredPositions:[[Vector2]]?=nil)->Bool {
         let inputStart=Self.measureContactStages && desiredPositions != nil ? ProcessInfo.processInfo.systemUptime:0
         // World opts in only immediately after material candidate construction.

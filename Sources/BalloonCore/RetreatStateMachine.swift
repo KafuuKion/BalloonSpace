@@ -361,7 +361,12 @@ public struct RetreatStateMachine: Equatable, Codable, Sendable {
         let factor = freeSpanReleaseFactor
         if factor > 0 {
             let reference = restBox ?? boundingBox
-            let zone = box.expanded(by: safetyMargin)
+            // Measure enough horizontal space for the free width. A compressed current
+            // box alone would reject release even after every window has disappeared.
+            // Keep the current vertical band and the original overlap-ratio criterion.
+            let spanWidth = Swift.max(box.width, reference.width * factor)
+            let zone = BoardRect(x: box.center.x - spanWidth / 2, y: box.minY,
+                                 width: spanWidth, height: box.height).expanded(by: safetyMargin)
             if freeSpanWidth(windows: windows, zone: zone, include: include) < reference.width * factor {
                 return true
             }

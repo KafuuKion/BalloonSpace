@@ -4889,7 +4889,7 @@ public final class PhysicsWorld {
     /// （`newWindowRetreatEnabled`），不进接触，也就不经过这段渐进；其余的球照旧渐进。
     private var windowFirstSeen: [Int: Double] = [:]
     private var firstSubstepOfFrame = false
-    private var excludedVertexSets: [Set<Int>] = []
+    private(set) var sharedNozzleContactExclusions: SharedNozzleContactExclusions?
 
     /// 拥挤与包裹的退避判定（需求方2026-09-16）。**必须在子步之前**：判定放在帧末时，
     /// 窗口出现的那一帧气球已经在子步里被压坏了（本机复现：全屏窗口压上来的第一帧面积比掉到0.006、
@@ -5426,10 +5426,13 @@ public final class PhysicsWorld {
         frameWindows = lastObstacles.windows.map { w in (w, w.sdf, sampledWindowMovement(w)) }
         lastSeenWindowFrames = Dictionary(uniqueKeysWithValues: lastObstacles.windows.map { ($0.id, $0.frame) })
         // 气球间接触候选（按层级分组；共享气嘴成员互相排除气嘴邻域）
-        excludedVertexSets = balloons.map { _ in Set<Int>() }
+        var excludedVertexSets = balloons.map { _ in Set<Int>() }
+        var sharedNodeIDs = [Int](repeating: -1, count: balloons.count)
         var nodeOf: [BalloonID: Int] = [:]
         for (ni, node) in sharedNodes.enumerated() { for id in node.members { nodeOf[id] = ni } }
-        for (bi, b) in balloons.enumerated() where nodeOf[b.id] != nil {
+        for (bi, b) in balloons.enumerated() {
+            guard let nodeID = nodeOf[b.id] else { continue }
+            sharedNodeIDs[bi] = nodeID
             if let nz = b.body.nozzle {
                 for seed in [nz.knotA, nz.knotB, nz.lipA, nz.lipB] {
                     var f = seed, bk = seed
@@ -5443,6 +5446,8 @@ public final class PhysicsWorld {
                 }
             }
         }
+        sharedNozzleContactExclusions = nodeOf.isEmpty ? nil : SharedNozzleContactExclusions(
+            groupIDs: sharedNodeIDs, vertices: excludedVertexSets)
         let bodies = balloons.map { $0.body }
         let layers = balloons.map { $0.layer }
         // 深度重叠对：顶点对胶囊接触只能解算边界附近约3.5 cm的穿透，更深的重叠（出生拥挤、200只密排）用整体分离，
@@ -5534,7 +5539,7 @@ public final class PhysicsWorld {
                     || (matrix[i * count + j] && (ContactSolver.materialRunResponseEnabled
                         || (!bodies[i].useCurrentNumericalEndpoint && !bodies[j].useCurrentNumericalEndpoint)))
             },
-            excludedVertices: nodeOf.isEmpty ? nil : excludedVertexSets,
+            sharedNozzleExclusions: sharedNozzleContactExclusions,
             skipLayers: l3Layers,
             frameDt: frameDt)
         firstSubstepOfFrame = true
@@ -6096,7 +6101,7 @@ public final class PhysicsWorld {
                 excluded:{i,j in self.balloons[i].isRemoving || self.balloons[j].isRemoving ||
                     (self.deepPairMatrix[i*count+j]
                     && !bodies[i].useCurrentNumericalEndpoint && !bodies[j].useCurrentNumericalEndpoint)},
-                excludedVertices:sharedNodes.isEmpty ? nil:excludedVertexSets,
+                sharedNozzleExclusions:sharedNodes.isEmpty ? nil:sharedNozzleContactExclusions,
                 skipLayers:l3ActiveLayers,frameDt:dt,materialInteriors:true,includeSelf:false)
             }
             // Same layer/deep-pair/invalid-speed policy as currentSharedContacts.
@@ -6266,7 +6271,7 @@ public final class PhysicsWorld {
                 crossLoopPending=contactSolver.projectMaterialInteriors(actual,balloons:bodies,
                     classifiedAtCurrentPositions:true,includeCrossLoops:true,
                     externalClosurePairs:externalClosurePairs,
-                    closureExcludedVertices:sharedNodes.isEmpty ? nil:excludedVertexSets,
+                    closureExcludedVertices:sharedNodes.isEmpty ? nil:sharedNozzleContactExclusions,
                     staticWindowSides:staticWindowSides,
                     desiredPositions:desiredPositions)
                 materialIterations=1;localGeometryPasses=1
@@ -6312,7 +6317,7 @@ public final class PhysicsWorld {
                         crossLoopPending=contactSolver.projectMaterialInteriors(actual,balloons:bodies,
                             classifiedAtCurrentPositions:true,includeCrossLoops:true,
                     externalClosurePairs:externalClosurePairs,
-                    closureExcludedVertices:sharedNodes.isEmpty ? nil:excludedVertexSets,
+                    closureExcludedVertices:sharedNodes.isEmpty ? nil:sharedNozzleContactExclusions,
                     staticWindowSides:staticWindowSides,
                     desiredPositions:desiredPositions)
                         materialIterations += 1
@@ -6388,7 +6393,7 @@ public final class PhysicsWorld {
                 // normal-only peer correction with the hard window/wall projection,
                 // ending on the environment, until no point is inside its peer.
                 let layersNow = balloons.map { $0.layer }
-                let excludedNow = excludedVertexSets.contains { !$0.isEmpty } ? excludedVertexSets : nil
+                let excludedNow = sharedNozzleContactExclusions
                 let closureMembers = bodies.indices.filter { i in
                     !balloons[i].isRemoving && layersNow[i] == .normal && bodies[i].useCurrentNumericalEndpoint
                 }
@@ -6415,7 +6420,7 @@ public final class PhysicsWorld {
                                 || !(supported[i] || supported[j])
                                 || !overlappingPair[i * bodyCount + j]
                         },
-                        excludedVertices: excludedNow, skipLayers: l3ActiveLayers.union([.behind, .front]),
+                        sharedNozzleExclusions: excludedNow, skipLayers: l3ActiveLayers.union([.behind, .front]),
                         frameDt: dt, materialInteriors: true, includeSelf: false)
                     guard rows.contains(where: { $0.materialInterior }) else { break }
                     contactSolver.project(rows, balloons: bodies, friction: 0, dt: dt, normalPositionOnly: true,

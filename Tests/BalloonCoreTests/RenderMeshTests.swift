@@ -205,6 +205,38 @@ import Foundation
         #expect(legacyDrawing[hole.start + 1].position.y > physicalPoseDrawing[hole.start + 1].position.y + 0.01)
     }
 
+    @Test func donutMedialAxisNormalAttenuatesOpposingGradients() throws {
+        func buildNormals(shape: BalloonShape) throws -> BalloonMeshBuffers {
+            let catalog = try ProductionWorld.catalog()
+            let asset = try #require(catalog.assets.first { $0.shape == shape.rawValue })
+            let boundary = asset.keyframes.standard.map { SIMD2(Float($0.x), Float($0.y)) }
+            let snapshot = BalloonSnapshot(
+                id: 1, shape: shape, color: .ice, layer: .normal,
+                vertices: boundary, loopSizes: asset.loops.map(\.count),
+                lambdaPerVertex: Array(repeating: 1, count: asset.vertexCount),
+                regionShape: Array(repeating: 0, count: asset.chambers.count + asset.throats.count),
+                nozzle: NozzleSnapshot(base: .zero, axis: SIMD2(0, -1), isTied: true, lipWidth: 0.01),
+                contactNormals: [],
+                isSelected: false, isGrabbed: false, isPinned: false, isAutoInflating: false,
+                pressureDeltaPa: 0, totalMoles: 0.1, fillRatio: 1, dominantSpecies: .air, centroid: .zero
+            )
+            return BalloonMeshBuffers.build(snapshot: snapshot, asset: asset, windows: [], buildInPlaneNormals: true)
+        }
+
+        let donut = try buildNormals(shape: .donut)
+        let donutLengths = donut.vertices.map { ($0.inPlaneNormal.x * $0.inPlaneNormal.x + $0.inPlaneNormal.y * $0.inPlaneNormal.y).squareRoot() }
+        #expect(donutLengths.contains { $0 < 0.5 }, "donut 颈中轴对抗梯度处应衰减面内法向")
+        #expect(donutLengths.contains { $0 > 0.99 }, "donut 高一致性区域应保留单位面内法向")
+
+        let round = try buildNormals(shape: .round)
+        for v in round.vertices {
+            let len = (v.inPlaneNormal.x * v.inPlaneNormal.x + v.inPlaneNormal.y * v.inPlaneNormal.y).squareRoot()
+            if len > 1e-6 {
+                #expect(abs(len - 1) < 1e-4, "非 donut 形状法向应保持单位长度，实测 \(len)")
+            }
+        }
+    }
+
     // MARK: - 辅助
 
     /// 各环有向面积之和（外环正、孔环负），米²。

@@ -198,6 +198,11 @@ public struct BalloonMeshBuffers: Equatable, Sendable {
         let tri = asset.interior.triangles
         if buildInPlaneNormals && !tri.isEmpty {
             var grad = [SIMD2<Float>](repeating: .zero, count: verts.count)
+            // At a donut's neck centreline the gradients from the two sides nearly cancel.
+            // Normalizing that tiny residual turns numerical noise into alternating full-strength
+            // specular normals, visible as thin diagonal highlights along the mesh strips.
+            let stabilizeDonutMedialAxis = asset.shape == "donut"
+            var absoluteGradient = stabilizeDonutMedialAxis ? [Float](repeating: 0, count: verts.count) : []
             for t in tri {
                 guard t.count >= 3 else { continue }
                 let i0 = t[0], i1 = t[1], i2 = t[2]
@@ -212,11 +217,21 @@ public struct BalloonMeshBuffers: Equatable, Sendable {
                 let g = SIMD2<Float>((d1 * e2.y - d2 * e1.y) / det, (d2 * e1.x - d1 * e2.x) / det)
                 let w = abs(det) * 0.5
                 grad[i0] += g * w; grad[i1] += g * w; grad[i2] += g * w
+                if stabilizeDonutMedialAxis {
+                    let magnitude = (g.x * g.x + g.y * g.y).squareRoot() * w
+                    absoluteGradient[i0] += magnitude; absoluteGradient[i1] += magnitude; absoluteGradient[i2] += magnitude
+                }
             }
             for i in 0..<verts.count {
                 let g = grad[i]
                 let len = (g.x * g.x + g.y * g.y).squareRoot()
-                verts[i].inPlaneNormal = len > 1e-9 ? SIMD2(-g.x / len, -g.y / len) : SIMD2(0, 0)
+                if len > 1e-9 {
+                    let coherence = stabilizeDonutMedialAxis ? len / max(absoluteGradient[i], 1e-9) : 1
+                    let strength = min(max((coherence - 0.25) / 0.25, 0), 1)
+                    verts[i].inPlaneNormal = SIMD2(-g.x / len * strength, -g.y / len * strength)
+                } else {
+                    verts[i].inPlaneNormal = SIMD2(0, 0)
+                }
             }
         }
         return BalloonMeshBuffers(vertices: verts, indices: indices ?? indexBuffer(for: asset), balloonID: b.id, layer: b.layer)
