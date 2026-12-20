@@ -1,0 +1,39 @@
+# Storage Cleanup, Cold Archiving & Session Data Settlement SOP
+
+> [!IMPORTANT]
+> Canonical **storage cleanup**, **temporary/untracked test-data pruning**, **cold archiving**, and **session-close data settlement** procedure for BalloonSpace. Whenever an agent cleans up local disk space, retires build/test/probe outputs, archives cold data, or closes a session with newly generated artifacts, read and follow this document so local storage is never wasted and recoverable history is never lost.
+
+The pre-2026-12-20 `AGENTS.md` snapshot is kept byte-for-byte in [docs/handoff/entry-history-20261220/AGENTS.md](handoff/entry-history-20261220/AGENTS.md). See also [data/README.md](../data/README.md) and [data/test-data/README.md](../data/test-data/README.md).
+
+## 1. Build caches, worktrees & test-data lifecycle
+
+- **SwiftPM build caches:** Prefer `BALLOON_SWIFTPM_SCRATCH_PATH` in the system temporary directory (`scripts/dev/run_release_tests.sh` defaults there). `scripts/build_app.sh` defaults to `data/build-cache/swiftpm/main` or `dev` when `BALLOON_SWIFTPM_SCRATCH_PATH` is unset. Isolated task caches belong under `data/build-cache/swiftpm/tasks/<task-slug>` with a task-variants ledger entry.
+- **Forbidden locations:** Do not create root `.build-*`, root task-output directories, agent-specific data silos, or another external data root.
+- **Worktrees:** Registered Git worktrees belong under ignored `data/worktrees/` and require supported Git lifecycle operations (`git worktree add/remove/prune`).
+- **Disk guardrails:** Keep at least **10 GiB** free throughout local work. `scripts/dev/storage_check.py` uses review ceilings of **4 GiB** for SwiftPM caches and **1 GiB** for local `.git/ai` logs (warnings for owner review, no automatic expiry or deletion; incomplete scans fail).
+- **Test-data tiers (2026-10-29 user override):**
+  1. Ordinary new test data defaults to a task-specific directory under the system/execution environment temporary directory (`$TMPDIR`), obtained through `scripts/dev/test_output_paths.py`.
+  2. Higher-value test data goes to ignored `data/test-data/untracked/<task>`.
+  3. Only after writing and confirming extremely high value may it move to `data/test-data/tracked/<task>`, with its reason and source recorded by the promotion helper.
+  - Both `$TMPDIR` and `untracked` test data are **high-priority cleanup**; currently necessary work stays protected until a recoverable point. Unique checkpoints, source, and necessary recovery inputs belong in their durable canonical topic, not generic temporary test output.
+  - Pre-commit guard: `scripts/dev/check_test_data_tracking.py` rejects staged tmp/untracked payloads and checks promotion provenance; install per fresh checkout with `python3 scripts/dev/install_test_data_hook.py`. Ignore rules do not untrack historical data.
+- **Local-only evidence links:** Many evidence links in `docs/requirements/**` and `data/**` point to gitignored or local-only data that exists on the original Mac or Drive and was never committed (`git log --all -- <path>` is empty). Its absence in another checkout is expected; do not delete such links as broken.
+
+## 2. Session close: settle new data (8-point SOP)
+
+At every session close, actively settle newly produced or newly released data in the assigned scope; do not defer this work to a later full audit.
+
+1. Place useful source, documentation, evidence, and recovery inputs in the existing canonical topic directory. Record what was integrated, its source identity, and remaining acceptance gates; do not turn a fixture pass into release acceptance.
+2. Classify each new or changed payload by owner/activity, uniqueness/value, reproducibility, and recovery source. Preserve unique or still valuable content before retiring any duplicate or cache.
+3. Keep source and large raw data separate: concise useful source/scripts/docs, summaries, and restoration entry points belong in Git; large generated outputs, binaries, cold carriers, and full forensic inventories stay ignored, indexed, and linked from the existing topic/archive indexes.
+4. For valuable cold data, use `xz -9` only when space and expected benefit justify it; never recompress an existing verified `.xz` without a specific reason. Verify the carrier, member hashes/metadata, and an independent restore before retiring the source.
+5. Update live invocation paths, migration maps, and the existing lifecycle/recovery indexes. Frozen receipts keep their original bytes and old path strings; explain old-to-current mappings in the current index. Transitional symlinks require an explicit purpose and removal condition.
+6. For stopped project data, verified recoverable redundant files may be cleaned without another approval when an exact normal recovery source is preserved and current work is protected. A no-clobber move to `__deprecated/<batch>/` is also available and does not free blocks. Reproducibility alone is not proof that original bytes can be recovered. For deletion of genuinely unneeded, unrecoverable data or Git history, list exact objects, reasons, impact, and irrecoverability in a small review batch and obtain user approval before execution. Never bypass read-only boundaries or permissions; do not empty Trash or destroy a sole copy under the recoverable-cleanup rule.
+7. Record exact retained and technically clearable paths, logical bytes moved, allocated bytes, archive-carrier bytes, and actual free space before/after. Moves do not free disk blocks: a same-volume move is 0 B physical reclamation; do not equate path sizes with deduplicated or physically reclaimable space.
+8. Close out incrementally from the existing inventory and last receipt: compare only newly created, changed, or newly released paths; use metadata first, hash only changed/new payloads, and repeat archive restore only for a new or changed carrier. Reuse prior manifests when source identity is unchanged instead of rereading or hashing stable trees. Run `python3 scripts/dev/storage_check.py` at an explicit milestone/final acceptance and include its findings.
+
+## 3. Git history, GitAI & Drive cold-archive preservation
+
+- **2026-10-14 Git/GitAI maintenance scope:** The user's 2026-10-14 project Git/GitAI maintenance approval (`data/investigations/storage-consolidation-20261014/root/user-git-maintenance-approval.json`, local data on the original Mac, not in Git) authorizes historical object organization when valuable data is verified conserved and each action is traceable. Fully conserving maintenance within that scope does not require repeated approval. Loss of valuable history/data, blanket expiry, or unrelated project/global-service changes remains outside that approval. Follow the assigned mutation owner, quiescence checks, and conservation invariants. Temporary freezes are phase-specific; read [the dated maintenance/consolidation report](../data/investigations/storage-consolidation-20261014/README.md) and its owner's release receipt rather than inheriting a permanent refs/index prohibition.
+- **GitAI manual restoration gate:** Historical GitAI namespaces are preserved opaquely with a manual restoration gate. Before checking out or resetting to a conserved historical context, follow [its exact restoration entry](../data/archives/gitai-current-preservation-20261014/README.md) and rehydrate the required namespace at its original path without overwriting an existing one. Local conservation does not establish offsite backup; the dated Drive receipt states actual readback or a blocked transfer.
+- **Drive cold-archive & external sync:** Historical cold payloads are indexed in [cold-archive-20261219.md](../data/indexes/cold-archive-20261219.md). External/cloud synchronization records revision, source IDs, and hashes for each exchange; never overwrite newer cloud experiments with a local storage snapshot. Update central requirements when user-confirmed changes arrive and surface conflicts explicitly.
