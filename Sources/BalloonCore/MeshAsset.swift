@@ -223,6 +223,8 @@ public struct BalloonMeshAsset: Equatable, Codable, Sendable {
     public var nozzle: NozzleIndices
     public var areaTables: [AreaTable]
     public var interior: InteriorMesh
+    /// Optional explicit area-weighted UV centroid (set by Schema v2 assets so pattern anchors do not drift).
+    public var explicitUVCentroid: Vector2? = nil
     public var units: String = "meters, standard keyframe scaled so the 12in round balloon has diameter 0.3048"
 
     public init(shape: String, sourceSVG: String?, sourceSHA256: String?, vertexCount: Int, loops: [LoopInfo], keyframes: Keyframes,
@@ -578,6 +580,7 @@ extension BalloonMeshAsset {
     /// 材料坐标系的重心。弧面映射沿「离开它」的方向拉开采样点，所以编辑器与渲染器必须用同一份。
     /// 团块形状的重心落在(0.5, 0.5)附近，但bunny这类有长附肢的会偏开，所以老老实实按`interior.uv`算。
     public var uvCentroid: Vector2 {
+        if let explicitUVCentroid { return explicitUVCentroid }
         guard !interior.uv.isEmpty else { return Vector2(x: 0.5, y: 0.5) }
         var s = Vector2.zero
         for p in interior.uv { s = s + p }

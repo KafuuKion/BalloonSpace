@@ -69,6 +69,7 @@
       "ApprovedHoleGeometryPreparation.swift",
       "Attachments.swift",
       "BalloonDecor.swift",
+      "BalloonMeshAssetV2.swift",
       "BalloonMeshBuffers.swift",
       "BalloonRenderMesh.swift",
       "BalloonStartupPlacement.swift",
@@ -287,6 +288,7 @@
       "Partitioner.swift",
       "PreservingPartitioner.swift",
       "Resampler.swift",
+      "SmoothAssetResampler.swift",
       "SVGOutline.swift",
       "Triangulator.swift"
     ]

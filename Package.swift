@@ -26,6 +26,8 @@ let package = Package(
         .executableTarget(name: "balloonctl", sources: ["main.swift"]),
         // Headless Round+Heart side-press probe (Batch B); release builds only.
         .executableTarget(name: "sidepress-probe", dependencies: ["BalloonCore"], path: "scripts/dev/sidepress-probe"),
+        .executableTarget(name: "v3-verify", dependencies: ["BalloonCore", "BalloonMeshKit"], path: "scripts/dev/v3-verify",
+            linkerSettings: [.linkedFramework("CoreGraphics"), .linkedFramework("CoreText"), .linkedFramework("ImageIO")]),
         .target(name: "BalloonCore", dependencies: ["OrientationEnvironment"], sources: profile.sources["BalloonCore"], swiftSettings: flags("BalloonCore") + [.unsafeFlags(["-enforce-exclusivity=unchecked"], .when(configuration: .release))]),
         .target(name: "BalloonMeshKit", dependencies: ["BalloonCore"], sources: profile.sources["BalloonMeshKit"], swiftSettings: flags("BalloonMeshKit")),
         .executableTarget(name: "BalloonSpace", dependencies: ["BalloonCore", "BalloonMeshKit"],
