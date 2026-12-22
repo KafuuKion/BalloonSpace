@@ -19,17 +19,19 @@ let package = Package(
         .executable(name: "BalloonSpace", targets: ["BalloonSpace"]),
         .executable(name: "balloonctl", targets: ["balloonctl"]),
         .library(name: "BalloonCore", targets: ["BalloonCore"]),
-        .library(name: "BalloonMeshKit", targets: ["BalloonMeshKit"])
+        .library(name: "BalloonMeshKit", targets: ["BalloonMeshKit"]),
+        .library(name: "BalloonSolverV3", targets: ["BalloonSolverV3"])
     ],
     targets: [
         .target(name: "OrientationEnvironment", path: "Sources/OrientationEnvironment", publicHeadersPath: "include"),
         .executableTarget(name: "balloonctl", sources: ["main.swift"]),
         // Headless Round+Heart side-press probe (Batch B); release builds only.
         .executableTarget(name: "sidepress-probe", dependencies: ["BalloonCore"], path: "scripts/dev/sidepress-probe"),
-        .executableTarget(name: "v3-verify", dependencies: ["BalloonCore", "BalloonMeshKit"], path: "scripts/dev/v3-verify",
+        .executableTarget(name: "v3-verify", dependencies: ["BalloonCore", "BalloonMeshKit", "BalloonSolverV3"], path: "scripts/dev/v3-verify",
             linkerSettings: [.linkedFramework("CoreGraphics"), .linkedFramework("CoreText"), .linkedFramework("ImageIO")]),
         .target(name: "BalloonCore", dependencies: ["OrientationEnvironment"], sources: profile.sources["BalloonCore"], swiftSettings: flags("BalloonCore") + [.unsafeFlags(["-enforce-exclusivity=unchecked"], .when(configuration: .release))]),
         .target(name: "BalloonMeshKit", dependencies: ["BalloonCore"], sources: profile.sources["BalloonMeshKit"], swiftSettings: flags("BalloonMeshKit")),
+        .target(name: "BalloonSolverV3", dependencies: ["BalloonCore"], path: "Sources/BalloonSolverV3"),
         .executableTarget(name: "BalloonSpace", dependencies: ["BalloonCore", "BalloonMeshKit"],
             sources: profile.sources["BalloonSpace"],
             swiftSettings: flags("BalloonSpace") + windowCaptureQA,
@@ -38,6 +40,7 @@ let package = Package(
         .testTarget(name: "BalloonCoreTests", dependencies: ["BalloonCore"], path: "Tests/BalloonCoreTests"),
         .testTarget(name: "BalloonMeshKitTests", dependencies: ["BalloonMeshKit", "BalloonCore"], path: "Tests/BalloonMeshKitTests",
             resources: [.copy("Fixtures")]),
+        .testTarget(name: "BalloonSolverV3Tests", dependencies: ["BalloonSolverV3", "BalloonCore", "BalloonMeshKit"], path: "Tests/BalloonSolverV3Tests"),
         // App-level product rules, importing the executable module @testable (no AppKit run loop).
         .testTarget(name: "BalloonSpaceAppTests", dependencies: ["BalloonSpace", "BalloonCore"], path: "Tests/BalloonSpaceAppTests")
     ],

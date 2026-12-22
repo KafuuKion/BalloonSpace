@@ -8,7 +8,12 @@
 - 查法：`grep -n '^- 2026-12-06 21:33' docs/handoff/2d-progress-log-20261202-20261207.md`。
 - 那个文件约 19 万字，不要整篇读。
 
-## 当前状态（2026-12-19，1.5.113 build 163）
+## 当前重构方案与约束（2026-12-22，`refactor/2d-solver`）
+
+- 完整重构方案、产品核心优先级（可爱圆润与安心互动优先）、R01–R28 及动态自检清单、历史坑位避雷、Swift 6.4.4 / `MacOSX26.sdk` 编译规范已落档至 [docs/refactor/v3-refactor-blueprint-and-constraints.md](docs/refactor/v3-refactor-blueprint-and-constraints.md)。
+- Phase 1（Unified Schema v2 `balloonmesh/2.0` + 7 族平滑重采样 + 零负权重调和网格）已提交至 `refactor/2d-solver`（`0f990097`）；当前正在推进 Phase 2（`BalloonSolverV3` 物理核心与 60fps 动效自检）。
+
+## 历史基线状态（2026-12-19，1.5.113 build 163）
 
 - 本机[Release应用包](build/BalloonSpace-SVGNextCandidate-1.5.113.app)由`29e3ab748`构建，`source_tree_state=clean`。严格签名、包内运行时和CLI帮助校验通过。保留1.5.111及1.5.112。SVG继续暂缓。
 - 七族受压颈部按弧长平滑，结口前三站保留。Treble重新充气最大单帧形变从200.7mm降至15.1mm，原断言保留。[P7验收记录](data/investigations/neck-pressure-20261212/p7/README.md)含对比图、视频位置和Notes的逐帧检查结果。

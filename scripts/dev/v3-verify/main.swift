@@ -5,6 +5,7 @@ import ImageIO
 import UniformTypeIdentifiers
 import BalloonCore
 import BalloonMeshKit
+import BalloonSolverV3
 
 // MARK: - CLI Entrypoint
 
@@ -12,10 +13,12 @@ import BalloonMeshKit
 struct V3VerifyTool {
     static func main() throws {
         let args = CommandLine.arguments
-        if args.contains("--phase1") {
+        if args.contains("--phase2") {
+            try runPhase2()
+        } else if args.contains("--phase1") {
             try runPhase1()
         } else {
-            print("Usage: v3-verify --phase1")
+            print("Usage: v3-verify [--phase1 | --phase2]")
         }
     }
 }
@@ -266,7 +269,7 @@ private func evaluateMetrics(name: String, raw: BalloonMeshAsset, v2: BalloonMes
 
 // MARK: - CoreGraphics Proof Sheet & Video Rendering
 
-private func makeBitmapContext(width: Int, height: Int) -> CGContext? {
+func makeBitmapContext(width: Int, height: Int) -> CGContext? {
     let cs = CGColorSpaceCreateDeviceRGB()
     let ctx = CGContext(
         data: nil,
@@ -280,7 +283,7 @@ private func makeBitmapContext(width: Int, height: Int) -> CGContext? {
     return ctx
 }
 
-private func writePNG(_ ctx: CGContext, to url: URL) throws {
+func writePNG(_ ctx: CGContext, to url: URL) throws {
     guard let img = ctx.makeImage(),
           let dest = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil) else {
         throw NSError(domain: "V3Verify", code: 1, userInfo: [NSLocalizedDescriptionKey: "PNG encode failed"])
@@ -291,7 +294,7 @@ private func writePNG(_ ctx: CGContext, to url: URL) throws {
     }
 }
 
-private func worldBounds(_ loopsPts: [[Vector2]]) -> (min: Vector2, max: Vector2) {
+func worldBounds(_ loopsPts: [[Vector2]]) -> (min: Vector2, max: Vector2) {
     var lo = Vector2(x: Double.infinity, y: Double.infinity)
     var hi = Vector2(x: -Double.infinity, y: -Double.infinity)
     for arr in loopsPts {
@@ -303,7 +306,7 @@ private func worldBounds(_ loopsPts: [[Vector2]]) -> (min: Vector2, max: Vector2
     return (lo, hi)
 }
 
-private func drawLoop(
+func drawLoop(
     _ ctx: CGContext,
     points: [Vector2],
     loops: [LoopInfo],
@@ -341,7 +344,7 @@ private func drawLoop(
     ctx.restoreGState()
 }
 
-private func drawLabel(_ ctx: CGContext, text: String, at point: CGPoint, fontSize: CGFloat = 14, color: CGColor) {
+func drawLabel(_ ctx: CGContext, text: String, at point: CGPoint, fontSize: CGFloat = 14, color: CGColor) {
     let attrs: [NSAttributedString.Key: Any] = [
         NSAttributedString.Key(rawValue: kCTFontAttributeName as String): CTFontCreateWithName("Helvetica-Bold" as CFString, fontSize, nil),
         NSAttributedString.Key(rawValue: kCTForegroundColorAttributeName as String): color,
