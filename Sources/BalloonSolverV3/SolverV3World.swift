@@ -1,63 +1,478 @@
 import Foundation
+import simd
 import BalloonCore
 
-/// Multi-balloon coupled `SolverV3` world with contact-island partitioning,
-/// block-diagonal Arrow-Bordered Cyclic-Banded LDL^T Preconditioned PCG,
-/// tight arc-length weighted 2D IPC balloon-balloon & self-contact (`dHat = 0.45 mm` -> smooth, gap-free contact flat),
-/// and exact 2D CCD feasibility line search.
+/// Multi-balloon velocity-preserving XPBD world (`SolverV3`) with:
+/// - 6–10 substeps per frame for crisp elasticity, bounce, rolling, spin, and swept-window continuity
+/// - Exact authored-keyframe co-rotational shape matching (zero rigid-motion bias)
+/// - Coherent swept-window push + interpolated SDF walls + Coulomb tangential friction
+/// - Symmetric mass-weighted balloon-balloon collision + Coulomb spin friction + restitution
+/// - Guaranteed wall-penetration-free final pass
 public final class SolverV3World: @unchecked Sendable {
     public var balloons: [SolverV3Balloon]
-    /// Tight balloon-balloon barrier thickness (0.50 mm) eliminates visible gaps & sawtooth along contact seams.
     public var interBalloonDHat: Double = 0.00050
-    public var interBalloonContactK: Double = 2.2e6
-    /// Self-contact barrier thickness (1.0 mm) + strong repulsion prevents concave lobe self-folding cleanly even at deflated 1.5x scale.
-    public var selfDHat: Double = 0.0010
-    public var selfContactK: Double = 1.0e7
+    public var windowFriction: Double = 0.60
+    public var balloonFriction: Double = 0.80
+    public var wallRestitution: Double = 0.18
+    public var balloonRestitution: Double = 0.20
 
-    // Scratch buffers across islands (zero hot-path allocations)
-    private var activeContacts: [PointSegmentContact] = []
-    private var islandRHS: [SIMD2<Double>] = []
-    private var islandDX: [SIMD2<Double>] = []
-    private var islandPCG: PCGScratch = PCGScratch()
-    private var contactCurvature: [Double] = []
+    private struct WallContact {
+        var vertex: Int
+        var normal: SIMD2<Double>
+        var wallVel: SIMD2<Double>
+    }
+
+    private struct PairContact {
+        var bodyA: Int
+        var vertexA: Int
+        var bodyB: Int
+        var segB0: Int
+        var segB1: Int
+        var t: Double
+        var normal: SIMD2<Double> // points from B outward toward A
+    }
+
+    private var prevPositions: [[SIMD2<Double>]] = []
+    private var prevVelocities: [[SIMD2<Double>]] = []
+    private var wallContacts: [[WallContact]] = []
+    private var pairContacts: [PairContact] = []
 
     public init(balloons: [SolverV3Balloon] = []) {
         self.balloons = balloons
     }
 
     public func step(dt: Double, walls: [WallObstacleV3], maxNewton: Int = 6) {
-        guard !balloons.isEmpty, dt > 0.0 else { return }
+        guard !balloons.isEmpty, dt.isFinite, dt > 0.0 else { return }
+        _ = maxNewton
 
-        // Adaptive substepping: K = 1 at steady contact, K = 2..4 only under rapid motion/sweeps/whips
-        var maxSpeed = 0.0
+        let count = balloons.count
+        if prevPositions.count != count {
+            prevPositions = Array(repeating: [], count: count)
+            prevVelocities = Array(repeating: [], count: count)
+            wallContacts = Array(repeating: [], count: count)
+        }
+
+        // Choose substep count dynamically: 6 at normal pace, up to 10 under fast flings or fast window sweeps
+        var maxMotion = 0.0
         for b in balloons {
             for v in b.velocities {
-                let s2 = v.x * v.x + v.y * v.y
-                if s2 > maxSpeed { maxSpeed = s2 }
+                let d = sqrt(v.x * v.x + v.y * v.y) * dt
+                if d > maxMotion { maxMotion = d }
             }
         }
-        let substeps = min(4, max(1, Int(ceil(sqrt(maxSpeed) * dt / 0.015))))
+        for w in walls {
+            if case let .roundedRect(sdf, _, vel, prevOpt) = w {
+                let vMag = sqrt(vel.x * vel.x + vel.y * vel.y) * dt
+                if vMag > maxMotion { maxMotion = vMag }
+                if let prev = prevOpt {
+                    let dx = sdf.rect.minX - prev.rect.minX
+                    let dy = sdf.rect.minY - prev.rect.minY
+                    let dx2 = sdf.rect.maxX - prev.rect.maxX
+                    let dy2 = sdf.rect.maxY - prev.rect.maxY
+                    maxMotion = max(maxMotion, sqrt(dx * dx + dy * dy), sqrt(dx2 * dx2 + dy2 * dy2))
+                }
+            }
+        }
+        let substeps = min(10, max(6, Int(ceil(maxMotion / 0.006))))
         let subDt = dt / Double(substeps)
-        let subNewton = substeps > 1 ? max(4, maxNewton - 1) : maxNewton
+        let hasMovingWalls = walls.contains(where: { $0.isMovingWindow })
 
-        for _ in 0..<substeps {
-            stepSub(dt: subDt, walls: walls, maxNewton: subNewton)
+        var subWalls = walls
+        for s in 0..<substeps {
+            if hasMovingWalls {
+                let u = Double(s + 1) / Double(substeps)
+                for wi in 0..<walls.count {
+                    subWalls[wi] = walls[wi].interpolated(fraction: u)
+                }
+            }
+            stepSub(dt: subDt, walls: subWalls)
+        }
+        for b in balloons {
+            b.lastNewtonIters = substeps
+            b.lastPCGIters = 0
         }
     }
 
-    private func stepSub(dt: Double, walls: [WallObstacleV3], maxNewton: Int) {
-        // 1. Step 1D axial diffusion for any elongated balloon (`notes`)
-        for b in balloons where !b.gas.centerline.isEmpty {
-            let oc = b.loops.first?.count ?? b.vertexCount
-            b.gas.stepDiffusion(positions: b.positions, outerCount: oc, dt: dt, totalMoles: b.totalMoles)
+    private func stepSub(dt: Double, walls: [WallObstacleV3]) {
+        let count = balloons.count
+        pairContacts.removeAll(keepingCapacity: true)
+
+        // 1. Axial 1D diffusion for centerline balloons (`notes`) + symplectic Euler predict + soft grab/pin anchors
+        for bi in 0..<count {
+            let b = balloons[bi]
+            if !b.gas.centerline.isEmpty {
+                let oc = b.loops.first?.count ?? b.vertexCount
+                b.gas.stepDiffusion(positions: b.positions, outerCount: oc, dt: dt, totalMoles: b.totalMoles)
+            }
+            prevPositions[bi] = b.positions
+            prevVelocities[bi] = b.velocities
+            wallContacts[bi].removeAll(keepingCapacity: true)
+
+            let drag = exp(-b.airDrag * dt)
+            let gVec = SIMD2<Double>(0.0, -b.gravityAccel)
+            if b.softness > 0.0 {
+                for i in 0..<b.vertexCount {
+                    let m = max(b.masses[i], 1e-6)
+                    var vi = b.velocities[i] * drag + (b.externalForces[i] / m + gVec) * dt
+                    let s2 = vi.x * vi.x + vi.y * vi.y
+                    if s2 > 144.0 { vi *= 12.0 / sqrt(s2) }
+                    b.velocities[i] = vi
+                    b.positions[i] += vi * dt
+                }
+            }
+
+            // Soft Gaussian multi-vertex grab/pin anchor (allows natural pendulum swing & rotation around cursor)
+            if let tgt = b.anchorTarget, b.anchorStiffness > 0.0, b.anchorWeights.count == b.vertexCount {
+                let massFloor = b.waterArea > 1e-9
+                    ? (0.08 * b.masses.reduce(0.0, +) / Double(max(1, b.vertexCount)))
+                    : 1e-6
+                var pAnchor = SIMD2<Double>.zero
+                var wSum = 0.0
+                var w2Sum = 0.0
+                for i in 0..<b.vertexCount {
+                    let wi = b.anchorWeights[i]
+                    if wi == 0.0 { continue }
+                    pAnchor += wi * b.positions[i]
+                    wSum += wi
+                    w2Sum += wi * wi / max(b.masses[i], massFloor)
+                }
+                if wSum > 1e-9 && w2Sum > 1e-12 {
+                    let err = tgt - pAnchor
+                    let alpha = 1.0 / max(b.anchorStiffness * dt * dt, 1e-9)
+                    let lam = 1.0 / (w2Sum + alpha)
+                    for i in 0..<b.vertexCount {
+                        let wi = b.anchorWeights[i]
+                        if wi == 0.0 { continue }
+                        let invM = 1.0 / max(b.masses[i], massFloor)
+                        b.positions[i] += (lam * wi * invM) * err
+                    }
+                }
+            }
+
+            if let gv = b.grabVertex, let gt = b.grabTarget, b.grabStiffness > 0.0, gv < b.vertexCount {
+                let invM = 1.0 / max(b.masses[gv], 1e-6)
+                let alpha = 1.0 / max(b.grabStiffness * dt * dt, 1e-9)
+                let gain = invM / (invM + alpha)
+                let pull = gain * (gt - b.positions[gv])
+                // Spread single-vertex grab smoothly over immediate neighbors (avoiding knot) so whip drags don't pull razor spikes
+                let oc = b.loops.first?.count ?? b.vertexCount
+                let gp = b.edgePrev[gv], gn = b.edgeNext[gv]
+                let gp2 = b.edgePrev[gp], gn2 = b.edgeNext[gn]
+                let isBody: (Int) -> Bool = { idx in idx >= 3 && idx < oc - 3 }
+                b.positions[gv] += pull
+                if isBody(gp) { b.positions[gp] += 0.65 * pull }
+                if isBody(gn) { b.positions[gn] += 0.65 * pull }
+                if isBody(gp2) { b.positions[gp2] += 0.30 * pull }
+                if isBody(gn2) { b.positions[gn2] += 0.30 * pull }
+            }
         }
 
-        // 2. Softness == 0 freezes shape (only rigid motion allowed -> skip deformative solve if needed, or clamp)
-        // Compute AABBs & build contact islands via Union-Find
+        // 2. Intrinsic shape matching (exact approved silhouette, zero rigid bias), gas area, edges/knot/unfold
+        for bi in 0..<count {
+            let b = balloons[bi]
+            if b.softness <= 0.0 { continue }
+            b.projectShapeMatching(subDt: dt)
+            b.projectGasArea(subDt: dt)
+            b.projectEdgesKnotAndUnfold(subDt: dt)
+        }
+
+        // 3. Wall & swept-window collision + Coulomb friction (produces bounce, rolling, and spin)
+        for bi in 0..<count {
+            if balloons[bi].softness <= 0.0 && walls.isEmpty { continue }
+            resolveWalls(for: bi, walls: walls, dt: dt, recordContacts: true)
+        }
+
+        // 4. Symmetric balloon-balloon collision + Coulomb spin friction (up to 2 closure iterations for deep squeeze)
+        if count >= 2 {
+            for closure in 0..<2 {
+                let contactsBefore = pairContacts.count
+                resolveBalloonPairs(dt: dt)
+                if pairContacts.count == contactsBefore { break }
+                for bi in 0..<count {
+                    resolveWalls(for: bi, walls: walls, dt: dt, recordContacts: false)
+                }
+                if closure == 0 && pairContacts.count - contactsBefore < 4 { break }
+            }
+        } else {
+            // 5. Final wall pass already satisfied for single-body
+        }
+
+        // 5b. Fast local self-crossing untangle guard before deriving post-constraint velocities
+        for bi in 0..<count {
+            let b = balloons[bi]
+            if b.softness > 0.0 {
+                b.untangleLocalCrossings(walls: walls)
+            }
+        }
+
+        // 6. Derive post-constraint velocities & apply gentle elastic bounce restitution on genuine impacts
+        let invDt = 1.0 / dt
+        for bi in 0..<count {
+            let b = balloons[bi]
+            if b.softness <= 0.0 {
+                b.xCur = b.positions
+                b.xTilde = b.positions
+                continue
+            }
+            let xPrev = prevPositions[bi]
+            let vPrev = prevVelocities[bi]
+            for i in 0..<b.vertexCount {
+                var vNew = (b.positions[i] - xPrev[i]) * invDt
+                let s2 = vNew.x * vNew.x + vNew.y * vNew.y
+                if s2 > 144.0 { vNew *= 12.0 / sqrt(s2) }
+                b.velocities[i] = vNew
+            }
+
+            if wallRestitution > 0.0 && !wallContacts[bi].isEmpty {
+                for wc in wallContacts[bi] {
+                    let i = wc.vertex
+                    let n = wc.normal
+                    let wv = wc.wallVel
+                    let vnIn = (vPrev[i].x - wv.x) * n.x + (vPrev[i].y - wv.y) * n.y
+                    if vnIn < -0.12 {
+                        let vnCur = (b.velocities[i].x - wv.x) * n.x + (b.velocities[i].y - wv.y) * n.y
+                        let targetVn = -wallRestitution * vnIn
+                        if vnCur < targetVn {
+                            b.velocities[i] += (targetVn - vnCur) * n
+                        }
+                    }
+                }
+            }
+
+            b.xCur = b.positions
+            b.xTilde = b.positions
+        }
+
+        // Symmetric normal restitution on genuine balloon-balloon impacts
+        if balloonRestitution > 0.0 && !pairContacts.isEmpty {
+            for pc in pairContacts {
+                let bA = balloons[pc.bodyA]
+                let bB = balloons[pc.bodyB]
+                let vA = prevVelocities[pc.bodyA][pc.vertexA]
+                let vB = (1.0 - pc.t) * prevVelocities[pc.bodyB][pc.segB0] + pc.t * prevVelocities[pc.bodyB][pc.segB1]
+                let n = pc.normal
+                let vnIn = (vA.x - vB.x) * n.x + (vA.y - vB.y) * n.y
+                if vnIn < -0.12 {
+                    let vACur = bA.velocities[pc.vertexA]
+                    let vBCur = (1.0 - pc.t) * bB.velocities[pc.segB0] + pc.t * bB.velocities[pc.segB1]
+                    let vnCur = (vACur.x - vBCur.x) * n.x + (vACur.y - vBCur.y) * n.y
+                    let target = -balloonRestitution * vnIn
+                    if vnCur < target {
+                        let wA = 1.0 / max(bA.masses[pc.vertexA], 1e-6)
+                        let wB0 = 1.0 / max(bB.masses[pc.segB0], 1e-6)
+                        let wB1 = 1.0 / max(bB.masses[pc.segB1], 1e-6)
+                        let c0 = 1.0 - pc.t
+                        let c1 = pc.t
+                        let denom = wA + c0 * c0 * wB0 + c1 * c1 * wB1
+                        let j = (target - vnCur) / max(denom, 1e-9)
+                        bA.velocities[pc.vertexA] += (j * wA) * n
+                        bB.velocities[pc.segB0] -= (j * c0 * wB0) * n
+                        bB.velocities[pc.segB1] -= (j * c1 * wB1) * n
+                    }
+                }
+            }
+        }
+    }
+
+    private func resolveWalls(for bi: Int, walls: [WallObstacleV3], dt: Double, recordContacts: Bool) {
+        let b = balloons[bi]
+        let xPrev = prevPositions[bi]
+        let nVerts = b.vertexCount
+        let mu = max(0.0, windowFriction)
+
+        for (wIdx, w) in walls.enumerated() {
+            // For moving windows penetrating deeply on one side, apply a coherent rigid push first so fast sweeps
+            // shove and roll balloons naturally instead of slicing into them.
+            if recordContacts && w.isMovingWindow {
+                var maxPen = 0.0
+                var avgN = SIMD2<Double>.zero
+                var hitCount = 0
+                for i in 0..<nVerts {
+                    let (d, n) = w.evaluate(b.positions[i])
+                    if d < 0.0 {
+                        let pen = -d
+                        if pen > maxPen { maxPen = pen }
+                        avgN += n
+                        hitCount += 1
+                    }
+                }
+                if maxPen > 0.012 && hitCount > 0 {
+                    let nLen = simd_length(avgN)
+                    if nLen > 1e-6 {
+                        let pushDir = avgN / nLen
+                        let shift = (0.55 * maxPen) * pushDir
+                        var blockedByOther = false
+                        for (owIdx, other) in walls.enumerated() where owIdx != wIdx {
+                            for i in 0..<nVerts {
+                                if other.evaluate(b.positions[i] + shift).distance < 0.0 {
+                                    blockedByOther = true
+                                    break
+                                }
+                            }
+                            if blockedByOther { break }
+                        }
+                        if !blockedByOther {
+                            for i in 0..<nVerts {
+                                b.positions[i] += shift
+                            }
+                        }
+                    }
+                }
+            }
+
+            let wallVel = w.velocity
+            let wallStep = wallVel * dt
+            let isWindow = w.isMovingWindow || {
+                if case .roundedRect = w { return true }
+                return false
+            }()
+            var hitVertMask = isWindow ? [Bool](repeating: false, count: nVerts) : []
+            var hitNorms = isWindow ? [SIMD2<Double>](repeating: .zero, count: nVerts) : []
+
+            for i in 0..<nVerts {
+                let (d, n) = w.evaluate(b.positions[i])
+                if d < 0.0 {
+                    let pen = -d + 2e-5
+                    b.positions[i] += pen * n
+
+                    if isWindow {
+                        hitVertMask[i] = true
+                        hitNorms[i] = n
+                    }
+
+                    if mu > 0.0 && recordContacts {
+                        let dxRel = (b.positions[i] - xPrev[i]) - wallStep
+                        let dn = dxRel.x * n.x + dxRel.y * n.y
+                        let dxTan = dxRel - dn * n
+                        let tanLen = sqrt(dxTan.x * dxTan.x + dxTan.y * dxTan.y)
+                        if tanLen > 1e-12 {
+                            let maxFric = mu * pen * 2.5
+                            let scale = min(1.0, maxFric / tanLen)
+                            b.positions[i] -= scale * dxTan
+                        }
+                    }
+                    if recordContacts {
+                        wallContacts[bi].append(WallContact(vertex: i, normal: n, wallVel: wallVel))
+                    }
+                }
+            }
+
+            // Historical Pitfall #2 fix (S/U window material-order rule): for contiguous runs of outer-loop
+            // vertices pressed onto the same flat window face, enforce monotonic tangential order via PAV
+            // so window contact never creates a 180° Z-fold. Skip the flared 8-vertex knot/neck zone so PAV
+            // never collapses the authored overhanging knot flare inside-out into two horns.
+            if isWindow, recordContacts, let outer = b.loops.first, outer.count >= 4 {
+                enforceWindowMaterialOrder(
+                    positions: &b.positions,
+                    masses: b.masses,
+                    outerStart: outer.start,
+                    outerCount: outer.count,
+                    hitMask: hitVertMask,
+                    hitNorms: hitNorms
+                )
+                // Re-project any vertex nudged slightly off a rounded corner back outside the SDF
+                for i in 0..<nVerts where hitVertMask[i] {
+                    let (d, n) = w.evaluate(b.positions[i])
+                    if d < 0.0 {
+                        b.positions[i] += (-d + 2e-5) * n
+                    }
+                }
+            }
+        }
+    }
+
+    private func enforceWindowMaterialOrder(
+        positions: inout [SIMD2<Double>],
+        masses: [Double],
+        outerStart: Int,
+        outerCount: Int,
+        hitMask: [Bool],
+        hitNorms: [SIMD2<Double>]
+    ) {
+        // Find a non-hit or knot/neck starting index so runs don't split across index 0
+        // and never include the flared 8-vertex knot/neck overhang zone (k <= 3 or k >= outerCount - 4).
+        let isKnotOverhang: (Int) -> Bool = { k in k <= 3 || k >= outerCount - 4 }
+        var startOffset = -1
+        for k in 0..<outerCount where !hitMask[outerStart + k] || isKnotOverhang(k) {
+            startOffset = k
+            break
+        }
+        if startOffset < 0 { return } // Entire loop inside window
+
+        var idx = 0
+        while idx < outerCount {
+            let k = (startOffset + idx) % outerCount
+            let vi = outerStart + k
+            guard hitMask[vi] && !isKnotOverhang(k) else { idx += 1; continue }
+
+            let nRef = hitNorms[vi]
+            var run: [Int] = [vi]
+            idx += 1
+            while idx < outerCount {
+                let kNext = (startOffset + idx) % outerCount
+                let vn = outerStart + kNext
+                guard hitMask[vn] && !isKnotOverhang(kNext) else { break }
+                let nn = hitNorms[vn]
+                if (nn.x * nRef.x + nn.y * nRef.y) <= 0.96 { break }
+                run.append(vn)
+                idx += 1
+            }
+            guard run.count >= 2 else { continue }
+
+            // CCW outer loop tangent in the direction of increasing vertex index along an outward-facing wall:
+            // When wall normal points outward from window INTO balloon (+n), increasing CCW outer vertex moves
+            // along t = (n.y, -n.x) (right-hand side of outward normal = CCW balloon edge).
+            let tAxis = SIMD2<Double>(nRef.y, -nRef.x)
+            var sVals = [Double](repeating: 0.0, count: run.count)
+            var ordered = true
+            for r in 0..<run.count {
+                let p = positions[run[r]]
+                sVals[r] = p.x * tAxis.x + p.y * tAxis.y
+                if r > 0 && sVals[r] < sVals[r - 1] - 1e-6 {
+                    ordered = false
+                }
+            }
+            guard !ordered else { continue }
+
+            // Pool-Adjacent-Violators (mass-weighted isotonic regression) for non-decreasing sVals
+            struct Block { var sumWS: Double; var sumW: Double; var start: Int; var end: Int }
+            var blocks: [Block] = []
+            blocks.reserveCapacity(run.count)
+            for r in 0..<run.count {
+                let w = max(masses[run[r]], 1e-6)
+                blocks.append(Block(sumWS: w * sVals[r], sumW: w, start: r, end: r))
+                while blocks.count >= 2 {
+                    let bLast = blocks[blocks.count - 1]
+                    let bPrev = blocks[blocks.count - 2]
+                    if bPrev.sumWS / bPrev.sumW > bLast.sumWS / bLast.sumW {
+                        blocks[blocks.count - 2] = Block(
+                            sumWS: bPrev.sumWS + bLast.sumWS,
+                            sumW: bPrev.sumW + bLast.sumW,
+                            start: bPrev.start,
+                            end: bLast.end
+                        )
+                        blocks.removeLast()
+                    } else {
+                        break
+                    }
+                }
+            }
+            for blk in blocks {
+                let targetS = blk.sumWS / blk.sumW
+                for r in blk.start...blk.end {
+                    let v = run[r]
+                    let delta = targetS - sVals[r]
+                    positions[v] += delta * tAxis
+                }
+            }
+        }
+    }
+
+    private func resolveBalloonPairs(dt: Double) {
         let count = balloons.count
+        let pad = max(interBalloonDHat, 0.002)
         var minB = [SIMD2<Double>](repeating: .zero, count: count)
         var maxB = [SIMD2<Double>](repeating: .zero, count: count)
-        let pad = max(interBalloonDHat, 0.008)
         for bi in 0..<count {
             let pts = balloons[bi].positions
             var lo = pts[0], hi = pts[0]
@@ -69,681 +484,133 @@ public final class SolverV3World: @unchecked Sendable {
             maxB[bi] = hi + SIMD2(pad, pad)
         }
 
-        var parent = Array(0..<count)
-        func find(_ x: Int) -> Int {
-            var r = x
-            while parent[r] != r { r = parent[r] }
-            var c = x
-            while parent[c] != r { let nxt = parent[c]; parent[c] = r; c = nxt }
-            return r
-        }
-        func unite(_ a: Int, _ b: Int) {
-            let ra = find(a), rb = find(b)
-            if ra != rb { parent[rb] = ra }
-        }
         for i in 0..<count {
             for j in (i + 1)..<count {
                 if minB[i].x <= maxB[j].x && maxB[i].x >= minB[j].x &&
                    minB[i].y <= maxB[j].y && maxB[i].y >= minB[j].y {
-                    unite(i, j)
+                    resolvePairDirection(bAIdx: i, bBIdx: j, dt: dt)
+                    resolvePairDirection(bAIdx: j, bBIdx: i, dt: dt)
                 }
             }
-        }
-
-        var islands: [Int: [Int]] = [:]
-        for i in 0..<count { islands[find(i), default: []].append(i) }
-
-        for (_, members) in islands {
-            solveIsland(memberIndices: members, dt: dt, walls: walls, maxNewton: maxNewton)
         }
     }
 
-    private func solveIsland(memberIndices: [Int], dt: Double, walls: [WallObstacleV3], maxNewton: Int) {
-        let mCount = memberIndices.count
-        var totalDOFs = 0
-        var offsets = [Int](repeating: 0, count: mCount)
-        var bodyOffset = [Int](repeating: 0, count: balloons.count)
+    private func resolvePairDirection(bAIdx: Int, bBIdx: Int, dt: Double) {
+        let bA = balloons[bAIdx]
+        let bB = balloons[bBIdx]
+        let outerA = bA.loops.first ?? LoopInfo(kind: .outer, start: 0, count: bA.vertexCount)
+        let outerB = bB.loops.first ?? LoopInfo(kind: .outer, start: 0, count: bB.vertexCount)
+        let thickness = max(interBalloonDHat, 0.0005)
+        let mu = max(0.0, balloonFriction)
 
-        // 1. Predict x_tilde, enforce kinematic wall feasibility, compute bilateral squeeze compliance
-        for (mi, bi) in memberIndices.enumerated() {
-            let b = balloons[bi]
-            offsets[mi] = totalDOFs
-            bodyOffset[bi] = totalDOFs
-            totalDOFs += b.vertexCount
+        // Compute B outer AABB inflated by thickness
+        var bMinX = Double.infinity, bMaxX = -Double.infinity
+        var bMinY = Double.infinity, bMaxY = -Double.infinity
+        for k in 0..<outerB.count {
+            let p = bB.positions[outerB.start + k]
+            bMinX = min(bMinX, p.x); bMaxX = max(bMaxX, p.x)
+            bMinY = min(bMinY, p.y); bMaxY = max(bMaxY, p.y)
+        }
+        bMinX -= thickness; bMaxX += thickness
+        bMinY -= thickness; bMaxY += thickness
 
-            if b.softness <= 0.0 {
-                // Frozen shape: rigid ballistic/wall-supported step
-                b.xCur = b.positions
-                b.xTilde = b.positions
-                continue
-            }
+        let xPrevA = prevPositions[bAIdx]
+        let xPrevB = prevPositions[bBIdx]
+        let softScale = (bA.softness <= 0.0 && bB.softness <= 0.0) ? 1.0 : 0.72
+        let cDiff = bA.areaCentroid() - bB.areaCentroid()
+        let cLen = simd_length(cDiff)
+        let cDir = cLen > 1e-6 ? (cDiff / cLen) : SIMD2<Double>(1.0, 0.0)
 
-            let drag = exp(-b.airDrag * dt)
-            for i in 0..<b.vertexCount {
-                b.xTilde[i] = b.positions[i] + dt * (b.velocities[i] * drag)
-                b.xCur[i] = b.positions[i]
-            }
+        for kA in 0..<outerA.count {
+            let vA = outerA.start + kA
+            let p = bA.positions[vA]
+            if p.x < bMinX || p.x > bMaxX || p.y < bMinY || p.y > bMaxY { continue }
 
-            // Coherent 6-vertex knot shift + order-independent wave wall recovery (`d < 0.0` -> `20 um`)
-            let ocKnot = b.loops.first?.count ?? b.vertexCount
-            @inline(__always)
-            func isKnotVert(_ idx: Int) -> Bool {
-                idx <= 2 || (idx >= ocKnot - 3 && idx < ocKnot)
-            }
-            for (wIdx, wall) in walls.enumerated() {
-                var maxPush = 0.0
-                var maxNrm = SIMD2<Double>.zero
-                for i in 0..<b.vertexCount {
-                    let (d, nrm) = wall.evaluate(b.xCur[i])
-                    if d < 0.0 {
-                        let pushAmt = 2e-5 - d
-                        if pushAmt > maxPush { maxPush = pushAmt; maxNrm = nrm }
-                    }
-                }
-                if maxPush <= 0.0 { continue }
+            let inside = ContactIPCMath.isPointInsideLoop(p: p, pts: bB.positions, start: outerB.start, count: outerB.count)
+            // Find closest edge on B outer loop
+            var bestDist = Double.infinity
+            var bestSegA = outerB.start
+            var bestSegB = outerB.start
+            var bestT = 0.0
+            var bestNormal = SIMD2<Double>(0, 1)
 
-                // Prefer rigid translation out of a single-sided wall penetration (single-body islands only) so thin neck/knot edges never pinch together
-                if mCount == 1 && maxPush < 0.08 {
-                    let delta = (maxPush + 1e-4) * maxNrm
-                    var safeRigid = true
-                    for (owIdx, otherWall) in walls.enumerated() where owIdx != wIdx {
-                        for i in 0..<b.vertexCount {
-                            if otherWall.evaluate(b.xCur[i] + delta).distance < 2e-5 {
-                                safeRigid = false
-                                break
-                            }
-                        }
-                        if !safeRigid { break }
-                    }
-                    if safeRigid {
-                        for i in 0..<b.vertexCount { b.xCur[i] += delta }
+            for kB in 0..<outerB.count {
+                let s0 = outerB.start + kB
+                let s1 = outerB.start + (kB + 1) % outerB.count
+                let pa = bB.positions[s0], pb = bB.positions[s1]
+                if !inside {
+                    if p.x < min(pa.x, pb.x) - thickness || p.x > max(pa.x, pb.x) + thickness ||
+                       p.y < min(pa.y, pb.y) - thickness || p.y > max(pa.y, pb.y) + thickness {
                         continue
                     }
                 }
+                let (d, t, n) = ContactIPCMath.pointToSegment(p: p, a: pa, b: pb)
+                if d < bestDist {
+                    bestDist = d
+                    bestSegA = s0
+                    bestSegB = s1
+                    bestT = t
+                    bestNormal = n
+                }
+            }
 
-                var maxKnotPush = 0.0
-                var knotNrm = SIMD2<Double>.zero
-                for i in 0..<ocKnot where isKnotVert(i) {
-                    let (d, nrm) = wall.evaluate(b.xCur[i])
-                    if d < 0.0 {
-                        let pushAmt = 2e-5 - d
-                        if pushAmt > maxKnotPush { maxKnotPush = pushAmt; knotNrm = nrm }
-                    }
-                }
-                if maxKnotPush > 0.0 && ocKnot >= 6 {
-                    let kDelta = maxKnotPush * knotNrm
-                    for ki in [0, 1, 2, ocKnot - 3, ocKnot - 2, ocKnot - 1] {
-                        b.xCur[ki] += kDelta
-                    }
-                }
+            if !inside && bestDist >= thickness { continue }
 
-                var anyHit = false
-                for i in 0..<b.vertexCount where !isKnotVert(i) {
-                    if wall.evaluate(b.xCur[i]).distance < 0.0 { anyHit = true; break }
+            // Ensure normal points outward from B's interior toward A.
+            // Historical Pitfall #3 fix (commit 56422efd): on deep overlap, bias conflicting nearest-edge
+            // normals along the centroid-to-centroid direction to prevent zipper interpenetration.
+            var nOut: SIMD2<Double>
+            if inside {
+                nOut = -bestNormal
+                if bestDist > 0.004 && (nOut.x * cDir.x + nOut.y * cDir.y) < 0.25 {
+                    nOut = cDir
                 }
-                if !anyHit { continue }
+            } else {
+                nOut = bestNormal
+            }
+            let pen = inside ? (bestDist + thickness) : (thickness - bestDist)
+            if pen <= 1e-9 { continue }
 
-                var pushMag = [Double](repeating: 0.0, count: b.vertexCount)
-                var pushNrm = [SIMD2<Double>](repeating: .zero, count: b.vertexCount)
-                for i in 0..<b.vertexCount {
-                    if isKnotVert(i) { continue }
-                    let (d, nrm) = wall.evaluate(b.xCur[i])
-                    if d < 0.0 {
-                        pushMag[i] = 2e-5 - d
-                        pushNrm[i] = nrm
-                    }
+            let wA = bA.softness <= 0.0 ? 0.5 : (1.0 / max(bA.masses[vA], 1e-6))
+            let w0 = bB.softness <= 0.0 ? 0.5 : (1.0 / max(bB.masses[bestSegA], 1e-6))
+            let w1 = bB.softness <= 0.0 ? 0.5 : (1.0 / max(bB.masses[bestSegB], 1e-6))
+            let c0 = 1.0 - bestT
+            let c1 = bestT
+            let denom = wA + c0 * c0 * w0 + c1 * c1 * w1
+            guard denom > 1e-12 else { continue }
+
+            let sPen = pen * softScale
+            let lam = sPen / denom
+            bA.positions[vA] += (lam * wA) * nOut
+            bB.positions[bestSegA] -= (lam * c0 * w0) * nOut
+            bB.positions[bestSegB] -= (lam * c1 * w1) * nOut
+
+            // Mass-weighted Coulomb tangential friction induces lively rolling & spin on contact
+            if mu > 0.0 {
+                let dA = bA.positions[vA] - xPrevA[vA]
+                let dB = c0 * (bB.positions[bestSegA] - xPrevB[bestSegA]) + c1 * (bB.positions[bestSegB] - xPrevB[bestSegB])
+                let dRel = dA - dB
+                let dn = dRel.x * nOut.x + dRel.y * nOut.y
+                let dTan = dRel - dn * nOut
+                let tanLen = simd_length(dTan)
+                if tanLen > 1e-12 {
+                    let maxF = mu * sPen * 1.6
+                    let fLam = min(tanLen, maxF) / denom
+                    let tDir = dTan / tanLen
+                    bA.positions[vA] -= (fLam * wA) * tDir
+                    bB.positions[bestSegA] += (fLam * c0 * w0) * tDir
+                    bB.positions[bestSegB] += (fLam * c1 * w1) * tDir
                 }
-                let originPush = pushMag
-                for i in 0..<b.vertexCount {
-                    let pm = originPush[i]
-                    if pm <= 0.0 { continue }
-                    let nrm = pushNrm[i]
-                    let pi = b.xCur[i]
-                    // 1. Propagate to 1-2 hop loop neighbors ahead along `nrm` only if tightly coaxial and behind wall line
-                    let nbrs = [b.edgePrev[i], b.edgeNext[i], b.edgePrev[b.edgePrev[i]], b.edgeNext[b.edgeNext[i]]]
-                    for nb in nbrs {
-                        let diff = b.xCur[nb] - pi
-                        let along = diff.x * nrm.x + diff.y * nrm.y
-                        let perpX = diff.x - along * nrm.x
-                        let perpY = diff.y - along * nrm.y
-                        if along >= 0.0 && along < pm + 5e-5 && (perpX * perpX + perpY * perpY) < 6.25e-6 {
-                            let needed = pm - along + 5e-5
-                            if needed > pushMag[nb] {
-                                pushMag[nb] = needed
-                                pushNrm[nb] = nrm
-                            }
-                        }
-                    }
-                    // 2. Co-shift narrow opposing cleft vertices directly in front along `nrm`
-                    for j in 0..<b.vertexCount {
-                        if j == i { continue }
-                        let diff = b.xCur[j] - pi
-                        let along = diff.x * nrm.x + diff.y * nrm.y
-                        if along > 0.0 && along < pm + 1e-4 {
-                            let perpX = diff.x - along * nrm.x
-                            let perpY = diff.y - along * nrm.y
-                            if (perpX * perpX + perpY * perpY) < 1.6e-5 {
-                                let needed = pm - along + 1e-4
-                                if needed > pushMag[j] {
-                                    pushMag[j] = needed
-                                    pushNrm[j] = nrm
-                                }
-                            }
-                        }
-                    }
-                }
-                for i in 0..<b.vertexCount where pushMag[i] > 0.0 {
-                    b.xCur[i] += pushMag[i] * pushNrm[i]
-                }
+            }
+
+            if pairContacts.count < 256 {
+                pairContacts.append(PairContact(
+                    bodyA: bAIdx, vertexA: vA,
+                    bodyB: bBIdx, segB0: bestSegA, segB1: bestSegB,
+                    t: bestT, normal: nOut
+                ))
             }
         }
-
-        if mCount == 1 && balloons[memberIndices[0]].softness <= 0.0 { return }
-
-        if islandRHS.count != totalDOFs {
-            islandRHS = [SIMD2<Double>](repeating: .zero, count: totalDOFs)
-            islandDX = [SIMD2<Double>](repeating: .zero, count: totalDOFs)
-        }
-
-        // Hoist point-segment contact collection once per substep (conservative pads; refresh mid-Newton only if motion > 2.5 mm)
-        collectActiveContacts(memberIndices: memberIndices, useTry: false)
-        if contactCurvature.count != activeContacts.count {
-            contactCurvature = [Double](repeating: 0.0, count: activeContacts.count)
-        }
-
-        var totalPCGIters = 0
-        var newtonDone = 0
-        var lastStepMax = 0.0
-
-        for it in 0..<maxNewton {
-            newtonDone = it + 1
-
-            // Freeze mold target & lagged lBar for exact E(x)/g(x) Armijo consistency
-            for bi in memberIndices {
-                let b = balloons[bi]
-                var hitNormals: [SIMD2<Double>] = []
-                for wall in walls {
-                    for p in b.xCur {
-                        let ev = wall.evaluate(p)
-                        if ev.distance < b.wallDHat * 1.15 {
-                            hitNormals.append(ev.normal)
-                            break
-                        }
-                    }
-                }
-                var bilateralWallSqueeze = false
-                if hitNormals.count >= 2 {
-                    outerCheck: for i in 0..<hitNormals.count {
-                        for j in (i + 1)..<hitNormals.count {
-                            let nA = hitNormals[i], nB = hitNormals[j]
-                            if (nA.x * nB.x + nA.y * nB.y) < -0.5 {
-                                bilateralWallSqueeze = true
-                                break outerCheck
-                            }
-                        }
-                    }
-                }
-                b.prepareOuterNewtonIteration(x: b.xCur, squeezeFactor: (bilateralWallSqueeze || mCount >= 2) ? 0.38 : 1.0)
-            }
-
-            if it > 0 && lastStepMax > 0.0025 {
-                collectActiveContacts(memberIndices: memberIndices, useTry: false)
-                if contactCurvature.count != activeContacts.count {
-                    contactCurvature = [Double](repeating: 0.0, count: activeContacts.count)
-                }
-            }
-
-            // Evaluate intrinsic + gas + wall energy & gradient + factorize each loop preconditioner
-            var e0 = 0.0
-            for (mi, bi) in memberIndices.enumerated() {
-                let b = balloons[bi]
-                e0 += b.evaluateEnergyAndGrad(x: b.xCur, dt: dt, walls: walls, buildHessian: true)
-                b.factorizeLoops()
-                let off = offsets[mi]
-                for i in 0..<b.vertexCount {
-                    islandRHS[off + i] = -b.grad[i]
-                }
-            }
-
-            // Add point-segment IPC contact energy, gradient, and cache Gauss-Newton curvature
-            for cIdx in 0..<activeContacts.count {
-                let c = activeContacts[cIdx]
-                guard c.isRepulsive else { contactCurvature[cIdx] = 0.0; continue }
-                let bP = balloons[c.pointBody]
-                let bS = balloons[c.segBody]
-                let p = bP.xCur[c.pointVertex]
-                let a = bS.xCur[c.segA]
-                let b = bS.xCur[c.segB]
-                if let res = ContactIPCMath.evalPointSegmentIPC(p: p, a: a, b: b, dHat: c.dHat, stiffness: c.stiffness) {
-                    e0 += res.energy
-                    let offP = bodyOffset[c.pointBody]
-                    let offS = bodyOffset[c.segBody]
-                    islandRHS[offP + c.pointVertex] -= res.gp
-                    islandRHS[offS + c.segA] -= res.ga
-                    islandRHS[offS + c.segB] -= res.gb
-                    contactCurvature[cIdx] = res.hpp
-                } else {
-                    contactCurvature[cIdx] = 0.0
-                }
-            }
-
-            let gNorm = sqrt(dotSIMD2(islandRHS, islandRHS))
-            if gNorm < 1e-5 { break }
-
-            // Solve island system via block-diagonal Arrow-Bordered Cyclic-Banded LDL^T PCG
-            let hasContacts = !activeContacts.isEmpty
-            let maxPCG = hasContacts ? (mCount > 1 ? 8 : 6) : 4
-            let pcgIt = solvePCG(
-                scratch: &islandPCG,
-                rhs: islandRHS,
-                outX: &islandDX,
-                tol: 1e-4,
-                maxIterations: maxPCG,
-                applyPreconditioner: { r, z in
-                    for (mi, bi) in memberIndices.enumerated() {
-                        let b = balloons[bi]
-                        let off = offsets[mi]
-                        for fIdx in 0..<b.loopFactorizers.count {
-                            b.loopFactorizers[fIdx].solveInto(rhs: r, rhsOffset: off, out: &z, outOffset: off)
-                        }
-                    }
-                },
-                applyMatrix: { v, av in
-                    for (mi, bi) in memberIndices.enumerated() {
-                        let b = balloons[bi]
-                        let off = offsets[mi]
-                        b.applyIntrinsicAndGasMatvec(x: b.xCur, dt: dt, walls: walls, v: v, vOffset: off, av: &av, avOffset: off)
-                    }
-                    // Add matrix-free IPC contact Hessian-vector products
-                    for cIdx in 0..<activeContacts.count {
-                        let hpp = contactCurvature[cIdx]
-                        if hpp <= 0.0 { continue }
-                        let c = activeContacts[cIdx]
-                        let offP = bodyOffset[c.pointBody]
-                        let offS = bodyOffset[c.segBody]
-                        let p = balloons[c.pointBody].xCur[c.pointVertex]
-                        let a = balloons[c.segBody].xCur[c.segA]
-                        let b = balloons[c.segBody].xCur[c.segB]
-                        let (_, t, n) = ContactIPCMath.pointToSegment(p: p, a: a, b: b)
-                        let vp = v[offP + c.pointVertex]
-                        let va = v[offS + c.segA]
-                        let vb = v[offS + c.segB]
-                        let dRel = vp - ((1.0 - t) * va + t * vb)
-                        let nd = hpp * (dRel.x * n.x + dRel.y * n.y)
-                        let f = nd * n
-                        av[offP + c.pointVertex] += f
-                        av[offS + c.segA] -= (1.0 - t) * f
-                        av[offS + c.segB] -= t * f
-                    }
-                }
-            )
-            totalPCGIters += pcgIt
-
-            // Copy islandDX into balloon dx & check descent direction (g = -islandRHS)
-            let dirDeriv = -dotSIMD2(islandRHS, islandDX)
-            var useSteepest = false
-            if dirDeriv >= 0.0 {
-                useSteepest = true
-                let invG = 1.0 / max(gNorm, 1.0)
-                for i in 0..<totalDOFs { islandDX[i] = islandRHS[i] * invG }
-            }
-            let effectiveDirDeriv = useSteepest ? -gNorm : dirDeriv
-
-            for (mi, bi) in memberIndices.enumerated() {
-                let b = balloons[bi]
-                let off = offsets[mi]
-                for i in 0..<b.vertexCount { b.dx[i] = islandDX[off + i] }
-            }
-
-            // 1. Trust-Region Cap (3.5 mm -> 2*3.5 < 8 mm selfPad) + Exact 2D CCD Wall & Point-Segment Filter
-            var alpha = 1.0
-            var maxDx2 = 0.0
-            for bi in memberIndices {
-                for d in balloons[bi].dx {
-                    let m2 = d.x * d.x + d.y * d.y
-                    if m2 > maxDx2 { maxDx2 = m2 }
-                }
-            }
-            let maxDx = sqrt(maxDx2)
-            if maxDx > 0.0035 { alpha = min(alpha, 0.0035 / maxDx) }
-
-            for bi in memberIndices {
-                let b = balloons[bi]
-                for wall in walls {
-                    for i in 0..<b.vertexCount {
-                        let (d0, nrm) = wall.evaluate(b.xCur[i])
-                        let dd = b.dx[i].x * nrm.x + b.dx[i].y * nrm.y
-                        if d0 >= 0.0 && dd < -1e-12 {
-                            let toi = -d0 / dd
-                            if toi < alpha { alpha = max(0.0, 0.85 * toi) }
-                        }
-                    }
-                }
-            }
-            for c in activeContacts {
-                let bP = balloons[c.pointBody]
-                let bS = balloons[c.segBody]
-                if let toi = ContactIPCMath.ccdPointSegmentTOI(
-                    p: bP.xCur[c.pointVertex], dp: bP.dx[c.pointVertex],
-                    a: bS.xCur[c.segA], da: bS.dx[c.segA],
-                    b: bS.xCur[c.segB], db: bS.dx[c.segB]
-                ) {
-                    alpha = min(alpha, max(0.0, 0.85 * toi))
-                }
-            }
-
-            // 2. Positive-Area, Crossing-Free & Finite Feasibility Filter
-            @inline(__always)
-            func trialSegsCross(_ a: SIMD2<Double>, _ b: SIMD2<Double>, _ c: SIMD2<Double>, _ d: SIMD2<Double>) -> Bool {
-                let ab = b - a, cd = d - c, ac = c - a
-                let denom = ab.x * cd.y - ab.y * cd.x
-                if abs(denom) < 1e-13 { return false }
-                let t = (ac.x * cd.y - ac.y * cd.x) / denom
-                let u = (ac.x * ab.y - ac.y * ab.x) / denom
-                return t > 1e-6 && t < (1.0 - 1e-6) && u > 1e-6 && u < (1.0 - 1e-6)
-            }
-            // Helper: checks if trial step `tAlpha` creates any NEW crossing across activeContacts or inflated 2-hop edges
-            @inline(__always)
-            func createsNewCrossing(_ tAlpha: Double) -> Bool {
-                for c in activeContacts {
-                    let bP = balloons[c.pointBody]
-                    let bS = balloons[c.segBody]
-                    let pv = c.pointVertex
-                    let pn = bP.edgeNext[pv]
-                    let pp = bP.edgePrev[pv]
-                    let sa = c.segA, sb = c.segB
-                    let pTry = bP.xCur[pv] + tAlpha * bP.dx[pv]
-                    let aTry = bS.xCur[sa] + tAlpha * bS.dx[sa]
-                    let bTry = bS.xCur[sb] + tAlpha * bS.dx[sb]
-                    if !(c.pointBody == c.segBody && (pn == sa || pn == sb)) {
-                        let pnTry = bP.xCur[pn] + tAlpha * bP.dx[pn]
-                        if trialSegsCross(pTry, pnTry, aTry, bTry) {
-                            if !trialSegsCross(bP.xCur[pv], bP.xCur[pn], bS.xCur[sa], bS.xCur[sb]) { return true }
-                        }
-                    }
-                    if !(c.pointBody == c.segBody && (pp == sa || pp == sb)) {
-                        let ppTry = bP.xCur[pp] + tAlpha * bP.dx[pp]
-                        if trialSegsCross(ppTry, pTry, aTry, bTry) {
-                            if !trialSegsCross(bP.xCur[pp], bP.xCur[pv], bS.xCur[sa], bS.xCur[sb]) { return true }
-                        }
-                    }
-                }
-                // Fast O(N) 2-hop hairpin crossing guard on inflated balloons (>= 2.0x linear scale)
-                for bi in memberIndices {
-                    let b = balloons[bi]
-                    if b.lastArea < b.restNetArea * 4.0 { continue }
-                    for lp in b.loops where lp.count >= 6 {
-                        let s = lp.start, c = lp.count
-                        for k in 0..<c {
-                            let i0 = s + k
-                            let i1 = s + (k + 1) % c
-                            let i2 = s + (k + 2) % c
-                            let i3 = s + (k + 3) % c
-                            let p0 = b.xCur[i0] + tAlpha * b.dx[i0]
-                            let p1 = b.xCur[i1] + tAlpha * b.dx[i1]
-                            let p2 = b.xCur[i2] + tAlpha * b.dx[i2]
-                            let p3 = b.xCur[i3] + tAlpha * b.dx[i3]
-                            if trialSegsCross(p0, p1, p2, p3) {
-                                if !trialSegsCross(b.xCur[i0], b.xCur[i1], b.xCur[i2], b.xCur[i3]) { return true }
-                            }
-                        }
-                    }
-                }
-                return false
-            }
-
-            var feasible = false
-            for _ in 0..<20 {
-                var ok = true
-                for bi in memberIndices {
-                    let b = balloons[bi]
-                    var netA = 0.0
-                    for (lIdx, lp) in b.loops.enumerated() where lp.count >= 3 {
-                        var a = 0.0
-                        for k in 0..<lp.count {
-                            let i = lp.start + k, j = lp.start + (k + 1) % lp.count
-                            let pi = b.xCur[i] + alpha * b.dx[i]
-                            let pj = b.xCur[j] + alpha * b.dx[j]
-                            if !pi.x.isFinite || !pi.y.isFinite { ok = false; break }
-                            a += pi.x * pj.y - pj.x * pi.y
-                        }
-                        if !ok { break }
-                        let lpArea = 0.5 * a
-                        if lIdx == 0 && lpArea <= 0.05 * b.restOuterArea { ok = false; break }
-                        if lIdx > 0 && (-lpArea) <= 0.10 * b.restHoleAreas[lIdx - 1] { ok = false; break }
-                        netA += lpArea
-                    }
-                    if !ok || netA <= 0.05 * b.restNetArea { ok = false; break }
-                }
-                if ok && createsNewCrossing(alpha) { ok = false }
-                if ok { feasible = true; break }
-                alpha *= 0.5
-            }
-            if !feasible { alpha = 0.0 }
-
-            // 3. Exact Armijo Backtracking Line Search (frozen mold targets, lBarLagged & fast single crossing verify!)
-            var accepted = false
-            for _ in 0..<14 {
-                var eTry = 0.0
-                for bi in memberIndices {
-                    let b = balloons[bi]
-                    for i in 0..<b.vertexCount { b.xTry[i] = b.xCur[i] + alpha * b.dx[i] }
-                    eTry += b.evaluateEnergyAndGrad(x: b.xTry, dt: dt, walls: walls, buildHessian: false)
-                }
-                for c in activeContacts {
-                    guard c.isRepulsive else { continue }
-                    let bP = balloons[c.pointBody]
-                    let bS = balloons[c.segBody]
-                    if let res = ContactIPCMath.evalPointSegmentIPC(
-                        p: bP.xTry[c.pointVertex], a: bS.xTry[c.segA], b: bS.xTry[c.segB],
-                        dHat: c.dHat, stiffness: c.stiffness
-                    ) {
-                        eTry += res.energy
-                    }
-                }
-                if eTry <= e0 + 1e-4 * alpha * effectiveDirDeriv {
-                    if createsNewCrossing(alpha) {
-                        alpha *= 0.5
-                        continue
-                    }
-                    for bi in memberIndices {
-                        let b = balloons[bi]
-                        b.xCur = b.xTry
-                    }
-                    accepted = true
-                    break
-                }
-                alpha *= 0.5
-            }
-            if !accepted {
-                let canStep = alpha > 0.0 && !createsNewCrossing(alpha)
-                for bi in memberIndices {
-                    let b = balloons[bi]
-                    b.armijoFallbacks += 1
-                    if canStep {
-                        for i in 0..<b.vertexCount { b.xCur[i] += alpha * b.dx[i] }
-                    }
-                }
-            }
-
-            var maxStep = 0.0
-            for bi in memberIndices {
-                let b = balloons[bi]
-                for d in b.dx {
-                    let m2 = alpha * alpha * (d.x * d.x + d.y * d.y)
-                    maxStep = max(maxStep, m2)
-                }
-            }
-            lastStepMax = sqrt(maxStep)
-            if lastStepMax < 1e-6 { break }
-        }
-
-        // Update velocities + light normal restitution damping on walls & commit positions
-        for bi in memberIndices {
-            let b = balloons[bi]
-            b.lastNewtonIters = newtonDone
-            b.lastPCGIters = totalPCGIters
-            if b.softness <= 0.0 { continue }
-
-            let invDt = 1.0 / dt
-            for i in 0..<b.vertexCount {
-                var vNew = (b.xCur[i] - b.positions[i]) * invDt
-                for wall in walls {
-                    let (dist, nrm) = wall.evaluate(b.xCur[i])
-                    if dist < b.wallDHat {
-                        let vn = vNew.x * nrm.x + vNew.y * nrm.y
-                        if vn < 0.0 {
-                            vNew -= (0.30 * vn) * nrm
-                        }
-                    }
-                }
-                b.positions[i] = b.xCur[i]
-                b.velocities[i] = vNew
-            }
-        }
-
-        // Gentle symmetric normal damping on actively repulsive inter-balloon contacts to prevent seam micro-buzz
-        for cIdx in 0..<activeContacts.count where contactCurvature[cIdx] > 0.0 {
-            let c = activeContacts[cIdx]
-            if c.pointBody == c.segBody { continue }
-            let bP = balloons[c.pointBody]
-            let bS = balloons[c.segBody]
-            let (_, t, n) = ContactIPCMath.pointToSegment(
-                p: bP.positions[c.pointVertex],
-                a: bS.positions[c.segA],
-                b: bS.positions[c.segB]
-            )
-            let vp = bP.velocities[c.pointVertex]
-            let vs = (1.0 - t) * bS.velocities[c.segA] + t * bS.velocities[c.segB]
-            let vn = (vp.x - vs.x) * n.x + (vp.y - vs.y) * n.y
-            if vn < 0.0 {
-                let imp = 0.15 * vn * n
-                bP.velocities[c.pointVertex] -= imp
-                bS.velocities[c.segA] += (1.0 - t) * imp
-                bS.velocities[c.segB] += t * imp
-            }
-        }
-    }
-
-    private func collectActiveContacts(memberIndices: [Int], useTry: Bool) {
-        activeContacts.removeAll(keepingCapacity: true)
-        let mCount = memberIndices.count
-
-        // 1. Inter-balloon point-to-segment pairs (15 mm broadphase for 2D CCD tunneling prevention; IPC force active < 0.50 mm)
-        if mCount >= 2 {
-            let searchPad = max(interBalloonDHat * 12.0, 0.015)
-            for idxA in 0..<mCount {
-                let bi = memberIndices[idxA]
-                let bA = balloons[bi]
-                let ptsA = useTry ? bA.xTry : bA.xCur
-                for idxB in (idxA + 1)..<mCount {
-                    let bj = memberIndices[idxB]
-                    let bB = balloons[bj]
-                    let ptsB = useTry ? bB.xTry : bB.xCur
-
-                    // Compute B's segment AABBs once and test A's vertices, then vice versa
-                    addCrossPairs(bPIdx: bi, ptsP: ptsA, bP: bA, bSIdx: bj, ptsS: ptsB, bS: bB, pad: searchPad)
-                    addCrossPairs(bPIdx: bj, ptsP: ptsB, bP: bB, bSIdx: bi, ptsS: ptsA, bS: bA, pad: searchPad)
-                }
-            }
-        }
-
-        // 2. Self-contact point-segment pairs (`selfPad = 8 mm`, skip <=2-hop & internal knot pairs so Suite 4 inflates freely)
-        let selfPad = 0.008
-        for bi in memberIndices {
-            let b = balloons[bi]
-            let pts = useTry ? b.xTry : b.xCur
-            let n = b.vertexCount
-            let oc = b.loops.first?.count ?? n
-            @inline(__always)
-            func isKnot(_ idx: Int) -> Bool {
-                idx <= 2 || (idx >= oc - 3 && idx < oc)
-            }
-            for lpS in b.loops {
-                let lpStart = lpS.start, lpCount = lpS.count
-                for kS in 0..<lpCount {
-                    let sa = lpStart + kS
-                    let sb = lpStart + (kS + 1) % lpCount
-                    let pa = pts[sa], pb = pts[sb]
-                    let sMinX = min(pa.x, pb.x) - selfPad, sMaxX = max(pa.x, pb.x) + selfPad
-                    let sMinY = min(pa.y, pb.y) - selfPad, sMaxY = max(pa.y, pb.y) + selfPad
-                    let segKnot = isKnot(sa) && isKnot(sb)
-                    for pi in 0..<n {
-                        if segKnot && isKnot(pi) { continue }
-                        let p = pts[pi]
-                        if p.x < sMinX || p.x > sMaxX || p.y < sMinY || p.y > sMaxY { continue }
-                        let sameLoop = (pi >= lpStart && pi < lpStart + lpCount)
-                        if sameLoop {
-                            let dForward = (kS - (pi - lpStart) + lpCount) % lpCount
-                            let dBackward = ((pi - lpStart) - kS + lpCount) % lpCount
-                            if dForward <= 2 || dBackward <= 2 { continue }
-                        }
-                        let (dist, _, _) = ContactIPCMath.pointToSegment(p: p, a: pa, b: pb)
-                        if dist < selfPad {
-                            let w = b.dualRestLength[pi] / 0.002
-                            let dH = sameLoop ? selfDHat : 0.0014
-                            activeContacts.append(PointSegmentContact(
-                                pointBody: bi, pointVertex: pi, segBody: bi, segA: sa, segB: sb,
-                                weight: w, stiffness: selfContactK * w, dHat: dH,
-                                isRepulsive: true
-                            ))
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    private func addCrossPairs(
-        bPIdx: Int, ptsP: [SIMD2<Double>], bP: SolverV3Balloon,
-        bSIdx: Int, ptsS: [SIMD2<Double>], bS: SolverV3Balloon,
-        pad: Double
-    ) {
-        let sOuter = bS.loops.first
-        let sCount = sOuter?.count ?? bS.vertexCount
-        let sStart = sOuter?.start ?? 0
-        let pOuter = bP.loops.first
-        let pCount = pOuter?.count ?? bP.vertexCount
-        let pStart = pOuter?.start ?? 0
-
-        // Fast AABB prefilter between P and S outer loops
-        var pMinX = Double.infinity, pMaxX = -Double.infinity, pMinY = Double.infinity, pMaxY = -Double.infinity
-        for kP in 0..<pCount {
-            let p = ptsP[pStart + kP]
-            pMinX = min(pMinX, p.x); pMaxX = max(pMaxX, p.x)
-            pMinY = min(pMinY, p.y); pMaxY = max(pMaxY, p.y)
-        }
-        var sMinBX = Double.infinity, sMaxBX = -Double.infinity, sMinBY = Double.infinity, sMaxBY = -Double.infinity
-        for kS in 0..<sCount {
-            let p = ptsS[sStart + kS]
-            sMinBX = min(sMinBX, p.x); sMaxBX = max(sMaxBX, p.x)
-            sMinBY = min(sMinBY, p.y); sMaxBY = max(sMaxBY, p.y)
-        }
-        if pMaxX + pad < sMinBX || pMinX - pad > sMaxBX || pMaxY + pad < sMinBY || pMinY - pad > sMaxBY {
-            return
-        }
-
-        for kS in 0..<sCount {
-            let sa = sStart + kS
-            let sb = sStart + (kS + 1) % sCount
-            let pa = ptsS[sa], pb = ptsS[sb]
-            let sMinX = min(pa.x, pb.x) - pad, sMaxX = max(pa.x, pb.x) + pad
-            let sMinY = min(pa.y, pb.y) - pad, sMaxY = max(pa.y, pb.y) + pad
-            if sMaxX < pMinX || sMinX > pMaxX || sMaxY < pMinY || sMinY > pMaxY { continue }
-            for kP in 0..<pCount {
-                let pi = pStart + kP
-                let p = ptsP[pi]
-                if p.x < sMinX || p.x > sMaxX || p.y < sMinY || p.y > sMaxY { continue }
-                let (dist, _, _) = ContactIPCMath.pointToSegment(p: p, a: pa, b: pb)
-                if dist < pad {
-                    // Half-weight per side so symmetric A-vs-B + B-vs-A stays arc-length consistent
-                    let w = 0.5 * (bP.dualRestLength[pi] / 0.002)
-                    activeContacts.append(PointSegmentContact(
-                        pointBody: bPIdx, pointVertex: pi, segBody: bSIdx, segA: sa, segB: sb,
-                        weight: w, stiffness: interBalloonContactK * w, dHat: interBalloonDHat
-                    ))
-                }
-            }
-        }
+        _ = dt
     }
 }

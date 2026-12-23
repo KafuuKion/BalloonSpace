@@ -85,6 +85,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
     private var manualReleaseRequested = false
     private var performanceSuspendRequested = false
+    private var startupBalloonsPending = false
+    private var awaitingSpawnedBalloons = false
+    private var pendingStartupCommands: [WorldCommand] = []
+    private var screenCoveringWindows: [NSRect] = []
     private var pendingScreenChange: DispatchWorkItem?
     private var lastDisplayStateWrite: Date?
     private var displayStateWriteCount = 0
@@ -171,6 +175,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self.powerState.allQuiet = quiet
             self.reevaluatePower()
         }
+        sim.wakeSignalCallback = { [weak self] in
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.powerState.allQuiet = false
+                self.reevaluatePower()
+            }
+        }
         sim.registerRendererAssets(on: layers.renderer)
         loadCustomShapesIfPresent(into: sim)
 
@@ -181,6 +192,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             worldGeneration: { [weak sim] in sim?.worldGeneration ?? UUID() },
             allowsNewHold: { [weak self] in !(self?.currentSnapshot()?.isPaused ?? false) }
         )
+        interaction.router.onMenuClosed = { [weak self] in
+            guard let self else { return }
+            self.interaction.updateClickThrough(layers: self.layers)
+        }
         interaction.applySettings(s, headless: LiquidReleaseBootstrap.isHeadless)
         menus.configureContextMenu()
         menus.configureApplicationMenus(headless: LiquidReleaseBootstrap.isHeadless)
@@ -202,12 +217,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             resolveDecor: { [weak self] shape in self?.resolveOverlayDecor(shape: shape) ?? .none },
             random: &initRNG
         )
-        sim.start(initialCommands: initCmds, initialObstacles: currentObstacleSnapshot())
+        if !LiquidReleaseBootstrap.isHeadless && !initCmds.isEmpty {
+            // Decision 164: wait for the first real WindowTracker snapshot before spawning startup balloons
+            // so balloons do not spawn inside existing desktop windows.
+            startupBalloonsPending = true
+            pendingStartupCommands = initCmds
+            sim.start(initialCommands: [], initialObstacles: currentObstacleSnapshot())
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { [weak self] in
+                self?.releaseStartupBalloonsIfReady()
+            }
+        } else {
+            if !initCmds.isEmpty { awaitingSpawnedBalloons = true }
+            sim.start(initialCommands: initCmds, initialObstacles: currentObstacleSnapshot())
+        }
         persistence.scheduleAutosave(interval: 60) { [weak self] in
             guard let self else { return (nil, []) }
             return (self.currentSnapshot(), self.currentObstacles().windows)
         }
 
+        if !LiquidReleaseBootstrap.isHeadless {
+            configurePerformanceMonitor()
+            performance.start()
+        }
         configureIPC()
         settingsObserver = NotificationCenter.default.addObserver(
             forName: SettingsStore.didChange, object: settingsStore, queue: .main
@@ -227,6 +258,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         ipc.stop()
         displayLink?.invalidate()
         frameLoopWatchdog?.invalidate()
+        performance.stop()
         simulation?.stop()
     }
 
@@ -241,7 +273,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         lock.lock()
         latestSnapshot = snapshot
         lock.unlock()
+        if !snapshot.balloons.isEmpty { awaitingSpawnedBalloons = false }
         powerState.noBalloons = snapshot.balloons.isEmpty
+            && !startupBalloonsPending
+            && !awaitingSpawnedBalloons
+            && !(simulation?.hasPendingCommands ?? false)
         menus.syncSettingsWindowState()
         menus.updateMetricsTitle()
     }
@@ -328,6 +364,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menus.callbacks.mutateSettings = { [weak self] body in self?.settingsStore.update(body) }
         menus.callbacks.applyRenderingPreview = { [weak self] preview in self?.applyRenderingSliderPreview(preview) }
         menus.callbacks.restartRendering = { [weak self] in self?.renderFromSettings() }
+        menus.callbacks.releaseAllResources = { [weak self] in self?.releaseAllResources() }
+        menus.callbacks.startRendering = { [weak self] in self?.startRenderingFromRelease() }
         menus.callbacks.releaseEnergySource = { [weak self] in
             MainActor.assumeIsolated { self?.applicationEnergySource.releaseRetainedSourceManually() }
         }
@@ -505,13 +543,43 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         WindowTracker.Mode(rawValue: settingsStore.settings.trackingMode.rawValue) ?? .auto
     }
 
+    private func releaseStartupBalloonsIfReady() {
+        guard startupBalloonsPending, !worldReleased else { return }
+        let cmds = pendingStartupCommands
+        pendingStartupCommands = []
+        startupBalloonsPending = false
+        if !cmds.isEmpty {
+            awaitingSpawnedBalloons = true
+            _ = simulation?.enqueue(cmds)
+        }
+        powerState.noBalloons = false
+        reevaluatePower()
+    }
+
     private func startTracking() {
         tracker.captureHz = Double(settingsStore.settings.captureHz)
+        tracker.boundsInsetPoints = CGFloat(settingsStore.settings.windowBoundsInset)
+        tracker.filter = settingsStore.settings.windowObstacleFilter
         tracker.pointsToMeters = { [displays] rect in displays.toWorld(rect) }
         tracker.displayRegions = { [displays] in displays.regions }
         tracker.screenProbes = { [weak self] in
             self?.refreshScreenProbeCache()
             return self?.currentScreenProbes ?? []
+        }
+        refreshScreenProbeCache()
+        tracker.onPointerWindowsUpdate = { [weak self] value in
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                guard self.layers.updatePointerWindows(value) else { return }
+                self.layers.updateClickThrough(at: NSEvent.mouseLocation)
+            }
+        }
+        tracker.onScreenCoveringWindowsUpdate = { [weak self] value in
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                self.screenCoveringWindows = value
+                self.reevaluatePower()
+            }
         }
         tracker.onUpdate = { [weak self] obstacles, _ in
             guard let self else { return }
@@ -522,6 +590,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self.simulation?.updateObstacles(combined)
             DispatchQueue.main.async {
                 self.layers.windows = combined.windows
+                self.releaseStartupBalloonsIfReady()
             }
         }
         tracker.start(mode: trackerMode())
@@ -565,7 +634,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if layers.nativeDesktopRequested, !layers.isOnActiveSpace, router.isActive {
                 interaction.cancelCurrentInteraction(layers: layers)
             }
-            powerState.spaceHidden = !layers.isOnActiveSpace
+            layers.updatePointerWindows(.unavailable(at: ProcessInfo.processInfo.systemUptime))
+            if layers.nativeDesktopVisible && layers.debugSurfaceReport.count > 0 {
+                powerState.spaceHidden = !layers.isOnActiveSpace
+            }
         case NSWorkspace.screensDidSleepNotification:
             powerState.displayAsleep = true
             interaction.cancelCurrentInteraction(layers: layers)
@@ -673,14 +745,178 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func renderFromSettings() {
+        if worldReleased {
+            startRenderingFromRelease()
+            return
+        }
+        restartRendering()
+    }
+
+    @objc func restartRendering() {
+        if worldReleased {
+            startRenderingFromRelease()
+            return
+        }
         manualReleaseRequested = false
         performanceSuspendRequested = false
-        worldReleased = false
         renderingSuspended = false
-        reevaluatePower()
+        slowDownFactor = 1
+        powerState.allQuiet = false
+        powerState.spaceHidden = false
+        powerState.fullscreenCovered = false
+        refreshScreenProbeCache()
+        applyDisplaySelection()
+        applyDisplayScale()
+        displays.refresh()
+        interaction.syncDisplayScale(displays: displays)
         if !LiquidReleaseBootstrap.isHeadless {
             layers.rebuild(displays: displays)
+            layers.invalidateFrameCache()
             rebuildDisplayLink()
+            interaction.updateClickThrough(layers: layers)
+        }
+        simulation?.setPaused(false)
+        simulation?.wake()
+        reevaluatePower()
+        performance.reset()
+        menus.syncSettingsWindowState()
+    }
+
+    @objc private func releaseAllResources() {
+        persistence.saveNow(snapshot: currentSnapshot(), windows: currentObstacles().windows)
+        manualReleaseRequested = true
+        worldReleased = true
+        renderingSuspended = true
+        startupBalloonsPending = false
+        awaitingSpawnedBalloons = false
+        pendingStartupCommands = []
+        displayLink?.invalidate()
+        displayLink = nil
+        performance.stop()
+        tracker.stop()
+        simulation?.stop()
+        if !LiquidReleaseBootstrap.isHeadless {
+            layers.nativeHideDesktop()
+        }
+        reevaluatePower()
+        menus.syncSettingsWindowState()
+    }
+
+    @objc private func startRenderingFromRelease() {
+        manualReleaseRequested = false
+        performanceSuspendRequested = false
+        renderingSuspended = false
+        worldReleased = false
+        powerState.allQuiet = false
+        powerState.noBalloons = false
+        powerState.spaceHidden = false
+        powerState.fullscreenCovered = false
+        slowDownFactor = 1
+        refreshScreenProbeCache()
+        applyDisplaySelection()
+        applyDisplayScale()
+        displays.refresh()
+        interaction.syncDisplayScale(displays: displays)
+        if !LiquidReleaseBootstrap.isHeadless {
+            layers.nativeShowDesktop(displays: displays)
+            startTracking()
+            rebuildDisplayLink()
+        }
+        let existingCount = currentSnapshot()?.balloons.count ?? 0
+        if existingCount == 0 {
+            var initRNG = RandomSource(seed: UInt64.random(in: UInt64.min...UInt64.max))
+            let initCmds = persistence.startupCommands(
+                settings: settingsStore.settings, availableShapes: availableShapes(),
+                resolveDecor: { [weak self] shape in self?.resolveOverlayDecor(shape: shape) ?? .none },
+                random: &initRNG
+            )
+            if !LiquidReleaseBootstrap.isHeadless && !initCmds.isEmpty {
+                startupBalloonsPending = true
+                pendingStartupCommands = initCmds
+                simulation?.start(initialCommands: [.resume], initialObstacles: currentObstacleSnapshot())
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { [weak self] in
+                    self?.releaseStartupBalloonsIfReady()
+                }
+            } else {
+                if !initCmds.isEmpty { awaitingSpawnedBalloons = true }
+                simulation?.start(initialCommands: [.resume] + initCmds, initialObstacles: currentObstacleSnapshot())
+            }
+        } else {
+            simulation?.start(initialCommands: [.resume], initialObstacles: currentObstacleSnapshot())
+        }
+        simulation?.setPaused(false)
+        simulation?.wake()
+        reevaluatePower()
+        if !LiquidReleaseBootstrap.isHeadless {
+            configurePerformanceMonitor()
+            performance.start()
+        }
+        performance.reset()
+        menus.syncSettingsWindowState()
+    }
+
+    private func evaluateFullscreenCovered() -> Bool {
+        guard !worldReleased, !startupBalloonsPending, !screenCoveringWindows.isEmpty else { return false }
+        let snap = currentSnapshot()
+        let balloons = (snap?.balloons ?? []).map {
+            FullscreenPauseEvaluator.BalloonOnScreen(
+                centroid: Vector2(x: Double($0.areaCentroid.x), y: Double($0.areaCentroid.y)),
+                layer: $0.layer
+            )
+        }
+        let worldCovering = screenCoveringWindows.map { displays.toWorld($0) }
+        guard !displays.displays.isEmpty else { return false }
+        return displays.displays.allSatisfy { disp in
+            let visPts = currentScreenProbes.first(where: { $0.displayID == disp.id })?.visibleFrame ?? disp.frame
+            let screen = FullscreenPauseEvaluator.Screen(
+                frame: disp.region.frame,
+                visibleFrame: displays.toWorld(visPts)
+            )
+            return FullscreenPauseEvaluator.screenQualifiesForPause(
+                screen: screen, normalWindowFrames: worldCovering, balloons: balloons
+            )
+        }
+    }
+
+    private func configurePerformanceMonitor() {
+        performance.settings = { [weak self] in self?.settingsStore.settings ?? AppSettings() }
+        performance.cadenceSample = { [weak self] in
+            (self?.worldReleased ?? true) ? nil : self?.simulation?.cadenceCounter.read()
+        }
+        performance.gpuSample = { [weak self] in
+            guard let self, let gpu = self.layers.renderer?.lastGPUSeconds else { return nil }
+            return (gpu, self.lastFrameInterval)
+        }
+        performance.sampled = { [weak self] in self?.menus.updateMetricsTitle() }
+        performance.overloadChanged = { [weak self] overloaded in
+            self?.simulation?.setOverloaded(overloaded)
+        }
+        performance.isSlowedDown = { [weak self] in (self?.slowDownFactor ?? 1) > 1 }
+        performance.recoverSlowDown = { [weak self] in
+            guard let self, self.slowDownFactor > 1 else { return }
+            self.slowDownFactor = max(1, self.slowDownFactor / 2)
+            self.simulation?.applyPower(level: self.currentPowerLevel, slowDown: self.slowDownFactor)
+        }
+        performance.performAction = { [weak self] action in
+            self?.applyPerformanceAction(action)
+        }
+    }
+
+    private func applyPerformanceAction(_ action: PerformanceAction) {
+        switch action {
+        case .pause:
+            simulation?.setPaused(true)
+        case .slowDown:
+            slowDownFactor = min(8, slowDownFactor * 2)
+            simulation?.applyPower(level: currentPowerLevel, slowDown: slowDownFactor)
+        case .suspendRender:
+            performanceSuspendRequested = true
+            renderingSuspended = true
+            reevaluatePower()
+        case .quit:
+            NSApplication.shared.terminate(nil)
+        case .none:
+            break
         }
     }
 
@@ -690,6 +926,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let s = settingsStore.settings
         powerState.manualRelease = manualReleaseRequested
         powerState.performanceSuspend = performanceSuspendRequested
+        if startupBalloonsPending || awaitingSpawnedBalloons || (simulation?.hasPendingCommands == true) {
+            powerState.noBalloons = false
+        }
+        powerState.fullscreenCovered = evaluateFullscreenCovered()
         powerState.energySavingManual = s.energySavingModeManualEnabled
         powerState.energySavingLowPower = s.energySavingModeLowPowerEnabled && ProcessInfo.processInfo.isLowPowerModeEnabled
         powerState.energySavingBattery = s.energySavingModeOnBatteryEnabled && isOnBatteryPowerCached
@@ -729,6 +969,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menus.applyAppearanceSettings(current, headless: LiquidReleaseBootstrap.isHeadless)
         applyOverlaySettings(previous: previous)
         applyLightingSettings()
+        tracker.boundsInsetPoints = CGFloat(current.windowBoundsInset)
+        tracker.filter = current.windowObstacleFilter
+        if previous?.trackingMode != current.trackingMode || previous?.captureHz != current.captureHz {
+            tracker.captureHz = Double(current.captureHz)
+            if !LiquidReleaseBootstrap.isHeadless && !worldReleased {
+                tracker.start(mode: trackerMode())
+            }
+        }
         simulation?.applySettings(current, replacing: previous)
         layers.invalidateFrameCache()
         if !LiquidReleaseBootstrap.isHeadless && !worldReleased {

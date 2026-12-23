@@ -152,6 +152,12 @@ final class BalloonSimulationCoordinator: @unchecked Sendable {
         }
     }
 
+    var hasPendingCommands: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return !pendingCommands.isEmpty
+    }
+
     func start(initialCommands: [WorldCommand] = [], initialObstacles: ObstacleSnapshot = .empty) {
         simQueue.async { [weak self] in
             guard let self else { return }
@@ -161,6 +167,7 @@ final class BalloonSimulationCoordinator: @unchecked Sendable {
             self.previousStepRawObstacles = initialObstacles
             self.interpolator.reset()
             self.quietDetector.reset()
+            if self.powerLevel >= .frozen { self.powerLevel = .full }
             if !initialCommands.isEmpty {
                 self.pendingCommands.insert(contentsOf: initialCommands, at: 0)
             }
@@ -202,8 +209,36 @@ final class BalloonSimulationCoordinator: @unchecked Sendable {
 
     func updateObstacles(_ snapshot: ObstacleSnapshot) {
         lock.lock()
+        let changed = SimulationPowerCadence.windowGeometryChanged(latestRawObstacles.windows, snapshot.windows)
         latestRawObstacles = snapshot
+        let wasQuiet = allQuietFlag
+        let needsWake = changed && (quietWakeLatch.request() || wasQuiet)
         lock.unlock()
+        if needsWake {
+            wakeSignalCallback?()
+        }
+    }
+
+    /// Immediately wakes the simulation from idle/quiet cadence back to full 60 Hz.
+    func wake() {
+        lock.lock()
+        allQuietFlag = false
+        quietWakeLatch.request()
+        let curLevel = powerLevel
+        lock.unlock()
+        if curLevel == .idle || curLevel >= .frozen {
+            simQueue.async { [weak self] in
+                guard let self else { return }
+                self.quietDetector.wake()
+                if self.powerLevel >= .frozen {
+                    self.quietDetector.reset()
+                    self.interpolator.reset()
+                }
+                self.powerLevel = .full
+                self.rescheduleTimerOnQueue()
+            }
+        }
+        wakeSignalCallback?()
     }
 
     func markObstacleDiscontinuity() {
@@ -255,9 +290,14 @@ final class BalloonSimulationCoordinator: @unchecked Sendable {
     func applyPower(level: PowerLevel, slowDown: Int = 1) {
         simQueue.async { [weak self] in
             guard let self else { return }
-            let changed = (self.powerLevel != level || self.slowDownFactor != slowDown)
+            let prev = self.powerLevel
+            let changed = (prev != level || self.slowDownFactor != slowDown)
             self.powerLevel = level
             self.slowDownFactor = max(1, slowDown)
+            if prev >= .frozen && level < .frozen {
+                self.quietDetector.reset()
+                self.interpolator.reset()
+            }
             if changed {
                 self.rescheduleTimerOnQueue()
             }

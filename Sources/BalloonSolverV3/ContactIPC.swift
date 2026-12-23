@@ -4,7 +4,7 @@ import BalloonCore
 /// Kinematic wall / window obstacle for `SolverV3`.
 public enum WallObstacleV3: Sendable, Equatable {
     case halfPlane(normal: SIMD2<Double>, offset: Double)
-    case roundedRect(sdf: RoundedRectSDF, slack: Double = 0.0)
+    case roundedRect(sdf: RoundedRectSDF, slack: Double = 0.0, velocity: SIMD2<Double> = .zero, previousSDF: RoundedRectSDF? = nil)
     case displayUnion(rects: [BoardRect])
 
     public static func floor(y: Double) -> WallObstacleV3 {
@@ -23,16 +23,63 @@ public enum WallObstacleV3: Sendable, Equatable {
         .halfPlane(normal: SIMD2(-1, 0), offset: -x)
     }
 
-    /// Shifts a penetrating wall obstacle backward along its outward normal so vertices remain strictly outside (`dist >= 50 um`)
-    /// during IPC moving-wall homotopy iterations without blind vertex teleportation.
+    /// Wall translational velocity in m/s (`.zero` for static display walls).
+    @inline(__always)
+    public var velocity: SIMD2<Double> {
+        switch self {
+        case let .roundedRect(_, _, vel, _): return vel
+        case .halfPlane, .displayUnion: return .zero
+        }
+    }
+
+    /// Returns whether this wall represents a moving window obstacle.
+    @inline(__always)
+    public var isMovingWindow: Bool {
+        switch self {
+        case let .roundedRect(_, _, vel, prevSDF):
+            if prevSDF != nil { return true }
+            return (vel.x * vel.x + vel.y * vel.y) > 1e-6
+        case .halfPlane, .displayUnion:
+            return false
+        }
+    }
+
+    /// Linearly interpolates a swept window's rounded-rect frame between `previousSDF` and `sdf` at `u in [0, 1]`.
+    @inline(__always)
+    public func interpolated(fraction u: Double) -> WallObstacleV3 {
+        switch self {
+        case let .roundedRect(sdf, slack, vel, prevOpt):
+            guard let prev = prevOpt else { return self }
+            let t = min(max(u, 0.0), 1.0)
+            let pR = prev.rect
+            let cR = sdf.rect
+            let rect = BoardRect(
+                x: pR.x + (cR.x - pR.x) * t,
+                y: pR.y + (cR.y - pR.y) * t,
+                width: pR.width + (cR.width - pR.width) * t,
+                height: pR.height + (cR.height - pR.height) * t
+            )
+            let radius = prev.cornerRadius + (sdf.cornerRadius - prev.cornerRadius) * t
+            return .roundedRect(
+                sdf: RoundedRectSDF(rect: rect, cornerRadius: radius),
+                slack: slack,
+                velocity: vel,
+                previousSDF: nil
+            )
+        case .halfPlane, .displayUnion:
+            return self
+        }
+    }
+
+    /// Shifts a penetrating wall obstacle backward along its outward normal so vertices remain strictly outside (`dist >= 50 um`).
     @inline(__always)
     public func shiftedBack(by slack: Double) -> WallObstacleV3 {
         guard slack > 0.0 else { return self }
         switch self {
         case let .halfPlane(normal, offset):
             return .halfPlane(normal: normal, offset: offset - slack)
-        case let .roundedRect(sdf, oldSlack):
-            return .roundedRect(sdf: sdf, slack: oldSlack + slack)
+        case let .roundedRect(sdf, oldSlack, vel, prevSDF):
+            return .roundedRect(sdf: sdf, slack: oldSlack + slack, velocity: vel, previousSDF: prevSDF)
         case let .displayUnion(rects):
             return .displayUnion(rects: rects.map {
                 BoardRect(x: $0.x - slack, y: $0.y - slack, width: $0.width + 2.0 * slack, height: $0.height + 2.0 * slack)
@@ -45,7 +92,7 @@ public enum WallObstacleV3: Sendable, Equatable {
         switch self {
         case let .halfPlane(normal, offset):
             return (p.x * normal.x + p.y * normal.y - offset, normal)
-        case let .roundedRect(sdf, slack):
+        case let .roundedRect(sdf, slack, _, _):
             let res = sdf.evaluate(Vector2(x: p.x, y: p.y))
             return (res.distance + slack, SIMD2(res.normal.x, res.normal.y))
         case let .displayUnion(rects):
@@ -91,17 +138,17 @@ public enum WallObstacleV3: Sendable, Equatable {
     }
 }
 
-/// Active 2D Point-to-Segment IPC contact pair (used for both balloon-balloon and self-contact).
+/// Active 2D Point-to-Segment contact pair (kept for compatibility with diagnostics/tests).
 public struct PointSegmentContact: Sendable {
     public var pointBody: Int
     public var pointVertex: Int
     public var segBody: Int
     public var segA: Int
     public var segB: Int
-    public var weight: Double        // dual arc-length weight l_bar / 0.002 m
-    public var stiffness: Double     // k_contact * weight
+    public var weight: Double
+    public var stiffness: Double
     public var dHat: Double
-    public var isRepulsive: Bool     // false for internal knot CCD/crossing guard pairs
+    public var isRepulsive: Bool
 
     public init(pointBody: Int, pointVertex: Int, segBody: Int, segA: Int, segB: Int, weight: Double, stiffness: Double, dHat: Double, isRepulsive: Bool = true) {
         self.pointBody = pointBody
@@ -116,7 +163,7 @@ public struct PointSegmentContact: Sendable {
     }
 }
 
-/// Arc-length weighted 2D IPC C2 log-barrier math + exact 2D CCD line-search filter.
+/// 2D point-to-segment distance, polygon containment, and segment intersection helpers.
 public enum ContactIPCMath {
     /// Closest point on segment `(a, b)` to `p`, returning `(dist, t, unitNormalFromSegToP)`.
     @inline(__always)
@@ -147,85 +194,32 @@ public enum ContactIPCMath {
         return (d, t, n)
     }
 
-    /// Accumulates C2 IPC barrier energy, 6-DOF analytical gradient, and stores Gauss-Newton diagonal curvature
-    /// for matrix-free PCG (`H_contact * v`).
+    /// Even-odd raycast point-in-polygon check for an outer loop `pts[start ..< start+count]`.
     @inline(__always)
-    public static func evalPointSegmentIPC(
-        p: SIMD2<Double>,
-        a: SIMD2<Double>,
-        b: SIMD2<Double>,
-        dHat: Double,
-        stiffness: Double
-    ) -> (energy: Double, gp: SIMD2<Double>, ga: SIMD2<Double>, gb: SIMD2<Double>, hpp: Double, t: Double, normal: SIMD2<Double>)? {
-        let (d, t, n) = pointToSegment(p: p, a: a, b: b)
-        if d >= dHat { return nil }
-        let da = max(d, 1e-9)
-        let logR = log(da / dHat)
-        let diff = da - dHat
-        let e = -stiffness * diff * diff * logR
-        let bp = -stiffness * (2.0 * diff * logR + (diff * diff) / da)
-        let bpp = max(-stiffness * (2.0 * logR + 4.0 * diff / da - (diff * diff) / (da * da)), 0.0)
-
-        let gp = bp * n
-        let ga = (-(1.0 - t) * bp) * n
-        let gb = (-t * bp) * n
-        return (e, gp, ga, gb, bpp, t, n)
+    public static func isPointInsideLoop(p: SIMD2<Double>, pts: [SIMD2<Double>], start: Int, count: Int) -> Bool {
+        guard count >= 3 else { return false }
+        var inside = false
+        var j = count - 1
+        for i in 0..<count {
+            let a = pts[start + i]
+            let b = pts[start + j]
+            if (a.y > p.y) != (b.y > p.y) {
+                let xCross = (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x
+                if p.x < xCross { inside = !inside }
+            }
+            j = i
+        }
+        return inside
     }
 
-    /// Exact 2D continuous collision detection TOI for point `p` moving by `dp` against segment `(a, b)` moving by `(da, db)`.
-    /// Returns first time of impact `tau in [0, 1]` or `nil` if no collision.
+    /// Strict interior segment intersection check.
     @inline(__always)
-    public static func ccdPointSegmentTOI(
-        p: SIMD2<Double>, dp: SIMD2<Double>,
-        a: SIMD2<Double>, da: SIMD2<Double>,
-        b: SIMD2<Double>, db: SIMD2<Double>,
-        margin: Double = 0.0
-    ) -> Double? {
-        // Solve det(a(t) - p(t), b(t) - a(t)) = 0 -> quadratic c2 t^2 + c1 t + c0 = 0
-        let u0 = a - p
-        let du = da - dp
-        let v0 = b - a
-        let dv = db - da
-
-        let c2 = du.x * dv.y - du.y * dv.x
-        let c1 = (u0.x * dv.y - u0.y * dv.x) + (du.x * v0.y - du.y * v0.x)
-        let c0 = u0.x * v0.y - u0.y * v0.x
-
-        var roots: (Double?, Double?) = (nil, nil)
-        if abs(c2) < 1e-14 {
-            if abs(c1) > 1e-14 {
-                let t = -c0 / c1
-                if t >= 0.0 && t <= 1.0 { roots.0 = t }
-            }
-        } else {
-            let disc = c1 * c1 - 4.0 * c2 * c0
-            if disc >= 0.0 {
-                let sd = sqrt(disc)
-                let t1 = (-c1 - sd) / (2.0 * c2)
-                let t2 = (-c1 + sd) / (2.0 * c2)
-                if t1 >= 0.0 && t1 <= 1.0 { roots.0 = t1 }
-                if t2 >= 0.0 && t2 <= 1.0 { roots.1 = t2 }
-            }
-        }
-
-        var best: Double? = nil
-        for cand in [roots.0, roots.1] {
-            guard let t = cand else { continue }
-            let pt = p + t * dp
-            let at = a + t * da
-            let bt = b + t * db
-            let ab = bt - at
-            let l2 = ab.x * ab.x + ab.y * ab.y
-            let proj = l2 > 1e-24 ? ((pt - at).x * ab.x + (pt - at).y * ab.y) / l2 : 0.0
-            if proj >= -0.02 && proj <= 1.02 {
-                // Confirm actually closing at `t`
-                let (_, _, n0) = pointToSegment(p: p, a: a, b: b)
-                let relV = dp - ((1.0 - min(max(proj, 0), 1)) * da + min(max(proj, 0), 1) * db)
-                if relV.x * n0.x + relV.y * n0.y < -margin {
-                    if best == nil || t < best! { best = t }
-                }
-            }
-        }
-        return best
+    public static func segmentsCross(_ a: SIMD2<Double>, _ b: SIMD2<Double>, _ c: SIMD2<Double>, _ d: SIMD2<Double>) -> Bool {
+        let ab = b - a, cd = d - c, ac = c - a
+        let denom = ab.x * cd.y - ab.y * cd.x
+        if abs(denom) < 1e-13 { return false }
+        let t = (ac.x * cd.y - ac.y * cd.x) / denom
+        let u = (ac.x * ab.y - ac.y * ab.x) / denom
+        return t > 1e-6 && t < (1.0 - 1e-6) && u > 1e-6 && u < (1.0 - 1e-6)
     }
 }

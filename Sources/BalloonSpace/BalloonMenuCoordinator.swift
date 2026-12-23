@@ -21,6 +21,8 @@ final class BalloonMenuCoordinator: NSObject, NSMenuDelegate, NSMenuItemValidati
         var mutateSettings: ((inout AppSettings) -> Void) -> Void = { _ in }
         var applyRenderingPreview: (AppSettings) -> Void = { _ in }
         var restartRendering: () -> Void = {}
+        var releaseAllResources: () -> Void = {}
+        var startRendering: () -> Void = {}
         var releaseEnergySource: () -> Void = {}
         var isWorldReleased: () -> Bool = { false }
         var isMenuBarIconVisible: () -> Bool = { true }
@@ -394,15 +396,14 @@ final class BalloonMenuCoordinator: NSObject, NSMenuDelegate, NSMenuItemValidati
     }
 
     private func topLevelRuntimeItems() -> [NSMenuItem] {
-        let released = callbacks.isWorldReleased()
         let paused = callbacks.snapshot()?.isPaused ?? false
-        let pauseTitle = paused ? L("继续运行") : L("暂停")
-        let pauseItem = menuItem(pauseTitle, #selector(togglePause), "")
-        pauseItem.isEnabled = !released
-        return [
-            pauseItem,
-            menuItem(L("重启渲染"), #selector(restartRenderingAction), ""),
-        ]
+        return MenuStructure.topLevelRuntimeItems(
+            paused: paused,
+            released: callbacks.isWorldReleased(),
+            togglePause: { [weak self] in self?.callbacks.togglePause() },
+            release: { [weak self] in self?.callbacks.releaseAllResources() },
+            startRendering: { [weak self] in self?.callbacks.startRendering() }
+        )
     }
 
     private func balloonActionItems() -> [NSMenuItem] {

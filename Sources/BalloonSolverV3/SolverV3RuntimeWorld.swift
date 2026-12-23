@@ -127,6 +127,8 @@ public final class SolverV3RuntimeWorld: @unchecked Sendable {
     private var activeSurfaceForce: ActiveSurfaceForceState? = nil
     private var activeInflateHold: ActiveInflateHoldState? = nil
     private var birthBatchRemaining: Int = 0
+    private var previousWindowFrames: [Int: BoardRect] = [:]
+    private var windowRecentlyMovedRemaining: Double = 0.0
 
     public init(settings: PhysicsSettings = PhysicsSettings(), assetsDirectory: URL? = nil) {
         self.settings = settings
@@ -272,15 +274,34 @@ public final class SolverV3RuntimeWorld: @unchecked Sendable {
                 obstacles: obstacles
             )
 
-            // Build per-layer obstacles (respecting Dock blocksAllBalloonLayers)
+            // Build per-layer obstacles (respecting Dock blocksAllBalloonLayers) with swept-window interpolation & inferred velocity
             let baseWalls = buildDisplayBoundaryWalls(obstacles: obstacles)
             var wallsByLayer: [BalloonLayer: [WallObstacleV3]] = [
                 .behind: baseWalls,
                 .normal: baseWalls,
                 .front: baseWalls,
             ]
+            var nextWindowFrames: [Int: BoardRect] = [:]
+            var anyWindowMoved = false
             for win in obstacles.windows {
-                let wr = WallObstacleV3.roundedRect(sdf: win.sdf)
+                nextWindowFrames[win.id] = win.frame
+                let prevFrame = previousWindowFrames[win.id]
+                var winVel = SIMD2<Double>(win.velocity.x, win.velocity.y)
+                let frameChanged = prevFrame.map { $0 != win.frame } ?? false
+                if frameChanged { anyWindowMoved = true }
+                if (winVel.x * winVel.x + winVel.y * winVel.y) < 1e-6, let prev = prevFrame, frameChanged {
+                    let dx = (win.frame.center.x - prev.center.x) / max(effDt, 1e-4)
+                    let dy = (win.frame.center.y - prev.center.y) / max(effDt, 1e-4)
+                    let spd = sqrt(dx * dx + dy * dy)
+                    if spd > 8.0 {
+                        winVel = SIMD2<Double>(dx * 8.0 / spd, dy * 8.0 / spd)
+                    } else {
+                        winVel = SIMD2<Double>(dx, dy)
+                    }
+                }
+                if (winVel.x * winVel.x + winVel.y * winVel.y) > 1e-4 { anyWindowMoved = true }
+                let prevSDF = frameChanged ? prevFrame.map { RoundedRectSDF(rect: $0, cornerRadius: win.cornerRadius) } : nil
+                let wr = WallObstacleV3.roundedRect(sdf: win.sdf, slack: 0.0, velocity: winVel, previousSDF: prevSDF)
                 if win.blocksAllBalloonLayers {
                     wallsByLayer[.behind, default: []].append(wr)
                     wallsByLayer[.normal, default: []].append(wr)
@@ -288,6 +309,21 @@ public final class SolverV3RuntimeWorld: @unchecked Sendable {
                 } else {
                     wallsByLayer[win.layer, default: []].append(wr)
                 }
+            }
+            previousWindowFrames = nextWindowFrames
+            if anyWindowMoved {
+                windowRecentlyMovedRemaining = 0.6
+                for idx in entries.indices { wakeBalloon(at: idx) }
+            } else if windowRecentlyMovedRemaining > 0.0 {
+                windowRecentlyMovedRemaining = max(0.0, windowRecentlyMovedRemaining - effDt)
+            }
+
+            // Sync friction settings into layer worlds
+            let wFric = (settings.windowFriction / 100.0).clamped(to: 0.0...1.5)
+            let bFric = (settings.balloonFriction / 100.0).clamped(to: 0.0...1.5)
+            for layer in BalloonLayer.allCases {
+                layerWorlds[layer]?.windowFriction = wFric
+                layerWorlds[layer]?.balloonFriction = bFric
             }
 
             // Sleep / wake arbitration + rigid mode (softness <= 0) + SolverV3 deformable step per layer
@@ -966,16 +1002,20 @@ public final class SolverV3RuntimeWorld: @unchecked Sendable {
             body.gas.setTotalMoles(body.totalMoles)
         }
 
-        // Equilibrate newly birthed geometry briefly in free space so startup nozzle relaxation never triggers wall kick
-        let equilWorld = SolverV3World(balloons: [body])
-        body.gravityAccel = 0.0
-        for _ in 0..<6 {
-            equilWorld.step(dt: 1.0 / 60.0, walls: [], maxNewton: 6)
-        }
+        // Initialize directly at exact authored equilibrium outline for the chosen fill (no BDF1 kick hack)
+        body.computeAuthoredGoal(into: &body.qGoal)
+        body.positions = body.qGoal
+        body.xCur = body.qGoal
+        body.xTilde = body.qGoal
+        body.xTry = body.qGoal
+        body.lastFittedGoal = body.qGoal
+        body.lastMaxShapeDeviation = 0.0
         for i in 0..<body.vertexCount { body.velocities[i] = .zero }
         body.gravityAccel = environment.gravity.value
 
         // Choose spawn position inside display bounds if none given
+        var spawnLayer = layer
+        var spawnedBehindFallback = false
         let centerNow = body.areaCentroid()
         var targetPos = SIMD2<Double>(preferredPosition?.x ?? 0.0, preferredPosition?.y ?? 0.0)
         if preferredPosition == nil {
@@ -1000,6 +1040,8 @@ public final class SolverV3RuntimeWorld: @unchecked Sendable {
                     index: indexHint + entries.count
                 )
                 targetPos = SIMD2(choice.position.x, choice.position.y)
+                spawnLayer = choice.layer
+                spawnedBehindFallback = (layer == .normal && choice.layer == .behind)
             } else {
                 let jitterX = rng.nextDouble(in: -0.15...0.15)
                 let jitterY = rng.nextDouble(in: -0.10...0.10)
@@ -1008,12 +1050,17 @@ public final class SolverV3RuntimeWorld: @unchecked Sendable {
         }
         body.translate(by: targetPos - centerNow)
 
+        var retreat = RetreatStateMachine()
+        if spawnedBehindFallback {
+            retreat.forceRetreat(blockers: [], crowded: false, spawnedBehind: true, speedLimitSeconds: 0.35)
+        }
+
         let entry = RuntimeBalloonEntry(
             id: id,
             shape: shape,
             color: color,
             decor: decor,
-            layer: layer,
+            layer: spawnLayer,
             layerIsExplicit: layer != .normal,
             retreatDisabled: false,
             neckSoftnessOverride: nil,
@@ -1023,6 +1070,7 @@ public final class SolverV3RuntimeWorld: @unchecked Sendable {
             species: nextGas,
             autoInflating: false,
             isSelected: false,
+            retreat: retreat,
             body: body
         )
         if nextGas.isLiquid {
@@ -1477,11 +1525,10 @@ public final class SolverV3RuntimeWorld: @unchecked Sendable {
                 let mGas = entries[idx].species.isLiquid
                     ? 0.0
                     : b.totalMoles * effectiveMolarMass(of: entries[idx].species)
-                let mAdded = PhysicsConstants.addedMassCoefficientSphere * mBuoyant
-                let mInertialTotal = max(mLatex + mGas + mAdded, 1e-6)
-                // Upward (+Y) net force: Archimedes buoyancy vs total latex + gas + air added mass
+                // Base masses already represent realistic effective inertial mass (~24 g * scale^2),
+                // so apply net Archimedes buoyancy vs total latex + gas weight directly.
                 let mSum = max(b.masses.reduce(0.0, +), 1e-9)
-                let netForceY = (mBuoyant - (mLatex + mGas)) * gravity * (mSum / mInertialTotal)
+                let netForceY = (mBuoyant - (mLatex + mGas)) * gravity
                 for i in 0..<b.vertexCount {
                     b.externalForces[i].y += netForceY * (b.masses[i] / mSum)
                 }
@@ -1772,6 +1819,7 @@ public final class SolverV3RuntimeWorld: @unchecked Sendable {
         // Evaluate wake/sleep state
         for idx in entries.indices {
             let b = entries[idx].body
+            let isDeformed = b.lastMaxShapeDeviation > 0.004
             let isInteracting = (activeGrab?.id == entries[idx].id)
                 || (activeSurfaceForce?.id == entries[idx].id)
                 || (activeInflateHold?.id == entries[idx].id)
@@ -1779,6 +1827,8 @@ public final class SolverV3RuntimeWorld: @unchecked Sendable {
                 || !entries[idx].puffs.isEmpty
                 || !b.isTied
                 || movingWindowExists
+                || windowRecentlyMovedRemaining > 0.0
+                || isDeformed
                 || !environment.softness.isFinished
                 || !environment.gravity.isFinished
 
@@ -2139,7 +2189,7 @@ public final class SolverV3RuntimeWorld: @unchecked Sendable {
         let oc = body.loops.first?.count ?? n
         let area = max(body.lastArea, body.restNetArea)
         let rEq = max(sqrt(area / Double.pi), 1e-3)
-        let sigma = max(0.30 * rEq, 1e-3)
+        let sigma = max((body.waterArea > 1e-9 ? 0.45 : 0.30) * rEq, 1e-3)
         var w = [Double](repeating: 0.0, count: n)
         var wSum = 0.0
         for i in 0..<oc {

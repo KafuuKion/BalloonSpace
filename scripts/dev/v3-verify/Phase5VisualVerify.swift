@@ -1,0 +1,413 @@
+import Foundation
+import CoreGraphics
+import simd
+import BalloonCore
+import BalloonSolverV3
+
+// MARK: - Phase 5 Visual Side-by-Side Approved Comparison & 60 fps Motion Self-Screening
+
+private let p5Families = ["round", "heart", "bunny", "notes", "rabbit-cookie", "donut", "treble"]
+
+private func p5ToVectors(_ pts: [SIMD2<Double>]) -> [Vector2] {
+    pts.map { Vector2(x: $0.x, y: $0.y) }
+}
+
+private func p5Procrustes(_ ref: [SIMD2<Double>], _ cur: [SIMD2<Double>]) -> (maxMM: Double, meanMM: Double, angle: Double) {
+    let n = min(ref.count, cur.count)
+    guard n >= 3 else { return (0, 0, 0) }
+    var c0 = SIMD2<Double>.zero, c1 = SIMD2<Double>.zero
+    for i in 0..<n { c0 += ref[i]; c1 += cur[i] }
+    c0 /= Double(n); c1 /= Double(n)
+    var cross = 0.0, dot = 0.0
+    for i in 0..<n {
+        let p0 = ref[i] - c0
+        let p1 = cur[i] - c1
+        cross += p0.x * p1.y - p0.y * p1.x
+        dot += p0.x * p1.x + p0.y * p1.y
+    }
+    let theta = atan2(cross, dot)
+    let cs = cos(theta), sn = sin(theta)
+    var maxD = 0.0, sumD = 0.0
+    for i in 0..<n {
+        let p0 = ref[i] - c0
+        let tgt = SIMD2<Double>(cs * p0.x - sn * p0.y + c1.x, sn * p0.x + cs * p0.y + c1.y)
+        let d = simd_length(cur[i] - tgt)
+        if d > maxD { maxD = d }
+        sumD += d
+    }
+    return (maxD * 1000.0, (sumD / Double(n)) * 1000.0, theta)
+}
+
+private func p5Crossings(_ pts: [SIMD2<Double>], loops: [LoopInfo]) -> Int {
+    var total = 0
+    for lp in loops where lp.count >= 4 {
+        let s = lp.start, c = lp.count
+        for i in 0..<(c - 2) {
+            let a0 = pts[s + i], a1 = pts[s + (i + 1) % c]
+            for j in (i + 2)..<c {
+                if i == 0 && j == c - 1 { continue }
+                let b0 = pts[s + j], b1 = pts[s + (j + 1) % c]
+                if ContactIPCMath.segmentsCross(a0, a1, b0, b1) { total += 1 }
+            }
+        }
+    }
+    return total
+}
+
+private func p5LoopArea(_ pts: [SIMD2<Double>], loop: LoopInfo) -> Double {
+    var a2 = 0.0
+    for k in 0..<loop.count {
+        let p = pts[loop.start + k], q = pts[loop.start + (k + 1) % loop.count]
+        a2 += p.x * q.y - q.x * p.y
+    }
+    return 0.5 * a2
+}
+
+private final class P5Video {
+    let width: Int
+    let height: Int
+    let ctx: CGContext
+    private let buf: UnsafeMutableRawPointer
+    private let proc: Process
+    private let pipe: Pipe
+    private let byteCount: Int
+
+    init(width: Int, height: Int, fps: Int = 60, url: URL) throws {
+        self.width = width; self.height = height
+        guard let c = makeBitmapContext(width: width, height: height), let d = c.data else {
+            throw NSError(domain: "Phase5Verify", code: 1, userInfo: [NSLocalizedDescriptionKey: "CGContext alloc failed"])
+        }
+        self.ctx = c; self.buf = d; self.byteCount = width * height * 4
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/opt/homebrew/bin/ffmpeg")
+        p.arguments = [
+            "-y", "-f", "rawvideo", "-pixel_format", "rgba",
+            "-video_size", "\(width)x\(height)", "-framerate", "\(fps)", "-i", "-",
+            "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "fast", "-crf", "18", "-movflags", "+faststart",
+            url.path
+        ]
+        let pipe = Pipe()
+        p.standardInput = pipe
+        p.standardError = FileHandle.nullDevice
+        try p.run()
+        self.proc = p; self.pipe = pipe
+    }
+
+    func push() throws {
+        try pipe.fileHandleForWriting.write(contentsOf: Data(bytes: buf, count: byteCount))
+    }
+
+    func finish() throws {
+        try pipe.fileHandleForWriting.close()
+        proc.waitUntilExit()
+        if proc.terminationStatus != 0 {
+            throw NSError(domain: "Phase5Verify", code: Int(proc.terminationStatus), userInfo: [NSLocalizedDescriptionKey: "ffmpeg exited \(proc.terminationStatus)"])
+        }
+    }
+}
+
+func runPhase5() throws {
+    let outDir = URL(fileURLWithPath: NSTemporaryDirectory())
+        .appendingPathComponent("balloonspace-phase5-verify", isDirectory: true)
+    try FileManager.default.createDirectory(at: outDir, withIntermediateDirectories: true)
+
+    var assets: [String: BalloonMeshAssetV2] = [:]
+    for fam in p5Families { assets[fam] = try loadV2Asset(fam) }
+
+    print("=== Phase 5: Approved Shape Comparison & 60 fps Motion Verification ===")
+
+    // 1. All-7 Side-by-Side Comparison PNG (top = approved NC7/R141 standard, bottom = live SolverV3 after 120 steps)
+    let sheetURL = outDir.appendingPathComponent("phase5-all7-vs-approved.png")
+    let W = 2100, H = 820
+    if let ctx = makeBitmapContext(width: W, height: H) {
+        ctx.setFillColor(CGColor(red: 0.985, green: 0.985, blue: 0.992, alpha: 1))
+        ctx.fill(CGRect(x: 0, y: 0, width: W, height: H))
+        drawLabel(ctx, text: "Phase 5 Approved Shape Fidelity: Top = Original NC7/R141 Standard | Bottom = Live SolverV3 Equilibrium (120 steps @ 60 Hz)",
+                  at: CGPoint(x: 24, y: H - 30), fontSize: 18, color: CGColor(red: 0.1, green: 0.12, blue: 0.16, alpha: 1))
+
+        let cellW = CGFloat(W - 40) / 7.0
+        let cellH: CGFloat = 345.0
+        let palette: [(CGColor, CGColor)] = [
+            (CGColor(red: 0.25, green: 0.72, blue: 0.85, alpha: 0.45), CGColor(red: 0.08, green: 0.42, blue: 0.56, alpha: 1)),
+            (CGColor(red: 0.96, green: 0.48, blue: 0.62, alpha: 0.45), CGColor(red: 0.68, green: 0.14, blue: 0.32, alpha: 1)),
+            (CGColor(red: 0.52, green: 0.85, blue: 0.68, alpha: 0.45), CGColor(red: 0.12, green: 0.50, blue: 0.32, alpha: 1)),
+            (CGColor(red: 0.68, green: 0.60, blue: 0.95, alpha: 0.45), CGColor(red: 0.32, green: 0.22, blue: 0.66, alpha: 1)),
+            (CGColor(red: 0.98, green: 0.62, blue: 0.78, alpha: 0.45), CGColor(red: 0.72, green: 0.20, blue: 0.44, alpha: 1)),
+            (CGColor(red: 0.98, green: 0.82, blue: 0.36, alpha: 0.45), CGColor(red: 0.64, green: 0.44, blue: 0.06, alpha: 1)),
+            (CGColor(red: 0.76, green: 0.44, blue: 0.96, alpha: 0.45), CGColor(red: 0.42, green: 0.12, blue: 0.62, alpha: 1)),
+        ]
+
+        for (i, fam) in p5Families.enumerated() {
+            let asset = assets[fam]!
+            let b = SolverV3Balloon(id: i + 1, asset: asset, initialLinearScale: BalloonCalibration.lambdaStd)
+            b.gravityAccel = 0.0
+            let w = SolverV3World(balloons: [b])
+            for _ in 0..<120 { w.step(dt: 1.0 / 60.0, walls: []) }
+
+            let err = p5Procrustes(b.refStandard, b.positions)
+            let sx = p5Crossings(b.positions, loops: b.loops)
+            var holeNote = "n/a"
+            if b.loops.count > 1 {
+                let hCur = -p5LoopArea(b.positions, loop: b.loops[1])
+                let hRef = b.refStandardHoleAreas[0]
+                holeNote = String(format: "%.0f%%", 100.0 * hCur / max(hRef, 1e-8))
+            }
+            print(String(format: "  %-14s: maxDev=%.2fmm | meanDev=%.2fmm | hole=%@ | selfX=%d",
+                         (fam as NSString).utf8String!, err.maxMM, err.meanMM, holeNote, sx))
+
+            let x0 = 20.0 + CGFloat(i) * cellW
+            let topRect = CGRect(x: x0 + 4, y: 405, width: cellW - 8, height: cellH)
+            let botRect = CGRect(x: x0 + 4, y: 28, width: cellW - 8, height: cellH)
+
+            for (rect, pts, title, sub) in [
+                (topRect, b.refStandard, "\(fam) (Approved)", "NC7/R141 standard"),
+                (botRect, b.positions, "\(fam) (SolverV3)", String(format: "max=%.2fmm avg=%.2fmm h=%@ x=%d", err.maxMM, err.meanMM, holeNote, sx)),
+            ] {
+                ctx.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1))
+                ctx.fill(rect)
+                ctx.setStrokeColor(CGColor(red: 0.85, green: 0.87, blue: 0.91, alpha: 1))
+                ctx.stroke(rect)
+
+                var c = SIMD2<Double>.zero
+                var lo = pts[0], hi = pts[0]
+                for p in pts {
+                    c += p
+                    lo.x = min(lo.x, p.x); lo.y = min(lo.y, p.y)
+                    hi.x = max(hi.x, p.x); hi.y = max(hi.y, p.y)
+                }
+                c = 0.5 * (lo + hi)
+                let span = max(hi.x - lo.x, hi.y - lo.y, 0.25) * 1.28
+                let scale = min(rect.width, rect.height - 48) / CGFloat(span)
+                let map: (Vector2) -> CGPoint = { p in
+                    CGPoint(x: rect.midX + CGFloat(p.x - c.x) * scale,
+                            y: rect.minY + 18 + (rect.height - 54) * 0.5 + CGFloat(p.y - c.y) * scale)
+                }
+                drawLoop(ctx, points: p5ToVectors(pts), loops: b.loops, transform: map,
+                         strokeColor: palette[i].1, fillColor: palette[i].0, lineWidth: 2.0)
+                // Nozzle marker
+                let nozPt = map(Vector2(x: 0.5 * (pts[0].x + pts[pts.count - 1].x),
+                                        y: 0.5 * (pts[0].y + pts[pts.count - 1].y)))
+                ctx.setFillColor(CGColor(red: 0.95, green: 0.22, blue: 0.18, alpha: 1))
+                ctx.fillEllipse(in: CGRect(x: nozPt.x - 2.5, y: nozPt.y - 2.5, width: 5, height: 5))
+                drawLabel(ctx, text: title, at: CGPoint(x: rect.minX + 10, y: rect.maxY - 22), fontSize: 13,
+                          color: CGColor(red: 0.1, green: 0.12, blue: 0.16, alpha: 1))
+                drawLabel(ctx, text: sub, at: CGPoint(x: rect.minX + 10, y: rect.minY + 8), fontSize: 10.5,
+                          color: CGColor(red: 0.35, green: 0.38, blue: 0.44, alpha: 1))
+            }
+        }
+        try writePNG(ctx, to: sheetURL)
+        print("  Wrote PNG: \(sheetURL.path)")
+    }
+
+    // 2. User's Exact 3-Balloon Scene: Moving Window Sweep, Roll & Full Elastic Recovery (60 fps, 5.0 s)
+    let sweepURL = outDir.appendingPathComponent("phase5-window-sweep-roll-recovery-60fps.mp4")
+    do {
+        let treble = SolverV3Balloon(id: 1, asset: assets["treble"]!, initialLinearScale: BalloonCalibration.lambdaStd)
+        let rabbit = SolverV3Balloon(id: 2, asset: assets["rabbit-cookie"]!, initialLinearScale: BalloonCalibration.lambdaStd)
+        let round = SolverV3Balloon(id: 3, asset: assets["round"]!, initialLinearScale: BalloonCalibration.lambdaStd)
+        let bodies = [treble, rabbit, round]
+        let names = ["treble", "rabbit-cookie", "round"]
+        let colors: [(CGColor, CGColor)] = [
+            (CGColor(red: 0.75, green: 0.44, blue: 0.98, alpha: 0.52), CGColor(red: 0.44, green: 0.14, blue: 0.68, alpha: 1)),
+            (CGColor(red: 1.00, green: 0.57, blue: 0.75, alpha: 0.52), CGColor(red: 0.76, green: 0.18, blue: 0.42, alpha: 1)),
+            (CGColor(red: 0.36, green: 0.88, blue: 0.92, alpha: 0.52), CGColor(red: 0.06, green: 0.48, blue: 0.56, alpha: 1)),
+        ]
+        let startXs = [0.18, 0.56, 0.96]
+        for (i, b) in bodies.enumerated() {
+            let c = b.areaCentroid()
+            let lo = b.positions.map(\.y).min() ?? 0.0
+            b.translate(by: SIMD2(startXs[i] - c.x, 0.002 - lo))
+        }
+        let baseWalls = [
+            WallObstacleV3.floor(y: 0.0),
+            WallObstacleV3.leftWall(x: -0.35),
+            WallObstacleV3.rightWall(x: 1.95),
+        ]
+        let world = SolverV3World(balloons: bodies)
+        let vw = 1280, vh = 720
+        let vid = try P5Video(width: vw, height: vh, fps: 60, url: sweepURL)
+        let dt = 1.0 / 60.0
+        let winW = 0.34, winH = 0.42, vx = 0.90
+        var winX = -0.35 - winW
+        var spinDeg = [0.0, 0.0, 0.0]
+        var prevAng = bodies.map { p5Procrustes($0.refStandard, $0.positions).angle }
+        var worstX = 0
+
+        let map: (Vector2) -> CGPoint = { p in
+            let scale: CGFloat = 530.0
+            return CGPoint(x: 205.0 + CGFloat(p.x) * scale, y: 110.0 + CGFloat(p.y) * scale)
+        }
+
+        for frame in 0..<300 {
+            let t = Double(frame) * dt
+            var activeWalls = baseWalls
+            var curWinRect: BoardRect? = nil
+            var phase = "Settle"
+            if frame >= 30 && frame < 115 {
+                phase = "Window Sweep Push + Roll"
+                let prevX = winX
+                winX += vx * dt
+                let prevSDF = RoundedRectSDF(rect: BoardRect(x: prevX, y: 0.02, width: winW, height: winH), cornerRadius: 0.015)
+                let curRect = BoardRect(x: winX, y: 0.02, width: winW, height: winH)
+                curWinRect = curRect
+                activeWalls.append(.roundedRect(sdf: RoundedRectSDF(rect: curRect, cornerRadius: 0.015),
+                                                slack: 0.0, velocity: SIMD2(vx, 0.0), previousSDF: prevSDF))
+            } else if frame >= 115 && frame < 155 {
+                phase = "Window Retreats"
+                let prevX = winX
+                winX -= 1.45 * dt
+                let prevSDF = RoundedRectSDF(rect: BoardRect(x: prevX, y: 0.02, width: winW, height: winH), cornerRadius: 0.015)
+                let curRect = BoardRect(x: winX, y: 0.02, width: winW, height: winH)
+                curWinRect = curRect
+                activeWalls.append(.roundedRect(sdf: RoundedRectSDF(rect: curRect, cornerRadius: 0.015),
+                                                slack: 0.0, velocity: SIMD2(-1.45, 0.0), previousSDF: prevSDF))
+            } else if frame >= 155 {
+                phase = "Elastic Shape Recovery & Settle"
+            }
+
+            world.step(dt: dt, walls: activeWalls)
+            var hudParts: [String] = []
+            for (i, b) in bodies.enumerated() {
+                let pr = p5Procrustes(b.refStandard, b.positions)
+                var dA = pr.angle - prevAng[i]
+                while dA > Double.pi { dA -= 2.0 * Double.pi }
+                while dA < -Double.pi { dA += 2.0 * Double.pi }
+                spinDeg[i] += dA * 180.0 / Double.pi
+                prevAng[i] = pr.angle
+                let cx = p5Crossings(b.positions, loops: b.loops)
+                if cx > worstX { worstX = cx }
+                hudParts.append(String(format: "%@: dev=%.1fmm spin=%+.0f° x=%d", names[i], pr.maxMM, spinDeg[i], cx))
+            }
+
+            vid.ctx.setFillColor(CGColor(red: 0.96, green: 0.97, blue: 0.99, alpha: 1))
+            vid.ctx.fill(CGRect(x: 0, y: 0, width: vw, height: vh))
+            // Floor
+            let fY = map(Vector2(x: 0, y: 0)).y
+            vid.ctx.setFillColor(CGColor(red: 0.85, green: 0.87, blue: 0.90, alpha: 1))
+            vid.ctx.fill(CGRect(x: 0, y: 0, width: CGFloat(vw), height: fY))
+            vid.ctx.setStrokeColor(CGColor(red: 0.55, green: 0.58, blue: 0.65, alpha: 1))
+            vid.ctx.setLineWidth(2.0)
+            vid.ctx.move(to: CGPoint(x: 0, y: fY)); vid.ctx.addLine(to: CGPoint(x: CGFloat(vw), y: fY)); vid.ctx.strokePath()
+
+            if let wr = curWinRect {
+                let p0 = map(Vector2(x: wr.minX, y: wr.minY))
+                let p1 = map(Vector2(x: wr.maxX, y: wr.maxY))
+                let rect = CGRect(x: p0.x, y: p0.y, width: p1.x - p0.x, height: p1.y - p0.y)
+                let path = CGPath(roundedRect: rect, cornerWidth: 10, cornerHeight: 10, transform: nil)
+                vid.ctx.setFillColor(CGColor(red: 0.22, green: 0.28, blue: 0.36, alpha: 0.22))
+                vid.ctx.addPath(path); vid.ctx.fillPath()
+                vid.ctx.setStrokeColor(CGColor(red: 0.20, green: 0.26, blue: 0.36, alpha: 0.85))
+                vid.ctx.setLineWidth(2.5)
+                vid.ctx.addPath(path); vid.ctx.strokePath()
+            }
+
+            for (i, b) in bodies.enumerated() {
+                drawLoop(vid.ctx, points: p5ToVectors(b.positions), loops: b.loops, transform: map,
+                         strokeColor: colors[i].1, fillColor: colors[i].0, lineWidth: 2.2)
+            }
+            drawLabel(vid.ctx, text: String(format: "User 3-Balloon Scene Sweep/Roll/Recovery | t=%.2fs | %@", t, phase),
+                      at: CGPoint(x: 24, y: CGFloat(vh - 30)), fontSize: 16, color: CGColor(red: 0.1, green: 0.12, blue: 0.18, alpha: 1))
+            drawLabel(vid.ctx, text: hudParts.joined(separator: "   |   "),
+                      at: CGPoint(x: 24, y: CGFloat(vh - 54)), fontSize: 13, color: CGColor(red: 0.28, green: 0.32, blue: 0.40, alpha: 1))
+            try vid.push()
+        }
+        try vid.finish()
+        print("  Wrote MP4: \(sweepURL.path) (worstCross=\(worstX), spinDeg=\(spinDeg.map { String(format: "%.1f", $0) }.joined(separator: ", ")))")
+    }
+
+    // 3. Off-Center Grab, Drag, Fling, Wall Bounce & Two-Balloon Elastic Collision (60 fps, 5.0 s)
+    let flingURL = outDir.appendingPathComponent("phase5-grab-fling-bounce-60fps.mp4")
+    do {
+        let rtWorld = SolverV3RuntimeWorld(settings: PhysicsSettings())
+        let obs = ObstacleSnapshot(
+            timestamp: 0,
+            displays: [DisplayRegion(id: 1, frame: BoardRect(x: -0.9, y: 0.0, width: 1.8, height: 1.02))]
+        )
+        var snap = rtWorld.step(dt: 1.0 / 60.0, obstacles: obs, commands: [
+            .positionedBirth(shape: .heart, color: .rose,
+                             placement: PositionedBalloonBirth(position: Vector2(x: -0.45, y: 0.42), layer: .normal, neckSoftnessDefault: 50, sizeScale: 1.0)),
+            .positionedBirth(shape: .round, color: .ice,
+                             placement: PositionedBalloonBirth(position: Vector2(x: 0.22, y: 0.22), layer: .normal, neckSoftnessDefault: 50, sizeScale: 1.0)),
+        ])
+        let heartID = snap.balloons[0].id
+        let roundID = snap.balloons[1].id
+        let vw = 1280, vh = 720
+        let vid = try P5Video(width: vw, height: vh, fps: 60, url: flingURL)
+        let map: (Vector2) -> CGPoint = { p in
+            let scale: CGFloat = 620.0
+            return CGPoint(x: 640.0 + CGFloat(p.x) * scale, y: 50.0 + CGFloat(p.y) * scale)
+        }
+        var cursorPt: Vector2? = nil
+        var grabStart = Vector2.zero
+        let grabOffset = Vector2(x: 0.05, y: 0.05)
+
+        for frame in 0..<300 {
+            var cmds: [WorldCommand] = []
+            var phase = "Free Settle"
+            if frame == 25, let h = snap.balloons.first(where: { $0.id == heartID }) {
+                grabStart = Vector2(x: Double(h.areaCentroid.x) + grabOffset.x, y: Double(h.areaCentroid.y) + grabOffset.y)
+                cursorPt = grabStart
+                cmds.append(.grabBegin(id: heartID, worldPoint: grabStart))
+                phase = "Grab Off-Center"
+            } else if frame > 25 && frame <= 65 {
+                let u = Double(frame - 25) / 40.0
+                let target = Vector2(x: grabStart.x + 0.52 * u, y: grabStart.y + 0.14 * sin(Double.pi * u))
+                cmds.append(.grabMove(worldPoint: target))
+                cursorPt = target
+                phase = "Drag & Accelerate"
+            } else if frame == 66 {
+                cmds.append(.grabEnd)
+                cursorPt = nil
+                phase = "Release -> Fling / Spin / Bounce / Collide"
+            } else if frame > 66 {
+                phase = "Fling / Spin / Wall Bounce / Elastic Collision"
+            }
+
+            snap = rtWorld.step(dt: 1.0 / 60.0, obstacles: obs, commands: cmds)
+
+            vid.ctx.setFillColor(CGColor(red: 0.96, green: 0.97, blue: 0.99, alpha: 1))
+            vid.ctx.fill(CGRect(x: 0, y: 0, width: vw, height: vh))
+            let b0 = map(Vector2(x: -0.9, y: 0.0)), b1 = map(Vector2(x: 0.9, y: 1.02))
+            vid.ctx.setStrokeColor(CGColor(red: 0.62, green: 0.66, blue: 0.72, alpha: 1))
+            vid.ctx.setLineWidth(2.0)
+            vid.ctx.stroke(CGRect(x: b0.x, y: b0.y, width: b1.x - b0.x, height: b1.y - b0.y))
+
+            for b in snap.balloons {
+                let isHeart = b.id == heartID
+                let fill = isHeart
+                    ? CGColor(red: 0.98, green: 0.50, blue: 0.66, alpha: 0.55)
+                    : CGColor(red: 0.36, green: 0.80, blue: 0.96, alpha: 0.55)
+                let stroke = isHeart
+                    ? CGColor(red: 0.72, green: 0.14, blue: 0.34, alpha: 1)
+                    : CGColor(red: 0.08, green: 0.42, blue: 0.68, alpha: 1)
+                let pts = b.vertices.map { Vector2(x: Double($0.x), y: Double($0.y)) }
+                var loops: [LoopInfo] = []
+                var off = 0
+                for (li, sz) in b.loopSizes.enumerated() {
+                    loops.append(LoopInfo(kind: li == 0 ? .outer : .hole, start: off, count: sz))
+                    off += sz
+                }
+                drawLoop(vid.ctx, points: pts, loops: loops, transform: map, strokeColor: stroke, fillColor: fill, lineWidth: 2.2)
+            }
+            if let cp = cursorPt {
+                let p = map(cp)
+                vid.ctx.setFillColor(CGColor(red: 0.95, green: 0.25, blue: 0.15, alpha: 0.95))
+                vid.ctx.fillEllipse(in: CGRect(x: p.x - 6, y: p.y - 6, width: 12, height: 12))
+            }
+            let hTxt = snap.balloons.first(where: { $0.id == heartID }).map {
+                String(format: "heart=(%.2f,%.2f)", $0.areaCentroid.x, $0.areaCentroid.y)
+            } ?? ""
+            let rTxt = snap.balloons.first(where: { $0.id == roundID }).map {
+                String(format: "round=(%.2f,%.2f)", $0.areaCentroid.x, $0.areaCentroid.y)
+            } ?? ""
+            drawLabel(vid.ctx, text: String(format: "Off-Center Grab / Fling / Bounce / Collision | t=%.2fs | %@", Double(frame) / 60.0, phase),
+                      at: CGPoint(x: 24, y: CGFloat(vh - 30)), fontSize: 16, color: CGColor(red: 0.1, green: 0.12, blue: 0.18, alpha: 1))
+            drawLabel(vid.ctx, text: "\(hTxt)   |   \(rTxt)",
+                      at: CGPoint(x: 24, y: CGFloat(vh - 54)), fontSize: 13, color: CGColor(red: 0.28, green: 0.32, blue: 0.40, alpha: 1))
+            try vid.push()
+        }
+        try vid.finish()
+        print("  Wrote MP4: \(flingURL.path)")
+    }
+    print("Phase 5 visual artifacts complete.")
+}

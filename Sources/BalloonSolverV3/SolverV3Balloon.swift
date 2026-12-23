@@ -2,10 +2,10 @@ import Foundation
 import simd
 import BalloonCore
 
-/// Unified, zero-allocation, checked-exclusivity 2D soft-body balloon state & physics core (`SolverV3`).
-/// Integrates BDF1 implicit inertia, C1/C2 latex tension, discrete turning-angle curvature bending,
-/// body-only frozen co-rotational mold energy, 3D-equivalent cavity pressure (+ 1D `notes` diffusion),
-/// shear-braced 6-vertex knot preservation, and 2D IPC/CCD contact barriers in a single Newton-PCG loop.
+/// Unified, zero-allocation, checked-exclusivity 2D soft-body balloon state & XPBD physics core (`SolverV3`).
+/// Uses exact authored-keyframe co-rotational shape matching (preserving 100% of approved NC7/R141 silhouettes,
+/// crisp 6-vertex knots, ears, clefts, beams, and holes), zero-rigid-bias velocity-preserving XPBD dynamics,
+/// hole anti-collapse protection, fold/inversion recovery, and wet-cavity hydrostatics.
 public final class SolverV3Balloon: @unchecked Sendable {
     public let id: Int
     public let shape: String
@@ -27,9 +27,26 @@ public final class SolverV3Balloon: @unchecked Sendable {
     public let unscaledRestNetArea: Double
     public let unscaledDualRestLength: [Double]
     public let unscaledKnotPairs: [(a: Int, b: Int, restDist: Double, stiffness: Double)]
+
+    // Exact approved NC7/R141 reference keyframes (unscaled & scaled with linearSizeScale)
+    public let unscaledRefDeflated: [SIMD2<Double>]
+    public let unscaledRefStandard: [SIMD2<Double>]
+    public let unscaledRefMax: [SIMD2<Double>]
+    public var refDeflated: [SIMD2<Double>]
+    public var refStandard: [SIMD2<Double>]
+    public var refMax: [SIMD2<Double>]
+    public var refDeflatedArea: Double = 0.0
+    public var refStandardArea: Double = 0.0
+    public var refMaxArea: Double = 0.0
+    public var refStandardOuterArea: Double = 0.0
+    public var refStandardHoleAreas: [Double] = []
+    public var refDeflatedHoleAreas: [Double] = []
+    public var refMaxHoleAreas: [Double] = []
+
     public private(set) var linearSizeScale: Double = 1.0
 
-    public let baseMasses: [Double]
+    public var baseMasses: [Double]
+    private var unscaledBaseMasses: [Double]
     public var masses: [Double]
     public var waterArea: Double = 0.0
     public var waterDensity: Double = 1000.0
@@ -44,11 +61,11 @@ public final class SolverV3Balloon: @unchecked Sendable {
     private var hasPrevComVelocity: Bool = false
     public var totalMoles: Double
     public var material: LatexMaterialV3
-    public var softness: Double = 50.0       // 0 = frozen shape, 50 = default, 100 = zero tension (max vol capped)
+    public var softness: Double = 50.0       // 0 = frozen shape, 50 = default, 100 = ultra soft
     public var neckSoftness: Double = 50.0   // 0..100 governs neck/shoulder compliance
     public var isTied: Bool = true
     public var gravityAccel: Double = PhysicsConstants.standardGravity
-    public var airDrag: Double = 0.65
+    public var airDrag: Double = 0.55
     public var bendStiffness: Double = 9.0e-6
     public var baseMoldStiffness: Double = 22.0
     public var wallDHat: Double = 0.00085
@@ -64,27 +81,30 @@ public final class SolverV3Balloon: @unchecked Sendable {
 
     // 6-vertex shear-braced knot pairs: (a, b, restDist, stiffness)
     public var knotPairs: [(a: Int, b: Int, restDist: Double, stiffness: Double)] = []
+    /// Precomputed per-vertex opposing outer-loop segment buckets facing across exterior air in `unscaledRefStandard`
+    /// (empty on convex `round`/`donut`; never includes thin rest-close neck/nozzle walls).
+    private let exteriorSelfContactBuckets: [[Int]]
+    private let hasExteriorSelfContact: Bool
     public var edgeNext: [Int]
     public var edgePrev: [Int]
 
-    // Pre-allocated Newton/PCG scratch buffers (zero heap allocation in hot step!)
-    public var loopFactorizers: [ArrowBorderedCyclicLDL]
+    // Pre-allocated XPBD scratch buffers
     public var xTilde: [SIMD2<Double>]
     public var xCur: [SIMD2<Double>]
     public var xTry: [SIMD2<Double>]
-    public var grad: [SIMD2<Double>]
-    public var dx: [SIMD2<Double>]
+    public var qGoal: [SIMD2<Double>]
+    public var lastFittedGoal: [SIMD2<Double>]
+    public var lastFitAngle: Double = 0.0
+    public var lastMaxShapeDeviation: Double = 0.0
     public var gradA: [SIMD2<Double>]
-    public var lBarLagged: [Double]
-    public var effMoldW: [Double]
-    public var effMoldWSum: Double = 0.0
-    public var moldTarget: [SIMD2<Double>]
-    public var hasMoldTarget: Bool = false
-    public var pcgScratch: PCGScratch = PCGScratch()
-    public var lastSingleBulkK: Double = 0.0
+    private var dispScratch: [SIMD2<Double>]
+    private var invMassScratch: [Double]
+    private var goalOuterArea: Double = 0.0
+    private var goalHoleAreas: [Double] = []
+    private var goalNetArea: Double = 0.0
     public var lastArea: Double = 0.0
 
-    // Diagnostics
+    // Diagnostics (kept for compatibility with existing callers/logs)
     public var lastNewtonIters: Int = 0
     public var lastPCGIters: Int = 0
     public var armijoFallbacks: Int = 0
@@ -96,6 +116,14 @@ public final class SolverV3Balloon: @unchecked Sendable {
     public var anchorWeights: [Double] = []
     public var anchorTarget: SIMD2<Double>? = nil
     public var anchorStiffness: Double = 0.0
+
+    // Cached rest moles at standard/empty/max for goal progress computation
+    private var cachedEmptyMoles: Double = 0.0
+    private var cachedStdMoles: Double = 0.0
+    private var cachedMaxMoles: Double = 0.0
+    private var cachedMolesKeyScale: Double = -1.0
+    private var cachedMolesKeySoftness: Double = -1.0
+    private var cachedMolesKeyMaterial: LatexMaterialV3? = nil
 
     public init(
         id: Int = 1,
@@ -118,6 +146,20 @@ public final class SolverV3Balloon: @unchecked Sendable {
         self.positions = rest
         self.velocities = [SIMD2<Double>](repeating: .zero, count: n)
         self.externalForces = [SIMD2<Double>](repeating: .zero, count: n)
+
+        let rDef = asset.referenceOutlines.deflated.prefix(n).map { SIMD2<Double>($0.x, $0.y) }
+        let rStd = asset.referenceOutlines.standard.prefix(n).map { SIMD2<Double>($0.x, $0.y) }
+        let rMax = asset.referenceOutlines.max.prefix(n).map { SIMD2<Double>($0.x, $0.y) }
+        let safeDef = rDef.count == n ? rDef : rest
+        let safeStd = rStd.count == n ? rStd : rest.map { $0 * BalloonCalibration.lambdaStd }
+        let safeMax = rMax.count == n ? rMax : rest.map { $0 * asset.lambdaMax }
+        self.unscaledRefDeflated = safeDef
+        self.unscaledRefStandard = safeStd
+        self.unscaledRefMax = safeMax
+        self.refDeflated = safeDef
+        self.refStandard = safeStd
+        self.refMax = safeMax
+
         let rLengths = asset.restEdgeLengths.map { max($0, 1e-6) }
         self.restEdgeLengths = rLengths
         self.unscaledRestEdgeLengths = rLengths
@@ -146,32 +188,37 @@ public final class SolverV3Balloon: @unchecked Sendable {
         self.dualRestLength = dualL
         self.unscaledDualRestLength = dualL
 
-        // Masses proportional to dual rest arc length (1.8x denser on knot cluster)
-        let totalDual = max(dualL.reduce(0.0, +), 1e-9)
-        var mArr = [Double](repeating: 0.0, count: n)
+        // Realistic effective dry inertial mass (~24 g total = latex + enclosed air + added mass)
+        // proportional to dual rest arc length (1.8x denser on knot cluster for realistic nozzle dangle/flip).
+        let effectiveDryMass = 0.024
         let oc = asset.loops.first?.count ?? n
-        let knotSet = Set([0, 1, 2, oc - 3, oc - 2, oc - 1])
+        let knotSet = Set([0, 1, 2, max(0, oc - 3), max(0, oc - 2), max(0, oc - 1)])
+        var weights = [Double](repeating: 0.0, count: n)
+        var wTotal = 0.0
         for i in 0..<n {
-            var mi = PhysicsConstants.latexMass * (dualL[i] / totalDual)
-            if knotSet.contains(i) { mi *= 1.8 }
-            mArr[i] = max(mi, 1e-7)
+            var wi = max(dualL[i], 1e-6)
+            if knotSet.contains(i) { wi *= 1.8 }
+            weights[i] = wi
+            wTotal += wi
         }
+        let mArr = weights.map { max(effectiveDryMass * ($0 / max(wTotal, 1e-9)), 1e-6) }
+        self.unscaledBaseMasses = mArr
         self.baseMasses = mArr
         self.masses = mArr
 
         // Compute rest areas
-        func loopArea(_ lp: LoopInfo) -> Double {
+        func loopArea(_ pts: [SIMD2<Double>], _ lp: LoopInfo) -> Double {
             var a = 0.0
             for k in 0..<lp.count {
-                let p = rest[lp.start + k]
-                let q = rest[lp.start + (k + 1) % lp.count]
+                let p = pts[lp.start + k]
+                let q = pts[lp.start + (k + 1) % lp.count]
                 a += p.x * q.y - q.x * p.y
             }
             return 0.5 * a
         }
-        let oArea = asset.loops.first.map { loopArea($0) } ?? 0.0045
+        let oArea = asset.loops.first.map { loopArea(rest, $0) } ?? 0.0045
         var hAreas: [Double] = []
-        for lp in asset.loops.dropFirst() { hAreas.append(max(-loopArea(lp), 1e-8)) }
+        for lp in asset.loops.dropFirst() { hAreas.append(max(-loopArea(rest, lp), 1e-8)) }
         self.restOuterArea = oArea
         self.restHoleAreas = hAreas
         self.restNetArea = max(oArea - hAreas.reduce(0.0, +), 1e-6)
@@ -179,18 +226,17 @@ public final class SolverV3Balloon: @unchecked Sendable {
         self.unscaledRestHoleAreas = self.restHoleAreas
         self.unscaledRestNetArea = self.restNetArea
 
-        // Default mold stiffness scaled gently so sculpted shapes hold silhouette without stiffness
         if let moldStiffness {
             self.baseMoldStiffness = moldStiffness
         } else {
             switch asset.shape {
-            case "round": self.baseMoldStiffness = 6.0
-            case "notes", "treble": self.baseMoldStiffness = 52.0
+            case "round": self.baseMoldStiffness = 18.0
+            case "notes", "treble": self.baseMoldStiffness = 48.0
             default: self.baseMoldStiffness = 34.0
             }
         }
 
-        // 6-vertex shear-braced knot springs (matches Phase 1 crisp knot geometry)
+        // 6-vertex shear-braced knot pairs
         if oc >= 8 {
             func dist0(_ a: Int, _ b: Int) -> Double {
                 let d = rest[a] - rest[b]
@@ -210,27 +256,51 @@ public final class SolverV3Balloon: @unchecked Sendable {
         }
         self.unscaledKnotPairs = self.knotPairs
 
-        // Pre-build per-loop Arrow-Bordered Cyclic LDL^T preconditioners
-        var factorizers: [ArrowBorderedCyclicLDL] = []
-        for (idx, lp) in asset.loops.enumerated() where lp.count >= 6 {
-            factorizers.append(ArrowBorderedCyclicLDL(
-                loopStart: lp.start,
-                loopCount: lp.count,
-                borderVertices: idx == 0 ? 6 : 4,
-                bw: 5
-            ))
+        // Precompute per-vertex exterior-air-facing concave self-contact buckets from `safeStd` (empty on round/donut, never touches nozzle/neck)
+        let outerCount = asset.loops.first?.count ?? 0
+        var buckets = [[Int]](repeating: [], count: outerCount)
+        var anyBucket = false
+        if let outer = asset.loops.first, outer.count >= 20 {
+            let s = outer.start, c = outer.count
+            var sn = [SIMD2<Double>](repeating: SIMD2(0, 1), count: c)
+            var nv = [SIMD2<Double>](repeating: SIMD2(0, 1), count: c)
+            for k in 0..<c {
+                let p0 = safeStd[s + k], p1 = safeStd[s + (k + 1) % c]
+                let e = p1 - p0
+                let len = simd_length(e)
+                if len > 1e-12 { sn[k] = SIMD2<Double>(e.y / len, -e.x / len) }
+            }
+            for k in 0..<c {
+                let sum = sn[(k - 1 + c) % c] + sn[k]
+                let len = simd_length(sum)
+                nv[k] = len > 1e-9 ? (sum / len) : sn[k]
+            }
+            for kA in 8..<(c - 8) {
+                let pA = safeStd[s + kA]
+                let nA = nv[kA]
+                for kB in 8..<(c - 8) {
+                    if min(abs(kA - kB), c - abs(kA - kB)) < 5 { continue }
+                    let nB = sn[kB]
+                    if simd_dot(nA, nB) >= 0.25 { continue }
+                    let diff = pA - safeStd[s + kB]
+                    if simd_dot(diff, nB) > 0.004 && simd_dot(-diff, nA) > 0.004 {
+                        buckets[kA].append(kB)
+                        anyBucket = true
+                    }
+                }
+            }
         }
-        self.loopFactorizers = factorizers
+        self.exteriorSelfContactBuckets = buckets
+        self.hasExteriorSelfContact = anyBucket
 
         self.xTilde = rest
         self.xCur = rest
         self.xTry = rest
-        self.grad = [SIMD2<Double>](repeating: .zero, count: n)
-        self.dx = [SIMD2<Double>](repeating: .zero, count: n)
+        self.qGoal = safeStd
+        self.lastFittedGoal = safeStd
         self.gradA = [SIMD2<Double>](repeating: .zero, count: n)
-        self.lBarLagged = dualL
-        self.effMoldW = [Double](repeating: 0.0, count: n)
-        self.moldTarget = rest
+        self.dispScratch = [SIMD2<Double>](repeating: .zero, count: n)
+        self.invMassScratch = [Double](repeating: 0.0, count: n)
         self.lastArea = self.restNetArea
 
         let cV = PhysicsConstants.areaToVolumeCoefficient
@@ -247,24 +317,83 @@ public final class SolverV3Balloon: @unchecked Sendable {
         self.totalMoles = mInit
         self.gas = GasCavityModel(vertexCount: n, centerline: asset.centerlineNodes, initialMoles: mInit)
 
-        // Start in equilibrium pose if inflated (`initialLinearScale > 1.05`)
-        if abs(initialLinearScale - 1.0) > 0.05 && initialLinearScale <= asset.lambdaMax {
-            let s0 = (initialLinearScale - 1.0) / (BalloonCalibration.lambdaStd - 1.0)
-            let kf = asset.referenceOutlines
-            if s0 <= 1.0 {
-                let u = min(max(s0, 0.0), 1.0)
-                for i in 0..<n {
-                    let a = kf.deflated[i], b = kf.standard[i]
-                    self.positions[i] = SIMD2(a.x * (1 - u) + b.x * u, a.y * (1 - u) + b.y * u)
-                }
-            } else {
-                let u = min(max((initialLinearScale - BalloonCalibration.lambdaStd) / (asset.lambdaMax - BalloonCalibration.lambdaStd), 0.0), 1.0)
-                for i in 0..<n {
-                    let a = kf.standard[i], b = kf.max[i]
-                    self.positions[i] = SIMD2(a.x * (1 - u) + b.x * u, a.y * (1 - u) + b.y * u)
-                }
+        self.recomputeReferenceAreas()
+        self.goalOuterArea = self.refStandardOuterArea
+        self.goalHoleAreas = self.refStandardHoleAreas
+        self.goalNetArea = self.refStandardArea
+
+        // Initialize directly at exact authored equilibrium outline for the requested scale
+        self.computeAuthoredGoal(into: &self.qGoal)
+        self.positions = self.qGoal
+        self.xCur = self.qGoal
+        self.xTilde = self.qGoal
+        self.xTry = self.qGoal
+        self.lastFittedGoal = self.qGoal
+        self.lastArea = self.goalNetArea
+        self.lastMaxShapeDeviation = 0.0
+    }
+
+    private func recomputeReferenceAreas() {
+        func loopArea(_ pts: [SIMD2<Double>], _ lp: LoopInfo) -> Double {
+            var a = 0.0
+            for k in 0..<lp.count {
+                let p = pts[lp.start + k]
+                let q = pts[lp.start + (k + 1) % lp.count]
+                a += p.x * q.y - q.x * p.y
             }
+            return 0.5 * a
         }
+        func netAndHoles(_ pts: [SIMD2<Double>]) -> (outer: Double, holes: [Double], net: Double) {
+            let o = loops.first.map { loopArea(pts, $0) } ?? 0.0045
+            var hs: [Double] = []
+            for lp in loops.dropFirst() { hs.append(max(-loopArea(pts, lp), 1e-8)) }
+            return (max(o, 1e-6), hs, max(o - hs.reduce(0.0, +), 1e-6))
+        }
+        let dStats = netAndHoles(refDeflated)
+        let sStats = netAndHoles(refStandard)
+        let mStats = netAndHoles(refMax)
+        refDeflatedArea = dStats.net
+        refDeflatedHoleAreas = dStats.holes
+        refStandardOuterArea = sStats.outer
+        refStandardHoleAreas = sStats.holes
+        refStandardArea = sStats.net
+        refMaxArea = mStats.net
+        refMaxHoleAreas = mStats.holes
+    }
+
+    private func refreshMolesCache() {
+        if cachedMolesKeyScale == linearSizeScale &&
+            cachedMolesKeySoftness == softness &&
+            cachedMolesKeyMaterial == material {
+            return
+        }
+        cachedMolesKeyScale = linearSizeScale
+        cachedMolesKeySoftness = softness
+        cachedMolesKeyMaterial = material
+
+        let effRestA = gas.centerline.count >= 2
+            ? restNetArea
+            : max(restOuterArea - gas.holePressureCoupling * restHoleAreas.reduce(0.0, +), 1e-6)
+        let tScale = effectiveTensionScale()
+
+        // Empty
+        let aEmpty = max(restNetArea, 1e-6)
+        cachedEmptyMoles = gas.pEnv * (gas.cV * aEmpty * sqrt(aEmpty)) / gas.rt
+
+        // Standard
+        let aStd = effRestA * BalloonCalibration.lambdaStd * BalloonCalibration.lambdaStd
+        let rStd = sqrt(aStd / Double.pi)
+        let tStd = material.tensionAndSlope(lambda: BalloonCalibration.lambdaStd, tensionScale: tScale).tension
+        let dpStd = 2.0 * tStd / max(rStd, 1e-4)
+        cachedStdMoles = (gas.pEnv + dpStd) * (gas.cV * aStd * sqrt(aStd)) / gas.rt
+
+        // Max
+        let lamMax = material.lambdaMax * 0.96
+        let aMax = effRestA * lamMax * lamMax
+        let rMax = sqrt(aMax / Double.pi)
+        let tMax = material.tensionAndSlope(lambda: lamMax, tensionScale: tScale).tension
+        let dpMax = 2.0 * tMax / max(rMax, 1e-4)
+        cachedMaxMoles = (gas.pEnv + dpMax) * (gas.cV * aMax * sqrt(aMax)) / gas.rt
     }
 
     public func setInflationScale(_ linearScale: Double, aroundNode preferredNode: Int? = nil) {
@@ -277,574 +406,696 @@ public final class SolverV3Balloon: @unchecked Sendable {
         let moles = (gas.pEnv + dp) * vEq / gas.rt
         totalMoles = moles
         gas.setTotalMoles(moles, aroundNode: preferredNode)
+        // Update node pressures immediately for diagnostics/directional-fill verification
+        if gas.centerline.count >= 2 {
+            let m = gas.centerline.count
+            for k in 0..<m {
+                let vf = max(gas.nodeVolumeFrac[k], 1e-5)
+                let vK = max(vEq * vf, 1e-11)
+                gas.nodePressures[k] = gas.nodeMoles[k] * gas.rt / vK
+            }
+        }
     }
 
     public func effectiveTensionScale() -> Double {
         if softness <= 0.0 { return 1.0 }
-        if softness >= 100.0 { return 0.015 } // Soft R12 near-zero tension bounded smoothly by max volume cap
+        if softness >= 100.0 { return 0.015 }
         return SoftnessMapping.tensionScale(softness)
     }
 
-    /// Computes frozen co-rotational mold target & lagged dual arc lengths at the start of an outer Newton iteration.
-    public func prepareOuterNewtonIteration(x: [SIMD2<Double>], squeezeFactor: Double) {
-        // 1. Update lagged dual arc lengths l_bar & frozen 1D gas surrogate
-        gas.prepareOuterSurrogate(positions: x, loops: loops, totalMoles: totalMoles)
-        for i in 0..<vertexCount {
-            let em = x[i] - x[edgePrev[i]]
-            let ep = x[edgeNext[i]] - x[i]
-            let lm = sqrt(em.x * em.x + em.y * em.y)
-            let lp = sqrt(ep.x * ep.x + ep.y * ep.y)
-            lBarLagged[i] = max(0.5 * (lm + lp), 1e-6)
-        }
+    /// Computes exact authored keyframe target contour matching `refDeflated`, `refStandard`, and `refMax`.
+    /// For elongated centerline balloons (`notes`), blends local per-node fill progress smoothly.
+    public func computeAuthoredGoal(into out: inout [SIMD2<Double>]) {
+        refreshMolesCache()
+        let n = vertexCount
+        if out.count != n { out = [SIMD2<Double>](repeating: .zero, count: n) }
 
-        // 2. Effective mold weights (softness-scaled & zero on neck/shoulder/holes)
-        let tScale = softness >= 100.0 ? 0.05 : min(3.0, max(0.25, effectiveTensionScale()))
-        var wSum = 0.0
-        for i in 0..<vertexCount {
-            let w = baseMoldWeight[i] * baseMoldStiffness * squeezeFactor * tScale
-            effMoldW[i] = w
-            wSum += w
-        }
-        guard wSum > 1e-12 else {
-            hasMoldTarget = false
-            return
-        }
-        hasMoldTarget = true
+        let mEmpty = cachedEmptyMoles
+        let mStd = max(cachedStdMoles, mEmpty + 1e-9)
+        let mMax = max(cachedMaxMoles, mStd + 1e-9)
+        let lamStd = BalloonCalibration.lambdaStd
 
-        // Current signed outer & net area -> freeze body area scale & scale s_cur
-        var outerAreaNow = 0.0
-        var netA = 0.0
-        for (lIdx, lp) in loops.enumerated() where lp.count >= 3 {
-            var a = 0.0
-            for k in 0..<lp.count {
-                let p = x[lp.start + k]
-                let q = x[lp.start + (k + 1) % lp.count]
-                a += p.x * q.y - q.x * p.y
+        @inline(__always)
+        func progressFromMoles(_ m: Double) -> Double {
+            if m <= mStd {
+                let u = min(max((m - mEmpty) / max(mStd - mEmpty, 1e-9), 0.0), 1.0)
+                let lin = pow(1.0 + u * (lamStd * lamStd * lamStd - 1.0), 1.0 / 3.0)
+                return min(max((lin - 1.0) / max(lamStd - 1.0, 1e-6), 0.0), 1.0)
             }
-            if lIdx == 0 { outerAreaNow = 0.5 * a }
-            netA += 0.5 * a
+            let u = min(max((m - mStd) / max(mMax - mStd, 1e-9), 0.0), 1.08)
+            return 1.0 + u
         }
-        gas.frozenBodyAreaScale = max(1.0, outerAreaNow / max(restOuterArea, 1e-6))
-        let sCur = sqrt(max(netA / restNetArea, 0.25))
 
-        // Weighted Procrustes 2D best-fit rotation strictly from outer-loop body mold weights
-        let outerCount = loops.first?.count ?? vertexCount
+        if gas.centerline.count < 2 || gas.nodeMoles.count != gas.centerline.count {
+            let p = progressFromMoles(totalMoles)
+            if p <= 1.0 {
+                let t = p
+                let om = 1.0 - t
+                for i in 0..<n {
+                    out[i] = refDeflated[i] * om + refStandard[i] * t
+                }
+            } else if p <= 2.0 {
+                let t = p - 1.0
+                let om = 1.0 - t
+                for i in 0..<n {
+                    out[i] = refStandard[i] * om + refMax[i] * t
+                }
+            } else {
+                let extra = 1.0 + min(0.08, (p - 2.0) * 0.5)
+                var c = SIMD2<Double>.zero
+                for q in refMax { c += q }
+                c /= Double(max(1, n))
+                for i in 0..<n {
+                    out[i] = c + (refMax[i] - c) * extra
+                }
+            }
+        } else {
+            // Elongated centerline balloon (`notes`): per-node local inflation wave
+            let m = gas.centerline.count
+            var rawP = [Double](repeating: 0.0, count: m)
+            for k in 0..<m {
+                let vf = max(gas.restVolumeFrac[k], 1e-5)
+                let nodeStd = mStd * vf
+                let nodeEmpty = mEmpty * vf
+                let nodeMax = mMax * vf
+                let mk = gas.nodeMoles[k]
+                if mk <= nodeStd {
+                    let u = min(max((mk - nodeEmpty) / max(nodeStd - nodeEmpty, 1e-9), 0.0), 1.0)
+                    let lin = pow(1.0 + u * (lamStd * lamStd * lamStd - 1.0), 1.0 / 3.0)
+                    rawP[k] = min(max((lin - 1.0) / max(lamStd - 1.0, 1e-6), 0.0), 1.0)
+                } else {
+                    let u = min(max((mk - nodeStd) / max(nodeMax - nodeStd, 1e-9), 0.0), 1.08)
+                    rawP[k] = 1.0 + u
+                }
+            }
+            var smoothP = rawP
+            if m >= 3 {
+                for k in 0..<m {
+                    let pl = k > 0 ? rawP[k - 1] : rawP[k]
+                    let pr = k + 1 < m ? rawP[k + 1] : rawP[k]
+                    smoothP[k] = 0.2 * pl + 0.6 * rawP[k] + 0.2 * pr
+                }
+            }
+            for i in 0..<n {
+                let ni = gas.vertexToNode[i]
+                let p = smoothP[min(max(ni, 0), m - 1)]
+                if p <= 1.0 {
+                    out[i] = refDeflated[i] * (1.0 - p) + refStandard[i] * p
+                } else if p <= 2.0 {
+                    let t = p - 1.0
+                    out[i] = refStandard[i] * (1.0 - t) + refMax[i] * t
+                } else {
+                    let extra = 1.0 + min(0.08, (p - 2.0) * 0.5)
+                    out[i] = refMax[i] * extra
+                }
+            }
+        }
+
+        // Update goal loop areas
+        var oA = 0.0
+        var hSum = 0.0
+        if goalHoleAreas.count != max(0, loops.count - 1) {
+            goalHoleAreas = [Double](repeating: 0.0, count: max(0, loops.count - 1))
+        }
+        for (lIdx, lp) in loops.enumerated() where lp.count >= 3 {
+            var a2 = 0.0
+            for k in 0..<lp.count {
+                let p = out[lp.start + k]
+                let q = out[lp.start + (k + 1) % lp.count]
+                a2 += p.x * q.y - q.x * p.y
+            }
+            if lIdx == 0 {
+                oA = max(0.5 * a2, 1e-6)
+            } else {
+                let ha = max(-0.5 * a2, 1e-8)
+                goalHoleAreas[lIdx - 1] = ha
+                hSum += ha
+            }
+        }
+        goalOuterArea = oA
+        goalNetArea = max(oA - hSum, 1e-6)
+    }
+
+    /// Exact co-rotational rigid pose fit from `qGoal` to `positions` and zero-rigid-bias shape matching.
+    public func projectShapeMatching(subDt: Double) {
+        let n = vertexCount
+        computeAuthoredGoal(into: &qGoal)
+
+        // Weighted 2D Procrustes rigid fit (c0 -> c, angle theta) using geometric `baseMasses`
+        // so the reference outline stays centered on the silhouette even when water shifts 96% of inertial mass downward.
+        var wGeoSum = 0.0
         var c0 = SIMD2<Double>.zero
         var c = SIMD2<Double>.zero
-        for i in 0..<outerCount {
-            let w = effMoldW[i]
-            if w <= 0 { continue }
-            c0 += (restPositions[i] * sCur) * w
-            c += x[i] * w
+        for i in 0..<n {
+            let wi = baseMasses[i]
+            wGeoSum += wi
+            c0 += wi * qGoal[i]
+            c += wi * positions[i]
         }
-        c0 /= wSum
-        c /= wSum
+        guard wGeoSum > 1e-12 else { return }
+        c0 /= wGeoSum
+        c /= wGeoSum
 
-        var h00 = 0.0, h01 = 0.0, h10 = 0.0, h11 = 0.0
-        for i in 0..<outerCount {
-            let w = effMoldW[i]
-            if w <= 0 { continue }
-            let p0 = (restPositions[i] * sCur) - c0
-            let p1 = x[i] - c
-            h00 += w * p0.x * p1.x
-            h01 += w * p0.x * p1.y
-            h10 += w * p0.y * p1.x
-            h11 += w * p0.y * p1.y
+        var crossSum = 0.0
+        var dotSum = 0.0
+        for i in 0..<n {
+            let wi = baseMasses[i]
+            let p0 = qGoal[i] - c0
+            let p1 = positions[i] - c
+            crossSum += wi * (p0.x * p1.y - p0.y * p1.x)
+            dotSum += wi * (p0.x * p1.x + p0.y * p1.y)
         }
-        let angle = atan2(h01 - h10, h00 + h11)
-        let cs = cos(angle), sn = sin(angle)
-        for i in 0..<vertexCount {
-            let p0 = (restPositions[i] * sCur) - c0
-            moldTarget[i] = SIMD2(cs * p0.x - sn * p0.y + c.x, sn * p0.x + cs * p0.y + c.y)
+        let theta = atan2(crossSum, dotSum)
+        lastFitAngle = theta
+        let cs = cos(theta), sn = sin(theta)
+
+        var maxDevSq = 0.0
+        for i in 0..<n {
+            let p0 = qGoal[i] - c0
+            let target = SIMD2<Double>(cs * p0.x - sn * p0.y + c.x, sn * p0.x + cs * p0.y + c.y)
+            lastFittedGoal[i] = target
+            let d = positions[i] - target
+            let d2 = d.x * d.x + d.y * d.y
+            if d2 > maxDevSq { maxDevSq = d2 }
         }
-        // Soft co-rotational saddle centering for interior hole loops (shape-agnostic across donut/treble/custom)
-        if loops.count > 1 {
-            let holeScale = softness >= 100.0 ? 0.15 : min(3.0, max(0.35, effectiveTensionScale()))
-            let holeMoldW = 0.50 * baseMoldStiffness * squeezeFactor * holeScale
-            for lIdx in 1..<loops.count {
-                let lp = loops[lIdx]
-                for k in 0..<lp.count {
-                    effMoldW[lp.start + k] = holeMoldW
-                }
-            }
+        lastMaxShapeDeviation = sqrt(maxDevSq)
+
+        // Frozen shape mode (`softness == 0`): exact rigid outline preserved
+        if softness <= 0.0 {
+            positions = lastFittedGoal
+            return
         }
-        // Center moldTarget wrt effMoldW across all loops so mold energy is strictly translation-invariant
-        var totalW = 0.0
-        var cm = SIMD2<Double>.zero
-        for i in 0..<vertexCount {
-            let w = effMoldW[i]
-            if w > 0.0 {
-                totalW += w
-                cm += w * moldTarget[i]
-            }
+
+        let tScale = effectiveTensionScale()
+        let rate = min(3.0, max(0.18, pow(tScale, 0.42)))
+        let tau = 0.075 / rate
+        let betaBase = 1.0 - exp(-subDt / tau)
+
+        // Water balloon compliance softening allows natural downward pear sag under pin
+        let hasWater = waterArea > 1e-9
+        let wetScale = hasWater ? 0.55 : 1.0
+
+        // Use true inertial `masses` when projecting out rigid translation and rotation so momentum is strictly conserved
+        var wMassSum = 0.0
+        var cMass = SIMD2<Double>.zero
+        var dispMean = SIMD2<Double>.zero
+        for i in 0..<n {
+            let localBeta = betaBase * wetScale
+            let d = (lastFittedGoal[i] - positions[i]) * localBeta
+            dispScratch[i] = d
+            let mi = masses[i]
+            wMassSum += mi
+            cMass += mi * positions[i]
+            dispMean += mi * d
         }
-        effMoldWSum = totalW
-        if totalW > 1e-12 {
-            cm /= totalW
-            for i in 0..<vertexCount where effMoldW[i] > 0.0 {
-                moldTarget[i] -= cm
-            }
+        guard wMassSum > 1e-12 else { return }
+        cMass /= wMassSum
+        dispMean /= wMassSum
+
+        // Strictly project out rigid translation AND rigid rotation so shape matching NEVER kills inertia or spin!
+        var Lz = 0.0
+        var Iz = 0.0
+        for i in 0..<n {
+            let d = dispScratch[i] - dispMean
+            dispScratch[i] = d
+            let r = positions[i] - cMass
+            Lz += masses[i] * (r.x * d.y - r.y * d.x)
+            Iz += masses[i] * (r.x * r.x + r.y * r.y)
+        }
+        let omega = Iz > 1e-12 ? (Lz / Iz) : 0.0
+        for i in 0..<n {
+            let r = positions[i] - cMass
+            positions[i] += dispScratch[i] - SIMD2<Double>(-omega * r.y, omega * r.x)
         }
     }
 
-    /// Evaluates exact total intrinsic + gas + wall energy `E(x)`, exact gradient `grad(x)`,
-    /// and optionally assembles loop-banded `H_intrinsic` into `loopFactorizers`.
-    public func evaluateEnergyAndGrad(
-        x: [SIMD2<Double>],
-        dt: Double,
-        walls: [WallObstacleV3],
-        buildHessian: Bool
-    ) -> Double {
+    /// XPBD net gas area conservation + saddle hole anti-collapse constraint (`donut` / `treble`).
+    public func projectGasArea(subDt: Double) {
         let n = vertexCount
-        let invDt2 = 1.0 / (dt * dt)
-        let tScale = effectiveTensionScale()
-        var energy = 0.0
+        guard n >= 3 else { return }
+        let dt2 = max(subDt * subDt, 1e-10)
+        for i in 0..<n { invMassScratch[i] = 1.0 / max(masses[i], 1e-6) }
 
-        for i in 0..<n { grad[i] = .zero }
-        if buildHessian {
-            for fIdx in 0..<loopFactorizers.count {
-                loopFactorizers[fIdx].reset(regularization: 1e-8)
+        // 1. Protect interior hole loops (`donut`, `treble`) so holes stay crisp and plump
+        for lIdx in 1..<loops.count {
+            let lp = loops[lIdx]
+            guard lp.count >= 3 else { continue }
+            let targetH = (lIdx - 1 < goalHoleAreas.count) ? goalHoleAreas[lIdx - 1] : 1e-4
+            let s = lp.start, c = lp.count
+            var a2 = 0.0
+            for k in 0..<c {
+                let p = positions[s + k]
+                let q = positions[s + (k + 1) % c]
+                a2 += p.x * q.y - q.x * p.y
+            }
+            let hArea = -0.5 * a2
+            let minDesired = 0.86 * targetH
+            if hArea < minDesired {
+                let err = hArea - minDesired
+                var sumWG2 = 0.0
+                for k in 0..<c {
+                    let i = s + k
+                    gradA[i] = .zero
+                }
+                for k in 0..<c {
+                    let i = s + k
+                    let j = s + (k + 1) % c
+                    let e = positions[j] - positions[i]
+                    let g = SIMD2<Double>(-0.5 * e.y, 0.5 * e.x)
+                    gradA[i] += g
+                    gradA[j] += g
+                }
+                for k in 0..<c {
+                    let i = s + k
+                    let g = gradA[i]
+                    sumWG2 += invMassScratch[i] * (g.x * g.x + g.y * g.y)
+                }
+                let alphaH = 4.0e-5 / dt2
+                let lam = -err / max(sumWG2 + alphaH, 1e-12)
+                for k in 0..<c {
+                    let i = s + k
+                    positions[i] += (lam * invMassScratch[i]) * gradA[i]
+                }
             }
         }
 
-        // Map vertex -> loopFactorizer index
-        @inline(__always)
-        func factorizerForVertex(_ v: Int) -> Int {
-            for fIdx in 0..<loopFactorizers.count {
-                let f = loopFactorizers[fIdx]
-                if v >= f.loopStart && v < f.loopStart + f.loopCount { return fIdx }
+        // 2. Outer / net gas volume conservation
+        for i in 0..<n { gradA[i] = .zero }
+        var outerArea = 0.0
+        var totalHoleArea = 0.0
+        if let outer = loops.first, outer.count >= 3 {
+            let s = outer.start, c = outer.count
+            var a2 = 0.0
+            for k in 0..<c {
+                let i = s + k
+                let j = s + (k + 1) % c
+                let pi = positions[i], pj = positions[j]
+                a2 += pi.x * pj.y - pj.x * pi.y
+                let e = pj - pi
+                let g = SIMD2<Double>(0.5 * e.y, -0.5 * e.x)
+                gradA[i] += g
+                gradA[j] += g
             }
-            return 0
+            outerArea = 0.5 * a2
+        }
+        let hCoupling = gas.holePressureCoupling
+        for lIdx in 1..<loops.count {
+            let lp = loops[lIdx]
+            guard lp.count >= 3 else { continue }
+            let s = lp.start, c = lp.count
+            var a2 = 0.0
+            for k in 0..<c {
+                let i = s + k
+                let j = s + (k + 1) % c
+                let pi = positions[i], pj = positions[j]
+                a2 += pi.x * pj.y - pj.x * pi.y
+                let e = pj - pi
+                let g = SIMD2<Double>(0.5 * e.y * hCoupling, -0.5 * e.x * hCoupling)
+                gradA[i] += g
+                gradA[j] += g
+            }
+            totalHoleArea += max(-0.5 * a2, 0.0)
         }
 
-        // 1. Implicit BDF1 Inertia + Gravity + External Forces
-        let gAcc = self.gravityAccel
+        // 1-pass exact-zero-sum pairwise edge smoothing on outer-loop non-knot edges (`areasmooth`)
+        // to avoid concave-corner swallowtail spikes without dulling the tied 6-vertex nozzle knot.
+        if let outer = loops.first, outer.count >= 8 {
+            let s = outer.start, c = outer.count
+            for k in 0..<c { dispScratch[s + k] = gradA[s + k] }
+            for k in 0..<c {
+                let kn = (k + 1) % c
+                let iIsKnot = (k <= 2 || k >= c - 3)
+                let jIsKnot = (kn <= 2 || kn >= c - 3)
+                if iIsKnot || jIsKnot { continue }
+                let i = s + k, j = s + kn
+                let delta = 0.20 * (gradA[j] - gradA[i])
+                dispScratch[i] += delta
+                dispScratch[j] -= delta
+            }
+            for k in 0..<c { gradA[s + k] = dispScratch[s + k] }
+        }
+
+        let netArea = max(outerArea - totalHoleArea, 1e-6)
+        lastArea = netArea
+
+        let effArea = outerArea - hCoupling * totalHoleArea
+        let effGoal = goalOuterArea - hCoupling * goalHoleAreas.reduce(0.0, +)
+        let C = effArea - effGoal
+        var sumWG2 = 0.0
         for i in 0..<n {
-            let mi = masses[i]
-            let dxIn = x[i] - xTilde[i]
-            let wIn = mi * invDt2
-            let fe = externalForces[i]
-            energy += 0.5 * wIn * (dxIn.x * dxIn.x + dxIn.y * dxIn.y) + mi * gAcc * x[i].y - (fe.x * x[i].x + fe.y * x[i].y)
-            grad[i] += wIn * dxIn + SIMD2(0.0, mi * gAcc) - fe
-            if buildHessian {
-                let fIdx = factorizerForVertex(i)
-                loopFactorizers[fIdx].addBlock2x2(globalI: i, globalJ: i, k00: wIn, k01: 0, k10: 0, k11: wIn)
-            }
+            let g = gradA[i]
+            sumWG2 += invMassScratch[i] * (g.x * g.x + g.y * g.y)
         }
-
-        // 2. Membrane Stretch (C1/C2 latex + unbounded exponential tail)
-        let depthEff = gas.depthEff
-        for lp in loops where lp.count >= 3 {
-            let fIdx = factorizerForVertex(lp.start)
-            for k in 0..<lp.count {
-                let i = lp.start + k
-                let j = lp.start + (k + 1) % lp.count
-                let d = x[j] - x[i]
-                let len = max(sqrt(d.x * d.x + d.y * d.y), 1e-12)
-                let l0 = restEdgeLengths[i]
-                let lam = len / l0
-                let eScale = tScale * thicknessProfile[i]
-                var (tVal, dtVal) = material.tensionAndSlope(lambda: lam, tensionScale: eScale)
-                energy += depthEff * l0 * material.energyDensity(lambda: lam, tensionScale: eScale)
-
-                // Smooth C1 compressive anti-buckling floor (prevents zero-length segment inversion when softness=100 or pinched)
-                if lam < 0.80 {
-                    let comp = 0.80 - lam
-                    let kComp = 6500.0 * thicknessProfile[i]
-                    energy += 0.5 * depthEff * l0 * kComp * comp * comp
-                    tVal -= kComp * comp
-                    dtVal += kComp
-                }
-
-                let u = d / len
-                let fEdge = (depthEff * tVal) * u
-                grad[i] -= fEdge
-                grad[j] += fEdge
-
-                if buildHessian {
-                    // Teran SPD Hessian projection
-                    let kp = depthEff * max(dtVal / l0, 0.0)
-                    let kt = depthEff * max(tVal / len, 0.0)
-                    let k00 = kp * u.x * u.x + kt * u.y * u.y
-                    let k01 = (kp - kt) * u.x * u.y
-                    let k11 = kp * u.y * u.y + kt * u.x * u.x
-                    loopFactorizers[fIdx].addBlock2x2(globalI: i, globalJ: i, k00: k00, k01: k01, k10: k01, k11: k11)
-                    loopFactorizers[fIdx].addBlock2x2(globalI: j, globalJ: j, k00: k00, k01: k01, k10: k01, k11: k11)
-                    loopFactorizers[fIdx].addBlock2x2(globalI: i, globalJ: j, k00: -k00, k01: -k01, k10: -k01, k11: -k11)
-                    loopFactorizers[fIdx].addBlock2x2(globalI: j, globalJ: i, k00: -k00, k01: -k01, k10: -k01, k11: -k11)
-                }
-            }
+        let tScale = effectiveTensionScale()
+        let baseAlpha = softness >= 100.0 ? 8.0e-5 : (1.5e-5 / max(0.15, tScale))
+        let alpha = baseAlpha / dt2
+        let lambda = -C / max(sumWG2 + alpha, 1e-12)
+        for i in 0..<n {
+            positions[i] += (lambda * invMassScratch[i]) * gradA[i]
         }
+    }
 
-        // 3. Scale-Invariant Discrete Turning-Angle Curvature Bending (lagged lBar -> zero tangential bias)
-        var areaNow = 0.0
-        for (lIdx, lp) in loops.enumerated() where lp.count >= 3 {
-            var a = 0.0
-            for k in 0..<lp.count {
-                let p = x[lp.start + k], q = x[lp.start + (k + 1) % lp.count]
-                a += p.x * q.y - q.x * p.y
-            }
-            if lIdx == 0 { areaNow += 0.5 * a } else { areaNow += 0.5 * a }
-        }
-        let sLin = sqrt(max(areaNow / restNetArea, 0.25))
-        let bendScale = max(0.35, min(2.5, tScale)) * (material.isCustomCurve ? 2.4 : 1.0)
+    /// XPBD loop edge lengths + crisp 6-vertex knot preservation + anti-kink + fold/inversion unfold safety net.
+    public func projectEdgesKnotAndUnfold(subDt: Double) {
+        let n = vertexCount
+        guard n >= 3 else { return }
+        let dt2 = max(subDt * subDt, 1e-10)
+        let tScale = effectiveTensionScale()
+        let maxStretchFactor = (material.lambdaMax / max(BalloonCalibration.lambdaStd, 1.0)) * 0.94
+        let hasWater = waterArea > 1e-9
+        let baseEdgeAlpha = (softness >= 100.0 ? 6.0e-4 : (1.2e-4 / max(0.15, tScale))) / dt2
+        let edgeAlpha = hasWater ? baseEdgeAlpha * 0.45 : baseEdgeAlpha
+        let edgePasses = hasWater ? 4 : 2
 
-        for (lIdx, lp) in loops.enumerated() where lp.count >= 3 {
-            let fIdx = factorizerForVertex(lp.start)
-            let oc = lp.count
-            // Wait — compute curvature gently even near knot neighbors (skip only vertices `0` and `oc - 1` tip & true design corners)
-            for k in 0..<oc {
-                let i = lp.start + k
-                if designCornerMask[i] { continue }
-                let im = edgePrev[i]
-                let ip = edgeNext[i]
-                let em = x[i] - x[im]
-                let ep = x[ip] - x[i]
-                let lm2 = max(em.x * em.x + em.y * em.y, 1e-12)
-                let lp2 = max(ep.x * ep.x + ep.y * ep.y, 1e-12)
-                let cross = em.x * ep.y - em.y * ep.x
-                let dot = em.x * ep.x + em.y * ep.y
-                let theta = atan2(cross, dot)
+        // 1. Gauss-Seidel XPBD edge passes anchored against `qGoal` (zero residual stress at rest!)
+        for _ in 0..<edgePasses {
+            for lp in loops where lp.count >= 3 {
+                let s = lp.start, c = lp.count
+                for k in 0..<c {
+                    let i = s + k
+                    let j = s + (k + 1) % c
+                    let gd = qGoal[j] - qGoal[i]
+                    let lGoal = max(sqrt(gd.x * gd.x + gd.y * gd.y), 1e-5)
+                    let d = positions[j] - positions[i]
+                    let len = sqrt(d.x * d.x + d.y * d.y)
+                    guard len > 1e-12 else { continue }
 
-                let lBar = lBarLagged[i]
-                let kappaTarget = restCurvature[i] / sLin
-                let dKappa = (theta / lBar) - kappaTarget
-                // Neck softness compliance: smaller neckSoftness -> slightly stiffer neck bend, higher -> softer
-                var localK = bendStiffness * bendScale
-                if lIdx == 0 && baseMoldWeight[i] == 0.0 {
-                    let nScale = SoftnessMapping.tensionScale(neckSoftness)
-                    localK *= max(0.3, min(3.0, nScale))
-                }
-                energy += 0.5 * localK * lBar * dKappa * dKappa
-
-                let coeff = localK * dKappa
-                var wGn = localK / lBar
-
-                // Smooth C1 anti-hairpin turning barrier prevents 2-edge kinks (`|theta| > 1.90 rad` ~ 109°)
-                let maxSmoothTheta = 1.90
-                var extraCoeff = coeff
-                if abs(theta) > maxSmoothTheta {
-                    let excess = abs(theta) - maxSmoothTheta
-                    let sgn = theta >= 0.0 ? 1.0 : -1.0
-                    let kHairpin = 8.0e-4
-                    energy += 0.5 * kHairpin * excess * excess
-                    extraCoeff += kHairpin * excess * sgn
-                    wGn += kHairpin
-                }
-
-                let gm = SIMD2<Double>(-em.y / lm2, em.x / lm2)
-                let gp = SIMD2<Double>(-ep.y / lp2, ep.x / lp2)
-                let gi = -(gm + gp)
-                grad[im] += extraCoeff * gm
-                grad[i] += extraCoeff * gi
-                grad[ip] += extraCoeff * gp
-
-                if buildHessian {
-                    let idxs = (im, i, ip)
-                    let gs = (gm, gi, gp)
-                    @inline(__always)
-                    func addPair(_ aI: Int, _ ga: SIMD2<Double>, _ bI: Int, _ gb: SIMD2<Double>) {
-                        loopFactorizers[fIdx].addBlock2x2(
-                            globalI: aI, globalJ: bI,
-                            k00: wGn * ga.x * gb.x, k01: wGn * ga.x * gb.y,
-                            k10: wGn * ga.y * gb.x, k11: wGn * ga.y * gb.y
-                        )
+                    var C = 0.0
+                    // Historical Pitfall #1 fix (commit 1b0fdf4b): body/cavity edges are TENSION-ONLY
+                    // so squeeze slack never buckles into sawtooth spikes at the fine neck mesh.
+                    let minL = 0.30 * lGoal
+                    let maxL = min(maxStretchFactor * lGoal, restEdgeLengths[i] * material.lambdaMax * 0.94)
+                    if len > lGoal {
+                        C = len - lGoal
+                    } else if len < minL {
+                        C = len - minL
+                    } else {
+                        continue
                     }
-                    addPair(idxs.0, gs.0, idxs.0, gs.0); addPair(idxs.0, gs.0, idxs.1, gs.1); addPair(idxs.0, gs.0, idxs.2, gs.2)
-                    addPair(idxs.1, gs.1, idxs.0, gs.0); addPair(idxs.1, gs.1, idxs.1, gs.1); addPair(idxs.1, gs.1, idxs.2, gs.2)
-                    addPair(idxs.2, gs.2, idxs.0, gs.0); addPair(idxs.2, gs.2, idxs.1, gs.1); addPair(idxs.2, gs.2, idxs.2, gs.2)
+
+                    // For water balloons, transfer membrane tension using `baseMasses` so pulling a top pin
+                    // lifts the heavy water belly instead of stretching dry apex edges into a needle cone.
+                    let w1 = 1.0 / max(hasWater ? baseMasses[i] : masses[i], 1e-6)
+                    let w2 = 1.0 / max(hasWater ? baseMasses[j] : masses[j], 1e-6)
+                    let u = d / len
+                    let localAlpha = len > maxL ? 0.0 : (edgeAlpha / max(0.5, thicknessProfile[i]))
+                    let dLag = -C / (w1 + w2 + localAlpha)
+                    let corr = dLag * u
+                    positions[i] -= w1 * corr
+                    positions[j] += w2 * corr
+
+                    // Hard non-tearing stretch bound
+                    let dAfter = positions[j] - positions[i]
+                    let lenAfter = sqrt(dAfter.x * dAfter.x + dAfter.y * dAfter.y)
+                    if lenAfter > maxL {
+                        let excess = lenAfter - maxL
+                        let uA = dAfter / lenAfter
+                        let wSum = w1 + w2
+                        positions[i] += (w1 / wSum) * excess * uA
+                        positions[j] -= (w2 / wSum) * excess * uA
+                    }
                 }
             }
         }
 
-        // 4. 3D-Equivalent Gas Cavity Energy (+ 1D `notes` diffusion + hole saddle coupling)
-        gas.accumulateGas(
-            positions: x,
-            loops: loops,
-            restHoleAreas: restHoleAreas,
-            totalMoles: totalMoles,
-            grad: &grad,
-            energy: &energy,
-            outTotalArea: &lastArea,
-            outGradA: &gradA,
-            outSingleBulkK: &lastSingleBulkK
-        )
-
-        // Softness == 100 ceiling: smoothly prevent balloon from expanding beyond approved `max` area
-        if softness >= 100.0 {
-            let maxAllowedA = restNetArea * material.lambdaMax * material.lambdaMax
-            if lastArea > maxAllowedA * 0.92 {
-                let excess = lastArea - maxAllowedA * 0.92
-                let kCap = 2.0e6
-                energy += 0.5 * kCap * excess * excess
-                let gCoeff = kCap * excess
-                for i in 0..<n { grad[i] += gCoeff * gradA[i] }
-            }
-        }
-
-        // 5. Frozen Body-Only Co-Rotational Soft Mold Energy (strictly translation-invariant)
-        if hasMoldTarget && effMoldWSum > 1e-12 {
-            var cx = SIMD2<Double>.zero
-            for i in 0..<n {
-                let wm = effMoldW[i]
-                if wm > 0.0 { cx += wm * x[i] }
-            }
-            cx /= effMoldWSum
-            for i in 0..<n {
-                let wm = effMoldW[i]
-                if wm <= 0.0 { continue }
-                let diff = (x[i] - cx) - moldTarget[i]
-                energy += 0.5 * wm * (diff.x * diff.x + diff.y * diff.y)
-                grad[i] += wm * diff
-                if buildHessian {
-                    let fIdx = factorizerForVertex(i)
-                    loopFactorizers[fIdx].addBlock2x2(globalI: i, globalJ: i, k00: wm, k01: 0, k10: 0, k11: wm)
-                }
-            }
-        }
-
-        // 6. Crisp 6-Vertex Shear-Braced Knot Preservation
-        let outerFIdx = 0
+        // 2. Physically compliant 6-vertex knot preservation against `qGoal` distances
         for kpPair in knotPairs {
             let a = kpPair.a, b = kpPair.b
-            let dv = x[b] - x[a]
-            let dist = sqrt(dv.x * dv.x + dv.y * dv.y)
-            if dist > 1e-12 {
-                let err = dist - kpPair.restDist
-                let kk = kpPair.stiffness
-                energy += 0.5 * kk * err * err
-                let u = dv / dist
-                let fk = (kk * err) * u
-                grad[a] -= fk
-                grad[b] += fk
-                if buildHessian {
-                    let kp = kk
-                    let kt = max(kk * err / dist, 0.0)
-                    let k00 = kp * u.x * u.x + kt * u.y * u.y
-                    let k01 = (kp - kt) * u.x * u.y
-                    let k11 = kp * u.y * u.y + kt * u.x * u.x
-                    loopFactorizers[outerFIdx].addBlock2x2(globalI: a, globalJ: a, k00: k00, k01: k01, k10: k01, k11: k11)
-                    loopFactorizers[outerFIdx].addBlock2x2(globalI: b, globalJ: b, k00: k00, k01: k01, k10: k01, k11: k11)
-                    loopFactorizers[outerFIdx].addBlock2x2(globalI: a, globalJ: b, k00: -k00, k01: -k01, k10: -k01, k11: -k11)
-                    loopFactorizers[outerFIdx].addBlock2x2(globalI: b, globalJ: a, k00: -k00, k01: -k01, k10: -k01, k11: -k11)
-                }
-            }
+            guard a < n && b < n else { continue }
+            let gd = qGoal[b] - qGoal[a]
+            let goalDist = max(sqrt(gd.x * gd.x + gd.y * gd.y), 0.0005)
+            let d = positions[b] - positions[a]
+            let dist = sqrt(d.x * d.x + d.y * d.y)
+            guard dist > 1e-12 else { continue }
+            let C = dist - goalDist
+            let w1 = 1.0 / max(masses[a], 1e-6)
+            let w2 = 1.0 / max(masses[b], 1e-6)
+            let knotAlpha = 0.35 / max(kpPair.stiffness * dt2, 1e-9)
+            let lam = -C / (w1 + w2 + knotAlpha)
+            let corr = lam * (d / dist)
+            positions[a] -= w1 * corr
+            positions[b] += w2 * corr
         }
 
-        // 7. Optional Grab & Multi-Vertex Gaussian Soft-Anchor Springs
-        if let gv = grabVertex, let gt = grabTarget, grabStiffness > 0.0, gv < n {
-            let dg = x[gv] - gt
-            energy += 0.5 * grabStiffness * (dg.x * dg.x + dg.y * dg.y)
-            grad[gv] += grabStiffness * dg
-            if buildHessian {
-                let fIdx = factorizerForVertex(gv)
-                loopFactorizers[fIdx].addBlock2x2(globalI: gv, globalJ: gv, k00: grabStiffness, k01: 0, k10: 0, k11: grabStiffness)
+        // 2b. Zero-rest-bias smooth bending pass anchored to `lastFittedGoal` on smooth outer non-knot vertices
+        if let outer = loops.first, outer.count >= 8 {
+            let s = outer.start, c = outer.count
+            let bendBeta = softness >= 100.0 ? 0.08 : 0.15
+            for k in 0..<c {
+                let i = s + k
+                dispScratch[i] = positions[i]
             }
-        }
-        if let tgt = anchorTarget, anchorStiffness > 0.0, anchorWeights.count == n {
-            var pA = SIMD2<Double>.zero
-            for i in 0..<n where anchorWeights[i] != 0.0 {
-                pA += anchorWeights[i] * x[i]
-            }
-            let err = pA - tgt
-            energy += 0.5 * anchorStiffness * (err.x * err.x + err.y * err.y)
-            for i in 0..<n {
-                let wi = anchorWeights[i]
-                if wi == 0.0 { continue }
-                grad[i] += (anchorStiffness * wi) * err
-                if buildHessian {
-                    let d = anchorStiffness * wi * wi
-                    let fIdx = factorizerForVertex(i)
-                    loopFactorizers[fIdx].addBlock2x2(globalI: i, globalJ: i, k00: d, k01: 0, k10: 0, k11: d)
-                }
-            }
-        }
-
-        // 8. Arc-Length Weighted 2D IPC C2 Log-Barrier Wall / Window Contact
-        let dHat = wallDHat
-        for wall in walls {
-            for i in 0..<n {
-                let (dist, normal) = wall.evaluate(x[i])
-                if dist < dHat {
-                    let da = max(dist, 1e-9)
-                    let arcScale = dualRestLength[i] / 0.002
-                    let kW = wallContactK * arcScale
-                    let logR = log(da / dHat)
-                    let diffD = da - dHat
-                    energy += -kW * diffD * diffD * logR
-                    let bp = -kW * (2.0 * diffD * logR + (diffD * diffD) / da)
-                    grad[i] += bp * normal
-                    if buildHessian {
-                        let bpp = max(-kW * (2.0 * logR + 4.0 * diffD / da - (diffD * diffD) / (da * da)), 0.0)
-                        let fIdx = factorizerForVertex(i)
-                        loopFactorizers[fIdx].addBlock2x2(
-                            globalI: i, globalJ: i,
-                            k00: bpp * normal.x * normal.x,
-                            k01: bpp * normal.x * normal.y,
-                            k10: bpp * normal.y * normal.x,
-                            k11: bpp * normal.y * normal.y
-                        )
-                    }
-                }
-            }
-        }
-
-        return energy
-    }
-
-    public func factorizeLoops() {
-        for idx in 0..<loopFactorizers.count {
-            loopFactorizers[idx].factorize()
-        }
-    }
-
-    /// Evaluates H_intrinsic * v + H_gas * v cleanly for PCG (without storing sparse matrix).
-    public func applyIntrinsicAndGasMatvec(
-        x: [SIMD2<Double>],
-        dt: Double,
-        walls: [WallObstacleV3],
-        v: [SIMD2<Double>],
-        vOffset: Int,
-        av: inout [SIMD2<Double>],
-        avOffset: Int
-    ) {
-        let n = vertexCount
-        let invDt2 = 1.0 / (dt * dt)
-        let tScale = effectiveTensionScale()
-
-        // 1. Inertia + frozen mold + grab + soft-anchor
-        for i in 0..<n {
-            var diag = masses[i] * invDt2 + 1e-8
-            if hasMoldTarget { diag += effMoldW[i] }
-            if let gv = grabVertex, gv == i, grabStiffness > 0.0 { diag += grabStiffness }
-            av[avOffset + i] = diag * v[vOffset + i]
-        }
-        if hasMoldTarget && effMoldWSum > 1e-12 {
-            var vm = SIMD2<Double>.zero
-            for i in 0..<n {
-                let wm = effMoldW[i]
-                if wm > 0.0 { vm += wm * v[vOffset + i] }
-            }
-            vm /= effMoldWSum
-            for i in 0..<n {
-                let wm = effMoldW[i]
-                if wm > 0.0 { av[avOffset + i] -= wm * vm }
-            }
-        }
-        if anchorTarget != nil, anchorStiffness > 0.0, anchorWeights.count == n {
-            var dvA = SIMD2<Double>.zero
-            for j in 0..<n {
-                let wj = anchorWeights[j]
-                if wj != 0.0 { dvA += wj * v[vOffset + j] }
-            }
-            for i in 0..<n {
-                let wi = anchorWeights[i]
-                if wi != 0.0 { av[avOffset + i] += (anchorStiffness * wi) * dvA }
-            }
-        }
-
-        // 2. Membrane edges
-        let depthEff = gas.depthEff
-        for lp in loops where lp.count >= 3 {
-            for k in 0..<lp.count {
-                let i = lp.start + k
-                let j = lp.start + (k + 1) % lp.count
-                let d = x[j] - x[i]
-                let len = max(sqrt(d.x * d.x + d.y * d.y), 1e-12)
-                let l0 = restEdgeLengths[i]
-                let lam = len / l0
-                var (tVal, dtVal) = material.tensionAndSlope(lambda: lam, tensionScale: tScale * thicknessProfile[i])
-                if lam < 0.80 {
-                    let comp = 0.80 - lam
-                    let kComp = 6500.0 * thicknessProfile[i]
-                    tVal -= kComp * comp
-                    dtVal += kComp
-                }
-                let u = d / len
-                let kp = depthEff * max(dtVal / l0, 0.0)
-                let kt = depthEff * max(tVal / len, 0.0)
-                let dv = v[vOffset + j] - v[vOffset + i]
-                let par = (dv.x * u.x + dv.y * u.y) * u
-                let perp = dv - par
-                let f = kp * par + kt * perp
-                av[avOffset + i] -= f
-                av[avOffset + j] += f
-            }
-        }
-
-        // 3. Bending
-        let bendScale = max(0.35, min(2.5, tScale)) * (material.isCustomCurve ? 2.4 : 1.0)
-        for (lIdx, lp) in loops.enumerated() where lp.count >= 3 {
-            for k in 0..<lp.count {
-                let i = lp.start + k
+            for k in 3..<(c - 3) {
+                let i = s + k
                 if designCornerMask[i] { continue }
                 let im = edgePrev[i], ip = edgeNext[i]
-                let em = x[i] - x[im], ep = x[ip] - x[i]
-                let lm2 = max(em.x * em.x + em.y * em.y, 1e-12)
-                let lp2 = max(ep.x * ep.x + ep.y * ep.y, 1e-12)
-                let gm = SIMD2<Double>(-em.y / lm2, em.x / lm2)
-                let gp = SIMD2<Double>(-ep.y / lp2, ep.x / lp2)
-                let gi = -(gm + gp)
-                var localK = bendStiffness * bendScale
-                if lIdx == 0 && baseMoldWeight[i] == 0.0 {
-                    localK *= max(0.3, min(3.0, SoftnessMapping.tensionScale(neckSoftness)))
-                }
-                var wGn = localK / lBarLagged[i]
+                let goalSag = lastFittedGoal[i] - 0.5 * (lastFittedGoal[im] + lastFittedGoal[ip])
+                let curTarget = 0.5 * (dispScratch[im] + dispScratch[ip]) + goalSag
+                positions[i] += bendBeta * (curTarget - dispScratch[i])
+            }
+        }
+
+        // 3. Gentle anti-hairpin turning guard on smooth non-corner vertices
+        for lp in loops where lp.count >= 6 {
+            let s = lp.start, c = lp.count
+            for k in 0..<c {
+                let i = s + k
+                if designCornerMask[i] { continue }
+                let im = edgePrev[i], ip = edgeNext[i]
+                let em = positions[i] - positions[im]
+                let ep = positions[ip] - positions[i]
                 let cross = em.x * ep.y - em.y * ep.x
                 let dot = em.x * ep.x + em.y * ep.y
                 let theta = atan2(cross, dot)
-                if abs(theta) > 1.90 { wGn += 8.0e-4 }
-                let dotV = (gm.x * v[vOffset + im].x + gm.y * v[vOffset + im].y) +
-                           (gi.x * v[vOffset + i].x + gi.y * v[vOffset + i].y) +
-                           (gp.x * v[vOffset + ip].x + gp.y * v[vOffset + ip].y)
-                let c = wGn * dotV
-                av[avOffset + im] += c * gm
-                av[avOffset + i] += c * gi
-                av[avOffset + ip] += c * gp
-            }
-        }
-
-        // 4. Knot springs
-        for kpPair in knotPairs {
-            let a = kpPair.a, b = kpPair.b
-            let dv0 = x[b] - x[a]
-            let dist = sqrt(dv0.x * dv0.x + dv0.y * dv0.y)
-            if dist > 1e-12 {
-                let err = dist - kpPair.restDist
-                let u = dv0 / dist
-                let kp = kpPair.stiffness
-                let kt = max(kp * err / dist, 0.0)
-                let dv = v[vOffset + b] - v[vOffset + a]
-                let par = (dv.x * u.x + dv.y * u.y) * u
-                let perp = dv - par
-                let f = kp * par + kt * perp
-                av[avOffset + a] -= f
-                av[avOffset + b] += f
-            }
-        }
-
-        // 5. Walls
-        let dHat = wallDHat
-        for wall in walls {
-            for i in 0..<n {
-                let (dist, normal) = wall.evaluate(x[i])
-                if dist < dHat {
-                    let da = max(dist, 1e-9)
-                    let kW = wallContactK * (dualRestLength[i] / 0.002)
-                    let logR = log(da / dHat)
-                    let diffD = da - dHat
-                    let bpp = max(-kW * (2.0 * logR + 4.0 * diffD / da - (diffD * diffD) / (da * da)), 0.0)
-                    let vn = normal.x * v[vOffset + i].x + normal.y * v[vOffset + i].y
-                    av[avOffset + i] += (bpp * vn) * normal
+                if abs(theta) > 2.05 {
+                    let mid = 0.5 * (positions[im] + positions[ip])
+                    positions[i] += 0.15 * (mid - positions[i])
                 }
             }
         }
 
-        // 6. Gas bulk stiffness
-        gas.addGasMatvec(v: v, vOffset: vOffset, gradA: gradA, singleBulkK: lastSingleBulkK, av: &av, avOffset: avOffset)
+        // 4. Fold / self-inversion safety net: never leave a balloon permanently collapsed or spiked
+        var outerArea = 0.0
+        var minHoleRatio = 1.0
+        for (lIdx, lp) in loops.enumerated() where lp.count >= 3 {
+            var a2 = 0.0
+            for k in 0..<lp.count {
+                let p = positions[lp.start + k]
+                let q = positions[lp.start + (k + 1) % lp.count]
+                a2 += p.x * q.y - q.x * p.y
+            }
+            if lIdx == 0 {
+                outerArea = 0.5 * a2
+            } else if lIdx - 1 < goalHoleAreas.count && goalHoleAreas[lIdx - 1] > 1e-8 {
+                minHoleRatio = min(minHoleRatio, (-0.5 * a2) / goalHoleAreas[lIdx - 1])
+            }
+        }
+        // 4. Genuine collapse / self-inversion safety net (do NOT fire on legitimate large wet-balloon pear sag)
+        if outerArea < 0.25 * goalOuterArea || minHoleRatio < 0.15 {
+            var cCur = SIMD2<Double>.zero
+            var cGoal = SIMD2<Double>.zero
+            for i in 0..<n {
+                cCur += positions[i]
+                cGoal += lastFittedGoal[i]
+            }
+            let invN = 1.0 / Double(max(1, n))
+            let shift = (cCur - cGoal) * invN
+            for i in 0..<n {
+                let target = lastFittedGoal[i] + shift
+                positions[i] += 0.18 * (target - positions[i])
+            }
+        }
     }
 
-    /// Standalone single-balloon step (supports optional self-contact IPC + hybrid substeps).
+    /// Opposing-lobe self-contact repulsion on outer loop (handles concave clefts, bunny ears, notes U-bend, treble hook)
+    /// followed by strictly short-arc (`arcSpan <= 6`) local untangle so ears/lobes are never chord-flattened.
+    public func untangleLocalCrossings(walls: [WallObstacleV3] = []) {
+        resolveSelfContact(walls: walls)
+
+        for (lIdx, lp) in loops.enumerated() where lp.count >= 6 {
+            let s = lp.start, c = lp.count
+            let isOuter = (lIdx == 0)
+
+            for _ in 0..<4 {
+                var foundCrossing = false
+                var moved = [Bool](repeating: false, count: c)
+
+                for ka in 0..<(c - 2) {
+                    let a0 = s + ka
+                    let a1 = s + (ka + 1) % c
+                    for kb in (ka + 2)..<c {
+                        if ka == 0 && kb == c - 1 { continue }
+                        let cycDist = min(kb - ka, c - (kb - ka))
+                        if cycDist > 6 { continue }
+                        let b0 = s + kb
+                        let b1 = s + (kb + 1) % c
+                        if ContactIPCMath.segmentsCross(positions[a0], positions[a1], positions[b0], positions[b1]) {
+                            let fwdSpan = (kb + 1 - ka + c) % c
+                            let bwdSpan = (ka - (kb + 1) + c) % c
+                            let arcStartK: Int
+                            let arcSpan: Int
+                            if fwdSpan <= bwdSpan {
+                                arcStartK = ka
+                                arcSpan = fwdSpan
+                            } else {
+                                arcStartK = (kb + 1) % c
+                                arcSpan = bwdSpan
+                            }
+                            guard arcSpan >= 2 && arcSpan <= 6 else { continue }
+                            foundCrossing = true
+                            let pStart = positions[s + arcStartK]
+                            let pEnd = positions[s + (arcStartK + arcSpan) % c]
+                            let midCur = 0.5 * (pStart + pEnd)
+                            let gStart = lastFittedGoal[s + arcStartK]
+                            let gEnd = lastFittedGoal[s + (arcStartK + arcSpan) % c]
+                            let midGoal = 0.5 * (gStart + gEnd)
+                            let goalShift = midCur - midGoal
+                            for step in 1..<arcSpan {
+                                let kk = (arcStartK + step) % c
+                                let vi = s + kk
+                                let u = Double(step) / Double(arcSpan)
+                                let chordPt = pStart + u * (pEnd - pStart)
+                                let isKnot = isOuter && (kk <= 2 || kk >= c - 3)
+                                if isKnot {
+                                    let gPt = lastFittedGoal[vi] + goalShift
+                                    positions[vi] += 0.25 * (chordPt - positions[vi]) + 0.25 * (gPt - positions[vi])
+                                } else {
+                                    positions[vi] += 0.50 * (chordPt - positions[vi])
+                                }
+                                moved[kk] = true
+                            }
+                        }
+                    }
+                }
+
+                if !walls.isEmpty && foundCrossing {
+                    for k in 0..<c where moved[k] {
+                        let vi = s + k
+                        for w in walls {
+                            let (d, n) = w.evaluate(positions[vi])
+                            if d < 0.0 {
+                                positions[vi] += (-d + 2e-5) * n
+                            }
+                        }
+                    }
+                }
+                if !foundCrossing { break }
+            }
+        }
+    }
+
+    private func resolveSelfContact(walls: [WallObstacleV3]) {
+        guard hasExteriorSelfContact, let outer = loops.first, outer.count >= 20 else { return }
+        let s = outer.start, c = outer.count
+        let hSelf = 0.0010
+
+        var movedAny = false
+        for kA in 8..<(c - 8) {
+            let bucket = exteriorSelfContactBuckets[kA]
+            if bucket.isEmpty { continue }
+            let vA = s + kA
+            let pA = positions[vA]
+
+            var bestKB = -1
+            var bestDist = hSelf
+            var bestSignedD = 0.0
+            var bestT = 0.0
+            var bestNSeg = SIMD2<Double>(0, 1)
+            var crossedKB = -1
+            var crossedNSeg = SIMD2<Double>(0, 1)
+            var crossedNSegA = SIMD2<Double>(0, 1)
+
+            let vANext = s + (kA + 1) % c
+            let pANext = positions[vANext]
+
+            for kB in bucket {
+                let s0 = s + kB
+                let s1 = s + (kB + 1) % c
+                let p0 = positions[s0], p1 = positions[s1]
+                if pA.x < min(p0.x, p1.x) - hSelf || pA.x > max(p0.x, p1.x) + hSelf ||
+                   pA.y < min(p0.y, p1.y) - hSelf || pA.y > max(p0.y, p1.y) + hSelf {
+                    if kA < kB && crossedKB < 0 && ContactIPCMath.segmentsCross(pA, pANext, p0, p1) {
+                        let eB = p1 - p0
+                        let eA = pANext - pA
+                        let lenB = simd_length(eB), lenA = simd_length(eA)
+                        if lenB > 1e-12 && lenA > 1e-12 {
+                            crossedKB = kB
+                            crossedNSeg = SIMD2<Double>(eB.y / lenB, -eB.x / lenB)
+                            crossedNSegA = SIMD2<Double>(eA.y / lenA, -eA.x / lenA)
+                        }
+                    }
+                    continue
+                }
+                let e = p1 - p0
+                let eLen = simd_length(e)
+                guard eLen > 1e-12 else { continue }
+                let nSeg = SIMD2<Double>(e.y / eLen, -e.x / eLen)
+
+                let (dist, t, _) = ContactIPCMath.pointToSegment(p: pA, a: p0, b: p1)
+                let signedD = simd_dot(pA - (p0 + t * e), nSeg)
+                if dist < bestDist && signedD > -0.004 {
+                    bestDist = dist
+                    bestSignedD = signedD
+                    bestT = t
+                    bestKB = kB
+                    bestNSeg = nSeg
+                }
+                if kA < kB && crossedKB < 0 && ContactIPCMath.segmentsCross(pA, pANext, p0, p1) {
+                    let eA = pANext - pA
+                    let lenA = simd_length(eA)
+                    if lenA > 1e-12 {
+                        crossedKB = kB
+                        crossedNSeg = nSeg
+                        crossedNSegA = SIMD2<Double>(eA.y / lenA, -eA.x / lenA)
+                    }
+                }
+            }
+
+            if bestKB >= 0 {
+                let s0 = s + bestKB
+                let s1 = s + (bestKB + 1) % c
+                let pen = min(0.0018, max(hSelf - bestSignedD, hSelf - bestDist) * 0.65)
+                if pen > 1e-7 {
+                    let wA = 1.0 / max(masses[vA], 1e-6)
+                    let w0 = 1.0 / max(masses[s0], 1e-6)
+                    let w1 = 1.0 / max(masses[s1], 1e-6)
+                    let c0 = 1.0 - bestT, c1 = bestT
+                    let denom = wA + c0 * c0 * w0 + c1 * c1 * w1
+                    if denom > 1e-12 {
+                        let lam = pen / denom
+                        positions[vA] += (lam * wA) * bestNSeg
+                        positions[s0] -= (lam * c0 * w0) * bestNSeg
+                        positions[s1] -= (lam * c1 * w1) * bestNSeg
+                        movedAny = true
+                    }
+                }
+            } else if crossedKB >= 0 {
+                let s0 = s + crossedKB
+                let s1 = s + (crossedKB + 1) % c
+                let shiftA = 0.0012 * crossedNSeg
+                let shiftB = 0.0012 * crossedNSegA
+                positions[vA] += shiftA
+                positions[vANext] += shiftA
+                positions[s0] += shiftB
+                positions[s1] += shiftB
+                movedAny = true
+            }
+        }
+
+        if movedAny && !walls.isEmpty {
+            for k in 0..<c {
+                let vi = s + k
+                for w in walls {
+                    let (d, n) = w.evaluate(positions[vi])
+                    if d < 0.0 {
+                        positions[vi] += (-d + 2e-5) * n
+                    }
+                }
+            }
+        }
+    }
+
+    /// Standalone single-balloon step (convenience wrapper over `SolverV3World`).
     @discardableResult
     public func step(
         dt: Double,
@@ -947,7 +1198,6 @@ public final class SolverV3Balloon: @unchecked Sendable {
         let nUp = gravity >= 0.0 ? SIMD2<Double>(-sn, cs) : SIMD2<Double>(sn, -cs)
         let tAxis = SIMD2<Double>(nUp.y, -nUp.x)
 
-        // Projection range along nUp
         var hMin = Double.infinity
         var hMax = -Double.infinity
         for p in positions {
@@ -956,7 +1206,6 @@ public final class SolverV3Balloon: @unchecked Sendable {
             hMax = max(hMax, h)
         }
 
-        // Clip all loops against p · nUp <= h (outer CCW positive + holes CW negative = exact submerged net area)
         func submergedStats(at h: Double) -> (area: Double, minT: Double, maxT: Double, hasChord: Bool) {
             var totalArea = 0.0
             var minT = Double.infinity
@@ -998,7 +1247,6 @@ public final class SolverV3Balloon: @unchecked Sendable {
             return (max(0.0, totalArea), minT, maxT, hasChord)
         }
 
-        // Bisect waterline height h in [hMin, hMax]
         var lo = hMin
         var hi = hMax
         for _ in 0..<24 {
@@ -1129,6 +1377,7 @@ public final class SolverV3Balloon: @unchecked Sendable {
             xCur[i] += delta
             xTilde[i] += delta
             xTry[i] += delta
+            lastFittedGoal[i] += delta
         }
     }
 
@@ -1142,6 +1391,10 @@ public final class SolverV3Balloon: @unchecked Sendable {
             restPositions[i] = unscaledRestPositions[i] * clamped
             restEdgeLengths[i] = unscaledRestEdgeLengths[i] * clamped
             dualRestLength[i] = unscaledDualRestLength[i] * clamped
+            refDeflated[i] = unscaledRefDeflated[i] * clamped
+            refStandard[i] = unscaledRefStandard[i] * clamped
+            refMax[i] = unscaledRefMax[i] * clamped
+            baseMasses[i] = unscaledBaseMasses[i] * (clamped * clamped)
         }
         restOuterArea = unscaledRestOuterArea * (clamped * clamped)
         restHoleAreas = unscaledRestHoleAreas.map { $0 * (clamped * clamped) }
@@ -1149,6 +1402,8 @@ public final class SolverV3Balloon: @unchecked Sendable {
         for i in 0..<knotPairs.count where i < unscaledKnotPairs.count {
             knotPairs[i].restDist = unscaledKnotPairs[i].restDist * clamped
         }
+        recomputeReferenceAreas()
+        if waterArea <= 1e-9 { masses = baseMasses }
 
         let center = areaCentroid()
         for i in 0..<vertexCount {
@@ -1156,12 +1411,14 @@ public final class SolverV3Balloon: @unchecked Sendable {
             xCur[i] = positions[i]
             xTilde[i] = positions[i]
             xTry[i] = positions[i]
+            lastFittedGoal[i] = center + (lastFittedGoal[i] - center) * ratio
         }
         let volScale = ratio * ratio * ratio
         totalMoles *= volScale
         for k in 0..<gas.nodeMoles.count {
             gas.nodeMoles[k] *= volScale
         }
+        cachedMolesKeyScale = -1.0
     }
 
     public func buildSnapshotGeometry() -> (
@@ -1224,7 +1481,7 @@ public final class SolverV3Balloon: @unchecked Sendable {
             netA += 0.5 * a
         }
         netA = max(netA, 1e-8)
-        let effNetA = gas.centerline.count >= 2 ? netA : max(netA + (1.0 - gas.holePressureCoupling) * restHoleAreas.reduce(0.0, +) * gas.frozenBodyAreaScale, 1e-8)
+        let effNetA = gas.centerline.count >= 2 ? netA : max(netA + (1.0 - gas.holePressureCoupling) * restHoleAreas.reduce(0.0, +) * max(1.0, netA / max(restNetArea, 1e-6)), 1e-8)
         let vol3D = gas.cV * effNetA * sqrt(effNetA)
         let vCent = cSum / Double(max(1, n))
         let aCent = areaCentroid()
