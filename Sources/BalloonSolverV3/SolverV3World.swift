@@ -286,7 +286,7 @@ public final class SolverV3World: @unchecked Sendable {
 
             // Solve island system via block-diagonal Arrow-Bordered Cyclic-Banded LDL^T PCG
             let hasContacts = !activeContacts.isEmpty
-            let maxPCG = hasContacts ? (mCount > 1 ? 8 : 6) : 2
+            let maxPCG = hasContacts ? (mCount > 1 ? 8 : 6) : 4
             let pcgIt = solvePCG(
                 scratch: &islandPCG,
                 rhs: islandRHS,

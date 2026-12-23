@@ -5,6 +5,7 @@ import BalloonCore
 public enum WallObstacleV3: Sendable, Equatable {
     case halfPlane(normal: SIMD2<Double>, offset: Double)
     case roundedRect(sdf: RoundedRectSDF, slack: Double = 0.0)
+    case displayUnion(rects: [BoardRect])
 
     public static func floor(y: Double) -> WallObstacleV3 {
         .halfPlane(normal: SIMD2(0, 1), offset: y)
@@ -32,6 +33,10 @@ public enum WallObstacleV3: Sendable, Equatable {
             return .halfPlane(normal: normal, offset: offset - slack)
         case let .roundedRect(sdf, oldSlack):
             return .roundedRect(sdf: sdf, slack: oldSlack + slack)
+        case let .displayUnion(rects):
+            return .displayUnion(rects: rects.map {
+                BoardRect(x: $0.x - slack, y: $0.y - slack, width: $0.width + 2.0 * slack, height: $0.height + 2.0 * slack)
+            })
         }
     }
 
@@ -43,6 +48,45 @@ public enum WallObstacleV3: Sendable, Equatable {
         case let .roundedRect(sdf, slack):
             let res = sdf.evaluate(Vector2(x: p.x, y: p.y))
             return (res.distance + slack, SIMD2(res.normal.x, res.normal.y))
+        case let .displayUnion(rects):
+            guard !rects.isEmpty else { return (1.0, SIMD2(0, 1)) }
+            var bestInsideDist = -Double.infinity
+            var bestInsideNormal = SIMD2<Double>(0, 1)
+            var bestOutsideDist = Double.infinity
+            var bestOutsideNormal = SIMD2<Double>(0, 1)
+            var isInside = false
+            for r in rects {
+                if p.x >= r.minX && p.x <= r.maxX && p.y >= r.minY && p.y <= r.maxY {
+                    isInside = true
+                    let dL = p.x - r.minX
+                    let dR = r.maxX - p.x
+                    let dB = p.y - r.minY
+                    let dT = r.maxY - p.y
+                    var m = dL
+                    var n = SIMD2<Double>(1, 0)
+                    if dR < m { m = dR; n = SIMD2<Double>(-1, 0) }
+                    if dB < m { m = dB; n = SIMD2<Double>(0, 1) }
+                    if dT < m { m = dT; n = SIMD2<Double>(0, -1) }
+                    if m > bestInsideDist {
+                        bestInsideDist = m
+                        bestInsideNormal = n
+                    }
+                } else if !isInside {
+                    let cx = min(max(p.x, r.minX), r.maxX)
+                    let cy = min(max(p.y, r.minY), r.maxY)
+                    let dx = cx - p.x
+                    let dy = cy - p.y
+                    let d = sqrt(dx * dx + dy * dy)
+                    if d < bestOutsideDist {
+                        bestOutsideDist = d
+                        bestOutsideNormal = d > 1e-12 ? SIMD2(dx / d, dy / d) : SIMD2(0, 1)
+                    }
+                }
+            }
+            if isInside {
+                return (bestInsideDist, bestInsideNormal)
+            }
+            return (-bestOutsideDist, bestOutsideNormal)
         }
     }
 }

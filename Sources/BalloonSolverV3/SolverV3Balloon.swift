@@ -1,4 +1,5 @@
 import Foundation
+import simd
 import BalloonCore
 
 /// Unified, zero-allocation, checked-exclusivity 2D soft-body balloon state & physics core (`SolverV3`).
@@ -10,8 +11,8 @@ public final class SolverV3Balloon: @unchecked Sendable {
     public let shape: String
     public var positions: [SIMD2<Double>]
     public var velocities: [SIMD2<Double>]
-    public let restPositions: [SIMD2<Double>]
-    public let restEdgeLengths: [Double]
+    public var restPositions: [SIMD2<Double>]
+    public var restEdgeLengths: [Double]
     public let restCurvature: [Double]
     public let baseMoldWeight: [Double]
     public let thicknessProfile: [Double]
@@ -19,6 +20,14 @@ public final class SolverV3Balloon: @unchecked Sendable {
     public let loops: [LoopInfo]
     public let nozzle: NozzleIndices
     public let vertexCount: Int
+    public let unscaledRestPositions: [SIMD2<Double>]
+    public let unscaledRestEdgeLengths: [Double]
+    public let unscaledRestOuterArea: Double
+    public let unscaledRestHoleAreas: [Double]
+    public let unscaledRestNetArea: Double
+    public let unscaledDualRestLength: [Double]
+    public let unscaledKnotPairs: [(a: Int, b: Int, restDist: Double, stiffness: Double)]
+    public private(set) var linearSizeScale: Double = 1.0
 
     public var masses: [Double]
     public var totalMoles: Double
@@ -26,6 +35,7 @@ public final class SolverV3Balloon: @unchecked Sendable {
     public var softness: Double = 50.0       // 0 = frozen shape, 50 = default, 100 = zero tension (max vol capped)
     public var neckSoftness: Double = 50.0   // 0..100 governs neck/shoulder compliance
     public var isTied: Bool = true
+    public var gravityAccel: Double = PhysicsConstants.standardGravity
     public var airDrag: Double = 0.65
     public var bendStiffness: Double = 9.0e-6
     public var baseMoldStiffness: Double = 22.0
@@ -33,11 +43,12 @@ public final class SolverV3Balloon: @unchecked Sendable {
     public var wallContactK: Double = 1.4e6
 
     // Precomputed rest invariants
-    public let restOuterArea: Double
-    public let restHoleAreas: [Double]
-    public let restNetArea: Double
-    public let dualRestLength: [Double]
+    public var restOuterArea: Double
+    public var restHoleAreas: [Double]
+    public var restNetArea: Double
+    public var dualRestLength: [Double]
     public var gas: GasCavityModel
+    public var externalForces: [SIMD2<Double>]
 
     // 6-vertex shear-braced knot pairs: (a, b, restDist, stiffness)
     public var knotPairs: [(a: Int, b: Int, restDist: Double, stiffness: Double)] = []
@@ -54,6 +65,7 @@ public final class SolverV3Balloon: @unchecked Sendable {
     public var gradA: [SIMD2<Double>]
     public var lBarLagged: [Double]
     public var effMoldW: [Double]
+    public var effMoldWSum: Double = 0.0
     public var moldTarget: [SIMD2<Double>]
     public var hasMoldTarget: Bool = false
     public var pcgScratch: PCGScratch = PCGScratch()
@@ -65,10 +77,13 @@ public final class SolverV3Balloon: @unchecked Sendable {
     public var lastPCGIters: Int = 0
     public var armijoFallbacks: Int = 0
 
-    // Optional grab / pointer constraint
+    // Optional grab / pointer & Gaussian soft-anchor constraints
     public var grabVertex: Int? = nil
     public var grabTarget: SIMD2<Double>? = nil
     public var grabStiffness: Double = 0.0
+    public var anchorWeights: [Double] = []
+    public var anchorTarget: SIMD2<Double>? = nil
+    public var anchorStiffness: Double = 0.0
 
     public init(
         id: Int = 1,
@@ -87,9 +102,13 @@ public final class SolverV3Balloon: @unchecked Sendable {
 
         let rest = asset.restPositions.map { SIMD2<Double>($0.x, $0.y) }
         self.restPositions = rest
+        self.unscaledRestPositions = rest
         self.positions = rest
         self.velocities = [SIMD2<Double>](repeating: .zero, count: n)
-        self.restEdgeLengths = asset.restEdgeLengths.map { max($0, 1e-6) }
+        self.externalForces = [SIMD2<Double>](repeating: .zero, count: n)
+        let rLengths = asset.restEdgeLengths.map { max($0, 1e-6) }
+        self.restEdgeLengths = rLengths
+        self.unscaledRestEdgeLengths = rLengths
         self.restCurvature = asset.restCurvature
         self.baseMoldWeight = asset.moldWeight
         self.thicknessProfile = asset.thicknessProfile
@@ -113,6 +132,7 @@ public final class SolverV3Balloon: @unchecked Sendable {
         self.edgeNext = nxt
         self.edgePrev = prv
         self.dualRestLength = dualL
+        self.unscaledDualRestLength = dualL
 
         // Masses proportional to dual rest arc length (1.8x denser on knot cluster)
         let totalDual = max(dualL.reduce(0.0, +), 1e-9)
@@ -142,6 +162,9 @@ public final class SolverV3Balloon: @unchecked Sendable {
         self.restOuterArea = oArea
         self.restHoleAreas = hAreas
         self.restNetArea = max(oArea - hAreas.reduce(0.0, +), 1e-6)
+        self.unscaledRestOuterArea = self.restOuterArea
+        self.unscaledRestHoleAreas = self.restHoleAreas
+        self.unscaledRestNetArea = self.restNetArea
 
         // Default mold stiffness scaled gently so sculpted shapes hold silhouette without stiffness
         if let moldStiffness {
@@ -172,6 +195,7 @@ public final class SolverV3Balloon: @unchecked Sendable {
                 (oc - 1, oc - 3, dist0(oc - 1, oc - 3), 450.0),
             ]
         }
+        self.unscaledKnotPairs = self.knotPairs
 
         // Pre-build per-loop Arrow-Bordered Cyclic LDL^T preconditioners
         var factorizers: [ArrowBorderedCyclicLDL] = []
@@ -331,6 +355,23 @@ public final class SolverV3Balloon: @unchecked Sendable {
                 }
             }
         }
+        // Center moldTarget wrt effMoldW across all loops so mold energy is strictly translation-invariant
+        var totalW = 0.0
+        var cm = SIMD2<Double>.zero
+        for i in 0..<vertexCount {
+            let w = effMoldW[i]
+            if w > 0.0 {
+                totalW += w
+                cm += w * moldTarget[i]
+            }
+        }
+        effMoldWSum = totalW
+        if totalW > 1e-12 {
+            cm /= totalW
+            for i in 0..<vertexCount where effMoldW[i] > 0.0 {
+                moldTarget[i] -= cm
+            }
+        }
     }
 
     /// Evaluates exact total intrinsic + gas + wall energy `E(x)`, exact gradient `grad(x)`,
@@ -363,14 +404,15 @@ public final class SolverV3Balloon: @unchecked Sendable {
             return 0
         }
 
-        // 1. Implicit BDF1 Inertia + Gravity
-        let gAcc = PhysicsConstants.standardGravity
+        // 1. Implicit BDF1 Inertia + Gravity + External Forces
+        let gAcc = self.gravityAccel
         for i in 0..<n {
             let mi = masses[i]
             let dxIn = x[i] - xTilde[i]
             let wIn = mi * invDt2
-            energy += 0.5 * wIn * (dxIn.x * dxIn.x + dxIn.y * dxIn.y) + mi * gAcc * x[i].y
-            grad[i] += wIn * dxIn + SIMD2(0.0, mi * gAcc)
+            let fe = externalForces[i]
+            energy += 0.5 * wIn * (dxIn.x * dxIn.x + dxIn.y * dxIn.y) + mi * gAcc * x[i].y - (fe.x * x[i].x + fe.y * x[i].y)
+            grad[i] += wIn * dxIn + SIMD2(0.0, mi * gAcc) - fe
             if buildHessian {
                 let fIdx = factorizerForVertex(i)
                 loopFactorizers[fIdx].addBlock2x2(globalI: i, globalJ: i, k00: wIn, k01: 0, k10: 0, k11: wIn)
@@ -527,12 +569,18 @@ public final class SolverV3Balloon: @unchecked Sendable {
             }
         }
 
-        // 5. Frozen Body-Only Co-Rotational Soft Mold Energy
-        if hasMoldTarget {
+        // 5. Frozen Body-Only Co-Rotational Soft Mold Energy (strictly translation-invariant)
+        if hasMoldTarget && effMoldWSum > 1e-12 {
+            var cx = SIMD2<Double>.zero
+            for i in 0..<n {
+                let wm = effMoldW[i]
+                if wm > 0.0 { cx += wm * x[i] }
+            }
+            cx /= effMoldWSum
             for i in 0..<n {
                 let wm = effMoldW[i]
                 if wm <= 0.0 { continue }
-                let diff = x[i] - moldTarget[i]
+                let diff = (x[i] - cx) - moldTarget[i]
                 energy += 0.5 * wm * (diff.x * diff.x + diff.y * diff.y)
                 grad[i] += wm * diff
                 if buildHessian {
@@ -570,7 +618,7 @@ public final class SolverV3Balloon: @unchecked Sendable {
             }
         }
 
-        // 7. Optional Grab Spring
+        // 7. Optional Grab & Multi-Vertex Gaussian Soft-Anchor Springs
         if let gv = grabVertex, let gt = grabTarget, grabStiffness > 0.0, gv < n {
             let dg = x[gv] - gt
             energy += 0.5 * grabStiffness * (dg.x * dg.x + dg.y * dg.y)
@@ -578,6 +626,24 @@ public final class SolverV3Balloon: @unchecked Sendable {
             if buildHessian {
                 let fIdx = factorizerForVertex(gv)
                 loopFactorizers[fIdx].addBlock2x2(globalI: gv, globalJ: gv, k00: grabStiffness, k01: 0, k10: 0, k11: grabStiffness)
+            }
+        }
+        if let tgt = anchorTarget, anchorStiffness > 0.0, anchorWeights.count == n {
+            var pA = SIMD2<Double>.zero
+            for i in 0..<n where anchorWeights[i] != 0.0 {
+                pA += anchorWeights[i] * x[i]
+            }
+            let err = pA - tgt
+            energy += 0.5 * anchorStiffness * (err.x * err.x + err.y * err.y)
+            for i in 0..<n {
+                let wi = anchorWeights[i]
+                if wi == 0.0 { continue }
+                grad[i] += (anchorStiffness * wi) * err
+                if buildHessian {
+                    let d = anchorStiffness * wi * wi
+                    let fIdx = factorizerForVertex(i)
+                    loopFactorizers[fIdx].addBlock2x2(globalI: i, globalJ: i, k00: d, k01: 0, k10: 0, k11: d)
+                }
             }
         }
 
@@ -633,12 +699,35 @@ public final class SolverV3Balloon: @unchecked Sendable {
         let invDt2 = 1.0 / (dt * dt)
         let tScale = effectiveTensionScale()
 
-        // 1. Inertia + frozen mold + grab
+        // 1. Inertia + frozen mold + grab + soft-anchor
         for i in 0..<n {
             var diag = masses[i] * invDt2 + 1e-8
             if hasMoldTarget { diag += effMoldW[i] }
             if let gv = grabVertex, gv == i, grabStiffness > 0.0 { diag += grabStiffness }
             av[avOffset + i] = diag * v[vOffset + i]
+        }
+        if hasMoldTarget && effMoldWSum > 1e-12 {
+            var vm = SIMD2<Double>.zero
+            for i in 0..<n {
+                let wm = effMoldW[i]
+                if wm > 0.0 { vm += wm * v[vOffset + i] }
+            }
+            vm /= effMoldWSum
+            for i in 0..<n {
+                let wm = effMoldW[i]
+                if wm > 0.0 { av[avOffset + i] -= wm * vm }
+            }
+        }
+        if anchorTarget != nil, anchorStiffness > 0.0, anchorWeights.count == n {
+            var dvA = SIMD2<Double>.zero
+            for j in 0..<n {
+                let wj = anchorWeights[j]
+                if wj != 0.0 { dvA += wj * v[vOffset + j] }
+            }
+            for i in 0..<n {
+                let wi = anchorWeights[i]
+                if wi != 0.0 { av[avOffset + i] += (anchorStiffness * wi) * dvA }
+            }
         }
 
         // 2. Membrane edges
@@ -767,5 +856,156 @@ public final class SolverV3Balloon: @unchecked Sendable {
             }
         }
         return (lastNewtonIters, lastPCGIters, minW * 1000.0, maxLam)
+    }
+
+    // MARK: - Runtime World Helpers (Size Scaling, Translation & Snapshot Geometry)
+
+    public func vertexCentroid() -> SIMD2<Double> {
+        guard vertexCount > 0 else { return .zero }
+        var sum = SIMD2<Double>.zero
+        for p in positions { sum += p }
+        return sum / Double(vertexCount)
+    }
+
+    public func areaCentroid() -> SIMD2<Double> {
+        guard let ref = positions.first else { return .zero }
+        var area = 0.0
+        var mx = 0.0
+        var my = 0.0
+        for (lIdx, lp) in loops.enumerated() where lp.count >= 3 {
+            var a = 0.0, cx = 0.0, cy = 0.0
+            for k in 0..<lp.count {
+                let p = positions[lp.start + k]
+                let q = positions[lp.start + (k + 1) % lp.count]
+                let px = p.x - ref.x, py = p.y - ref.y
+                let qx = q.x - ref.x, qy = q.y - ref.y
+                let cross = px * qy - qx * py
+                a += cross; cx += (px + qx) * cross; cy += (py + qy) * cross
+            }
+            let sign = (lIdx == 0 ? 1.0 : -1.0) * (a < 0 ? -1.0 : 1.0)
+            area += sign * a * 0.5
+            mx += sign * cx / 6.0
+            my += sign * cy / 6.0
+        }
+        guard area.isFinite, abs(area) > 1e-12 else { return vertexCentroid() }
+        return SIMD2(ref.x + mx / area, ref.y + my / area)
+    }
+
+    public func translate(by delta: SIMD2<Double>) {
+        guard delta.x != 0.0 || delta.y != 0.0 else { return }
+        for i in 0..<vertexCount {
+            positions[i] += delta
+            xCur[i] += delta
+            xTilde[i] += delta
+            xTry[i] += delta
+        }
+    }
+
+    public func setLinearSizeScale(_ newScale: Double) {
+        let clamped = min(max(newScale.isFinite ? newScale : 1.0, 0.25), 4.0)
+        guard abs(clamped - linearSizeScale) > 1e-6 else { return }
+        let ratio = clamped / linearSizeScale
+        linearSizeScale = clamped
+
+        for i in 0..<vertexCount {
+            restPositions[i] = unscaledRestPositions[i] * clamped
+            restEdgeLengths[i] = unscaledRestEdgeLengths[i] * clamped
+            dualRestLength[i] = unscaledDualRestLength[i] * clamped
+        }
+        restOuterArea = unscaledRestOuterArea * (clamped * clamped)
+        restHoleAreas = unscaledRestHoleAreas.map { $0 * (clamped * clamped) }
+        restNetArea = unscaledRestNetArea * (clamped * clamped)
+        for i in 0..<knotPairs.count where i < unscaledKnotPairs.count {
+            knotPairs[i].restDist = unscaledKnotPairs[i].restDist * clamped
+        }
+
+        let center = areaCentroid()
+        for i in 0..<vertexCount {
+            positions[i] = center + (positions[i] - center) * ratio
+            xCur[i] = positions[i]
+            xTilde[i] = positions[i]
+            xTry[i] = positions[i]
+        }
+        let volScale = ratio * ratio * ratio
+        totalMoles *= volScale
+        for k in 0..<gas.nodeMoles.count {
+            gas.nodeMoles[k] *= volScale
+        }
+    }
+
+    public func buildSnapshotGeometry() -> (
+        vertices: [SIMD2<Float>],
+        loopSizes: [Int],
+        lambdaPerVertex: [Float],
+        nozzle: NozzleSnapshot,
+        centroid: SIMD2<Float>,
+        areaCentroid: SIMD2<Float>,
+        netArea: Double,
+        volume3D: Double
+    ) {
+        let n = vertexCount
+        var verts = [SIMD2<Float>](repeating: .zero, count: n)
+        var lamPerVert = [Float](repeating: 1.0, count: n)
+        var cSum = SIMD2<Double>.zero
+
+        for i in 0..<n {
+            let p = positions[i]
+            verts[i] = SIMD2<Float>(Float(p.x), Float(p.y))
+            cSum += p
+            let prev = edgePrev[i]
+            let next = edgeNext[i]
+            let l1 = simd_length(p - positions[prev]) / max(restEdgeLengths[prev], 1e-8)
+            let l2 = simd_length(positions[next] - p) / max(restEdgeLengths[i], 1e-8)
+            lamPerVert[i] = Float(min(0.5 * (l1 + l2), material.lambdaMax))
+        }
+
+        let oc = loops.first?.count ?? n
+        let loopSizes = loops.isEmpty ? [n] : loops.map(\.count)
+        let kA = nozzle.knot.first ?? max(0, oc - 2)
+        let kB = nozzle.knot.last ?? min(n - 1, 1)
+        let lA = nozzle.lips.first ?? max(0, oc - 1)
+        let lB = nozzle.lips.last ?? 0
+        let knotMid = 0.5 * (positions[min(kA, n - 1)] + positions[min(kB, n - 1)])
+        let lipMid = 0.5 * (positions[min(lA, n - 1)] + positions[min(lB, n - 1)])
+        let lipWidth = Float(simd_length(positions[min(lA, n - 1)] - positions[min(lB, n - 1)]))
+        var axis = lipMid - knotMid
+        let aLen = simd_length(axis)
+        if aLen > 1e-8 {
+            axis /= aLen
+        } else {
+            axis = SIMD2(nozzle.axis.x, nozzle.axis.y)
+        }
+        let nozSnap = NozzleSnapshot(
+            base: SIMD2<Float>(Float(knotMid.x), Float(knotMid.y)),
+            axis: SIMD2<Float>(Float(axis.x), Float(axis.y)),
+            isTied: isTied,
+            lipWidth: lipWidth
+        )
+
+        var netA = 0.0
+        for lp in loops where lp.count >= 3 {
+            var a = 0.0
+            for k in 0..<lp.count {
+                let p = positions[lp.start + k]
+                let q = positions[lp.start + (k + 1) % lp.count]
+                a += p.x * q.y - q.x * p.y
+            }
+            netA += 0.5 * a
+        }
+        netA = max(netA, 1e-8)
+        let effNetA = gas.centerline.count >= 2 ? netA : max(netA + (1.0 - gas.holePressureCoupling) * restHoleAreas.reduce(0.0, +) * gas.frozenBodyAreaScale, 1e-8)
+        let vol3D = gas.cV * effNetA * sqrt(effNetA)
+        let vCent = cSum / Double(max(1, n))
+        let aCent = areaCentroid()
+        return (
+            verts,
+            loopSizes,
+            lamPerVert,
+            nozSnap,
+            SIMD2<Float>(Float(vCent.x), Float(vCent.y)),
+            SIMD2<Float>(Float(aCent.x), Float(aCent.y)),
+            netA,
+            vol3D
+        )
     }
 }
