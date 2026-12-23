@@ -1,12 +1,24 @@
 # BalloonSpace当前状态
 
-本页记录 BalloonSpace 2D。2026-11-20 本机开发从冻结基线续接，Windows 移植保持冻结。2026-11-23 用户确认本机 2D 可以按独立职责并行推进，锁屏期间做离屏工作（`Sentinel_219525abcebc819190f5a489c50af459`）。
+本页记录 BalloonSpace 2D。2026-12-23 在 `refactor/2d-solver` 分支完成 **BalloonSpace V3 全量重构（Phase 1–4）** 并保留历史 1.5.x 记录于下方。
 
-2026-11-25 用户明确授权本机推进 3D 模型、资产和物理，并新增独立的 Apple Silicon macOS 项目 BalloonBox（`Sentinel_c734b4b47af48191b6041d1dc502a342`）。BalloonBox 现阶段开发主要在本机完成，与 3D 资产和物理工作并行，按实际进展合流。
+现行需求与约束见[确认需求](docs/requirements/confirmed-current.md)、[约束](docs/requirements/constraints.md)、[长期用户要求](docs/requirements/user-guidance-20261030/README.md)与 [V3 重构蓝图与约束](docs/refactor/v3-refactor-blueprint-and-constraints.md)。
 
-现行需求与约束见[确认需求](docs/requirements/confirmed-current.md)、[约束](docs/requirements/constraints.md)和[长期用户要求](docs/requirements/user-guidance-20261030/README.md)。
+## V3 重构完成状态（2026-12-23，`refactor/2d-solver`）
 
-## 源码和交付身份
+- **核心物理与几何**：
+  - Schema v2 单一资产合约（`balloonmesh/2.0`，[Resources/meshes-v2](Resources/meshes-v2)），7 族统一按弧长平滑重采样、零负权重调和内部网格（`0f990097`）。
+  - `BalloonSolverV3`（[Sources/BalloonSolverV3](Sources/BalloonSolverV3)）：Implicit BDF1 + Arrow-Bordered Cyclic-Banded LDL^T PCG + Teran SPD 弹性斜率 + 2D IPC/CCD 接触、零负体积、零自交、零 `-enforce-exclusivity=unchecked`（`0fc28026`、`90b397d6`、`91c2c4f5`）。
+  - **Wet-Cavity Hydrostatics**（Phase 4.1）：倾角晃动摆 + 精确 Sutherland-Hodgman 水线二分 + 散度定理边界静水压与浸没惯性质量分布，`LiquidSurfaceSnapshot` 直通 Metal 着色器，无双算重力。
+  - **SVG v2 Single Contract**（Phase 4.2）：新增 [Sources/BalloonMeshKit/SVGv2Pipeline.swift](Sources/BalloonMeshKit/SVGv2Pipeline.swift)，支持简单与带孔 SVG 一步生成 `BalloonMeshAssetV2` 并接入 `CustomShapeRuntimeSession` / `BalloonSimulationCoordinator`。
+- **渲染与协调器收口**：单 pass memoryless 4x MSAA Metal 渲染管线 + `BalloonRenderer` 直传 V2 interior（`4806c1f8`）；`AppDelegate` 收口为 4 个职责清晰的协调器并删除 55+ 个退役旧文件与 `sidepress-probe`（`bc5343fb`、`91c2c4f5`），完整保留 `packaging/Info.plist` (`dev.kion.balloonspace`) 与 `packaging/SVGNext-Info.plist` (`com.balloonspace.svg-next-candidate`)。
+- **最近一次 Release 全量核验（2026-12-23）**：
+  - `scripts/dev/run_release_tests.sh --disable-sandbox --filter "BalloonCoreTests|BalloonMeshKitTests|BalloonSolverV3Tests|BalloonSpaceAppTests"`：4 个目标 29 suites **137/137 全部通过**（`BalloonSpaceAppTests` 68/68、`BalloonSolverV3Tests` 15/15、`BalloonMeshKitTests` 26/26、`BalloonCoreTests` 28/28 含 1 项预期 skip `testGasMolarMassOverride`）。
+  - `swift build -c release --product BalloonSpace --product balloonctl`：编译通过（`2.06s`）。
+  - `v3-verify --phase2`：CPU 单球 `round` median `0.896 ms/step`（p95 `0.972 ms`）、`donut` median `1.310 ms/step`（p95 `1.420 ms`）、3 球接触 median `3.874 ms/step`；7 族 `hsqz100` / 地面弹跳 / 双球接触 / `notes` 充气 / 极端甩动全部 PASS（`maxWallPen=0.000mm`、`selfX=0`、`interCrossings=0`、`tightContactGap=0.08mm`）。
+  - Metal 视觉与 60 fps 视频均通过 `read_file` 逐帧抽检（位于 `$TMPDIR/balloonspace-phase2-verify/`、`$TMPDIR/balloonspace-phase3-verify/`、`$TMPDIR/balloonspace-phase4-verify/`）；可用磁盘空间 `51 Gi`（远高于 10 GiB 下限），远端仅 `origin/main` 与 `origin/refactor/2d-solver` 两个分支。
+
+## 源码和交付身份（历史记录）
 
 本机生产源码基准对应1.5.17 build43。2026-11-15交付核验记录348项生产输入，指纹为`e9489f57b35c30e50c21d94e38fc2acedc1d162be2065a3c793188be2aa2eb5a`；源基准原提交`c3df95ef744bf1d7206fb28b5f2c0d83893c0c4b`映射为`3a8b386afbd4023933ee13fd1de07ddda8268a10`。[核验回执](data/investigations/project-cleanup-audit-20261115/FINAL-VERIFICATION.json)记录当时的输入、交付包与核验范围。保留的App为1.2.2比较基线、1.3.0正式交付和1.5.17候选。
 

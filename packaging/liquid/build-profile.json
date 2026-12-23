@@ -217,6 +217,7 @@
       "Resampler.swift",
       "SmoothAssetResampler.swift",
       "SVGOutline.swift",
+      "SVGv2Pipeline.swift",
       "Triangulator.swift"
     ]
   }

@@ -23,4 +23,16 @@ final class CustomShapeRuntimeSession {
         self.world = SolverV3RuntimeWorld(settings: PhysicsSettings())
         _ = self.world.step(dt: 0, obstacles: .empty, commands: [.registerMesh(asset)])
     }
+
+    init(v2Asset: BalloonMeshAssetV2, expectedShapeID: String, expectedSourceSHA256: String? = nil, assetSHA256: String? = nil) throws {
+        guard v2Asset.shape == expectedShapeID, expectedShapeID.hasPrefix("custom:") else {
+            throw LoadError.identityMismatch
+        }
+        self.assetSHA256 = assetSHA256
+        self.shapeID = expectedShapeID
+        self.sourceSHA256 = expectedSourceSHA256 ?? ""
+        self.vertexCount = v2Asset.vertexCount
+        self.world = SolverV3RuntimeWorld(settings: PhysicsSettings())
+        self.world.registerAssetV2(v2Asset)
+    }
 }

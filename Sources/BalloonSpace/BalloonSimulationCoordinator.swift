@@ -269,6 +269,13 @@ final class BalloonSimulationCoordinator: @unchecked Sendable {
         _ = enqueue([.registerMesh(asset)])
     }
 
+    func registerCustomAssetV2(_ v2: BalloonMeshAssetV2, renderer: BalloonRenderer? = nil) {
+        renderer?.register(asset: v2.toLegacyAsset())
+        simQueue.async { [weak self] in
+            self?.world.registerAssetV2(v2)
+        }
+    }
+
     func replaceWorld(with commands: [WorldCommand], obstacles: ObstacleSnapshot = .empty) {
         simQueue.async { [weak self] in
             guard let self else { return }

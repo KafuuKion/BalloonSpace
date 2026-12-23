@@ -372,6 +372,23 @@ public final class SolverV3RuntimeWorld: @unchecked Sendable {
             snap.normalLayerEntryRemaining = entry.normalLayerEntryRemaining
             snap.areaCentroid = geo.areaCentroid
             snap.isAsleep = entry.isAsleep
+            if b.waterArea > 1e-9 && b.lastWaterFillFraction > 1e-4 {
+                let originF = SIMD2<Float>(Float(b.lastWaterlineOrigin.x), Float(b.lastWaterlineOrigin.y))
+                let normalF = SIMD2<Float>(Float(b.lastWaterlineNormal.x), Float(b.lastWaterlineNormal.y))
+                let waveLen = Float(2.0 * max(b.lastWaterlineWidth, 0.04))
+                let waveAmp = Float(b.sloshWaveAmp)
+                let fillFrac = Float(b.lastWaterFillFraction)
+                snap.liquidSurfaces = (0..<6).map { reg in
+                    LiquidSurfaceSnapshot(
+                        region: reg,
+                        origin: originF,
+                        normal: normalF,
+                        waveAmplitude: waveAmp,
+                        waveLength: waveLen,
+                        fillFraction: fillFrac
+                    )
+                }
+            }
             bSnaps.append(snap)
 
             if !speciesSet.contains(entry.species) {
@@ -572,7 +589,18 @@ public final class SolverV3RuntimeWorld: @unchecked Sendable {
 
         case let .setGas(id, species):
             if let idx = entryIndexByID[id] {
+                let wasLiquid = entries[idx].species.isLiquid
                 entries[idx].species = species
+                if species.isLiquid {
+                    if !wasLiquid || entries[idx].body.waterArea <= 1e-9 {
+                        let stdArea = entries[idx].body.restNetArea * BalloonCalibration.lambdaStd * BalloonCalibration.lambdaStd
+                        entries[idx].body.waterArea = 0.52 * stdArea
+                    }
+                    entries[idx].body.updateHydrostaticsAndMasses(dt: 0.0, gravity: environment.gravity.value)
+                } else if wasLiquid {
+                    entries[idx].body.waterArea = 0.0
+                    entries[idx].body.updateHydrostaticsAndMasses(dt: 0.0, gravity: environment.gravity.value)
+                }
                 wakeBalloon(at: idx)
             }
 
@@ -997,6 +1025,11 @@ public final class SolverV3RuntimeWorld: @unchecked Sendable {
             isSelected: false,
             body: body
         )
+        if nextGas.isLiquid {
+            let stdArea = body.restNetArea * BalloonCalibration.lambdaStd * BalloonCalibration.lambdaStd
+            body.waterArea = 0.52 * max(0.05, initialFill) * stdArea
+            body.updateHydrostaticsAndMasses(dt: 0.0, gravity: environment.gravity.value)
+        }
         entries.append(entry)
         entryIndexByID[id] = entries.count - 1
     }
@@ -1069,6 +1102,11 @@ public final class SolverV3RuntimeWorld: @unchecked Sendable {
             retreat: retreat,
             body: body
         )
+        if species.isLiquid {
+            let stdArea = body.restNetArea * BalloonCalibration.lambdaStd * BalloonCalibration.lambdaStd
+            body.waterArea = 0.52 * min(safeFill, 1.5) * stdArea
+            body.updateHydrostaticsAndMasses(dt: 0.0, gravity: environment.gravity.value)
+        }
         entries.append(entry)
         entryIndexByID[id] = entries.count - 1
     }
@@ -1270,6 +1308,11 @@ public final class SolverV3RuntimeWorld: @unchecked Sendable {
         // Untie automatically when emptied below 1% above empty rest threshold
         let mStd = standardMoles(for: b, sizeScale: s)
         let mEmpty = emptyMoles(for: b, sizeScale: s)
+        if entries[idx].species.isLiquid {
+            let fillFrac = (nextMoles - mEmpty) / max(mStd - mEmpty, 1e-9)
+            let stdArea = b.restNetArea * BalloonCalibration.lambdaStd * BalloonCalibration.lambdaStd
+            b.waterArea = max(0.0, min(1.5, fillFrac)) * 0.52 * stdArea
+        }
         if nextMoles <= mEmpty + 0.01 * max(1e-7, mStd - mEmpty) {
             b.isTied = false
         }
@@ -1414,21 +1457,34 @@ public final class SolverV3RuntimeWorld: @unchecked Sendable {
             b.gravityAccel = 0.0
             for i in 0..<b.vertexCount { b.externalForces[i] = .zero }
 
-            // Compute 3D Archimedes buoyancy + total latex/gas weight
+            // Compute 3D Archimedes buoyancy + latex/gas weight (+ hydrostatic water pressure when liquid)
             let geo = b.buildSnapshotGeometry()
             let v3D = geo.volume3D
             let mLatex = PhysicsConstants.latexMass * (entries[idx].effectiveLinearScale * entries[idx].effectiveLinearScale)
-            let mGas = entries[idx].species.isLiquid
-                ? 0.0
-                : b.totalMoles * effectiveMolarMass(of: entries[idx].species)
             let mBuoyant = ambientDensity * v3D
-            let mAdded = PhysicsConstants.addedMassCoefficientSphere * mBuoyant
-            let mInertialTotal = max(mLatex + mGas + mAdded, 1e-6)
-            // Upward (+Y) net force: Archimedes buoyancy vs total latex + gas + air added mass
-            let mSum = max(b.masses.reduce(0.0, +), 1e-9)
-            let netForceY = (mBuoyant - (mLatex + mGas)) * gravity * (mSum / mInertialTotal)
-            for i in 0..<b.vertexCount {
-                b.externalForces[i].y += netForceY * (b.masses[i] / mSum)
+            if entries[idx].species.isLiquid && b.waterArea > 1e-9 {
+                let shellNetY = (mBuoyant - mLatex) * gravity
+                let baseSum = max(b.baseMasses.reduce(0.0, +), 1e-9)
+                for i in 0..<b.vertexCount {
+                    b.externalForces[i].y += shellNetY * (b.baseMasses[i] / baseSum)
+                }
+                b.updateHydrostaticsAndMasses(dt: dt, gravity: gravity)
+            } else {
+                if b.waterArea > 0.0 {
+                    b.waterArea = 0.0
+                    b.updateHydrostaticsAndMasses(dt: dt, gravity: gravity)
+                }
+                let mGas = entries[idx].species.isLiquid
+                    ? 0.0
+                    : b.totalMoles * effectiveMolarMass(of: entries[idx].species)
+                let mAdded = PhysicsConstants.addedMassCoefficientSphere * mBuoyant
+                let mInertialTotal = max(mLatex + mGas + mAdded, 1e-6)
+                // Upward (+Y) net force: Archimedes buoyancy vs total latex + gas + air added mass
+                let mSum = max(b.masses.reduce(0.0, +), 1e-9)
+                let netForceY = (mBuoyant - (mLatex + mGas)) * gravity * (mSum / mInertialTotal)
+                for i in 0..<b.vertexCount {
+                    b.externalForces[i].y += netForceY * (b.masses[i] / mSum)
+                }
             }
 
             // Open-nozzle jet thrust (pushes away from nozzle outward lip axis)

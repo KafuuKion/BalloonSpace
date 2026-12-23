@@ -8,10 +8,21 @@
 - 查法：`grep -n '^- 2026-12-06 21:33' docs/handoff/2d-progress-log-20261202-20261207.md`。
 - 那个文件约 19 万字，不要整篇读。
 
-## 当前重构方案与约束（2026-12-22，`refactor/2d-solver`）
+## 当前重构方案与约束（2026-12-23，`refactor/2d-solver` Phase 1–4 全部完成）
 
-- 完整重构方案、产品核心优先级（可爱圆润与安心互动优先）、R01–R28 及动态自检清单、历史坑位避雷、Swift 6.4.4 / `MacOSX26.sdk` 编译规范已落档至 [docs/refactor/v3-refactor-blueprint-and-constraints.md](docs/refactor/v3-refactor-blueprint-and-constraints.md)。
-- Phase 1（Unified Schema v2 `balloonmesh/2.0` + 7 族平滑重采样 + 零负权重调和网格）已提交至 `refactor/2d-solver`（`0f990097`）；当前正在推进 Phase 2（`BalloonSolverV3` 物理核心与 60fps 动效自检）。
+- 完整重构方案、产品核心优先级（可爱圆润与安心互动优先）、R01–R28 及动态自检清单、历史坑位避雷、Swift 6.4.4 / `MacOSX26.sdk` 编译规范见 [docs/refactor/v3-refactor-blueprint-and-constraints.md](docs/refactor/v3-refactor-blueprint-and-constraints.md)。
+- **里程碑提交链路（`refactor/2d-solver`）**：
+  - `0f990097` Phase 1：Schema v2 (`balloonmesh/2.0`) 统一资产 + 7 族平滑重采样 + 零负权重调和网格。
+  - `0fc28026` Phase 2：`BalloonSolverV3` 物理核心 + 5 套定量与 60fps MP4 验证（`v3-verify --phase2`）。
+  - `4806c1f8` Phase 3A：Memoryless 单 pass 4x MSAA Metal 渲染管线 + `BalloonRenderer` 原生 V2 上传。
+  - `90b397d6` Phase 3B：`SolverV3RuntimeWorld` 完整 `BalloonCore` 产品合约实现。
+  - `bc5343fb` Phase 3C：`AppDelegate` 收口至 4 个协调器，清理 22 个旧 `BalloonSpace` 文件。
+  - `91c2c4f5` Phase 3D：删除 55 个旧 `BalloonCore` 物理/档案文件、`sidepress-probe` 与 `-enforce-exclusivity=unchecked`，Release 131/131 通过。
+  - Phase 4（本次收尾提交）：`SolverV3Balloon` 湿腔静水压与晃动摆（`WetHydrostaticsTests` 3/3） + `SVGv2Pipeline` 单一 SVG→V2 合约（`SVGv2PipelineTests` 1/1） + 实机 Metal PNG & 60fps 视频目视自检通过（`Phase4WetAndSVGTests` 2/2）。
+- **最终 Release 验证（2026-12-23）**：
+  - 全量 Release 测试 `BalloonCoreTests|BalloonMeshKitTests|BalloonSolverV3Tests|BalloonSpaceAppTests`：**137/137 通过**（`BalloonSpaceAppTests` 68/68 in `13.401s`、`BalloonSolverV3Tests` 15/15 in `8.800s`、`BalloonMeshKitTests` 26/26 in `6.243s`、`BalloonCoreTests` 28/28 in `0.439s` 含 1 项预期 skip）。
+  - `BalloonSpace` & `balloonctl` Release 编译通过（`2.06s`）；`v3-verify --phase2` 全部 PASS（`1x round` `0.896 ms/step` median、`1x donut` `1.310 ms/step`、`3-balloon` `3.874 ms/step`、`maxWallPen=0.000mm`、`interCrossings=0`、`tightContactGap=0.08mm`）。
+  - `python3 scripts/dev/storage_check.py` 仅报告干净浅克隆预期的非 origin 历史证据断链与缺失 `data/build-evidence`，无任何根目录构建残留或工作树异常；磁盘剩余 `51 Gi`。
 
 ## 历史基线状态（2026-12-19，1.5.113 build 163）
 

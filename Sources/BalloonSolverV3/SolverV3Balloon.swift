@@ -29,7 +29,19 @@ public final class SolverV3Balloon: @unchecked Sendable {
     public let unscaledKnotPairs: [(a: Int, b: Int, restDist: Double, stiffness: Double)]
     public private(set) var linearSizeScale: Double = 1.0
 
+    public let baseMasses: [Double]
     public var masses: [Double]
+    public var waterArea: Double = 0.0
+    public var waterDensity: Double = 1000.0
+    public var sloshTilt: Double = 0.0
+    public var sloshTiltVel: Double = 0.0
+    public var sloshWaveAmp: Double = 0.0
+    public var lastWaterlineOrigin: SIMD2<Double> = .zero
+    public var lastWaterlineNormal: SIMD2<Double> = SIMD2(0, 1)
+    public var lastWaterlineWidth: Double = 0.0
+    public var lastWaterFillFraction: Double = 0.0
+    private var prevComVelocity: SIMD2<Double> = .zero
+    private var hasPrevComVelocity: Bool = false
     public var totalMoles: Double
     public var material: LatexMaterialV3
     public var softness: Double = 50.0       // 0 = frozen shape, 50 = default, 100 = zero tension (max vol capped)
@@ -144,6 +156,7 @@ public final class SolverV3Balloon: @unchecked Sendable {
             if knotSet.contains(i) { mi *= 1.8 }
             mArr[i] = max(mi, 1e-7)
         }
+        self.baseMasses = mArr
         self.masses = mArr
 
         // Compute rest areas
@@ -856,6 +869,224 @@ public final class SolverV3Balloon: @unchecked Sendable {
             }
         }
         return (lastNewtonIters, lastPCGIters, minW * 1000.0, maxLam)
+    }
+
+    // MARK: - Wet-Cavity Hydrostatics & Slosh Pendulum
+
+    /// Solves the exact tilted waterline inside all loops (outer CCW minus holes CW),
+    /// integrates outward hydrostatic boundary pressure onto `externalForces` (Divergence Theorem
+    /// produces exact net downward water weight with zero double-counted body gravity),
+    /// updates 1st-order slosh pendulum tilt from lateral COM acceleration, and distributes
+    /// submerged liquid inertial mass smoothly into `masses`.
+    public func updateHydrostaticsAndMasses(dt: Double, gravity: Double) {
+        let n = vertexCount
+        guard waterArea > 1e-9, n >= 3 else {
+            if masses.count == baseMasses.count { masses = baseMasses }
+            lastWaterFillFraction = 0.0
+            lastWaterlineWidth = 0.0
+            sloshWaveAmp = 0.0
+            sloshTilt = 0.0
+            sloshTiltVel = 0.0
+            hasPrevComVelocity = false
+            return
+        }
+
+        // Compute current net area & COM velocity
+        var netA = 0.0
+        for lp in loops where lp.count >= 3 {
+            var a2 = 0.0
+            for k in 0..<lp.count {
+                let p = positions[lp.start + k]
+                let q = positions[lp.start + (k + 1) % lp.count]
+                a2 += p.x * q.y - q.x * p.y
+            }
+            netA += 0.5 * a2
+        }
+        netA = max(netA, 1e-6)
+        let targetWaterArea = min(waterArea, 0.94 * netA)
+
+        var mTot = 0.0
+        var vCom = SIMD2<Double>.zero
+        for i in 0..<n {
+            mTot += masses[i]
+            vCom += masses[i] * velocities[i]
+        }
+        vCom = mTot > 1e-12 ? (vCom / mTot) : .zero
+
+        // Update 1st-order slosh pendulum from horizontal COM acceleration
+        let gMag = max(abs(gravity), 0.5)
+        let nUp0 = gravity >= 0.0 ? SIMD2<Double>(0.0, 1.0) : SIMD2<Double>(0.0, -1.0)
+        let tAxis0 = SIMD2<Double>(nUp0.y, -nUp0.x)
+        var horizAccel = 0.0
+        if hasPrevComVelocity && dt > 1e-5 {
+            let dvCom = (vCom - prevComVelocity) / dt
+            horizAccel = max(-15.0, min(15.0, dvCom.x * tAxis0.x + dvCom.y * tAxis0.y))
+        }
+        prevComVelocity = vCom
+        hasPrevComVelocity = true
+
+        if dt > 0.0 {
+            let width = max(lastWaterlineWidth, 0.04)
+            let omega0 = min(14.0, max(2.0, sqrt(gMag * Double.pi / width)))
+            let zeta = 0.35
+            let targetEq = -atan(horizAccel / gMag)
+            let tiltAccel = omega0 * omega0 * (targetEq - sloshTilt) - 2.0 * zeta * omega0 * sloshTiltVel
+            sloshTiltVel += tiltAccel * dt
+            sloshTilt += sloshTiltVel * dt
+            if sloshTilt > 0.38 {
+                sloshTilt = 0.38
+                sloshTiltVel = min(0.0, sloshTiltVel)
+            } else if sloshTilt < -0.38 {
+                sloshTilt = -0.38
+                sloshTiltVel = max(0.0, sloshTiltVel)
+            }
+        }
+
+        let cs = cos(sloshTilt)
+        let sn = sin(sloshTilt)
+        let nUp = gravity >= 0.0 ? SIMD2<Double>(-sn, cs) : SIMD2<Double>(sn, -cs)
+        let tAxis = SIMD2<Double>(nUp.y, -nUp.x)
+
+        // Projection range along nUp
+        var hMin = Double.infinity
+        var hMax = -Double.infinity
+        for p in positions {
+            let h = p.x * nUp.x + p.y * nUp.y
+            hMin = min(hMin, h)
+            hMax = max(hMax, h)
+        }
+
+        // Clip all loops against p · nUp <= h (outer CCW positive + holes CW negative = exact submerged net area)
+        func submergedStats(at h: Double) -> (area: Double, minT: Double, maxT: Double, hasChord: Bool) {
+            var totalArea = 0.0
+            var minT = Double.infinity
+            var maxT = -Double.infinity
+            var hasChord = false
+
+            for lp in loops where lp.count >= 3 {
+                var poly: [SIMD2<Double>] = []
+                poly.reserveCapacity(lp.count + 4)
+                for k in 0..<lp.count {
+                    let a = positions[lp.start + k]
+                    let b = positions[lp.start + (k + 1) % lp.count]
+                    let ha = a.x * nUp.x + a.y * nUp.y - h
+                    let hb = b.x * nUp.x + b.y * nUp.y - h
+                    let inA = ha <= 0.0
+                    let inB = hb <= 0.0
+                    if inA { poly.append(a) }
+                    if inA != inB {
+                        let denom = ha - hb
+                        let u = abs(denom) > 1e-12 ? (ha / denom) : 0.5
+                        let ix = a + u * (b - a)
+                        poly.append(ix)
+                        let tc = ix.x * tAxis.x + ix.y * tAxis.y
+                        minT = min(minT, tc)
+                        maxT = max(maxT, tc)
+                        hasChord = true
+                    }
+                }
+                if poly.count >= 3 {
+                    var a2 = 0.0
+                    for k in 0..<poly.count {
+                        let p = poly[k]
+                        let q = poly[(k + 1) % poly.count]
+                        a2 += p.x * q.y - q.x * p.y
+                    }
+                    totalArea += 0.5 * a2
+                }
+            }
+            return (max(0.0, totalArea), minT, maxT, hasChord)
+        }
+
+        // Bisect waterline height h in [hMin, hMax]
+        var lo = hMin
+        var hi = hMax
+        for _ in 0..<24 {
+            let mid = 0.5 * (lo + hi)
+            if submergedStats(at: mid).area < targetWaterArea {
+                lo = mid
+            } else {
+                hi = mid
+            }
+        }
+        let hWater = 0.5 * (lo + hi)
+        let stats = submergedStats(at: hWater)
+        let cent = areaCentroid()
+        let fallbackT = cent.x * tAxis.x + cent.y * tAxis.y
+        let midT = stats.hasChord ? 0.5 * (stats.minT + stats.maxT) : fallbackT
+        let widthNow = stats.hasChord ? max(stats.maxT - stats.minT, 0.02) : 0.10
+
+        lastWaterlineOrigin = tAxis * midT + nUp * hWater
+        lastWaterlineNormal = nUp
+        lastWaterlineWidth = widthNow
+        lastWaterFillFraction = min(1.0, max(0.0, targetWaterArea / netA))
+        sloshWaveAmp = min(0.015, 0.22 * widthNow * abs(sloshTilt))
+
+        // Outward hydrostatic boundary pressure integrated along every submerged loop edge
+        let rhoScale = waterDensity * (0.35 + 0.65 * min(1.0, max(0.0, effectiveTensionScale())))
+        let pgDepth = rhoScale * abs(gravity) * gas.depthEff
+        if pgDepth > 0.0 {
+            for lp in loops where lp.count >= 3 {
+                for k in 0..<lp.count {
+                    let i = lp.start + k
+                    let j = lp.start + (k + 1) % lp.count
+                    let pi = positions[i]
+                    let pj = positions[j]
+                    let di = hWater - (pi.x * nUp.x + pi.y * nUp.y)
+                    let dj = hWater - (pj.x * nUp.x + pj.y * nUp.y)
+                    if di <= 0.0 && dj <= 0.0 { continue }
+
+                    let edge = pj - pi
+                    let edgeLen = sqrt(edge.x * edge.x + edge.y * edge.y)
+                    if edgeLen <= 1e-12 { continue }
+                    let nOut = SIMD2<Double>(edge.y, -edge.x) / edgeLen
+
+                    let u0: Double
+                    let u1: Double
+                    let d0: Double
+                    let d1: Double
+                    if di >= 0.0 && dj >= 0.0 {
+                        u0 = 0.0; u1 = 1.0; d0 = di; d1 = dj
+                    } else if di > 0.0 {
+                        let uCross = max(0.0, min(1.0, di / (di - dj)))
+                        u0 = 0.0; u1 = uCross; d0 = di; d1 = 0.0
+                    } else {
+                        let uCross = max(0.0, min(1.0, -di / (dj - di)))
+                        u0 = uCross; u1 = 1.0; d0 = 0.0; d1 = dj
+                    }
+
+                    let segLen = (u1 - u0) * edgeLen
+                    let fMag = pgDepth * 0.5 * (d0 + d1) * segLen
+                    let fVec = fMag * nOut
+                    let uMid = 0.5 * (u0 + u1)
+                    externalForces[i] += (1.0 - uMid) * fVec
+                    externalForces[j] += uMid * fVec
+                }
+            }
+        }
+
+        // Smooth inertial water mass distribution (96% depth-weighted submerged + 4% uniform conditioning floor)
+        let totalWaterMass = rhoScale * targetWaterArea * gas.depthEff
+        var wSubSum = 0.0
+        var subW = [Double](repeating: 0.0, count: n)
+        for i in 0..<n {
+            let d = max(0.0, hWater - (positions[i].x * nUp.x + positions[i].y * nUp.y))
+            let w = d * dualRestLength[i]
+            subW[i] = w
+            wSubSum += w
+        }
+        let uniPerVert = (0.04 * totalWaterMass) / Double(n)
+        if wSubSum > 1e-12 {
+            let subMassTotal = 0.96 * totalWaterMass
+            for i in 0..<n {
+                masses[i] = baseMasses[i] + uniPerVert + subMassTotal * (subW[i] / wSubSum)
+            }
+        } else {
+            let perVert = totalWaterMass / Double(n)
+            for i in 0..<n {
+                masses[i] = baseMasses[i] + perVert
+            }
+        }
     }
 
     // MARK: - Runtime World Helpers (Size Scaling, Translation & Snapshot Geometry)
