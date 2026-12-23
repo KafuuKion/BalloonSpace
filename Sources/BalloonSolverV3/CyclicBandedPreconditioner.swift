@@ -211,7 +211,7 @@ public struct ArrowBorderedCyclicLDL: Sendable {
         outOffset: Int
     ) {
         for slot in 0..<loopCount {
-            let gIdx = localToGlobalVertex[slot] - loopStart + rhsOffset
+            let gIdx = localToGlobalVertex[slot] + rhsOffset
             let p = rhs[gIdx]
             let l2 = 2 * slot
             if l2 < nIn {
@@ -254,7 +254,7 @@ public struct ArrowBorderedCyclicLDL: Sendable {
         }
 
         for slot in 0..<loopCount {
-            let gIdx = localToGlobalVertex[slot] - loopStart + outOffset
+            let gIdx = localToGlobalVertex[slot] + outOffset
             let l2 = 2 * slot
             if l2 < nIn {
                 out[gIdx] = SIMD2(z1[l2], z1[l2 + 1])

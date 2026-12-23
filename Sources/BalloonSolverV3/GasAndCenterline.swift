@@ -11,9 +11,10 @@ public struct GasCavityModel: Sendable {
 
     /// Saddle-curvature pressure reduction factor on CW hole loops (0..0.35 prevents naive hole collapse).
     public var holePressureCoupling: Double = 0.24
-    /// Minimum allowed hole area fraction relative to rest hole area (`A_hole > minHoleRatio * A_hole_rest`).
+    /// Minimum allowed hole area fraction relative to inflated rest hole area.
     public var minHoleAreaFraction: Double = 0.35
     public var holeBarrierStiffness: Double = 4.0e4
+    public var frozenBodyAreaScale: Double = 1.0
 
     // 1D Centerline Hagen-Poiseuille diffusion state (empty for compact shapes)
     public let centerline: [CenterlineNode]
@@ -295,17 +296,19 @@ public struct GasCavityModel: Sendable {
                 outGradA[j] += halfOutNormal
             }
 
-            // Anti-collapse log barrier if hole area shrinks near `minArea`
+            // Scale-invariant C2 anti-collapse log barrier (scales smoothly with frozen body inflation)
             let refRest = lIdx - 1 < restHoleAreas.count ? restHoleAreas[lIdx - 1] : hArea
-            let minHoleA = max(1e-7, refRest * minHoleAreaFraction)
-            let barrierCap = minHoleA * 2.2
+            let scaledRest = max(1e-7, refRest * frozenBodyAreaScale)
+            let minHoleA = scaledRest * minHoleAreaFraction
+            let barrierCap = scaledRest * 0.95
             if hArea < barrierCap {
                 let d = max(hArea - minHoleA, 1e-8)
-                let dHat = barrierCap - minHoleA
+                let dHat = max(barrierCap - minHoleA, 1e-7)
+                let kEff = 380.0 / dHat
                 let logR = log(d / dHat)
                 let diff = d - dHat
-                energy += -holeBarrierStiffness * diff * diff * logR
-                let bp = -holeBarrierStiffness * (2.0 * diff * logR + (diff * diff) / d)
+                energy += -kEff * diff * diff * logR
+                let bp = -kEff * (2.0 * diff * logR + (diff * diff) / d)
                 // d(hArea)/dx = -gradSignedArea(CW hole)
                 for k in 0..<c {
                     let i = s + k

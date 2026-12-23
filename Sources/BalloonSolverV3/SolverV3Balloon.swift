@@ -274,7 +274,8 @@ public final class SolverV3Balloon: @unchecked Sendable {
         }
         hasMoldTarget = true
 
-        // Current signed net area -> scale s_cur
+        // Current signed outer & net area -> freeze body area scale & scale s_cur
+        var outerAreaNow = 0.0
         var netA = 0.0
         for (lIdx, lp) in loops.enumerated() where lp.count >= 3 {
             var a = 0.0
@@ -283,14 +284,17 @@ public final class SolverV3Balloon: @unchecked Sendable {
                 let q = x[lp.start + (k + 1) % lp.count]
                 a += p.x * q.y - q.x * p.y
             }
-            if lIdx == 0 { netA += 0.5 * a } else { netA += 0.5 * a }
+            if lIdx == 0 { outerAreaNow = 0.5 * a }
+            netA += 0.5 * a
         }
+        gas.frozenBodyAreaScale = max(1.0, outerAreaNow / max(restOuterArea, 1e-6))
         let sCur = sqrt(max(netA / restNetArea, 0.25))
 
-        // Weighted Procrustes 2D best-fit rotation (no SVD allocation needed in 2D!)
+        // Weighted Procrustes 2D best-fit rotation strictly from outer-loop body mold weights
+        let outerCount = loops.first?.count ?? vertexCount
         var c0 = SIMD2<Double>.zero
         var c = SIMD2<Double>.zero
-        for i in 0..<vertexCount {
+        for i in 0..<outerCount {
             let w = effMoldW[i]
             if w <= 0 { continue }
             c0 += (restPositions[i] * sCur) * w
@@ -300,7 +304,7 @@ public final class SolverV3Balloon: @unchecked Sendable {
         c /= wSum
 
         var h00 = 0.0, h01 = 0.0, h10 = 0.0, h11 = 0.0
-        for i in 0..<vertexCount {
+        for i in 0..<outerCount {
             let w = effMoldW[i]
             if w <= 0 { continue }
             let p0 = (restPositions[i] * sCur) - c0
@@ -310,14 +314,22 @@ public final class SolverV3Balloon: @unchecked Sendable {
             h10 += w * p0.y * p1.x
             h11 += w * p0.y * p1.y
         }
-        // 2D rotation maximizing trace(R^T H): atan2(h01 - h10, h00 + h11) -> wait:
-        // R(theta) * p0 = (cos*x - sin*y, sin*x + cos*y), dot with p1:
-        // cos*(h00 + h11) + sin*(h01 - h10)
         let angle = atan2(h01 - h10, h00 + h11)
         let cs = cos(angle), sn = sin(angle)
         for i in 0..<vertexCount {
             let p0 = (restPositions[i] * sCur) - c0
             moldTarget[i] = SIMD2(cs * p0.x - sn * p0.y + c.x, sn * p0.x + cs * p0.y + c.y)
+        }
+        // Soft co-rotational saddle centering for interior hole loops (shape-agnostic across donut/treble/custom)
+        if loops.count > 1 {
+            let holeScale = softness >= 100.0 ? 0.15 : min(3.0, max(0.35, effectiveTensionScale()))
+            let holeMoldW = 0.50 * baseMoldStiffness * squeezeFactor * holeScale
+            for lIdx in 1..<loops.count {
+                let lp = loops[lIdx]
+                for k in 0..<lp.count {
+                    effMoldW[lp.start + k] = holeMoldW
+                }
+            }
         }
     }
 

@@ -32,7 +32,7 @@ let package = Package(
         .target(name: "BalloonCore", dependencies: ["OrientationEnvironment"], sources: profile.sources["BalloonCore"], swiftSettings: flags("BalloonCore") + [.unsafeFlags(["-enforce-exclusivity=unchecked"], .when(configuration: .release))]),
         .target(name: "BalloonMeshKit", dependencies: ["BalloonCore"], sources: profile.sources["BalloonMeshKit"], swiftSettings: flags("BalloonMeshKit")),
         .target(name: "BalloonSolverV3", dependencies: ["BalloonCore"], path: "Sources/BalloonSolverV3"),
-        .executableTarget(name: "BalloonSpace", dependencies: ["BalloonCore", "BalloonMeshKit"],
+        .executableTarget(name: "BalloonSpace", dependencies: ["BalloonCore", "BalloonMeshKit", "BalloonSolverV3"],
             sources: profile.sources["BalloonSpace"],
             swiftSettings: flags("BalloonSpace") + windowCaptureQA,
             linkerSettings: [.linkedFramework("AppKit"), .linkedFramework("QuartzCore"), .linkedFramework("Metal"), .linkedFramework("CoreGraphics"), .linkedFramework("CoreVideo"), .linkedFramework("IOKit"), .linkedFramework("Accelerate"), .linkedFramework("CoreMotion")]),
@@ -42,7 +42,7 @@ let package = Package(
             resources: [.copy("Fixtures")]),
         .testTarget(name: "BalloonSolverV3Tests", dependencies: ["BalloonSolverV3", "BalloonCore", "BalloonMeshKit"], path: "Tests/BalloonSolverV3Tests"),
         // App-level product rules, importing the executable module @testable (no AppKit run loop).
-        .testTarget(name: "BalloonSpaceAppTests", dependencies: ["BalloonSpace", "BalloonCore"], path: "Tests/BalloonSpaceAppTests")
+        .testTarget(name: "BalloonSpaceAppTests", dependencies: ["BalloonSpace", "BalloonCore", "BalloonSolverV3"], path: "Tests/BalloonSpaceAppTests")
     ],
     swiftLanguageVersions: [.v5]
 )

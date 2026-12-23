@@ -36,7 +36,7 @@ public final class SolverV3World: @unchecked Sendable {
                 if s2 > maxSpeed { maxSpeed = s2 }
             }
         }
-        let substeps = min(4, max(1, Int(ceil(sqrt(maxSpeed) * dt / 0.005))))
+        let substeps = min(4, max(1, Int(ceil(sqrt(maxSpeed) * dt / 0.015))))
         let subDt = dt / Double(substeps)
         let subNewton = substeps > 1 ? max(4, maxNewton - 1) : maxNewton
 
@@ -102,11 +102,13 @@ public final class SolverV3World: @unchecked Sendable {
         let mCount = memberIndices.count
         var totalDOFs = 0
         var offsets = [Int](repeating: 0, count: mCount)
+        var bodyOffset = [Int](repeating: 0, count: balloons.count)
 
         // 1. Predict x_tilde, enforce kinematic wall feasibility, compute bilateral squeeze compliance
         for (mi, bi) in memberIndices.enumerated() {
             let b = balloons[bi]
             offsets[mi] = totalDOFs
+            bodyOffset[bi] = totalDOFs
             totalDOFs += b.vertexCount
 
             if b.softness <= 0.0 {
@@ -167,14 +169,19 @@ public final class SolverV3World: @unchecked Sendable {
                     if pm <= 0.0 { continue }
                     let nrm = pushNrm[i]
                     let pi = b.xCur[i]
-                    // 1. Propagate to 1-2 hop loop neighbors ahead along `nrm` so edge pairs (`189-190 x 191-192`) never fold
+                    // 1. Propagate to 1-2 hop loop neighbors ahead along `nrm` only if tightly coaxial and behind wall line
                     let nbrs = [b.edgePrev[i], b.edgeNext[i], b.edgePrev[b.edgePrev[i]], b.edgeNext[b.edgeNext[i]]]
                     for nb in nbrs {
                         let diff = b.xCur[nb] - pi
                         let along = diff.x * nrm.x + diff.y * nrm.y
-                        if along > 0.0 && along < pm + 0.010 && pm > pushMag[nb] {
-                            pushMag[nb] = pm
-                            pushNrm[nb] = nrm
+                        let perpX = diff.x - along * nrm.x
+                        let perpY = diff.y - along * nrm.y
+                        if along >= 0.0 && along < pm + 5e-5 && (perpX * perpX + perpY * perpY) < 6.25e-6 {
+                            let needed = pm - along + 5e-5
+                            if needed > pushMag[nb] {
+                                pushMag[nb] = needed
+                                pushNrm[nb] = nrm
+                            }
                         }
                     }
                     // 2. Co-shift narrow opposing cleft vertices directly in front along `nrm`
@@ -182,12 +189,15 @@ public final class SolverV3World: @unchecked Sendable {
                         if j == i { continue }
                         let diff = b.xCur[j] - pi
                         let along = diff.x * nrm.x + diff.y * nrm.y
-                        if along > 0.0 && along < pm + 0.002 {
+                        if along > 0.0 && along < pm + 1e-4 {
                             let perpX = diff.x - along * nrm.x
                             let perpY = diff.y - along * nrm.y
-                            if (perpX * perpX + perpY * perpY) < 1.6e-5 && pm > pushMag[j] {
-                                pushMag[j] = pm
-                                pushNrm[j] = nrm
+                            if (perpX * perpX + perpY * perpY) < 1.6e-5 {
+                                let needed = pm - along + 1e-4
+                                if needed > pushMag[j] {
+                                    pushMag[j] = needed
+                                    pushNrm[j] = nrm
+                                }
                             }
                         }
                     }
@@ -196,16 +206,6 @@ public final class SolverV3World: @unchecked Sendable {
                     b.xCur[i] += pushMag[i] * pushNrm[i]
                 }
             }
-
-            // Count opposing active contact boundaries (walls or peer balloons) for narrow-corridor elongation compliance
-            var wallHits = 0
-            for wall in walls {
-                for p in b.xCur {
-                    if wall.evaluate(p).distance < b.wallDHat * 2.5 { wallHits += 1; break }
-                }
-            }
-            let squeezeFactor = (wallHits >= 2 || mCount >= 2) ? 0.38 : 1.0
-            b.prepareOuterNewtonIteration(x: b.xCur, squeezeFactor: squeezeFactor)
         }
 
         if mCount == 1 && balloons[memberIndices[0]].softness <= 0.0 { return }
@@ -215,8 +215,15 @@ public final class SolverV3World: @unchecked Sendable {
             islandDX = [SIMD2<Double>](repeating: .zero, count: totalDOFs)
         }
 
+        // Hoist point-segment contact collection once per substep (conservative pads; refresh mid-Newton only if motion > 2.5 mm)
+        collectActiveContacts(memberIndices: memberIndices, useTry: false)
+        if contactCurvature.count != activeContacts.count {
+            contactCurvature = [Double](repeating: 0.0, count: activeContacts.count)
+        }
+
         var totalPCGIters = 0
         var newtonDone = 0
+        var lastStepMax = 0.0
 
         for it in 0..<maxNewton {
             newtonDone = it + 1
@@ -233,10 +240,11 @@ public final class SolverV3World: @unchecked Sendable {
                 b.prepareOuterNewtonIteration(x: b.xCur, squeezeFactor: (wallHits >= 2 || mCount >= 2) ? 0.38 : 1.0)
             }
 
-            // Collect active point-segment IPC pairs (inter-balloon + self-contact)
-            collectActiveContacts(memberIndices: memberIndices, useTry: false)
-            if contactCurvature.count != activeContacts.count {
-                contactCurvature = [Double](repeating: 0.0, count: activeContacts.count)
+            if it > 0 && lastStepMax > 0.0025 {
+                collectActiveContacts(memberIndices: memberIndices, useTry: false)
+                if contactCurvature.count != activeContacts.count {
+                    contactCurvature = [Double](repeating: 0.0, count: activeContacts.count)
+                }
             }
 
             // Evaluate intrinsic + gas + wall energy & gradient + factorize each loop preconditioner
@@ -262,8 +270,8 @@ public final class SolverV3World: @unchecked Sendable {
                 let b = bS.xCur[c.segB]
                 if let res = ContactIPCMath.evalPointSegmentIPC(p: p, a: a, b: b, dHat: c.dHat, stiffness: c.stiffness) {
                     e0 += res.energy
-                    let offP = offsets[memberIndices.firstIndex(of: c.pointBody)!]
-                    let offS = offsets[memberIndices.firstIndex(of: c.segBody)!]
+                    let offP = bodyOffset[c.pointBody]
+                    let offS = bodyOffset[c.segBody]
                     islandRHS[offP + c.pointVertex] -= res.gp
                     islandRHS[offS + c.segA] -= res.ga
                     islandRHS[offS + c.segB] -= res.gb
@@ -278,12 +286,12 @@ public final class SolverV3World: @unchecked Sendable {
 
             // Solve island system via block-diagonal Arrow-Bordered Cyclic-Banded LDL^T PCG
             let hasContacts = !activeContacts.isEmpty
-            let maxPCG = hasContacts ? (mCount > 1 ? 12 : 8) : 2
+            let maxPCG = hasContacts ? (mCount > 1 ? 8 : 6) : 2
             let pcgIt = solvePCG(
                 scratch: &islandPCG,
                 rhs: islandRHS,
                 outX: &islandDX,
-                tol: 1e-7,
+                tol: 1e-4,
                 maxIterations: maxPCG,
                 applyPreconditioner: { r, z in
                     for (mi, bi) in memberIndices.enumerated() {
@@ -305,8 +313,8 @@ public final class SolverV3World: @unchecked Sendable {
                         let hpp = contactCurvature[cIdx]
                         if hpp <= 0.0 { continue }
                         let c = activeContacts[cIdx]
-                        let offP = offsets[memberIndices.firstIndex(of: c.pointBody)!]
-                        let offS = offsets[memberIndices.firstIndex(of: c.segBody)!]
+                        let offP = bodyOffset[c.pointBody]
+                        let offS = bodyOffset[c.segBody]
                         let p = balloons[c.pointBody].xCur[c.pointVertex]
                         let a = balloons[c.segBody].xCur[c.segA]
                         let b = balloons[c.segBody].xCur[c.segB]
@@ -520,7 +528,8 @@ public final class SolverV3World: @unchecked Sendable {
                     maxStep = max(maxStep, m2)
                 }
             }
-            if sqrt(maxStep) < 1e-6 { break }
+            lastStepMax = sqrt(maxStep)
+            if lastStepMax < 1e-6 { break }
         }
 
         // Update velocities + light normal restitution damping on walls & commit positions
@@ -544,6 +553,28 @@ public final class SolverV3World: @unchecked Sendable {
                 }
                 b.positions[i] = b.xCur[i]
                 b.velocities[i] = vNew
+            }
+        }
+
+        // Gentle symmetric normal damping on actively repulsive inter-balloon contacts to prevent seam micro-buzz
+        for cIdx in 0..<activeContacts.count where contactCurvature[cIdx] > 0.0 {
+            let c = activeContacts[cIdx]
+            if c.pointBody == c.segBody { continue }
+            let bP = balloons[c.pointBody]
+            let bS = balloons[c.segBody]
+            let (_, t, n) = ContactIPCMath.pointToSegment(
+                p: bP.positions[c.pointVertex],
+                a: bS.positions[c.segA],
+                b: bS.positions[c.segB]
+            )
+            let vp = bP.velocities[c.pointVertex]
+            let vs = (1.0 - t) * bS.velocities[c.segA] + t * bS.velocities[c.segB]
+            let vn = (vp.x - vs.x) * n.x + (vp.y - vs.y) * n.y
+            if vn < 0.0 {
+                let imp = 0.15 * vn * n
+                bP.velocities[c.pointVertex] -= imp
+                bS.velocities[c.segA] += (1.0 - t) * imp
+                bS.velocities[c.segB] += t * imp
             }
         }
     }
