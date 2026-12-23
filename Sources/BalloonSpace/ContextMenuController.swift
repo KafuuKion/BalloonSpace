@@ -412,7 +412,7 @@ final class ContextMenuController: NSObject {
 
     /// R14：操作当前右键的这一只，不改变其他选中球的局部材料。
     private func neckSoftnessMenu(for b: BalloonSnapshot?) -> NSMenuItem {
-        let materialAvailable = NC7OrdinaryAppCandidate.selected
+        let materialAvailable = true
         let sub = NSMenu()
         sub.autoenablesItems = false
         let row = NSMenuItem(title: L("颈部柔软度"), action: nil, keyEquivalent: "")
@@ -424,14 +424,14 @@ final class ContextMenuController: NSObject {
         slider.maxValue = 100
         slider.doubleValue = b?.neckSoftnessOverride ?? b?.neckSoftnessDefault ?? 50
         slider.isContinuous = false
-        slider.isEnabled = materialAvailable && OrdinaryMaterialControlPolicy.permitsNeckEditing(b)
+        slider.isEnabled = materialAvailable && b != nil
         slider.tag = b?.id ?? 0
         slider.target = self
         slider.action = #selector(neckSoftnessSliderChanged(_:))
         let field = NSTextField(frame: NSRect(x: 215, y: 5, width: 43, height: 22))
         field.alignment = .right
         field.stringValue = String(Int(slider.doubleValue.rounded()))
-        field.isEnabled = materialAvailable && OrdinaryMaterialControlPolicy.permitsNeckEditing(b)
+        field.isEnabled = materialAvailable && b != nil
         field.tag = b?.id ?? 0
         field.target = self
         field.action = #selector(neckSoftnessFieldChanged(_:))
@@ -440,13 +440,9 @@ final class ContextMenuController: NSObject {
         container.addSubview(field)
         row.view = container
         sub.addItem(row)
-        add(sub, L("使用默认值"), enabled: materialAvailable && OrdinaryMaterialControlPolicy.permitsNeckOverride(b, value: nil)) { [weak self] in
-            guard let self, let id = b?.id,
-                  OrdinaryMaterialControlPolicy.permitsNeckOverride(self.snapshot()?.balloons.first { $0.id == id }, value: nil) else { return }
+        add(sub, L("使用默认值"), enabled: materialAvailable && b?.neckSoftnessOverride != nil) { [weak self] in
+            guard let self, let id = b?.id else { return }
             self.send([.setNeckSoftnessOverride(id: id, value: nil)])
-        }
-        if b?.ordinaryMaterialArchive != nil && !OrdinaryMaterialControlPolicy.permitsNeckEditing(b) {
-            add(sub, L("材料候选支持的颈部柔软度：50"), enabled: false) {}
         }
         return MenuStructure.submenuParent(L("颈部柔软度"), submenu: sub, enabled: b != nil)
     }
@@ -454,7 +450,6 @@ final class ContextMenuController: NSObject {
     @objc private func neckSoftnessSliderChanged(_ sender: NSSlider) {
         guard sender.tag > 0 else { return }
         let value = sender.doubleValue.rounded()
-        guard OrdinaryMaterialControlPolicy.permitsNeckOverride(snapshot()?.balloons.first { $0.id == sender.tag }, value: value) else { return }
         if let field = sender.superview?.subviews.compactMap({ $0 as? NSTextField }).first(where: { $0.isEditable }) {
             field.stringValue = String(Int(value))
         }
@@ -469,7 +464,6 @@ final class ContextMenuController: NSObject {
             }
             return
         }
-        guard OrdinaryMaterialControlPolicy.permitsNeckOverride(snapshot()?.balloons.first { $0.id == sender.tag }, value: Double(value)) else { return }
         sender.integerValue = value
         if let slider = sender.superview?.subviews.compactMap({ $0 as? NSSlider }).first { slider.integerValue = value }
         send([.setNeckSoftnessOverride(id: sender.tag, value: Double(value))])

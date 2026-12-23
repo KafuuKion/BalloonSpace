@@ -18,12 +18,7 @@ final class SettingsModel: ObservableObject {
                 try store.updateAdmitted { $0 = settings }
                 settingsSaveError = nil
             } catch {
-                if settings.softness == 0,
-                   case .unsupportedCommand("owned_settings_transition")? = error as? OwnedRuntimeFailure {
-                    settingsSaveError = L("此版本不支持将全局柔软度设为 0（刚体模式）；已保留原设置。")
-                } else {
-                    settingsSaveError = String(describing: error)
-                }
+                settingsSaveError = String(describing: error)
             }
             // Admission/storage can reject or normalize the proposal. The controls
             // must show the actual accepted value, never an unsaved optimistic value.
@@ -130,7 +125,7 @@ final class SettingsModel: ObservableObject {
     @Published var grabSpinControlAvailable = false
     // The optional implicit solver has no membrane iteration budget.
     var overloadIterationControlAvailable: Bool {
-        PhysicsWorld.membraneSolver == .iterative && !SoftBalloon.numericalConstraintResponseDefault
+        false
     }
     /// 世界里还装着的内容物名字（IF-5）：气体页签据此禁用「删除」。
     /// 做成闭包而不是`@Published`快照拷贝：设置窗口开着时用户随时会换气体，

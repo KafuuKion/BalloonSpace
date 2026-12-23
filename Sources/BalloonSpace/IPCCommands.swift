@@ -68,30 +68,33 @@ extension AppDelegate {
                 self.refreshScreenProbeCache()
                 return self.currentScreenProbes
             }
+            let screenValues: [IPCValue] = probes.map { p in
+                .object(["displayID": .number(Double(p.displayID)), "main": .bool(p.isMain),
+                         "x": .number(Double(p.frame.minX)), "y": .number(Double(p.frame.minY)),
+                         "width": .number(Double(p.frame.width)), "height": .number(Double(p.frame.height))])
+            }
+            let regionValues: [IPCValue] = obstacles.displays.map { r in
+                let origin = displays.toPoints(Vector2(x: r.frame.minX, y: r.frame.minY))
+                let size = displays.toPoints(Vector2(x: r.frame.width, y: r.frame.height))
+                return .object(["displayID": .number(Double(r.id)),
+                                "x": .number(Double(origin.x)), "y": .number(Double(origin.y)),
+                                "width": .number(Double(size.x)), "height": .number(Double(size.y))])
+            }
+            let outsideCount = obstacles.windows.filter { w in
+                !obstacles.displays.contains { r in
+                    w.frame.maxX > r.frame.minX && w.frame.minX < r.frame.maxX
+                        && w.frame.maxY > r.frame.minY && w.frame.minY < r.frame.maxY
+                }
+            }.count
             return ["windows": .array(list),
                     "dockBackgroundDiagnostics": try currentDockBackgroundDiagnostics(),
                     "boundsInsetPoints": .number(settingsStore.settings.windowBoundsInset),
                     "mainScreenTopPoints": .number(Double(WindowTracker.mainScreenTopPoints(screens: probes))),
                     "mainDisplayOnly": .bool(settingsStore.settings.mainDisplayOnly),
-                    "screens": .array(probes.map { p in
-                        .object(["displayID": .number(Double(p.displayID)), "main": .bool(p.isMain),
-                                 "x": .number(Double(p.frame.minX)), "y": .number(Double(p.frame.minY)),
-                                 "width": .number(Double(p.frame.width)), "height": .number(Double(p.frame.height))])
-                    }),
-                    "regions": .array(obstacles.displays.map { r in
-                        let origin = displays.toPoints(Vector2(x: r.frame.minX, y: r.frame.minY))
-                        let size = displays.toPoints(Vector2(x: r.frame.width, y: r.frame.height))
-                        return .object(["displayID": .number(Double(r.id)),
-                                        "x": .number(Double(origin.x)), "y": .number(Double(origin.y)),
-                                        "width": .number(Double(size.x)), "height": .number(Double(size.y))])
-                    }),
+                    "screens": .array(screenValues),
+                    "regions": .array(regionValues),
                     // 落在任何允许区域之外的窗口数：仅主屏时这个数等于窗口总数，就说明换算错位了
-                    "windowsOutsideRegions": .number(Double(obstacles.windows.filter { w in
-                        !obstacles.displays.contains { r in
-                            w.frame.maxX > r.frame.minX && w.frame.minX < r.frame.maxX
-                                && w.frame.maxY > r.frame.minY && w.frame.minY < r.frame.maxY
-                        }
-                    }.count)),
+                    "windowsOutsideRegions": .number(Double(outsideCount)),
                     "count": .number(Double(list.count))]
 
         case "displays":

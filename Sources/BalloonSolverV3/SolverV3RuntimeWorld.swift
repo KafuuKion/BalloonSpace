@@ -139,6 +139,8 @@ public final class SolverV3RuntimeWorld: @unchecked Sendable {
         assetsV2[asset.shape] = asset
     }
 
+    public var registeredAssetsV2: [String: BalloonMeshAssetV2] { assetsV2 }
+
     public var balloonIDs: [BalloonID] { entries.map(\.id) }
 
     // MARK: - Asset Loading & Legacy Bridge

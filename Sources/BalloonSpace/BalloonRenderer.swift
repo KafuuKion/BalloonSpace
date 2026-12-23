@@ -1184,13 +1184,9 @@ final class BalloonRenderer {
                 return GeometryResult(geometry: PreparedGeometry(vertices: vertices, physicalBoundary: physicalBoundary,
                     outlineVertices: physicalBoundary, outlineLoopSizes: snapshot.loopSizes), contour: contour)
             }
-            let strengths = Array(vertices.prefix(mesh.boundaryCount).map { min(max(-$0.regionShape, 0), 1) })
             let nozzle = Set(asset.nozzle.vertices)
-            let fixed = nozzle.union(snapshot.contactNormals.map(\.vertex))
             mesh.smoothBoundary(&vertices, passes: smoothingPasses, weight: smoothingWeight,
                                 skipping: nozzle)
-            let activeStrength = DeflatedRenderSmoothing.apply(to: &vertices, from: 0, asset: asset, mesh: mesh,
-                                                               physicalBoundary: physicalBoundary, fixed: fixed)
             if snapshot.shape.isCustom && snapshot.loopSizes.count > 2 {
                 // At the ridges between holes, cancel opposing gradients instead of
                 // normalizing their small residual into a full-strength highlight.
@@ -1199,10 +1195,7 @@ final class BalloonRenderer {
                     distance: vertices.map { Double($0.boundaryDistance) })
             }
             mesh.appendInserted(to: &vertices)
-            let outline = activeStrength > 0
-                ? DeflatedRenderSmoothing.orderedOutline(vertices: vertices, from: 0, mesh: mesh,
-                                                         physicalBoundary: physicalBoundary, strengths: strengths)
-                : (vertices: snapshot.vertices, loopSizes: snapshot.loopSizes)
+            let outline = (vertices: snapshot.vertices, loopSizes: snapshot.loopSizes)
             return GeometryResult(geometry: PreparedGeometry(vertices: vertices, physicalBoundary: physicalBoundary,
                 outlineVertices: outline.vertices, outlineLoopSizes: outline.loopSizes), contour: nil)
         }

@@ -526,7 +526,7 @@ struct PhysicsSettingsTab: View {
                     ForEach(GasSpecies.allCases, id: \.self) { Text(L($0.displayName)).tag($0) }
                     let physics = NC7AppliedSettings(settings: model.settings).physics
                     ForEach(physics.customGases, id: \.id) { definition in
-                        if let species = R141OwnedSession.productCustomGasSpecies(definition.id, in: physics) {
+                        if let species = GasSpecies(rawValue: definition.id) {
                             Text(definition.name).tag(species)
                         }
                     }

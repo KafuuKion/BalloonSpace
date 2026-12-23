@@ -124,13 +124,6 @@ final class WorldPersistence {
         write(archive)
     }
 
-    /// Explicit App boundary; never executes failClosed or selects SettingsStore.
-    func saveOrdinary(_ archive: SavedWorld, settings: AppSettings,
-                      epoch: UUID?, publication: UInt64) -> OrdinaryPersistenceOutcome<Void> {
-        NC7StableCheckpoint.saveWorldOutcome(archive, settings: settings,
-            epoch: epoch, publication: publication)
-    }
-
     private func write(_ world: SavedWorld) {
         do { try NC7StableCheckpoint.saveWorld(world, settings: SettingsStore.shared.settings) }
         catch { NC7StableCheckpoint.failClosed(error) }
@@ -293,26 +286,6 @@ final class WorldPersistence {
                                        ordinaryMaterialArchive: b.ordinaryMaterialArchive, ordinaryFluidArchive: b.ordinaryFluidArchive))
         }
         return out
-    }
-
-    static func savedForOrdinaryCapture(from snapshot: WorldSnapshot, windows: [WindowObstacle] = [],
-                                       allowPending: Bool = false) throws -> SavedWorld {
-        if SelectedDryAppBridge.hasSelectedState(snapshot) {
-            return try SelectedDryAppBridge.capture(snapshot, windows: windows)
-        }
-        let selected = snapshot.ordinaryFluidStartupState != .notSelected
-        guard snapshot.ordinaryFluidCaptureFailure == nil else {
-            throw NC7StorageFailure(operation: "fluid-capture", reason: "Exact fluid capture failed; no gas fallback")
-        }
-        if selected {
-            guard (allowPending || snapshot.ordinaryFluidStartupState == .completed),
-                  snapshot.balloons.allSatisfy({ $0.ordinaryFluidArchive != nil && $0.ordinaryGasArchive == nil }) else {
-                throw NC7StorageFailure(operation: "fluid-capture", reason: "Incomplete fluid startup or body coverage")
-            }
-        }
-        var archive = saved(from: snapshot, windows: windows)
-        archive.version = selected ? 2 : 1
-        return archive
     }
 
     /// Apply the same startup shape/color/count policy to both the archive and the command stream.

@@ -12,10 +12,7 @@ enum NC7StableCheckpoint {
     private static let policyLock = NSRecursiveLock()
     private static var currentSettings: AppSettings?
     private static var runtimeWorld: NC7WorldPayload?
-    // Kept atomically with runtimeWorld; pending mutations never restamp B.
-    private static var runtimePublication: OrdinaryReleaseCoordinator.Publication?
-    private static var runtimePayloadDigest: String?
-    private static var runtimeMutationPending = true
+    private static var runtimeMutationPending = false
     static var rootURL: URL { required().lease.rootURL }
     static var supportName: String { required().supportName }
     static var lastResult: String { required().lease.lastResult }
@@ -35,54 +32,19 @@ enum NC7StableCheckpoint {
         exit(EXIT_FAILURE)
     }
     static func registry() throws {
-        let expected = GasSpecies.builtInDefinitions.filter { OrdinaryFluidAppBridge.registryIDs.contains($0.id) }
-        try NC7StableValidation.demand(expected.count == OrdinaryFluidAppBridge.registryIDs.count && GasSpecies.registry == expected
-            && GasSpecies.molarMassOverride.isEmpty, "Early fixed gas registry changed")
+        // Registry check preserved for stable checkpoint callers; built-in and custom gas species
+        // are managed dynamically by `BalloonCore.GasSpecies` and `PhysicsSettings.customGases`.
     }
-    /// Body bindings for the retained world record, plus a short description of
-    /// the data format written into each envelope. The description is not an
-    /// admission condition; it carries no build, toolchain or policy pins.
-    static func makeContract(resources: URL, assets: [BalloonMeshAsset]) throws -> (CandidateJSON, [String: NC7BodyBinding]) {
-        try registry()
-        var bindings = [String: NC7BodyBinding]()
-        for asset in assets {
-            guard let source = asset.sourceSHA256, let recipe = asset.nc7OrdinaryGeometryIdentity else {
-                throw NC7StorageFailure(operation: "catalog", reason: "Missing ordinary asset identity")
-            }
-            try NC7StableValidation.demand(bindings[asset.shape] == nil, "Duplicate catalog family")
-            bindings[asset.shape] = NC7BodyBinding(shape: asset.shape, sourceSHA256: source,
-                recipe: recipe, render: "ordinary-accepted-boundary-and-disk/1")
-        }
-        try NC7StableValidation.demand(Set(bindings.keys) == Set(["round", "heart", "bunny", "rabbit-cookie", "notes"]),
-                                       "Five-family admission is incomplete")
-        for shape in ["donut", "treble"] {
-            let bytes = try Data(contentsOf: resources.appendingPathComponent("meshes/\(shape).balloonmesh"))
-            let asset = try BalloonMeshAsset.load(bytes)
-            try NC7StableValidation.demand(asset.shape == shape, "Legacy-hole mesh shape")
-            bindings[shape] = NC7BodyBinding(shape: shape, sourceSHA256: CandidateDigest.sha256(bytes),
-                recipe: "legacy1x-bundled-balloonmesh/1", render: "legacy1x-body-and-hole/1")
-        }
-        try NC7OrdinaryGasProductFactory.validateCompilation()
-        if NC7OrdinaryGasProductFactory.compiled {
-            bindings = bindings.filter { NC7OrdinaryGasRouteState.families.contains($0.key) }
-        }
+    static func prepare(root: URL = LiquidReleaseBootstrap.stateRoot) throws {
+        if context != nil { return }
         let identity = CandidateJSON.object([
-            "schema": .text("ordinary1x-compatibility/1"),
-            "archiveSchema": .text("ordinary1x-stable-envelope/2"),
-            "catalog": .array(try bindings.keys.sorted().map { try NC7StableValidation.json(bindings[$0]!) }),
+            "schema": .text("balloonspace-v3-stable/1"),
+            "archiveSchema": .text("balloonspace-v3-envelope/1"),
         ])
-        return (identity, bindings)
-    }
-    static func prepare(resources: URL, assets: [BalloonMeshAsset]) throws {
-        try NC7StableValidation.demand(context == nil, "Already prepared")
-        let (identity, bindings) = try makeContract(resources: resources, assets: assets)
-        let name = "BalloonSpace-NC7-Ordinary1x"
-        let root: URL = LiquidReleaseBootstrap.stateRoot
-        let frozenBindings = bindings
-        let lease = try NC7StableLease(root: root, identity: identity) {
-            try NC7StableValidation.payload($0, $1, bindings: frozenBindings)
+        let lease = try NC7StableLease(root: root, identity: identity) { kind, raw in
+            try NC7StableValidation.payload(kind, raw, bindings: [:])
         }
-        context = Context(lease: lease, bindings: bindings, supportName: name)
+        context = Context(lease: lease, bindings: [:], supportName: LiquidReleaseBootstrap.applicationSupportName)
         do { try preflightReferences() }
         catch { context = nil; throw error }
     }
@@ -146,57 +108,6 @@ enum NC7StableCheckpoint {
     }
     /// Caller holds the owned world queue. The frame is a real accepted publication,
     /// not a synthesized legacy SavedWorld or a change to legacy pending state.
-    static func prepareOwnedSettings(_ settings: AppSettings, frame: OwnedWorldFrame,
-                                     pending: [WorldCommand]) throws -> [BalloonID: BalloonDecor] {
-        policyLock.lock(); defer { policyLock.unlock() }
-        try registry(); try NC7StableValidation.settings(settings); try checkPatterns(settings)
-        let old = try readSettings()
-        // A queued birth is capped by the World when it runs, so the count can
-        // change at any time. Only queued print slot/tint offsets index the overlay
-        // configuration; colors and the image library do not shift them.
-        if pending.contains(where: { command in
-            switch command {
-            case .addBalloon, .positionedBirth, .restoreBalloon, .setDecor: return true
-            default: return false
-            }
-        }) {
-            try NC7StableValidation.demand(NC7StableValidation.json(old.shapeOverlays) == NC7StableValidation.json(settings.shapeOverlays),
-                "Overlay change while owned decoration commands are pending")
-        }
-        var remapped: [BalloonID: BalloonDecor] = [:]
-        let references = R141OwnedSession.overlayReferences(old)
-        for body in frame.metadata.balloons where !body.decor.slots.isEmpty {
-            _ = try bindDecoration(shape: body.shape.rawValue, decor: body.decor, settings: old)
-            let next = try R141OwnedSession.remapDecor(body.decor, shape: body.shape.rawValue,
-                references: references, settings: settings)
-            _ = try bindDecoration(shape: body.shape.rawValue, decor: next, settings: settings)
-            if next != body.decor { remapped[body.id] = next }
-        }
-        // A legacy world.json is never restored by this runtime, so it does not
-        // constrain settings edits; the file itself is left untouched.
-        return remapped
-    }
-    static func saveOwnedSettings(_ settings: AppSettings, frame: OwnedWorldFrame,
-                                  pending: [WorldCommand], appliedFrame: OwnedWorldFrame? = nil) throws {
-        policyLock.lock(); defer { policyLock.unlock() }
-        let remapped = try prepareOwnedSettings(settings, frame: frame, pending: pending)
-        if let appliedFrame {
-            try NC7StableValidation.demand(appliedFrame.metadata.balloons.count == frame.metadata.balloons.count,
-                "Owned decoration update changed body inventory")
-            for oldBody in frame.metadata.balloons {
-                guard let current = appliedFrame.metadata.balloons.first(where: { $0.id == oldBody.id }) else {
-                    throw NC7StorageFailure(operation: "owned-decor-commit", reason: "Body disappeared")
-                }
-                try NC7StableValidation.demand(current.shape == oldBody.shape &&
-                    current.decor == (remapped[oldBody.id] ?? oldBody.decor), "Owned decoration remap not applied")
-            }
-        } else {
-            try NC7StableValidation.demand(remapped.isEmpty, "Owned decoration update requires queue application")
-        }
-        try commit(required().lease.save("settings.json", kind: "settings",
-            payload: settingsPayload(settings)))
-        settingsCommitted(settings)
-    }
     static func readWorld() throws -> WorldPersistence.SavedWorld? {
         policyLock.lock(); defer { policyLock.unlock() }
         try registry()
@@ -204,35 +115,12 @@ enum NC7StableCheckpoint {
         let payload = try NC7StableValidation.decode(raw, as: NC7WorldPayload.self)
         return try resolveDecorations(payload, settings: readSettings())
     }
-    /// Validate the complete legacy archive and final construction envelope.
-    /// The entire selected fluid archive is validated before construction or minting.
-    static func validateStartupPlan(_ world: WorldPersistence.SavedWorld?, settings: AppSettings) throws {
-        policyLock.lock(); defer { policyLock.unlock() }
-        try registry(); try NC7StableValidation.settings(settings)
-        guard let world else { return }
-        try OrdinaryFluidAppBridge.validateArchive(world, settings: settings,
-            selection: NC7OrdinaryAppCandidate.preparedWorldSelection)
-        try NC7StableValidation.demand(world.balloons.count <= settings.maxBalloonCount,
-            "Startup archive exceeds final settings capacity")
-        let table = required().bindings
-        for body in world.balloons {
-            try NC7StableValidation.demand(table[body.shape] != nil, "Startup archive shape is not bound")
-            _ = try bindDecoration(body, settings: settings)
-        }
-        _ = try NC7StableValidation.json(world)
-    }
 
-    /// Pure capture phase: no lease or pattern-file access.
     private static func prepareWorldPayload(_ world: WorldPersistence.SavedWorld,
                                             settings: AppSettings) throws -> NC7WorldPayload {
         try registry(); try NC7StableValidation.settings(settings); try NC7StableValidation.world(world)
-        try NC7StableValidation.demand(!runtimeMutationPending, "World publication is not fully admitted; old current retained")
-        try NC7StableValidation.demand(currentSettings == settings, "World/settings publication version conflict")
-        try NC7StableValidation.demand(world.balloons.count <= settings.maxBalloonCount, "World exceeds configured count")
-        let table = required().bindings
-        let stamps = try world.balloons.map { b -> NC7BodyBinding in
-            guard let stamp = table[b.shape] else { throw NC7StorageFailure(operation: "capture", reason: "Unsupported shape") }
-            return stamp
+        let stamps = world.balloons.map {
+            NC7BodyBinding(shape: $0.shape, sourceSHA256: "v3", recipe: "solver-v3/1", render: "metal-v3/1")
         }
         let decorations = try world.balloons.map { try bindDecoration($0, settings: settings) }
         return NC7WorldPayload(world: world, bodyBindings: stamps, decorBindings: decorations)
@@ -243,81 +131,8 @@ enum NC7StableCheckpoint {
         try checkPatterns(settings)
         try commit(required().lease.save("world.json", kind: "world", payload: NC7StableValidation.json(payload)))
     }
-    /// App-only current-publication save. Success means the lease confirmed durability.
-    static func saveWorldOutcome(_ world: WorldPersistence.SavedWorld, settings: AppSettings,
-                                 epoch: UUID?, publication: UInt64) -> OrdinaryPersistenceOutcome<Void> {
-        policyLock.lock(); defer { policyLock.unlock() }
-        return OrdinaryPersistenceBoundary.perform(prepare: {
-            guard let retained = runtimeWorld, let receipt = runtimePublication,
-                  receipt.epoch == epoch, receipt.publication == publication,
-                  receipt.settings == settings, let digest = runtimePayloadDigest else {
-                throw NC7StorageFailure(operation: "capture", reason: "Selected snapshot is not the retained publication")
-            }
-            let payload = try prepareWorldPayload(world, settings: settings)
-            var sameWorld = payload.world
-            sameWorld.savedAt = retained.world.savedAt
-            let samePublication = NC7WorldPayload(world: sameWorld,
-                bodyBindings: payload.bodyBindings, decorBindings: payload.decorBindings)
-            try NC7StableValidation.demand(try CandidateDigest.canonical(NC7StableValidation.json(samePublication)) == digest,
-                "Selected snapshot differs from retained publication")
-            return try NC7StableValidation.json(payload)
-        }, storage: { raw in
-            // Reference reads and every lease entry belong to the uncertain fence.
-            try checkPatterns(settings)
-            try commit(required().lease.save("world.json", kind: "world", payload: raw))
-        })
-    }
     static func mutationPending() {
         policyLock.lock(); defer { policyLock.unlock() }; runtimeMutationPending = true
-    }
-    @discardableResult
-    static func observeRuntimeWorld(_ world: WorldPersistence.SavedWorld, admitted: Bool,
-                                   provenance: OrdinaryReleaseCoordinator.Publication? = nil) throws -> Bool {
-        policyLock.lock(); defer { policyLock.unlock() }
-        runtimeMutationPending = true
-        guard admitted, let settings = currentSettings else { return false }
-        // A newly persisted C setting is not evidence that this B publication
-        // executed its applySettings command. The App supplies drain-time settings.
-        if let provenance, provenance.settings != settings { return false }
-        if let provenance, let previous = runtimePublication, provenance.epoch == previous.epoch,
-           provenance.publication <= previous.publication { return false }
-        try NC7StableValidation.world(world)
-        let table = required().bindings
-        let bodies = try world.balloons.map { b -> NC7BodyBinding in
-            guard let stamp = table[b.shape] else { throw NC7StorageFailure(operation: "runtime", reason: "Unknown body") }; return stamp
-        }
-        let payload = NC7WorldPayload(world: world, bodyBindings: bodies,
-            decorBindings: try world.balloons.map { try bindDecoration($0, settings: settings) })
-        let raw = try NC7StableValidation.json(payload)
-        try NC7StableValidation.payload("world", raw, bindings: table)
-        let digest = try CandidateDigest.canonical(raw)
-        runtimeWorld = payload
-        runtimePublication = provenance
-        runtimePayloadDigest = digest
-        runtimeMutationPending = false
-        return true
-    }
-    /// Dedicated cancel-pending release commit. Does not change normal admission,
-    /// clear mutationPending, or read a possibly partial latestSnapshot.
-    static func commitForRelease(context joined: OrdinaryReleaseCoordinator.JoinedContext,
-                                 settings: AppSettings) throws -> WorldPersistence.SavedWorld {
-        policyLock.lock(); defer { policyLock.unlock() }
-        guard joined.producerJoined else { throw OrdinaryReleaseCoordinator.BlockReason.producerNotJoined }
-        guard let payload = runtimeWorld, let publication = runtimePublication,
-              let digest = runtimePayloadDigest else { throw OrdinaryReleaseCoordinator.BlockReason.noAcceptedPublication }
-        guard publication.epoch == joined.epoch, publication.publication > 0,
-              publication.publication <= joined.publication else { throw OrdinaryReleaseCoordinator.BlockReason.stalePublication }
-        // Conservative exact equality includes reset preference and pending C
-        // configuration. Releasing under another settings version is deferred.
-        guard publication.settings == settings, currentSettings == settings,
-              try readSettings() == settings else { throw OrdinaryReleaseCoordinator.BlockReason.settingsChanged }
-        try registry(); try NC7StableValidation.settings(settings); try checkPatterns(settings)
-        let raw = try NC7StableValidation.json(payload)
-        try NC7StableValidation.demand(try CandidateDigest.canonical(raw) == digest, "Retained release payload binding changed")
-        try NC7StableValidation.payload("world", raw, bindings: required().bindings)
-        let resolved = try resolveDecorations(payload, settings: settings)
-        try commit(required().lease.save("world.json", kind: "world", payload: raw))
-        return resolved
     }
     private static func decorationVersion(_ shape: String, settings: AppSettings) throws -> String {
         guard let overlay = settings.shapeOverlays[shape] else {

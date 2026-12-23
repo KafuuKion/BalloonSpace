@@ -474,7 +474,7 @@ enum DisplayDiagnostics {
 
     static var logDirectory: URL {
         FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Library/Logs/" + NC7OrdinaryAppCandidate.applicationSupportName, isDirectory: true)
+            .appendingPathComponent("Library/Logs/" + LiquidReleaseBootstrap.applicationSupportName, isDirectory: true)
     }
 
     /// 时间戳格式化（`RetreatDiagnostics`也用同一份，两种快照的抬头才是一致的）。

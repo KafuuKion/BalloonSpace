@@ -104,7 +104,7 @@ enum PatternImageLibrary {
     static var directory: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Application Support")
-        return base.appendingPathComponent(NC7OrdinaryAppCandidate.applicationSupportName + "/patterns", isDirectory: true)
+        return base.appendingPathComponent(LiquidReleaseBootstrap.applicationSupportName + "/patterns", isDirectory: true)
     }
 
     static func fileURL(for id: UUID) -> URL {
