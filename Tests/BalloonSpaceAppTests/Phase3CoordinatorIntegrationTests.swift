@@ -90,16 +90,14 @@ struct Phase3CoordinatorIntegrationTests {
                 if case .restoreBalloon(shape: .round, color: _, position: _, fill: _, species: _, tied: _,
                                           autoInflating: _, layer: _, decor: _, layerIsExplicit: _,
                                           retreatDisabled: _, neckSoftnessOverride: _, neckSoftnessDefault: _,
-                                          sizeScale: _, sizeMultiplier: _, ordinaryGasArchive: _,
-                                          ordinaryMaterialArchive: _, ordinaryFluidArchive: _) = $0 { return true }
+                                          sizeScale: _, sizeMultiplier: _) = $0 { return true }
                 return false
             }
             let hasDonut = restore.contains {
                 if case .restoreBalloon(shape: .donut, color: _, position: _, fill: _, species: _, tied: _,
                                           autoInflating: _, layer: _, decor: _, layerIsExplicit: _,
                                           retreatDisabled: _, neckSoftnessOverride: _, neckSoftnessDefault: _,
-                                          sizeScale: _, sizeMultiplier: _, ordinaryGasArchive: _,
-                                          ordinaryMaterialArchive: _, ordinaryFluidArchive: _) = $0 { return true }
+                                          sizeScale: _, sizeMultiplier: _) = $0 { return true }
                 return false
             }
             #expect(hasRound && hasDonut)

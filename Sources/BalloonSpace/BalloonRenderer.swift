@@ -1212,8 +1212,7 @@ final class BalloonRenderer {
         var drawn: [(index: Int, asset: BalloonMeshAsset, mesh: BalloonRenderMesh)] = []
         drawn.reserveCapacity(balloons.count)
         for (index, b) in balloons.enumerated() {
-            guard b.selectedHoleRenderPayload == nil,
-                  let resources = shapes[b.shape.rawValue], let asset = assets[b.shape.rawValue],
+            guard let resources = shapes[b.shape.rawValue], let asset = assets[b.shape.rawValue],
                   b.vertices.count == asset.vertexCount else { continue }
             drawn.append((index, asset, resources.mesh))
         }
@@ -1895,7 +1894,6 @@ final class BalloonRenderer {
             ? balloons.map(BalloonRenderer.equivalentRadius) : nil
         let preparedGeometries = prepareGeometries(balloons, windows: windows)
         for (balloonIndex, b) in balloons.enumerated() {
-            guard b.selectedHoleRenderPayload == nil else { continue }
             guard shapes[b.shape.rawValue] != nil, let asset = assets[b.shape.rawValue] else { continue }
             guard b.vertices.count == asset.vertexCount, let geometry = preparedGeometries[balloonIndex] else { continue }
             guard geometry.renderFailure == nil else { return false }

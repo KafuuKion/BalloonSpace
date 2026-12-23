@@ -60,13 +60,6 @@ final class WorldPersistence {
         var autoInflateSpeciesID: String? = nil
         /// 是否处于移除中；旧存档缺键按活动气球恢复。
         var isRemoving: Bool? = nil
-        var ordinaryGasArchive: Ordinary1xGasArchive? = nil
-        var ordinaryMaterialArchive: OrdinaryMaterialArchive? = nil
-        var ordinaryFluidArchive: Ordinary1xFluidArchive? = nil
-        /// Version 3 only: canonical tagged UTF-8 JSON retained as opaque bytes.
-        /// Codable's base64 field preserves bytes until the strict Core decoder;
-        /// nil is omitted, leaving every legacy record's encoding unchanged.
-        var selectedDryColdPayloadJSON: Data? = nil
     }
 
     struct SavedConnection: Codable {
@@ -151,10 +144,6 @@ final class WorldPersistence {
                                          neckSoftnessDefault: b.neckSoftnessDefault,
                                          sizeScale: b.sizeScale,
                                          sizeMultiplier: b.sizeMultiplier))
-            balloons[balloons.count - 1].ordinaryGasArchive = b.ordinaryGasArchive
-            balloons[balloons.count - 1].ordinaryMaterialArchive = b.ordinaryMaterialArchive
-            balloons[balloons.count - 1].ordinaryFluidArchive = b.ordinaryFluidArchive
-            balloons[balloons.count - 1].autoInflateSpeciesID = b.ordinaryFluidArchive?.autoInflateSpeciesID ?? b.ordinaryGasArchive?.autoInflateSpeciesID
         }
         var connections: [SavedConnection] = snapshot.connections.compactMap { c in
             guard let a = index[c.balloonA] else { return nil }
@@ -182,7 +171,7 @@ final class WorldPersistence {
             connections.append(SavedConnection(kind: "sharedNozzle", indexA: members[0],
                                                indexB: members[1], memberIndices: members))
         }
-        return SavedWorld(version: snapshot.ordinaryFluidStartupState == .notSelected ? 1 : 2, savedAt: Date(), balloons: balloons, connections: connections,
+        return SavedWorld(version: 1, savedAt: Date(), balloons: balloons, connections: connections,
             nextGasSpeciesID: snapshot.ordinaryNextGasSpeciesID)
     }
 
@@ -207,7 +196,7 @@ final class WorldPersistence {
     /// Pure route admission, available in all reader profiles and testable
     /// without the compatibility wrapper's fail-closed process boundary.
     static func requireLegacyRestoreRoute(_ saved: SavedWorld) throws {
-        guard saved.version != 3, saved.balloons.allSatisfy({ $0.selectedDryColdPayloadJSON == nil }) else {
+        guard saved.version != 3 else {
             throw LegacyRestoreRouteError.selectedArchiveRequiresReplacement
         }
     }
@@ -281,9 +270,7 @@ final class WorldPersistence {
                                        neckSoftnessOverride: b.neckSoftnessOverride,
                                        neckSoftnessDefault: b.neckSoftnessDefault,
                                        sizeScale: b.sizeScale,
-                                       sizeMultiplier: b.sizeMultiplier,
-                                       ordinaryGasArchive: b.ordinaryGasArchive,
-                                       ordinaryMaterialArchive: b.ordinaryMaterialArchive, ordinaryFluidArchive: b.ordinaryFluidArchive))
+                                       sizeMultiplier: b.sizeMultiplier))
         }
         return out
     }
@@ -310,7 +297,7 @@ final class WorldPersistence {
         var result = saved
         result.balloons = Array(saved.balloons.prefix(commands.count))
         for (index, command) in commands.enumerated() {
-            if case let .restoreBalloon(shape, color, _, _, species, _, _, layer, _, _, _, _, _, _, _, _, _, _) = command {
+            if case let .restoreBalloon(shape, color, _, _, species, _, _, layer, _, _, _, _, _, _, _) = command {
                 result.balloons[index].shape = shape.rawValue
                 result.balloons[index].color = color
                 result.balloons[index].species = species

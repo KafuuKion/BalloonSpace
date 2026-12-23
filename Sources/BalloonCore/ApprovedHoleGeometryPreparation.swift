@@ -401,10 +401,23 @@ public struct PreparedApprovedHoleGeometry: Sendable {
             }
         }
         guard bad.isEmpty else { throw fail(.nonpositiveMappedTriangle, "Unsupported full mapped goal; no geometry repair, fallback, solver object or admission.", bad) }
+        func validateScalarDomain(_ domain: OrientedBoundaryDomain, in pts: [Vector2]) throws {
+            guard try domain.signedMeasure(in: pts).area > Self.areaTolerance else {
+                throw OrientedBoundaryDomain.Failure.nonpositiveArea
+            }
+            for cycle in domain.cycles {
+                let numericalCycle = try OrientedBoundaryDomain(outer: cycle.vertexIDs)
+                let area = try numericalCycle.signedMeasure(in: pts).area
+                guard (cycle.role == .outer ? area > Self.areaTolerance : area < -Self.areaTolerance) else {
+                    throw OrientedBoundaryDomain.Failure.wrongWinding
+                }
+            }
+            _ = try domain.areaGradient(in: pts)
+        }
         do {
             for positions in [p, Array(f.prefix(d.boundaryCount))] {
-                try OwnedGasGeometryPolicy.dryRetainedBodyScalarV1.validateScalarCycles(bodyDomain,in:positions)
-                try OwnedGasGeometryPolicy.dryRetainedBodyScalarV1.validateScalarCycles(nozzleDomain,in:positions)
+                try validateScalarDomain(bodyDomain, in: positions)
+                try validateScalarDomain(nozzleDomain, in: positions)
                 try physicalDomain.validate(in: positions, lengthTolerance: Self.lengthTolerance, areaTolerance: Self.areaTolerance)
             }
         } catch { throw fail(.boundaryDomain, String(describing: error)) }

@@ -672,7 +672,7 @@ enum RetreatDiagnostics {
         out.append(String(format: "最大挤压量（窗口）=%@　面积亏空门限=%@",
                           fmtLimit(s.squeezeThreshold), fmtLimit(s.areaDeficitThreshold)))
         out.append(String(format: "返回门限：挤压=%.2f（致压窗口重叠比）　压扁／后层出生=%.2f（全部普通层窗口重叠比）　拥挤=1.00（拥挤度）",
-                          RetreatStateMachine.squeezeReleaseMaxOverlap, PhysicsWorld.crushReleaseMaxOverlap))
+                          RetreatStateMachine.squeezeReleaseMaxOverlap, 0.25))
         out.append("")
 
         out.append("== 逐只气球（\(s.balloons.count)只） ==")

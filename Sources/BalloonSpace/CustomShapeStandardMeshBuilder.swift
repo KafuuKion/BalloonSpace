@@ -126,7 +126,7 @@ enum CustomShapeStandardMeshBuilder {
             let count = counts.reduce(0, +)
             // A pair-cost trigger for removing redundant samples. Core still
             // checks the actual eligible pairs and owns contact certification.
-            guard Double(count) * Double(count - 1) / 2 > Double(SparseContactCoverage.maximumPairCount) else { return self }
+            guard Double(count) * Double(count - 1) / 2 > Double((267 * 266) / 2) else { return self }
             let left = semantics.orderedMarks.first { $0.role == .leftBodyJoin }!.vertexID
             let right = semantics.orderedMarks.first { $0.role == .rightBodyJoin }!.vertexID
             let forward = left <= right ? Array(left...right) : Array(left..<outer.count) + Array(0...right)

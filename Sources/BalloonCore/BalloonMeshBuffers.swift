@@ -112,7 +112,6 @@ public struct BalloonMeshBuffers: Equatable, Sendable {
     public static func build(snapshot b: BalloonSnapshot, asset: BalloonMeshAsset, windows: [WindowObstacle],
                              indices: [UInt32]? = nil, buildInPlaneNormals: Bool = true,
                              plan cachedPlan: Plan? = nil) -> BalloonMeshBuffers {
-        precondition(b.selectedHoleRenderPayload == nil, "selected payload requires paired conversion")
         let n = asset.vertexCount
         precondition(b.vertices.count == n, "snapshot vertex count must match the asset")
         var boundary = b.vertices

@@ -130,7 +130,37 @@ public final class SolverV3World: @unchecked Sendable {
             func isKnotVert(_ idx: Int) -> Bool {
                 idx <= 2 || (idx >= ocKnot - 3 && idx < ocKnot)
             }
-            for wall in walls {
+            for (wIdx, wall) in walls.enumerated() {
+                var maxPush = 0.0
+                var maxNrm = SIMD2<Double>.zero
+                for i in 0..<b.vertexCount {
+                    let (d, nrm) = wall.evaluate(b.xCur[i])
+                    if d < 0.0 {
+                        let pushAmt = 2e-5 - d
+                        if pushAmt > maxPush { maxPush = pushAmt; maxNrm = nrm }
+                    }
+                }
+                if maxPush <= 0.0 { continue }
+
+                // Prefer rigid translation out of a single-sided wall penetration (single-body islands only) so thin neck/knot edges never pinch together
+                if mCount == 1 && maxPush < 0.08 {
+                    let delta = (maxPush + 1e-4) * maxNrm
+                    var safeRigid = true
+                    for (owIdx, otherWall) in walls.enumerated() where owIdx != wIdx {
+                        for i in 0..<b.vertexCount {
+                            if otherWall.evaluate(b.xCur[i] + delta).distance < 2e-5 {
+                                safeRigid = false
+                                break
+                            }
+                        }
+                        if !safeRigid { break }
+                    }
+                    if safeRigid {
+                        for i in 0..<b.vertexCount { b.xCur[i] += delta }
+                        continue
+                    }
+                }
+
                 var maxKnotPush = 0.0
                 var knotNrm = SIMD2<Double>.zero
                 for i in 0..<ocKnot where isKnotVert(i) {
@@ -231,13 +261,29 @@ public final class SolverV3World: @unchecked Sendable {
             // Freeze mold target & lagged lBar for exact E(x)/g(x) Armijo consistency
             for bi in memberIndices {
                 let b = balloons[bi]
-                var wallHits = 0
+                var hitNormals: [SIMD2<Double>] = []
                 for wall in walls {
                     for p in b.xCur {
-                        if wall.evaluate(p).distance < b.wallDHat * 2.5 { wallHits += 1; break }
+                        let ev = wall.evaluate(p)
+                        if ev.distance < b.wallDHat * 1.15 {
+                            hitNormals.append(ev.normal)
+                            break
+                        }
                     }
                 }
-                b.prepareOuterNewtonIteration(x: b.xCur, squeezeFactor: (wallHits >= 2 || mCount >= 2) ? 0.38 : 1.0)
+                var bilateralWallSqueeze = false
+                if hitNormals.count >= 2 {
+                    outerCheck: for i in 0..<hitNormals.count {
+                        for j in (i + 1)..<hitNormals.count {
+                            let nA = hitNormals[i], nB = hitNormals[j]
+                            if (nA.x * nB.x + nA.y * nB.y) < -0.5 {
+                                bilateralWallSqueeze = true
+                                break outerCheck
+                            }
+                        }
+                    }
+                }
+                b.prepareOuterNewtonIteration(x: b.xCur, squeezeFactor: (bilateralWallSqueeze || mCount >= 2) ? 0.38 : 1.0)
             }
 
             if it > 0 && lastStepMax > 0.0025 {

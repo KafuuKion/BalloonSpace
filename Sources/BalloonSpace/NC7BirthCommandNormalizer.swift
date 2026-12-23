@@ -63,7 +63,7 @@ enum NC7BirthCommandNormalizer {
                 guard let asset = assets.first(where: { $0.shape == shape.rawValue }) else { throw Failure.missingAsset }
                 let scale = projectedSettings.sizeScale(for: shape.rawValue)
                 let softness = projectedSettings.neckSoftnessDefault(for: shape.rawValue)
-                guard Ordinary1xSizeContract.admits(scale: scale, multiplier: 1), softness.isFinite else {
+                guard scale.isFinite, (0.0625...16).contains(scale), softness.isFinite else {
                     throw Failure.invalidBirthPreferences
                 }
                 for _ in 0..<max(count, 0) {
@@ -76,95 +76,19 @@ enum NC7BirthCommandNormalizer {
                 }
             case let .restoreBalloon(shape, color, position, fill, species, tied, autoInflating,
                                     layer, decor, explicit, retreatDisabled, softnessOverride,
-                                    softnessDefault, sizeScale, multiplier, ordinaryGasArchive, ordinaryMaterialArchive, ordinaryFluidArchive):
+                                    softnessDefault, sizeScale, multiplier):
                 guard let asset = assets.first(where: { $0.shape == shape.rawValue }) else { result.append(command); continue }
                 let scale = sizeScale ?? projectedSettings.sizeScale(for: shape.rawValue)
                 guard scale.isFinite, scale > 0 else { result.append(command); continue }
                 let chosen = placement(asset: asset, scale: scale, preferred: position, layer: layer,
                                        explicit: explicit, retreatDisabled: retreatDisabled)
-                // Inventory remains exactly the caller's value, including nil. Core
-                // rejects a genuine restore with missing or incompatible inventory.
                 result.append(.restoreBalloon(shape: shape, color: color, position: chosen.position, fill: fill,
                     species: species, tied: tied, autoInflating: autoInflating, layer: chosen.layer, decor: decor,
                     layerIsExplicit: explicit, retreatDisabled: retreatDisabled, neckSoftnessOverride: softnessOverride,
-                    neckSoftnessDefault: softnessDefault, sizeScale: sizeScale, sizeMultiplier: multiplier,
-                    ordinaryGasArchive: ordinaryGasArchive, ordinaryMaterialArchive: ordinaryMaterialArchive, ordinaryFluidArchive: ordinaryFluidArchive))
+                    neckSoftnessDefault: softnessDefault, sizeScale: sizeScale, sizeMultiplier: multiplier))
             default: result.append(command)
             }
         }
         return result
-    }
-}
-
-
-/// Retain default launch requests until their legal placement succeeds.
-/// Commit each startup birth before trying the next request.
-struct NC7DefaultStartupBirths {
-    private struct Layout: Equatable {
-        struct Window: Equatable {
-            let frame: BoardRect
-            let layer: BalloonLayer
-            let blocksAllLayers: Bool
-        }
-        let displays: [DisplayRegion]
-        let windows: [Window]
-        // Accepted individual size edits can open a slot without changing the
-        // count. Ongoing movement alone must not retry physical prewarm.
-        let bodySizeMultipliers: [Double]
-        let requestedScale: Double?
-
-        init(_ obstacles: ObstacleSnapshot, accepted: OwnedWorldFrame, request: WorldCommand, settings: PhysicsSettings) {
-            displays = obstacles.displays
-            windows = obstacles.windows.map {
-                Window(frame: $0.frame, layer: $0.layer, blocksAllLayers: $0.blocksAllBalloonLayers)
-            }
-            bodySizeMultipliers = accepted.metadata.balloons.map(\.sizeMultiplier)
-            if case let .addBalloon(shape, _, _, _) = request {
-                requestedScale = settings.sizeScale(for: shape.rawValue)
-            } else {
-                requestedScale = nil
-            }
-        }
-    }
-
-    private var requests: [WorldCommand]
-    private var blockedLayout: Layout?
-    var hasPendingRequests: Bool { !requests.isEmpty }
-    /// Requests still waiting, in order, for the App's own checkpoint (nil when none).
-    var waitingRequests: [WorldCommand]? { requests.isEmpty ? nil : requests }
-
-    init(_ requests: [WorldCommand]) { self.requests = requests }
-
-    /// Resume what a restored checkpoint was still waiting to place. Keeps only
-    /// single default births of a shape the current catalog can build (Donut is
-    /// born raw by Core), so a saved list never runs other commands or fails the
-    /// World over a removed shape. Nothing kept: no waiting births, as before.
-    init?(restoring saved: [WorldCommand], assets: [BalloonMeshAsset]) {
-        let shapes = Set(assets.map(\.shape))
-        let kept = saved.filter { command in
-            guard case let .addBalloon(shape, _, _, count) = command, count == 1 else { return false }
-            return shape == .donut || shapes.contains(shape.rawValue)
-        }
-        guard !kept.isEmpty else { return nil }
-        self.init(kept)
-    }
-
-    mutating func attempt(world: PhysicsWorld, assets: [BalloonMeshAsset], obstacles: ObstacleSnapshot,
-                          accepted: OwnedWorldFrame) throws -> OwnedWorldFrame {
-        guard let request = requests.first, !world.hasPendingBirths else { return accepted }
-        let layout = Layout(obstacles, accepted: accepted, request: request, settings: world.settings)
-        guard layout != blockedLayout else { return accepted }
-        let births = try NC7BirthCommandNormalizer.normalize([request],
-            assets: assets, settings: world.settings, obstacles: obstacles,
-            existing: accepted.metadata.balloons, resolveDecor: { _ in .none }, preservingRawBirths: [.donut])
-        let frame = try world.stepOwned(realElapsed: 0, obstacles: obstacles, commands: births)
-        // Rejected without a throw (no free space for its actual prewarmed bounds): retry when the layout changes.
-        if !births.isEmpty, !world.hasPendingBirths, frame.metadata.balloons.count <= accepted.metadata.balloons.count {
-            blockedLayout = layout
-            return frame
-        }
-        requests.removeFirst()
-        blockedLayout = nil
-        return frame
     }
 }

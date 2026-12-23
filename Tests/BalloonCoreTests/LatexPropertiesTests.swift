@@ -37,16 +37,4 @@ import Foundation
         GasSpecies.molarMassOverride = ["helium": -1]
         #expect(GasSpecies.helium.molarMass == GasSpecies.helium.builtInMolarMass, "非法值要回退")
     }
-
-    /// 覆盖要真的进到混合摩尔质量里（那才是压差与浮力读到的量）。
-    @Test(.disabled("Stable daily registry now preconditions that molarMassOverride stays empty (GasRegistry.swift); this would trap the process")) func testOverrideReachesTheMixture() {
-        defer { GasSpecies.molarMassOverride = [:] }
-        var mix = GasMixture()
-        guard let i = GasMixture.index(of: .helium) else { Issue.record("没有氦气"); return }
-        mix.moles[i] = 1.0
-        let before = mix.meanMolarMass
-        GasSpecies.molarMassOverride = ["helium": 8.0e-3]
-        #expect(abs(mix.meanMolarMass - (8.0e-3)) <= 1e-12)
-        #expect(before != mix.meanMolarMass)
-    }
 }

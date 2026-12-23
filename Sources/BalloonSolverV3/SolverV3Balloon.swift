@@ -39,7 +39,7 @@ public final class SolverV3Balloon: @unchecked Sendable {
     public var airDrag: Double = 0.65
     public var bendStiffness: Double = 9.0e-6
     public var baseMoldStiffness: Double = 22.0
-    public var wallDHat: Double = 0.0012
+    public var wallDHat: Double = 0.00085
     public var wallContactK: Double = 1.4e6
 
     // Precomputed rest invariants

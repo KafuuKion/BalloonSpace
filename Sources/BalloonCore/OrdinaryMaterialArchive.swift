@@ -56,14 +56,16 @@ public struct OrdinaryMaterialArchive: Codable, Equatable, Sendable {
             guard admitsSoftness(effectiveNeckSoftness), family == shape.rawValue,
                   resourceSHA256.count == 64, resourceSHA256.allSatisfy({ "0123456789abcdef".contains($0) }),
                   scalePolicyIdentity == Self.scalePolicy, LatexLaw.materialIdentity(constitutiveLawIdentity) != nil,
-                  Ordinary1xSizeContract.admits(scale:sizeScale,multiplier:sizeMultiplier) else { throw Failure.unsupportedIdentity }
+                  sizeScale.isFinite && (0.0625...16).contains(sizeScale),
+                  sizeMultiplier.isFinite && (0.25...4).contains(sizeMultiplier) else { throw Failure.unsupportedIdentity }
             return // Exact registered asset digest is independently checked by World.
         }
         guard admitsSoftness(effectiveNeckSoftness), family == shape.rawValue,
               Self.resources[family] == resourceSHA256,
               recipeIdentity == Self.rule + "/" + family + "/" + resourceSHA256,
               scalePolicyIdentity == Self.scalePolicy, LatexLaw.materialIdentity(constitutiveLawIdentity) != nil,
-              Ordinary1xSizeContract.admits(scale: sizeScale, multiplier: sizeMultiplier) else { throw Failure.unsupportedIdentity }
+              sizeScale.isFinite && (0.0625...16).contains(sizeScale),
+              sizeMultiplier.isFinite && (0.25...4).contains(sizeMultiplier) else { throw Failure.unsupportedIdentity }
     }
 }
 

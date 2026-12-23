@@ -103,10 +103,4 @@ public struct EnvironmentTransition: Equatable, Codable, Sendable {
     public var isFinished: Bool {
         pressure.isFinished && gravity.isFinished && softness.isFinished && density.isFinished
     }
-
-    /// 当前有效环境。
-    public var environment: GasEnvironment {
-        GasEnvironment(pressure: max(pressure.value, 0), density: max(density.value, 0),
-                       gravity: Vector2(x: 0, y: -gravity.value))
-    }
 }

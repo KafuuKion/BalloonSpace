@@ -28,8 +28,6 @@ enum CustomShapeAuthoringStatus: Equatable {
         case CustomShapeStandardMeshBuilder.PreparationError.resourceLimit,
              CustomShapeStandardMeshSeedExporter.ExportError.resourceLimit:
             return reasonPrefix + L("当前轮廓细节过多。请简化SVG轮廓后重试，原草稿已保留。")
-        case let failure as ContactLifecycleFailure where failure.description == "contact_provenance_initialization_overflow":
-            return reasonPrefix + L("当前轮廓细节过多。请简化SVG轮廓后重试，原草稿已保留。")
         default: return "failed"
         }
     }
@@ -100,10 +98,10 @@ struct CustomShapeGeneratedPreview: Sendable {
             guard runtimeSession.shapeID == snapshot.bundle.manifest.id.rawValue,
                   runtimeSession.sourceSHA256 == snapshot.bundle.manifest.sourceSHA256,
                   runtimeSession.assetSHA256 == snapshot.bundle.manifest.assetSHA256,
-                  runtimeSession.body.vertexCount == asset.vertexCount else { throw CustomShapeError.conflict }
+                  runtimeSession.vertexCount == asset.vertexCount else { throw CustomShapeError.conflict }
         }
         usesRuntimeBody = runtimeSession != nil
-        let points = runtimeSession?.body.positions ?? asset.keyframes.standard
+        let points = asset.keyframes.standard
         loops = try asset.loops.map { loop in
             guard loop.start >= 0, loop.count >= 3, loop.start <= points.count, loop.count <= points.count - loop.start else { throw CustomShapeError.unavailable([]) }
             return try points[loop.start..<(loop.start + loop.count)].map { p in

@@ -243,17 +243,16 @@ enum CustomShapeStandardMeshSeedExporter {
               let plannedNozzle = p.plan.throats.first(where: \.isNozzle),
               plannedNozzle.lambdaStd == p.material.nozzleLambdaStd,
               plannedNozzle.thicknessScale == p.material.nozzleThicknessScale else { throw ExportError.materialMismatch }
-        // This one call is the historical static material calibration. No time step follows it.
-        let (balloon, _) = try KeyframeGenerator.makeBalloon(plan: p.plan, law: law)
+        // Static geometric & material calibration without legacy SoftBalloon.
+        let (calibratedRegions, optionalDescriptor) = MeshInstantiation.makeRegions(
+            chambers: p.plan.chambers, throats: p.plan.throats, nozzle: p.plan.nozzle, positions: p.plan.positions)
+        let topo = MeshInstantiation.buildEdgeTopology(
+            positions: p.plan.positions, loops: p.plan.loops, regions: calibratedRegions)
         try requireContext(context)
-        // Historical generator calibration creates a reference-backend body.
-        // Read once through its public checked API; never expose owned live regions.
-        let calibratedRegions = try balloon.legacyRegionReferences()
-        guard balloon.positions == p.plan.positions, balloon.previousPositions == p.plan.positions,
-              balloon.velocities.allSatisfy({ $0 == .zero }), balloon.restEdgeLengths.count == p.plan.positions.count,
-              balloon.restEdgeLengths.allSatisfy({ $0.isFinite && $0 > 0 }),
+        guard topo.restEdgeLengths.count == p.plan.positions.count,
+              topo.restEdgeLengths.allSatisfy({ $0.isFinite && $0 > 0 }),
               calibratedRegions.count == p.plan.chambers.count + p.plan.throats.count,
-              let descriptor = balloon.nozzle else { throw ExportError.invalidCalibration }
+              let descriptor = optionalDescriptor else { throw ExportError.invalidCalibration }
         var regionSnapshots: [RegionCalibration] = []
         for r in calibratedRegions {
             let numbers = [r.lambdaStd, r.thicknessScale, r.maxLambdaFraction, r.standardArea, r.deflatedArea,
@@ -281,24 +280,24 @@ enum CustomShapeStandardMeshSeedExporter {
         guard [nozzle.transitionLength, nozzle.knotWidthRatio, nozzle.tipWidthRatio, nozzle.referenceRootWidth].allSatisfy({ $0.isFinite && $0 >= 0 }),
               nozzle.referenceRootWidth > 0, nozzle.roots == [plannedNozzle.vertexIDs.first!, plannedNozzle.vertexIDs.last!],
               Set(nozzle.knot) == Set(p.plan.nozzle.knot), Set(nozzle.lips) == Set(p.plan.nozzle.lips) else { throw ExportError.invalidCalibration }
-        guard balloon.edgeOwner.count == p.plan.positions.count,
-              balloon.edgeOwner.allSatisfy({ calibratedRegions.indices.contains($0) }) else { throw ExportError.invalidCalibration }
+        guard topo.edgeOwner.count == p.plan.positions.count,
+              topo.edgeOwner.allSatisfy({ calibratedRegions.indices.contains($0) }) else { throw ExportError.invalidCalibration }
         var retained: [RetainedNozzleEdge] = []
         let nozzleSet = Set(p.plan.nozzle.vertices)
         for loop in p.plan.loops {
             for k in 0..<loop.count {
                 let i = loop.start + k, j = loop.start + (k + 1) % loop.count
-                guard balloon.nextVertex[i] == j else { throw ExportError.invalidCalibration }
+                guard topo.nextVertex[i] == j else { throw ExportError.invalidCalibration }
                 if nozzleSet.contains(i) && nozzleSet.contains(j) {
-                    guard balloon.edgeOwner[i] == descriptor.regionIndex else { throw ExportError.invalidCalibration }
-                    retained.append(.init(startID: i, endID: j, compiledMeters: balloon.restEdgeLengths[i]))
+                    guard topo.edgeOwner[i] == descriptor.regionIndex else { throw ExportError.invalidCalibration }
+                    retained.append(.init(startID: i, endID: j, compiledMeters: topo.restEdgeLengths[i]))
                 }
             }
         }
         guard retained.count == 5, Set(retained.map(\.startID)) == Set(plannedNozzle.vertexIDs.dropLast()) else { throw ExportError.invalidCalibration }
         let material = MaterialSnapshot(law: LawSnapshot(law), lambdaMax: law.lambdaMax, chamberLambdaStd: p.plan.chambers[0].lambdaStd, historicalLSTD: historicalLSTD, historicalLMAX: historicalLMAX,
                                         initializationContext: context, calibratedRegions: regionSnapshots, nozzle: nozzle,
-                                        boundaryEdgeOwner: balloon.edgeOwner, retainedNozzleEdges: retained, nozzleTransitionApplied: false)
+                                        boundaryEdgeOwner: topo.edgeOwner, retainedNozzleEdges: retained, nozzleTransitionApplied: false)
         let b = p.boundary
         let authoredShoulders: [Int]?
         if case .preserveSVGNeck = input.selection {
@@ -316,7 +315,7 @@ enum CustomShapeStandardMeshSeedExporter {
         let seed = StandardMeshSeed(schema: schema, stage: "standardMeshPrepared", vertexCount: p.plan.positions.count,
                                     standard: p.plan.positions, loops: p.plan.loops, nozzle: p.plan.nozzle,
                                     chambers: p.plan.chambers, throats: p.plan.throats, interior: p.interior,
-                                    compiledRestEdgeLength: balloon.restEdgeLengths, regionOrder: regionSnapshots.map(\.name),
+                                    compiledRestEdgeLength: topo.restEdgeLengths, regionOrder: regionSnapshots.map(\.name),
                                     material: material, source: source)
         let bytes = try CustomShapeDigest.encode(seed)
         guard bytes.count <= limits.seedBytes else { throw ExportError.resourceLimit }

@@ -498,8 +498,6 @@ public final class SolverV3RuntimeWorld: @unchecked Sendable {
             gasSpeciesInUse: speciesSet
         )
         worldSnap.connectionWindowIDs = Array(connectedWinIDs).sorted()
-        worldSnap.ordinaryAppliedCommandRevision = appliedCommandRevision
-        worldSnap.ordinaryPublication = publicationCounter
         worldSnap.ordinaryNextGasSpeciesID = nextGas.rawValue
         worldSnap.retreatDiagnostics = retreatDiags
         return worldSnap
@@ -509,15 +507,6 @@ public final class SolverV3RuntimeWorld: @unchecked Sendable {
 
     private func applyCommand(_ cmd: WorldCommand, obstacles: ObstacleSnapshot) {
         switch cmd {
-        case let .ordinaryCommandFence(revision):
-            appliedCommandRevision = max(appliedCommandRevision, revision)
-
-        case let .ordinaryBeginBirthBatch(batch):
-            birthBatchRemaining = max(0, batch.requestedCount)
-
-        case .ordinaryBeginConnectionBatch:
-            break
-
         case let .registerMesh(legacyAsset):
             let v2 = convertLegacyAsset(legacyAsset)
             assetsV2[v2.shape] = v2
@@ -553,7 +542,7 @@ public final class SolverV3RuntimeWorld: @unchecked Sendable {
                 obstacles: obstacles
             )
 
-        case let .restoreBalloon(shape, color, position, fill, species, tied, autoInflating, layer, decor, layerIsExplicit, retreatDisabled, neckSoftnessOverride, neckSoftnessDefault, sizeScale, sizeMultiplier, _, _, _):
+        case let .restoreBalloon(shape, color, position, fill, species, tied, autoInflating, layer, decor, layerIsExplicit, retreatDisabled, neckSoftnessOverride, neckSoftnessDefault, sizeScale, sizeMultiplier):
             restoreSavedBalloon(
                 shape: shape, color: color, position: position, fill: fill, species: species,
                 tied: tied, autoInflating: autoInflating, layer: layer, decor: decor,
@@ -949,14 +938,23 @@ public final class SolverV3RuntimeWorld: @unchecked Sendable {
             body.gas.setTotalMoles(body.totalMoles)
         }
 
+        // Equilibrate newly birthed geometry briefly in free space so startup nozzle relaxation never triggers wall kick
+        let equilWorld = SolverV3World(balloons: [body])
+        body.gravityAccel = 0.0
+        for _ in 0..<6 {
+            equilWorld.step(dt: 1.0 / 60.0, walls: [], maxNewton: 6)
+        }
+        for i in 0..<body.vertexCount { body.velocities[i] = .zero }
+        body.gravityAccel = environment.gravity.value
+
         // Choose spawn position inside display bounds if none given
         let centerNow = body.areaCentroid()
         var targetPos = SIMD2<Double>(preferredPosition?.x ?? 0.0, preferredPosition?.y ?? 0.0)
         if preferredPosition == nil {
             let bounds = boundingRect(of: body.positions)
             let centeredBounds = BoardRect(
-                x: -0.5 * bounds.width,
-                y: -0.5 * bounds.height,
+                x: bounds.minX - centerNow.x,
+                y: bounds.minY - centerNow.y,
                 width: bounds.width,
                 height: bounds.height
             )

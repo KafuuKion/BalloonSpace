@@ -40,7 +40,7 @@ public enum NC7LegacyGeometryAdapter {
         public var identity: String { rawValue }
         public var endpointMechanicsValidated: Bool { false }
         public var bodyLambdaStd: Double { BalloonCalibration.lambdaStd }
-        public var incomingNozzleLambdaStd: Double { PhysicsWorld.nozzleLambdaStd }
+        public var incomingNozzleLambdaStd: Double { 1.15 }
         public var law: LatexLaw { .calibrated }
         // The ordinary factory still owns default thickness, mass, final lambda
         // and rest allocation. These getters describe incoming metadata only.
