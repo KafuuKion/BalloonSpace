@@ -68,4 +68,29 @@ import BalloonCore
 
         #expect(regions == [NSRect(x: 500, y: 100, width: 320, height: 380)])
     }
+
+    @Test func pointerWindowRegionsExcludesHighLayerFullscreenOverlay() {
+        let screen = ScreenProbe(
+            displayID: 2,
+            frame: NSRect(x: 0, y: 0, width: 3840, height: 2160),
+            visibleFrame: NSRect(x: 0, y: 0, width: 3840, height: 2129)
+        )
+        let clickOverlay = rawWindow(id: 10, pid: 10292, layer: 103, owner: "BA Click EX",
+                                     frame: CGRect(x: 0, y: 0, width: 3840, height: 2160))
+        let floatingOverlay = rawWindow(id: 11, pid: 10293, layer: 3, owner: "CursorFX",
+                                        frame: CGRect(x: 0, y: 0, width: 3840, height: 2160))
+        let appWindow = rawWindow(id: 12, pid: 725, layer: 0, owner: "Firefox",
+                                  frame: CGRect(x: 100, y: 100, width: 1200, height: 800))
+
+        let regions = WindowTracker.pointerWindowRegions(
+            [clickOverlay, floatingOverlay, appWindow],
+            ownPID: 99,
+            mainScreenTop: 2160,
+            dockPIDs: [],
+            screens: [screen],
+            dockEdge: .bottom
+        )
+
+        #expect(regions == [NSRect(x: 100, y: 1260, width: 1200, height: 800)])
+    }
 }

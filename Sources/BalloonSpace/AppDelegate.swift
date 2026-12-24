@@ -114,6 +114,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         var waitingCurve: MaterialCurveLibrary? = nil
     }
     private(set) var currentScreenProbes: [ScreenProbe] = []
+    private var lastAutoBalloonSizePercent: Double?
     private var documentOpens: [DocumentOpen] = []
     private var readyForDocumentOpen = false
     private var handlingDocumentOpen = false
@@ -687,6 +688,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let oldRegion = lastMainRegion
         applyDisplaySelection()
         displays.refresh()
+        backfillDefaultBalloonSize()
         applyDisplayScale()
         displays.refresh()
         interaction.syncDisplayScale(displays: displays)
@@ -788,6 +790,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         refreshScreenProbeCache()
         applyDisplaySelection()
         displays.refresh()
+        backfillDefaultBalloonSize()
         applyDisplayScale()
         displays.refresh()
         interaction.syncDisplayScale(displays: displays)
@@ -837,6 +840,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         refreshScreenProbeCache()
         applyDisplaySelection()
         displays.refresh()
+        backfillDefaultBalloonSize()
         applyDisplayScale()
         displays.refresh()
         interaction.syncDisplayScale(displays: displays)
@@ -990,6 +994,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         applyDisplaySelection()
         displays.refresh()
+        backfillDefaultBalloonSize()
         applyDisplayScale()
         displays.refresh()
         interaction.syncDisplayScale(displays: displays)
@@ -1076,15 +1081,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func backfillDefaultBalloonSize() {
-        guard let percent = Self.backfillPercent(current: settingsStore.settings.defaultBalloonSizePercent,
+        let current = settingsStore.settings.defaultBalloonSizePercent
+        let isAutoTracked = lastAutoBalloonSizePercent.map { abs(current - $0) < 1e-4 } ?? false
+        let effectiveCurrent = isAutoTracked ? 0 : current
+        guard let percent = Self.backfillPercent(current: effectiveCurrent,
                                                 screenWidthPoints: displays.mainScreenWidthPoints,
                                                 screenWidthMillimeters: displays.mainScreenWidthMillimeters)
         else { return }
-        settingsStore.update { $0.defaultBalloonSizePercent = percent }
+        lastAutoBalloonSizePercent = percent
+        if abs(current - percent) > 1e-6 {
+            settingsStore.update { $0.defaultBalloonSizePercent = percent }
+        }
     }
 
     static func backfillPercent(current: Double, screenWidthPoints: Double, screenWidthMillimeters: Double) -> Double? {
-        guard current <= 0, screenWidthPoints > 0, screenWidthMillimeters > 0 else { return nil }
+        guard current <= 0, screenWidthPoints > 0 else { return nil }
         return SettingsStore.defaultBalloonSizePercent(screenWidthPoints: screenWidthPoints,
                                                        screenWidthMillimeters: screenWidthMillimeters)
     }

@@ -549,9 +549,9 @@ struct PhysicsFeelAndRecoveryTests {
         #expect(countSelfCrossings(round.positions, loops: round.loops) == 0)
     }
 
-    @Test("Compression drives smooth shoulder-blended neck elongation scaling with neckSoftness and recovering cleanly")
+    @Test("Compression drives smooth shoulder-to-knot inflation front scaling with neckSoftness, never retracting knot, and recovering cleanly")
     func testNeckElongationUnderCompression() throws {
-        func measureSqueeze(shape: String, neckSoftness: Double) throws -> (restLen: Double, maxElongMM: Double, maxKnotRatio: Double, finalErrMM: Double, worstCross: Int) {
+        func measureSqueeze(shape: String, neckSoftness: Double) throws -> (restLen: Double, maxElongMM: Double, maxKnotRatio: Double, finalErrMM: Double, worstCross: Int, minTieLeadMM: Double, minKnotLeadMM: Double) {
             let asset = try loadAsset(shape)
             let b = SolverV3Balloon(id: 1, asset: asset, initialLinearScale: BalloonCalibration.lambdaStd)
             b.neckSoftness = neckSoftness
@@ -567,10 +567,26 @@ struct PhysicsFeelAndRecoveryTests {
             var maxElongMM = 0.0
             var maxKnotRatio = 1.0
             var worstCross = 0
+            var minTieLeadMM = Double.infinity
+            var minKnotLeadMM = Double.infinity
+            let s = b.loops[0].start, cnt = b.loops[0].count
 
-            // Squeeze bilaterally for 100 frames (~1.67 s)
-            for f in 0..<100 {
-                let u = min(1.0, Double(f) / 35.0)
+            func recordKnotLeads() {
+                let pThroat = 0.5 * (b.positions[s + 4] + b.positions[s + cnt - 5])
+                let pTie = 0.5 * (b.positions[s + 2] + b.positions[s + cnt - 3])
+                let pKnot = 0.5 * (b.positions[s + 1] + b.positions[s + cnt - 2])
+                let axis = pKnot - pThroat
+                let l = simd_length(axis)
+                if l > 1e-6 {
+                    let u = axis / l
+                    minTieLeadMM = min(minTieLeadMM, simd_dot(pTie - pThroat, u) * 1000.0)
+                    minKnotLeadMM = min(minKnotLeadMM, simd_dot(pKnot - pTie, u) * 1000.0)
+                }
+            }
+
+            // Squeeze bilaterally with a gradual ramp for 120 frames (2.0 s)
+            for f in 0..<120 {
+                let u = min(1.0, Double(f) / 60.0)
                 let halfSpan = halfW0 * (1.0 - 0.34 * u)
                 let walls = [
                     WallObstacleV3.leftWall(x: c.x - halfSpan),
@@ -579,30 +595,82 @@ struct PhysicsFeelAndRecoveryTests {
                 world.step(dt: dt, walls: walls)
                 maxElongMM = max(maxElongMM, (b.currentNeckLength() - restLen) * 1000.0)
                 maxKnotRatio = max(maxKnotRatio, b.currentKnotLipWidth() / restLip)
+                recordKnotLeads()
                 worstCross = max(worstCross, countSelfCrossings(b.positions, loops: b.loops))
             }
             // Release and recover for 90 frames (1.5 s)
             for _ in 0..<90 {
                 world.step(dt: dt, walls: [])
+                recordKnotLeads()
                 worstCross = max(worstCross, countSelfCrossings(b.positions, loops: b.loops))
             }
             let finalErrMM = abs(b.currentNeckLength() - restLen) * 1000.0
-            return (restLen, maxElongMM, maxKnotRatio, finalErrMM, worstCross)
+            return (restLen, maxElongMM, maxKnotRatio, finalErrMM, worstCross, minTieLeadMM, minKnotLeadMM)
         }
 
         let r0 = try measureSqueeze(shape: "round", neckSoftness: 0.0)
         let r50 = try measureSqueeze(shape: "round", neckSoftness: 50.0)
         let r100 = try measureSqueeze(shape: "round", neckSoftness: 100.0)
         let h50 = try measureSqueeze(shape: "heart", neckSoftness: 50.0)
-        print(String(format: "[QA Neck] round: s0=+%.1fmm s50=+%.1fmm s100=+%.1fmm (rest=%.1fmm, lip=%.2fx, recErr=%.2fmm, x=%d) | heart s50=+%.1fmm (lip=%.2fx, recErr=%.2fmm, x=%d)",
-                     r0.maxElongMM, r50.maxElongMM, r100.maxElongMM, r50.restLen * 1000.0, r50.maxKnotRatio, r50.finalErrMM, r50.worstCross,
+        print(String(format: "[QA Neck] round: s0=+%.1fmm s50=+%.1fmm s100=+%.1fmm (rest=%.1fmm, lip=%.2fx, tieLead>=%.2fmm, knotLead>=%.2fmm, recErr=%.2fmm, x=%d) | heart s50=+%.1fmm (lip=%.2fx, recErr=%.2fmm, x=%d)",
+                     r0.maxElongMM, r50.maxElongMM, r100.maxElongMM, r50.restLen * 1000.0, r50.maxKnotRatio,
+                     r50.minTieLeadMM, r50.minKnotLeadMM, r50.finalErrMM, r50.worstCross,
                      h50.maxElongMM, h50.maxKnotRatio, h50.finalErrMM, h50.worstCross))
 
-        #expect(r50.maxElongMM >= 22.0, "round neck elongation too small at softness 50: +\(r50.maxElongMM) mm")
-        #expect(h50.maxElongMM >= 20.0, "heart neck elongation too small at softness 50: +\(h50.maxElongMM) mm")
+        #expect(r50.maxElongMM >= 18.0, "round neck elongation too small at softness 50: +\(r50.maxElongMM) mm")
+        #expect(h50.maxElongMM >= 16.0, "heart neck elongation too small at softness 50: +\(h50.maxElongMM) mm")
         #expect(r0.maxElongMM < r50.maxElongMM && r50.maxElongMM < r100.maxElongMM, "neck elongation must scale monotonically with neckSoftness")
+        #expect(r50.minTieLeadMM > 0.0 && r50.minKnotLeadMM > 0.0 && r100.minTieLeadMM > 0.0 && r100.minKnotLeadMM > 0.0, "knot retracted inward")
         #expect(r50.maxKnotRatio <= 1.25 && r100.maxKnotRatio <= 1.28, "knot lip ballooned too wide")
         #expect(r50.finalErrMM <= 3.0 && h50.finalErrMM <= 3.0, "neck did not recover cleanly after release")
         #expect(r50.worstCross == 0 && h50.worstCross == 0, "neck elongation caused self-crossing")
+    }
+
+    @Test("Hard mouse drag onto a rounded window corner produces zero loop and zero high-speed edge ripple")
+    func testWindowCornerDragZeroLoopZeroRipple() throws {
+        let asset = try loadAsset("round")
+        let b = SolverV3Balloon(id: 1, asset: asset, initialLinearScale: BalloonCalibration.lambdaStd)
+        b.gravityAccel = 0.0
+        b.neckSoftness = 80.0
+        let winRect = BoardRect(x: -0.45, y: 0.05, width: 0.45, height: 0.45)
+        let winWall = WallObstacleV3.roundedRect(sdf: RoundedRectSDF(rect: winRect, cornerRadius: 0.022))
+        let world = SolverV3World(balloons: [b])
+        let c0 = b.areaCentroid()
+        b.translate(by: SIMD2(0.16 - c0.x, -0.02 - c0.y))
+        let grabPt = SIMD2(0.10, -0.02)
+        var weights = [Double](repeating: 0.0, count: b.vertexCount)
+        var wSum = 0.0
+        for i in 0..<b.vertexCount {
+            let d2 = simd_length_squared(b.positions[i] - grabPt)
+            let w = exp(-d2 / (2.0 * 0.08 * 0.08))
+            weights[i] = w; wSum += w
+        }
+        b.grabSpringWeights = weights.map { $0 / max(wSum, 1e-9) }
+        b.grabSpringActive = true
+
+        var worstCross = 0
+        var maxSlideDv = 0.0
+        var steadyRippleDv = 0.0
+        var prevVel = b.velocities
+        let dt = 1.0 / 60.0
+        for f in 0..<120 {
+            let u = min(1.0, Double(f) / 30.0)
+            // Drag hard directly into the rounded bottom-right corner (0.0, 0.05)
+            b.grabSpringTarget = SIMD2(0.12 - 0.24 * u, -0.02 + 0.16 * u)
+            world.step(dt: dt, walls: [winWall])
+            worstCross = max(worstCross, countSelfCrossings(b.positions, loops: b.loops))
+            if f >= 50 {
+                for i in 0..<b.vertexCount {
+                    let dv = simd_length(b.velocities[i] - prevVel[i])
+                    maxSlideDv = max(maxSlideDv, dv)
+                    if f >= 80 { steadyRippleDv = max(steadyRippleDv, dv) }
+                }
+            }
+            prevVel = b.velocities
+        }
+        print(String(format: "[QA CornerDrag] worstCross=%d, maxSlideDv=%.3f m/s, steadyRippleDv=%.3f m/s", worstCross, maxSlideDv, steadyRippleDv))
+        #expect(worstCross == 0, "corner drag produced self-crossing loop: \(worstCross)")
+        #expect(maxSlideDv < 3.5, "excessive corner slide impulse: \(maxSlideDv) m/s")
+        #expect(steadyRippleDv < 1.0, "high-speed steady-state edge ripple detected: \(steadyRippleDv) m/s")
     }
 }

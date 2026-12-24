@@ -697,16 +697,16 @@ func runQAVerify() throws {
         let w100 = SolverV3World(balloons: [r100])
         let vid = try P5Video(width: vw, height: vh, fps: 60, url: url)
         let map: (Vector2) -> CGPoint = { p in CGPoint(x: 640.0 + CGFloat(p.x) * 860.0, y: 380.0 + CGFloat(p.y) * 860.0) }
-        for f in 0..<190 {
+        for f in 0..<220 {
             let phase: String
             let walls50: [WallObstacleV3]
             let walls100: [WallObstacleV3]
-            if f < 105 {
-                let u = min(1.0, Double(f) / 35.0)
+            if f < 130 {
+                let u = min(1.0, Double(f) / 80.0)
                 let hs = halfW0 * (1.0 - 0.34 * u)
                 walls50 = [WallObstacleV3.leftWall(x: -0.34 - hs), WallObstacleV3.rightWall(x: -0.34 + hs)]
                 walls100 = [WallObstacleV3.leftWall(x: 0.34 - hs), WallObstacleV3.rightWall(x: 0.34 + hs)]
-                phase = "Bilateral Squeeze"
+                phase = "Progressive Squeeze"
             } else {
                 walls50 = []
                 walls100 = []
@@ -735,8 +735,65 @@ func runQAVerify() throws {
                      fillColor: CGColor(red: 0.98, green: 0.56, blue: 0.72, alpha: 0.60), lineWidth: 2.3)
             let d50 = (r50.currentNeckLength() - restLen) * 1000.0
             let d100 = (r100.currentNeckLength() - restLen) * 1000.0
-            drawLabel(vid.ctx, text: String(format: "QA6 Neck Elongation (%@) | t=%.2fs | soft50: %+.1fmm (%+.0f%%) | soft100: %+.1fmm (%+.0f%%)",
+            drawLabel(vid.ctx, text: String(format: "QA6 Neck Front (%@) | t=%.2fs | soft50: %+.1fmm (%+.0f%%) | soft100: %+.1fmm (%+.0f%%)",
                                             phase, Double(f) / 60.0, d50, d50 / (restLen * 10.0), d100, d100 / (restLen * 10.0)),
+                      at: CGPoint(x: 24, y: CGFloat(vh - 34)), fontSize: 17, color: CGColor(red: 0.1, green: 0.12, blue: 0.18, alpha: 1))
+            try vid.push()
+        }
+        try vid.finish()
+        print("  Wrote \(url.path)")
+    }
+
+    // 7. Hard mouse drag onto a rounded window corner (zero loop, zero ripple, zero knot retraction)
+    do {
+        let url = outDir.appendingPathComponent("qa7-window-corner-drag-60fps.mp4")
+        let b = SolverV3Balloon(id: 1, asset: try loadV2Asset("round"), initialLinearScale: BalloonCalibration.lambdaStd)
+        b.gravityAccel = 0.0
+        b.neckSoftness = 80.0
+        let winRect = BoardRect(x: -0.45, y: 0.05, width: 0.45, height: 0.45)
+        let winWall = WallObstacleV3.roundedRect(sdf: RoundedRectSDF(rect: winRect, cornerRadius: 0.022))
+        let world = SolverV3World(balloons: [b])
+        let c0 = b.areaCentroid()
+        b.translate(by: SIMD2(0.16 - c0.x, -0.02 - c0.y))
+        let grabPt = SIMD2(0.10, -0.02)
+        var weights = [Double](repeating: 0.0, count: b.vertexCount)
+        var wSum = 0.0
+        for i in 0..<b.vertexCount {
+            let d2 = simd_length_squared(b.positions[i] - grabPt)
+            let w = exp(-d2 / (2.0 * 0.08 * 0.08))
+            weights[i] = w; wSum += w
+        }
+        b.grabSpringWeights = weights.map { $0 / max(wSum, 1e-9) }
+        b.grabSpringActive = true
+
+        let vid = try P5Video(width: vw, height: vh, fps: 60, url: url)
+        let map: (Vector2) -> CGPoint = { p in CGPoint(x: 640.0 + CGFloat(p.x) * 1050.0, y: 360.0 + CGFloat(p.y) * 1050.0) }
+        let p0 = map(Vector2(x: winRect.minX, y: winRect.minY))
+        let p1 = map(Vector2(x: winRect.maxX, y: winRect.maxY))
+        let winCG = CGRect(x: p0.x, y: p0.y, width: p1.x - p0.x, height: p1.y - p0.y)
+        let cornerR = CGFloat(0.022 * 1050.0)
+        for f in 0..<140 {
+            let u = min(1.0, Double(f) / 30.0)
+            let tgt = SIMD2(0.12 - 0.24 * u, -0.02 + 0.16 * u)
+            b.grabSpringTarget = tgt
+            world.step(dt: dt, walls: [winWall])
+            vid.ctx.setFillColor(CGColor(red: 0.96, green: 0.97, blue: 0.99, alpha: 1))
+            vid.ctx.fill(CGRect(x: 0, y: 0, width: vw, height: vh))
+            let winPath = CGPath(roundedRect: winCG, cornerWidth: cornerR, cornerHeight: cornerR, transform: nil)
+            vid.ctx.addPath(winPath)
+            vid.ctx.setFillColor(CGColor(red: 0.24, green: 0.26, blue: 0.30, alpha: 0.92))
+            vid.ctx.fillPath()
+            vid.ctx.addPath(winPath)
+            vid.ctx.setStrokeColor(CGColor(red: 0.10, green: 0.12, blue: 0.16, alpha: 1))
+            vid.ctx.setLineWidth(2.0)
+            vid.ctx.strokePath()
+            drawLoop(vid.ctx, points: p5ToVectors(b.positions), loops: b.loops, transform: map,
+                     strokeColor: CGColor(red: 0.62, green: 0.14, blue: 0.72, alpha: 1),
+                     fillColor: CGColor(red: 0.85, green: 0.42, blue: 0.98, alpha: 0.65), lineWidth: 2.3)
+            let gp = map(Vector2(x: tgt.x, y: tgt.y))
+            vid.ctx.setFillColor(CGColor(red: 0.95, green: 0.25, blue: 0.25, alpha: 0.9))
+            vid.ctx.fillEllipse(in: CGRect(x: gp.x - 5, y: gp.y - 5, width: 10, height: 10))
+            drawLabel(vid.ctx, text: String(format: "QA7 Window Corner Drag | t=%.2fs | soft=80", Double(f) / 60.0),
                       at: CGPoint(x: 24, y: CGFloat(vh - 34)), fontSize: 17, color: CGColor(red: 0.1, green: 0.12, blue: 0.18, alpha: 1))
             try vid.push()
         }

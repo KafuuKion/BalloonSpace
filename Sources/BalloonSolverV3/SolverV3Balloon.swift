@@ -130,6 +130,12 @@ public final class SolverV3Balloon: @unchecked Sendable {
     public let neckRadialWeight: [Double]
     public let isNeckOrKnotVertex: [Bool]
     private let neckSideSign: [Double]
+    private let neckBellyJ: Int
+    private let neckShoulderJ: Int
+    private let neckCoordZ: [Double]
+    private let unscaledRestNeckRadius: [Double]
+    private let unscaledBellyRadius: Double
+    private let unscaledNeckSliceLen: [Double]
     public var neckCompressionLoad: Double = 0.0
 
     // Cached authored goal for non-centerline balloons across substeps
@@ -316,7 +322,7 @@ public final class SolverV3Balloon: @unchecked Sendable {
         self.exteriorSelfContactBuckets = buckets
         self.hasExteriorSelfContact = anyBucket
 
-        // Precompute geometry-driven neck/shoulder elongation profile from `safeStd`
+        // Precompute geometry-driven neck/shoulder traveling-front profile from `safeStd`
         var nAxis = SIMD2<Double>(0.0, -1.0)
         var nPerp = SIMD2<Double>(1.0, 0.0)
         var nBaseLen = 0.036
@@ -325,6 +331,12 @@ public final class SolverV3Balloon: @unchecked Sendable {
         var nRadial = [Double](repeating: 0.0, count: n)
         var nIsNeck = [Bool](repeating: false, count: n)
         var nSide = [Double](repeating: 0.0, count: n)
+        var nBellyJ = 0
+        var nShoulderJ = 0
+        var nCoordZ = [Double](repeating: -2.0, count: n)
+        var nRestR = [Double](repeating: 0.0, count: n)
+        var nBellyR = 0.0
+        var nSliceLen: [Double] = []
         if let outer = asset.loops.first, outer.count >= 24 {
             let s = outer.start, c = outer.count
             func stdPt(_ j: Int) -> SIMD2<Double> { safeStd[s + (j % c + c) % c] }
@@ -345,6 +357,9 @@ public final class SolverV3Balloon: @unchecked Sendable {
                 }
                 jShoulder = j
             }
+            let jBelly = min(c / 3, jShoulder + 12)
+            nShoulderJ = jShoulder
+            nBellyJ = jBelly
             nShoulderPair = (s + jShoulder, s + (c - 1 - jShoulder))
             let knotMid = 0.5 * (stdPt(1) + stdPt(c - 2))
             let shMid = 0.5 * (stdPt(jShoulder) + stdPt(c - 1 - jShoulder))
@@ -356,27 +371,42 @@ public final class SolverV3Balloon: @unchecked Sendable {
             }
             nBaseLen = max(0.028, axisLen)
 
+            nSliceLen = [Double](repeating: 0.0, count: jBelly + 1)
+            for j in 2...jBelly {
+                let stepL = simd_length(stdPt(j) - stdPt(j + 1))
+                let stepR = simd_length(stdPt(c - 1 - j) - stdPt(c - 2 - j))
+                nSliceLen[j] = 0.5 * (stepL + stepR)
+            }
+
             let axialEnd = min(c / 3, jShoulder + 16)
             for k in 0..<c {
                 let j = min(k, c - 1 - k)
                 let vi = s + k
+                nRestR[vi] = abs(simd_dot(safeStd[vi] - shMid, nPerp))
                 if j <= 2 {
                     nAxial[vi] = 1.0
                     nRadial[vi] = 0.0
                     nIsNeck[vi] = true
                     nSide[vi] = 0.0
+                    nCoordZ[vi] = 1.0
                 } else {
+                    if j <= jShoulder {
+                        nCoordZ[vi] = Double(jShoulder - j) / Double(max(1, jShoulder - 2))
+                        nIsNeck[vi] = true
+                    } else if j <= jBelly {
+                        nCoordZ[vi] = -Double(j - jShoulder) / Double(max(1, jBelly - jShoulder))
+                    }
                     if j <= axialEnd {
                         let u = Double(j - 2) / Double(max(1, axialEnd - 2))
                         let h = pow(max(0.0, 1.0 - u), 2.6)
                         nAxial[vi] = h
-                        if h > 0.25 { nIsNeck[vi] = true }
                     }
                     nRadial[vi] = 0.0
                     let proj = simd_dot(safeStd[vi] - shMid, nPerp)
                     nSide[vi] = proj >= 0.0 ? 1.0 : -1.0
                 }
             }
+            nBellyR = 0.5 * (nRestR[s + jBelly] + nRestR[s + (c - 1 - jBelly)])
         }
         self.unscaledNeckAxis = nAxis
         self.unscaledNeckPerp = nPerp
@@ -386,6 +416,12 @@ public final class SolverV3Balloon: @unchecked Sendable {
         self.neckRadialWeight = nRadial
         self.isNeckOrKnotVertex = nIsNeck
         self.neckSideSign = nSide
+        self.neckBellyJ = nBellyJ
+        self.neckShoulderJ = nShoulderJ
+        self.neckCoordZ = nCoordZ
+        self.unscaledRestNeckRadius = nRestR
+        self.unscaledBellyRadius = nBellyR
+        self.unscaledNeckSliceLen = nSliceLen
 
         self.xTilde = rest
         self.xCur = rest
@@ -524,8 +560,15 @@ public final class SolverV3Balloon: @unchecked Sendable {
         let n = vertexCount
         if out.count != n { out = [SIMD2<Double>](repeating: .zero, count: n) }
 
+        let mEmpty = cachedEmptyMoles
+        let mStd = max(cachedStdMoles, mEmpty + 1e-9)
+        let mMax = max(cachedMaxMoles, mStd + 1e-9)
+        let fillRatio = mStd > 1e-12 ? totalMoles / mStd : 1.0
+        let overFillLoad = max(0.0, (fillRatio - 1.04) * 1.4)
+        let effLoad = max(neckCompressionLoad, overFillLoad)
+
         let isCenterline = gas.centerline.count >= 2 && gas.nodeMoles.count == gas.centerline.count
-        let neckLoadKey = Int((neckCompressionLoad * 10000.0).rounded())
+        let neckLoadKey = Int((effLoad * 1000.0).rounded())
         let neckSoftKey = Int((neckSoftness * 10.0).rounded())
         if !isCenterline &&
             cachedGoalMoles == totalMoles &&
@@ -539,9 +582,6 @@ public final class SolverV3Balloon: @unchecked Sendable {
             return
         }
 
-        let mEmpty = cachedEmptyMoles
-        let mStd = max(cachedStdMoles, mEmpty + 1e-9)
-        let mMax = max(cachedMaxMoles, mStd + 1e-9)
         let lamStd = BalloonCalibration.lambdaStd
 
         @inline(__always)
@@ -645,21 +685,63 @@ public final class SolverV3Balloon: @unchecked Sendable {
         goalOuterArea = oA
         goalNetArea = max(oA - hSum, 1e-6)
 
-        // Apply smooth shoulder-blended axial neck elongation under overall body compression.
-        // Natural widening comes organically from displaced gas volume in `projectGasArea` (zero artificial bulb/shelf).
-        if neckCompressionLoad > 1e-4 && softness > 0.0 && neckSoftness > 0.0, let outer = loops.first, outer.count >= 24 {
-            let softNorm = min(max(neckSoftness, 0.0), 100.0) / 100.0
-            let softFactor = 1.35 * pow(softNorm, 1.05)
-            let neckBaseLen = unscaledNeckBaseLength * linearSizeScale
-            let maxExtend = (0.015 + 0.105 * pow(softNorm, 1.05)) * linearSizeScale
-            let axialExtend = min(maxExtend, neckBaseLen * 1.45 * neckCompressionLoad * softFactor)
+        // Apply traveling shoulder-to-knot inflation front (coupled axial elongation + convex radial inflation)
+        // so displaced gas fills the shoulder first, then marches smoothly toward the tied knot as a unified teardrop.
+        if effLoad > 1e-4 && softness > 0.0 && neckSoftness > 0.0,
+           let outer = loops.first, outer.count >= 24,
+           neckBellyJ >= 4, unscaledNeckSliceLen.count > neckBellyJ {
+            @inline(__always)
+            func sm(_ x: Double) -> Double {
+                let t = min(max(x, 0.0), 1.0)
+                return t * t * (3.0 - 2.0 * t)
+            }
             let s = outer.start, c = outer.count
-            for k in 0..<c {
-                let vi = s + k
-                let wa = neckAxialWeight[vi]
-                if wa > 0.0 {
-                    out[vi] += (axialExtend * wa) * unscaledNeckAxis
+            let softNorm = min(max(neckSoftness, 0.0), 100.0) / 100.0
+            let drive = effLoad * (0.35 + 1.15 * pow(softNorm, 1.05))
+            let frontPos = min(1.0, max(0.0, drive * 0.78))
+            let wFront = 0.36
+            let amp = sm(frontPos / 0.14)
+
+            var phiArr = [Double](repeating: 0.0, count: neckBellyJ + 1)
+            for j in 2...neckBellyJ {
+                let z = neckCoordZ[s + j]
+                let behindF = sm((frontPos - z) / wFront)
+                let bellyFade = z >= 0.0 ? 1.0 : sm(1.0 + z)
+                phiArr[j] = amp * behindF * bellyFade
+            }
+
+            // Coupled axial integral from belly (jBelly) down to tie (j = 2)
+            let rawPeakStrain = (0.35 + 1.35 * pow(softNorm, 1.10)) * min(1.35, 0.55 + 0.70 * drive)
+            let maxExtend = (0.015 + 0.105 * pow(softNorm, 1.05)) * linearSizeScale
+            var cum = [Double](repeating: 0.0, count: neckBellyJ + 1)
+            var acc = 0.0
+            for j in stride(from: neckBellyJ, through: 2, by: -1) {
+                acc += unscaledNeckSliceLen[j] * linearSizeScale * rawPeakStrain * phiArr[j]
+                cum[j] = acc
+            }
+            let axialScale = acc > maxExtend && acc > 1e-9 ? (maxExtend / acc) : 1.0
+
+            // Coupled radial inflation smoothing away the concave waist behind the advancing front
+            let rBelly = unscaledBellyRadius * linearSizeScale
+            let radialGain = min(1.0, 0.55 + 0.45 * softNorm)
+            let maxRadialBoost = unscaledNeckBaseLength * 1.15 * linearSizeScale
+            for j in 3...neckBellyJ {
+                let z = neckCoordZ[s + j]
+                let uEnv = min(max((z + 0.45) / 1.45, 0.0), 1.0)
+                let rEnv = rBelly * (0.18 + 0.82 * pow(max(0.0, 1.0 - 0.78 * uEnv), 0.85))
+                let knotFade = sm(Double(j - 2) / 4.0)
+                let axialDisp = (cum[j] * axialScale) * unscaledNeckAxis
+                for vi in [s + j, s + (c - 1 - j)] {
+                    let rCur = unscaledRestNeckRadius[vi] * linearSizeScale
+                    let dr = min(maxRadialBoost, max(0.0, rEnv - rCur)) * phiArr[j] * knotFade * radialGain
+                    out[vi] += axialDisp + (dr * neckSideSign[vi]) * unscaledNeckPerp
                 }
+            }
+            // Rigid 6-vertex knot rides outward cleanly at cum[2] with zero radial widening
+            let knotShift = (cum[2] * axialScale) * unscaledNeckAxis
+            for j in 0...2 {
+                out[s + j] += knotShift
+                out[s + (c - 1 - j)] += knotShift
             }
         }
 
@@ -902,8 +984,23 @@ public final class SolverV3Balloon: @unchecked Sendable {
         let baseAlpha = softness >= 100.0 ? 8.0e-5 : (1.5e-5 / max(0.15, tScale))
         let alpha = baseAlpha / dt2
         let lambda = -C / max(sumWG2 + alpha, 1e-12)
-        for i in 0..<n {
-            positions[i] += (lambda * invMassScratch[i]) * gradA[i]
+        if let outer = loops.first, outer.count >= 6 {
+            let s = outer.start, c = outer.count
+            let disp2L = (lambda * invMassScratch[s + 2]) * gradA[s + 2]
+            let disp2R = (lambda * invMassScratch[s + c - 3]) * gradA[s + c - 3]
+            for i in 0..<n {
+                if i == s || i == s + 1 {
+                    positions[i] += disp2L
+                } else if i == s + c - 1 || i == s + c - 2 {
+                    positions[i] += disp2R
+                } else {
+                    positions[i] += (lambda * invMassScratch[i]) * gradA[i]
+                }
+            }
+        } else {
+            for i in 0..<n {
+                positions[i] += (lambda * invMassScratch[i]) * gradA[i]
+            }
         }
     }
 
@@ -989,8 +1086,9 @@ public final class SolverV3Balloon: @unchecked Sendable {
             positions[b] += w2 * corr
         }
 
-        // 2a. Zero-rest-bias one-sided throat-width guard strictly below the shoulder
+        // 2a. Zero-rest-bias one-sided throat-width and knot-protrusion guards
         enforceMinimumThroatWidth()
+        enforceKnotProtrusion()
 
         // 2b. Zero-rest-bias smooth bending pass anchored to `lastFittedGoal` on smooth outer non-knot vertices
         if let outer = loops.first, outer.count >= 8 {
@@ -1095,13 +1193,90 @@ public final class SolverV3Balloon: @unchecked Sendable {
         }
     }
 
+    /// Guarantees the tied 6-vertex knot never retracts inward behind the inflated throat/neck
+    /// when the neck is genuinely pressurized/compressed (zero-op at rest, zero net impulse bias).
+    private func enforceKnotProtrusion(walls: [WallObstacleV3] = []) {
+        let isPressurized = neckCompressionLoad > 0.02 || (cachedStdMoles > 1e-9 && totalMoles / cachedStdMoles > 1.04)
+        guard isPressurized, let outer = loops.first, outer.count >= 24 else { return }
+        let s = outer.start, c = outer.count
+        if !walls.isEmpty {
+            for vi in [s, s + 1, s + 2, s + c - 3, s + c - 2, s + c - 1] {
+                for w in walls {
+                    if w.evaluate(positions[vi]).distance < 0.004 {
+                        return
+                    }
+                }
+            }
+        }
+        let g = lastFittedGoal
+        let gThroat = 0.5 * (g[s + 4] + g[s + c - 5])
+        let gTie = 0.5 * (g[s + 2] + g[s + c - 3])
+        let gKnot = 0.5 * (g[s + 1] + g[s + c - 2])
+        let gLip = 0.5 * (g[s] + g[s + c - 1])
+        let axisRaw = gKnot - gThroat
+        let axisLen = simd_length(axisRaw)
+        guard axisLen > 1e-6 else { return }
+        let uNeck = axisRaw / axisLen
+
+        let goalTieLead = max(0.0, simd_dot(gTie - gThroat, uNeck))
+        let goalKnotLead = max(0.0, simd_dot(gKnot - gTie, uNeck))
+        let goalLipLead = max(0.0, simd_dot(gLip - gKnot, uNeck))
+
+        let pThroat = 0.5 * (positions[s + 4] + positions[s + c - 5])
+        var pTie = 0.5 * (positions[s + 2] + positions[s + c - 3])
+        var movedIndices: [Int] = []
+
+        let actualTieLead = simd_dot(pTie - pThroat, uNeck)
+        if actualTieLead < 0.55 * goalTieLead {
+            let shift = (0.55 * goalTieLead - actualTieLead) * uNeck
+            for vi in [s, s + 1, s + 2, s + c - 3, s + c - 2, s + c - 1] {
+                positions[vi] += shift
+                movedIndices.append(vi)
+            }
+        }
+
+        pTie = 0.5 * (positions[s + 2] + positions[s + c - 3])
+        var pKnot = 0.5 * (positions[s + 1] + positions[s + c - 2])
+        let actualKnotLead = simd_dot(pKnot - pTie, uNeck)
+        if actualKnotLead < 0.70 * goalKnotLead {
+            let shift = (0.70 * goalKnotLead - actualKnotLead) * uNeck
+            for vi in [s, s + 1, s + c - 2, s + c - 1] {
+                positions[vi] += shift
+                movedIndices.append(vi)
+            }
+        }
+
+        pKnot = 0.5 * (positions[s + 1] + positions[s + c - 2])
+        let pLip = 0.5 * (positions[s] + positions[s + c - 1])
+        let actualLipLead = simd_dot(pLip - pKnot, uNeck)
+        if actualLipLead < 0.70 * goalLipLead {
+            let shift = (0.70 * goalLipLead - actualLipLead) * uNeck
+            for vi in [s, s + c - 1] {
+                positions[vi] += shift
+                movedIndices.append(vi)
+            }
+        }
+
+        if !walls.isEmpty && !movedIndices.isEmpty {
+            for vi in movedIndices {
+                for w in walls {
+                    let (d, n) = w.evaluate(positions[vi])
+                    if d < 0.0 {
+                        positions[vi] += (-d + 2e-5) * n
+                    }
+                }
+            }
+        }
+    }
+
     /// Opposing-lobe self-contact repulsion on outer loop (handles concave clefts, bunny ears, notes U-bend, treble hook)
-    /// followed by strictly short-arc (`arcSpan <= 6`) local untangle so ears/lobes are never chord-flattened.
+    /// followed by strictly short-arc (`arcSpan <= 10`) local untangle so ears/lobes are never chord-flattened.
     public func untangleLocalCrossings(walls: [WallObstacleV3] = []) {
         if lastMaxShapeDeviation > 0.018 {
             resolveSelfContact(walls: walls)
         }
         enforceMinimumThroatWidth(walls: walls)
+        enforceKnotProtrusion(walls: walls)
 
         for (lIdx, lp) in loops.enumerated() where lp.count >= 6 {
             let s = lp.start, c = lp.count
@@ -1117,7 +1292,7 @@ public final class SolverV3Balloon: @unchecked Sendable {
                     for kb in (ka + 2)..<c {
                         if ka == 0 && kb == c - 1 { continue }
                         let cycDist = min(kb - ka, c - (kb - ka))
-                        if cycDist > 6 { continue }
+                        if cycDist > 10 { continue }
                         let b0 = s + kb
                         let b1 = s + (kb + 1) % c
                         if ContactIPCMath.segmentsCross(positions[a0], positions[a1], positions[b0], positions[b1]) {
@@ -1136,7 +1311,7 @@ public final class SolverV3Balloon: @unchecked Sendable {
                                 arcStartK = (kb + 1) % c
                                 arcSpan = bwdSpan
                             }
-                            guard arcSpan >= 2 && arcSpan <= 6 else { continue }
+                            guard arcSpan >= 2 && arcSpan <= 10 else { continue }
                             let pStart = positions[s + arcStartK]
                             let pEnd = positions[s + (arcStartK + arcSpan) % c]
                             let midCur = 0.5 * (pStart + pEnd)
@@ -1161,6 +1336,7 @@ public final class SolverV3Balloon: @unchecked Sendable {
                                     let blend = pass >= 2 ? 1.0 : 0.65
                                     positions[vi] += blend * (chordPt - positions[vi])
                                 }
+                                velocities[vi] *= 0.35
                                 moved[kk] = true
                             }
                         }

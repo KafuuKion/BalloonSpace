@@ -489,7 +489,8 @@ struct AppSettings: Codable, Equatable {
     /// 9：Q65把旧的「只降频」改为放慢模拟时间，新默认性能动作改为减速。
     /// 10：按压力度默认5 N改为30 N、允许范围0到20 N改为0到50 N（用户2026-12-06）。
     /// 11：重置外接大屏留下的非0.1步进自动回填过小默认气球百分比；旧的自动暂停性能动作迁移为减速。
-    static let currentSchemaVersion = 11
+    /// 12：气球尺寸改为按逻辑分辨率缩放（不再依赖外接显示器物理尺寸mm）；重置旧版非0.1步进自动回填值。
+    static let currentSchemaVersion = 12
     var schemaVersion = AppSettings.currentSchemaVersion
 
     // MARK: 通用

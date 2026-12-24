@@ -341,4 +341,77 @@ struct SolverV3RuntimeWorldTests {
         snap = world.step(dt: 1.0 / 60.0, obstacles: obs(), commands: [.resume])
         #expect(!snap.isPaused)
     }
+
+    @Test("Stacked overlapping windows do not oscillate retreat on/off while balloon falls through")
+    func testStackedWindowsRetreatNoOscillation() throws {
+        var settings = PhysicsSettings()
+        settings.retreatBehindEnabled = true
+        settings.retreatFrontEnabled = false
+        settings.gravity = 9.81
+        let world = SolverV3RuntimeWorld(settings: settings)
+        let upper = WindowObstacle(id: 301, frame: BoardRect(x: -0.9, y: -0.10, width: 1.8, height: 0.70), layer: .normal)
+        let lower = WindowObstacle(id: 302, frame: BoardRect(x: -0.9, y: -0.55, width: 1.8, height: 0.55), layer: .normal)
+        let stacked = [upper, lower]
+        let display = DisplayRegion(id: 1, frame: BoardRect(x: -1.4, y: -1.2, width: 2.8, height: 2.2))
+        let o = ObstacleSnapshot(displays: [display], windows: stacked)
+
+        var snap = world.step(dt: 1.0 / 60.0, obstacles: o, commands: [
+            .positionedBirth(shape: .round, color: .ice,
+                             placement: PositionedBalloonBirth(position: Vector2(x: 0.0, y: 0.25), layer: .normal, neckSoftnessDefault: 50, sizeScale: 1.0))
+        ])
+        let id = snap.balloons[0].id
+        var prevLayer = snap.balloons[0].layer
+        var transitions = 0
+        var stayedRetreatedOverLower = false
+
+        for _ in 0..<180 {
+            snap = world.step(dt: 1.0 / 60.0, obstacles: o)
+            guard let b = snap.balloons.first(where: { $0.id == id }) else { continue }
+            if b.layer != prevLayer {
+                transitions += 1
+                prevLayer = b.layer
+            }
+            if b.areaCentroid.y < -0.15 && b.areaCentroid.y > -0.45 && b.layer == .behind {
+                stayedRetreatedOverLower = true
+            }
+        }
+        #expect(stayedRetreatedOverLower, "balloon exited retreat prematurely while still falling through lower stacked window")
+        #expect(transitions <= 2, "stacked-window retreat oscillated (\(transitions) layer transitions)")
+    }
+
+    @Test("Grabbing retreated behind balloon promotes to front and extracts to normal when released clear")
+    func testGrabRetreatedBehindBalloonPromotesAndExtracts() throws {
+        var settings = PhysicsSettings()
+        settings.retreatBehindEnabled = true
+        settings.retreatFrontEnabled = false
+        settings.gravity = 0.0
+        let world = SolverV3RuntimeWorld(settings: settings)
+        let win = WindowObstacle(id: 401, frame: BoardRect(x: -0.6, y: -0.6, width: 0.9, height: 1.2), layer: .normal)
+        let display = DisplayRegion(id: 1, frame: BoardRect(x: -1.4, y: -0.9, width: 2.8, height: 1.8))
+        let o = ObstacleSnapshot(displays: [display], windows: [win])
+
+        var snap = world.step(dt: 1.0 / 60.0, obstacles: o, commands: [
+            .positionedBirth(shape: .round, color: .ice,
+                             placement: PositionedBalloonBirth(position: Vector2(x: -0.15, y: 0.0), layer: .normal, neckSoftnessDefault: 50, sizeScale: 1.0))
+        ])
+        let id = snap.balloons[0].id
+        #expect(snap.balloons[0].layer == .behind)
+
+        // Grabbing promotes to .front
+        snap = world.step(dt: 1.0 / 60.0, obstacles: o, commands: [.grabBegin(id: id, worldPoint: Vector2(x: -0.15, y: 0.0))])
+        #expect(snap.balloons[0].layer == .front)
+
+        // Releasing while still behind the window restores .behind
+        snap = world.step(dt: 1.0 / 60.0, obstacles: o, commands: [.grabEnd])
+        #expect(snap.balloons[0].layer == .behind)
+
+        // Grab again, drag out to clear space (x = 0.85), then release -> becomes .normal
+        snap = world.step(dt: 1.0 / 60.0, obstacles: o, commands: [.grabBegin(id: id, worldPoint: Vector2(x: -0.15, y: 0.0))])
+        for f in 1...40 {
+            let x = -0.15 + 1.0 * Double(f) / 40.0
+            snap = world.step(dt: 1.0 / 60.0, obstacles: o, commands: [.grabMove(worldPoint: Vector2(x: x, y: 0.0))])
+        }
+        snap = world.step(dt: 1.0 / 60.0, obstacles: o, commands: [.grabEnd])
+        #expect(snap.balloons[0].layer == .normal)
+    }
 }

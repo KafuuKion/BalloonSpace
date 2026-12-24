@@ -637,10 +637,12 @@ final class WindowTracker {
                                      screens: [ScreenProbe] = [],
                                      dockEdge: DockGeometry.Edge = .bottom) -> [NSRect] {
         let normalWindowLevel = Int(CGWindowLevelForKey(.normalWindow))
+        let statusWindowLevel = Int(CGWindowLevelForKey(.statusWindow))
         let screenFrames = screens.map(\.frame)
         return rawWindows.compactMap { info in
             guard let pid = (info[CGWindowRow.ownerPID] as? NSNumber)?.int32Value,
-                  let layer = (info[CGWindowRow.layer] as? NSNumber)?.intValue, layer >= 0,
+                  let layer = (info[CGWindowRow.layer] as? NSNumber)?.intValue,
+                  layer >= 0, layer <= statusWindowLevel,
                   // Our Settings window can cover a behind balloon, just like
                   // another app's window. Our balloon surfaces use other levels.
                   pid != ownPID || layer == normalWindowLevel,
@@ -648,6 +650,10 @@ final class WindowTracker {
                   let rect = CGWindowRow.rect(info[CGWindowRow.bounds]),
                   rect.minX.isFinite, rect.minY.isFinite, rect.width.isFinite, rect.height.isFinite,
                   rect.width > 0, rect.height > 0 else { return nil }
+            // Full-screen floating/status overlays (transparent click/cursor effects) must not block behind balloons.
+            if layer > normalWindowLevel && !screens.isEmpty && isFullScreen(rect, screens: screens) {
+                return nil
+            }
             let points = pointsFrame(cgBounds: rect, mainScreenTop: mainScreenTop, insetPoints: 0)
             let isDock = dockPIDs.contains(pid) || (info[CGWindowRow.ownerName] as? String == "Dock")
             if isDock {

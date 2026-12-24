@@ -124,6 +124,7 @@ public final class SolverV3RuntimeWorld: @unchecked Sendable {
     private var rng = RandomSource(seed: 0x5633_5254_4D45)
 
     private var activeGrab: ActiveGrabState? = nil
+    private var layerBeforeGrabPromotion: [BalloonID: BalloonLayer] = [:]
     private var activeSurfaceForce: ActiveSurfaceForceState? = nil
     private var activeInflateHold: ActiveInflateHoldState? = nil
     private var birthBatchRemaining: Int = 0
@@ -441,7 +442,9 @@ public final class SolverV3RuntimeWorld: @unchecked Sendable {
             else { reasonStr = "无" }
 
             let bbox = boundingRect(of: b.positions)
-            let cov = coverageRatio(box: bbox, windows: lastObstacles.windows.filter { $0.layer == .normal && !$0.blocksAllBalloonLayers })
+            let normalWindows = lastObstacles.windows.filter { $0.layer == .normal && !$0.blocksAllBalloonLayers }
+            let cov = coverageRatio(box: bbox, windows: normalWindows)
+            let allWinOverlap = coverageRatio(box: bbox.expanded(by: RetreatStateMachine.safetyMargin), windows: normalWindows)
             let diag = RetreatDiagnostic(
                 id: entry.id,
                 shape: entry.shape,
@@ -459,7 +462,7 @@ public final class SolverV3RuntimeWorld: @unchecked Sendable {
                     threshold: settings.retreatCoverageThreshold,
                     hysteresis: settings.retreatCoverageHysteresis
                 ),
-                allWindowOverlap: cov,
+                allWindowOverlap: allWinOverlap,
                 allWindowOverlapLimit: 0.25,
                 blockerOverlap: cov,
                 blockerOverlapLimit: RetreatStateMachine.squeezeReleaseMaxOverlap,
@@ -688,6 +691,10 @@ public final class SolverV3RuntimeWorld: @unchecked Sendable {
 
         case let .grabBegin(id, worldPoint):
             guard let idx = entryIndexByID[id] else { break }
+            if entries[idx].layer != .normal && !entries[idx].isPinned {
+                layerBeforeGrabPromotion[id] = entries[idx].layer
+                entries[idx].layer = .front
+            }
             let weights = buildGaussianOuterWeights(body: entries[idx].body, worldPoint: SIMD2(worldPoint.x, worldPoint.y))
             activeGrab = ActiveGrabState(id: id, isDrag: false, weights: weights, target: SIMD2(worldPoint.x, worldPoint.y))
             wakeBalloon(at: idx)
@@ -701,11 +708,16 @@ public final class SolverV3RuntimeWorld: @unchecked Sendable {
         case .grabEnd:
             if let g = activeGrab, !g.isDrag {
                 if let idx = entryIndexByID[g.id] { restoreAnchor(for: idx) }
+                restoreGrabPromotedLayer(g.id, obstacles: obstacles)
                 activeGrab = nil
             }
 
         case let .dragBegin(id, worldPoint):
             guard let idx = entryIndexByID[id] else { break }
+            if entries[idx].layer != .normal && !entries[idx].isPinned {
+                layerBeforeGrabPromotion[id] = entries[idx].layer
+                entries[idx].layer = .front
+            }
             let weights = buildGaussianOuterWeights(body: entries[idx].body, worldPoint: SIMD2(worldPoint.x, worldPoint.y))
             activeGrab = ActiveGrabState(id: id, isDrag: true, weights: weights, target: SIMD2(worldPoint.x, worldPoint.y))
             wakeBalloon(at: idx)
@@ -719,11 +731,13 @@ public final class SolverV3RuntimeWorld: @unchecked Sendable {
         case .dragEnd:
             if let g = activeGrab, g.isDrag {
                 if let idx = entryIndexByID[g.id] { restoreAnchor(for: idx) }
+                restoreGrabPromotedLayer(g.id, obstacles: obstacles)
                 activeGrab = nil
             }
 
         case let .pin(id, worldPoint):
             guard let idx = entryIndexByID[id] else { break }
+            layerBeforeGrabPromotion.removeValue(forKey: id)
             let pt = SIMD2(worldPoint.x, worldPoint.y)
             entries[idx].isPinned = true
             entries[idx].pinTarget = pt
@@ -890,6 +904,7 @@ public final class SolverV3RuntimeWorld: @unchecked Sendable {
                 let currentLayer = entries[idx].layer
                 if sticky {
                     // Explicit toggle: selecting the same layer returns to `.normal` (no longer locked if normal)
+                    layerBeforeGrabPromotion.removeValue(forKey: id)
                     let nextLayer: BalloonLayer = (currentLayer == targetLayer && targetLayer != .normal) ? .normal : targetLayer
                     entries[idx].layer = nextLayer
                     entries[idx].layerIsExplicit = (nextLayer != .normal)
@@ -1219,6 +1234,7 @@ public final class SolverV3RuntimeWorld: @unchecked Sendable {
             return rem.count >= 2 ? RuntimeSharedNozzleGroup(members: rem) : nil
         }
         if activeGrab?.id == id { activeGrab = nil }
+        layerBeforeGrabPromotion.removeValue(forKey: id)
         if activeSurfaceForce?.id == id { activeSurfaceForce = nil }
         if activeInflateHold?.id == id { activeInflateHold = nil }
     }
@@ -2137,21 +2153,26 @@ public final class SolverV3RuntimeWorld: @unchecked Sendable {
                 }
             } else if entries[idx].retreat.isRetreated {
                 entries[idx].retreat.tickRetreated(dt)
+                let allWinOverlap = coverageRatio(box: bbox.expanded(by: RetreatStateMachine.safetyMargin), windows: normalWindows)
+                let c = b.areaCentroid()
+                let centroidInsideAnyWindow = normalWindows.contains { $0.frame.contains(Vector2(x: c.x, y: c.y)) }
                 var returned = false
-                if entries[idx].retreat.isCovered {
-                    returned = entries[idx].retreat.observeCoverageRelease(
-                        coverage: cov,
-                        threshold: settings.retreatCoverageThreshold,
-                        hysteresis: settings.retreatCoverageHysteresis
-                    )
-                } else if entries[idx].retreat.isCrushed {
-                    returned = entries[idx].retreat.observeCrushRelease(windows: normalWindows, boundingBox: bbox)
-                } else if entries[idx].retreat.isSpawnedBehind {
-                    returned = entries[idx].retreat.observeSpawnBehindRelease(windows: normalWindows, boundingBox: bbox)
-                } else if entries[idx].retreat.isManualOnce {
-                    returned = entries[idx].retreat.observeManualMoveRelease(windows: normalWindows, boundingBox: bbox)
-                } else {
-                    returned = entries[idx].retreat.observeRetreated(windows: normalWindows, boundingBox: bbox)
+                if allWinOverlap <= 0.25 && !centroidInsideAnyWindow {
+                    if entries[idx].retreat.isCovered {
+                        returned = entries[idx].retreat.observeCoverageRelease(
+                            coverage: cov,
+                            threshold: settings.retreatCoverageThreshold,
+                            hysteresis: settings.retreatCoverageHysteresis
+                        )
+                    } else if entries[idx].retreat.isCrushed {
+                        returned = entries[idx].retreat.observeCrushRelease(windows: normalWindows, boundingBox: bbox, maxOverlap: 0.25)
+                    } else if entries[idx].retreat.isSpawnedBehind {
+                        returned = entries[idx].retreat.observeSpawnBehindRelease(windows: normalWindows, boundingBox: bbox, maxOverlap: 0.25)
+                    } else if entries[idx].retreat.isManualOnce {
+                        returned = entries[idx].retreat.observeManualMoveRelease(windows: normalWindows, boundingBox: bbox, maxOverlap: 0.25)
+                    } else {
+                        returned = entries[idx].retreat.observeRetreated(windows: normalWindows, boundingBox: bbox)
+                    }
                 }
                 if returned {
                     entries[idx].layer = .normal
@@ -2160,6 +2181,31 @@ public final class SolverV3RuntimeWorld: @unchecked Sendable {
                     wakeBalloon(at: idx)
                 }
             }
+        }
+    }
+
+    private func restoreGrabPromotedLayer(_ id: BalloonID, obstacles: ObstacleSnapshot) {
+        guard let original = layerBeforeGrabPromotion.removeValue(forKey: id) else { return }
+        guard let idx = entryIndexByID[id], !entries[idx].isPinned, entries[idx].layer == .front else { return }
+        if entries[idx].layerIsExplicit {
+            entries[idx].layer = original
+            return
+        }
+        if entries[idx].retreat.isRetreated {
+            let normalWindows = obstacles.windows.filter { $0.layer == .normal && !$0.blocksAllBalloonLayers }
+            let bbox = boundingRect(of: entries[idx].body.positions)
+            let allWinOverlap = coverageRatio(box: bbox.expanded(by: RetreatStateMachine.safetyMargin), windows: normalWindows)
+            let c = entries[idx].body.areaCentroid()
+            let centroidInside = normalWindows.contains { $0.frame.contains(Vector2(x: c.x, y: c.y)) }
+            if allWinOverlap <= 0.25 && !centroidInside {
+                entries[idx].retreat.reset()
+                entries[idx].layer = .normal
+                entries[idx].normalLayerEntryRemaining = 0.35
+                entries[idx].retreat.beginSpeedLimit(seconds: 0.35)
+            } else {
+                entries[idx].layer = original
+            }
+            wakeBalloon(at: idx)
         }
     }
 

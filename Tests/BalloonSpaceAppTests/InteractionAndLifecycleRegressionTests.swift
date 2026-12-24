@@ -209,7 +209,7 @@ struct InteractionAndLifecycleRegressionTests {
         #expect(releasedItems[2].isEnabled == true)
     }
 
-    @Test("16-inch MBP migration resets tiny auto-backfilled size while keeping manual edits")
+    @Test("Logical-resolution scaling stays consistent across external displays and migration resets fractional defaults")
     func displayScaleMigrationFor16InchMBP() {
         var tinyAuto = AppSettings()
         tinyAuto.schemaVersion = 10
@@ -220,26 +220,39 @@ struct InteractionAndLifecycleRegressionTests {
         #expect(migrated.defaultBalloonSizePercent == 0)
         #expect(migrated.performanceAction == .slowDown)
 
-        // Deliberate 0.1%-step manual user value (e.g. 3.5%) is preserved
-        var manual = AppSettings()
-        manual.schemaVersion = 10
-        manual.defaultBalloonSizePercent = 3.5
-        #expect(SettingsStore.migrateForTests(manual).defaultBalloonSizePercent == 3.5)
+        // schemaVersion 11 fractional auto-backfill (e.g. old physical-mm 7.7371%) also resets
+        var physAuto = AppSettings()
+        physAuto.schemaVersion = 11
+        physAuto.defaultBalloonSizePercent = 7.737111011141381
+        #expect(SettingsStore.migrateForTests(physAuto).defaultBalloonSizePercent == 0)
 
-        // Backfill on 16" MBP (2056 pt, 344.7023 mm) yields ~7.737% (~159 pt balloon width)
-        let pct = AppDelegate.backfillPercent(current: 0, screenWidthPoints: 2056.0, screenWidthMillimeters: 344.7023)
-        #expect(pct != nil)
-        let p = pct!
-        #expect(abs(p - 7.7371) < 0.01, "unexpected backfill percent=\(p)")
-        let scale = AppDelegate.displayScale(percent: p, screenWidthPoints: 2056.0, screenWidthMillimeters: 344.7023)!
-        let ppm = DisplayManager.pointsPerMeter(
-            main: ScreenProbe(displayID: 1, frame: NSRect(x: 0, y: 0, width: 2056, height: 1329),
-                              visibleFrame: NSRect(x: 0, y: 0, width: 2056, height: 1300),
-                              backingScaleFactor: 2.0, physicalWidthMillimeters: 344.7023),
-            displayScale: scale, defaultBalloonSizePercent: p
-        ).value
-        let balloonWidthPt = PhysicsConstants.standardDiameter * ppm
-        #expect(abs(balloonWidthPt - 159.0) < 3.0, "unexpected 16in balloon width=\(balloonWidthPt)pt")
+        // Deliberate 0.1%-step manual user value (e.g. 5.5%) is preserved
+        var manual = AppSettings()
+        manual.schemaVersion = 11
+        manual.defaultBalloonSizePercent = 5.5
+        #expect(SettingsStore.migrateForTests(manual).defaultBalloonSizePercent == 5.5)
+
+        // Every logical display resolution yields consistent ~133.7 pt standard diameter (~159 pt round)
+        let configs: [(w: Double, h: Double, mm: Double)] = [
+            (3840.0, 2160.0, 1204.1),
+            (2560.0, 1440.0, 600.0),
+            (1920.0, 1080.0, 1204.1),
+            (1728.0, 1117.0, 344.7023),
+        ]
+        for cfg in configs {
+            let pct = AppDelegate.backfillPercent(current: 0, screenWidthPoints: cfg.w, screenWidthMillimeters: cfg.mm)
+            #expect(pct != nil)
+            let p = pct!
+            let scale = AppDelegate.displayScale(percent: p, screenWidthPoints: cfg.w, screenWidthMillimeters: cfg.mm)!
+            let ppm = DisplayManager.pointsPerMeter(
+                main: ScreenProbe(displayID: 1, frame: NSRect(x: 0, y: 0, width: cfg.w, height: cfg.h),
+                                  visibleFrame: NSRect(x: 0, y: 0, width: cfg.w, height: cfg.h - 30),
+                                  backingScaleFactor: 2.0, physicalWidthMillimeters: cfg.mm),
+                displayScale: scale, defaultBalloonSizePercent: p
+            ).value
+            let balloonWidthPt = PhysicsConstants.standardDiameter * ppm
+            #expect(abs(balloonWidthPt - 133.7) < 2.0, "unexpected logical balloon width=\(balloonWidthPt)pt on \(cfg.w)x\(cfg.h)/\(cfg.mm)mm")
+        }
     }
 
     @Test("Status menu uses 系统操作 instead of duplicate 系统设置, and applyPerformanceAction(.pause) never pauses")

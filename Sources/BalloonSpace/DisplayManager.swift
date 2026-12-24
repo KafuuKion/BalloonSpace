@@ -70,12 +70,11 @@ final class DisplayManager {
     // 三步抽成纯函数之后，测试可以用构造出来的`ScreenProbe`数组跑任意布局（左右相邻、上下相邻、
     // 分辨率不同、主屏在右的负坐标……），而跑的是产品代码本身，不是测试里另写的一份。
 
-    /// 有物理尺寸时保留正常换算；否则直接按标准球占屏宽的已设百分比。
+    /// 按**逻辑分辨率**（参考16" MBP逻辑点密度）缩放气球，避免外接显示器仅凭物理尺寸mm放大/缩小气球。
     static func pointsPerMeter(main: ScreenProbe, displayScale: Double,
                                defaultBalloonSizePercent: Double = 0) -> (value: Double, usedFallback: Bool) {
-        if main.physicalWidthMillimeters > 0 {
-            let pointsPerMM = Double(main.frame.width) / main.physicalWidthMillimeters
-            return (pointsPerMM * displayScale * 1000.0, false)
+        if displayScale > 0 {
+            return (SettingsStore.referenceLogicalPointsPerMM * displayScale * 1000.0, false)
         }
         if defaultBalloonSizePercent > 0 {
             let diameterPoints = Double(main.frame.width) * (defaultBalloonSizePercent / 100)

@@ -135,6 +135,13 @@ final class SettingsStore {
                 s.performanceAction = .slowDown
             }
         }
+        if s.schemaVersion < 12 {
+            // 重置旧版基于物理mm自动回填的非0.1步进默认值（如16" MBP的7.7371%或外接屏2.2148%），保留用户手动调整的值。
+            let frac = abs(s.defaultBalloonSizePercent - (s.defaultBalloonSizePercent * 10.0).rounded() / 10.0)
+            if s.defaultBalloonSizePercent > 0 && frac > 1e-4 {
+                s.defaultBalloonSizePercent = 0
+            }
+        }
         s.schemaVersion = AppSettings.currentSchemaVersion
         return s
     }
@@ -298,11 +305,15 @@ final class SettingsStore {
     /// 需要屏幕物理尺寸才能算，因此由`DisplayManager`在首次刷新后回填。
     static let defaultSizeShrink = 0.7
 
-    /// 1:8显示比例对应的百分比（**不含**缩小）。它是「显示比例1:8」这个基准点，
-    /// `AppDelegate.applyDisplayScale`拿用户设定的百分比除以它得到相对基准的倍率。
+    /// Standard macOS Retina logical density reference (16" MBP: 1728 pt / 344.7023 mm ≈ 5.0130 pt/mm).
+    static let referenceLogicalPointsPerMM: Double = 1728.0 / 344.7023
+    /// 1:8 baseline balloon diameter in logical points (~191.0 pt; with 0.7 shrink -> ~133.7 pt, round ≈ 159 pt).
+    static let referenceBaselineDiameterPoints: Double = (12.0 * 25.4 / 8.0) * referenceLogicalPointsPerMM
+
+    /// 1:8显示比例对应的百分比（**不含**缩小），基于主屏**逻辑分辨率**（点宽）换算，不再随外接屏物理尺寸mm漂移。
     static func baselineBalloonSizePercent(screenWidthPoints: Double, screenWidthMillimeters: Double) -> Double {
-        guard screenWidthPoints > 0, screenWidthMillimeters > 0 else { return 4.0 }
-        return min(max(12.0 * 25.4 / 8.0 / screenWidthMillimeters * 100.0, 0.1), 100)
+        guard screenWidthPoints > 0 else { return 4.0 }
+        return min(max(referenceBaselineDiameterPoints / screenWidthPoints * 100.0, 0.1), 100.0)
     }
 
     /// 出厂默认的百分比：基准再乘缩小系数。

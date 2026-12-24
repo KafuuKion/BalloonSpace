@@ -219,9 +219,9 @@ public final class SolverV3World: @unchecked Sendable {
                         minKnotDist = min(minKnotDist, w.evaluate(p0).distance, w.evaluate(p1).distance)
                     }
                 }
-                if minKnotDist < 0.006 {
-                    let clear = max(0.0, minKnotDist / 0.006)
-                    targetLoad = min(targetLoad, 0.25 + 1.10 * clear)
+                if minKnotDist < 0.008 {
+                    let clear = max(0.0, (minKnotDist - 0.001) / 0.007)
+                    targetLoad *= clear
                 }
             }
 
@@ -263,14 +263,17 @@ public final class SolverV3World: @unchecked Sendable {
         }
         let anchorResp = (invRespMass.isFinite && invRespMass > 0.0) ? invRespMass : (1.0 / totalMass)
 
-        // Smoothly clamp grab target past static display boundary walls (allow at most 25 mm beyond edge)
+        // Smoothly clamp grab target past static display boundary walls & rounded windows (allow at most 25 mm inside)
         var effectiveTarget = target
         for w in walls {
-            if case let .halfPlane(nW, off) = w {
-                let dT = effectiveTarget.x * nW.x + effectiveTarget.y * nW.y - off
+            switch w {
+            case .halfPlane, .roundedRect:
+                let (dT, nW) = w.evaluate(effectiveTarget)
                 if dT < -0.025 {
                     effectiveTarget += (-0.025 - dT) * nW
                 }
+            default:
+                break
             }
         }
 
@@ -287,9 +290,10 @@ public final class SolverV3World: @unchecked Sendable {
         let denom = 1.0 + brake * (c * dt + k * dt * dt) * anchorResp
         var f = ((effectiveTarget - pAnchor) * k - vAnchor * (c + k * dt)) * (brake / denom)
 
-        // Screen-edge drag cushion: progressively soften force pushing further into any boundary wall
+        // Screen-edge and rounded-window drag cushion: progressively soften force pushing deeper into obstacles
         for w in walls {
-            if case let .halfPlane(nW, off) = w {
+            switch w {
+            case let .halfPlane(nW, off):
                 let along = f.x * nW.x + f.y * nW.y
                 guard along < 0.0 else { continue }
                 var minD = Double.infinity
@@ -303,6 +307,26 @@ public final class SolverV3World: @unchecked Sendable {
                     let scale = 0.04 + 0.96 * cushion
                     f -= nW * (along * (1.0 - scale))
                 }
+            case .roundedRect:
+                var minD = Double.infinity
+                var nMin = SIMD2<Double>.zero
+                for i in 0..<n {
+                    let (d, nW) = w.evaluate(b.positions[i])
+                    if d < minD {
+                        minD = d
+                        nMin = nW
+                    }
+                }
+                if minD < 0.015 {
+                    let along = simd_dot(f, nMin)
+                    if along < 0.0 {
+                        let cushion = min(1.0, max(0.0, minD / 0.015))
+                        let scale = 0.15 + 0.85 * cushion
+                        f -= nMin * (along * (1.0 - scale))
+                    }
+                }
+            default:
+                break
             }
         }
 
@@ -526,6 +550,19 @@ public final class SolverV3World: @unchecked Sendable {
                     let r = b.positions[i] - cMass
                     let vRigid = vCom + SIMD2<Double>(-omega * r.y, omega * r.x)
                     b.velocities[i] = vRigid + (b.velocities[i] - vRigid) * strainDamp
+                }
+
+                // Contact-vertex ripple velocity damping: suppresses high-frequency edge ripple during corner drag/squeezes
+                if b.grabSpringActive && !wallContacts[bi].isEmpty {
+                    for wc in wallContacts[bi] {
+                        let i = wc.vertex
+                        let r = b.positions[i] - cMass
+                        let vRigid = vCom + SIMD2<Double>(-omega * r.y, omega * r.x)
+                        let vRel = b.velocities[i] - vRigid
+                        let vnRel = simd_dot(vRel, wc.normal)
+                        let vtRel = vRel - vnRel * wc.normal
+                        b.velocities[i] = vRigid + (0.50 * vnRel) * wc.normal + 0.72 * vtRel
+                    }
                 }
 
                 // Static floor/wall rest damping: kills asymmetric shape-matching ratchet creeping
@@ -778,7 +815,8 @@ public final class SolverV3World: @unchecked Sendable {
                     outerStart: outer.start,
                     outerCount: outer.count,
                     hitMask: hitVertMaskScratch,
-                    hitNorms: hitNormsScratch
+                    hitNorms: hitNormsScratch,
+                    isGrabbed: b.grabSpringActive
                 )
                 for i in 0..<nVerts where hitVertMaskScratch[i] {
                     let (d, n) = w.evaluate(b.positions[i])
@@ -796,7 +834,8 @@ public final class SolverV3World: @unchecked Sendable {
         outerStart: Int,
         outerCount: Int,
         hitMask: [Bool],
-        hitNorms: [SIMD2<Double>]
+        hitNorms: [SIMD2<Double>],
+        isGrabbed: Bool
     ) {
         let isKnotOverhang: (Int) -> Bool = { k in k <= 3 || k >= outerCount - 4 }
         var startOffset = -1
@@ -812,7 +851,7 @@ public final class SolverV3World: @unchecked Sendable {
             let vi = outerStart + k
             guard hitMask[vi] && !isKnotOverhang(k) else { idx += 1; continue }
 
-            let nRef = hitNorms[vi]
+            var nPrev = hitNorms[vi]
             var run: [Int] = [vi]
             idx += 1
             while idx < outerCount {
@@ -820,52 +859,75 @@ public final class SolverV3World: @unchecked Sendable {
                 let vn = outerStart + kNext
                 guard hitMask[vn] && !isKnotOverhang(kNext) else { break }
                 let nn = hitNorms[vn]
-                if (nn.x * nRef.x + nn.y * nRef.y) <= 0.96 { break }
+                if (nn.x * nPrev.x + nn.y * nPrev.y) <= 0.65 { break }
                 run.append(vn)
+                nPrev = nn
                 idx += 1
             }
             guard run.count >= 2 else { continue }
 
-            let tAxis = SIMD2<Double>(nRef.y, -nRef.x)
+            // Cumulative local tangential arc coordinate wraps smoothly around rounded window corners
             var sVals = [Double](repeating: 0.0, count: run.count)
             var ordered = true
-            for r in 0..<run.count {
-                let p = positions[run[r]]
-                sVals[r] = p.x * tAxis.x + p.y * tAxis.y
-                if r > 0 && sVals[r] < sVals[r - 1] - 1e-6 {
+            for r in 1..<run.count {
+                let np = hitNorms[run[r - 1]]
+                let nc = hitNorms[run[r]]
+                let tPrev = SIMD2<Double>(np.y, -np.x)
+                let tCur = SIMD2<Double>(nc.y, -nc.x)
+                let tSum = tPrev + tCur
+                let tSumLen = simd_length(tSum)
+                let tMid = tSumLen > 1e-8 ? (tSum / tSumLen) : tCur
+                sVals[r] = sVals[r - 1] + simd_dot(positions[run[r]] - positions[run[r - 1]], tMid)
+                if sVals[r] < sVals[r - 1] - 1e-6 {
                     ordered = false
                 }
             }
-            guard !ordered else { continue }
-
-            struct Block { var sumWS: Double; var sumW: Double; var start: Int; var end: Int }
-            var blocks: [Block] = []
-            blocks.reserveCapacity(run.count)
-            for r in 0..<run.count {
-                let w = max(masses[run[r]], 1e-6)
-                blocks.append(Block(sumWS: w * sVals[r], sumW: w, start: r, end: r))
-                while blocks.count >= 2 {
-                    let bLast = blocks[blocks.count - 1]
-                    let bPrev = blocks[blocks.count - 2]
-                    if bPrev.sumWS / bPrev.sumW > bLast.sumWS / bLast.sumW {
-                        blocks[blocks.count - 2] = Block(
-                            sumWS: bPrev.sumWS + bLast.sumWS,
-                            sumW: bPrev.sumW + bLast.sumW,
-                            start: bPrev.start,
-                            end: bLast.end
-                        )
-                        blocks.removeLast()
-                    } else {
-                        break
+            if !ordered {
+                struct Block { var sumWS: Double; var sumW: Double; var start: Int; var end: Int }
+                var blocks: [Block] = []
+                blocks.reserveCapacity(run.count)
+                for r in 0..<run.count {
+                    let w = max(masses[run[r]], 1e-6)
+                    blocks.append(Block(sumWS: w * sVals[r], sumW: w, start: r, end: r))
+                    while blocks.count >= 2 {
+                        let bLast = blocks[blocks.count - 1]
+                        let bPrev = blocks[blocks.count - 2]
+                        if bPrev.sumWS / bPrev.sumW > bLast.sumWS / bLast.sumW {
+                            blocks[blocks.count - 2] = Block(
+                                sumWS: bPrev.sumWS + bLast.sumWS,
+                                sumW: bPrev.sumW + bLast.sumW,
+                                start: bPrev.start,
+                                end: bLast.end
+                            )
+                            blocks.removeLast()
+                        } else {
+                            break
+                        }
+                    }
+                }
+                for blk in blocks {
+                    let targetS = blk.sumWS / blk.sumW
+                    for r in blk.start...blk.end {
+                        let v = run[r]
+                        let nc = hitNorms[v]
+                        let tCur = SIMD2<Double>(nc.y, -nc.x)
+                        let delta = targetS - sVals[r]
+                        positions[v] += delta * tCur
                     }
                 }
             }
-            for blk in blocks {
-                let targetS = blk.sumWS / blk.sumW
-                for r in blk.start...blk.end {
-                    let v = run[r]
-                    let delta = targetS - sVals[r]
-                    positions[v] += delta * tAxis
+
+            // Gentle 1-pass fairing along interior contact run vertices when grabbed, re-ordered, or wrapping a corner
+            let nStart = hitNorms[run[0]], nEnd = hitNorms[run[run.count - 1]]
+            let wrapsCorner = (nStart.x * nEnd.x + nStart.y * nEnd.y) < 0.96
+            if run.count >= 3 && (isGrabbed || !ordered || wrapsCorner) {
+                var faired = run.map { positions[$0] }
+                for r in 1..<(run.count - 1) {
+                    let mid = 0.5 * (positions[run[r - 1]] + positions[run[r + 1]])
+                    faired[r] = positions[run[r]] + 0.22 * (mid - positions[run[r]])
+                }
+                for r in 1..<(run.count - 1) {
+                    positions[run[r]] = faired[r]
                 }
             }
         }
