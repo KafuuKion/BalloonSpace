@@ -411,3 +411,224 @@ func runPhase5() throws {
     }
     print("Phase 5 visual artifacts complete.")
 }
+
+func runQAVerify() throws {
+    let outDir = URL(fileURLWithPath: NSTemporaryDirectory())
+        .appendingPathComponent("balloonspace-qa-verify", isDirectory: true)
+    try FileManager.default.createDirectory(at: outDir, withIntermediateDirectories: true)
+    print("=== QA Verification 60 fps MP4 Suite ===")
+
+    let vw = 1280, vh = 720
+    let dt = 1.0 / 60.0
+
+    func drawFloor(_ ctx: CGContext, map: (Vector2) -> CGPoint) {
+        let fY = map(Vector2(x: 0, y: 0)).y
+        ctx.setFillColor(CGColor(red: 0.87, green: 0.89, blue: 0.92, alpha: 1))
+        ctx.fill(CGRect(x: 0, y: 0, width: CGFloat(vw), height: fY))
+        ctx.setStrokeColor(CGColor(red: 0.50, green: 0.55, blue: 0.62, alpha: 1))
+        ctx.setLineWidth(2.0)
+        ctx.move(to: CGPoint(x: 0, y: fY))
+        ctx.addLine(to: CGPoint(x: CGFloat(vw), y: fY))
+        ctx.strokePath()
+    }
+
+    func drawReferenceLine(_ ctx: CGContext, x: Double, map: (Vector2) -> CGPoint) {
+        let p0 = map(Vector2(x: x, y: 0.0)), p1 = map(Vector2(x: x, y: 0.65))
+        ctx.setStrokeColor(CGColor(red: 0.85, green: 0.25, blue: 0.25, alpha: 0.45))
+        ctx.setLineWidth(1.5)
+        ctx.setLineDash(phase: 0, lengths: [6, 4])
+        ctx.move(to: p0); ctx.addLine(to: p1); ctx.strokePath()
+        ctx.setLineDash(phase: 0, lengths: [])
+    }
+
+    // 1. Single rabbit-cookie resting on floor (4.0 s = 240 frames)
+    do {
+        let url = outDir.appendingPathComponent("qa1-rabbit-floor-rest-60fps.mp4")
+        let rabbit = SolverV3Balloon(id: 1, asset: try loadV2Asset("rabbit-cookie"), initialLinearScale: BalloonCalibration.lambdaStd)
+        rabbit.translate(by: SIMD2(-rabbit.areaCentroid().x, 0.002 - (rabbit.positions.map(\.y).min() ?? 0.0)))
+        let walls = [WallObstacleV3.floor(y: 0.0), WallObstacleV3.leftWall(x: -0.9), WallObstacleV3.rightWall(x: 0.9)]
+        let world = SolverV3World(balloons: [rabbit])
+        for _ in 0..<60 { world.step(dt: dt, walls: walls) }
+        let startX = rabbit.areaCentroid().x
+        let vid = try P5Video(width: vw, height: vh, fps: 60, url: url)
+        let map: (Vector2) -> CGPoint = { p in CGPoint(x: 640.0 + CGFloat(p.x) * 850.0, y: 120.0 + CGFloat(p.y) * 850.0) }
+        var maxDriftMM = 0.0
+        for f in 0..<240 {
+            world.step(dt: dt, walls: walls)
+            let cx = rabbit.areaCentroid().x
+            let driftMM = abs(cx - startX) * 1000.0
+            if driftMM > maxDriftMM { maxDriftMM = driftMM }
+            vid.ctx.setFillColor(CGColor(red: 0.97, green: 0.98, blue: 1.0, alpha: 1))
+            vid.ctx.fill(CGRect(x: 0, y: 0, width: vw, height: vh))
+            drawFloor(vid.ctx, map: map)
+            drawReferenceLine(vid.ctx, x: startX, map: map)
+            drawLoop(vid.ctx, points: p5ToVectors(rabbit.positions), loops: rabbit.loops, transform: map,
+                     strokeColor: CGColor(red: 0.14, green: 0.36, blue: 0.72, alpha: 1),
+                     fillColor: CGColor(red: 0.45, green: 0.68, blue: 0.98, alpha: 0.58), lineWidth: 2.5)
+            drawLabel(vid.ctx, text: String(format: "QA1 Single rabbit-cookie Floor Rest | t=%.2fs | drift=%.2fmm (max=%.2fmm)", Double(f) / 60.0, driftMM, maxDriftMM),
+                      at: CGPoint(x: 24, y: CGFloat(vh - 34)), fontSize: 18, color: CGColor(red: 0.1, green: 0.12, blue: 0.18, alpha: 1))
+            try vid.push()
+        }
+        try vid.finish()
+        print(String(format: "  Wrote %@ (maxDrift=%.2f mm)", url.path, maxDriftMM))
+    }
+
+    // 2. Three touching balloons resting on floor (4.0 s = 240 frames)
+    do {
+        let url = outDir.appendingPathComponent("qa2-three-touching-floor-60fps.mp4")
+        let names = ["rabbit-cookie", "round", "heart"]
+        let xs = [-0.25, 0.0, 0.25]
+        let fills = [
+            CGColor(red: 0.45, green: 0.68, blue: 0.98, alpha: 0.58),
+            CGColor(red: 0.30, green: 0.84, blue: 0.90, alpha: 0.58),
+            CGColor(red: 0.98, green: 0.54, blue: 0.70, alpha: 0.58),
+        ]
+        let strokes = [
+            CGColor(red: 0.14, green: 0.36, blue: 0.72, alpha: 1),
+            CGColor(red: 0.08, green: 0.48, blue: 0.56, alpha: 1),
+            CGColor(red: 0.70, green: 0.18, blue: 0.36, alpha: 1),
+        ]
+        var bodies: [SolverV3Balloon] = []
+        for i in 0..<3 {
+            let b = SolverV3Balloon(id: i + 1, asset: try loadV2Asset(names[i]), initialLinearScale: BalloonCalibration.lambdaStd)
+            b.translate(by: SIMD2(xs[i] - b.areaCentroid().x, 0.002 - (b.positions.map(\.y).min() ?? 0.0)))
+            bodies.append(b)
+        }
+        let walls = [WallObstacleV3.floor(y: 0.0), WallObstacleV3.leftWall(x: -0.9), WallObstacleV3.rightWall(x: 0.9)]
+        let world = SolverV3World(balloons: bodies)
+        for _ in 0..<150 { world.step(dt: dt, walls: walls) }
+        let startXs = bodies.map { $0.areaCentroid().x }
+        let vid = try P5Video(width: vw, height: vh, fps: 60, url: url)
+        let map: (Vector2) -> CGPoint = { p in CGPoint(x: 640.0 + CGFloat(p.x) * 760.0, y: 120.0 + CGFloat(p.y) * 760.0) }
+        var maxDrifts = [0.0, 0.0, 0.0]
+        var worstX = 0
+        for f in 0..<240 {
+            world.step(dt: dt, walls: walls)
+            vid.ctx.setFillColor(CGColor(red: 0.97, green: 0.98, blue: 1.0, alpha: 1))
+            vid.ctx.fill(CGRect(x: 0, y: 0, width: vw, height: vh))
+            drawFloor(vid.ctx, map: map)
+            var parts: [String] = []
+            for i in 0..<3 {
+                drawReferenceLine(vid.ctx, x: startXs[i], map: map)
+                let dMM = abs(bodies[i].areaCentroid().x - startXs[i]) * 1000.0
+                if dMM > maxDrifts[i] { maxDrifts[i] = dMM }
+                worstX = max(worstX, p5Crossings(bodies[i].positions, loops: bodies[i].loops))
+                drawLoop(vid.ctx, points: p5ToVectors(bodies[i].positions), loops: bodies[i].loops, transform: map,
+                         strokeColor: strokes[i], fillColor: fills[i], lineWidth: 2.3)
+                parts.append(String(format: "%@=%.1fmm", names[i], dMM))
+            }
+            drawLabel(vid.ctx, text: String(format: "QA2 3-Balloon Touching Floor | t=%.2fs | %@", Double(f) / 60.0, parts.joined(separator: "  ")),
+                      at: CGPoint(x: 24, y: CGFloat(vh - 34)), fontSize: 18, color: CGColor(red: 0.1, green: 0.12, blue: 0.18, alpha: 1))
+            try vid.push()
+        }
+        try vid.finish()
+        print("  Wrote \(url.path) (maxDriftsMM=\(maxDrifts.map { String(format: "%.2f", $0) }.joined(separator: ", ")), worstCross=\(worstX))")
+    }
+
+    // 3. Round floor drop & calm bounce (3.0 s = 180 frames)
+    do {
+        let url = outDir.appendingPathComponent("qa3-round-calm-bounce-60fps.mp4")
+        let round = SolverV3Balloon(id: 1, asset: try loadV2Asset("round"), initialLinearScale: BalloonCalibration.lambdaStd)
+        round.translate(by: SIMD2(-round.areaCentroid().x, 0.35 - (round.positions.map(\.y).min() ?? 0.0)))
+        let walls = [WallObstacleV3.floor(y: 0.0)]
+        let world = SolverV3World(balloons: [round])
+        let vid = try P5Video(width: vw, height: vh, fps: 60, url: url)
+        let map: (Vector2) -> CGPoint = { p in CGPoint(x: 640.0 + CGFloat(p.x) * 700.0, y: 100.0 + CGFloat(p.y) * 700.0) }
+        var touched = false, peakReboundMM = 0.0
+        for f in 0..<180 {
+            world.step(dt: dt, walls: walls)
+            let lo = round.positions.map(\.y).min() ?? 0.0
+            if lo <= 0.004 { touched = true }
+            else if touched { peakReboundMM = max(peakReboundMM, lo * 1000.0) }
+            vid.ctx.setFillColor(CGColor(red: 0.97, green: 0.98, blue: 1.0, alpha: 1))
+            vid.ctx.fill(CGRect(x: 0, y: 0, width: vw, height: vh))
+            drawFloor(vid.ctx, map: map)
+            drawLoop(vid.ctx, points: p5ToVectors(round.positions), loops: round.loops, transform: map,
+                     strokeColor: CGColor(red: 0.08, green: 0.42, blue: 0.68, alpha: 1),
+                     fillColor: CGColor(red: 0.36, green: 0.80, blue: 0.96, alpha: 0.58), lineWidth: 2.5)
+            drawLabel(vid.ctx, text: String(format: "QA3 Calm Drop & Bounce (0.35m) | t=%.2fs | minY=%.1fmm | peakRebound=%.1fmm", Double(f) / 60.0, lo * 1000.0, peakReboundMM),
+                      at: CGPoint(x: 24, y: CGFloat(vh - 34)), fontSize: 18, color: CGColor(red: 0.1, green: 0.12, blue: 0.18, alpha: 1))
+            try vid.push()
+        }
+        try vid.finish()
+        print(String(format: "  Wrote %@ (peakRebound=%.1f mm)", url.path, peakReboundMM))
+    }
+
+    // 4. Fast whip drag + sustained screen-edge drag cushion (3.5 s = 210 frames)
+    do {
+        let url = outDir.appendingPathComponent("qa4-whip-and-edge-drag-60fps.mp4")
+        let rt = SolverV3RuntimeWorld(settings: PhysicsSettings())
+        let obs = ObstacleSnapshot(
+            timestamp: 0,
+            displays: [DisplayRegion(id: 1, frame: BoardRect(x: -0.9, y: 0.0, width: 1.8, height: 1.0))]
+        )
+        var snap = rt.step(dt: dt, obstacles: obs, commands: [
+            .positionedBirth(shape: .round, color: .ice,
+                             placement: PositionedBalloonBirth(position: Vector2(x: -0.5, y: 0.45), layer: .normal, neckSoftnessDefault: 50, sizeScale: 1.0)),
+        ])
+        let id = snap.balloons[0].id
+        let c0 = snap.balloons[0].areaCentroid
+        let grabStart = Vector2(x: Double(c0.x) + 0.06, y: Double(c0.y))
+        let vid = try P5Video(width: vw, height: vh, fps: 60, url: url)
+        let map: (Vector2) -> CGPoint = { p in CGPoint(x: 640.0 + CGFloat(p.x) * 620.0, y: 50.0 + CGFloat(p.y) * 620.0) }
+        var maxAspect = 1.0
+        var cursor: Vector2? = nil
+        for f in 0..<210 {
+            var cmds: [WorldCommand] = []
+            var phase = "Settle"
+            if f == 10 {
+                cmds.append(.grabBegin(id: id, worldPoint: grabStart))
+                cursor = grabStart
+                phase = "Grab"
+            } else if f > 10 && f <= 35 {
+                let u = Double(f - 10) / 25.0
+                let tgt = Vector2(x: grabStart.x + 1.05 * u, y: grabStart.y)
+                cmds.append(.grabMove(worldPoint: tgt))
+                cursor = tgt
+                phase = "Fast Whip Drag"
+            } else if f > 35 && f <= 135 {
+                let tgt = Vector2(x: 1.20, y: 0.45)
+                cmds.append(.grabMove(worldPoint: tgt))
+                cursor = tgt
+                phase = "Screen-Edge Cushion Hold (cursor +0.30m outside)"
+            } else if f == 136 {
+                cmds.append(.grabEnd)
+                cursor = nil
+                phase = "Release"
+            } else if f > 136 {
+                phase = "Elastic Recovery"
+            }
+            let stepDt = (f == 22) ? 0.05 : dt // simulate 50 ms frame hitch mid-whip!
+            snap = rt.step(dt: stepDt, obstacles: obs, commands: cmds)
+            let b = snap.balloons[0]
+            let xs = b.vertices.map { Double($0.x) }, ys = b.vertices.map { Double($0.y) }
+            let w = max((xs.max() ?? 0) - (xs.min() ?? 0), 1e-4)
+            let h = max((ys.max() ?? 0) - (ys.min() ?? 0), 1e-4)
+            let aspect = max(w / h, h / w)
+            maxAspect = max(maxAspect, aspect)
+
+            vid.ctx.setFillColor(CGColor(red: 0.97, green: 0.98, blue: 1.0, alpha: 1))
+            vid.ctx.fill(CGRect(x: 0, y: 0, width: vw, height: vh))
+            let b0 = map(Vector2(x: -0.9, y: 0.0)), b1 = map(Vector2(x: 0.9, y: 1.0))
+            vid.ctx.setStrokeColor(CGColor(red: 0.50, green: 0.55, blue: 0.62, alpha: 1))
+            vid.ctx.setLineWidth(2.5)
+            vid.ctx.stroke(CGRect(x: b0.x, y: b0.y, width: b1.x - b0.x, height: b1.y - b0.y))
+            let pts = b.vertices.map { Vector2(x: Double($0.x), y: Double($0.y)) }
+            let loops = [LoopInfo(kind: .outer, start: 0, count: b.vertices.count)]
+            drawLoop(vid.ctx, points: pts, loops: loops, transform: map,
+                     strokeColor: CGColor(red: 0.08, green: 0.42, blue: 0.68, alpha: 1),
+                     fillColor: CGColor(red: 0.30, green: 0.86, blue: 0.92, alpha: 0.58), lineWidth: 2.5)
+            if let cp = cursor {
+                let p = map(cp)
+                vid.ctx.setFillColor(CGColor(red: 0.95, green: 0.25, blue: 0.15, alpha: 0.95))
+                vid.ctx.fillEllipse(in: CGRect(x: p.x - 6, y: p.y - 6, width: 12, height: 12))
+            }
+            drawLabel(vid.ctx, text: String(format: "QA4 %@ | t=%.2fs | aspect=%.2f (max=%.2f)", phase, Double(f) / 60.0, aspect, maxAspect),
+                      at: CGPoint(x: 24, y: CGFloat(vh - 34)), fontSize: 18, color: CGColor(red: 0.1, green: 0.12, blue: 0.18, alpha: 1))
+            try vid.push()
+        }
+        try vid.finish()
+        print(String(format: "  Wrote %@ (maxAspect=%.2f)", url.path, maxAspect))
+    }
+    print("QA verification MP4s complete.")
+}

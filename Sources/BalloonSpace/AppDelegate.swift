@@ -93,6 +93,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var lastDisplayStateWrite: Date?
     private var displayStateWriteCount = 0
     private var healthCheckFrame = 0
+    private var lastSyncedPaused: Bool?
+    private var lastNoBalloons = false
+    private var lastPublishedWindows: [WindowObstacle] = []
 
     @MainActor private var revisionAuthoringModel: CustomShapeDraftWizardModel?
     @MainActor private var revisionAuthoringBusy = false
@@ -158,6 +161,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             NSApp.setActivationPolicy(.prohibited)
         }
         applyDisplaySelection()
+        displays.refresh()
         backfillDefaultBalloonSize()
         applyDisplayScale()
         displays.refresh()
@@ -274,12 +278,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         latestSnapshot = snapshot
         lock.unlock()
         if !snapshot.balloons.isEmpty { awaitingSpawnedBalloons = false }
-        powerState.noBalloons = snapshot.balloons.isEmpty
+        let noBalloons = snapshot.balloons.isEmpty
             && !startupBalloonsPending
             && !awaitingSpawnedBalloons
             && !(simulation?.hasPendingCommands ?? false)
-        menus.syncSettingsWindowState()
-        menus.updateMetricsTitle()
+        powerState.noBalloons = noBalloons
+        if noBalloons != lastNoBalloons {
+            lastNoBalloons = noBalloons
+            reevaluatePower()
+        }
+        if lastSyncedPaused != snapshot.isPaused {
+            lastSyncedPaused = snapshot.isPaused
+            menus.syncSettingsWindowState()
+        }
     }
 
     private func currentObstacleSnapshot() -> ObstacleSnapshot {
@@ -585,12 +596,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard let self else { return }
             let combined = ObstacleSnapshot(displays: self.displays.regions, windows: obstacles.windows)
             self.lock.lock()
+            let windowsChanged = SimulationPowerCadence.windowGeometryChanged(self.lastPublishedWindows, combined.windows)
+            if windowsChanged { self.lastPublishedWindows = combined.windows }
             self.latestObstacles = combined
+            let needStartup = self.startupBalloonsPending
             self.lock.unlock()
             self.simulation?.updateObstacles(combined)
-            DispatchQueue.main.async {
-                self.layers.windows = combined.windows
-                self.releaseStartupBalloonsIfReady()
+            if windowsChanged || needStartup {
+                DispatchQueue.main.async {
+                    self.layers.windows = combined.windows
+                    self.releaseStartupBalloonsIfReady()
+                }
             }
         }
         tracker.start(mode: trackerMode())
@@ -665,6 +681,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         interaction.cancelCurrentInteraction(layers: layers)
         let oldRegion = lastMainRegion
         applyDisplaySelection()
+        displays.refresh()
         applyDisplayScale()
         displays.refresh()
         interaction.syncDisplayScale(displays: displays)
@@ -683,7 +700,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func frameTick(_ link: CADisplayLink) {
         layers.tickFuturePressure()
         lastFrameTickAt = ProcessInfo.processInfo.systemUptime
-        reevaluatePower()
         let now = lastFrameTickAt
         let renderFPS = currentPowerLevel == .reduced ? settingsStore.settings.energySavingReducedRenderFPS
                                                       : settingsStore.settings.maxRenderFPS
@@ -766,6 +782,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         powerState.fullscreenCovered = false
         refreshScreenProbeCache()
         applyDisplaySelection()
+        displays.refresh()
         applyDisplayScale()
         displays.refresh()
         interaction.syncDisplayScale(displays: displays)
@@ -814,6 +831,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         slowDownFactor = 1
         refreshScreenProbeCache()
         applyDisplaySelection()
+        displays.refresh()
         applyDisplayScale()
         displays.refresh()
         interaction.syncDisplayScale(displays: displays)
@@ -902,20 +920,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    private func applyPerformanceAction(_ action: PerformanceAction) {
+    static func resolvedPerformanceAction(_ action: PerformanceAction) -> PerformanceAction {
         switch action {
-        case .pause:
-            simulation?.setPaused(true)
+        case .pause, .suspendRender:
+            // Never auto-pause or auto-suspend an active user session; fall back to gentle slowdown.
+            return .slowDown
+        case .slowDown, .quit, .none:
+            return action
+        }
+    }
+
+    func applyPerformanceAction(_ action: PerformanceAction) {
+        switch Self.resolvedPerformanceAction(action) {
         case .slowDown:
             slowDownFactor = min(8, slowDownFactor * 2)
             simulation?.applyPower(level: currentPowerLevel, slowDown: slowDownFactor)
-        case .suspendRender:
-            performanceSuspendRequested = true
-            renderingSuspended = true
-            reevaluatePower()
         case .quit:
             NSApplication.shared.terminate(nil)
-        case .none:
+        case .none, .pause, .suspendRender:
             break
         }
     }
@@ -925,20 +947,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func reevaluatePower() {
         let s = settingsStore.settings
         powerState.manualRelease = manualReleaseRequested
-        powerState.performanceSuspend = performanceSuspendRequested
+        powerState.performanceSuspend = false
         if startupBalloonsPending || awaitingSpawnedBalloons || (simulation?.hasPendingCommands == true) {
             powerState.noBalloons = false
         }
-        powerState.fullscreenCovered = evaluateFullscreenCovered()
+        // Never auto-freeze or auto-hide an active desktop session due to fullscreen window coverage.
+        powerState.fullscreenCovered = false
         powerState.energySavingManual = s.energySavingModeManualEnabled
         powerState.energySavingLowPower = s.energySavingModeLowPowerEnabled && ProcessInfo.processInfo.isLowPowerModeEnabled
         powerState.energySavingBattery = s.energySavingModeOnBatteryEnabled && isOnBatteryPowerCached
-        powerState.energySavingBehaviorLevel = s.energySavingBehavior.powerLevel
-        powerState.noBalloonsSavingEnabled = s.idlePowerSavingEnabled && s.powerSavingNoBalloonsEnabled
+        let rawBehavior = s.energySavingBehavior.powerLevel
+        powerState.energySavingBehaviorLevel = rawBehavior >= .frozen ? .idle : rawBehavior
+        // Avoid auto-pausing when no balloons exist; only idle cadence applies.
+        powerState.noBalloonsSavingEnabled = false
         powerState.screenLockSavingEnabled = s.idlePowerSavingEnabled && s.powerSavingScreenLockEnabled
         powerState.quietMotionSavingEnabled = s.idlePowerSavingEnabled && s.powerSavingQuietMotionEnabled
         powerState.spaceHiddenSavingEnabled = s.idlePowerSavingEnabled && s.powerSavingSpaceHiddenEnabled
-        powerState.fullscreenSavingEnabled = s.idlePowerSavingEnabled && s.powerSavingFullscreenEnabled
+        powerState.fullscreenSavingEnabled = false
         let decision = PowerGovernor.evaluate(powerState)
         let prevLevel = currentPowerLevel
         currentPowerLevel = decision.level
@@ -962,6 +987,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         previousAppSettings = current
 
         applyDisplaySelection()
+        displays.refresh()
         applyDisplayScale()
         displays.refresh()
         interaction.syncDisplayScale(displays: displays)

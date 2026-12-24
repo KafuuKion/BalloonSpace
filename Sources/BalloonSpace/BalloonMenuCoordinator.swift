@@ -213,7 +213,7 @@ final class BalloonMenuCoordinator: NSObject, NSMenuDelegate, NSMenuItemValidati
         for item in topLevelRuntimeItems() { menu.addItem(item) }
         menu.addItem(.separator())
         menu.addItem(submenu(L("气球操作"), items: balloonActionItems()))
-        menu.addItem(submenu(L("系统设置"), items: systemActionItems()))
+        menu.addItem(submenu(L("系统操作"), items: systemActionItems()))
         menu.addItem(.separator())
         menu.addItem(menuItem(L("设置…"), #selector(openSettings), ""))
         menu.addItem(menuItem(L("退出 BalloonSpace"), #selector(quit), ""))
@@ -296,13 +296,22 @@ final class BalloonMenuCoordinator: NSObject, NSMenuDelegate, NSMenuItemValidati
 
     func syncSettingsWindowState() {
         guard let model = settingsWindow?.model else { return }
-        model.isPaused = callbacks.snapshot()?.isPaused ?? false
-        model.isWorldReleased = callbacks.isWorldReleased()
-        model.conflicts = callbacks.hotkeyConflicts()
-        model.availableShapes = callbacks.registeredShapes()
-        model.customShapeNames = callbacks.registeredCustomShapeNames()
-        model.meshAssets = callbacks.meshAssetsByShape()
-        model.effectiveTimeScale = callbacks.isWorldReleased() ? nil : callbacks.effectiveTimeScale()
+        let isPaused = callbacks.snapshot()?.isPaused ?? false
+        if model.isPaused != isPaused { model.isPaused = isPaused }
+        let released = callbacks.isWorldReleased()
+        if model.isWorldReleased != released { model.isWorldReleased = released }
+        let conflicts = callbacks.hotkeyConflicts()
+        if model.conflicts != conflicts { model.conflicts = conflicts }
+        let shapes = callbacks.registeredShapes()
+        if model.availableShapes != shapes { model.availableShapes = shapes }
+        let customNames = callbacks.registeredCustomShapeNames()
+        if model.customShapeNames != customNames { model.customShapeNames = customNames }
+        let assets = callbacks.meshAssetsByShape()
+        if model.meshAssets.count != assets.count || Set(model.meshAssets.keys) != Set(assets.keys) {
+            model.meshAssets = assets
+        }
+        let effScale = released ? nil : callbacks.effectiveTimeScale()
+        if model.effectiveTimeScale != effScale { model.effectiveTimeScale = effScale }
     }
 
     func applyAppearanceSettings(_ settings: AppSettings, headless: Bool) {

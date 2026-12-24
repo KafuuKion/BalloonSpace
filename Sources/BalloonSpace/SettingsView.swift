@@ -598,9 +598,7 @@ struct GeneralSettingsTab: View {
                 Toggle(L("性能警报后行为通知"), isOn: $model.settings.performanceActionNotify)
                 Picker(L("性能警报后行为"), selection: $model.settings.performanceAction) {
                     Text(L("无")).tag(PerformanceAction.none)
-                    Text(L("暂停")).tag(PerformanceAction.pause)
                     Text(L("减速")).tag(PerformanceAction.slowDown)
-                    Text(L("中止")).tag(PerformanceAction.suspendRender)
                     Text(L("退出")).tag(PerformanceAction.quit)
                 }
                 if model.settings.performanceAction == .slowDown {

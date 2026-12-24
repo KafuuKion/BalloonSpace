@@ -123,6 +123,18 @@ final class SettingsStore {
             // （超出新范围的由`clamped()`夹回0到50 N）。
             if abs(s.surfaceForceNewtons - 5.0) < 1e-9 { s.surfaceForceNewtons = AppSettings().surfaceForceNewtons }
         }
+        if s.schemaVersion < 11 {
+            // 外接大屏（如1204 mm宽）上自动回填的小数百分比在内建16"屏上会导致气球极小（约45 pt而非159 pt）。
+            // 仅重置明显属于非0.1步进自动回填的过小值（< 4.5%），保留用户手动调整的值。
+            let frac = abs(s.defaultBalloonSizePercent - (s.defaultBalloonSizePercent * 10.0).rounded() / 10.0)
+            if s.defaultBalloonSizePercent > 0 && s.defaultBalloonSizePercent < 4.5 && frac > 1e-4 {
+                s.defaultBalloonSizePercent = 0
+            }
+            // 彻底避免性能过载自动暂停。
+            if s.performanceAction == .pause {
+                s.performanceAction = .slowDown
+            }
+        }
         s.schemaVersion = AppSettings.currentSchemaVersion
         return s
     }

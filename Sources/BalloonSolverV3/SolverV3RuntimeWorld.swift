@@ -1556,16 +1556,22 @@ public final class SolverV3RuntimeWorld: @unchecked Sendable {
                 }
             }
 
-            // Update pinned/grabbed multi-vertex anchor target
+            // Update grabbed (soft critically-damped spring) or pinned multi-vertex anchor target
             if let g = activeGrab, g.id == entries[idx].id {
-                b.anchorWeights = g.weights
-                b.anchorTarget = g.target
-                b.anchorStiffness = 2200.0
+                b.grabSpringActive = true
+                b.grabSpringTarget = g.target
+                b.grabSpringWeights = g.weights
+                b.anchorTarget = nil
+                b.anchorStiffness = 0.0
             } else if entries[idx].isPinned, let pt = entries[idx].pinTarget {
+                b.grabSpringActive = false
+                b.grabSpringTarget = nil
                 b.anchorWeights = entries[idx].pinWeights
                 b.anchorTarget = pt
                 b.anchorStiffness = 2400.0
             } else {
+                b.grabSpringActive = false
+                b.grabSpringTarget = nil
                 b.anchorTarget = nil
                 b.anchorStiffness = 0.0
             }
@@ -1819,7 +1825,7 @@ public final class SolverV3RuntimeWorld: @unchecked Sendable {
         // Evaluate wake/sleep state
         for idx in entries.indices {
             let b = entries[idx].body
-            let isDeformed = b.lastMaxShapeDeviation > 0.004
+            let isDeformed = b.lastMaxShapeDeviation > 0.038
             let isInteracting = (activeGrab?.id == entries[idx].id)
                 || (activeSurfaceForce?.id == entries[idx].id)
                 || (activeInflateHold?.id == entries[idx].id)
@@ -1832,18 +1838,15 @@ public final class SolverV3RuntimeWorld: @unchecked Sendable {
                 || !environment.softness.isFinished
                 || !environment.gravity.isFinished
 
-            if !sleepOpts.enabled || isInteracting || entries[idx].isAsleep == false && b.softness <= 0.0 {
-                // Only clear sleep if active wake triggers fire
-                if !sleepOpts.enabled || isInteracting {
-                    entries[idx].isAsleep = false
-                    entries[idx].stillSeconds = 0.0
-                }
+            if !sleepOpts.enabled || isInteracting {
+                entries[idx].isAsleep = false
+                entries[idx].stillSeconds = 0.0
             }
 
             if sleepOpts.enabled && !isInteracting {
                 var maxV2 = 0.0
                 for v in b.velocities { maxV2 = max(maxV2, v.x * v.x + v.y * v.y) }
-                if sqrt(maxV2) < 0.008 {
+                if sqrt(maxV2) < 0.012 {
                     entries[idx].stillSeconds += dt
                     if entries[idx].stillSeconds >= max(0.2, sleepOpts.stillSeconds) {
                         entries[idx].isAsleep = true
@@ -1851,6 +1854,37 @@ public final class SolverV3RuntimeWorld: @unchecked Sendable {
                 } else {
                     entries[idx].stillSeconds = 0.0
                     entries[idx].isAsleep = false
+                }
+            }
+        }
+
+        // Neighbor-proximity wake: if an awake balloon approaches a sleeping peer on the same layer, wake it
+        if sleepOpts.enabled && entries.count >= 2 {
+            var aabbs = [BoardRect](repeating: BoardRect(x: 0, y: 0, width: 0, height: 0), count: entries.count)
+            var hasAwake = false
+            var hasAsleep = false
+            for idx in entries.indices {
+                aabbs[idx] = boundingRect(of: entries[idx].body.positions)
+                if entries[idx].isAsleep { hasAsleep = true } else { hasAwake = true }
+            }
+            if hasAwake && hasAsleep {
+                let pad = 0.02
+                var wokeAny = true
+                while wokeAny {
+                    wokeAny = false
+                    for i in entries.indices where entries[i].isAsleep {
+                        let a = aabbs[i]
+                        for j in entries.indices where !entries[j].isAsleep && entries[j].layer == entries[i].layer {
+                            let bRect = aabbs[j]
+                            if a.minX - pad <= bRect.maxX && a.maxX + pad >= bRect.minX &&
+                               a.minY - pad <= bRect.maxY && a.maxY + pad >= bRect.minY {
+                                entries[i].isAsleep = false
+                                entries[i].stillSeconds = 0.0
+                                wokeAny = true
+                                break
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -1911,7 +1945,13 @@ public final class SolverV3RuntimeWorld: @unchecked Sendable {
         let totalM = max(b.masses.reduce(0.0, +), 1e-6)
         var fNet = SIMD2<Double>.zero
         for f in b.externalForces { fNet += f }
-        if let tgt = b.anchorTarget, b.anchorStiffness > 0.0, b.anchorWeights.count == b.vertexCount {
+        if b.grabSpringActive, let tgt = b.grabSpringTarget, b.grabSpringWeights.count == b.vertexCount {
+            var pA = SIMD2<Double>.zero
+            for i in 0..<b.vertexCount { pA += b.grabSpringWeights[i] * b.positions[i] }
+            let k = 24.0 * 24.0 * totalM
+            let c = 2.0 * 0.92 * 24.0 * totalM
+            fNet += k * (tgt - pA) - c * (b.velocities.first ?? .zero)
+        } else if let tgt = b.anchorTarget, b.anchorStiffness > 0.0, b.anchorWeights.count == b.vertexCount {
             var pA = SIMD2<Double>.zero
             for i in 0..<b.vertexCount { pA += b.anchorWeights[i] * b.positions[i] }
             fNet += b.anchorStiffness * (tgt - pA) - 45.0 * (b.velocities.first ?? .zero)

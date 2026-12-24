@@ -208,4 +208,53 @@ struct InteractionAndLifecycleRegressionTests {
         #expect(releasedItems[1].isEnabled == false)
         #expect(releasedItems[2].isEnabled == true)
     }
+
+    @Test("16-inch MBP migration resets tiny auto-backfilled size while keeping manual edits")
+    func displayScaleMigrationFor16InchMBP() {
+        var tinyAuto = AppSettings()
+        tinyAuto.schemaVersion = 10
+        tinyAuto.defaultBalloonSizePercent = 2.214843783263616
+        tinyAuto.performanceAction = .pause
+        let migrated = SettingsStore.migrateForTests(tinyAuto)
+        #expect(migrated.schemaVersion == AppSettings.currentSchemaVersion)
+        #expect(migrated.defaultBalloonSizePercent == 0)
+        #expect(migrated.performanceAction == .slowDown)
+
+        // Deliberate 0.1%-step manual user value (e.g. 3.5%) is preserved
+        var manual = AppSettings()
+        manual.schemaVersion = 10
+        manual.defaultBalloonSizePercent = 3.5
+        #expect(SettingsStore.migrateForTests(manual).defaultBalloonSizePercent == 3.5)
+
+        // Backfill on 16" MBP (2056 pt, 344.7023 mm) yields ~7.737% (~159 pt balloon width)
+        let pct = AppDelegate.backfillPercent(current: 0, screenWidthPoints: 2056.0, screenWidthMillimeters: 344.7023)
+        #expect(pct != nil)
+        let p = pct!
+        #expect(abs(p - 7.7371) < 0.01, "unexpected backfill percent=\(p)")
+        let scale = AppDelegate.displayScale(percent: p, screenWidthPoints: 2056.0, screenWidthMillimeters: 344.7023)!
+        let ppm = DisplayManager.pointsPerMeter(
+            main: ScreenProbe(displayID: 1, frame: NSRect(x: 0, y: 0, width: 2056, height: 1329),
+                              visibleFrame: NSRect(x: 0, y: 0, width: 2056, height: 1300),
+                              backingScaleFactor: 2.0, physicalWidthMillimeters: 344.7023),
+            displayScale: scale, defaultBalloonSizePercent: p
+        ).value
+        let balloonWidthPt = PhysicsConstants.standardDiameter * ppm
+        #expect(abs(balloonWidthPt - 159.0) < 3.0, "unexpected 16in balloon width=\(balloonWidthPt)pt")
+    }
+
+    @Test("Status menu uses 系统操作 instead of duplicate 系统设置, and applyPerformanceAction(.pause) never pauses")
+    func menuRenameAndNoAutoPause() {
+        let menuCoord = BalloonMenuCoordinator()
+        menuCoord.configureStatusItem()
+        menuCoord.rebuildStatusMenu()
+        let titles = menuCoord.statusItem?.menu?.items.map(\.title) ?? []
+        #expect(titles.contains(L("系统操作")), "menu missing 系统操作: \(titles)")
+        #expect(!titles.contains(L("系统设置")), "menu still contains duplicate 系统设置: \(titles)")
+
+        #expect(AppDelegate.resolvedPerformanceAction(.pause) == .slowDown)
+        #expect(AppDelegate.resolvedPerformanceAction(.suspendRender) == .slowDown)
+        #expect(AppDelegate.resolvedPerformanceAction(.slowDown) == .slowDown)
+        #expect(AppDelegate.resolvedPerformanceAction(.none) == .none)
+        #expect(AppDelegate.resolvedPerformanceAction(.quit) == .quit)
+    }
 }

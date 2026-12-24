@@ -65,7 +65,7 @@ public final class SolverV3Balloon: @unchecked Sendable {
     public var neckSoftness: Double = 50.0   // 0..100 governs neck/shoulder compliance
     public var isTied: Bool = true
     public var gravityAccel: Double = PhysicsConstants.standardGravity
-    public var airDrag: Double = 0.55
+    public var airDrag: Double = 1.10
     public var bendStiffness: Double = 9.0e-6
     public var baseMoldStiffness: Double = 22.0
     public var wallDHat: Double = 0.00085
@@ -113,9 +113,19 @@ public final class SolverV3Balloon: @unchecked Sendable {
     public var grabVertex: Int? = nil
     public var grabTarget: SIMD2<Double>? = nil
     public var grabStiffness: Double = 0.0
+    public var grabSpringActive: Bool = false
+    public var grabSpringTarget: SIMD2<Double>? = nil
+    public var grabSpringWeights: [Double] = []
+    public var grabBrakeState: Double = 1.0
     public var anchorWeights: [Double] = []
     public var anchorTarget: SIMD2<Double>? = nil
     public var anchorStiffness: Double = 0.0
+
+    // Cached authored goal for non-centerline balloons across substeps
+    private var cachedGoalMoles: Double = -1.0
+    private var cachedGoalScale: Double = -1.0
+    private var cachedGoalSoftness: Double = -1.0
+    private var cachedGoalMaterial: LatexMaterialV3? = nil
 
     // Cached rest moles at standard/empty/max for goal progress computation
     private var cachedEmptyMoles: Double = 0.0
@@ -430,6 +440,17 @@ public final class SolverV3Balloon: @unchecked Sendable {
         let n = vertexCount
         if out.count != n { out = [SIMD2<Double>](repeating: .zero, count: n) }
 
+        let isCenterline = gas.centerline.count >= 2 && gas.nodeMoles.count == gas.centerline.count
+        if !isCenterline &&
+            cachedGoalMoles == totalMoles &&
+            cachedGoalScale == linearSizeScale &&
+            cachedGoalSoftness == softness &&
+            cachedGoalMaterial == material &&
+            goalHoleAreas.count == max(0, loops.count - 1) &&
+            goalOuterArea > 0.0 {
+            return
+        }
+
         let mEmpty = cachedEmptyMoles
         let mStd = max(cachedStdMoles, mEmpty + 1e-9)
         let mMax = max(cachedMaxMoles, mStd + 1e-9)
@@ -534,6 +555,12 @@ public final class SolverV3Balloon: @unchecked Sendable {
         }
         goalOuterArea = oA
         goalNetArea = max(oA - hSum, 1e-6)
+        if !isCenterline {
+            cachedGoalMoles = totalMoles
+            cachedGoalScale = linearSizeScale
+            cachedGoalSoftness = softness
+            cachedGoalMaterial = material
+        }
     }
 
     /// Exact co-rotational rigid pose fit from `qGoal` to `positions` and zero-rigid-bias shape matching.
@@ -910,7 +937,9 @@ public final class SolverV3Balloon: @unchecked Sendable {
     /// Opposing-lobe self-contact repulsion on outer loop (handles concave clefts, bunny ears, notes U-bend, treble hook)
     /// followed by strictly short-arc (`arcSpan <= 6`) local untangle so ears/lobes are never chord-flattened.
     public func untangleLocalCrossings(walls: [WallObstacleV3] = []) {
-        resolveSelfContact(walls: walls)
+        if lastMaxShapeDeviation > 0.018 {
+            resolveSelfContact(walls: walls)
+        }
 
         for (lIdx, lp) in loops.enumerated() where lp.count >= 6 {
             let s = lp.start, c = lp.count
@@ -918,7 +947,7 @@ public final class SolverV3Balloon: @unchecked Sendable {
 
             for _ in 0..<4 {
                 var foundCrossing = false
-                var moved = [Bool](repeating: false, count: c)
+                var moved: [Bool] = []
 
                 for ka in 0..<(c - 2) {
                     let a0 = s + ka
@@ -930,6 +959,10 @@ public final class SolverV3Balloon: @unchecked Sendable {
                         let b0 = s + kb
                         let b1 = s + (kb + 1) % c
                         if ContactIPCMath.segmentsCross(positions[a0], positions[a1], positions[b0], positions[b1]) {
+                            if !foundCrossing {
+                                foundCrossing = true
+                                moved = [Bool](repeating: false, count: c)
+                            }
                             let fwdSpan = (kb + 1 - ka + c) % c
                             let bwdSpan = (ka - (kb + 1) + c) % c
                             let arcStartK: Int
@@ -942,7 +975,6 @@ public final class SolverV3Balloon: @unchecked Sendable {
                                 arcSpan = bwdSpan
                             }
                             guard arcSpan >= 2 && arcSpan <= 6 else { continue }
-                            foundCrossing = true
                             let pStart = positions[s + arcStartK]
                             let pEnd = positions[s + (arcStartK + arcSpan) % c]
                             let midCur = 0.5 * (pStart + pEnd)
@@ -1419,6 +1451,7 @@ public final class SolverV3Balloon: @unchecked Sendable {
             gas.nodeMoles[k] *= volScale
         }
         cachedMolesKeyScale = -1.0
+        cachedGoalMoles = -1.0
     }
 
     public func buildSnapshotGeometry() -> (

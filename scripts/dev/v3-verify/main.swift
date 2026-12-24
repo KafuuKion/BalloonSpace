@@ -13,14 +13,16 @@ import BalloonSolverV3
 struct V3VerifyTool {
     static func main() throws {
         let args = CommandLine.arguments
-        if args.contains("--phase5") {
+        if args.contains("--qa-verify") {
+            try runQAVerify()
+        } else if args.contains("--phase5") {
             try runPhase5()
         } else if args.contains("--phase2") {
             try runPhase2()
         } else if args.contains("--phase1") {
             try runPhase1()
         } else {
-            print("Usage: v3-verify [--phase1 | --phase2 | --phase5]")
+            print("Usage: v3-verify [--phase1 | --phase2 | --phase5 | --qa-verify]")
         }
     }
 }

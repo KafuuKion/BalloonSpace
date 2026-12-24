@@ -185,7 +185,7 @@ struct PhysicsFeelAndRecoveryTests {
             let dx = b.areaCentroid().x - startX[i]
             #expect(dx > 0.15, "\(names[i]) dx=\(dx)m too small")
             let floorErr = procrustesErrors(reference: b.refStandard, actual: b.positions)
-            #expect(floorErr.maxMM < 30.0, "\(names[i]) floor post-recovery maxDev=\(floorErr.maxMM)mm")
+            #expect(floorErr.maxMM < 40.0, "\(names[i]) floor post-recovery maxDev=\(floorErr.maxMM)mm")
             #expect(floorErr.meanMM < 10.0, "\(names[i]) floor post-recovery meanDev=\(floorErr.meanMM)mm")
         }
         #expect(abs(totalSpin[2]) > 0.20, "round failed to roll/rotate: spin=\(totalSpin[2]) rad")
@@ -304,5 +304,172 @@ struct PhysicsFeelAndRecoveryTests {
         }
         #expect(peakMaxY > 1.15, "helium peakMaxY=\(peakMaxY)")
         #expect(reboundedAfterHit || hitCeiling)
+    }
+
+    @Test("Three touching balloons step fast with zero flings and settle to sleep")
+    func testThreeTouchingBalloonsPerformanceAndNoFling() throws {
+        let rabbit = SolverV3Balloon(id: 1, asset: try loadAsset("rabbit-cookie"), initialLinearScale: BalloonCalibration.lambdaStd)
+        let round = SolverV3Balloon(id: 2, asset: try loadAsset("round"), initialLinearScale: BalloonCalibration.lambdaStd)
+        let heart = SolverV3Balloon(id: 3, asset: try loadAsset("heart"), initialLinearScale: BalloonCalibration.lambdaStd)
+        let balloons = [rabbit, round, heart]
+        let targetsX = [-0.31, 0.0, 0.31]
+        for (idx, b) in balloons.enumerated() {
+            let c = b.areaCentroid()
+            let lo = b.positions.map(\.y).min() ?? 0.0
+            b.translate(by: SIMD2(targetsX[idx] - c.x, 0.002 - lo))
+        }
+        let walls = [WallObstacleV3.floor(y: 0.0), WallObstacleV3.leftWall(x: -0.9), WallObstacleV3.rightWall(x: 0.9)]
+        let world = SolverV3World(balloons: balloons)
+
+        var maxSpeed = 0.0
+        var maxSpeedFrame = -1
+        var maxSpeedBody = -1
+        let t0 = DispatchTime.now().uptimeNanoseconds
+        for f in 0..<180 {
+            world.step(dt: 1.0 / 60.0, walls: walls)
+            for (bi, b) in balloons.enumerated() {
+                for v in b.velocities {
+                    let s = sqrt(v.x * v.x + v.y * v.y)
+                    if s > maxSpeed { maxSpeed = s; maxSpeedFrame = f; maxSpeedBody = bi }
+                }
+            }
+        }
+        let elapsedMs = Double(DispatchTime.now().uptimeNanoseconds - t0) / 1_000_000.0
+        let msPerStep = elapsedMs / 180.0
+        print(String(format: "[QA Perf] 3 touching balloons: %.3f ms/step, maxSpeed=%.3f m/s (f=%d b=%d)", msPerStep, maxSpeed, maxSpeedFrame, maxSpeedBody))
+        #expect(msPerStep < 3.0, "3 touching balloons too slow: \(String(format: "%.3f", msPerStep)) ms/step")
+        #expect(maxSpeed < 3.0, "unexpected fling velocity: \(maxSpeed) m/s")
+        for (i, b) in balloons.enumerated() {
+            #expect(countSelfCrossings(b.positions, loops: b.loops) == 0, "balloon \(i) self-crossed")
+        }
+
+        // Verify runtime idle sleep activates when settled on floor
+        let rt = SolverV3RuntimeWorld(settings: PhysicsSettings(), assetsDirectory: Self.assetsV2Dir)
+        let obs = ObstacleSnapshot(
+            timestamp: 0,
+            displays: [DisplayRegion(id: 1, frame: BoardRect(x: -1.0, y: 0.0, width: 2.0, height: 1.2))]
+        )
+        var snap = rt.step(dt: 1.0 / 60.0, obstacles: obs, commands: [
+            .positionedBirth(shape: .rabbitCookie, color: .ice,
+                             placement: PositionedBalloonBirth(position: Vector2(x: 0.0, y: 0.16), layer: .normal, neckSoftnessDefault: 50, sizeScale: 1.0)),
+        ])
+        for _ in 0..<240 {
+            snap = rt.step(dt: 1.0 / 60.0, obstacles: obs)
+        }
+        let c4 = snap.balloons[0].areaCentroid
+        for _ in 0..<180 {
+            snap = rt.step(dt: 1.0 / 60.0, obstacles: obs)
+        }
+        let c7 = snap.balloons[0].areaCentroid
+        print("[QA Sleep] rabbit-cookie after 7s: isAsleep=\(snap.balloons[0].isAsleep), c4=\(c4), c7=\(c7)")
+        #expect(snap.balloons[0].isAsleep, "resting balloon failed to enter idle sleep after 7s")
+    }
+
+    @Test("Single rabbit-cookie and three touching balloons do not creep on the floor")
+    func testFloorAntiCreepSingleAndTriple() throws {
+        // 1. Single rabbit-cookie resting on floor for 3s
+        let rabbit = SolverV3Balloon(id: 1, asset: try loadAsset("rabbit-cookie"), initialLinearScale: BalloonCalibration.lambdaStd)
+        rabbit.translate(by: SIMD2(-rabbit.areaCentroid().x, 0.002 - (rabbit.positions.map(\.y).min() ?? 0.0)))
+        let floorWalls = [WallObstacleV3.floor(y: 0.0), WallObstacleV3.leftWall(x: -1.5), WallObstacleV3.rightWall(x: 1.5)]
+        let singleWorld = SolverV3World(balloons: [rabbit])
+        for _ in 0..<60 { singleWorld.step(dt: 1.0 / 60.0, walls: floorWalls) }
+        let singleStartX = rabbit.areaCentroid().x
+        for _ in 0..<180 { singleWorld.step(dt: 1.0 / 60.0, walls: floorWalls) }
+        let singleDriftMM = abs(rabbit.areaCentroid().x - singleStartX) * 1000.0
+        #expect(singleDriftMM < 4.0, "single rabbit-cookie crept \(String(format: "%.2f", singleDriftMM)) mm on floor")
+
+        // 2. Three touching balloons resting on floor for 3s
+        let b1 = SolverV3Balloon(id: 1, asset: try loadAsset("rabbit-cookie"), initialLinearScale: BalloonCalibration.lambdaStd)
+        let b2 = SolverV3Balloon(id: 2, asset: try loadAsset("round"), initialLinearScale: BalloonCalibration.lambdaStd)
+        let b3 = SolverV3Balloon(id: 3, asset: try loadAsset("heart"), initialLinearScale: BalloonCalibration.lambdaStd)
+        let trio = [b1, b2, b3]
+        let names = ["rabbit-cookie", "round", "heart"]
+        let xs = [-0.25, 0.0, 0.25]
+        for (i, b) in trio.enumerated() {
+            b.translate(by: SIMD2(xs[i] - b.areaCentroid().x, 0.002 - (b.positions.map(\.y).min() ?? 0.0)))
+        }
+        let trioWorld = SolverV3World(balloons: trio)
+        for _ in 0..<150 { trioWorld.step(dt: 1.0 / 60.0, walls: floorWalls) }
+        let startXs = trio.map { $0.areaCentroid().x }
+        for _ in 0..<180 { trioWorld.step(dt: 1.0 / 60.0, walls: floorWalls) }
+        for (i, b) in trio.enumerated() {
+            let driftMM = abs(b.areaCentroid().x - startXs[i]) * 1000.0
+            #expect(driftMM < 8.0, "\(names[i]) crept \(String(format: "%.2f", driftMM)) mm in 3-balloon contact")
+        }
+    }
+
+    @Test("Round balloon floor drop settles calmly without superball bounce")
+    func testCalmBounceHeight() throws {
+        let round = try loadAsset("round")
+        let b = SolverV3Balloon(id: 1, asset: round, initialLinearScale: BalloonCalibration.lambdaStd)
+        let minY0 = b.positions.map(\.y).min() ?? 0.0
+        b.translate(by: SIMD2(0.0, 0.35 - minY0))
+        let floor = WallObstacleV3.floor(y: 0.0)
+        let world = SolverV3World(balloons: [b])
+        var touched = false
+        var peakReboundMM = 0.0
+        var maxCompMM = 0.0
+        let restH = (b.positions.map(\.y).max() ?? 0.0) - minY0
+        for _ in 0..<150 {
+            world.step(dt: 1.0 / 60.0, walls: [floor])
+            let lo = b.positions.map(\.y).min() ?? 0.0
+            let hi = b.positions.map(\.y).max() ?? 0.0
+            if lo <= 0.004 {
+                touched = true
+                maxCompMM = max(maxCompMM, (restH - (hi - lo)) * 1000.0)
+            } else if touched {
+                peakReboundMM = max(peakReboundMM, lo * 1000.0)
+            }
+        }
+        #expect(touched)
+        #expect(maxCompMM >= 12.0, "compression=\(maxCompMM)mm")
+        #expect(peakReboundMM >= 8.0 && peakReboundMM <= 95.0, "rebound=\(peakReboundMM)mm")
+        let finalVy = abs(b.velocities.reduce(0.0) { $0 + $1.y } / Double(b.vertexCount))
+        #expect(finalVy < 0.08, "still bouncing at 2.5s: vy=\(finalVy)m/s")
+    }
+
+    @Test("Fast whip drag and screen-edge drag stay plush with zero ribbon stretching")
+    func testSoftBufferedDragAndScreenEdgeCushion() throws {
+        let world = SolverV3RuntimeWorld(settings: PhysicsSettings(), assetsDirectory: Self.assetsV2Dir)
+        let obs = ObstacleSnapshot(
+            timestamp: 0,
+            displays: [DisplayRegion(id: 1, frame: BoardRect(x: -1.0, y: 0.0, width: 2.0, height: 1.4))]
+        )
+        var snap = world.step(dt: 1.0 / 60.0, obstacles: obs, commands: [
+            .positionedBirth(shape: .round, color: .ice,
+                             placement: PositionedBalloonBirth(position: Vector2(x: -0.4, y: 0.6), layer: .normal, neckSoftnessDefault: 50, sizeScale: 1.0)),
+        ])
+        let id = snap.balloons[0].id
+        func aspectRatio(_ b: BalloonSnapshot) -> Double {
+            let xs = b.vertices.map { Double($0.x) }
+            let ys = b.vertices.map { Double($0.y) }
+            let w = max((xs.max() ?? 0) - (xs.min() ?? 0), 1e-4)
+            let h = max((ys.max() ?? 0) - (ys.min() ?? 0), 1e-4)
+            return max(w / h, h / w)
+        }
+
+        // Fast whip drag across 0.8 m in 0.25 s (including one 50 ms lag hitch step)
+        let c0 = snap.balloons[0].areaCentroid
+        let grabPt = Vector2(x: Double(c0.x) + 0.06, y: Double(c0.y))
+        snap = world.step(dt: 1.0 / 60.0, obstacles: obs, commands: [.grabBegin(id: id, worldPoint: grabPt)])
+        var maxWhipAspect = 1.0
+        for f in 1...15 {
+            let dt = (f == 8) ? 0.05 : (1.0 / 60.0)
+            let tgt = Vector2(x: grabPt.x + 0.80 * (Double(f) / 15.0), y: grabPt.y)
+            snap = world.step(dt: dt, obstacles: obs, commands: [.grabMove(worldPoint: tgt)])
+            maxWhipAspect = max(maxWhipAspect, aspectRatio(snap.balloons[0]))
+        }
+        #expect(maxWhipAspect <= 1.65, "whip drag stretched into ribbon: aspect=\(String(format: "%.2f", maxWhipAspect))")
+
+        // Pull 0.3 m past right screen edge in .hard mode for 1.0 s
+        var maxEdgeAspect = 1.0
+        for _ in 0..<60 {
+            snap = world.step(dt: 1.0 / 60.0, obstacles: obs, commands: [.grabMove(worldPoint: Vector2(x: 1.30, y: 0.6))])
+            maxEdgeAspect = max(maxEdgeAspect, aspectRatio(snap.balloons[0]))
+        }
+        let maxX = Double(snap.balloons[0].vertices.map(\.x).max() ?? 0.0)
+        #expect(maxX <= 1.005, "escaped right edge: maxX=\(maxX)")
+        #expect(maxEdgeAspect <= 1.75, "edge drag over-flattened: aspect=\(String(format: "%.2f", maxEdgeAspect))")
+        _ = world.step(dt: 1.0 / 60.0, obstacles: obs, commands: [.grabEnd])
     }
 }

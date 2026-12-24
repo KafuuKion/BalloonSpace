@@ -488,7 +488,8 @@ struct AppSettings: Codable, Equatable {
     /// 8：把被`clamped()`钉在下限0.1%的「默认气球大小」放回哨兵值重新回填（决策183，0.10.0 的显示回归）。
     /// 9：Q65把旧的「只降频」改为放慢模拟时间，新默认性能动作改为减速。
     /// 10：按压力度默认5 N改为30 N、允许范围0到20 N改为0到50 N（用户2026-12-06）。
-    static let currentSchemaVersion = 10
+    /// 11：重置外接大屏留下的非0.1步进自动回填过小默认气球百分比；旧的自动暂停性能动作迁移为减速。
+    static let currentSchemaVersion = 11
     var schemaVersion = AppSettings.currentSchemaVersion
 
     // MARK: 通用
