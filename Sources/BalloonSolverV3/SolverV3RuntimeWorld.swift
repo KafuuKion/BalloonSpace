@@ -319,9 +319,9 @@ public final class SolverV3RuntimeWorld: @unchecked Sendable {
                 windowRecentlyMovedRemaining = max(0.0, windowRecentlyMovedRemaining - effDt)
             }
 
-            // Sync friction settings into layer worlds
-            let wFric = (settings.windowFriction / 100.0).clamped(to: 0.0...1.5)
-            let bFric = (settings.balloonFriction / 100.0).clamped(to: 0.0...1.5)
+            // Sync friction settings into layer worlds (already friction coefficients μ)
+            let wFric = settings.windowFriction.isFinite ? settings.windowFriction.clamped(to: 0.0...4.0) : 10.0
+            let bFric = settings.balloonFriction.isFinite ? settings.balloonFriction.clamped(to: 0.0...4.0) : 10.0
             for layer in BalloonLayer.allCases {
                 layerWorlds[layer]?.windowFriction = wFric
                 layerWorlds[layer]?.balloonFriction = bFric
@@ -1891,7 +1891,7 @@ public final class SolverV3RuntimeWorld: @unchecked Sendable {
         // Evaluate wake/sleep state
         for idx in entries.indices {
             let b = entries[idx].body
-            let isDeformed = b.lastMaxShapeDeviation > 0.038
+            let isDeformed = b.lastMaxShapeDeviation > 0.055
             let isInteracting = (activeGrab?.id == entries[idx].id)
                 || (activeSurfaceForce?.id == entries[idx].id)
                 || (activeInflateHold?.id == entries[idx].id)

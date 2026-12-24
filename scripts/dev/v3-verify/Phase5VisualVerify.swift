@@ -682,62 +682,70 @@ func runQAVerify() throws {
         print("  Wrote \(url.path)")
     }
 
-    // 6. Neck elongation under bilateral squeeze & release (round s=50 vs s=100 side-by-side, 3.2 s)
+    // 6. Neck elongation under bilateral squeeze & release (round & rabbit-cookie, s=50 vs s=100, 2x2 grid)
     do {
         let url = outDir.appendingPathComponent("qa6-neck-elongation-60fps.mp4")
         let r50 = SolverV3Balloon(id: 1, asset: try loadV2Asset("round"), initialLinearScale: BalloonCalibration.lambdaStd)
         let r100 = SolverV3Balloon(id: 2, asset: try loadV2Asset("round"), initialLinearScale: BalloonCalibration.lambdaStd)
-        r50.neckSoftness = 50.0; r50.gravityAccel = 0.0
-        r100.neckSoftness = 100.0; r100.gravityAccel = 0.0
-        let restLen = r50.currentNeckLength()
-        let halfW0 = 0.5 * ((r50.positions.map(\.x).max() ?? 0.15) - (r50.positions.map(\.x).min() ?? -0.15))
-        r50.translate(by: SIMD2(-0.34 - r50.areaCentroid().x, 0.0 - r50.areaCentroid().y))
-        r100.translate(by: SIMD2(0.34 - r100.areaCentroid().x, 0.0 - r100.areaCentroid().y))
-        let w50 = SolverV3World(balloons: [r50])
-        let w100 = SolverV3World(balloons: [r100])
+        let rc50 = SolverV3Balloon(id: 3, asset: try loadV2Asset("rabbit-cookie"), initialLinearScale: BalloonCalibration.lambdaStd)
+        let rc100 = SolverV3Balloon(id: 4, asset: try loadV2Asset("rabbit-cookie"), initialLinearScale: BalloonCalibration.lambdaStd)
+        let all = [r50, r100, rc50, rc100]
+        r50.neckSoftness = 50.0; r100.neckSoftness = 100.0
+        rc50.neckSoftness = 50.0; rc100.neckSoftness = 100.0
+        for b in all { b.gravityAccel = 0.0 }
+        let restR = r50.currentNeckLength()
+        let restRC = rc50.currentNeckLength()
+        let halfWR = 0.5 * ((r50.positions.map(\.x).max() ?? 0.15) - (r50.positions.map(\.x).min() ?? -0.15))
+        let halfWRC = 0.5 * ((rc50.positions.map(\.x).max() ?? 0.15) - (rc50.positions.map(\.x).min() ?? -0.15))
+        let centers: [SIMD2<Double>] = [SIMD2(-0.38, 0.22), SIMD2(0.38, 0.22), SIMD2(-0.38, -0.22), SIMD2(0.38, -0.22)]
+        let halfWs = [halfWR, halfWR, halfWRC, halfWRC]
+        for (i, b) in all.enumerated() {
+            let c = b.areaCentroid()
+            b.translate(by: SIMD2(centers[i].x - c.x, centers[i].y - c.y))
+        }
+        let worlds = all.map { SolverV3World(balloons: [$0]) }
         let vid = try P5Video(width: vw, height: vh, fps: 60, url: url)
-        let map: (Vector2) -> CGPoint = { p in CGPoint(x: 640.0 + CGFloat(p.x) * 860.0, y: 380.0 + CGFloat(p.y) * 860.0) }
+        let map: (Vector2) -> CGPoint = { p in CGPoint(x: 640.0 + CGFloat(p.x) * 760.0, y: 350.0 + CGFloat(p.y) * 760.0) }
+        let styles: [(CGColor, CGColor)] = [
+            (CGColor(red: 0.06, green: 0.48, blue: 0.72, alpha: 1), CGColor(red: 0.38, green: 0.82, blue: 0.96, alpha: 0.62)),
+            (CGColor(red: 0.68, green: 0.16, blue: 0.38, alpha: 1), CGColor(red: 0.98, green: 0.56, blue: 0.72, alpha: 0.62)),
+            (CGColor(red: 0.74, green: 0.52, blue: 0.04, alpha: 1), CGColor(red: 0.99, green: 0.86, blue: 0.36, alpha: 0.62)),
+            (CGColor(red: 0.80, green: 0.32, blue: 0.06, alpha: 1), CGColor(red: 0.99, green: 0.66, blue: 0.34, alpha: 0.62)),
+        ]
         for f in 0..<220 {
-            let phase: String
-            let walls50: [WallObstacleV3]
-            let walls100: [WallObstacleV3]
-            if f < 130 {
-                let u = min(1.0, Double(f) / 80.0)
-                let hs = halfW0 * (1.0 - 0.34 * u)
-                walls50 = [WallObstacleV3.leftWall(x: -0.34 - hs), WallObstacleV3.rightWall(x: -0.34 + hs)]
-                walls100 = [WallObstacleV3.leftWall(x: 0.34 - hs), WallObstacleV3.rightWall(x: 0.34 + hs)]
-                phase = "Progressive Squeeze"
-            } else {
-                walls50 = []
-                walls100 = []
-                phase = "Release & Recover"
-            }
-            w50.step(dt: dt, walls: walls50)
-            w100.step(dt: dt, walls: walls100)
+            let phase = f < 130 ? "Progressive Squeeze" : "Release & Recover"
             vid.ctx.setFillColor(CGColor(red: 0.96, green: 0.97, blue: 0.99, alpha: 1))
             vid.ctx.fill(CGRect(x: 0, y: 0, width: vw, height: vh))
-            for (walls, _) in [(walls50, 0), (walls100, 1)] {
-                vid.ctx.setStrokeColor(CGColor(red: 0.35, green: 0.40, blue: 0.48, alpha: 0.85))
-                vid.ctx.setLineWidth(3.0)
+            for i in 0..<4 {
+                let walls: [WallObstacleV3]
+                if f < 130 {
+                    let u = min(1.0, Double(f) / 80.0)
+                    let hs = halfWs[i] * (1.0 - 0.34 * u)
+                    walls = [WallObstacleV3.leftWall(x: centers[i].x - hs), WallObstacleV3.rightWall(x: centers[i].x + hs)]
+                } else {
+                    walls = []
+                }
+                worlds[i].step(dt: dt, walls: walls)
+                vid.ctx.setStrokeColor(CGColor(red: 0.35, green: 0.40, blue: 0.48, alpha: 0.82))
+                vid.ctx.setLineWidth(2.6)
                 for w in walls {
                     if case let .halfPlane(n, off) = w {
                         let x = n.x > 0 ? off : -off
-                        let p0 = map(Vector2(x: x, y: -0.30)), p1 = map(Vector2(x: x, y: 0.30))
+                        let p0 = map(Vector2(x: x, y: centers[i].y - 0.19))
+                        let p1 = map(Vector2(x: x, y: centers[i].y + 0.19))
                         vid.ctx.move(to: p0); vid.ctx.addLine(to: p1); vid.ctx.strokePath()
                     }
                 }
+                drawLoop(vid.ctx, points: p5ToVectors(all[i].positions), loops: all[i].loops, transform: map,
+                         strokeColor: styles[i].0, fillColor: styles[i].1, lineWidth: 2.2)
             }
-            drawLoop(vid.ctx, points: p5ToVectors(r50.positions), loops: r50.loops, transform: map,
-                     strokeColor: CGColor(red: 0.06, green: 0.48, blue: 0.72, alpha: 1),
-                     fillColor: CGColor(red: 0.38, green: 0.82, blue: 0.96, alpha: 0.60), lineWidth: 2.3)
-            drawLoop(vid.ctx, points: p5ToVectors(r100.positions), loops: r100.loops, transform: map,
-                     strokeColor: CGColor(red: 0.68, green: 0.16, blue: 0.38, alpha: 1),
-                     fillColor: CGColor(red: 0.98, green: 0.56, blue: 0.72, alpha: 0.60), lineWidth: 2.3)
-            let d50 = (r50.currentNeckLength() - restLen) * 1000.0
-            let d100 = (r100.currentNeckLength() - restLen) * 1000.0
-            drawLabel(vid.ctx, text: String(format: "QA6 Neck Front (%@) | t=%.2fs | soft50: %+.1fmm (%+.0f%%) | soft100: %+.1fmm (%+.0f%%)",
-                                            phase, Double(f) / 60.0, d50, d50 / (restLen * 10.0), d100, d100 / (restLen * 10.0)),
-                      at: CGPoint(x: 24, y: CGFloat(vh - 34)), fontSize: 17, color: CGColor(red: 0.1, green: 0.12, blue: 0.18, alpha: 1))
+            let dr50 = (r50.currentNeckLength() - restR) * 1000.0
+            let dr100 = (r100.currentNeckLength() - restR) * 1000.0
+            let drc50 = (rc50.currentNeckLength() - restRC) * 1000.0
+            let drc100 = (rc100.currentNeckLength() - restRC) * 1000.0
+            drawLabel(vid.ctx, text: String(format: "QA6 Neck Front (%@) t=%.2fs | round s50:%+.1fmm s100:%+.1fmm | rabbit-cookie s50:%+.1fmm s100:%+.1fmm",
+                                            phase, Double(f) / 60.0, dr50, dr100, drc50, drc100),
+                      at: CGPoint(x: 24, y: CGFloat(vh - 34)), fontSize: 16, color: CGColor(red: 0.1, green: 0.12, blue: 0.18, alpha: 1))
             try vid.push()
         }
         try vid.finish()
@@ -795,6 +803,70 @@ func runQAVerify() throws {
             vid.ctx.fillEllipse(in: CGRect(x: gp.x - 5, y: gp.y - 5, width: 10, height: 10))
             drawLabel(vid.ctx, text: String(format: "QA7 Window Corner Drag | t=%.2fs | soft=80", Double(f) / 60.0),
                       at: CGPoint(x: 24, y: CGFloat(vh - 34)), fontSize: 17, color: CGColor(red: 0.1, green: 0.12, blue: 0.18, alpha: 1))
+            try vid.push()
+        }
+        try vid.finish()
+        print("  Wrote \(url.path)")
+    }
+
+    // 8. Vertical pinch friction check (Screenshot 1): default mu=0.375 vs mu=0.0 contrast (3.0 s)
+    do {
+        let url = outDir.appendingPathComponent("qa8-vertical-pinch-friction-60fps.mp4")
+        let assetsDir = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).appendingPathComponent("Resources/meshes-v2", isDirectory: true)
+        var sDef = PhysicsSettings()
+        sDef.softness = 50.0
+        sDef.windowFrictionSlider = 60.0
+        var sZero = PhysicsSettings()
+        sZero.softness = 50.0
+        sZero.windowFrictionSlider = 0.0
+        let wDef = SolverV3RuntimeWorld(settings: sDef, assetsDirectory: assetsDir)
+        let wZero = SolverV3RuntimeWorld(settings: sZero, assetsDirectory: assetsDir)
+        let disp = DisplayRegion(id: 1, frame: BoardRect(x: 0.0, y: 0.0, width: 1.0, height: 1.0))
+        let win = WindowObstacle(id: 77, frame: BoardRect(x: 0.10, y: 0.10, width: 0.735, height: 0.80), layer: .normal)
+        let obs = ObstacleSnapshot(timestamp: 0, displays: [disp], windows: [win])
+        let spawn = PositionedBalloonBirth(position: Vector2(x: 0.9175, y: 0.58), layer: .normal, neckSoftnessDefault: 50, sizeScale: 1.0)
+        var snapDef = wDef.step(dt: dt, obstacles: obs, commands: [.positionedBirth(shape: .round, color: .rose, placement: spawn)])
+        var snapZero = wZero.step(dt: dt, obstacles: obs, commands: [.positionedBirth(shape: .round, color: .ice, placement: spawn)])
+        let vid = try P5Video(width: vw, height: vh, fps: 60, url: url)
+        let mapL: (Vector2) -> CGPoint = { p in CGPoint(x: 60.0 + CGFloat(p.x - 0.50) * 1020.0, y: 50.0 + CGFloat(p.y) * 620.0) }
+        let mapR: (Vector2) -> CGPoint = { p in CGPoint(x: 700.0 + CGFloat(p.x - 0.50) * 1020.0, y: 50.0 + CGFloat(p.y) * 620.0) }
+        var yDef0: Double?
+        var yZero0: Double?
+        for f in 0..<180 {
+            snapDef = wDef.step(dt: dt, obstacles: obs)
+            snapZero = wZero.step(dt: dt, obstacles: obs)
+            let bDef = snapDef.balloons[0]
+            let bZero = snapZero.balloons[0]
+            if f == 30 {
+                yDef0 = Double(bDef.areaCentroid.y)
+                yZero0 = Double(bZero.areaCentroid.y)
+            }
+            vid.ctx.setFillColor(CGColor(red: 0.96, green: 0.97, blue: 0.99, alpha: 1))
+            vid.ctx.fill(CGRect(x: 0, y: 0, width: vw, height: vh))
+            for mapFn in [mapL, mapR] {
+                let p0 = mapFn(Vector2(x: win.frame.minX, y: win.frame.minY))
+                let p1 = mapFn(Vector2(x: win.frame.maxX, y: win.frame.maxY))
+                vid.ctx.setFillColor(CGColor(red: 0.25, green: 0.27, blue: 0.31, alpha: 0.85))
+                vid.ctx.fill(CGRect(x: max(p0.x, mapFn(Vector2(x: 0.50, y: 0)).x), y: p0.y,
+                                    width: p1.x - max(p0.x, mapFn(Vector2(x: 0.50, y: 0)).x), height: p1.y - p0.y))
+                let rEdge = mapFn(Vector2(x: 1.0, y: 0.0))
+                vid.ctx.setStrokeColor(CGColor(red: 0.12, green: 0.15, blue: 0.20, alpha: 0.95))
+                vid.ctx.setLineWidth(3.0)
+                vid.ctx.move(to: rEdge); vid.ctx.addLine(to: CGPoint(x: rEdge.x, y: CGFloat(vh - 45))); vid.ctx.strokePath()
+            }
+            let defLoops = bDef.loops.enumerated().map { idx, r in LoopInfo(kind: idx == 0 ? .outer : .hole, start: r.lowerBound, count: r.count) }
+            let zeroLoops = bZero.loops.enumerated().map { idx, r in LoopInfo(kind: idx == 0 ? .outer : .hole, start: r.lowerBound, count: r.count) }
+            drawLoop(vid.ctx, points: bDef.vertices.map { Vector2(x: Double($0.x), y: Double($0.y)) }, loops: defLoops, transform: mapL,
+                     strokeColor: CGColor(red: 0.78, green: 0.18, blue: 0.32, alpha: 1),
+                     fillColor: CGColor(red: 0.99, green: 0.52, blue: 0.62, alpha: 0.68), lineWidth: 2.3)
+            drawLoop(vid.ctx, points: bZero.vertices.map { Vector2(x: Double($0.x), y: Double($0.y)) }, loops: zeroLoops, transform: mapR,
+                     strokeColor: CGColor(red: 0.08, green: 0.45, blue: 0.72, alpha: 1),
+                     fillColor: CGColor(red: 0.38, green: 0.80, blue: 0.96, alpha: 0.68), lineWidth: 2.3)
+            let dDef = yDef0.map { ($0 - Double(bDef.areaCentroid.y)) * 1000.0 } ?? 0.0
+            let dZero = yZero0.map { ($0 - Double(bZero.areaCentroid.y)) * 1000.0 } ?? 0.0
+            drawLabel(vid.ctx, text: String(format: "QA8 Vertical Pinch | t=%.2fs | LEFT default mu=0.375 (drop=%+.1fmm) | RIGHT mu=0.0 (drop=%+.1fmm)",
+                                            Double(f) / 60.0, dDef, dZero),
+                      at: CGPoint(x: 24, y: CGFloat(vh - 34)), fontSize: 16, color: CGColor(red: 0.1, green: 0.12, blue: 0.18, alpha: 1))
             try vid.push()
         }
         try vid.finish()

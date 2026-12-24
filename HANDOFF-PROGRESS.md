@@ -187,3 +187,13 @@ P4已验证事项见下方检查点；P4向法线推悬空根的失败候选已�
   - **交接**：残余颈中段波纹带、`treble retie toStandard` 与 SVG 一并移交后续全新重构会话（已整理 Google Drive 交接包供 Gemini Web Neon 审计与设计）。
 
 - 2026-12-19 15:21（GMT+8）完成本机1.5.113 build 163构建。基于`5f6c072df`，`e8023cbb2`记录冷存回执，`29e3ab748`修复受压颈中段波纹及重新充气时的内孔跳变。9组肩部宽度反转均为0，Rabbit-Cookie地板穿透0mm。13套并发Release测试全部通过，退避返回与快速扫窗共1232例无失败、掉落或抛出。构建后存储检查`ok=true`、`issues=[]`。详见[P7验收记录](data/investigations/neck-pressure-20261212/p7/README.md)。
+
+## 2026-12-24 22:30 — 2.0.0 (build 164) test build: neck notch + friction fix (open items)
+
+Done: real window/balloon friction (removed double `/100` in `SolverV3RuntimeWorld`; pinched balloon now holds: hold ≈0.4 mm vs μ=0 drop 473 mm); convex monotone neck ogive + upper-hull + shoulder fillet (round minTurn −0.05 rad, rabbit-cookie −0.20 rad, no self-crossings); version 2.0.0 build 164.
+
+Open (BalloonSolverV3Tests 3 failures; Core/MeshKit/App all green):
+1. `testWindowCornerDragZeroLoopZeroRipple`: worstCross > 0 regressed — likely shoulder fillet (5 passes, gain 0.65) interacting with grab/corner; try gating fillet off when `grabSpringActive` or back to 4 passes / 0.55.
+2. `QA Sleep` rabbit-cookie not asleep after 7 s (centroid still sinking ~0.8 mm/3 s under real μ); `isDeformed` raised to 0.055 was not enough — check per-vertex speed > 0.012 m/s source.
+3. Exact 3-balloon scene: rabbit-cookie floor maxDev 40.4 mm vs 40.0 limit.
+4. QA videos qa5–qa8 (qa8 = vertical pinch friction, qa6 now includes rabbit-cookie) were NOT rendered/visually inspected this round.

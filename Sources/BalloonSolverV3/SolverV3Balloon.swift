@@ -357,7 +357,7 @@ public final class SolverV3Balloon: @unchecked Sendable {
                 }
                 jShoulder = j
             }
-            let jBelly = min(c / 3, jShoulder + 12)
+            let jBelly = min(c / 4, jShoulder + 16)
             nShoulderJ = jShoulder
             nBellyJ = jBelly
             nShoulderPair = (s + jShoulder, s + (c - 1 - jShoulder))
@@ -700,7 +700,9 @@ public final class SolverV3Balloon: @unchecked Sendable {
             let drive = effLoad * (0.35 + 1.15 * pow(softNorm, 1.05))
             let frontPos = min(1.0, max(0.0, drive * 0.78))
             let wFront = 0.36
+            let wFrontRad = 0.42
             let amp = sm(frontPos / 0.14)
+            let ampRad = sm(max(0.0, effLoad - 0.06) / 0.30)
 
             var phiArr = [Double](repeating: 0.0, count: neckBellyJ + 1)
             for j in 2...neckBellyJ {
@@ -721,27 +723,129 @@ public final class SolverV3Balloon: @unchecked Sendable {
             }
             let axialScale = acc > maxExtend && acc > 1e-9 ? (maxExtend / acc) : 1.0
 
-            // Coupled radial inflation smoothing away the concave waist behind the advancing front
-            let rBelly = unscaledBellyRadius * linearSizeScale
-            let radialGain = min(1.0, 0.55 + 0.45 * softNorm)
-            let maxRadialBoost = unscaledNeckBaseLength * 1.15 * linearSizeScale
+            // 1. Apply axial elongation from belly to tie and rigid 6-vertex knot
             for j in 3...neckBellyJ {
-                let z = neckCoordZ[s + j]
-                let uEnv = min(max((z + 0.45) / 1.45, 0.0), 1.0)
-                let rEnv = rBelly * (0.18 + 0.82 * pow(max(0.0, 1.0 - 0.78 * uEnv), 0.85))
-                let knotFade = sm(Double(j - 2) / 4.0)
                 let axialDisp = (cum[j] * axialScale) * unscaledNeckAxis
-                for vi in [s + j, s + (c - 1 - j)] {
-                    let rCur = unscaledRestNeckRadius[vi] * linearSizeScale
-                    let dr = min(maxRadialBoost, max(0.0, rEnv - rCur)) * phiArr[j] * knotFade * radialGain
-                    out[vi] += axialDisp + (dr * neckSideSign[vi]) * unscaledNeckPerp
-                }
+                out[s + j] += axialDisp
+                out[s + (c - 1 - j)] += axialDisp
             }
-            // Rigid 6-vertex knot rides outward cleanly at cum[2] with zero radial widening
             let knotShift = (cum[2] * axialScale) * unscaledNeckAxis
             for j in 0...2 {
                 out[s + j] += knotShift
                 out[s + (c - 1 - j)] += knotShift
+            }
+
+            // 2. Strictly monotone, outward-convex ogive radial inflation with NO bellyFade dip
+            let bellyMid = 0.5 * (out[s + neckBellyJ] + out[s + c - 1 - neckBellyJ])
+            var aPos = [Double](repeating: 0.0, count: neckBellyJ + 1)
+            for j in 2...neckBellyJ {
+                aPos[j] = 0.5 * (
+                    simd_dot(out[s + j] - bellyMid, unscaledNeckAxis) +
+                    simd_dot(out[s + (c - 1 - j)] - bellyMid, unscaledNeckAxis)
+                )
+            }
+            let aSpan = max(aPos[2] - aPos[neckBellyJ], 1e-5)
+            let radialGain = min(1.0, 0.65 + 0.35 * softNorm)
+            let maxRadialBoost = unscaledNeckBaseLength * 1.15 * linearSizeScale
+
+            var rBase = [Double](repeating: 0.0, count: neckBellyJ + 1)
+            var rNew = [Double](repeating: 0.0, count: neckBellyJ + 1)
+            var rSmooth = [Double](repeating: 0.0, count: neckBellyJ + 1)
+            var rHull = [Double](repeating: 0.0, count: neckBellyJ + 1)
+            var hullPts = [(x: Double, y: Double)]()
+            hullPts.reserveCapacity(neckBellyJ)
+
+            for sideIdx in 0..<2 {
+                @inline(__always)
+                func vertIdx(_ j: Int) -> Int { sideIdx == 0 ? (s + j) : (s + (c - 1 - j)) }
+
+                for j in 2...neckBellyJ {
+                    let vi = vertIdx(j)
+                    rBase[j] = abs(simd_dot(out[vi] - bellyMid, unscaledNeckPerp))
+                }
+                rNew[2] = rBase[2]
+                rNew[neckBellyJ] = rBase[neckBellyJ]
+
+                for j in 3..<neckBellyJ {
+                    let vi = vertIdx(j)
+                    let t = min(max((aPos[j] - aPos[neckBellyJ]) / aSpan, 0.0), 1.0)
+                    let ogive = (1.0 - t) * (1.0 + 0.75 * t)
+                    let rTarget = rBase[2] + (rBase[neckBellyJ] - rBase[2]) * ogive
+                    let z = neckCoordZ[vi]
+                    let behindRad = sm((frontPos - z) / wFrontRad)
+                    let knotFade = sm(Double(j - 1) / 3.5)
+                    let wRad = ampRad * behindRad * knotFade * radialGain
+                    rNew[j] = rBase[j] + min(maxRadialBoost, max(0.0, rTarget - rBase[j])) * wRad
+                }
+
+                // Hard zero-notch post-condition (1): backward monotone clamp (neck <= shoulder <= belly)
+                for j in stride(from: neckBellyJ - 1, through: 3, by: -1) {
+                    rNew[j] = min(rNew[j], rNew[j + 1])
+                }
+
+                // Hard zero-notch post-condition (2): exact 2D upper convex hull on (aPos, rNew)
+                hullPts.removeAll(keepingCapacity: true)
+                for j in stride(from: neckBellyJ, through: 2, by: -1) {
+                    let px = aPos[j]
+                    let py = rNew[j]
+                    while hullPts.count >= 2 {
+                        let p0 = hullPts[hullPts.count - 2]
+                        let p1 = hullPts[hullPts.count - 1]
+                        let cross = (p1.x - p0.x) * (py - p0.y) - (p1.y - p0.y) * (px - p0.x)
+                        if cross >= 0.0 {
+                            hullPts.removeLast()
+                        } else {
+                            break
+                        }
+                    }
+                    hullPts.append((x: px, y: py))
+                }
+                if hullPts.count >= 2 {
+                    var hi = 0
+                    for j in stride(from: neckBellyJ, through: 2, by: -1) {
+                        let x = aPos[j]
+                        while hi + 1 < hullPts.count - 1 && hullPts[hi + 1].x < x {
+                            hi += 1
+                        }
+                        let p0 = hullPts[hi]
+                        let p1 = hullPts[hi + 1]
+                        let dx = p1.x - p0.x
+                        if dx > 1e-9 {
+                            let frac = min(max((x - p0.x) / dx, 0.0), 1.0)
+                            rHull[j] = p0.y + frac * (p1.y - p0.y)
+                        } else {
+                            rHull[j] = max(p0.y, p1.y)
+                        }
+                    }
+                    for j in 3..<neckBellyJ {
+                        let vi = vertIdx(j)
+                        let hullBlend = ampRad * sm((frontPos + 0.10 - neckCoordZ[vi]) / wFrontRad) * sm(Double(j - 1) / 3.5)
+                        rNew[j] = max(rBase[j], rNew[j] + hullBlend * (rHull[j] - rNew[j]))
+                    }
+                }
+
+                // Hard zero-notch post-condition (3): re-clamp monotone + 2-pass 1D Laplacian smoothing
+                for j in stride(from: neckBellyJ - 1, through: 3, by: -1) {
+                    rNew[j] = min(rNew[j], rNew[j + 1])
+                }
+                for _ in 0..<2 {
+                    rSmooth[2] = rNew[2]
+                    rSmooth[neckBellyJ] = rNew[neckBellyJ]
+                    for j in 3..<neckBellyJ {
+                        let avg = 0.25 * rNew[j - 1] + 0.5 * rNew[j] + 0.25 * rNew[j + 1]
+                        rSmooth[j] = max(rBase[j], min(avg, rNew[j + 1]))
+                    }
+                    for j in stride(from: neckBellyJ - 1, through: 3, by: -1) {
+                        rSmooth[j] = min(rSmooth[j], rSmooth[j + 1])
+                    }
+                    swap(&rNew, &rSmooth)
+                }
+
+                for j in 3..<neckBellyJ {
+                    let vi = vertIdx(j)
+                    let dr = max(0.0, rNew[j] - rBase[j])
+                    out[vi] += (dr * neckSideSign[vi]) * unscaledNeckPerp
+                }
             }
         }
 
@@ -1086,10 +1190,6 @@ public final class SolverV3Balloon: @unchecked Sendable {
             positions[b] += w2 * corr
         }
 
-        // 2a. Zero-rest-bias one-sided throat-width and knot-protrusion guards
-        enforceMinimumThroatWidth()
-        enforceKnotProtrusion()
-
         // 2b. Zero-rest-bias smooth bending pass anchored to `lastFittedGoal` on smooth outer non-knot vertices
         if let outer = loops.first, outer.count >= 8 {
             let s = outer.start, c = outer.count
@@ -1107,6 +1207,11 @@ public final class SolverV3Balloon: @unchecked Sendable {
                 positions[i] += bendBeta * (curTarget - dispScratch[i])
             }
         }
+
+        // 2c. Zero-rest-bias one-sided throat-width, convex shoulder fillet, and knot-protrusion guards
+        enforceMinimumThroatWidth()
+        enforceConvexShoulderFillet()
+        enforceKnotProtrusion()
 
         // 3. Gentle anti-hairpin turning guard on smooth non-corner vertices
         for lp in loops where lp.count >= 6 {
@@ -1185,6 +1290,63 @@ public final class SolverV3Balloon: @unchecked Sendable {
                             let (d, n) = w.evaluate(positions[vi])
                             if d < 0.0 {
                                 positions[vi] += (-d + 2e-5) * n
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// One-sided outward-convexity fillet across the shoulder-to-neck band under pressurized/squeezed loads
+    /// so vertical wall pinches or window-corner presses never crease a concave waist notch (no-op at rest).
+    private func enforceConvexShoulderFillet(walls: [WallObstacleV3] = []) {
+        let mStd = max(cachedStdMoles, 1e-9)
+        let fillRatio = totalMoles / mStd
+        let overFillLoad = max(0.0, (fillRatio - 1.04) * 1.4)
+        let effLoad = max(neckCompressionLoad, overFillLoad)
+        guard effLoad > 0.08 && softness > 0.0 && neckSoftness > 0.0,
+              let outer = loops.first, outer.count >= 24,
+              neckBellyJ >= 4 else { return }
+
+        @inline(__always)
+        func sm(_ x: Double) -> Double {
+            let t = min(max(x, 0.0), 1.0)
+            return t * t * (3.0 - 2.0 * t)
+        }
+
+        let s = outer.start, c = outer.count
+        let softNorm = min(max(neckSoftness, 0.0), 100.0) / 100.0
+        let drive = effLoad * (0.35 + 1.15 * pow(softNorm, 1.05))
+        let frontPos = min(1.0, max(0.0, drive * 0.78))
+        let loadRamp = sm((effLoad - 0.08) / 0.24)
+        let jMax = min(c / 3, neckBellyJ + 4)
+
+        for _ in 0..<5 {
+            for j in 4...jMax {
+                for vi in [s + j, s + (c - 1 - j)] {
+                    if designCornerMask[vi] { continue }
+                    let im = edgePrev[vi], ip = edgeNext[vi]
+                    let e = positions[ip] - positions[im]
+                    let eLen = simd_length(e)
+                    guard eLen > 1e-9 else { continue }
+                    let nOut = SIMD2<Double>(e.y / eLen, -e.x / eLen)
+                    let mid = 0.5 * (positions[im] + positions[ip])
+                    let bulge = simd_dot(positions[vi] - mid, nOut)
+                    if bulge < 0.0 {
+                        let frontRamp = j <= neckBellyJ
+                            ? sm((frontPos + 0.35 - neckCoordZ[vi]) / 0.45)
+                            : sm(Double(jMax + 1 - j) / 5.0)
+                        let w = loadRamp * frontRamp
+                        if w > 1e-4 {
+                            positions[vi] += (0.65 * w * (-bulge)) * nOut
+                            if !walls.isEmpty {
+                                for wall in walls {
+                                    let (d, n) = wall.evaluate(positions[vi])
+                                    if d < 0.0 {
+                                        positions[vi] += (-d + 2e-5) * n
+                                    }
+                                }
                             }
                         }
                     }
@@ -1276,6 +1438,7 @@ public final class SolverV3Balloon: @unchecked Sendable {
             resolveSelfContact(walls: walls)
         }
         enforceMinimumThroatWidth(walls: walls)
+        enforceConvexShoulderFillet(walls: walls)
         enforceKnotProtrusion(walls: walls)
 
         for (lIdx, lp) in loops.enumerated() where lp.count >= 6 {

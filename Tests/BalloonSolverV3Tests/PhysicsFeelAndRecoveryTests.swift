@@ -673,4 +673,172 @@ struct PhysicsFeelAndRecoveryTests {
         #expect(maxSlideDv < 3.5, "excessive corner slide impulse: \(maxSlideDv) m/s")
         #expect(steadyRippleDv < 1.0, "high-speed steady-state edge ripple detected: \(steadyRippleDv) m/s")
     }
+
+    @Test("Neck shoulder-to-knot transition has zero concave waist notch on round and rabbit-cookie")
+    func testNeckShoulderNoConcaveNotch() throws {
+        func measureNotch(shape: String, neckSoftness: Double) throws -> (elongMM: Double, minTurnShoulderRad: Double, minTurnFullRad: Double, minBulgeMM: Double, worstCross: Int, tieLeadMM: Double, knotLeadMM: Double) {
+            let asset = try loadAsset(shape)
+            let b = SolverV3Balloon(id: 1, asset: asset, initialLinearScale: BalloonCalibration.lambdaStd)
+            b.gravityAccel = 0.0
+            b.neckSoftness = neckSoftness
+            let restLen = b.currentNeckLength()
+            let xs = b.positions.map(\.x)
+            let halfW0 = 0.5 * ((xs.max() ?? 0.15) - (xs.min() ?? -0.15))
+            let c = b.areaCentroid()
+            let world = SolverV3World(balloons: [b])
+            let dt = 1.0 / 60.0
+            guard let outer = b.loops.first else {
+                return (0, 0, 0, 0, 0, 0, 0)
+            }
+            let s = outer.start, oc = outer.count
+            var maxElongMM = 0.0
+            var minTurnShoulderRad = Double.infinity
+            var minTurnFullRad = Double.infinity
+            var minBulgeMM = Double.infinity
+            var worstCross = 0
+            var minTieLeadMM = Double.infinity
+            var minKnotLeadMM = Double.infinity
+            let jEnd = min(26, oc / 4)
+
+            for f in 0..<120 {
+                let u = min(1.0, Double(f) / 60.0)
+                let halfSpan = halfW0 * (1.0 - 0.34 * u)
+                let walls = [
+                    WallObstacleV3.leftWall(x: c.x - halfSpan),
+                    WallObstacleV3.rightWall(x: c.x + halfSpan),
+                ]
+                world.step(dt: dt, walls: walls)
+                maxElongMM = max(maxElongMM, (b.currentNeckLength() - restLen) * 1000.0)
+                worstCross = max(worstCross, countSelfCrossings(b.positions, loops: b.loops))
+
+                // Knot protrusion check
+                let pThroat = 0.5 * (b.positions[s + 4] + b.positions[s + oc - 5])
+                let pTie = 0.5 * (b.positions[s + 2] + b.positions[s + oc - 3])
+                let pKnot = 0.5 * (b.positions[s + 1] + b.positions[s + oc - 2])
+                let axis = pKnot - pThroat
+                let l = simd_length(axis)
+                if l > 1e-6 {
+                    let ax = axis / l
+                    minTieLeadMM = min(minTieLeadMM, simd_dot(pTie - pThroat, ax) * 1000.0)
+                    minKnotLeadMM = min(minKnotLeadMM, simd_dot(pKnot - pTie, ax) * 1000.0)
+                }
+
+                // Measure shoulder-to-neck concavity after initial squeeze load engages
+                if f >= 45 && jEnd >= 6 {
+                    for j in 4...jEnd {
+                        for k in [j, oc - 1 - j] {
+                            let vi = s + k
+                            if b.designCornerMask[vi] { continue }
+                            let im = s + (k + oc - 1) % oc
+                            let ip = s + (k + 1) % oc
+                            let pv = b.positions[vi]
+                            let pm = b.positions[im]
+                            let pp = b.positions[ip]
+                            let e1x = pv.x - pm.x, e1y = pv.y - pm.y
+                            let e2x = pp.x - pv.x, e2y = pp.y - pv.y
+                            let l1 = (e1x * e1x + e1y * e1y).squareRoot()
+                            let l2 = (e2x * e2x + e2y * e2y).squareRoot()
+                            if l1 > 1e-7 && l2 > 1e-7 {
+                                let cross = e1x * e2y - e1y * e2x
+                                let dot = e1x * e2x + e1y * e2y
+                                let turn = atan2(cross, dot)
+                                if j >= 6 {
+                                    minTurnShoulderRad = min(minTurnShoulderRad, turn)
+                                }
+                                if f >= 75 {
+                                    minTurnFullRad = min(minTurnFullRad, turn)
+                                }
+                            }
+                            if f >= 75 || j >= 6 {
+                                let sx = pp.x - pm.x, sy = pp.y - pm.y
+                                let spanL = (sx * sx + sy * sy).squareRoot()
+                                if spanL > 1e-7 {
+                                    let nx = sy / spanL, ny = -sx / spanL
+                                    let dx = pv.x - 0.5 * (pm.x + pp.x)
+                                    let dy = pv.y - 0.5 * (pm.y + pp.y)
+                                    let bulgeMM = (dx * nx + dy * ny) * 1000.0
+                                    minBulgeMM = min(minBulgeMM, bulgeMM)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            return (maxElongMM, minTurnShoulderRad, minTurnFullRad, minBulgeMM, worstCross, minTieLeadMM, minKnotLeadMM)
+        }
+
+        let r50 = try measureNotch(shape: "round", neckSoftness: 50.0)
+        let r100 = try measureNotch(shape: "round", neckSoftness: 100.0)
+        let rc50 = try measureNotch(shape: "rabbit-cookie", neckSoftness: 50.0)
+        let rc100 = try measureNotch(shape: "rabbit-cookie", neckSoftness: 100.0)
+        print(String(format: "[QA Notch] round50: elong=+%.1fmm shTurn=%.3f fullTurn=%.3f bulge=%.2fmm x=%d | round100: elong=+%.1fmm shTurn=%.3f fullTurn=%.3f bulge=%.2fmm x=%d | rc50: elong=+%.1fmm shTurn=%.3f fullTurn=%.3f bulge=%.2fmm x=%d | rc100: elong=+%.1fmm shTurn=%.3f fullTurn=%.3f bulge=%.2fmm x=%d",
+                     r50.elongMM, r50.minTurnShoulderRad, r50.minTurnFullRad, r50.minBulgeMM, r50.worstCross,
+                     r100.elongMM, r100.minTurnShoulderRad, r100.minTurnFullRad, r100.minBulgeMM, r100.worstCross,
+                     rc50.elongMM, rc50.minTurnShoulderRad, rc50.minTurnFullRad, rc50.minBulgeMM, rc50.worstCross,
+                     rc100.elongMM, rc100.minTurnShoulderRad, rc100.minTurnFullRad, rc100.minBulgeMM, rc100.worstCross))
+
+        #expect(r50.elongMM >= 10.0 && r100.elongMM >= 25.0, "round neck elongation too small: s50=\(r50.elongMM)mm s100=\(r100.elongMM)mm")
+        #expect(r50.tieLeadMM > 0.0 && r50.knotLeadMM > 0.0 && r100.tieLeadMM > 0.0 && r100.knotLeadMM > 0.0, "round knot retracted")
+        #expect(rc50.tieLeadMM > 0.0 && rc50.knotLeadMM > 0.0 && rc100.tieLeadMM > 0.0 && rc100.knotLeadMM > 0.0, "rabbit-cookie knot retracted")
+        #expect(r50.worstCross == 0 && r100.worstCross == 0 && rc50.worstCross == 0 && rc100.worstCross == 0, "self-crossing detected")
+        #expect(r50.minTurnShoulderRad >= -0.22 && r100.minTurnShoulderRad >= -0.22, "round shoulder notch: r50=\(r50.minTurnShoulderRad) r100=\(r100.minTurnShoulderRad)")
+        #expect(r50.minTurnFullRad >= -0.22 && r100.minTurnFullRad >= -0.22, "round full-squeeze notch: r50=\(r50.minTurnFullRad) r100=\(r100.minTurnFullRad)")
+        #expect(rc50.minTurnShoulderRad >= -0.22 && rc100.minTurnShoulderRad >= -0.22, "rabbit-cookie shoulder notch: rc50=\(rc50.minTurnShoulderRad) rc100=\(rc100.minTurnShoulderRad)")
+        #expect(rc50.minTurnFullRad >= -0.24 && rc100.minTurnFullRad >= -0.24, "rabbit-cookie full-squeeze notch: rc50=\(rc50.minTurnFullRad) rc100=\(rc100.minTurnFullRad)")
+        #expect(r50.minBulgeMM >= -1.2 && r100.minBulgeMM >= -1.2, "round inward waist dip: r50=\(r50.minBulgeMM)mm r100=\(r100.minBulgeMM)mm")
+        #expect(rc50.minBulgeMM >= -1.2 && rc100.minBulgeMM >= -1.2, "rabbit-cookie inward waist dip: rc50=\(rc50.minBulgeMM)mm rc100=\(rc100.minBulgeMM)mm")
+    }
+
+    @Test("Balloon pinched horizontally between window and screen edge holds in place under default friction")
+    func testPinchedBalloonDoesNotSlideDownVerticalWalls() throws {
+        func runVerticalPinch(softness: Double, windowFrictionSlider: Double) -> (holdDropM: Double, totalDropM: Double, worstCross: Int) {
+            var settings = PhysicsSettings()
+            settings.softness = softness
+            settings.windowFrictionSlider = windowFrictionSlider
+            let world = SolverV3RuntimeWorld(settings: settings, assetsDirectory: Self.assetsV2Dir)
+            // Right screen edge at x = 1.0, floor far below at y = 0.0
+            let disp = DisplayRegion(id: 1, frame: BoardRect(x: 0.0, y: 0.0, width: 1.0, height: 1.2))
+            // Stationary vertical window leaving a ~0.165m gap (~55% of ~0.30m round width) on the right
+            let win = WindowObstacle(id: 77, frame: BoardRect(x: 0.10, y: 0.10, width: 0.735, height: 0.90), layer: .normal)
+            let obs = ObstacleSnapshot(timestamp: 0, displays: [disp], windows: [win])
+            let spawnPos = Vector2(x: 0.9175, y: 0.60)
+            var snap = world.step(dt: 1.0 / 60.0, obstacles: obs, commands: [
+                .positionedBirth(shape: .round, color: .rose,
+                                 placement: PositionedBalloonBirth(position: spawnPos, layer: .normal, neckSoftnessDefault: 50, sizeScale: 1.0)),
+            ])
+            let ySpawn = Double(snap.balloons[0].areaCentroid.y)
+            let dt = 1.0 / 60.0
+            var worstCross = 0
+            // 0.5s settle
+            for _ in 0..<30 {
+                snap = world.step(dt: dt, obstacles: obs)
+                if let b = snap.balloons.first {
+                    let loopInfos = b.loops.enumerated().map { idx, r in LoopInfo(kind: idx == 0 ? .outer : .hole, start: r.lowerBound, count: r.count) }
+                    worstCross = max(worstCross, countSelfCrossings(b.vertices.map { SIMD2(Double($0.x), Double($0.y)) }, loops: loopInfos))
+                }
+            }
+            let yStart = Double(snap.balloons[0].areaCentroid.y)
+            // 2.5s hold test (150 frames)
+            for _ in 0..<150 {
+                snap = world.step(dt: dt, obstacles: obs)
+                if let b = snap.balloons.first {
+                    let loopInfos = b.loops.enumerated().map { idx, r in LoopInfo(kind: idx == 0 ? .outer : .hole, start: r.lowerBound, count: r.count) }
+                    worstCross = max(worstCross, countSelfCrossings(b.vertices.map { SIMD2(Double($0.x), Double($0.y)) }, loops: loopInfos))
+                }
+            }
+            let yEnd = Double(snap.balloons[0].areaCentroid.y)
+            return (yStart - yEnd, ySpawn - yEnd, worstCross)
+        }
+
+        let def50 = runVerticalPinch(softness: 50.0, windowFrictionSlider: 60.0)
+        let def100 = runVerticalPinch(softness: 100.0, windowFrictionSlider: 60.0)
+        let zero50 = runVerticalPinch(softness: 50.0, windowFrictionSlider: 0.0)
+        print(String(format: "[QA VerticalPinch] default(mu=0.375) soft50 hold=%.4fm x=%d | soft100 hold=%.4fm x=%d | zeroFriction(mu=0) soft50 totalDrop=%.4fm x=%d",
+                     def50.holdDropM, def50.worstCross, def100.holdDropM, def100.worstCross, zero50.totalDropM, zero50.worstCross))
+
+        #expect(def50.worstCross == 0 && def100.worstCross == 0, "vertical pinch produced self-crossing")
+        #expect(def50.holdDropM < 0.025, "default friction soft50 slid down too far: \(def50.holdDropM)m")
+        #expect(def100.holdDropM < 0.025, "default friction soft100 slid down too far: \(def100.holdDropM)m")
+        #expect(zero50.totalDropM > 0.25, "zero friction should slide freely toward floor, got \(zero50.totalDropM)m")
+    }
 }
