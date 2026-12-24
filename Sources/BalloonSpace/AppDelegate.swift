@@ -563,8 +563,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             awaitingSpawnedBalloons = true
             _ = simulation?.enqueue(cmds)
         }
+        powerState.allQuiet = false
         powerState.noBalloons = false
+        powerState.fullscreenCovered = false
+        simulation?.wake()
+        layers.invalidateFrameCache()
         reevaluatePower()
+        interaction.updateClickThrough(layers: layers)
     }
 
     private func startTracking() {
@@ -874,7 +879,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func evaluateFullscreenCovered() -> Bool {
-        guard !worldReleased, !startupBalloonsPending, !screenCoveringWindows.isEmpty else { return false }
+        guard !worldReleased, !startupBalloonsPending, !awaitingSpawnedBalloons, !screenCoveringWindows.isEmpty else { return false }
         let snap = currentSnapshot()
         let balloons = (snap?.balloons ?? []).map {
             FullscreenPauseEvaluator.BalloonOnScreen(
@@ -951,19 +956,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if startupBalloonsPending || awaitingSpawnedBalloons || (simulation?.hasPendingCommands == true) {
             powerState.noBalloons = false
         }
-        // Never auto-freeze or auto-hide an active desktop session due to fullscreen window coverage.
-        powerState.fullscreenCovered = false
+        powerState.fullscreenCovered = evaluateFullscreenCovered()
         powerState.energySavingManual = s.energySavingModeManualEnabled
         powerState.energySavingLowPower = s.energySavingModeLowPowerEnabled && ProcessInfo.processInfo.isLowPowerModeEnabled
         powerState.energySavingBattery = s.energySavingModeOnBatteryEnabled && isOnBatteryPowerCached
-        let rawBehavior = s.energySavingBehavior.powerLevel
-        powerState.energySavingBehaviorLevel = rawBehavior >= .frozen ? .idle : rawBehavior
-        // Avoid auto-pausing when no balloons exist; only idle cadence applies.
-        powerState.noBalloonsSavingEnabled = false
+        powerState.energySavingBehaviorLevel = s.energySavingBehavior.powerLevel
+        powerState.noBalloonsSavingEnabled = s.idlePowerSavingEnabled && s.powerSavingNoBalloonsEnabled
         powerState.screenLockSavingEnabled = s.idlePowerSavingEnabled && s.powerSavingScreenLockEnabled
         powerState.quietMotionSavingEnabled = s.idlePowerSavingEnabled && s.powerSavingQuietMotionEnabled
         powerState.spaceHiddenSavingEnabled = s.idlePowerSavingEnabled && s.powerSavingSpaceHiddenEnabled
-        powerState.fullscreenSavingEnabled = false
+        powerState.fullscreenSavingEnabled = s.idlePowerSavingEnabled && s.powerSavingFullscreenEnabled
         let decision = PowerGovernor.evaluate(powerState)
         let prevLevel = currentPowerLevel
         currentPowerLevel = decision.level

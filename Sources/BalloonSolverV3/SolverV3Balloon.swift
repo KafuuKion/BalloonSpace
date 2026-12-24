@@ -101,7 +101,7 @@ public final class SolverV3Balloon: @unchecked Sendable {
     private var invMassScratch: [Double]
     private var goalOuterArea: Double = 0.0
     private var goalHoleAreas: [Double] = []
-    private var goalNetArea: Double = 0.0
+    var goalNetArea: Double = 0.0
     public var lastArea: Double = 0.0
 
     // Diagnostics (kept for compatibility with existing callers/logs)
@@ -121,11 +121,24 @@ public final class SolverV3Balloon: @unchecked Sendable {
     public var anchorTarget: SIMD2<Double>? = nil
     public var anchorStiffness: Double = 0.0
 
+    // Geometry-driven neck/shoulder elongation profile (precomputed from `unscaledRefStandard`)
+    public let unscaledNeckAxis: SIMD2<Double>
+    public let unscaledNeckPerp: SIMD2<Double>
+    public let unscaledNeckBaseLength: Double
+    public let neckShoulderPair: (a: Int, b: Int)
+    public let neckAxialWeight: [Double]
+    public let neckRadialWeight: [Double]
+    public let isNeckOrKnotVertex: [Bool]
+    private let neckSideSign: [Double]
+    public var neckCompressionLoad: Double = 0.0
+
     // Cached authored goal for non-centerline balloons across substeps
     private var cachedGoalMoles: Double = -1.0
     private var cachedGoalScale: Double = -1.0
     private var cachedGoalSoftness: Double = -1.0
     private var cachedGoalMaterial: LatexMaterialV3? = nil
+    private var cachedGoalNeckLoadKey: Int = -1
+    private var cachedGoalNeckSoftnessKey: Int = -1
 
     // Cached rest moles at standard/empty/max for goal progress computation
     private var cachedEmptyMoles: Double = 0.0
@@ -303,6 +316,77 @@ public final class SolverV3Balloon: @unchecked Sendable {
         self.exteriorSelfContactBuckets = buckets
         self.hasExteriorSelfContact = anyBucket
 
+        // Precompute geometry-driven neck/shoulder elongation profile from `safeStd`
+        var nAxis = SIMD2<Double>(0.0, -1.0)
+        var nPerp = SIMD2<Double>(1.0, 0.0)
+        var nBaseLen = 0.036
+        var nShoulderPair = (a: min(9, max(0, n - 1)), b: max(0, outerCount - 10))
+        var nAxial = [Double](repeating: 0.0, count: n)
+        var nRadial = [Double](repeating: 0.0, count: n)
+        var nIsNeck = [Bool](repeating: false, count: n)
+        var nSide = [Double](repeating: 0.0, count: n)
+        if let outer = asset.loops.first, outer.count >= 24 {
+            let s = outer.start, c = outer.count
+            func stdPt(_ j: Int) -> SIMD2<Double> { safeStd[s + (j % c + c) % c] }
+            var jThroat = 3
+            var wMin = Double.infinity
+            for j in 2...min(6, c / 6) {
+                let d = simd_length(stdPt(j) - stdPt(c - 1 - j))
+                if d < wMin { wMin = d; jThroat = j }
+            }
+            var jShoulder = min(10, c / 5)
+            let targetW = max(wMin * 5.8, 0.044)
+            let jLimit = min(16, c / 5)
+            for j in max(jThroat + 2, 5)...jLimit {
+                let d = simd_length(stdPt(j) - stdPt(c - 1 - j))
+                if d >= targetW {
+                    jShoulder = j
+                    break
+                }
+                jShoulder = j
+            }
+            nShoulderPair = (s + jShoulder, s + (c - 1 - jShoulder))
+            let knotMid = 0.5 * (stdPt(1) + stdPt(c - 2))
+            let shMid = 0.5 * (stdPt(jShoulder) + stdPt(c - 1 - jShoulder))
+            let axisRaw = knotMid - shMid
+            let axisLen = simd_length(axisRaw)
+            if axisLen > 1e-6 {
+                nAxis = axisRaw / axisLen
+                nPerp = SIMD2<Double>(-nAxis.y, nAxis.x)
+            }
+            nBaseLen = max(0.028, axisLen)
+
+            let axialEnd = min(c / 3, jShoulder + 16)
+            for k in 0..<c {
+                let j = min(k, c - 1 - k)
+                let vi = s + k
+                if j <= 2 {
+                    nAxial[vi] = 1.0
+                    nRadial[vi] = 0.0
+                    nIsNeck[vi] = true
+                    nSide[vi] = 0.0
+                } else {
+                    if j <= axialEnd {
+                        let u = Double(j - 2) / Double(max(1, axialEnd - 2))
+                        let h = pow(max(0.0, 1.0 - u), 2.6)
+                        nAxial[vi] = h
+                        if h > 0.25 { nIsNeck[vi] = true }
+                    }
+                    nRadial[vi] = 0.0
+                    let proj = simd_dot(safeStd[vi] - shMid, nPerp)
+                    nSide[vi] = proj >= 0.0 ? 1.0 : -1.0
+                }
+            }
+        }
+        self.unscaledNeckAxis = nAxis
+        self.unscaledNeckPerp = nPerp
+        self.unscaledNeckBaseLength = nBaseLen
+        self.neckShoulderPair = nShoulderPair
+        self.neckAxialWeight = nAxial
+        self.neckRadialWeight = nRadial
+        self.isNeckOrKnotVertex = nIsNeck
+        self.neckSideSign = nSide
+
         self.xTilde = rest
         self.xCur = rest
         self.xTry = rest
@@ -441,11 +525,15 @@ public final class SolverV3Balloon: @unchecked Sendable {
         if out.count != n { out = [SIMD2<Double>](repeating: .zero, count: n) }
 
         let isCenterline = gas.centerline.count >= 2 && gas.nodeMoles.count == gas.centerline.count
+        let neckLoadKey = Int((neckCompressionLoad * 10000.0).rounded())
+        let neckSoftKey = Int((neckSoftness * 10.0).rounded())
         if !isCenterline &&
             cachedGoalMoles == totalMoles &&
             cachedGoalScale == linearSizeScale &&
             cachedGoalSoftness == softness &&
             cachedGoalMaterial == material &&
+            cachedGoalNeckLoadKey == neckLoadKey &&
+            cachedGoalNeckSoftnessKey == neckSoftKey &&
             goalHoleAreas.count == max(0, loops.count - 1) &&
             goalOuterArea > 0.0 {
             return
@@ -532,7 +620,8 @@ public final class SolverV3Balloon: @unchecked Sendable {
             }
         }
 
-        // Update goal loop areas
+        // Update equilibrium goal loop areas BEFORE applying neck elongation so displaced gas volume
+        // flows naturally from the squeezed body into the elongating neck instead of inflating total area.
         var oA = 0.0
         var hSum = 0.0
         if goalHoleAreas.count != max(0, loops.count - 1) {
@@ -555,12 +644,48 @@ public final class SolverV3Balloon: @unchecked Sendable {
         }
         goalOuterArea = oA
         goalNetArea = max(oA - hSum, 1e-6)
+
+        // Apply smooth shoulder-blended axial neck elongation under overall body compression.
+        // Natural widening comes organically from displaced gas volume in `projectGasArea` (zero artificial bulb/shelf).
+        if neckCompressionLoad > 1e-4 && softness > 0.0 && neckSoftness > 0.0, let outer = loops.first, outer.count >= 24 {
+            let softNorm = min(max(neckSoftness, 0.0), 100.0) / 100.0
+            let softFactor = 1.35 * pow(softNorm, 1.05)
+            let neckBaseLen = unscaledNeckBaseLength * linearSizeScale
+            let maxExtend = (0.015 + 0.105 * pow(softNorm, 1.05)) * linearSizeScale
+            let axialExtend = min(maxExtend, neckBaseLen * 1.45 * neckCompressionLoad * softFactor)
+            let s = outer.start, c = outer.count
+            for k in 0..<c {
+                let vi = s + k
+                let wa = neckAxialWeight[vi]
+                if wa > 0.0 {
+                    out[vi] += (axialExtend * wa) * unscaledNeckAxis
+                }
+            }
+        }
+
         if !isCenterline {
             cachedGoalMoles = totalMoles
             cachedGoalScale = linearSizeScale
             cachedGoalSoftness = softness
             cachedGoalMaterial = material
+            cachedGoalNeckLoadKey = neckLoadKey
+            cachedGoalNeckSoftnessKey = neckSoftKey
         }
+    }
+
+    /// Current physical neck length from tied knot midpoint to shoulder midpoint (meters).
+    public func currentNeckLength() -> Double {
+        guard let outer = loops.first, outer.count >= 24 else { return 0.0 }
+        let s = outer.start, c = outer.count
+        let knotMid = 0.5 * (positions[s + 1] + positions[s + c - 2])
+        let shMid = 0.5 * (positions[neckShoulderPair.a] + positions[neckShoulderPair.b])
+        return simd_length(knotMid - shMid)
+    }
+
+    /// Current compact knot lip width between vertices 0 and c-1 (meters).
+    public func currentKnotLipWidth() -> Double {
+        guard let outer = loops.first, outer.count >= 8 else { return 0.0 }
+        return simd_length(positions[outer.start] - positions[outer.start + outer.count - 1])
     }
 
     /// Exact co-rotational rigid pose fit from `qGoal` to `positions` and zero-rigid-bias shape matching.
@@ -864,6 +989,9 @@ public final class SolverV3Balloon: @unchecked Sendable {
             positions[b] += w2 * corr
         }
 
+        // 2a. Zero-rest-bias one-sided throat-width guard strictly below the shoulder
+        enforceMinimumThroatWidth()
+
         // 2b. Zero-rest-bias smooth bending pass anchored to `lastFittedGoal` on smooth outer non-knot vertices
         if let outer = loops.first, outer.count >= 8 {
             let s = outer.start, c = outer.count
@@ -934,18 +1062,52 @@ public final class SolverV3Balloon: @unchecked Sendable {
         }
     }
 
+    /// Zero-rest-bias one-sided signed throat-width guard strictly below the shoulder
+    /// so bilateral squeezes cannot pinch opposite neck walls into a bow-tie self-crossing.
+    private func enforceMinimumThroatWidth(walls: [WallObstacleV3] = []) {
+        guard let outer = loops.first, outer.count >= 24 else { return }
+        let s = outer.start, c = outer.count
+        let jMax = min(8, max(3, neckShoulderPair.a - s - 1))
+        for j in 3...jMax {
+            let a = s + j
+            let b = s + (c - 1 - j)
+            let gSep = lastFittedGoal[a] - lastFittedGoal[b]
+            let gWidth = simd_length(gSep)
+            guard gWidth > 1e-5 else { continue }
+            let uSep = gSep / gWidth
+            let signedSep = simd_dot(positions[a] - positions[b], uSep)
+            let minSep = min(0.75 * gWidth, max(0.0022 * linearSizeScale, 0.48 * gWidth))
+            if signedSep < minSep {
+                let push = 0.5 * (minSep - signedSep) * uSep
+                positions[a] += push
+                positions[b] -= push
+                if !walls.isEmpty {
+                    for vi in [a, b] {
+                        for w in walls {
+                            let (d, n) = w.evaluate(positions[vi])
+                            if d < 0.0 {
+                                positions[vi] += (-d + 2e-5) * n
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     /// Opposing-lobe self-contact repulsion on outer loop (handles concave clefts, bunny ears, notes U-bend, treble hook)
     /// followed by strictly short-arc (`arcSpan <= 6`) local untangle so ears/lobes are never chord-flattened.
     public func untangleLocalCrossings(walls: [WallObstacleV3] = []) {
         if lastMaxShapeDeviation > 0.018 {
             resolveSelfContact(walls: walls)
         }
+        enforceMinimumThroatWidth(walls: walls)
 
         for (lIdx, lp) in loops.enumerated() where lp.count >= 6 {
             let s = lp.start, c = lp.count
             let isOuter = (lIdx == 0)
 
-            for _ in 0..<4 {
+            for pass in 0..<4 {
                 var foundCrossing = false
                 var moved: [Bool] = []
 
@@ -989,10 +1151,15 @@ public final class SolverV3Balloon: @unchecked Sendable {
                                 let chordPt = pStart + u * (pEnd - pStart)
                                 let isKnot = isOuter && (kk <= 2 || kk >= c - 3)
                                 if isKnot {
-                                    let gPt = lastFittedGoal[vi] + goalShift
-                                    positions[vi] += 0.25 * (chordPt - positions[vi]) + 0.25 * (gPt - positions[vi])
+                                    if pass >= 2 {
+                                        positions[vi] = chordPt
+                                    } else {
+                                        let gPt = lastFittedGoal[vi] + goalShift
+                                        positions[vi] += 0.35 * (chordPt - positions[vi]) + 0.25 * (gPt - positions[vi])
+                                    }
                                 } else {
-                                    positions[vi] += 0.50 * (chordPt - positions[vi])
+                                    let blend = pass >= 2 ? 1.0 : 0.65
+                                    positions[vi] += blend * (chordPt - positions[vi])
                                 }
                                 moved[kk] = true
                             }

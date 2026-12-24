@@ -630,5 +630,118 @@ func runQAVerify() throws {
         try vid.finish()
         print(String(format: "  Wrote %@ (maxAspect=%.2f)", url.path, maxAspect))
     }
+
+    // 5. Heavy corner squeeze between donut & round (exact user screenshot scenario, 3.0 s)
+    do {
+        let url = outDir.appendingPathComponent("qa5-corner-squeeze-seam-60fps.mp4")
+        let donut = SolverV3Balloon(id: 1, asset: try loadV2Asset("donut"), initialLinearScale: BalloonCalibration.lambdaStd)
+        let round = SolverV3Balloon(id: 2, asset: try loadV2Asset("round"), initialLinearScale: BalloonCalibration.lambdaStd)
+        donut.translate(by: SIMD2(0.01 - (donut.positions.map(\.x).min() ?? 0.0), 0.01 - (donut.positions.map(\.y).min() ?? 0.0)))
+        round.translate(by: SIMD2(0.28 - (round.positions.map(\.x).min() ?? 0.0), 0.16 - (round.positions.map(\.y).min() ?? 0.0)))
+        let world = SolverV3World(balloons: [donut, round])
+        let vid = try P5Video(width: vw, height: vh, fps: 60, url: url)
+        let map: (Vector2) -> CGPoint = { p in CGPoint(x: 240.0 + CGFloat(p.x) * 950.0, y: 110.0 + CGFloat(p.y) * 950.0) }
+        for f in 0..<180 {
+            let t = min(1.0, Double(f) / 60.0)
+            let rightX = 0.62 - 0.14 * t
+            let topY = 0.56 - 0.13 * t
+            let winRect = BoardRect(x: 0.16, y: topY, width: 0.60, height: 0.25)
+            let walls = [
+                WallObstacleV3.leftWall(x: 0.0),
+                WallObstacleV3.floor(y: 0.0),
+                WallObstacleV3.rightWall(x: rightX),
+                WallObstacleV3.roundedRect(sdf: RoundedRectSDF(rect: winRect, cornerRadius: 0.012)),
+            ]
+            world.step(dt: dt, walls: walls)
+            vid.ctx.setFillColor(CGColor(red: 0.96, green: 0.97, blue: 0.99, alpha: 1))
+            vid.ctx.fill(CGRect(x: 0, y: 0, width: vw, height: vh))
+            drawFloor(vid.ctx, map: map)
+            let pR = map(Vector2(x: rightX, y: 0)), pL = map(Vector2(x: 0, y: 0))
+            vid.ctx.setStrokeColor(CGColor(red: 0.35, green: 0.40, blue: 0.48, alpha: 1))
+            vid.ctx.setLineWidth(3.0)
+            vid.ctx.move(to: pL); vid.ctx.addLine(to: CGPoint(x: pL.x, y: CGFloat(vh))); vid.ctx.strokePath()
+            vid.ctx.move(to: pR); vid.ctx.addLine(to: CGPoint(x: pR.x, y: CGFloat(vh))); vid.ctx.strokePath()
+            let w0 = map(Vector2(x: winRect.minX, y: winRect.minY)), w1 = map(Vector2(x: winRect.maxX, y: winRect.maxY))
+            let wr = CGRect(x: w0.x, y: w0.y, width: w1.x - w0.x, height: w1.y - w0.y)
+            vid.ctx.setFillColor(CGColor(red: 0.20, green: 0.24, blue: 0.32, alpha: 0.28))
+            vid.ctx.fill(wr)
+            vid.ctx.setStrokeColor(CGColor(red: 0.15, green: 0.18, blue: 0.25, alpha: 0.85))
+            vid.ctx.stroke(wr)
+            drawLoop(vid.ctx, points: p5ToVectors(donut.positions), loops: donut.loops, transform: map,
+                     strokeColor: CGColor(red: 0.16, green: 0.36, blue: 0.80, alpha: 1),
+                     fillColor: CGColor(red: 0.44, green: 0.62, blue: 0.98, alpha: 0.62), lineWidth: 2.2)
+            drawLoop(vid.ctx, points: p5ToVectors(round.positions), loops: round.loops, transform: map,
+                     strokeColor: CGColor(red: 0.06, green: 0.56, blue: 0.68, alpha: 1),
+                     fillColor: CGColor(red: 0.28, green: 0.86, blue: 0.94, alpha: 0.62), lineWidth: 2.2)
+            drawLabel(vid.ctx, text: String(format: "QA5 Heavy Corner Squeeze (donut+round) | t=%.2fs | dNeck=%.0f%% rNeck=%.0f%%",
+                                            Double(f) / 60.0, donut.neckCompressionLoad * 100, round.neckCompressionLoad * 100),
+                      at: CGPoint(x: 24, y: CGFloat(vh - 34)), fontSize: 18, color: CGColor(red: 0.1, green: 0.12, blue: 0.18, alpha: 1))
+            try vid.push()
+        }
+        try vid.finish()
+        print("  Wrote \(url.path)")
+    }
+
+    // 6. Neck elongation under bilateral squeeze & release (round s=50 vs s=100 side-by-side, 3.2 s)
+    do {
+        let url = outDir.appendingPathComponent("qa6-neck-elongation-60fps.mp4")
+        let r50 = SolverV3Balloon(id: 1, asset: try loadV2Asset("round"), initialLinearScale: BalloonCalibration.lambdaStd)
+        let r100 = SolverV3Balloon(id: 2, asset: try loadV2Asset("round"), initialLinearScale: BalloonCalibration.lambdaStd)
+        r50.neckSoftness = 50.0; r50.gravityAccel = 0.0
+        r100.neckSoftness = 100.0; r100.gravityAccel = 0.0
+        let restLen = r50.currentNeckLength()
+        let halfW0 = 0.5 * ((r50.positions.map(\.x).max() ?? 0.15) - (r50.positions.map(\.x).min() ?? -0.15))
+        r50.translate(by: SIMD2(-0.34 - r50.areaCentroid().x, 0.0 - r50.areaCentroid().y))
+        r100.translate(by: SIMD2(0.34 - r100.areaCentroid().x, 0.0 - r100.areaCentroid().y))
+        let w50 = SolverV3World(balloons: [r50])
+        let w100 = SolverV3World(balloons: [r100])
+        let vid = try P5Video(width: vw, height: vh, fps: 60, url: url)
+        let map: (Vector2) -> CGPoint = { p in CGPoint(x: 640.0 + CGFloat(p.x) * 860.0, y: 380.0 + CGFloat(p.y) * 860.0) }
+        for f in 0..<190 {
+            let phase: String
+            let walls50: [WallObstacleV3]
+            let walls100: [WallObstacleV3]
+            if f < 105 {
+                let u = min(1.0, Double(f) / 35.0)
+                let hs = halfW0 * (1.0 - 0.34 * u)
+                walls50 = [WallObstacleV3.leftWall(x: -0.34 - hs), WallObstacleV3.rightWall(x: -0.34 + hs)]
+                walls100 = [WallObstacleV3.leftWall(x: 0.34 - hs), WallObstacleV3.rightWall(x: 0.34 + hs)]
+                phase = "Bilateral Squeeze"
+            } else {
+                walls50 = []
+                walls100 = []
+                phase = "Release & Recover"
+            }
+            w50.step(dt: dt, walls: walls50)
+            w100.step(dt: dt, walls: walls100)
+            vid.ctx.setFillColor(CGColor(red: 0.96, green: 0.97, blue: 0.99, alpha: 1))
+            vid.ctx.fill(CGRect(x: 0, y: 0, width: vw, height: vh))
+            for (walls, _) in [(walls50, 0), (walls100, 1)] {
+                vid.ctx.setStrokeColor(CGColor(red: 0.35, green: 0.40, blue: 0.48, alpha: 0.85))
+                vid.ctx.setLineWidth(3.0)
+                for w in walls {
+                    if case let .halfPlane(n, off) = w {
+                        let x = n.x > 0 ? off : -off
+                        let p0 = map(Vector2(x: x, y: -0.30)), p1 = map(Vector2(x: x, y: 0.30))
+                        vid.ctx.move(to: p0); vid.ctx.addLine(to: p1); vid.ctx.strokePath()
+                    }
+                }
+            }
+            drawLoop(vid.ctx, points: p5ToVectors(r50.positions), loops: r50.loops, transform: map,
+                     strokeColor: CGColor(red: 0.06, green: 0.48, blue: 0.72, alpha: 1),
+                     fillColor: CGColor(red: 0.38, green: 0.82, blue: 0.96, alpha: 0.60), lineWidth: 2.3)
+            drawLoop(vid.ctx, points: p5ToVectors(r100.positions), loops: r100.loops, transform: map,
+                     strokeColor: CGColor(red: 0.68, green: 0.16, blue: 0.38, alpha: 1),
+                     fillColor: CGColor(red: 0.98, green: 0.56, blue: 0.72, alpha: 0.60), lineWidth: 2.3)
+            let d50 = (r50.currentNeckLength() - restLen) * 1000.0
+            let d100 = (r100.currentNeckLength() - restLen) * 1000.0
+            drawLabel(vid.ctx, text: String(format: "QA6 Neck Elongation (%@) | t=%.2fs | soft50: %+.1fmm (%+.0f%%) | soft100: %+.1fmm (%+.0f%%)",
+                                            phase, Double(f) / 60.0, d50, d50 / (restLen * 10.0), d100, d100 / (restLen * 10.0)),
+                      at: CGPoint(x: 24, y: CGFloat(vh - 34)), fontSize: 17, color: CGColor(red: 0.1, green: 0.12, blue: 0.18, alpha: 1))
+            try vid.push()
+        }
+        try vid.finish()
+        print("  Wrote \(url.path)")
+    }
     print("QA verification MP4s complete.")
 }

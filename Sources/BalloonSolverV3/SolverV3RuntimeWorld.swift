@@ -601,7 +601,8 @@ public final class SolverV3RuntimeWorld: @unchecked Sendable {
                 tied: tied, autoInflating: autoInflating, layer: layer, decor: decor,
                 layerIsExplicit: layerIsExplicit, retreatDisabled: retreatDisabled,
                 neckSoftnessOverride: neckSoftnessOverride, neckSoftnessDefault: neckSoftnessDefault,
-                sizeScale: sizeScale, sizeMultiplier: sizeMultiplier
+                sizeScale: sizeScale, sizeMultiplier: sizeMultiplier,
+                obstacles: obstacles
             )
 
         case let .removeBalloon(id):
@@ -1052,7 +1053,16 @@ public final class SolverV3RuntimeWorld: @unchecked Sendable {
 
         var retreat = RetreatStateMachine()
         if spawnedBehindFallback {
-            retreat.forceRetreat(blockers: [], crowded: false, spawnedBehind: true, speedLimitSeconds: 0.35)
+            let normalWindows = obstacles.windows.filter { $0.layer == .normal && !$0.blocksAllBalloonLayers }
+            let bbox = boundingRect(of: body.positions)
+            let blockers = Set(normalWindows.filter { $0.frame.intersects(bbox) }.map(\.id))
+            if settings.retreatEnabled {
+                let behind = rng.nextUnitDouble() < settings.behindRetreatChance
+                spawnLayer = behind ? .behind : .front
+                retreat.forceRetreat(blockers: blockers, crowded: false, covered: true, spawnedBehind: behind, speedLimitSeconds: 0.35)
+            } else {
+                retreat.forceRetreat(blockers: blockers, crowded: false, spawnedBehind: true, speedLimitSeconds: 0.35)
+            }
         }
 
         let entry = RuntimeBalloonEntry(
@@ -1097,7 +1107,8 @@ public final class SolverV3RuntimeWorld: @unchecked Sendable {
         neckSoftnessOverride: Double?,
         neckSoftnessDefault: Double?,
         sizeScale: Double?,
-        sizeMultiplier: Double?
+        sizeMultiplier: Double?,
+        obstacles: ObstacleSnapshot
     ) {
         enforceMaxBalloonCount(reservingOneSlot: true)
         guard let asset = resolveAssetV2(for: shape) else { return }
@@ -1127,9 +1138,48 @@ public final class SolverV3RuntimeWorld: @unchecked Sendable {
         let curC = body.vertexCentroid()
         body.translate(by: SIMD2(position.x, position.y) - curC)
 
+        var actualLayer = layer
         var retreat = RetreatStateMachine()
         if !layerIsExplicit && !retreatDisabled && layer != .normal {
             retreat.forceRetreat(blockers: [], crowded: false, spawnedBehind: true, speedLimitSeconds: 0.35)
+        } else if actualLayer == .normal && !layerIsExplicit && !retreatDisabled {
+            let normalWindows = obstacles.windows.filter { $0.layer == .normal && !$0.blocksAllBalloonLayers }
+            if !normalWindows.isEmpty {
+                let bbox = boundingRect(of: body.positions)
+                let cov = coverageRatio(box: bbox, windows: normalWindows)
+                let cent = body.areaCentroid()
+                let insideWindow = normalWindows.contains { win in
+                    win.sdf.evaluate(Vector2(x: cent.x, y: cent.y)).distance < 0.0
+                }
+                if cov >= min(settings.retreatCoverageThreshold, 0.35) || insideWindow {
+                    if settings.retreatEnabled {
+                        let behind = rng.nextUnitDouble() < settings.behindRetreatChance
+                        actualLayer = behind ? .behind : .front
+                        let blockers = Set(normalWindows.filter { $0.frame.intersects(bbox) }.map(\.id))
+                        retreat.forceRetreat(blockers: blockers, crowded: false, covered: true, crushed: false, speedLimitSeconds: 0.35)
+                    } else if !obstacles.displays.isEmpty {
+                        let centeredBounds = BoardRect(
+                            x: bbox.minX - cent.x,
+                            y: bbox.minY - cent.y,
+                            width: bbox.width,
+                            height: bbox.height
+                        )
+                        let occupied = entries.map { boundingRect(of: $0.body.positions) }
+                        let choice = BalloonStartupPlacement.choose(
+                            bounds: centeredBounds,
+                            preferred: nil,
+                            layer: actualLayer,
+                            layerIsExplicit: false,
+                            retreatDisabled: true,
+                            displays: obstacles.displays,
+                            windows: obstacles.windows,
+                            occupied: occupied,
+                            index: entries.count
+                        )
+                        body.translate(by: SIMD2(choice.position.x, choice.position.y) - cent)
+                    }
+                }
+            }
         }
 
         let entry = RuntimeBalloonEntry(
@@ -1137,7 +1187,7 @@ public final class SolverV3RuntimeWorld: @unchecked Sendable {
             shape: shape,
             color: color,
             decor: decor,
-            layer: layer,
+            layer: actualLayer,
             layerIsExplicit: layerIsExplicit,
             retreatDisabled: retreatDisabled,
             neckSoftnessOverride: neckSoftnessOverride,

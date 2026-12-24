@@ -257,4 +257,62 @@ struct InteractionAndLifecycleRegressionTests {
         #expect(AppDelegate.resolvedPerformanceAction(.none) == .none)
         #expect(AppDelegate.resolvedPerformanceAction(.quit) == .quit)
     }
+
+    @Test("Energy-saving and fullscreen pause remain active while overload auto-pause stays disabled")
+    func energySavingAndFullscreenPausePreserved() {
+        var state = PowerGovernor.State()
+        state.fullscreenCovered = true
+        state.fullscreenSavingEnabled = true
+        let fsDecision = PowerGovernor.evaluate(state)
+        #expect(fsDecision.level == .frozenHidden)
+        #expect(fsDecision.reasons == [.fullscreenWindow])
+
+        var energyState = PowerGovernor.State()
+        energyState.energySavingManual = true
+        energyState.energySavingBehaviorLevel = .frozen
+        let eDecision = PowerGovernor.evaluate(energyState)
+        #expect(eDecision.level == .frozen)
+        #expect(eDecision.reasons == [.energySavingManual])
+
+        // Overload/error auto-pause still resolves to slowdown
+        #expect(AppDelegate.resolvedPerformanceAction(.pause) == .slowDown)
+        #expect(AppDelegate.resolvedPerformanceAction(.suspendRender) == .slowDown)
+    }
+
+    @Test("Startup balloons occluded by a window trigger immediate retreat and stay awake")
+    func startupOcclusionTriggersRetreatAndNeverStalls() {
+        var settings = PhysicsSettings()
+        settings.retreatBehindEnabled = true
+        settings.retreatFrontEnabled = false
+        let world = SolverV3RuntimeWorld(settings: settings, assetsDirectory: Self.assetsDirectory)
+        let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 1.6, height: 1.0))
+        let coveringWindow = WindowObstacle(id: 42, frame: BoardRect(x: 0.05, y: 0.05, width: 1.5, height: 0.9), layer: .normal)
+        let obs = ObstacleSnapshot(displays: [display], windows: [coveringWindow])
+
+        // 1. Restored balloon occluded inside a window must retreat immediately on frame 0
+        var snap = world.step(dt: 1.0 / 60.0, obstacles: obs, commands: [
+            .restoreBalloon(shape: .round, color: .ice, position: Vector2(x: 0.8, y: 0.5),
+                            fill: 1.0, species: .air, tied: true, autoInflating: false,
+                            layer: .normal, decor: .none, layerIsExplicit: false,
+                            retreatDisabled: false, neckSoftnessOverride: nil,
+                            neckSoftnessDefault: 50, sizeScale: 1.0, sizeMultiplier: 1.0)
+        ])
+        #expect(snap.balloons.count == 1)
+        #expect(snap.balloons[0].layer == .behind, "restored occluded balloon did not retreat behind")
+        #expect(!snap.isPaused)
+        #expect(!snap.balloons[0].isAsleep)
+
+        // 2. Newly spawned balloon when no normal slot exists must also retreat and keep moving
+        let y0 = snap.balloons[0].areaCentroid.y
+        snap = world.step(dt: 1.0 / 60.0, obstacles: obs, commands: [
+            .addBalloon(shape: .heart, color: .rose, decor: .none, count: 1)
+        ])
+        #expect(snap.balloons.count == 2)
+        #expect(snap.balloons[1].layer == .behind, "spawned occluded balloon did not retreat behind")
+        for _ in 0..<25 {
+            snap = world.step(dt: 1.0 / 60.0, obstacles: obs)
+        }
+        let y1 = snap.balloons[0].areaCentroid.y
+        #expect(abs(y1 - y0) > 0.005, "occluded retreated balloon stalled: y0=\(y0) y1=\(y1)")
+    }
 }

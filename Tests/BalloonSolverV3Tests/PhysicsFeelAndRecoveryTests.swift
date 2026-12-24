@@ -472,4 +472,137 @@ struct PhysicsFeelAndRecoveryTests {
         #expect(maxEdgeAspect <= 1.75, "edge drag over-flattened: aspect=\(String(format: "%.2f", maxEdgeAspect))")
         _ = world.step(dt: 1.0 / 60.0, obstacles: obs, commands: [.grabEnd])
     }
+
+    @Test("Heavy corner squeeze between donut and round keeps contact seam smooth with zero interpenetration")
+    func testCornerSqueezeSeamSmoothness() throws {
+        let donut = SolverV3Balloon(id: 1, asset: try loadAsset("donut"), initialLinearScale: BalloonCalibration.lambdaStd)
+        let round = SolverV3Balloon(id: 2, asset: try loadAsset("round"), initialLinearScale: BalloonCalibration.lambdaStd)
+        let dMinX = donut.positions.map(\.x).min() ?? 0.0
+        let dMinY = donut.positions.map(\.y).min() ?? 0.0
+        let rMinX = round.positions.map(\.x).min() ?? 0.0
+        let rMinY = round.positions.map(\.y).min() ?? 0.0
+        donut.translate(by: SIMD2(0.01 - dMinX, 0.01 - dMinY))
+        round.translate(by: SIMD2(0.28 - rMinX, 0.16 - rMinY))
+
+        let world = SolverV3World(balloons: [donut, round])
+        let dt = 1.0 / 60.0
+        let leftW = WallObstacleV3.leftWall(x: 0.0)
+        let floorW = WallObstacleV3.floor(y: 0.0)
+        let t0 = DispatchTime.now().uptimeNanoseconds
+
+        var worstCross = 0
+        var maxOverlapMM = 0.0
+        var minSeamDot = 1.0
+
+        for f in 0..<150 {
+            let t = min(1.0, Double(f) / 60.0)
+            let rightX = 0.62 - 0.14 * t
+            let topY = 0.56 - 0.13 * t
+            let winSDF = RoundedRectSDF(rect: BoardRect(x: 0.16, y: topY, width: 0.60, height: 0.25), cornerRadius: 0.012)
+            let walls = [leftW, floorW, WallObstacleV3.rightWall(x: rightX), .roundedRect(sdf: winSDF)]
+            world.step(dt: dt, walls: walls)
+
+            worstCross = max(worstCross, countSelfCrossings(donut.positions, loops: donut.loops))
+            worstCross = max(worstCross, countSelfCrossings(round.positions, loops: round.loops))
+
+            if f >= 90 {
+                // Check vertex-inside-peer overlap & contact-seam smoothness
+                let dOuter = donut.loops[0]
+                let rOuter = round.loops[0]
+                for k in 0..<rOuter.count {
+                    let p = round.positions[rOuter.start + k]
+                    if ContactIPCMath.isPointInsideLoop(p: p, pts: donut.positions, start: dOuter.start, count: dOuter.count) {
+                        var minD = Double.infinity
+                        for kd in 0..<dOuter.count {
+                            let a = donut.positions[dOuter.start + kd]
+                            let b = donut.positions[dOuter.start + (kd + 1) % dOuter.count]
+                            minD = min(minD, ContactIPCMath.pointToSegment(p: p, a: a, b: b).dist)
+                        }
+                        maxOverlapMM = max(maxOverlapMM, minD * 1000.0)
+                    }
+                    // Smoothness on interior non-knot vertices close to donut
+                    if k >= 6 && k < rOuter.count - 6 {
+                        var nearPeer = false
+                        for kd in 0..<dOuter.count {
+                            let a = donut.positions[dOuter.start + kd]
+                            if simd_length(p - a) < 0.012 { nearPeer = true; break }
+                        }
+                        if nearPeer {
+                            let p0 = round.positions[rOuter.start + k - 1]
+                            let p2 = round.positions[rOuter.start + k + 1]
+                            let v1 = p - p0, v2 = p2 - p
+                            let denom = max(simd_length(v1) * simd_length(v2), 1e-12)
+                            let d = (v1.x * v2.x + v1.y * v2.y) / denom
+                            minSeamDot = min(minSeamDot, d)
+                        }
+                    }
+                }
+            }
+        }
+        let msPerStep = (Double(DispatchTime.now().uptimeNanoseconds - t0) / 1_000_000.0) / 150.0
+        print(String(format: "[QA Seam] corner squeeze: %.3f ms/step, maxOverlap=%.2f mm, minSeamDot=%.3f, worstCross=%d",
+                     msPerStep, maxOverlapMM, minSeamDot, worstCross))
+        #expect(msPerStep < 2.5, "corner squeeze too slow: \(msPerStep) ms/step")
+        #expect(maxOverlapMM < 2.0, "interpenetration too deep: \(maxOverlapMM) mm")
+        #expect(minSeamDot > 0.72, "seam ripple/sawtooth detected: minDot=\(minSeamDot)")
+        #expect(countSelfCrossings(donut.positions, loops: donut.loops) == 0)
+        #expect(countSelfCrossings(round.positions, loops: round.loops) == 0)
+    }
+
+    @Test("Compression drives smooth shoulder-blended neck elongation scaling with neckSoftness and recovering cleanly")
+    func testNeckElongationUnderCompression() throws {
+        func measureSqueeze(shape: String, neckSoftness: Double) throws -> (restLen: Double, maxElongMM: Double, maxKnotRatio: Double, finalErrMM: Double, worstCross: Int) {
+            let asset = try loadAsset(shape)
+            let b = SolverV3Balloon(id: 1, asset: asset, initialLinearScale: BalloonCalibration.lambdaStd)
+            b.neckSoftness = neckSoftness
+            b.gravityAccel = 0.0
+            let restLen = b.currentNeckLength()
+            let restLip = max(b.currentKnotLipWidth(), 1e-4)
+            let c = b.areaCentroid()
+            let minX0 = b.positions.map(\.x).min() ?? -0.15
+            let maxX0 = b.positions.map(\.x).max() ?? 0.15
+            let halfW0 = 0.5 * (maxX0 - minX0)
+            let world = SolverV3World(balloons: [b])
+            let dt = 1.0 / 60.0
+            var maxElongMM = 0.0
+            var maxKnotRatio = 1.0
+            var worstCross = 0
+
+            // Squeeze bilaterally for 100 frames (~1.67 s)
+            for f in 0..<100 {
+                let u = min(1.0, Double(f) / 35.0)
+                let halfSpan = halfW0 * (1.0 - 0.34 * u)
+                let walls = [
+                    WallObstacleV3.leftWall(x: c.x - halfSpan),
+                    WallObstacleV3.rightWall(x: c.x + halfSpan),
+                ]
+                world.step(dt: dt, walls: walls)
+                maxElongMM = max(maxElongMM, (b.currentNeckLength() - restLen) * 1000.0)
+                maxKnotRatio = max(maxKnotRatio, b.currentKnotLipWidth() / restLip)
+                worstCross = max(worstCross, countSelfCrossings(b.positions, loops: b.loops))
+            }
+            // Release and recover for 90 frames (1.5 s)
+            for _ in 0..<90 {
+                world.step(dt: dt, walls: [])
+                worstCross = max(worstCross, countSelfCrossings(b.positions, loops: b.loops))
+            }
+            let finalErrMM = abs(b.currentNeckLength() - restLen) * 1000.0
+            return (restLen, maxElongMM, maxKnotRatio, finalErrMM, worstCross)
+        }
+
+        let r0 = try measureSqueeze(shape: "round", neckSoftness: 0.0)
+        let r50 = try measureSqueeze(shape: "round", neckSoftness: 50.0)
+        let r100 = try measureSqueeze(shape: "round", neckSoftness: 100.0)
+        let h50 = try measureSqueeze(shape: "heart", neckSoftness: 50.0)
+        print(String(format: "[QA Neck] round: s0=+%.1fmm s50=+%.1fmm s100=+%.1fmm (rest=%.1fmm, lip=%.2fx, recErr=%.2fmm, x=%d) | heart s50=+%.1fmm (lip=%.2fx, recErr=%.2fmm, x=%d)",
+                     r0.maxElongMM, r50.maxElongMM, r100.maxElongMM, r50.restLen * 1000.0, r50.maxKnotRatio, r50.finalErrMM, r50.worstCross,
+                     h50.maxElongMM, h50.maxKnotRatio, h50.finalErrMM, h50.worstCross))
+
+        #expect(r50.maxElongMM >= 22.0, "round neck elongation too small at softness 50: +\(r50.maxElongMM) mm")
+        #expect(h50.maxElongMM >= 20.0, "heart neck elongation too small at softness 50: +\(h50.maxElongMM) mm")
+        #expect(r0.maxElongMM < r50.maxElongMM && r50.maxElongMM < r100.maxElongMM, "neck elongation must scale monotonically with neckSoftness")
+        #expect(r50.maxKnotRatio <= 1.25 && r100.maxKnotRatio <= 1.28, "knot lip ballooned too wide")
+        #expect(r50.finalErrMM <= 3.0 && h50.finalErrMM <= 3.0, "neck did not recover cleanly after release")
+        #expect(r50.worstCross == 0 && h50.worstCross == 0, "neck elongation caused self-crossing")
+    }
 }
