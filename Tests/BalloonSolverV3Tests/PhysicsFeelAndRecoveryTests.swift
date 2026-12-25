@@ -1636,4 +1636,196 @@ struct PhysicsFeelAndRecoveryTests {
             #expect(minR >= 8.0, "\(shape) deep flat crush formed sharp neck/shoulder V-notch: minR=\(minR) mm")
         }
     }
+
+    @Test("Neck expands in both length and width governed by same latex material under over-MAX gas and progressive deep squeeze")
+    func testSameMaterialUncappedNeckExpansionLengthAndWidth() throws {
+        let asset = try loadAsset("round")
+        func neckMetrics(_ b: SolverV3Balloon) -> (lenMM: Double, widthMM: Double) {
+            let s = b.loops[0].start, oc = b.loops[0].count
+            let lenMM = b.currentNeckLength() * 1000.0
+            let wMM = simd_length(b.positions[s + 12] - b.positions[s + oc - 13]) * 1000.0
+            return (lenMM, wMM)
+        }
+
+        // 1. Over-MAX gas (`1x -> 2x -> 5x -> 15x MAX`): BOTH neck length AND neck width keep growing with gas!
+        func settleAtMult(_ mult: Double) -> (lenMM: Double, widthMM: Double, x: Int) {
+            let b = SolverV3Balloon(id: 1, asset: asset, initialLinearScale: BalloonCalibration.lambdaStd)
+            b.gravityAccel = 0.0; b.neckSoftness = 80.0
+            let mMax = b.referenceMoles().max
+            b.totalMoles = mMax * mult
+            b.gas.setTotalMoles(b.totalMoles)
+            let world = SolverV3World(balloons: [b])
+            var worstX = 0
+            for _ in 0..<75 {
+                world.step(dt: 1.0 / 60.0, walls: [])
+                worstX = max(worstX, countSelfCrossings(b.positions, loops: b.loops))
+            }
+            let m = neckMetrics(b)
+            return (m.lenMM, m.widthMM, worstX)
+        }
+        let m1 = settleAtMult(1.0)
+        let m2 = settleAtMult(2.0)
+        let m5 = settleAtMult(5.0)
+        let m15 = settleAtMult(15.0)
+        print(String(format: "[QA NeckOverMax] len=%.1f/%.1f/%.1f/%.1fmm | w10=%.1f/%.1f/%.1f/%.1fmm | x=%d/%d/%d/%d",
+                     m1.lenMM, m2.lenMM, m5.lenMM, m15.lenMM, m1.widthMM, m2.widthMM, m5.widthMM, m15.widthMM,
+                     m1.x, m2.x, m5.x, m15.x))
+        #expect(m1.x == 0 && m2.x == 0 && m5.x == 0 && m15.x == 0)
+        #expect(m2.lenMM > m1.lenMM + 12.0 && m5.lenMM > m2.lenMM + 10.0 && m15.lenMM > m5.lenMM + 4.0,
+                "over-MAX neck length stopped growing: \(m1.lenMM) -> \(m2.lenMM) -> \(m5.lenMM) -> \(m15.lenMM)")
+        #expect(m2.widthMM > m1.widthMM + 8.0 && m5.widthMM > m2.widthMM + 6.0 && m15.widthMM > m5.widthMM + 2.0,
+                "over-MAX neck width stopped growing: \(m1.widthMM) -> \(m2.widthMM) -> \(m5.widthMM) -> \(m15.widthMM)")
+
+        // 2. Progressive squeeze at MAX (`35% -> 62%` vertical crush): BOTH neck length AND neck width continue growing!
+        let b = SolverV3Balloon(id: 2, asset: asset, initialLinearScale: BalloonCalibration.lambdaStd)
+        b.gravityAccel = 4.2; b.neckSoftness = 80.0
+        let mMax = b.referenceMoles().max
+        b.totalMoles = mMax; b.gas.setTotalMoles(mMax)
+        let c0 = b.areaCentroid()
+        for i in 0..<b.vertexCount {
+            let r = b.positions[i] - c0
+            let rot = SIMD2<Double>(r.y, -r.x) + c0
+            b.positions[i] = rot; b.xCur[i] = rot; b.xTilde[i] = rot; b.lastFittedGoal[i] = rot
+        }
+        let world = SolverV3World(balloons: [b])
+        for _ in 0..<45 { world.step(dt: 1.0 / 60.0, walls: []) }
+        let minY0 = b.positions.map(\.y).min() ?? 0.0
+        b.translate(by: SIMD2(-b.areaCentroid().x, -minY0))
+        let maxY0 = b.positions.map(\.y).max() ?? 0.36
+        let floorW = WallObstacleV3.floor(y: 0.0)
+        var modM = (lenMM: 0.0, widthMM: 0.0)
+        var deepM = (lenMM: 0.0, widthMM: 0.0)
+        var worstX = 0
+        for f in 0..<180 {
+            let crush: Double
+            if f < 60 { crush = 0.35 * (Double(f) / 60.0) }
+            else if f < 95 { crush = 0.35 }
+            else if f < 145 { crush = 0.35 + 0.27 * (Double(f - 95) / 50.0) }
+            else { crush = 0.62 }
+            let wy = (maxY0 + 0.01) - (maxY0 * crush)
+            let win = RoundedRectSDF(rect: BoardRect(x: -0.10, y: wy, width: 0.75, height: 0.40), cornerRadius: 0.018)
+            world.step(dt: 1.0 / 60.0, walls: [floorW, .roundedRect(sdf: win)])
+            worstX = max(worstX, countSelfCrossings(b.positions, loops: b.loops))
+            if f == 90 { modM = neckMetrics(b) }
+            if f == 175 { deepM = neckMetrics(b) }
+        }
+        print(String(format: "[QA NeckDeepGrow] MAX crush 35%%->62%%: len=%.1f->%.1fmm, w10=%.1f->%.1fmm, x=%d",
+                     modM.lenMM, deepM.lenMM, modM.widthMM, deepM.widthMM, worstX))
+        #expect(worstX == 0, "progressive deep MAX squeeze self-crossed: \(worstX)")
+        #expect(deepM.lenMM > modM.lenMM + 12.0, "neck length capped on deeper squeeze: \(modM.lenMM) -> \(deepM.lenMM)mm")
+        #expect(deepM.widthMM > modM.widthMM + 6.0, "neck width capped on deeper squeeze: \(modM.widthMM) -> \(deepM.widthMM)mm")
+    }
+
+    @Test("Sideways bunny under horizontal press does not self-propel toward ears and settles calm when pinning notes in corner")
+    func testBunnyHorizontalSqueezeNoEarSelfPropulsionAndCornerNotesCalm() throws {
+        let aB = try loadAsset("bunny")
+        let aN = try loadAsset("notes")
+        let dt = 1.0 / 60.0
+
+        func makeSidewaysBunny(id: Int) -> (SolverV3Balloon, Double) {
+            let b = SolverV3Balloon(id: id, asset: aB, initialLinearScale: BalloonCalibration.lambdaStd)
+            b.gravityAccel = 4.2
+            b.neckSoftness = 80.0
+            let c0 = b.areaCentroid()
+            for i in 0..<b.vertexCount {
+                let r = b.positions[i] - c0
+                let rot = SIMD2<Double>(r.y, -r.x) + c0 // neck LEFT (-x), ears RIGHT (+x)
+                b.positions[i] = rot; b.xCur[i] = rot; b.xTilde[i] = rot; b.lastFittedGoal[i] = rot
+            }
+            let minY0 = b.positions.map(\.y).min() ?? 0.0
+            b.translate(by: SIMD2(-b.areaCentroid().x, -minY0))
+            let maxY0 = b.positions.map(\.y).max() ?? 0.28
+            return (b, maxY0)
+        }
+
+        // Case A: Single sideways bunny crushed flat under a wide stationary window (Screenshots 1 -> 2)
+        do {
+            let (b, maxY0) = makeSidewaysBunny(id: 1)
+            let s = b.loops[0].start, oc = b.loops[0].count
+            let earMaxX0 = b.positions.map(\.x).max() ?? 0.24
+            // Body anchor midpoint (excludes free left neck so neck elongation left doesn't masquerade as body drift)
+            let bodyX0 = 0.5 * (b.positions[s + oc / 4].x + b.positions[s + (3 * oc) / 4].x)
+            let world = SolverV3World(balloons: [b])
+            let floorW = WallObstacleV3.floor(y: 0.0)
+            var worstX = 0
+            var steadyRmsMax = 0.0
+            var steadyBodyStartX = 0.0
+            var maxVB = 0.0, maxVBI = 0
+            for f in 0..<210 {
+                let u = min(1.0, Double(f) / 70.0)
+                let wy = (maxY0 + 0.01) - (maxY0 * 0.48) * u
+                let win = RoundedRectSDF(rect: BoardRect(x: -0.50, y: wy, width: 1.10, height: 0.40), cornerRadius: 0.018)
+                world.step(dt: dt, walls: [floorW, .roundedRect(sdf: win)])
+                worstX = max(worstX, countSelfCrossings(b.positions, loops: b.loops))
+                if f == 120 {
+                    steadyBodyStartX = 0.5 * (b.positions[s + oc / 4].x + b.positions[s + (3 * oc) / 4].x)
+                }
+                if f >= 150 {
+                    var s2 = 0.0
+                    for (vi, v) in b.velocities.enumerated() {
+                        let v2 = v.x * v.x + v.y * v.y
+                        s2 += v2
+                        if sqrt(v2) > maxVB { maxVB = sqrt(v2); maxVBI = vi }
+                    }
+                    steadyRmsMax = max(steadyRmsMax, sqrt(s2 / Double(max(1, b.vertexCount))))
+                }
+            }
+            let bodyXEnd = 0.5 * (b.positions[s + oc / 4].x + b.positions[s + (3 * oc) / 4].x)
+            let bodyDriftToEarsMM = (bodyXEnd - bodyX0) * 1000.0
+            let steadySlideMM = (bodyXEnd - steadyBodyStartX) * 1000.0
+            let earTipAdvanceMM = ((b.positions.map(\.x).max() ?? earMaxX0) - earMaxX0) * 1000.0
+            print(String(format: "[QA BunnyDrift] sideways 48%% press: bodyDrift=%+.1fmm steadySlide=%+.2fmm earTipAdvance=%+.1fmm steadyRms=%.4f m/s (maxV=%.3f@%d) x=%d",
+                         bodyDriftToEarsMM, steadySlideMM, earTipAdvanceMM, steadyRmsMax, maxVB, maxVBI, worstX))
+            #expect(worstX == 0, "sideways bunny self-crossed: \(worstX)")
+            #expect(bodyDriftToEarsMM < 18.0, "bunny body self-propelled toward ears overcoming friction: bodyDrift=\(bodyDriftToEarsMM) mm")
+            #expect(abs(steadySlideMM) < 4.0, "bunny kept sliding under stationary press: steadySlide=\(steadySlideMM) mm")
+            #expect(steadyRmsMax < 0.025, "sideways pressed bunny trembled: rms=\(steadyRmsMax) m/s")
+        }
+
+        // Case B: Sideways bunny pinning notes into bottom-right screen corner under descending window (Screenshots 2 & 3)
+        do {
+            let (bB, maxYB) = makeSidewaysBunny(id: 1)
+            let bN = SolverV3Balloon(id: 2, asset: aN, initialLinearScale: BalloonCalibration.lambdaStd)
+            bN.gravityAccel = 4.2; bN.neckSoftness = 80.0
+            let minYN = bN.positions.map(\.y).min() ?? 0.0
+            bN.translate(by: SIMD2(0.34 - bN.areaCentroid().x, -minYN))
+            let maxYN = bN.positions.map(\.y).max() ?? 0.42
+            let rightX = (bN.positions.map(\.x).max() ?? 0.50) + 0.01
+            let floorW = WallObstacleV3.floor(y: 0.0)
+            let rightW = WallObstacleV3.rightWall(x: rightX)
+            let world = SolverV3World(balloons: [bB, bN])
+            var worstX = 0
+            var worstXB = 0, worstXN = 0
+            var rmsB = 0.0, rmsN = 0.0
+            var maxVN = 0.0, maxVNI = 0
+            let startY = max(maxYB, maxYN) + 0.01
+            let targetY = maxYB * 0.56
+            for f in 0..<240 {
+                let u = min(1.0, Double(f) / 100.0)
+                let wy = startY * (1.0 - u) + targetY * u
+                // Window spans across bunny & left half of notes, leaving notes' right side pinned against the screen edge (Screenshots 2 & 3)
+                let win = RoundedRectSDF(rect: BoardRect(x: -0.45, y: wy, width: rightX + 0.36, height: 0.40), cornerRadius: 0.018)
+                world.step(dt: dt, walls: [floorW, rightW, .roundedRect(sdf: win)])
+                let xb = countSelfCrossings(bB.positions, loops: bB.loops)
+                let xn = countSelfCrossings(bN.positions, loops: bN.loops)
+                worstXB = max(worstXB, xb); worstXN = max(worstXN, xn)
+                worstX = max(worstX, xb, xn)
+                if f >= 180 {
+                    var sB = 0.0, sN = 0.0
+                    for v in bB.velocities { sB += v.x * v.x + v.y * v.y }
+                    for (vi, v) in bN.velocities.enumerated() {
+                        let v2 = v.x * v.x + v.y * v.y
+                        sN += v2
+                        if sqrt(v2) > maxVN { maxVN = sqrt(v2); maxVNI = vi }
+                    }
+                    rmsB = max(rmsB, sqrt(sB / Double(max(1, bB.vertexCount))))
+                    rmsN = max(rmsN, sqrt(sN / Double(max(1, bN.vertexCount))))
+                }
+            }
+            print(String(format: "[QA BunnyCornerNotes] corner pinned: bunnyRms=%.4f m/s notesRms=%.4f m/s (maxVN=%.3f@%d) xB=%d xN=%d",
+                         rmsB, rmsN, maxVN, maxVNI, worstXB, worstXN))
+            #expect(worstX == 0, "bunny+notes corner crush self-crossed: xB=\(worstXB) xN=\(worstXN)")
+            #expect(rmsB < 0.035 && rmsN < 0.035, "bunny+notes trembled in corner: bunny=\(rmsB) notes=\(rmsN) m/s")
+        }
+    }
 }

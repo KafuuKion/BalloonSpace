@@ -8,9 +8,18 @@
 - 查法：`grep -n '^- 2026-12-06 21:33' docs/handoff/2d-progress-log-20261202-20261207.md`。
 - 那个文件约 19 万字，不要整篇读。
 
-## 当前重构方案与约束（2026-12-25，`refactor/2d-solver` `2.0.0 build 171`）
+## 当前重构方案与约束（2026-12-25，`refactor/2d-solver` `2.0.0 build 172`）
 
 - 完整重构方案、产品核心优先级（可爱圆润与安心互动优先）、R01–R28 及动态自检清单、历史坑位避雷、Swift 6.4.4 / `MacOSX26.sdk` 编译规范与 **2026-12-25 最新 7 族标准参考图** 见 [docs/refactor/v3-refactor-blueprint-and-constraints.md](docs/refactor/v3-refactor-blueprint-and-constraints.md)、[all7-standard-1to1-20261225.png](docs/refactor/references/all7-standard-1to1-20261225.png) 与 [all7-tristate-20261225.png](docs/refactor/references/all7-tristate-20261225.png)。
+- **2026-12-25 `2.0.0 build 172`（同材质颈部无上限伸长加宽、根除 `bunny` 朝耳自推与角落 `bunny + notes` 零自交零颤动）**：
+  - 同材质无上限颈部膨胀（长度 + 宽度同步随气量与深压继续扩张）：
+    - `SolverV3Balloon.computeAuthoredGoal` 新增 `materialNeckPostFrontStretchRatio(pressureRatio:)`（直接基于 `LatexMaterialV3.tensionAndSlope` 求解 `T(lam0 * s) = T(lam0) * P`），将超 MAX 充气压力与 $C^1$ 平滑深压载荷统一接入颈部后段拉伸，移除 `rCap <= 0.85 * r0Sym` 宽度硬上限，并把超 MAX 颈部增量面积计入 `goalOuterArea`（零自由漂移）。
+    - 实测 `[QA NeckOverMax]`（`1x / 2x / 5x / 15x MAX`）：`len = 164.5 / 268.5 / 297.6 / 315.6 mm`、`w10 = 67.9 / 120.5 / 132.7 / 140.6 mm`、`x = 0/0/0/0`；`[QA NeckDeepGrow]`（MAX `35% -> 62%` 深压）：`len = 262.8 -> 303.7 mm`、`w10 = 115.6 -> 123.9 mm`、`x = 0`。
+  - 根除横躺 `bunny` 受压克服摩擦力向耳部自推进，以及将 `notes` 顶在右下角时的持续颤动与自交：
+    - 移除 `projectGasArea` Step 2 中破坏牛顿第三定律的 `bodyAtten` 非均匀逆质量缩放，确保内压梯度严格满足 $\sum m_i (\lambda / m_i) \nabla A_i \equiv 0$；Step 3 管轴重分配严格投影消除刚体平动与转动动量，移除恒定耳部推进活塞，并移除 `projectEdgesKnotAndUnfold` 中顶墙扩张的 hoop-tension 撑杆。
+    - 升级 `resolveSelfContactInSubstep`：凹槽自接触桶最小弧距由 `6` 降至 `3`（覆盖 `bunny` 耳裂谷底与 `notes` 内弯角），引入薄通道（`notes` 上横梁、`treble` 细杆）内部最小厚度缓冲与 chunk-AABB 全环精确自交分离（目标态双向近端点探测统一判定内气腔压穿与外气瓣碰撞，单缓冲按 barycentric 权重归一 Jacobi 迭代，贴墙边无限质量分配与仅向外速度剥离 `clampOutwardBias`）；将 `projectEdgesKnotAndUnfold` 折角保护改为 $C^1$ 平滑斜坡；在 `SolverV3World` 中为存在 peer 接触的双墙夹压开启 `trapStrainDamp`、贴墙自接触局部阻尼、同向接触防穿透交角闭合及 `tubeTipWallBlocked` 邻球阻挡检测。
+    - 新增自动化回归测试 `testSameMaterialUncappedNeckExpansionLengthAndWidth` 与 `testBunnyHorizontalSqueezeNoEarSelfPropulsionAndCornerNotesCalm` 及 60fps 视频 `qa15-neck-overmax-and-bunny-calm-60fps.mp4`：`[QA BunnyDrift]` `bodyDrift=+4.9mm, steadySlide=+0.00mm, steadyRms=0.0162 m/s, x=0`；`[QA BunnyCornerNotes]` `bunnyRms=0.0147 m/s, notesRms=0.0332 m/s, xB=0, xN=0`；`QA14` 进一步改善至 `donut rms=0.0027 m/s, round rms=0.0033 m/s`；`QA15` 与 `QA14` 60fps 视频全部目视通过。
+  - 全量 Release 测试 **176/176 通过**（`BalloonSpaceAppTests` 78/78、`BalloonSolverV3Tests` 44/44、`BalloonMeshKitTests` 26/26、`BalloonCoreTests` 28/28 含 1 项预期 skip）。
 - **2026-12-25 `2.0.0 build 171`（深度压扁颈部零屈曲扭曲与受压零高频颤动）**：
   - 根治大面积水平窗口深压（如 `round` MAX 68% 压扁、`donut` MAX 56% 压扁）下的 20–30 Hz 高频颤动与颈部 Z 字形/45° 弯折扭曲：
     - `SolverV3World.updateNeckCompressionLoads` 为 `tubeTipWallBlocked` 与 `minKnotDist` 增加法向方向门控（`dot(wallNormal, tubeAxis) < -0.45`），防止水平贴地滑动的颈部反复触发/解除阻挡导致 `targetLoad` 剧烈振荡。

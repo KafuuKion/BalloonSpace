@@ -1265,5 +1265,101 @@ func runQAVerify() throws {
         try vid.finish()
         print(String(format: "  Wrote %@ (steady D: rms=%.4f maxV=%.3f | R: rms=%.4f maxV=%.3f)", url.path, rmsD, maxVD, rmsR, maxVR))
     }
+
+    // 15. Same-material over-MAX neck expansion (1x -> 8x MAX) & sideways bunny+notes corner calm (3.5 s)
+    do {
+        let url = outDir.appendingPathComponent("qa15-neck-overmax-and-bunny-calm-60fps.mp4")
+        let assetR = try loadV2Asset("round")
+        let assetB = try loadV2Asset("bunny")
+        let assetN = try loadV2Asset("notes")
+
+        let bR = SolverV3Balloon(id: 1, asset: assetR, initialLinearScale: BalloonCalibration.lambdaStd)
+        bR.gravityAccel = 0.0; bR.neckSoftness = 80.0
+        let mMaxR = bR.referenceMoles().max
+        bR.totalMoles = mMaxR; bR.gas.setTotalMoles(mMaxR)
+        let wR = SolverV3World(balloons: [bR])
+        for _ in 0..<40 { wR.step(dt: dt, walls: []) }
+        bR.translate(by: SIMD2(-bR.areaCentroid().x, -bR.areaCentroid().y))
+
+        let bB = SolverV3Balloon(id: 2, asset: assetB, initialLinearScale: BalloonCalibration.lambdaStd)
+        bB.gravityAccel = 4.2; bB.neckSoftness = 80.0
+        let cB0 = bB.areaCentroid()
+        for i in 0..<bB.vertexCount {
+            let r = bB.positions[i] - cB0
+            let rot = SIMD2<Double>(r.y, -r.x) + cB0
+            bB.positions[i] = rot; bB.xCur[i] = rot; bB.xTilde[i] = rot; bB.lastFittedGoal[i] = rot
+        }
+        let minYB = bB.positions.map(\.y).min() ?? 0.0
+        bB.translate(by: SIMD2(-bB.areaCentroid().x, -minYB))
+        let maxYB = bB.positions.map(\.y).max() ?? 0.28
+
+        let bN = SolverV3Balloon(id: 3, asset: assetN, initialLinearScale: BalloonCalibration.lambdaStd)
+        bN.gravityAccel = 4.2; bN.neckSoftness = 80.0
+        let minYN = bN.positions.map(\.y).min() ?? 0.0
+        bN.translate(by: SIMD2(0.34 - bN.areaCentroid().x, -minYN))
+        let maxYN = bN.positions.map(\.y).max() ?? 0.42
+        let rightX = (bN.positions.map(\.x).max() ?? 0.50) + 0.01
+        let wBN = SolverV3World(balloons: [bB, bN])
+        let floorW = WallObstacleV3.floor(y: 0.0)
+        let rightW = WallObstacleV3.rightWall(x: rightX)
+        let bx0 = bB.areaCentroid().x
+        let startY = max(maxYB, maxYN) + 0.01
+        let targetY = maxYB * 0.56
+
+        let vid = try P5Video(width: vw, height: vh, fps: 60, url: url)
+        let mapL: (Vector2) -> CGPoint = { p in CGPoint(x: 310.0 + CGFloat(p.x) * 620.0, y: 360.0 + CGFloat(p.y) * 620.0) }
+        let mapR: (Vector2) -> CGPoint = { p in CGPoint(x: 840.0 + CGFloat(p.x) * 620.0, y: 120.0 + CGFloat(p.y) * 620.0) }
+        var rmsB = 0.0, rmsN = 0.0
+        for f in 0..<240 {
+            let uOver = min(1.0, Double(f) / 160.0)
+            let mult = 1.0 + 7.0 * uOver // 1x MAX -> 8x MAX
+            bR.totalMoles = mMaxR * mult
+            bR.gas.setTotalMoles(bR.totalMoles)
+            wR.step(dt: dt, walls: [])
+
+            let uPress = min(1.0, Double(f) / 100.0)
+            let wy = startY * (1.0 - uPress) + targetY * uPress
+            let winBN = RoundedRectSDF(rect: BoardRect(x: -0.45, y: wy, width: rightX + 0.36, height: 0.40), cornerRadius: 0.018)
+            wBN.step(dt: dt, walls: [floorW, rightW, .roundedRect(sdf: winBN)])
+
+            var sB = 0.0, sN = 0.0
+            for v in bB.velocities { sB += v.x * v.x + v.y * v.y }
+            for v in bN.velocities { sN += v.x * v.x + v.y * v.y }
+            let curRmsB = sqrt(sB / Double(max(1, bB.vertexCount)))
+            let curRmsN = sqrt(sN / Double(max(1, bN.vertexCount)))
+            if f >= 180 { rmsB = max(rmsB, curRmsB); rmsN = max(rmsN, curRmsN) }
+
+            vid.ctx.setFillColor(CGColor(red: 0.96, green: 0.97, blue: 0.99, alpha: 1))
+            vid.ctx.fill(CGRect(x: 0, y: 0, width: vw, height: vh))
+
+            // Right panel window + floor + right wall
+            let wp0 = mapR(Vector2(x: winBN.rect.minX, y: winBN.rect.minY))
+            let wp1 = mapR(Vector2(x: winBN.rect.maxX, y: winBN.rect.maxY))
+            vid.ctx.setFillColor(CGColor(red: 0.22, green: 0.24, blue: 0.28, alpha: 0.85))
+            vid.ctx.fill(CGRect(x: wp0.x, y: wp0.y, width: wp1.x - wp0.x, height: wp1.y - wp0.y))
+            vid.ctx.setStrokeColor(CGColor(red: 0.15, green: 0.18, blue: 0.22, alpha: 0.85))
+            vid.ctx.setLineWidth(2.5)
+            vid.ctx.move(to: CGPoint(x: 620, y: 120)); vid.ctx.addLine(to: mapR(Vector2(x: rightX, y: 0.0))); vid.ctx.strokePath()
+            vid.ctx.move(to: mapR(Vector2(x: rightX, y: 0.0))); vid.ctx.addLine(to: mapR(Vector2(x: rightX, y: 0.70))); vid.ctx.strokePath()
+
+            drawLoop(vid.ctx, points: p5ToVectors(bR.positions), loops: bR.loops, transform: mapL,
+                     strokeColor: CGColor(red: 0.82, green: 0.22, blue: 0.44, alpha: 1),
+                     fillColor: CGColor(red: 0.99, green: 0.56, blue: 0.70, alpha: 0.72), lineWidth: 2.3)
+            drawLoop(vid.ctx, points: p5ToVectors(bB.positions), loops: bB.loops, transform: mapR,
+                     strokeColor: CGColor(red: 0.08, green: 0.58, blue: 0.68, alpha: 1),
+                     fillColor: CGColor(red: 0.28, green: 0.92, blue: 0.96, alpha: 0.72), lineWidth: 2.3)
+            drawLoop(vid.ctx, points: p5ToVectors(bN.positions), loops: bN.loops, transform: mapR,
+                     strokeColor: CGColor(red: 0.85, green: 0.26, blue: 0.26, alpha: 1),
+                     fillColor: CGColor(red: 0.99, green: 0.54, blue: 0.52, alpha: 0.72), lineWidth: 2.3)
+            let sR = bR.loops[0].start, cR = bR.loops[0].count
+            let wR10 = simd_length(bR.positions[sR + 10] - bR.positions[sR + cR - 11]) * 1000.0
+            drawLabel(vid.ctx, text: String(format: "QA15 L: Round %.1fxMAX (len=%.0fmm w10=%.0fmm) | R: Bunny+Notes Corner (dx=%+.0fmm rms=%.3f/%.3f)",
+                                            mult, bR.currentNeckLength() * 1000.0, wR10, (bB.areaCentroid().x - bx0) * 1000.0, curRmsB, curRmsN),
+                      at: CGPoint(x: 20, y: CGFloat(vh - 34)), fontSize: 14, color: CGColor(red: 0.1, green: 0.12, blue: 0.18, alpha: 1))
+            try vid.push()
+        }
+        try vid.finish()
+        print(String(format: "  Wrote %@ (steady bunnyRms=%.4f notesRms=%.4f)", url.path, rmsB, rmsN))
+    }
     print("QA verification MP4s complete.")
 }

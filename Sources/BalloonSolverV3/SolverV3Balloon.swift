@@ -87,6 +87,10 @@ public final class SolverV3Balloon: @unchecked Sendable {
     /// (empty on convex `round`/`donut`; never includes thin rest-close neck/nozzle walls).
     private let exteriorSelfContactBuckets: [[Int]]
     public let hasExteriorSelfContact: Bool
+    /// Precomputed per-vertex opposing walls across thin interior gas channels (e.g. `notes` beam/stems, `treble` stems)
+    /// to maintain a soft 4 mm minimum ribbon thickness under extreme corner pinches and prevent beam inversion.
+    private let interiorPinchBuckets: [[Int]]
+    public let hasInteriorPinch: Bool
     public var edgeNext: [Int]
     public var edgePrev: [Int]
 
@@ -325,10 +329,12 @@ public final class SolverV3Balloon: @unchecked Sendable {
         }
         self.unscaledKnotPairs = self.knotPairs
 
-        // Precompute per-vertex exterior-air-facing concave self-contact buckets from `safeStd` (empty on round/donut, never touches nozzle/neck)
+        // Precompute per-vertex exterior-air-facing concave self-contact buckets AND interior thin-beam pinch buckets from `safeStd`
         let outerCount = asset.loops.first?.count ?? 0
         var buckets = [[Int]](repeating: [], count: outerCount)
         var anyBucket = false
+        var intBuckets = [[Int]](repeating: [], count: outerCount)
+        var anyIntBucket = false
         if let outer = asset.loops.first, outer.count >= 20 {
             let s = outer.start, c = outer.count
             var sn = [SIMD2<Double>](repeating: SIMD2(0, 1), count: c)
@@ -344,23 +350,57 @@ public final class SolverV3Balloon: @unchecked Sendable {
                 let len = simd_length(sum)
                 nv[k] = len > 1e-9 ? (sum / len) : sn[k]
             }
-            for kA in 8..<(c - 8) {
+            func pointInSafeStdOuter(_ pt: SIMD2<Double>) -> Bool {
+                var inside = false
+                var j = c - 1
+                for i in 0..<c {
+                    let pi = safeStd[s + i], pj = safeStd[s + j]
+                    if ((pi.y > pt.y) != (pj.y > pt.y)) &&
+                       (pt.x < (pj.x - pi.x) * (pt.y - pi.y) / (pj.y - pi.y) + pi.x) {
+                        inside.toggle()
+                    }
+                    j = i
+                }
+                return inside
+            }
+            for kA in 6..<(c - 6) {
                 let pA = safeStd[s + kA]
                 let nA = nv[kA]
-                for kB in 8..<(c - 8) {
-                    if min(abs(kA - kB), c - abs(kA - kB)) < 5 { continue }
+                for kB in 6..<(c - 6) {
+                    let arcGap = min(abs(kA - kB), c - abs(kA - kB))
+                    if arcGap < 3 { continue }
                     let nB = sn[kB]
-                    if simd_dot(nA, nB) >= 0.25 { continue }
+                    let dotN = simd_dot(nA, nB)
                     let diff = pA - safeStd[s + kB]
-                    if simd_dot(diff, nB) > 0.004 && simd_dot(-diff, nA) > 0.004 {
+                    if dotN < 0.25 && simd_dot(diff, nB) > 0.002 && simd_dot(-diff, nA) > 0.002 {
                         buckets[kA].append(kB)
                         anyBucket = true
+                    } else if kA >= 18 && kA < c - 18 && kB >= 18 && kB < c - 18 && arcGap >= 6
+                              && dotN < -0.50 {
+                        let dLen = simd_length(diff)
+                        if dLen > 0.010 && dLen < 0.088
+                           && simd_dot(diff, nB) < -0.008 && simd_dot(-diff, nA) < -0.008 {
+                            let pB = 0.5 * (safeStd[s + kB] + safeStd[s + (kB + 1) % c])
+                            if pointInSafeStdOuter(0.5 * (pA + pB))
+                                && pointInSafeStdOuter(0.75 * pA + 0.25 * pB)
+                                && pointInSafeStdOuter(0.25 * pA + 0.75 * pB) {
+                                intBuckets[kA].append(kB)
+                                anyIntBucket = true
+                            }
+                        }
                     }
                 }
             }
         }
         self.exteriorSelfContactBuckets = buckets
         self.hasExteriorSelfContact = anyBucket
+        if anyBucket {
+            self.interiorPinchBuckets = intBuckets
+            self.hasInteriorPinch = anyIntBucket
+        } else {
+            self.interiorPinchBuckets = []
+            self.hasInteriorPinch = false
+        }
 
         // Precompute geometry-driven neck/shoulder traveling-front profile from `safeStd`
         var nAxis = SIMD2<Double>(0.0, -1.0)
@@ -921,25 +961,27 @@ public final class SolverV3Balloon: @unchecked Sendable {
         return 0.5 * (lo + hi)
     }
 
-    /// Material-law tube stretch ratio (`>= 1.0`) for deep squeeze pressure beyond full front arrival (`rawSqueezeDrive > 1`):
-    /// solves `T(lamStd * r) == T(lamStd) * (1 + 2.6 * excess)` using `material.tensionAndSlope(lambda:)`,
-    /// avoiding both hard caps and runaway infinite elongation.
-    private func materialTubeSqueezeStretchRatio(excessDrive: Double) -> Double {
-        guard excessDrive > 1e-6 else { return 1.0 }
+    /// Same-material latex stretch ratio (`>= 1.0`) for the inflated neck beyond `front == 1.0`:
+    /// Starts at `lamNeck0 = 3.80` (inside the firm rising Mooney-Rivlin regime, well below `lambdaMax = 5.8`)
+    /// and solves `T(lamNeck0 * s) == T(lamNeck0) * pressureRatio` directly on `material.tensionAndSlope(lambda:)`.
+    /// Both over-MAX gas pressure and deep squeeze pressure feed `pressureRatio`, so the neck expands (longer + wider)
+    /// governed by the EXACT SAME latex material curve as the body — smooth at onset with zero artificial ceiling!
+    private func materialNeckPostFrontStretchRatio(pressureRatio: Double) -> Double {
+        guard pressureRatio > 1.0001 else { return 1.0 }
         let tScale = effectiveTensionScale()
-        let lamStd = BalloonCalibration.lambdaStd
-        let tStd = max(material.tensionAndSlope(lambda: lamStd, tensionScale: tScale).tension, 1e-3)
-        let targetT = tStd * (1.0 + 2.6 * excessDrive)
+        let lamNeck0 = min(BalloonCalibration.lambdaStd * 0.80, 3.45)
+        let t0 = max(material.tensionAndSlope(lambda: lamNeck0, tensionScale: tScale).tension, 1e-3)
+        let targetT = t0 * pressureRatio
 
         var lo = 1.0
-        var hi = 1.20
-        while material.tensionAndSlope(lambda: lamStd * hi, tensionScale: tScale).tension < targetT && hi < 6.0 {
+        var hi = 1.25
+        while material.tensionAndSlope(lambda: lamNeck0 * hi, tensionScale: tScale).tension < targetT && hi < 8.0 {
             lo = hi
-            hi *= 1.4
+            hi *= 1.5
         }
-        for _ in 0..<12 {
+        for _ in 0..<14 {
             let mid = 0.5 * (lo + hi)
-            if material.tensionAndSlope(lambda: lamStd * mid, tensionScale: tScale).tension < targetT {
+            if material.tensionAndSlope(lambda: lamNeck0 * mid, tensionScale: tScale).tension < targetT {
                 lo = mid
             } else {
                 hi = mid
@@ -992,6 +1034,7 @@ public final class SolverV3Balloon: @unchecked Sendable {
         }
 
         var bodyScale = 1.0
+        var overMaxMult = 1.0
         var overFillFront = 0.0
         if !isCenterline {
             let p = progressFromMoles(totalMoles)
@@ -1007,7 +1050,7 @@ public final class SolverV3Balloon: @unchecked Sendable {
                 // beyond MAX (`totalMoles > mMax`), solve exact Laplace + `LatexMaterialV3` equilibrium scale!
                 let tOver = min(1.0, p - 1.0)
                 let maxScale = sqrt(max(refMaxArea, 1e-6) / max(refStandardArea, 1e-6))
-                let overMaxMult = totalMoles > mMax ? materialOverMaxLinearScale(forMoles: totalMoles) : 1.0
+                overMaxMult = totalMoles > mMax ? materialOverMaxLinearScale(forMoles: totalMoles) : 1.0
                 bodyScale = (1.0 + tOver * (maxScale - 1.0)) * overMaxMult
                 var cStd = SIMD2<Double>.zero
                 for q in refStandard { cStd += q }
@@ -1178,25 +1221,46 @@ public final class SolverV3Balloon: @unchecked Sendable {
                 let tailRem = (1.0 - front) * LNeckPhys
                 let consumed = front * LNeckPhys
 
-                // Strictly C^1 continuous elongation in BOTH `overFillFront` and `squeezeFront`:
-                // at MAX (`overFillFront == 1.0`), initial window contact starts `extSqueezePart` at EXACTLY 0.0 mm
-                // (zero discontinuous jump!), then grows smoothly and continues uncapped for `rawSqueezeDrive > 1.0`.
+                // Strictly C^1 continuous elongation AND widening in BOTH over-MAX gas pressure and deep squeeze:
+                // - Up to `front == 1.0`, exact approved consuming-front profile (zero jump at MAX squeeze onset).
+                // - Beyond `front == 1.0` (either `totalMoles > mMax` OR `overFillFront + rawSqueezeDrive > 1.0`),
+                //   compute exact same-material stretch ratio `neckPostStretch >= 1.0` from `LatexMaterialV3`:
+                //   both neck length AND neck width keep expanding smoothly with zero artificial hard ceiling!
                 let fullExtOver = max(0.036 * effScale, unscaledMaxExtraNeckLen * 1.15 * effScale)
                 let fullExtSqueeze = (0.018 + 0.056 * pow(softNorm, 1.05)) * linearSizeScale
-                let tubeStretchRatio = (squeezeActive && rawSqueezeDrive > 1.0)
-                    ? materialTubeSqueezeStretchRatio(excessDrive: rawSqueezeDrive - 1.0)
+                let tScaleMat = effectiveTensionScale()
+                let overMaxPRatio: Double
+                if overMaxMult > 1.0001 {
+                    let lamMaxRef = material.lambdaMax * 0.985
+                    let tAtMax = max(material.tensionAndSlope(lambda: lamMaxRef, tensionScale: tScaleMat).tension, 1e-3)
+                    let tAtOver = material.tensionAndSlope(lambda: lamMaxRef * overMaxMult, tensionScale: tScaleMat).tension
+                    let rawOverP = max(1.0, (tAtOver / overMaxMult) / tAtMax)
+                    overMaxPRatio = 1.0 + 0.55 * (rawOverP - 1.0)
+                } else {
+                    overMaxPRatio = 1.0
+                }
+                let excessSqueeze = squeezeActive ? max(0.0, (overFillFront + rawSqueezeDrive) - 1.0) : 0.0
+                // C^1 smooth onset (`u^2 / (3.30 + u)` has zero slope at `u = 0`, linear for large `u`) guarantees
+                // zero discontinuous jump on initial MAX squeeze while continuing strongly uncapped under deep crush!
+                let smoothExcessSq = (excessSqueeze * excessSqueeze) / (3.30 + excessSqueeze)
+                let squeezePRatio = 1.0 + smoothExcessSq * (1.15 + 2.75 * pow(softNorm, 1.05))
+                let combinedPRatio = overMaxPRatio * squeezePRatio
+                let neckPostStretch = combinedPRatio > 1.0001
+                    ? materialNeckPostFrontStretchRatio(pressureRatio: combinedPRatio)
                     : 1.0
                 let extOverPart = fullExtOver * frontShapeFn(overFillFront)
-                let squeezeWeight = 1.0 - 0.45 * sm(overFillFront / 0.50)
+                let squeezeWeight = 1.0 - 0.86 * sm(overFillFront / 0.50)
                 let extSqueezePart = fullExtSqueeze * squeezeWeight * frontShapeFn(squeezeFront)
                 var extConsumed = extOverPart + extSqueezePart
-                if tubeStretchRatio > 1.0 {
-                    extConsumed += fullExtSqueeze * 4.4 * (tubeStretchRatio - 1.0)
+                if neckPostStretch > 1.0 {
+                    // Scale both axial length and radial width smoothly with the same-material latex stretch!
+                    let inflatedLenBase = max(LNeckPhys + fullExtOver, LNeckPhys + fullExtSqueeze)
+                    extConsumed += inflatedLenBase * 1.48 * (neckPostStretch - 1.0)
                 }
                 let Ltot = aNeckTop + consumed + extConsumed + tailRem
                 let xFc = Ltot - tailRem
-                // Gentle material-governed tube widening past front == 1 (elongation still leads widening, no hard cap)
-                let tubeWidthGrow = 1.0 + 0.45 * (tubeStretchRatio - 1.0)
+                // Same-material radial expansion (no artificial width cap): widens progressively alongside elongation
+                let tubeWidthGrow = 1.0 + 1.05 * (neckPostStretch - 1.0)
 
                 var aStd = [Double](repeating: 0.0, count: countJ)
                 var rStd = [Double](repeating: 0.0, count: countJ)
@@ -1224,9 +1288,11 @@ public final class SolverV3Balloon: @unchecked Sendable {
                 let rStrR = abs(simd_dot(out[s + c - 1 - jNt] - orig, pp)) / bodyScaleSafe
                 let rStraightSym = max(rTieSym * 1.25, 0.5 * (rStrL + rStrR))
 
-                let rNeck = min(r0Sym * 0.42, max(0.027 * effScale, r0Sym * 0.31)) * tubeWidthGrow
+                let rNeckBase = min(r0Sym * 0.42, max(0.027 * effScale, r0Sym * 0.31))
+                let rNeck = rNeckBase * tubeWidthGrow
                 let swellU = sm(front / 0.62)
-                let rCap = min(r0Sym * 0.85, rStraightSym + (rNeck - rStraightSym) * (0.14 + 0.86 * pow(swellU, 0.78)))
+                // No artificial `0.85 * r0Sym` width cap: neck radius continues expanding governed by `LatexMaterialV3`!
+                let rCap = rStraightSym + (rNeck - rStraightSym) * (0.14 + 0.86 * pow(swellU, 0.78))
                 let knotArrive = sm((front - 0.75) / 0.25)
                 let rMeet = rStraightSym * (1.0 - knotArrive) + rTieSym * knotArrive
                 let dh = max(0.001, rCap - rMeet)
@@ -1334,8 +1400,14 @@ public final class SolverV3Balloon: @unchecked Sendable {
                         rawCurve.append((x: xx, r: max(lookupBodyR(xx), rFrontFn(xx))))
                     }
                     rawCurve.append((x: Ltot, r: rTie))
+                    // Enforce monotone non-increasing r along the front cap & tail (`x >= xC`); when `rCap <= r0`
+                    // enforce across the entire curve, and when extreme same-material expansion swells `rCap > r0`
+                    // allow the neck barrel to expand smoothly above `r0` without artificial clipping!
+                    let monoStartX = rCap > r0 + 1e-5 ? xC : -Double.infinity
                     for i in 1..<rawCurve.count {
-                        if rawCurve[i].r > rawCurve[i - 1].r { rawCurve[i].r = rawCurve[i - 1].r }
+                        if rawCurve[i].x >= monoStartX && rawCurve[i].r > rawCurve[i - 1].r {
+                            rawCurve[i].r = rawCurve[i - 1].r
+                        }
                     }
 
                     // 2. Uniform 2D arc-length resample (M = 80) for isotropic 2D shoulder fairing
@@ -1405,9 +1477,11 @@ public final class SolverV3Balloon: @unchecked Sendable {
                         }
                         curve[i] = (x: sumX / sumW, r: sumR / sumW)
                     }
-                    // Ironclad monotone non-increasing r and non-decreasing x (zero pinch, zero foldback)
+                    // Ironclad monotone non-decreasing x (zero foldback) and monotone non-increasing r past cap apex
                     for i in 1..<M {
-                        if curve[i].r > curve[i - 1].r { curve[i].r = curve[i - 1].r }
+                        if curve[i].x >= monoStartX && curve[i].r > curve[i - 1].r {
+                            curve[i].r = curve[i - 1].r
+                        }
                         if curve[i].x < curve[i - 1].x { curve[i].x = curve[i - 1].x }
                     }
 
@@ -1454,6 +1528,23 @@ public final class SolverV3Balloon: @unchecked Sendable {
                     let rel = (out[s + k] - midJ2Old) * knotScaleFix
                     let tgt = midJ2New + rel
                     out[s + k] = out[s + k] * (1.0 - amp) + tgt * amp
+                }
+
+                // When gas exceeds `mMax` (over-MAX inflation, NOT squeeze), include the extra over-MAX neck
+                // cross-sectional area in `goalOuterArea` so `projectGasArea` lets BOTH body and neck expand together!
+                if overMaxPRatio > 1.0001 {
+                    var postOuterA2 = 0.0
+                    for k in 0..<c {
+                        let p = out[s + k]
+                        let q = out[s + (k + 1) % c]
+                        postOuterA2 += p.x * q.y - q.x * p.y
+                    }
+                    let postOuterA = max(0.5 * postOuterA2, 1e-6)
+                    // Scale extra neck area smoothly by `overMaxPRatio` contribution only (zero area creation from squeeze!)
+                    let overFrac = (overMaxPRatio - 1.0) / max(combinedPRatio - 1.0, 1e-6)
+                    let extraA = max(0.0, postOuterA - goalOuterArea) * min(1.0, max(0.0, overFrac))
+                    goalOuterArea += extraA
+                    goalNetArea = max(goalOuterArea - goalHoleAreas.reduce(0.0, +), 1e-6)
                 }
             }
         }
@@ -1609,7 +1700,7 @@ public final class SolverV3Balloon: @unchecked Sendable {
                     if tubes[ti].isNeck && neckSoftness > 0.0 && overFillGate > 0.01
                         && (ti >= tubeTipWallBlocked.count || !tubeTipWallBlocked[ti]) {
                         let dPerp = d - dAx * ax
-                        let perpBoost = min(0.75, 0.85 * aw * overFillGate * ultraSoftAtten)
+                        let perpBoost = min(0.84, 0.96 * aw * overFillGate * ultraSoftAtten)
                         d += perpBoost * dPerp
                     }
                     if tubeAllowAxialRelax[ti] && dAx < 0.0 {
@@ -1777,8 +1868,10 @@ public final class SolverV3Balloon: @unchecked Sendable {
         let effGoal = goalOuterArea - hCoupling * goalHoleAreas.reduce(0.0, +)
         let C = effArea - effGoal
 
-        // When compressed (C < 0) with unblocked tubes (neck or free ears), channel displaced cavity volume
-        // preferentially into elongating the free tubes BEFORE bulging out unpressed main-body flanks!
+        // Keep `invMassScratch[i] = 1 / masses[i]` strictly uniform across body & tubes so internal gas pressure
+        // obeys Newton's 3rd Law (`sum m_i * (lam / m_i) * gradA[i] = lam * sum gradA[i] == 0`) identically!
+        // Previously attenuating `invMassScratch` on body vs free ears created an unbalanced rightward propulsion
+        // force on sideways `bunny` that overcame floor friction and slammed `bunny` into neighboring balloons.
         var hasFreeTube = false
         if !grabSpringActive && C < -1e-6 && softness > 0.0 && !tubes.isEmpty {
             for (ti, tube) in tubes.enumerated() {
@@ -1786,29 +1879,6 @@ public final class SolverV3Balloon: @unchecked Sendable {
                 if ti < tubeTipWallBlocked.count && tubeTipWallBlocked[ti] { continue }
                 hasFreeTube = true
                 break
-            }
-        }
-        if hasFreeTube && neckCompressionLoad > 0.10 {
-            let bodyAtten = 1.0 - 0.58 * min(1.0, (neckCompressionLoad - 0.10) / 0.65)
-            let overFillAtten = max(0.0, (totalMoles - cachedStdMoles) / max(cachedMaxMoles - cachedStdMoles, 1e-9))
-            let fadeU = min(1.0, max(0.0, (overFillAtten - 0.15) / 0.35))
-            let fadeGate = fadeU * fadeU * (3.0 - 2.0 * fadeU)
-            for i in 0..<n {
-                let ti = vertexTubeIndex[i]
-                let activeTube = ti >= 0
-                    && !(ti < tubeTipWallBlocked.count && tubeTipWallBlocked[ti])
-                    && !(tubes[ti].isNeck && neckSoftness <= 0.0)
-                if activeTube {
-                    if tubes[ti].isNeck && fadeGate > 0.01 {
-                        let aw = vertexTubeAxialWeight[i]
-                        let u = min(max(aw / 0.25, 0.0), 1.0)
-                        let s = u * u * (3.0 - 2.0 * u)
-                        let blended = bodyAtten + (1.0 - bodyAtten) * s
-                        invMassScratch[i] *= (1.0 - fadeGate) + blended * fadeGate
-                    }
-                } else {
-                    invMassScratch[i] *= bodyAtten
-                }
             }
         }
 
@@ -1829,10 +1899,10 @@ public final class SolverV3Balloon: @unchecked Sendable {
         let excessCrush = max(0.0, crushDef - 0.025)
         let crushU = min(1.0, excessCrush / 0.08)
         let crushSmooth = crushU * crushU * (3.0 - 2.0 * crushU)
-        let boyleMult = 1.0 + 42.0 * excessCrush * excessCrush
+        let boyleMult = 1.0 + 75.0 * excessCrush * excessCrush
         let baseAlpha = (softness >= 100.0 ? 8.0e-5 : (1.8e-5 / max(0.15, tScale))) * boyleMult
         let alpha = baseAlpha / dt2
-        let omegaGas = 1.0 - 0.42 * crushSmooth
+        let omegaGas = 1.0 - 0.56 * crushSmooth
         let lambda = (-C * omegaGas) / max(sumWG2 + alpha, 1e-12)
         if let outer = loops.first, outer.count >= 6 {
             let s = outer.start, c = outer.count
@@ -1840,13 +1910,27 @@ public final class SolverV3Balloon: @unchecked Sendable {
             let disp2R = clampedGasDisp((lambda * invMassScratch[s + c - 3]) * gradA[s + c - 3])
             // Translate the rigid 4-vertex knot lips (`0, 1, c-2, c-1`) by the COMMON mean throat displacement
             // instead of opposing left/right normals (prevents knot-pair tearing & steady-state knot tremor!).
+            // In free space (`neckCompressionLoad < 0.05`), cancel the tiny 4-vertex knot momentum excess so
+            // zero-gravity over-inflation stays dead-centered with zero drift!
             let dispKnot = 0.5 * (disp2L + disp2R)
+            let cancelKnotMom = neckCompressionLoad < 0.05
+            var knotMomExcess = SIMD2<Double>.zero
+            var mTotal = 0.0
+            if cancelKnotMom {
+                for i in 0..<n { mTotal += masses[i] }
+            }
             for i in 0..<n {
+                let rawD = clampedGasDisp((lambda * invMassScratch[i]) * gradA[i])
                 if i == s || i == s + 1 || i == s + c - 1 || i == s + c - 2 {
-                    positions[i] += dispKnot
+                    dispScratch[i] = dispKnot
+                    if cancelKnotMom { knotMomExcess += masses[i] * (dispKnot - rawD) }
                 } else {
-                    positions[i] += clampedGasDisp((lambda * invMassScratch[i]) * gradA[i])
+                    dispScratch[i] = rawD
                 }
+            }
+            let knotComp = (cancelKnotMom && mTotal > 1e-12) ? (knotMomExcess / mTotal) : .zero
+            for i in 0..<n {
+                positions[i] += dispScratch[i] - knotComp
             }
         } else {
             for i in 0..<n {
@@ -1855,12 +1939,12 @@ public final class SolverV3Balloon: @unchecked Sendable {
         }
 
         // Unified 3D axial end-cap pressure redistribution onto every unblocked slender tube (neck + ears/limbs):
-        // No hard tube-length cap — displaced volume pushes free tube tips axially, governed smoothly by the
-        // material stretch curve (`material.tensionAndSlope`), so tubes keep elongating under deep compression!
+        // STRICTLY ZERO-NET-MOMENTUM (Newton's 3rd Law: projects out rigid translation and rotation so asymmetric
+        // ears like `bunny` can NEVER self-propel across the floor or ram continuously into a neighboring balloon!),
+        // and driven purely by genuine gas area deficit (`deficitFrac`) with zero perpetual equilibrium piston.
         if hasFreeTube && lambda > 0.0 {
             let deficitFrac = max(0.0, -C / max(effGoal, 1e-6))
-            let loadDrive = max(0.0, neckCompressionLoad - 0.12)
-            if deficitFrac > 0.008 || loadDrive > 0.05 {
+            if deficitFrac > 0.006 {
                 let softNormNeck = min(max(neckSoftness, 0.0), 100.0) / 100.0
                 let csFit = cos(lastFitAngle), snFit = sin(lastFitAngle)
                 let fittedNeckAxis = SIMD2<Double>(
@@ -1870,6 +1954,8 @@ public final class SolverV3Balloon: @unchecked Sendable {
                 let overFillExcessGas = max(0.0, (totalMoles - cachedStdMoles) / max(cachedMaxMoles - cachedStdMoles, 1e-9))
                 let overFillGasU = min(1.0, max(0.0, (overFillExcessGas - 0.15) / 0.35))
                 let overFillGasGate = overFillGasU * overFillGasU * (3.0 - 2.0 * overFillGasU)
+                for i in 0..<n { dispScratch[i] = .zero }
+                var anyPush = false
                 for (ti, tube) in tubes.enumerated() {
                     if ti < tubeTipWallBlocked.count && tubeTipWallBlocked[ti] { continue }
                     if tube.isNeck && neckSoftness <= 0.0 { continue }
@@ -1903,24 +1989,47 @@ public final class SolverV3Balloon: @unchecked Sendable {
                     let extOver = max(0.0, tubeLam - BalloonCalibration.lambdaStd)
                     let tubeResist = tubeK * (1.0 + 2.2 * extOver * extOver)
 
-                    // During early/mid squeeze (`neckCompressionLoad < 0.65`), the consuming-front `qGoal`
-                    // shapes the rounded inflating neck smoothly without pulling the shoulder into a cone;
-                    // once deeply compressed (`neckCompressionLoad >= 0.65`), drive extra axial end-cap push
-                    // strictly from genuine gas area deficit (`deficitFrac`) so stationary crushed balloons settle
-                    // completely calm with ZERO perpetual equilibrium tremor!
                     let deepNeckU = min(max((neckCompressionLoad - 0.65) / 0.40, 0.0), 1.0)
                     let deepNeckGate = deepNeckU * deepNeckU * (3.0 - 2.0 * deepNeckU)
-                    let earDeficitGate = min(1.0, deficitFrac / 0.006)
-                    let pressDrive = tube.isNeck
-                        ? (deficitFrac * deepNeckGate)
-                        : max(deficitFrac, 0.22 * loadDrive * earDeficitGate)
+                    let pressDrive = tube.isNeck ? (deficitFrac * deepNeckGate) : deficitFrac
                     let gain = tube.isNeck
                         ? (0.045 + 0.135 * pow(softNormNeck, 1.05))
-                        : 0.185
-                    let basePush = min(0.0055 * linearSizeScale, (pressDrive * tube.unscaledRestLength * linearSizeScale * gain) / max(0.8, sqrt(tubeResist)))
+                        : 0.24
+                    let basePush = min(0.0045 * linearSizeScale, (pressDrive * tube.unscaledRestLength * linearSizeScale * gain) / max(0.8, sqrt(tubeResist)))
                     if basePush > 1e-7 {
+                        anyPush = true
                         for (vi, aw) in zip(tube.allVertices, tube.vertexAxialWeight) where aw > 0.01 {
-                            positions[vi] += (basePush * aw) * ax
+                            dispScratch[vi] += (basePush * aw) * ax
+                        }
+                    }
+                }
+                if anyPush {
+                    // Project out net linear AND angular momentum so internal tube push NEVER self-propels the balloon!
+                    var mSum = 0.0
+                    var cMass = SIMD2<Double>.zero
+                    var dMean = SIMD2<Double>.zero
+                    for i in 0..<n {
+                        let mi = masses[i]
+                        mSum += mi
+                        cMass += mi * positions[i]
+                        dMean += mi * dispScratch[i]
+                    }
+                    if mSum > 1e-12 {
+                        cMass /= mSum
+                        dMean /= mSum
+                        var Lz = 0.0
+                        var Iz = 0.0
+                        for i in 0..<n {
+                            let d = dispScratch[i] - dMean
+                            dispScratch[i] = d
+                            let r = positions[i] - cMass
+                            Lz += masses[i] * (r.x * d.y - r.y * d.x)
+                            Iz += masses[i] * (r.x * r.x + r.y * r.y)
+                        }
+                        let om = Iz > 1e-12 ? (Lz / Iz) : 0.0
+                        for i in 0..<n {
+                            let r = positions[i] - cMass
+                            positions[i] += dispScratch[i] - SIMD2<Double>(-om * r.y, om * r.x)
                         }
                     }
                 }
@@ -1942,7 +2051,7 @@ public final class SolverV3Balloon: @unchecked Sendable {
         // across the elongation segment (lam > lambdaStd) and infinite non-rupture extension tail (lam > lambdaTail).
         let baseEdgeAlpha = (softness >= 100.0 ? 5.0e-4 : (4.8e-5 / max(0.15, tScale))) / dt2
         let edgeAlpha = hasWater ? baseEdgeAlpha * 0.45 : baseEdgeAlpha
-        let edgePasses = hasWater ? 6 : 2
+        let edgePasses = hasWater ? 6 : ((!activeSelfContacts.isEmpty || neckCompressionLoad > 0.35) ? 3 : 2)
 
         // 1. Gauss-Seidel XPBD edge passes coupled directly to `material.tensionAndSlope(lambda:)`
         for _ in 0..<edgePasses {
@@ -2044,14 +2153,6 @@ public final class SolverV3Balloon: @unchecked Sendable {
                         let corr = dLag * u
                         positions[vL] += w1 * corr
                         positions[vR] -= w2 * corr
-                    } else if !tube.isNeck && wCur < 0.48 * wGoal {
-                        let w1 = 1.0 / max(masses[vL], 1e-6)
-                        let w2 = 1.0 / max(masses[vR], 1e-6)
-                        let C = wCur - 0.48 * wGoal
-                        let dLag = -C / (w1 + w2 + hoopBaseAlpha * 1.5)
-                        let corr = dLag * u
-                        positions[vL] += w1 * corr
-                        positions[vR] -= w2 * corr
                     }
                 }
             }
@@ -2074,6 +2175,19 @@ public final class SolverV3Balloon: @unchecked Sendable {
             let corr = lam * (d / dist)
             positions[a] -= w1 * corr
             positions[b] += w2 * corr
+        }
+
+        // 2b + 2c: Record free-space CoM before smooth bending & one-sided guards so zero-gravity inflation never drifts!
+        let preserveFreeSpaceCoM = walls.isEmpty && !grabSpringActive && anchorTarget == nil
+        var preCoM = SIMD2<Double>.zero
+        var preMSum = 0.0
+        if preserveFreeSpaceCoM {
+            for i in 0..<n {
+                let mi = masses[i]
+                preMSum += mi
+                preCoM += mi * positions[i]
+            }
+            if preMSum > 1e-12 { preCoM /= preMSum }
         }
 
         // 2b. Zero-rest-bias smooth bending pass anchored to `lastFittedGoal` on smooth outer non-knot vertices,
@@ -2126,8 +2240,15 @@ public final class SolverV3Balloon: @unchecked Sendable {
         enforceMinimumThroatWidth(walls: walls)
         enforceConvexShoulderFillet(walls: walls)
         enforceKnotProtrusion(walls: walls)
+        if preserveFreeSpaceCoM && preMSum > 1e-12 {
+            var postCoM = SIMD2<Double>.zero
+            for i in 0..<n { postCoM += masses[i] * positions[i] }
+            postCoM /= preMSum
+            let shift = preCoM - postCoM
+            for i in 0..<n { positions[i] += shift }
+        }
 
-        // 3. Gentle anti-hairpin turning guard on smooth non-corner vertices
+        // 3. C^1 smooth anti-hairpin turning guard on smooth non-corner vertices (zero bang-bang chatter!)
         for lp in loops where lp.count >= 6 {
             let s = lp.start, c = lp.count
             for k in 0..<c {
@@ -2139,9 +2260,11 @@ public final class SolverV3Balloon: @unchecked Sendable {
                 let cross = em.x * ep.y - em.y * ep.x
                 let dot = em.x * ep.x + em.y * ep.y
                 let theta = atan2(cross, dot)
-                if abs(theta) > 2.05 {
+                let excess = abs(theta) - 2.20
+                if excess > 0.0 {
+                    let u = min(1.0, excess / 0.55)
                     let mid = 0.5 * (positions[im] + positions[ip])
-                    positions[i] += 0.15 * (mid - positions[i])
+                    positions[i] += (0.14 * u * u) * (mid - positions[i])
                 }
             }
         }
@@ -2469,140 +2592,456 @@ public final class SolverV3Balloon: @unchecked Sendable {
         }
     }
 
-    /// Substep-integrated opposing-lobe self-contact repulsion (handles concave clefts on `treble`, `bunny`, `notes`, etc.)
-    /// with smooth relaxation, depenetration bias clamping, and recorded contacts for symmetric velocity damping.
-    public func resolveSelfContactInSubstep(walls: [WallObstacleV3], depenBias: inout [SIMD2<Double>]) {
+    /// Substep-integrated opposing-lobe self-contact repulsion + chunk-accelerated general self-crossing guard
+    /// (handles concave clefts on `treble`, `bunny`, `notes`, etc. AND deep-folded lobe crossings)
+    /// with smooth relaxation, outward-only depenetration bias clamping (zero sign-inversion bounce!), and recorded contacts.
+    public func resolveSelfContactInSubstep(
+        walls: [WallObstacleV3],
+        prevPositions: [SIMD2<Double>],
+        depenBias: inout [SIMD2<Double>]
+    ) {
         activeSelfContacts.removeAll(keepingCapacity: true)
-        guard hasExteriorSelfContact, lastMaxShapeDeviation > 0.008,
+        guard lastMaxShapeDeviation > 0.008,
               let outer = loops.first, outer.count >= 20 else { return }
         let s = outer.start, c = outer.count
-        let hSelf = 0.0014
-        let hRecord = 0.0020
+        let hSelf = 0.0018
+        let hRecord = 0.0026
 
-        var movedAny = false
-        for kA in 8..<(c - 8) {
-            let bucket = exteriorSelfContactBuckets[kA]
-            if bucket.isEmpty { continue }
-            let vA = s + kA
-            let pA = positions[vA]
-
-            var bestKB = -1
-            var bestDist = hRecord
-            var bestSignedD = 0.0
-            var bestT = 0.0
-            var bestNSeg = SIMD2<Double>(0, 1)
-            var crossedKB = -1
-            var crossedNSeg = SIMD2<Double>(0, 1)
-            var crossedNSegA = SIMD2<Double>(0, 1)
-
-            let vANext = s + (kA + 1) % c
-            let pANext = positions[vANext]
-
-            for kB in bucket {
-                let s0 = s + kB
-                let s1 = s + (kB + 1) % c
-                let p0 = positions[s0], p1 = positions[s1]
-                if pA.x < min(p0.x, p1.x) - hRecord || pA.x > max(p0.x, p1.x) + hRecord ||
-                   pA.y < min(p0.y, p1.y) - hRecord || pA.y > max(p0.y, p1.y) + hRecord {
-                    if kA < kB && crossedKB < 0 && ContactIPCMath.segmentsCross(pA, pANext, p0, p1) {
-                        let eB = p1 - p0
-                        let eA = pANext - pA
-                        let lenB = simd_length(eB), lenA = simd_length(eA)
-                        if lenB > 1e-12 && lenA > 1e-12 {
-                            crossedKB = kB
-                            crossedNSeg = SIMD2<Double>(eB.y / lenB, -eB.x / lenB)
-                            crossedNSegA = SIMD2<Double>(eA.y / lenA, -eA.x / lenA)
-                        }
-                    }
-                    continue
-                }
-                let e = p1 - p0
-                let eLen = simd_length(e)
-                guard eLen > 1e-12 else { continue }
-                let nSeg = SIMD2<Double>(e.y / eLen, -e.x / eLen)
-
-                let (dist, t, _) = ContactIPCMath.pointToSegment(p: pA, a: p0, b: p1)
-                let signedD = simd_dot(pA - (p0 + t * e), nSeg)
-                if dist < bestDist && signedD > -0.005 {
-                    bestDist = dist
-                    bestSignedD = signedD
-                    bestT = t
-                    bestKB = kB
-                    bestNSeg = nSeg
-                }
-                if kA < kB && crossedKB < 0 && ContactIPCMath.segmentsCross(pA, pANext, p0, p1) {
-                    let eA = pANext - pA
-                    let lenA = simd_length(eA)
-                    if lenA > 1e-12 {
-                        crossedKB = kB
-                        crossedNSeg = nSeg
-                        crossedNSegA = SIMD2<Double>(eA.y / lenA, -eA.x / lenA)
-                    }
-                }
-            }
-
-            if bestKB >= 0 {
-                let s0 = s + bestKB
-                let s1 = s + (bestKB + 1) % c
-                activeSelfContacts.append(SelfContactRecord(vA: vA, s0: s0, s1: s1, t: bestT, normal: bestNSeg))
-                if bestDist < hSelf || bestSignedD < hSelf {
-                    let rawPen = max(hSelf - bestSignedD, hSelf - bestDist)
-                    let pen = min(0.0016, rawPen * 0.45)
-                    if pen > 1e-7 {
-                        let wA = 1.0 / max(masses[vA], 1e-6)
-                        let w0 = 1.0 / max(masses[s0], 1e-6)
-                        let w1 = 1.0 / max(masses[s1], 1e-6)
-                        let c0 = 1.0 - bestT, c1 = bestT
-                        let denom = wA + c0 * c0 * w0 + c1 * c1 * w1
-                        if denom > 1e-12 {
-                            let lam = pen / denom
-                            let dA = (lam * wA) * bestNSeg
-                            let d0 = -(lam * c0 * w0) * bestNSeg
-                            let d1 = -(lam * c1 * w1) * bestNSeg
-                            positions[vA] += dA
-                            positions[s0] += d0
-                            positions[s1] += d1
-                            // Strip excess positional depenetration from post-substep velocity to eliminate cleft chatter
-                            let biasFrac = pen > 0.0004 ? ((pen - 0.0004) / pen) : 0.0
-                            if biasFrac > 0.0 {
-                                depenBias[vA] += biasFrac * dA
-                                depenBias[s0] += biasFrac * d0
-                                depenBias[s1] += biasFrac * d1
-                            }
-                            movedAny = true
-                        }
-                    }
-                }
-            } else if crossedKB >= 0 {
-                let s0 = s + crossedKB
-                let s1 = s + (crossedKB + 1) % c
-                let shiftA = 0.0009 * crossedNSeg
-                let shiftB = 0.0009 * crossedNSegA
-                positions[vA] += shiftA
-                positions[vANext] += shiftA
-                positions[s0] += shiftB
-                positions[s1] += shiftB
-                depenBias[vA] += shiftA
-                depenBias[vANext] += shiftA
-                depenBias[s0] += shiftB
-                depenBias[s1] += shiftB
-                activeSelfContacts.append(SelfContactRecord(vA: vA, s0: s0, s1: s1, t: 0.5, normal: crossedNSeg))
-                movedAny = true
+        @inline(__always)
+        func clampOutwardBias(_ idx: Int, _ corr: SIMD2<Double>) {
+            let cLen = simd_length(corr)
+            guard cLen > 1e-9 else { return }
+            let dir = corr / cLen
+            // Strip ONLY net outward launch velocity along `dir` (> 0.15 mm/substep); NEVER invert inward cancellation!
+            let netAlong = simd_dot(positions[idx] - prevPositions[idx] - depenBias[idx], dir)
+            if netAlong > 0.00015 {
+                depenBias[idx] += min(cLen, netAlong - 0.00015) * dir
             }
         }
 
-        if movedAny && !walls.isEmpty {
+        let maxSelfDispBase = 0.0038 * linearSizeScale
+        let maxSelfDispCross = 0.0065 * linearSizeScale
+        var selfDisp = [SIMD2<Double>](repeating: .zero, count: c)
+        var selfWeight = [Double](repeating: 0.0, count: c)
+        var nearWallMask = [Bool](repeating: false, count: c)
+        if !walls.isEmpty {
             for k in 0..<c {
-                let vi = s + k
+                let p = positions[s + k]
                 for w in walls {
-                    let (d, n) = w.evaluate(positions[vi])
-                    if d < 0.0 {
-                        let corr = (-d + 2e-5) * n
-                        positions[vi] += corr
-                        depenBias[vi] += corr
+                    if w.evaluate(p).distance < 0.0012 {
+                        nearWallMask[k] = true
+                        break
                     }
                 }
             }
+        }
+
+        @inline(__always)
+        func commitSelfDisp(maxDisp: Double) {
+            let m2 = maxDisp * maxDisp
+            for k in 0..<c where selfWeight[k] > 1e-9 {
+                var avg = selfDisp[k] / max(1.0, selfWeight[k])
+                let l2 = avg.x * avg.x + avg.y * avg.y
+                if l2 > m2 { avg *= maxDisp / sqrt(l2) }
+                let vi = s + k
+                positions[vi] += avg
+                clampOutwardBias(vi, avg)
+            }
+            if !walls.isEmpty {
+                for k in 0..<c where selfWeight[k] > 1e-9 {
+                    let vi = s + k
+                    for w in walls {
+                        let (d, n) = w.evaluate(positions[vi])
+                        if d < 0.0 {
+                            let corr = (-d + 2e-5) * n
+                            positions[vi] += corr
+                            clampOutwardBias(vi, corr)
+                            nearWallMask[k] = true
+                        }
+                    }
+                }
+            }
+        }
+
+        // Exact ray-cast point-in-polygon against `lastFittedGoal` outer loop to distinguish
+        // interior-gas beam pinch inversions (`all 3 chord samples inside`) from exterior-air lobe crossings.
+        @inline(__always)
+        func pointInGoalOuter(_ pt: SIMD2<Double>) -> Bool {
+            var inside = false
+            var j = c - 1
+            for i in 0..<c {
+                let pi = lastFittedGoal[s + i]
+                let pj = lastFittedGoal[s + j]
+                if ((pi.y > pt.y) != (pj.y > pt.y)) &&
+                   (pt.x < (pj.x - pi.x) * (pt.y - pi.y) / (pj.y - pi.y) + pi.x) {
+                    inside.toggle()
+                }
+                j = i
+            }
+            return inside
+        }
+
+        let runGeneralCrossing = lastMaxShapeDeviation > 0.014
+        let chunkSz = 16
+        let nChunks = (c + chunkSz - 1) / chunkSz
+        var cMinX = [Double](repeating: 0, count: nChunks)
+        var cMaxX = [Double](repeating: 0, count: nChunks)
+        var cMinY = [Double](repeating: 0, count: nChunks)
+        var cMaxY = [Double](repeating: 0, count: nChunks)
+
+        // Single-buffer weight-normalized Jacobi passes:
+        // - Pass 0 runs Part A (exterior air cushion) + Part A2 (interior thin-beam cushion) + Part B (exact crossing resolver)
+        //   accumulated simultaneously so 3-layer sandwiched walls settle to midpoint equilibrium without ping-pong!
+        // - Passes 1..5 run ONLY if a crossing remained (`hadCrossingThisPass`), with wall-aware ejection (free edge
+        //   absorbs 100% when the opposing edge is pinned against a static window/wall).
+        for pass in 0..<6 {
+            var passMoved = false
+            var hadCrossingThisPass = false
+            if pass > 0 {
+                for k in 0..<c { selfDisp[k] = .zero; selfWeight[k] = 0.0 }
+            }
+
+            if pass == 0 {
+                // A. Precomputed rest-pose opposing-cleft proximity & repulsion (prevents clefts from ever touching)
+                if hasExteriorSelfContact {
+                    for kA in 6..<(c - 6) {
+                        let bucket = exteriorSelfContactBuckets[kA]
+                        if bucket.isEmpty { continue }
+                        let vA = s + kA
+                        let pA = positions[vA]
+
+                        var bestKB = -1
+                        var bestDist = hRecord
+                        var bestSignedD = 0.0
+                        var bestT = 0.0
+                        var bestNSeg = SIMD2<Double>(0, 1)
+
+                        for kB in bucket {
+                            let s0 = s + kB
+                            let s1 = s + (kB + 1) % c
+                            let p0 = positions[s0], p1 = positions[s1]
+                            if pA.x < min(p0.x, p1.x) - hRecord || pA.x > max(p0.x, p1.x) + hRecord ||
+                               pA.y < min(p0.y, p1.y) - hRecord || pA.y > max(p0.y, p1.y) + hRecord {
+                                continue
+                            }
+                            let e = p1 - p0
+                            let eLen = simd_length(e)
+                            guard eLen > 1e-12 else { continue }
+                            let nSeg = SIMD2<Double>(e.y / eLen, -e.x / eLen)
+
+                            let (dist, t, _) = ContactIPCMath.pointToSegment(p: pA, a: p0, b: p1)
+                            let signedD = simd_dot(pA - (p0 + t * e), nSeg)
+                            if dist < bestDist && signedD > -0.015 {
+                                bestDist = dist
+                                bestSignedD = signedD
+                                bestT = t
+                                bestKB = kB
+                                bestNSeg = nSeg
+                            }
+                        }
+
+                        if bestKB >= 0 {
+                            let kB1 = (bestKB + 1) % c
+                            let s0 = s + bestKB
+                            let s1 = s + kB1
+                            activeSelfContacts.append(SelfContactRecord(vA: vA, s0: s0, s1: s1, t: bestT, normal: bestNSeg))
+                            if bestDist < hSelf || bestSignedD < hSelf {
+                                let rawPen = max(hSelf - bestSignedD, hSelf - bestDist)
+                                let pen = min(0.0040 * linearSizeScale, rawPen * 0.78)
+                                if pen > 1e-7 {
+                                    let rawWA = 1.0 / max(masses[vA], 1e-6)
+                                    let rawW0 = 1.0 / max(masses[s0], 1e-6)
+                                    let rawW1 = 1.0 / max(masses[s1], 1e-6)
+                                    var wA = nearWallMask[kA] ? 0.0 : rawWA
+                                    var w0 = nearWallMask[bestKB] ? 0.0 : rawW0
+                                    var w1 = nearWallMask[kB1] ? 0.0 : rawW1
+                                    let c0 = 1.0 - bestT, c1 = bestT
+                                    var denom = wA + c0 * c0 * w0 + c1 * c1 * w1
+                                    if denom <= 1e-12 {
+                                        wA = rawWA; w0 = rawW0; w1 = rawW1
+                                        denom = wA + c0 * c0 * w0 + c1 * c1 * w1
+                                    }
+                                    if denom > 1e-12 {
+                                        let lam = pen / denom
+                                        if wA > 0.0 {
+                                            selfDisp[kA] += (lam * wA) * bestNSeg
+                                            selfWeight[kA] += 1.0
+                                        }
+                                        if w0 > 0.0 {
+                                            selfDisp[bestKB] -= (lam * c0 * w0) * bestNSeg
+                                            selfWeight[bestKB] += c0
+                                        }
+                                        if w1 > 0.0 {
+                                            selfDisp[kB1] -= (lam * c1 * w1) * bestNSeg
+                                            selfWeight[kB1] += c1
+                                        }
+                                        passMoved = true
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // A2. Precomputed interior thin-beam minimum-thickness cushion (weight-normalized Jacobi with Part A!)
+                if hasInteriorPinch && runGeneralCrossing {
+                    let hInt = 0.0017 * linearSizeScale
+                    let hIntQuery = 0.009 * linearSizeScale
+                    for kA in 18..<(c - 18) {
+                        let bucket = interiorPinchBuckets[kA]
+                        if bucket.isEmpty { continue }
+                        let vA = s + kA
+                        let pA = positions[vA]
+
+                        var bestKB = -1
+                        var bestSignedD = -hInt
+                        var bestT = 0.0
+                        var bestNSeg = SIMD2<Double>(0, 1)
+
+                        for kB in bucket {
+                            let s0 = s + kB
+                            let s1 = s + (kB + 1) % c
+                            let p0 = positions[s0], p1 = positions[s1]
+                            if pA.x < min(p0.x, p1.x) - hIntQuery || pA.x > max(p0.x, p1.x) + hIntQuery ||
+                               pA.y < min(p0.y, p1.y) - hIntQuery || pA.y > max(p0.y, p1.y) + hIntQuery {
+                                continue
+                            }
+                            let e = p1 - p0
+                            let eLen = simd_length(e)
+                            guard eLen > 1e-12 else { continue }
+                            var nSeg = SIMD2<Double>(e.y / eLen, -e.x / eLen)
+                            let ge = lastFittedGoal[s1] - lastFittedGoal[s0]
+                            let geLen = simd_length(ge)
+                            if geLen > 1e-12 {
+                                let gnSeg = SIMD2<Double>(ge.y / geLen, -ge.x / geLen)
+                                if simd_dot(nSeg, gnSeg) < 0.0 { nSeg = -nSeg }
+                            }
+                            let (dist, t, _) = ContactIPCMath.pointToSegment(p: pA, a: p0, b: p1)
+                            if dist >= hIntQuery { continue }
+                            let signedD = simd_dot(pA - (p0 + t * e), nSeg)
+                            if signedD > bestSignedD && signedD < 0.015 {
+                                bestSignedD = signedD
+                                bestT = t
+                                bestKB = kB
+                                bestNSeg = nSeg
+                            }
+                        }
+                        if bestKB >= 0 {
+                            let kB1 = (bestKB + 1) % c
+                            let s0 = s + bestKB
+                            let s1 = s + kB1
+                            let dirIn = -bestNSeg
+                            activeSelfContacts.append(SelfContactRecord(vA: vA, s0: s0, s1: s1, t: bestT, normal: dirIn))
+                            let pen = min(0.0034 * linearSizeScale, (bestSignedD + hInt) * 0.72)
+                            if pen > 1e-7 {
+                                let rawWA = 1.0 / max(masses[vA], 1e-6)
+                                let rawW0 = 1.0 / max(masses[s0], 1e-6)
+                                let rawW1 = 1.0 / max(masses[s1], 1e-6)
+                                var wA = nearWallMask[kA] ? 0.0 : rawWA
+                                var w0 = nearWallMask[bestKB] ? 0.0 : rawW0
+                                var w1 = nearWallMask[kB1] ? 0.0 : rawW1
+                                let c0 = 1.0 - bestT, c1 = bestT
+                                var denom = wA + c0 * c0 * w0 + c1 * c1 * w1
+                                if denom <= 1e-12 {
+                                    wA = rawWA; w0 = rawW0; w1 = rawW1
+                                    denom = wA + c0 * c0 * w0 + c1 * c1 * w1
+                                }
+                                if denom > 1e-12 {
+                                    let lam = pen / denom
+                                    if wA > 0.0 {
+                                        selfDisp[kA] += (lam * wA) * dirIn
+                                        selfWeight[kA] += 1.0
+                                    }
+                                    if w0 > 0.0 {
+                                        selfDisp[bestKB] -= (lam * c0 * w0) * dirIn
+                                        selfWeight[bestKB] += c0
+                                    }
+                                    if w1 > 0.0 {
+                                        selfDisp[kB1] -= (lam * c1 * w1) * dirIn
+                                        selfWeight[kB1] += c1
+                                    }
+                                    passMoved = true
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // B. Fast chunk-AABB exact self-crossing resolver (zero-cost early-out when no segments cross!)
+            if runGeneralCrossing {
+                for ch in 0..<nChunks {
+                    let ks = ch * chunkSz
+                    let ke = min(c, ks + chunkSz)
+                    var mnX = Double.infinity, mxX = -Double.infinity
+                    var mnY = Double.infinity, mxY = -Double.infinity
+                    for k in ks..<ke {
+                        let p0 = positions[s + k]
+                        let p1 = positions[s + (k + 1) % c]
+                        if p0.x < mnX { mnX = p0.x }; if p0.x > mxX { mxX = p0.x }
+                        if p1.x < mnX { mnX = p1.x }; if p1.x > mxX { mxX = p1.x }
+                        if p0.y < mnY { mnY = p0.y }; if p0.y > mxY { mxY = p0.y }
+                        if p1.y < mnY { mnY = p1.y }; if p1.y > mxY { mxY = p1.y }
+                    }
+                    cMinX[ch] = mnX - 0.001; cMaxX[ch] = mxX + 0.001
+                    cMinY[ch] = mnY - 0.001; cMaxY[ch] = mxY + 0.001
+                }
+
+                let maxEject = 0.0060 * linearSizeScale
+                let crossMargin = 0.0012
+                for chA in 0..<nChunks {
+                    let aStart = chA * chunkSz
+                    let aEnd = min(c, aStart + chunkSz)
+                    for chB in chA..<nChunks {
+                        if cMaxX[chA] < cMinX[chB] || cMaxX[chB] < cMinX[chA] ||
+                           cMaxY[chA] < cMinY[chB] || cMaxY[chB] < cMinY[chA] {
+                            continue
+                        }
+                        let bStartBase = chB * chunkSz
+                        let bEnd = min(c, bStartBase + chunkSz)
+                        for kA in aStart..<aEnd {
+                            let kA1 = (kA + 1) % c
+                            let pA0 = positions[s + kA]
+                            let pA1 = positions[s + kA1]
+                            let aMinX = min(pA0.x, pA1.x), aMaxX = max(pA0.x, pA1.x)
+                            let aMinY = min(pA0.y, pA1.y), aMaxY = max(pA0.y, pA1.y)
+                            let bStart = (chA == chB) ? (kA + 2) : bStartBase
+                            if bStart >= bEnd { continue }
+                            for kB in bStart..<bEnd {
+                                let cycDist = min(kB - kA, c - (kB - kA))
+                                if cycDist < 2 { continue }
+                                let kB1 = (kB + 1) % c
+                                let pB0 = positions[s + kB]
+                                let pB1 = positions[s + kB1]
+                                if aMaxX < min(pB0.x, pB1.x) || max(pB0.x, pB1.x) < aMinX ||
+                                   aMaxY < min(pB0.y, pB1.y) || max(pB0.y, pB1.y) < aMinY {
+                                    continue
+                                }
+                                guard ContactIPCMath.segmentsCross(pA0, pA1, pB0, pB1) else { continue }
+                                hadCrossingThisPass = true
+                                passMoved = true
+
+                                if cycDist <= 8 {
+                                    let fwdSpan = (kB1 - kA + c) % c
+                                    let bwdSpan = (kA - kB1 + c) % c
+                                    let arcStart = fwdSpan <= bwdSpan ? kA : kB1
+                                    let arcSpan = min(fwdSpan, bwdSpan)
+                                    if arcSpan >= 2 && arcSpan <= 10 {
+                                        let pStart = positions[s + arcStart]
+                                        let pEnd = positions[s + (arcStart + arcSpan) % c]
+                                        for step in 1..<arcSpan {
+                                            let kk = (arcStart + step) % c
+                                            if kk <= 2 || kk >= c - 3 { continue }
+                                            let u = Double(step) / Double(arcSpan)
+                                            let chordPt = pStart + u * (pEnd - pStart)
+                                            selfDisp[kk] += 0.65 * (chordPt - positions[s + kk])
+                                            selfWeight[kk] += 1.0
+                                        }
+                                        if pass == 0 {
+                                            let midK = (arcStart + arcSpan / 2) % c
+                                            let eChord = pEnd - pStart
+                                            let ecLen = simd_length(eChord)
+                                            if ecLen > 1e-12 {
+                                                let nC = SIMD2<Double>(eChord.y / ecLen, -eChord.x / ecLen)
+                                                activeSelfContacts.append(SelfContactRecord(vA: s + midK, s0: s + arcStart, s1: s + (arcStart + arcSpan) % c, t: 0.5, normal: nC))
+                                            }
+                                        }
+                                    }
+                                } else {
+                                    let eA = pA1 - pA0
+                                    let eB = pB1 - pB0
+                                    let lenA = simd_length(eA), lenB = simd_length(eB)
+                                    guard lenA > 1e-12 && lenB > 1e-12 else { continue }
+                                    let nA = SIMD2<Double>(eA.y / lenA, -eA.x / lenA)
+                                    let nB = SIMD2<Double>(eB.y / lenB, -eB.x / lenB)
+
+                                    let gA0 = lastFittedGoal[s + kA], gA1 = lastFittedGoal[s + kA1]
+                                    let gB0 = lastFittedGoal[s + kB], gB1 = lastFittedGoal[s + kB1]
+                                    let geA = gA1 - gA0, geB = gB1 - gB0
+                                    let gLenA = simd_length(geA), gLenB = simd_length(geB)
+                                    guard gLenA > 1e-12 && gLenB > 1e-12 else { continue }
+                                    let gnA = SIMD2<Double>(geA.y / gLenA, -geA.x / gLenA)
+                                    let gnB = SIMD2<Double>(geB.y / gLenB, -geB.x / gLenB)
+                                    let gMidA = 0.5 * (gA0 + gA1), gMidB = 0.5 * (gB0 + gB1)
+                                    let dAB = gMidB - gMidA
+                                    let dABLen = simd_length(dAB)
+                                    let uAB = dABLen > 1e-9 ? (dAB / dABLen) : gnA
+                                    let probe = min(0.008 * linearSizeScale, 0.30 * dABLen)
+                                    let sideA = pointInGoalOuter(gMidB - probe * uAB) ? -1.0 : 1.0
+                                    let sideB = pointInGoalOuter(gMidA + probe * uAB) ? -1.0 : 1.0
+                                    let wantA = sideA * gnB
+                                    let wantB = sideB * gnA
+                                    let dotAB = simd_dot(nB, wantA)
+                                    let dirA = abs(dotAB) >= 0.25 ? (dotAB >= 0.0 ? nB : -nB) : wantA
+                                    let dotBA = simd_dot(nA, wantB)
+                                    let dirB = abs(dotBA) >= 0.25 ? (dotBA >= 0.0 ? nA : -nA) : wantB
+
+                                    let pinA = nearWallMask[kA] || nearWallMask[kA1]
+                                    let pinB = nearWallMask[kB] || nearWallMask[kB1]
+                                    let shareA = (pinB && !pinA) ? 1.0 : 0.72
+                                    let reactB = (pinB && !pinA) ? 0.20 : 0.50
+                                    let shareB = (pinA && !pinB) ? 1.0 : 0.72
+                                    let reactA = (pinA && !pinB) ? 0.20 : 0.50
+
+                                    let cA0 = simd_dot(pA0 - pB0, dirA)
+                                    let cA1 = simd_dot(pA1 - pB0, dirA)
+                                    if cA0 < 0.0 {
+                                        let mag = min(maxEject, -cA0 + crossMargin)
+                                        let push = (mag * shareA) * dirA
+                                        selfDisp[kA] += push; selfWeight[kA] += 1.0
+                                        let back = (mag * reactB) * dirA
+                                        selfDisp[kB] -= back; selfWeight[kB] += 0.5
+                                        selfDisp[kB1] -= back; selfWeight[kB1] += 0.5
+                                        if pass == 0 {
+                                            activeSelfContacts.append(SelfContactRecord(vA: s + kA, s0: s + kB, s1: s + kB1, t: 0.5, normal: dirA))
+                                        }
+                                    }
+                                    if cA1 < 0.0 {
+                                        let mag = min(maxEject, -cA1 + crossMargin)
+                                        let push = (mag * shareA) * dirA
+                                        selfDisp[kA1] += push; selfWeight[kA1] += 1.0
+                                        let back = (mag * reactB) * dirA
+                                        selfDisp[kB] -= back; selfWeight[kB] += 0.5
+                                        selfDisp[kB1] -= back; selfWeight[kB1] += 0.5
+                                        if pass == 0 {
+                                            activeSelfContacts.append(SelfContactRecord(vA: s + kA1, s0: s + kB, s1: s + kB1, t: 0.5, normal: dirA))
+                                        }
+                                    }
+                                    let cB0 = simd_dot(pB0 - pA0, dirB)
+                                    let cB1 = simd_dot(pB1 - pA0, dirB)
+                                    if cB0 < 0.0 {
+                                        let mag = min(maxEject, -cB0 + crossMargin)
+                                        let push = (mag * shareB) * dirB
+                                        selfDisp[kB] += push; selfWeight[kB] += 1.0
+                                        let back = (mag * reactA) * dirB
+                                        selfDisp[kA] -= back; selfWeight[kA] += 0.5
+                                        selfDisp[kA1] -= back; selfWeight[kA1] += 0.5
+                                        if pass == 0 {
+                                            activeSelfContacts.append(SelfContactRecord(vA: s + kB, s0: s + kA, s1: s + kA1, t: 0.5, normal: dirB))
+                                        }
+                                    }
+                                    if cB1 < 0.0 {
+                                        let mag = min(maxEject, -cB1 + crossMargin)
+                                        let push = (mag * shareB) * dirB
+                                        selfDisp[kB1] += push; selfWeight[kB1] += 1.0
+                                        let back = (mag * reactA) * dirB
+                                        selfDisp[kA] -= back; selfWeight[kA] += 0.5
+                                        selfDisp[kA1] -= back; selfWeight[kA1] += 0.5
+                                        if pass == 0 {
+                                            activeSelfContacts.append(SelfContactRecord(vA: s + kB1, s0: s + kA, s1: s + kA1, t: 0.5, normal: dirB))
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            if passMoved {
+                commitSelfDisp(maxDisp: hadCrossingThisPass ? maxSelfDispCross : maxSelfDispBase)
+            }
+            if !hadCrossingThisPass { break }
         }
     }
 

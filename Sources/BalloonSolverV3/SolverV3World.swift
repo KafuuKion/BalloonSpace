@@ -234,6 +234,9 @@ public final class SolverV3World: @unchecked Sendable {
                             }
                         }
                     }
+                    if !blocked && (stepPairTouched[bi][tube.tipVertex] || stepPairTouched[bi][tube.tipCompanion]) {
+                        blocked = true
+                    }
                     b.tubeTipWallBlocked[ti] = blocked
                 }
             }
@@ -497,13 +500,10 @@ public final class SolverV3World: @unchecked Sendable {
             b.projectEdgesKnotAndUnfold(subDt: dt, walls: walls)
         }
 
-        // 3. Wall & swept-window collision + static/Coulomb friction + substep self-contact
+        // 3. Wall & swept-window collision + static/Coulomb friction
         for bi in 0..<count {
             if balloons[bi].softness <= 0.0 && walls.isEmpty { continue }
             resolveWalls(for: bi, walls: walls, dt: dt, recordContacts: true)
-            if balloons[bi].softness > 0.0 && balloons[bi].hasExteriorSelfContact {
-                balloons[bi].resolveSelfContactInSubstep(walls: walls, depenBias: &depenBias[bi])
-            }
         }
 
         // 4. Symmetric balloon-balloon collision + seam fairing + penetration-free final pass
@@ -543,6 +543,14 @@ public final class SolverV3World: @unchecked Sendable {
                 for bi in 0..<count {
                     resolveWalls(for: bi, walls: walls, dt: dt, recordContacts: false)
                 }
+            }
+        }
+
+        // 4b. Substep self-contact repulsion + general self-crossing guard ONCE per substep (after both walls & peer pairs)
+        // so peer-crushed concave clefts (`notes`, `bunny`, `treble`) stay crossing-free without stacking `depenBias`!
+        for bi in 0..<count {
+            if balloons[bi].softness > 0.0 {
+                balloons[bi].resolveSelfContactInSubstep(walls: walls, prevPositions: prevPositions[bi], depenBias: &depenBias[bi])
             }
         }
 
@@ -622,14 +630,16 @@ public final class SolverV3World: @unchecked Sendable {
                     }
                 }
 
-                // Static floor/wall rest & trapped-squeeze damping: kills ratchet creep & sandwiched micro-jitter
-                // (MUST NOT fire when another balloon is actively colliding with `bi`, or it absorbs collision momentum!)
+                // Static floor/wall rest & trapped-squeeze damping: kills ratchet creep & sandwiched micro-jitter.
+                // Rigid-motion-preserving internal strain damping (`trapStrainDamp`) and normal chatter damping
+                // apply whenever trapped between stationary opposing walls EVEN when touching a peer balloon
+                // (e.g., `bunny` + `notes` pinned in a corner!), without stealing any free-collision momentum.
                 var hasActivePeerContact = false
                 for pc in pairContacts where pc.bodyA == bi || pc.bodyB == bi {
                     hasActivePeerContact = true
                     break
                 }
-                if !wallContacts[bi].isEmpty && !hasActivePeerContact && !b.grabSpringActive && b.anchorTarget == nil {
+                if !wallContacts[bi].isEmpty && !b.grabSpringActive && b.anchorTarget == nil {
                     var hasStaticWall = false
                     var allStaticWalls = true
                     var avgN = SIMD2<Double>.zero
@@ -650,10 +660,11 @@ public final class SolverV3World: @unchecked Sendable {
                         }
                     }
                     // When pressed between opposing stationary walls (e.g. floor + stationary window),
-                    // gently calm residual rigid micro-oscillation, static-wall normal chatter, and internal strain jitter.
+                    // calm residual rigid micro-oscillation, static-wall normal chatter, and internal strain jitter.
                     if hasOpposingWalls && allStaticWalls {
                         let vComSpeed = simd_length(vCom)
-                        if vComSpeed < 0.06 && abs(omega) < 0.55 {
+                        let calmLimit = hasActivePeerContact ? 0.045 : 0.06
+                        if vComSpeed < calmLimit && abs(omega) < 0.55 {
                             let calm = exp(-14.0 * dt)
                             let dVCom = (calm - 1.0) * vCom
                             let dOm = (calm - 1.0) * omega
@@ -662,7 +673,7 @@ public final class SolverV3World: @unchecked Sendable {
                                 b.velocities[i] += dVCom + SIMD2<Double>(-dOm * r.y, dOm * r.x)
                             }
                         }
-                        let trapStrainDamp = exp(-26.0 * dt)
+                        let trapStrainDamp = exp(-55.0 * dt)
                         for i in 0..<n {
                             let r = b.positions[i] - cMass
                             let vRigid = vCom + SIMD2<Double>(-omega * r.y, omega * r.x)
@@ -676,7 +687,7 @@ public final class SolverV3World: @unchecked Sendable {
                             }
                         }
                     }
-                    if hasStaticWall {
+                    if hasStaticWall && !hasActivePeerContact {
                         let nLen = simd_length(avgN)
                         if nLen > 1e-6 {
                             let nUnit = avgN / nLen
@@ -698,8 +709,8 @@ public final class SolverV3World: @unchecked Sendable {
                                     for i in 0..<n {
                                         b.velocities[i] += dampShift
                                     }
-                                    // Cancel horizontal ratchet position drift on resting balloon (unless pushed/grabbed)
-                                    if b.externalForces.allSatisfy({ abs($0.x * tUnit.x + $0.y * tUnit.y) < 1e-4 }) {
+                                    // Cancel horizontal ratchet position drift on freely resting balloon (never when pinched between opposing walls!)
+                                    if !hasOpposingWalls && b.externalForces.allSatisfy({ abs($0.x * tUnit.x + $0.y * tUnit.y) < 1e-4 }) {
                                         var dComTan = 0.0
                                         for i in 0..<n {
                                             let dp = b.positions[i] - prevPositions[bi][i]
@@ -750,7 +761,7 @@ public final class SolverV3World: @unchecked Sendable {
             }
         }
 
-        // 5b. Symmetric self-contact relative velocity damping (eliminates concave-cleft tremor on `treble`, `bunny`, `notes`)
+        // 5b. Symmetric self-contact relative velocity damping (eliminates concave-cleft & thin-beam pinch tremor)
         for bi in 0..<count {
             let b = balloons[bi]
             guard b.softness > 0.0, !b.activeSelfContacts.isEmpty else { continue }
@@ -769,11 +780,27 @@ public final class SolverV3World: @unchecked Sendable {
                 let vRel = vA - vB
                 let vn = vRel.x * n.x + vRel.y * n.y
                 let vTan = vRel - vn * n
-                let dv = -(0.72 * vn) * n - 0.50 * vTan
+                let dv = -(0.86 * vn) * n - 0.68 * vTan
                 let j = dv / denom
                 b.velocities[sc.vA] += wA * j
                 b.velocities[sc.s0] -= (c0 * w0) * j
                 b.velocities[sc.s1] -= (c1 * w1) * j
+            }
+            // Extra local strain calm on active self-contact vertices when pinned against static walls
+            if !wallContacts[bi].isEmpty && !b.grabSpringActive {
+                var mSum = 0.0, vCom = SIMD2<Double>.zero
+                for i in 0..<b.vertexCount {
+                    mSum += b.masses[i]
+                    vCom += b.masses[i] * b.velocities[i]
+                }
+                if mSum > 1e-12 {
+                    vCom /= mSum
+                    for sc in b.activeSelfContacts {
+                        for vi in [sc.vA, sc.s0, sc.s1] {
+                            b.velocities[vi] = vCom + 0.55 * (b.velocities[vi] - vCom)
+                        }
+                    }
+                }
             }
         }
 
@@ -796,12 +823,16 @@ public final class SolverV3World: @unchecked Sendable {
                 let vRel = vACur - vBCur
                 let vn = vRel.x * n.x + vRel.y * n.y
                 let vTan = vRel - vn * n
+                let bothWallPinned = !wallContacts[pc.bodyA].isEmpty && !wallContacts[pc.bodyB].isEmpty
+                let pairDampN = bothWallPinned ? 0.72 : 0.45
+                let pairDampT = bothWallPinned ? 0.55 : 0.35
+                let tanSpeedSqLimit = bothWallPinned ? 0.09 : 0.0225
                 var dv = SIMD2<Double>.zero
                 if vn < 0.0 || abs(vn) < 0.35 {
-                    dv -= (0.45 * vn) * n
+                    dv -= (pairDampN * vn) * n
                 }
-                if (vRel.x * vRel.x + vRel.y * vRel.y) < 0.0225 {
-                    dv -= 0.35 * vTan
+                if (vRel.x * vRel.x + vRel.y * vRel.y) < tanSpeedSqLimit {
+                    dv -= pairDampT * vTan
                 }
                 if dv.x != 0.0 || dv.y != 0.0 {
                     let j = dv / denom
@@ -959,6 +990,18 @@ public final class SolverV3World: @unchecked Sendable {
                     isGrabbed: b.grabSpringActive
                 )
                 for i in 0..<nVerts where hitVertMaskScratch[i] {
+                    let (d, n) = w.evaluate(b.positions[i])
+                    if d < 0.0 {
+                        b.positions[i] += (-d + 2e-5) * n
+                    }
+                }
+            }
+        }
+        // Corner closure: if tangential friction or wall material-order fairing on a later wall slid a vertex
+        // slightly past an earlier wall (e.g. floor + side wall corner), re-project cleanly to strict d >= 0.
+        if walls.count >= 2 && recordContacts {
+            for w in walls {
+                for i in 0..<nVerts {
                     let (d, n) = w.evaluate(b.positions[i])
                     if d < 0.0 {
                         b.positions[i] += (-d + 2e-5) * n
