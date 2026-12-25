@@ -83,6 +83,8 @@ final class BalloonSimulationCoordinator: @unchecked Sendable {
     private var reducedRenderFPS: Int = 20
     private var slowDownFactor: Int = 1
     private var isStopped = false
+    private var displayLinkDriven = false
+    private var displayLinkStepInFlight = false
     private var tickStartTime: Double = ProcessInfo.processInfo.systemUptime
 
     let cadenceCounter = PhysicsCadenceCounter()
@@ -91,6 +93,9 @@ final class BalloonSimulationCoordinator: @unchecked Sendable {
     private(set) var gestureCommandActive = false
     private(set) var effectivePhysicsSettings: PhysicsSettings
 
+    /// Synchronous thread-safe hook invoked on `simQueue` as soon as a new `WorldSnapshot` is ready,
+    /// eliminating the `DispatchQueue.main.async` hop before `CADisplayLink` renders it.
+    var onSnapshotReady: ((WorldSnapshot) -> Void)?
     var onSnapshotPublished: ((WorldSnapshot) -> Void)?
     var onAllQuietChanged: ((Bool) -> Void)?
     var wakeSignalCallback: (() -> Void)?
@@ -190,6 +195,7 @@ final class BalloonSimulationCoordinator: @unchecked Sendable {
         guard !commands.isEmpty else { return .accepted }
         lock.lock()
         let wasQuiet = allQuietFlag
+        let curLevel = powerLevel
         for cmd in commands {
             switch cmd {
             case .grabBegin, .dragBegin, .surfaceForceBegin, .inflateHoldBegin:
@@ -199,12 +205,75 @@ final class BalloonSimulationCoordinator: @unchecked Sendable {
             default:
                 break
             }
+            // Coalesce consecutive high-frequency mouse-drag moves (120-1000 Hz) so a single 60 Hz step
+            // never processes 15 redundant move commands or floods wake callbacks.
+            switch cmd {
+            case .grabMove:
+                if case .grabMove = pendingCommands.last {
+                    pendingCommands[pendingCommands.count - 1] = cmd
+                    continue
+                }
+            case .dragMove:
+                if case .dragMove = pendingCommands.last {
+                    pendingCommands[pendingCommands.count - 1] = cmd
+                    continue
+                }
+            case .surfaceForceMove:
+                if case .surfaceForceMove = pendingCommands.last {
+                    pendingCommands[pendingCommands.count - 1] = cmd
+                    continue
+                }
+            default:
+                break
+            }
             pendingCommands.append(cmd)
         }
-        let needsWake = quietWakeLatch.request() || wasQuiet
+        let latched = quietWakeLatch.request()
+        let needsWake = (wasQuiet || curLevel != .full) && (latched || wasQuiet)
         lock.unlock()
         if needsWake { wakeSignalCallback?() }
         return .accepted
+    }
+
+    /// Enables vsync-locked double-buffered stepping when running at full 1:1 cadence (`powerLevel == .full`,
+    /// `slowDownFactor == 1`, `physicsHz == maxRenderFPS`). Eliminates beat-frequency frame drops between
+    /// an unsynchronized `DispatchSourceTimer` and `CADisplayLink`.
+    func setDisplayLinkDriven(_ enabled: Bool) {
+        simQueue.async { [weak self] in
+            guard let self else { return }
+            self.lock.lock()
+            self.displayLinkDriven = enabled
+            self.lock.unlock()
+            self.rescheduleTimerOnQueue()
+        }
+    }
+
+    /// Kicks one async simulation step for the next vsync frame while the main thread submits the current frame.
+    /// No-op when not in vsync-locked mode or if a step is already in flight on `simQueue`.
+    func stepAsyncFromDisplayLink() {
+        lock.lock()
+        let useLink = displayLinkDriven
+            && !isStopped
+            && powerLevel == .full
+            && slowDownFactor == 1
+            && physicsHz == maxRenderFPS
+        guard useLink, !displayLinkStepInFlight else {
+            lock.unlock()
+            return
+        }
+        displayLinkStepInFlight = true
+        let stepDt = 1.0 / Double(max(1, physicsHz))
+        lock.unlock()
+        simQueue.async { [weak self] in
+            guard let self else { return }
+            defer {
+                self.lock.lock()
+                self.displayLinkStepInFlight = false
+                self.lock.unlock()
+            }
+            guard !self.isStopped else { return }
+            self.stepOnQueue(dt: stepDt)
+        }
     }
 
     func updateObstacles(_ snapshot: ObstacleSnapshot) {
@@ -395,6 +464,9 @@ final class BalloonSimulationCoordinator: @unchecked Sendable {
         allQuietFlag = quiet
         lock.unlock()
 
+        if let ready = onSnapshotReady {
+            ready(snap)
+        }
         if quietChanged {
             let notifyQuiet = onAllQuietChanged
             DispatchQueue.main.async { notifyQuiet?(quiet) }
@@ -417,9 +489,15 @@ final class BalloonSimulationCoordinator: @unchecked Sendable {
         let curRedHz = reducedPhysicsHz
         let curRedFPS = reducedRenderFPS
         let curSlowDown = slowDownFactor
+        let curLinkDriven = displayLinkDriven
         lock.unlock()
 
         if curLevel >= .frozen { return }
+        // In vsync-locked full-speed mode, `CADisplayLink` kicks `stepAsyncFromDisplayLink()` directly
+        // so physics and presentation stay phase-locked with zero beat-frequency frame drops.
+        if curLinkDriven && curLevel == .full && curSlowDown == 1 && curHz == curMaxFPS {
+            return
+        }
 
         let cadence = SimulationPowerCadence(
             level: curLevel,

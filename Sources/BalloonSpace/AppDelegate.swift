@@ -183,8 +183,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         previousAppSettings = s
         let sim = BalloonSimulationCoordinator(settings: s)
         self.simulation = sim
+        sim.onSnapshotReady = { [weak self] snap in
+            guard let self else { return }
+            self.lock.lock()
+            self.latestSnapshot = snap
+            self.lock.unlock()
+        }
         sim.onSnapshotPublished = { [weak self] snap in
             self?.handlePublishedSnapshot(snap)
+        }
+        if !LiquidReleaseBootstrap.isHeadless && !args.contains(where: { Self.diagnosticArguments.contains($0) }) {
+            sim.setDisplayLinkDriven(true)
         }
         sim.onAllQuietChanged = { [weak self] quiet in
             guard let self else { return }
@@ -742,10 +751,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let now = lastFrameTickAt
         let renderFPS = currentPowerLevel == .reduced ? settingsStore.settings.energySavingReducedRenderFPS
                                                       : settingsStore.settings.maxRenderFPS
-        let minInterval = Double(slowDownFactor) / Double(max(renderFPS, 1))
-        // Allow 15% vsync-jitter tolerance so a 60 Hz display link tick arriving 0.2-1.5 ms early
-        // never gets dropped to 30/40 fps on ProMotion or standard 60 Hz displays.
-        if now - lastRenderTime < minInterval * 0.85 { return }
+        let displayHz = max(30, Int(round(1.0 / max(link.duration, 1.0 / 240.0))))
+        // Never self-drop a vsync tick when targeting native display refresh rate (e.g. 60 fps on 60 Hz display);
+        // previously `now - lastRenderTime < minInterval * 0.85` dropped the next vsync frame whenever a single
+        // mouseDragged event delayed a tick by >2.5 ms! Only throttle when intentionally running below displayHz.
+        if slowDownFactor > 1 || renderFPS < displayHz {
+            let minInterval = Double(slowDownFactor) / Double(max(renderFPS, 1))
+            if now - lastRenderTime < minInterval * 0.75 { return }
+        }
         if lastRenderTime > 0 { lastFrameInterval = now - lastRenderTime }
         lastRenderTime = now
 
@@ -753,6 +766,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         layers.windows = latestObstacles.windows
         let snapshot = latestSnapshot
         lock.unlock()
+
+        // Double-buffered vsync pipelining: kick next physics step N+1 on `simQueue` immediately while
+        // the main thread + Metal GPU present ready snapshot N (zero clock beat, locked 60 fps).
+        simulation?.stepAsyncFromDisplayLink()
 
         interaction.updateClickThrough(layers: layers)
         interaction.router.reconcileMarquee()

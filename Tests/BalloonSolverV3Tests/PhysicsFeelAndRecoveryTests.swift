@@ -1984,4 +1984,119 @@ struct PhysicsFeelAndRecoveryTests {
             #expect(steadyRmsD < 0.030 && steadyRmsB < 0.030, "multi-balloon deep press trembled: rmsD=\(steadyRmsD) rmsB=\(steadyRmsB) m/s")
         }
     }
+
+    @Test("Window withdrawal shortens inflated neck plumply without skinny-noodle lag, ears widen plumply, and 20 desktop windows stay fast")
+    func testNeckPlumpWithdrawalWidenedEarsAndDesktopWindowBroadphase() throws {
+        // 1. Sideways bunny pressed hard then window gradually withdraws -> verify neck NEVER thins while staying overly long
+        let asset = try loadAsset("bunny")
+        let b = SolverV3Balloon(id: 1, asset: asset, initialLinearScale: BalloonCalibration.lambdaStd)
+        b.gravityAccel = 4.2
+        b.softness = 50.0
+        b.neckSoftness = 80.0
+        let c0 = b.areaCentroid()
+        for i in 0..<b.vertexCount {
+            let r = b.positions[i] - c0
+            let rot = SIMD2<Double>(r.y, -r.x) + c0
+            b.positions[i] = rot; b.xCur[i] = rot; b.xTilde[i] = rot; b.lastFittedGoal[i] = rot
+        }
+        b.translate(by: SIMD2(-b.areaCentroid().x, -(b.positions.map(\.y).min() ?? 0.0)))
+        let world = SolverV3World(balloons: [b])
+
+        let s = b.loops[0].start
+        let c = b.loops[0].count
+        let jBase = min(14, c / 4)
+        func neckLenAndMidWidth() -> (lenMM: Double, midWidthMM: Double) {
+            let nt = 0.5 * (b.positions[s + jBase] + b.positions[s + c - 1 - jBase])
+            let km = 0.5 * (b.positions[s + 1] + b.positions[s + c - 2])
+            let len = simd_length(km - nt) * 1000.0
+            let w8 = simd_length(b.positions[s + 8] - b.positions[s + c - 1 - 8]) * 1000.0
+            let w10 = simd_length(b.positions[s + 10] - b.positions[s + c - 1 - 10]) * 1000.0
+            return (len, 0.5 * (w8 + w10))
+        }
+
+        let restGeom = neckLenAndMidWidth()
+        let fullH = (b.positions.map(\.y).max() ?? 0.30)
+        var peakLenMM = restGeom.lenMM
+        var peakWidthMM = restGeom.midWidthMM
+        var minAspectDuringWithdraw = Double.infinity
+        var worstX = 0
+
+        // 0..100: press down to 40% height; 100..150: hold; 150..240: withdraw smoothly upward; 240..300: settle
+        for f in 0..<300 {
+            let topY: Double
+            if f < 100 {
+                let u = Double(f) / 100.0
+                topY = fullH + 0.05 - u * (fullH * 0.60 + 0.05)
+            } else if f < 150 {
+                topY = fullH * 0.40
+            } else if f < 240 {
+                let u = Double(f - 150) / 90.0
+                topY = fullH * 0.40 + u * (fullH * 0.80)
+            } else {
+                topY = fullH * 1.20
+            }
+            let winWall = WallObstacleV3.roundedRect(
+                sdf: RoundedRectSDF(rect: BoardRect(x: -0.90, y: topY, width: 1.80, height: 0.40), cornerRadius: 0.012),
+                velocity: f < 100 ? SIMD2(0, -0.10) : (f >= 150 && f < 240 ? SIMD2(0, 0.14) : .zero)
+            )
+            world.step(dt: 1.0 / 60.0, walls: [.floor(y: 0.0), winWall], maxNewton: 6)
+            let xCount = countSelfCrossings(b.positions, loops: b.loops)
+            if xCount > worstX { worstX = xCount }
+            let g = neckLenAndMidWidth()
+            if f >= 95 && f <= 150 {
+                peakLenMM = max(peakLenMM, g.lenMM)
+                peakWidthMM = max(peakWidthMM, g.midWidthMM)
+            }
+            // During active withdrawal while neck is still significantly elongated (> rest + 12mm),
+            // mid-neck width-to-length ratio must stay plump (never collapse into a skinny noodle!)
+            if f >= 152 && f <= 230 && g.lenMM > restGeom.lenMM + 12.0 {
+                let aspect = g.midWidthMM / max(g.lenMM, 1.0)
+                if aspect < minAspectDuringWithdraw { minAspectDuringWithdraw = aspect }
+            }
+        }
+        let endGeom = neckLenAndMidWidth()
+        print(String(format: "[QA NeckWithdraw] rest=(L=%.1f,W=%.1f) peak=(L=%.1f,W=%.1f) end=(L=%.1f,W=%.1f) minWithdrawAspect=%.3f x=%d",
+                     restGeom.lenMM, restGeom.midWidthMM, peakLenMM, peakWidthMM, endGeom.lenMM, endGeom.midWidthMM, minAspectDuringWithdraw, worstX))
+
+        #expect(worstX == 0, "neck withdrawal self-crossed: \(worstX)")
+        #expect(peakWidthMM > restGeom.midWidthMM * 2.2, "inflated neck should swell plumply wide: peakW=\(peakWidthMM) restW=\(restGeom.midWidthMM)")
+        #expect(minAspectDuringWithdraw.isFinite && minAspectDuringWithdraw >= 0.42, "neck thinned without shortening during withdrawal: minAspect=\(minAspectDuringWithdraw)")
+        #expect(abs(endGeom.lenMM - restGeom.lenMM) < 12.0, "neck failed to retract cleanly after withdrawal: endL=\(endGeom.lenMM) restL=\(restGeom.lenMM)")
+
+        // 2. Desktop 20-window AABB broadphase benchmark (3 touching balloons + 20 desktop windows)
+        let rA = try loadAsset("round")
+        let dA = try loadAsset("donut")
+        let bA = try loadAsset("bunny")
+        let b1 = SolverV3Balloon(id: 1, asset: rA, initialLinearScale: BalloonCalibration.lambdaStd)
+        let b2 = SolverV3Balloon(id: 2, asset: dA, initialLinearScale: BalloonCalibration.lambdaStd)
+        let b3 = SolverV3Balloon(id: 3, asset: bA, initialLinearScale: BalloonCalibration.lambdaStd)
+        b1.translate(by: SIMD2(-0.18, 0.22))
+        b2.translate(by: SIMD2(0.08, 0.22))
+        b3.translate(by: SIMD2(0.32, 0.24))
+        let deskWorld = SolverV3World(balloons: [b1, b2, b3])
+        var deskWalls: [WallObstacleV3] = [
+            .floor(y: 0.0), .ceiling(y: 1.2), .leftWall(x: -1.0), .rightWall(x: 1.0)
+        ]
+        // 20 typical macOS desktop windows distributed across a 4K screen
+        for wi in 0..<20 {
+            let wx = -0.95 + Double(wi % 5) * 0.38
+            let wy = 0.55 + Double(wi / 5) * 0.16
+            deskWalls.append(.roundedRect(
+                sdf: RoundedRectSDF(rect: BoardRect(x: wx, y: wy, width: 0.32, height: 0.14), cornerRadius: 0.01)
+            ))
+        }
+        for _ in 0..<20 { deskWorld.step(dt: 1.0 / 60.0, walls: deskWalls, maxNewton: 6) }
+        var stepTimesMS: [Double] = []
+        stepTimesMS.reserveCapacity(60)
+        for _ in 0..<60 {
+            let t0 = ProcessInfo.processInfo.systemUptime
+            deskWorld.step(dt: 1.0 / 60.0, walls: deskWalls, maxNewton: 6)
+            stepTimesMS.append((ProcessInfo.processInfo.systemUptime - t0) * 1000.0)
+        }
+        stepTimesMS.sort()
+        let medMS = stepTimesMS[stepTimesMS.count / 2]
+        let p95MS = stepTimesMS[Int(Double(stepTimesMS.count - 1) * 0.95)]
+        print(String(format: "[QA Desk20Win] 3 balloons + 20 desktop windows: median=%.3f ms/step p95=%.3f ms/step", medMS, p95MS))
+        #expect(medMS < 3.0, "3 balloons + 20 desktop windows too slow: median=\(medMS) ms/step")
+    }
 }

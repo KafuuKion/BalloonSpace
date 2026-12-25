@@ -87,6 +87,31 @@ public enum WallObstacleV3: Sendable, Equatable {
         }
     }
 
+    /// Conservative AABB broadphase test: returns `false` ONLY when every point in `[minX, maxX] x [minY, maxY]`
+    /// is guaranteed to have `evaluate(p).distance >= margin`.
+    @inline(__always)
+    public func mayOverlapAABB(minX: Double, maxX: Double, minY: Double, maxY: Double, margin: Double = 0.005) -> Bool {
+        switch self {
+        case let .halfPlane(normal, offset):
+            let cx = normal.x >= 0.0 ? minX : maxX
+            let cy = normal.y >= 0.0 ? minY : maxY
+            return (cx * normal.x + cy * normal.y - offset) < margin
+        case let .roundedRect(sdf, slack, _, _):
+            let pad = max(0.0, margin - slack)
+            let r = sdf.rect
+            return maxX >= r.minX - pad && minX <= r.maxX + pad
+                && maxY >= r.minY - pad && minY <= r.maxY + pad
+        case let .displayUnion(rects):
+            for r in rects {
+                if minX >= r.minX + margin && maxX <= r.maxX - margin
+                    && minY >= r.minY + margin && maxY <= r.maxY - margin {
+                    return false
+                }
+            }
+            return true
+        }
+    }
+
     @inline(__always)
     public func evaluate(_ p: SIMD2<Double>) -> (distance: Double, normal: SIMD2<Double>) {
         switch self {

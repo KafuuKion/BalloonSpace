@@ -1,22 +1,21 @@
 # BalloonSpace当前状态
 
-本页记录 BalloonSpace 2D。2026-12-23 在 `refactor/2d-solver` 分支完成 **BalloonSpace V3 全量重构（Phase 1–4）** 并保留历史 1.5.x 记录于下方。
+本页记录 BalloonSpace 2D。2026-12-23 至 2026-12-25 在 `refactor/2d-solver` 分支完成 **BalloonSpace V3 全量重构（Phase 1–4 + 实机体验精调至 `2.0.0 build 175`）** 并保留历史 1.5.x 记录于下方。
 
 现行需求与约束见[确认需求](docs/requirements/confirmed-current.md)、[约束](docs/requirements/constraints.md)、[长期用户要求](docs/requirements/user-guidance-20261030/README.md)与 [V3 重构蓝图与约束](docs/refactor/v3-refactor-blueprint-and-constraints.md)。
 
-## V3 重构完成状态（2026-12-23，`refactor/2d-solver`）
+## V3 重构完成状态（2026-12-25，`refactor/2d-solver` `2.0.0 build 175`）
 
 - **核心物理与几何**：
-  - Schema v2 单一资产合约（`balloonmesh/2.0`，[Resources/meshes-v2](Resources/meshes-v2)），7 族统一按弧长平滑重采样、零负权重调和内部网格（`0f990097`）。
-  - `BalloonSolverV3`（[Sources/BalloonSolverV3](Sources/BalloonSolverV3)）：Implicit BDF1 + Arrow-Bordered Cyclic-Banded LDL^T PCG + Teran SPD 弹性斜率 + 2D IPC/CCD 接触、零负体积、零自交、零 `-enforce-exclusivity=unchecked`（`0fc28026`、`90b397d6`、`91c2c4f5`）。
+  - Schema v2 单一资产合约（`balloonmesh/2.0`，[Resources/meshes-v2](Resources/meshes-v2)），7 族统一 D3 直颈与清晰肩部转角、零负权重调和内部网格、均匀肩部渲染透明度。
+  - `BalloonSolverV3`（[Sources/BalloonSolverV3](Sources/BalloonSolverV3)）：Implicit/XPBD 统一材料曲线驱动（`LatexMaterialV3` 无硬上限拉伸、消耗式圆润颈部前沿、耳/颈加宽与撤窗同步回缩、对向对称 Jacobi 多球接触、AABB 桌面多窗粗筛、零负体积、零自交、零 `-enforce-exclusivity=unchecked`）。
   - **Wet-Cavity Hydrostatics**（Phase 4.1）：倾角晃动摆 + 精确 Sutherland-Hodgman 水线二分 + 散度定理边界静水压与浸没惯性质量分布，`LiquidSurfaceSnapshot` 直通 Metal 着色器，无双算重力。
-  - **SVG v2 Single Contract**（Phase 4.2）：新增 [Sources/BalloonMeshKit/SVGv2Pipeline.swift](Sources/BalloonMeshKit/SVGv2Pipeline.swift)，支持简单与带孔 SVG 一步生成 `BalloonMeshAssetV2` 并接入 `CustomShapeRuntimeSession` / `BalloonSimulationCoordinator`。
-- **渲染与协调器收口**：单 pass memoryless 4x MSAA Metal 渲染管线 + `BalloonRenderer` 直传 V2 interior（`4806c1f8`）；`AppDelegate` 收口为 4 个职责清晰的协调器并删除 55+ 个退役旧文件与 `sidepress-probe`（`bc5343fb`、`91c2c4f5`），完整保留 `packaging/Info.plist` (`dev.kion.balloonspace`) 与 `packaging/SVGNext-Info.plist` (`com.balloonspace.svg-next-candidate`)。
-- **最近一次 Release 全量核验（2026-12-23）**：
-  - `scripts/dev/run_release_tests.sh --disable-sandbox --filter "BalloonCoreTests|BalloonMeshKitTests|BalloonSolverV3Tests|BalloonSpaceAppTests"`：4 个目标 29 suites **137/137 全部通过**（`BalloonSpaceAppTests` 68/68、`BalloonSolverV3Tests` 15/15、`BalloonMeshKitTests` 26/26、`BalloonCoreTests` 28/28 含 1 项预期 skip `testGasMolarMassOverride`）。
-  - `swift build -c release --product BalloonSpace --product balloonctl`：编译通过（`2.06s`）。
-  - `v3-verify --phase2`：CPU 单球 `round` median `0.896 ms/step`（p95 `0.972 ms`）、`donut` median `1.310 ms/step`（p95 `1.420 ms`）、3 球接触 median `3.874 ms/step`；7 族 `hsqz100` / 地面弹跳 / 双球接触 / `notes` 充气 / 极端甩动全部 PASS（`maxWallPen=0.000mm`、`selfX=0`、`interCrossings=0`、`tightContactGap=0.08mm`）。
-  - Metal 视觉与 60 fps 视频均通过 `read_file` 逐帧抽检（位于 `$TMPDIR/balloonspace-phase2-verify/`、`$TMPDIR/balloonspace-phase3-verify/`、`$TMPDIR/balloonspace-phase4-verify/`）；可用磁盘空间 `51 Gi`（远高于 10 GiB 下限），远端仅 `origin/main` 与 `origin/refactor/2d-solver` 两个分支。
+  - **SVG v2 Single Contract**（Phase 4.2）：新增 [Sources/BalloonMeshKit/SVGv2Pipeline.swift](Sources/BalloonMeshKit/SVGv2Pipeline.swift)（目前核心库与测试已完备，App 端自定义形状向导接线待收口）。
+- **渲染、交互与设置收口**：单 pass memoryless 4x MSAA Metal 渲染管线 + `CADisplayLink` 双缓冲帧同步流水线；macOS 26/27 Liquid Glass 原生 `NavigationSplitView` + `.formStyle(.grouped)` 7 分类设置面板；4K 大屏跨屏逻辑分辨率自动缩放；Snipaste (`level 103/104`) 与系统截图 `screencaptureui` 窗口选择器避让；`AppDelegate` 收口为 4 个职责清晰的协调器，完整保留 `packaging/Info.plist` (`dev.kion.balloonspace`) 与 `packaging/SVGNext-Info.plist` (`com.balloonspace.svg-next-candidate`)。
+- **最近一次 Release 全量核验（2026-12-25，`2.0.0 build 175`）**：
+  - `BALLOON_TEST_JOBS=8 bash scripts/dev/run_release_tests.sh`：4 个目标 32 suites **178/178 全部通过**（`BalloonSpaceAppTests` 78/78、`BalloonSolverV3Tests` 46/46、`BalloonMeshKitTests` 26/26、`BalloonCoreTests` 28/28 含 1 项预期 skip `testGasMolarMassOverride`）。
+  - 性能指标：`1x round` `0.332 ms/step`、`1x donut` `0.558 ms/step`、3 球接触 `1.648 ms/step`、3 球 + 20 桌面窗口 `median = 2.333 ms/step`（`p95 = 2.973 ms/step`）；Metal 4x MSAA GPU `0.21–0.33 ms/frame`（零稳态堆分配）。
+  - **尚未合入 `main` 的收尾门禁**：合并 `refactor/2d-solver -> main` 并打里程碑 Tag、按用户决策清理旧版残留（`Resources/meshes/*.balloonmesh`、`Resources/NC7`、`Resources/R141Owned`、旧 NC7/Pressure 兼容代码）及确认是否补接剩余需求缺口（Force Touch 压力、应用/热压节能接线、`SVGv2Pipeline` 接向导、绳中段拖拽）。
 
 ## 源码和交付身份（历史记录）
 

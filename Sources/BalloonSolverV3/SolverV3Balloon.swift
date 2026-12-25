@@ -147,6 +147,7 @@ public final class SolverV3Balloon: @unchecked Sendable {
     private let unscaledBellyRadius: Double
     private let unscaledNeckSliceLen: [Double]
     public var neckCompressionLoad: Double = 0.0
+    public var isNeckRetracting: Bool = false
     /// Wall/window body compression load driving non-neck tubular ears (`bunny` & `rabbit-cookie`) smoothly without peer recoil.
     public var earCompressionLoad: Double = 0.0
 
@@ -1240,7 +1241,7 @@ public final class SolverV3Balloon: @unchecked Sendable {
                 //   compute exact same-material stretch ratio `neckPostStretch >= 1.0` from `LatexMaterialV3`:
                 //   both neck length AND neck width keep expanding smoothly with zero artificial hard ceiling!
                 let fullExtOver = max(0.036 * effScale, unscaledMaxExtraNeckLen * 1.15 * effScale)
-                let fullExtSqueeze = (0.018 + 0.056 * pow(softNorm, 1.05)) * linearSizeScale
+                let fullExtSqueeze = (0.016 + 0.050 * pow(softNorm, 1.05)) * linearSizeScale
                 let tScaleMat = effectiveTensionScale()
                 let overMaxPRatio: Double
                 if overMaxMult > 1.0001 {
@@ -1266,14 +1267,14 @@ public final class SolverV3Balloon: @unchecked Sendable {
                 let extSqueezePart = fullExtSqueeze * squeezeWeight * frontShapeFn(squeezeFront)
                 var extConsumed = extOverPart + extSqueezePart
                 if neckPostStretch > 1.0 {
-                    // Scale both axial length and radial width smoothly with the same-material latex stretch!
+                    // Balanced plump same-material stretch: prioritize radial widening (1.60) over axial elongation (1.20)
                     let inflatedLenBase = max(LNeckPhys + fullExtOver, LNeckPhys + fullExtSqueeze)
-                    extConsumed += inflatedLenBase * 1.48 * (neckPostStretch - 1.0)
+                    extConsumed += inflatedLenBase * 1.20 * (neckPostStretch - 1.0)
                 }
                 let Ltot = aNeckTop + consumed + extConsumed + tailRem
                 let xFc = Ltot - tailRem
-                // Same-material radial expansion (no artificial width cap): widens progressively alongside elongation
-                let tubeWidthGrow = 1.0 + 1.05 * (neckPostStretch - 1.0)
+                // Same-material radial expansion (no artificial width cap): widens generously alongside elongation
+                let tubeWidthGrow = 1.0 + 1.60 * (neckPostStretch - 1.0)
 
                 var aStd = [Double](repeating: 0.0, count: countJ)
                 var rStd = [Double](repeating: 0.0, count: countJ)
@@ -1610,18 +1611,18 @@ public final class SolverV3Balloon: @unchecked Sendable {
                             guard axLen > 1e-6 else { continue }
                             let ax = rawAx / axLen
                             let pp = SIMD2<Double>(-ax.y, ax.x)
-                            let axScale = 1.0 + 1.18 * localEarExcess
-                            let radGrowMax = 0.40 * localEarExcess
+                            let axScale = 1.0 + 0.72 * localEarExcess
+                            let radGrowMax = 0.88 * localEarExcess
                             for (idxV, vi) in tube.allVertices.enumerated() {
                                 let aw = idxV < tube.vertexAxialWeight.count ? tube.vertexAxialWeight[idxV] : 1.0
                                 guard aw > 1e-4 else { continue }
                                 let rel = out[vi] - baseMid
                                 let aCoord = simd_dot(rel, ax)
                                 let rCoord = simd_dot(rel, pp)
-                                // Elongate smoothly along ear axis (vanishes naturally at `aCoord <= 0` root)
-                                // and plump radially away from the ear-root cleft so adjacent ears stay smooth & non-crossing.
-                                let aNew = aCoord > 0.0 ? (aCoord * (1.0 + (axScale - 1.0) * smEar(aw / 0.20))) : aCoord
-                                let rNew = rCoord * (1.0 + radGrowMax * smEar((aw - 0.08) / 0.45))
+                                // Elongate smoothly along ear axis and plump generously radially away from the
+                                // ear-root cleft so ears swell plump & wide without ear-vs-ear crossing.
+                                let aNew = aCoord > 0.0 ? (aCoord * (1.0 + (axScale - 1.0) * smEar(aw / 0.22))) : aCoord
+                                let rNew = rCoord * (1.0 + radGrowMax * smEar((aw - 0.06) / 0.30))
                                 out[vi] = baseMid + aNew * ax + rNew * pp
                             }
                         }
@@ -1737,22 +1738,15 @@ public final class SolverV3Balloon: @unchecked Sendable {
         // For the neck (`tube.isNeck`), use the rigid Procrustes-fitted body neck axis so sideways compression
         // pushing one shoulder down never creates a positive-feedback banana-curl bend on the unpressed neck!
         let overFillExcess = max(0.0, (totalMoles - cachedStdMoles) / max(cachedMaxMoles - cachedStdMoles, 1e-9))
-        let effPressLoad = max(neckCompressionLoad, overFillExcess)
         let overFillU = min(1.0, max(0.0, (overFillExcess - 0.15) / 0.35))
         let overFillGate = overFillU * overFillU * (3.0 - 2.0 * overFillU)
-        // At normal inflation (`overFillExcess == 0`), neck relaxes smoothly from load > 0.04 (exact build-169 feel);
-        // at MAX (`overFillExcess >= 1`), delay axial relaxation to load > 0.35 so the pre-inflated MAX neck stays straight!
-        let relaxStart = 0.04 + 0.31 * overFillGate
-        let neckRelaxLoad = min(1.0, max(0.0, (neckCompressionLoad - relaxStart) / 0.45))
-        let softNormNeck = min(max(neckSoftness, 0.0), 100.0) / 100.0
         let ultraSoftAtten = 1.0 - 0.55 * min(1.0, max(0.0, (softness - 80.0) / 20.0))
         let fittedNeckAxis = SIMD2<Double>(
             cs * unscaledNeckAxis.x - sn * unscaledNeckAxis.y,
             sn * unscaledNeckAxis.x + cs * unscaledNeckAxis.y
         )
         var tubeAxes = [SIMD2<Double>](repeating: .zero, count: tubes.count)
-        var tubeAllowAxialRelax = [Bool](repeating: false, count: tubes.count)
-        if effPressLoad > 0.04 && !tubes.isEmpty {
+        if !tubes.isEmpty {
             for (ti, tube) in tubes.enumerated() {
                 if tube.isNeck && neckSoftness <= 0.0 { continue }
                 let baseMid = 0.5 * (positions[tube.baseLeft] + positions[tube.baseRight])
@@ -1764,10 +1758,8 @@ public final class SolverV3Balloon: @unchecked Sendable {
                     let mixRaw = liveAx * (1.0 - overFillGate) + fittedNeckAxis * overFillGate
                     let ml = simd_length(mixRaw)
                     tubeAxes[ti] = ml > 1e-5 ? (mixRaw / ml) : fittedNeckAxis
-                    tubeAllowAxialRelax[ti] = neckRelaxLoad > 0.01
                 } else if l > 1e-5 {
                     tubeAxes[ti] = raw / l
-                    tubeAllowAxialRelax[ti] = tube.isNeck ? (neckRelaxLoad > 0.01) : true
                 }
             }
         }
@@ -1783,32 +1775,38 @@ public final class SolverV3Balloon: @unchecked Sendable {
         for i in 0..<n {
             let localBeta = betaBase * wetScale
             var d = (lastFittedGoal[i] - positions[i]) * localBeta
-            // Anisotropic axial relaxation on pressurized tubes (neck + bunny/rabbit-cookie ears + SVG limbs):
-            // - Deeply squeezed tubes relax outward axial pull-back so material-curve stretching governs elongation.
+            // Tube alignment & synchronized retraction (neck + ears/limbs):
             // - Unblocked pressurized necks keep firm transverse alignment toward the rigid fitted neck axis so
-            //   sideways body compression never kinks or bends the unpressed MAX neck into an upward hook!
+            //   sideways body compression never kinks or bends the unpressed MAX neck into an upward hook.
+            // - Never suppress axial retraction (`dAx < 0`) relative to radial thinning: `computeAuthoredGoal`
+            //   already drives uncapped same-material tube stretch, and suppressing axial pull-back previously
+            //   caused the neck to thin out radially BEFORE shortening axially on window withdrawal!
+            // - When a stretched tube is actively retracting (`dAx < 0`), gently prioritize axial shortening
+            //   over radial collapse so the retracting neck stays plump and proportional until it shrinks back.
             let ti = vertexTubeIndex[i]
             if ti >= 0 {
                 let aw = vertexTubeAxialWeight[i]
                 if aw > 0.02 {
                     let ax = tubeAxes[ti]
                     let dAx = simd_dot(d, ax)
+                    let dPerp = d - dAx * ax
                     if tubes[ti].isNeck && neckSoftness > 0.0 && overFillGate > 0.01
                         && (ti >= tubeTipWallBlocked.count || !tubeTipWallBlocked[ti]) {
-                        let dPerp = d - dAx * ax
                         let perpBoost = min(0.84, 0.96 * aw * overFillGate * ultraSoftAtten)
                         d += perpBoost * dPerp
-                    }
-                    if tubeAllowAxialRelax[ti] && dAx < 0.0 {
-                        let lPrev = simd_length(positions[i] - positions[edgePrev[i]]) / max(restEdgeLengths[edgePrev[i]], 1e-6)
-                        let lNext = simd_length(positions[edgeNext[i]] - positions[i]) / max(restEdgeLengths[i], 1e-6)
-                        let lamLoc = 0.5 * (lPrev + lNext)
-                        let locMat = material.tensionAndSlope(lambda: lamLoc, tensionScale: tScale)
-                        let locRatio = max(0.0, locMat.slope / max(refMat.slope, 1.0))
-                        let matHarden = min(1.0, max(0.0, (locRatio - 1.2) / 14.0))
-                        let tubeComp = tubes[ti].isNeck ? (0.35 + 0.65 * softNormNeck) : 0.88
-                        let loadFactor = tubes[ti].isNeck ? neckRelaxLoad : min(1.0, effPressLoad * 2.5)
-                        let relaxFrac = min(0.88, aw * tubeComp * loadFactor * (1.0 - 0.72 * matHarden))
+                    } else if tubes[ti].isNeck && isNeckRetracting && neckCompressionLoad > 0.10 && dAx < -0.001 * linearSizeScale {
+                        // Synchronized plump withdrawal: boost axial shortening (zero radial hold lag) so the
+                        // withdrawing neck shortens at least as fast as it thins and recovers cleanly!
+                        let retractU = min(1.0, (-dAx) / max(0.006 * linearSizeScale, 1e-6))
+                        let loadGate = min(1.0, (neckCompressionLoad - 0.10) / 0.25)
+                        let axBoost = 0.25 * aw * retractU * loadGate
+                        d = (dAx * (1.0 + axBoost)) * ax + dPerp
+                    } else if tubes[ti].isNeck && !isNeckRetracting && dAx < 0.0 && neckCompressionLoad > 0.22 {
+                        // Gentle axial compliance on neck during active deep press ONLY (never during withdrawal or on peer-pressed ears)
+                        let softNormNeck = min(max(neckSoftness, 0.0), 100.0) / 100.0
+                        let loadU = min(1.0, (neckCompressionLoad - 0.22) / 0.55)
+                        let tubeComp = 0.22 + 0.33 * softNormNeck
+                        let relaxFrac = min(0.36, aw * tubeComp * loadU)
                         d -= (relaxFrac * dAx) * ax
                     }
                 }

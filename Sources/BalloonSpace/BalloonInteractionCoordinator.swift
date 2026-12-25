@@ -102,7 +102,8 @@ final class BalloonInteractionCoordinator: NSObject {
 
     func installMonitors(layers: LayerManager) {
         removeMonitors()
-        mouseMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.mouseMoved, .leftMouseDragged, .rightMouseDragged]) { [weak layers] _ in
+        mouseMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.mouseMoved, .leftMouseDragged, .rightMouseDragged]) { [weak self, weak layers] _ in
+            guard let self, !self.router.capturesRegardlessOfHit else { return }
             layers?.updateClickThrough(at: NSEvent.mouseLocation)
         }
         backgroundClickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown]) { [weak self] event in

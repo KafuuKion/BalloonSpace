@@ -8,9 +8,16 @@
 - 查法：`grep -n '^- 2026-12-06 21:33' docs/handoff/2d-progress-log-20261202-20261207.md`。
 - 那个文件约 19 万字，不要整篇读。
 
-## 当前重构方案与约束（2026-12-25，`refactor/2d-solver` `2.0.0 build 174`）
+## 当前重构方案与约束（2026-12-25，`refactor/2d-solver` `2.0.0 build 175`）
 
 - 完整重构方案、产品核心优先级（可爱圆润与安心互动优先）、R01–R28 及动态自检清单、历史坑位避雷、Swift 6.4.4 / `MacOSX26.sdk` 编译规范与 **2026-12-25 最新 7 族标准参考图** 见 [docs/refactor/v3-refactor-blueprint-and-constraints.md](docs/refactor/v3-refactor-blueprint-and-constraints.md)、[all7-standard-1to1-20261225.png](docs/refactor/references/all7-standard-1to1-20261225.png) 与 [all7-tristate-20261225.png](docs/refactor/references/all7-tristate-20261225.png)。
+- **2026-12-25 `2.0.0 build 175`（消除拖拽与自由下落掉帧、桌面多窗 AABB 粗筛加速、修复撤窗颈部变细未变短与加重耳/颈变宽权重）**：
+  - **消除自由下落与鼠标拖拽掉帧**：
+    - `BalloonSimulationCoordinator` + `AppDelegate.frameTick` 改为全速 1:1 档位下的 **CADisplayLink 垂直同步双缓冲流水线**（`setDisplayLinkDriven` / `stepAsyncFromDisplayLink` / `onSnapshotReady`），彻底消除异步 60 Hz `DispatchSourceTimer` 与 `CADisplayLink` 相位漂移引发的拍频丢帧及 `DispatchQueue.main.async` 跳帧；修正 `frameTick` 在原生刷新率下的 `minInterval * 0.85` 误杀丢帧；合并高频 `mouseDragged`（120–1000 Hz）连续 `.grabMove`/`.dragMove` 指令，并在拖拽与已处于 `.full` 状态时跳过冗余 `wakeSignalCallback`/`reevaluatePower` 与 `updateClickThrough` 调用。
+    - `WallObstacleV3.mayOverlapAABB` + `SolverV3World.resolveWalls` 逐球 AABB 粗筛（剔除 90–95% 桌面无关窗口的 `RoundedRectSDF.evaluate`）+ `resolvePairDirection` 零堆分配本地 `swap` 数组（消除内循环 `swift_beginAccess`/`swift_endAccess`）：实测 3 球接触 `1.648 ms/step`、3 球 + 20 桌面窗口 `median = 2.333 ms/step, p95 = 2.973 ms/step`（此前实机多窗接触峰值约 `5.6–9.7 ms/step`）。
+  - **修复撤窗过程颈部变细未变短**：定位根因为 `SolverV3Balloon.projectShapeMatching` 在撤窗期仍抑制 88% 轴向回拉同时保持 100% 径向收细；新增 `isNeckRetracting` 状态门控，撤窗期关闭轴向抑制并加入轴向优先回缩（`axBoost = 0.25`），实测 `[QA NeckWithdraw]` `minWithdrawAspect = 0.482`（全程圆润等比回缩）、`end = (L=35.1, W=15.9)`、`x = 0`。
+  - **提高耳部与颈部变宽权重**：耳部由 `ax=1.18 / rad=0.40` 调优为 **`ax=0.72 / rad=0.88`**（`[QA Ears]` `bunny` `widen = +16.3 mm`、`recErr = 0.00 mm`、`x = 0`）；颈部后段同材质拉伸由 `ax=1.48 / rad=1.05` 调优为 **`ax=1.20 / rad=1.60`**（`[QA NeckOverMax]` `w10 = 67.9 / 130.8 / 143.4 / 151.2 mm`、`x = 0`）。
+  - 全量 Release 测试 **178/178 通过**（`BalloonSpaceAppTests` 78/78、`BalloonSolverV3Tests` 46/46、`BalloonMeshKitTests` 26/26、`BalloonCoreTests` 28/28 含 1 项预期 skip）。
 - **2026-12-25 `2.0.0 build 174`（耳朵同材质舒展拉伸、图案面板 macOS 26 分栏修复、4K 大屏跨屏自动逻辑缩放与 Snipaste/系统截图窗口选择器避让）**：
   - **耳朵同材质舒展拉伸（无硬上限）**：`SolverV3Balloon.computeAuthoredGoal` 将 `bunny`/`rabbit-cookie` 及自定义 SVG 管状耳朵接入与颈部同一条 `LatexMaterialV3`（`materialNeckPostFrontStretchRatio`）受压/过充拉伸，配合独立的墙面压缩通道 `earCompressionLoad` 与邻球接触柔顺退让因子 `tubeStretchFreedom`；侧压 `bunny` 耳尖伸长由 `+33.0 mm` 提升至 **`+96.2 mm`**（约 3 倍），且保持 `steadySlide=+0.00 mm, steadyRms=0.0083 m/s, x=0`、`qa10`/`qa15`/`qa16` 全部目视通过。
   - **修复图案面板在 macOS 26 下的布局错乱与侧边栏消失**：将 `PatternSettingsTab` 由自定义 `VStack + HSplitView` 统一改为原生 `Form.formStyle(.grouped)`（消除嵌套分栏与 950pt 高度撑破 `NavigationSplitView` 导致的侧栏冲空与无法切回），全部 7 个分类在完整 840×640 侧栏窗口离屏截图逐一复核通过。
