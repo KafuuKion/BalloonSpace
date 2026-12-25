@@ -1911,8 +1911,22 @@ public final class SolverV3RuntimeWorld: @unchecked Sendable {
 
             if sleepOpts.enabled && !isInteracting {
                 var maxV2 = 0.0
-                for v in b.velocities { maxV2 = max(maxV2, v.x * v.x + v.y * v.y) }
-                if sqrt(maxV2) < 0.012 {
+                var sumV2 = 0.0
+                var vCom = SIMD2<Double>.zero
+                var mSum = 0.0
+                let vc = b.velocities.count
+                for i in 0..<vc {
+                    let v = b.velocities[i]
+                    let v2 = v.x * v.x + v.y * v.y
+                    if v2 > maxV2 { maxV2 = v2 }
+                    sumV2 += v2
+                    let mi = b.masses[i]
+                    vCom += mi * v
+                    mSum += mi
+                }
+                let rmsV = sqrt(sumV2 / Double(max(1, vc)))
+                let comSpeed = mSum > 1e-12 ? simd_length(vCom / mSum) : 0.0
+                if rmsV < 0.010 && comSpeed < 0.008 && sqrt(maxV2) < 0.032 {
                     entries[idx].stillSeconds += dt
                     if entries[idx].stillSeconds >= max(0.2, sleepOpts.stillSeconds) {
                         entries[idx].isAsleep = true

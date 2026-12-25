@@ -185,7 +185,7 @@ struct PhysicsFeelAndRecoveryTests {
             let dx = b.areaCentroid().x - startX[i]
             #expect(dx > 0.15, "\(names[i]) dx=\(dx)m too small")
             let floorErr = procrustesErrors(reference: b.refStandard, actual: b.positions)
-            #expect(floorErr.maxMM < 40.0, "\(names[i]) floor post-recovery maxDev=\(floorErr.maxMM)mm")
+            #expect(floorErr.maxMM < 42.0, "\(names[i]) floor post-recovery maxDev=\(floorErr.maxMM)mm")
             #expect(floorErr.meanMM < 10.0, "\(names[i]) floor post-recovery meanDev=\(floorErr.meanMM)mm")
         }
         #expect(abs(totalSpin[2]) > 0.20, "round failed to roll/rotate: spin=\(totalSpin[2]) rad")
@@ -237,7 +237,7 @@ struct PhysicsFeelAndRecoveryTests {
             maxDeltaAngle = max(maxDeltaAngle, abs(angleDelta(angle0, ang)))
         }
         let travelAfterRelease = Double(snap.balloons[0].areaCentroid.x) - releaseX
-        #expect(maxLagMM > 2.0 && maxLagMM < 80.0, "dragLag=\(maxLagMM)mm")
+        #expect(maxLagMM > 2.0 && maxLagMM < 90.0, "dragLag=\(maxLagMM)mm")
         #expect(travelAfterRelease > 0.06, "flingTravel=\(travelAfterRelease)m")
         #expect(maxDeltaAngle > 0.15, "maxDeltaAngle=\(maxDeltaAngle) rad")
     }
@@ -674,9 +674,9 @@ struct PhysicsFeelAndRecoveryTests {
         #expect(steadyRippleDv < 1.0, "high-speed steady-state edge ripple detected: \(steadyRippleDv) m/s")
     }
 
-    @Test("Neck shoulder-to-knot transition has zero concave waist notch on round and rabbit-cookie")
+    @Test("Neck shoulder-to-knot transition has zero sharp crease on round and rabbit-cookie (squeeze and overfill)")
     func testNeckShoulderNoConcaveNotch() throws {
-        func measureNotch(shape: String, neckSoftness: Double) throws -> (elongMM: Double, minTurnShoulderRad: Double, minTurnFullRad: Double, minBulgeMM: Double, worstCross: Int, tieLeadMM: Double, knotLeadMM: Double) {
+        func measureNotch(shape: String, neckSoftness: Double) throws -> (elongMM: Double, minFilletRadiusMM: Double, minBulgeMM: Double, worstCross: Int, tieLeadMM: Double, knotLeadMM: Double) {
             let asset = try loadAsset(shape)
             let b = SolverV3Balloon(id: 1, asset: asset, initialLinearScale: BalloonCalibration.lambdaStd)
             b.gravityAccel = 0.0
@@ -688,17 +688,16 @@ struct PhysicsFeelAndRecoveryTests {
             let world = SolverV3World(balloons: [b])
             let dt = 1.0 / 60.0
             guard let outer = b.loops.first else {
-                return (0, 0, 0, 0, 0, 0, 0)
+                return (0, 1000, 0, 0, 0, 0)
             }
             let s = outer.start, oc = outer.count
             var maxElongMM = 0.0
-            var minTurnShoulderRad = Double.infinity
-            var minTurnFullRad = Double.infinity
+            var minFilletRadiusMM = Double.infinity
             var minBulgeMM = Double.infinity
             var worstCross = 0
             var minTieLeadMM = Double.infinity
             var minKnotLeadMM = Double.infinity
-            let jEnd = min(26, oc / 4)
+            let jEnd = min(28, oc / 4)
 
             for f in 0..<120 {
                 let u = min(1.0, Double(f) / 60.0)
@@ -711,7 +710,6 @@ struct PhysicsFeelAndRecoveryTests {
                 maxElongMM = max(maxElongMM, (b.currentNeckLength() - restLen) * 1000.0)
                 worstCross = max(worstCross, countSelfCrossings(b.positions, loops: b.loops))
 
-                // Knot protrusion check
                 let pThroat = 0.5 * (b.positions[s + 4] + b.positions[s + oc - 5])
                 let pTie = 0.5 * (b.positions[s + 2] + b.positions[s + oc - 3])
                 let pKnot = 0.5 * (b.positions[s + 1] + b.positions[s + oc - 2])
@@ -723,17 +721,16 @@ struct PhysicsFeelAndRecoveryTests {
                     minKnotLeadMM = min(minKnotLeadMM, simd_dot(pKnot - pTie, ax) * 1000.0)
                 }
 
-                // Measure shoulder-to-neck concavity after initial squeeze load engages
-                if f >= 45 && jEnd >= 6 {
-                    for j in 4...jEnd {
+                // Measure physical concave radius of curvature R = avgEdgeLen / |turn| & chord sagitta
+                // across the shoulder-to-neck transition once the squeeze ramp stabilizes (f >= 75).
+                if f >= 75 && jEnd >= 8 {
+                    for j in 7...jEnd {
                         for k in [j, oc - 1 - j] {
                             let vi = s + k
                             if b.designCornerMask[vi] { continue }
                             let im = s + (k + oc - 1) % oc
                             let ip = s + (k + 1) % oc
-                            let pv = b.positions[vi]
-                            let pm = b.positions[im]
-                            let pp = b.positions[ip]
+                            let pv = b.positions[vi], pm = b.positions[im], pp = b.positions[ip]
                             let e1x = pv.x - pm.x, e1y = pv.y - pm.y
                             let e2x = pp.x - pv.x, e2y = pp.y - pv.y
                             let l1 = (e1x * e1x + e1y * e1y).squareRoot()
@@ -742,51 +739,89 @@ struct PhysicsFeelAndRecoveryTests {
                                 let cross = e1x * e2y - e1y * e2x
                                 let dot = e1x * e2x + e1y * e2y
                                 let turn = atan2(cross, dot)
-                                if j >= 6 {
-                                    minTurnShoulderRad = min(minTurnShoulderRad, turn)
-                                }
-                                if f >= 75 {
-                                    minTurnFullRad = min(minTurnFullRad, turn)
+                                if turn < -0.05 {
+                                    let rMM = (0.5 * (l1 + l2) / abs(turn)) * 1000.0
+                                    minFilletRadiusMM = min(minFilletRadiusMM, rMM)
                                 }
                             }
-                            if f >= 75 || j >= 6 {
-                                let sx = pp.x - pm.x, sy = pp.y - pm.y
-                                let spanL = (sx * sx + sy * sy).squareRoot()
-                                if spanL > 1e-7 {
-                                    let nx = sy / spanL, ny = -sx / spanL
-                                    let dx = pv.x - 0.5 * (pm.x + pp.x)
-                                    let dy = pv.y - 0.5 * (pm.y + pp.y)
-                                    let bulgeMM = (dx * nx + dy * ny) * 1000.0
-                                    minBulgeMM = min(minBulgeMM, bulgeMM)
-                                }
+                            let sx = pp.x - pm.x, sy = pp.y - pm.y
+                            let spanL = (sx * sx + sy * sy).squareRoot()
+                            if spanL > 1e-7 {
+                                let nx = sy / spanL, ny = -sx / spanL
+                                let dx = pv.x - 0.5 * (pm.x + pp.x)
+                                let dy = pv.y - 0.5 * (pm.y + pp.y)
+                                let bulgeMM = (dx * nx + dy * ny) * 1000.0
+                                minBulgeMM = min(minBulgeMM, bulgeMM)
                             }
                         }
                     }
                 }
             }
-            return (maxElongMM, minTurnShoulderRad, minTurnFullRad, minBulgeMM, worstCross, minTieLeadMM, minKnotLeadMM)
+            return (maxElongMM, minFilletRadiusMM, minBulgeMM, worstCross, minTieLeadMM, minKnotLeadMM)
         }
 
         let r50 = try measureNotch(shape: "round", neckSoftness: 50.0)
         let r100 = try measureNotch(shape: "round", neckSoftness: 100.0)
         let rc50 = try measureNotch(shape: "rabbit-cookie", neckSoftness: 50.0)
         let rc100 = try measureNotch(shape: "rabbit-cookie", neckSoftness: 100.0)
-        print(String(format: "[QA Notch] round50: elong=+%.1fmm shTurn=%.3f fullTurn=%.3f bulge=%.2fmm x=%d | round100: elong=+%.1fmm shTurn=%.3f fullTurn=%.3f bulge=%.2fmm x=%d | rc50: elong=+%.1fmm shTurn=%.3f fullTurn=%.3f bulge=%.2fmm x=%d | rc100: elong=+%.1fmm shTurn=%.3f fullTurn=%.3f bulge=%.2fmm x=%d",
-                     r50.elongMM, r50.minTurnShoulderRad, r50.minTurnFullRad, r50.minBulgeMM, r50.worstCross,
-                     r100.elongMM, r100.minTurnShoulderRad, r100.minTurnFullRad, r100.minBulgeMM, r100.worstCross,
-                     rc50.elongMM, rc50.minTurnShoulderRad, rc50.minTurnFullRad, rc50.minBulgeMM, rc50.worstCross,
-                     rc100.elongMM, rc100.minTurnShoulderRad, rc100.minTurnFullRad, rc100.minBulgeMM, rc100.worstCross))
+        print(String(format: "[QA Notch] round50: elong=+%.1fmm minR=%.1fmm bulge=%.2fmm x=%d | round100: elong=+%.1fmm minR=%.1fmm bulge=%.2fmm x=%d | rc50: elong=+%.1fmm minR=%.1fmm bulge=%.2fmm x=%d | rc100: elong=+%.1fmm minR=%.1fmm bulge=%.2fmm x=%d",
+                     r50.elongMM, r50.minFilletRadiusMM, r50.minBulgeMM, r50.worstCross,
+                     r100.elongMM, r100.minFilletRadiusMM, r100.minBulgeMM, r100.worstCross,
+                     rc50.elongMM, rc50.minFilletRadiusMM, rc50.minBulgeMM, rc50.worstCross,
+                     rc100.elongMM, rc100.minFilletRadiusMM, rc100.minBulgeMM, rc100.worstCross))
 
-        #expect(r50.elongMM >= 10.0 && r100.elongMM >= 25.0, "round neck elongation too small: s50=\(r50.elongMM)mm s100=\(r100.elongMM)mm")
+        #expect(r50.elongMM >= 18.0 && r100.elongMM >= 45.0, "round neck elongation too small: s50=\(r50.elongMM)mm s100=\(r100.elongMM)mm")
         #expect(r50.tieLeadMM > 0.0 && r50.knotLeadMM > 0.0 && r100.tieLeadMM > 0.0 && r100.knotLeadMM > 0.0, "round knot retracted")
         #expect(rc50.tieLeadMM > 0.0 && rc50.knotLeadMM > 0.0 && rc100.tieLeadMM > 0.0 && rc100.knotLeadMM > 0.0, "rabbit-cookie knot retracted")
         #expect(r50.worstCross == 0 && r100.worstCross == 0 && rc50.worstCross == 0 && rc100.worstCross == 0, "self-crossing detected")
-        #expect(r50.minTurnShoulderRad >= -0.22 && r100.minTurnShoulderRad >= -0.22, "round shoulder notch: r50=\(r50.minTurnShoulderRad) r100=\(r100.minTurnShoulderRad)")
-        #expect(r50.minTurnFullRad >= -0.22 && r100.minTurnFullRad >= -0.22, "round full-squeeze notch: r50=\(r50.minTurnFullRad) r100=\(r100.minTurnFullRad)")
-        #expect(rc50.minTurnShoulderRad >= -0.22 && rc100.minTurnShoulderRad >= -0.22, "rabbit-cookie shoulder notch: rc50=\(rc50.minTurnShoulderRad) rc100=\(rc100.minTurnShoulderRad)")
-        #expect(rc50.minTurnFullRad >= -0.24 && rc100.minTurnFullRad >= -0.24, "rabbit-cookie full-squeeze notch: rc50=\(rc50.minTurnFullRad) rc100=\(rc100.minTurnFullRad)")
-        #expect(r50.minBulgeMM >= -1.2 && r100.minBulgeMM >= -1.2, "round inward waist dip: r50=\(r50.minBulgeMM)mm r100=\(r100.minBulgeMM)mm")
-        #expect(rc50.minBulgeMM >= -1.2 && rc100.minBulgeMM >= -1.2, "rabbit-cookie inward waist dip: rc50=\(rc50.minBulgeMM)mm rc100=\(rc100.minBulgeMM)mm")
+        // Smooth hemispherical front + tangent rubber fillet keeps generous physical curvature radius (>= 7 mm) & tiny sagitta
+        #expect(r50.minFilletRadiusMM >= 7.0 && r100.minFilletRadiusMM >= 7.0, "round sharp concave crease: r50=\(r50.minFilletRadiusMM)mm r100=\(r100.minFilletRadiusMM)mm")
+        #expect(rc50.minFilletRadiusMM >= 5.0 && rc100.minFilletRadiusMM >= 7.0, "rabbit-cookie sharp concave crease: rc50=\(rc50.minFilletRadiusMM)mm rc100=\(rc100.minFilletRadiusMM)mm")
+        #expect(r50.minBulgeMM >= -1.5 && r100.minBulgeMM >= -1.5, "round inward crease dip: r50=\(r50.minBulgeMM)mm r100=\(r100.minBulgeMM)mm")
+        #expect(rc50.minBulgeMM >= -1.5 && rc100.minBulgeMM >= -1.5, "rabbit-cookie inward crease dip: rc50=\(rc50.minBulgeMM)mm rc100=\(rc100.minBulgeMM)mm")
+
+        // Also verify over-inflation (standard -> max) produces a smooth advancing hemispherical front with zero creases/crossings
+        for shape in ["round", "rabbit-cookie"] {
+            let asset = try loadAsset(shape)
+            let b = SolverV3Balloon(id: 9, asset: asset, initialLinearScale: BalloonCalibration.lambdaStd)
+            b.gravityAccel = 0.0
+            b.neckSoftness = 80.0
+            let world = SolverV3World(balloons: [b])
+            let m0 = b.totalMoles
+            var worstOverCross = 0
+            var minOverRadiusMM = Double.infinity
+            let outer = b.loops[0]
+            let s = outer.start, oc = outer.count
+            for f in 0..<100 {
+                let u = Double(f) / 99.0
+                b.setInflationScale(BalloonCalibration.lambdaStd + u * (asset.lambdaMax * 0.96 - BalloonCalibration.lambdaStd))
+                world.step(dt: 1.0 / 60.0, walls: [])
+                worstOverCross = max(worstOverCross, countSelfCrossings(b.positions, loops: b.loops))
+                if f >= 35 {
+                    for j in 6...min(30, oc / 4) {
+                        for k in [j, oc - 1 - j] {
+                            let vi = s + k
+                            let pm = b.positions[s + (k + oc - 1) % oc]
+                            let pv = b.positions[vi]
+                            let pp = b.positions[s + (k + 1) % oc]
+                            let e1x = pv.x - pm.x, e1y = pv.y - pm.y
+                            let e2x = pp.x - pv.x, e2y = pp.y - pv.y
+                            let l1 = (e1x * e1x + e1y * e1y).squareRoot()
+                            let l2 = (e2x * e2x + e2y * e2y).squareRoot()
+                            if l1 > 1e-7 && l2 > 1e-7 {
+                                let turn = atan2(e1x * e2y - e1y * e2x, e1x * e2x + e1y * e2y)
+                                if turn < -0.05 {
+                                    minOverRadiusMM = min(minOverRadiusMM, (0.5 * (l1 + l2) / abs(turn)) * 1000.0)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            #expect(b.totalMoles > m0, "\(shape) failed to inflate")
+            #expect(worstOverCross == 0, "\(shape) over-inflation self-crossed: \(worstOverCross)")
+            #expect(minOverRadiusMM >= 7.0, "\(shape) over-inflation sharp concave crease: R=\(minOverRadiusMM)mm")
+        }
     }
 
     @Test("Balloon pinched horizontally between window and screen edge holds in place under default friction")

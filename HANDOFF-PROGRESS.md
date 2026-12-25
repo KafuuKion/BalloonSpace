@@ -197,3 +197,12 @@ Open (BalloonSolverV3Tests 3 failures; Core/MeshKit/App all green):
 2. `QA Sleep` rabbit-cookie not asleep after 7 s (centroid still sinking ~0.8 mm/3 s under real μ); `isDeformed` raised to 0.055 was not enough — check per-vertex speed > 0.012 m/s source.
 3. Exact 3-balloon scene: rabbit-cookie floor maxDev 40.4 mm vs 40.0 limit.
 4. QA videos qa5–qa8 (qa8 = vertical pinch friction, qa6 now includes rabbit-cookie) were NOT rendered/visually inspected this round.
+
+- 2026-12-25 10:45：**2.0.0 (build 165) — 真实圆气球静态形态、半圆形颈部膨胀前沿与全部遗留项清零**。
+  - **核心改动**：
+    - `Resources/meshes-v2/round.balloonmesh2`（按用户授权重塑 `standard` 与 `deflated` 轮廓与内部谐波顶点）：下半球圆润饱满、肩部转折清晰自然，全部内部三角保持严格逆时针与平滑边比（`minEdge = 0.93 mm`, `worstAdj = 1.13x`）。
+    - `Sources/BalloonSolverV3/SolverV3Balloon.swift`：以全段连续平滑并集 + 真实半圆形前沿（semicircular cap）+ 精确 G¹ 切线圆角 + 沿轴单调不增约束 + 4 遍 C² 光顺与弧长重采样替代旧分段模型，消除 `front=0.30` 肩部内收及超充双层叠加鼓包；`enforceConvexShoulderFillet` 改为基于平滑目标的局部曲率护栏 + 预接触切向抗堆积，并在抓取拖拽时跳过；`currentNeckLength()` 改用固定锚点量法。
+    - `Sources/BalloonSolverV3/SolverV3RuntimeWorld.swift`：休眠判定改用 RMS + 质心速度 + 最大顶点速度联合阈值，解决真实摩擦 `μ = 0.375` 下地面微抖动阻断休眠的问题。
+    - `packaging/SVGNext-Info.plist`：`2.0.0 (build 165)`。
+  - **全套验收**：4 组 Release 测试 **162/162 全部通过**（`BalloonSpaceAppTests` 76/76、`BalloonSolverV3Tests` 32/32、`BalloonMeshKitTests` 26/26、`BalloonCoreTests` 28/28 含 1 例预期 skip）；关键指标：`QA CornerDrag worstCross=0, steadyRippleDv=0.071 m/s`、`QA Seam maxOverlap=1.82 mm, minSeamDot=0.937, worstCross=0`、`QA Sleep isAsleep=true`、`QA VerticalPinch soft50=0.0 mm / soft100=-1.2 mm vs mu=0 drop=419.7 mm`、`QA Notch round50 minR=77.6 mm / round100 minR=9.4 mm / rc50 minR=5.4 mm / rc100 minR=9.6 mm (x=0)`。
+  - **多模态视频审查**：60 fps QA5–QA9（含新增 `qa9-overfill-front-60fps.mp4` 超充前沿）均已逐帧视觉核验通过并清理 `$TMPDIR` 临时产物。

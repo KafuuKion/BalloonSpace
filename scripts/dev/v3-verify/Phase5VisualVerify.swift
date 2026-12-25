@@ -872,5 +872,43 @@ func runQAVerify() throws {
         try vid.finish()
         print("  Wrote \(url.path)")
     }
+
+    // 9. Over-inflation propagating hemispherical front (round & rabbit-cookie standard -> max, 3.0 s)
+    do {
+        let url = outDir.appendingPathComponent("qa9-overfill-front-60fps.mp4")
+        let aR = try loadV2Asset("round")
+        let aRC = try loadV2Asset("rabbit-cookie")
+        let bR = SolverV3Balloon(id: 1, asset: aR, initialLinearScale: BalloonCalibration.lambdaStd)
+        let bRC = SolverV3Balloon(id: 2, asset: aRC, initialLinearScale: BalloonCalibration.lambdaStd)
+        bR.gravityAccel = 0.0; bR.neckSoftness = 80.0
+        bRC.gravityAccel = 0.0; bRC.neckSoftness = 80.0
+        bR.translate(by: SIMD2(-0.34 - bR.areaCentroid().x, 0.02 - bR.areaCentroid().y))
+        bRC.translate(by: SIMD2(0.34 - bRC.areaCentroid().x, 0.02 - bRC.areaCentroid().y))
+        let wR = SolverV3World(balloons: [bR])
+        let wRC = SolverV3World(balloons: [bRC])
+        let vid = try P5Video(width: vw, height: vh, fps: 60, url: url)
+        let map: (Vector2) -> CGPoint = { p in CGPoint(x: 640.0 + CGFloat(p.x) * 840.0, y: 390.0 + CGFloat(p.y) * 840.0) }
+        for f in 0..<180 {
+            let u = f < 120 ? (Double(f) / 120.0) : max(0.0, 1.0 - Double(f - 120) / 60.0)
+            bR.setInflationScale(BalloonCalibration.lambdaStd + u * (aR.lambdaMax * 0.96 - BalloonCalibration.lambdaStd))
+            bRC.setInflationScale(BalloonCalibration.lambdaStd + u * (aRC.lambdaMax * 0.96 - BalloonCalibration.lambdaStd))
+            wR.step(dt: dt, walls: [])
+            wRC.step(dt: dt, walls: [])
+            vid.ctx.setFillColor(CGColor(red: 0.96, green: 0.97, blue: 0.99, alpha: 1))
+            vid.ctx.fill(CGRect(x: 0, y: 0, width: vw, height: vh))
+            drawLoop(vid.ctx, points: p5ToVectors(bR.positions), loops: bR.loops, transform: map,
+                     strokeColor: CGColor(red: 0.78, green: 0.18, blue: 0.34, alpha: 1),
+                     fillColor: CGColor(red: 0.99, green: 0.56, blue: 0.66, alpha: 0.68), lineWidth: 2.3)
+            drawLoop(vid.ctx, points: p5ToVectors(bRC.positions), loops: bRC.loops, transform: map,
+                     strokeColor: CGColor(red: 0.74, green: 0.50, blue: 0.05, alpha: 1),
+                     fillColor: CGColor(red: 0.99, green: 0.85, blue: 0.38, alpha: 0.68), lineWidth: 2.3)
+            drawLabel(vid.ctx, text: String(format: "QA9 Over-Inflation Hemispherical Front (round + rabbit-cookie) | t=%.2fs | progress=%.0f%%",
+                                            Double(f) / 60.0, u * 100.0),
+                      at: CGPoint(x: 24, y: CGFloat(vh - 34)), fontSize: 16, color: CGColor(red: 0.1, green: 0.12, blue: 0.18, alpha: 1))
+            try vid.push()
+        }
+        try vid.finish()
+        print("  Wrote \(url.path)")
+    }
     print("QA verification MP4s complete.")
 }
