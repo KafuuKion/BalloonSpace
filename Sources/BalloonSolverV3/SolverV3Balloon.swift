@@ -35,8 +35,10 @@ public final class SolverV3Balloon: @unchecked Sendable {
     public var refDeflated: [SIMD2<Double>]
     public var refStandard: [SIMD2<Double>]
     public var refMax: [SIMD2<Double>]
+    public var refDeflatedOuterArea: Double = 0.0
     public var refDeflatedArea: Double = 0.0
     public var refStandardArea: Double = 0.0
+    public var refMaxOuterArea: Double = 0.0
     public var refMaxArea: Double = 0.0
     public var refStandardOuterArea: Double = 0.0
     public var refStandardHoleAreas: [Double] = []
@@ -65,7 +67,7 @@ public final class SolverV3Balloon: @unchecked Sendable {
     public var neckSoftness: Double = 50.0   // 0..100 governs neck/shoulder compliance
     public var isTied: Bool = true
     public var gravityAccel: Double = PhysicsConstants.standardGravity
-    public var airDrag: Double = 1.10
+    public var airDrag: Double = 1.15
     public var bendStiffness: Double = 9.0e-6
     public var baseMoldStiffness: Double = 22.0
     public var wallDHat: Double = 0.00085
@@ -140,6 +142,31 @@ public final class SolverV3Balloon: @unchecked Sendable {
     private let unscaledBellyRadius: Double
     private let unscaledNeckSliceLen: [Double]
     public var neckCompressionLoad: Double = 0.0
+
+    // Unified shape-agnostic tubular protrusion profiles (neck + ears/limbs on bunny, rabbit-cookie, and custom SVGs)
+    public struct TubeSlice: Sendable {
+        public let left: Int
+        public let right: Int
+        public let unscaledStdWidth: Double
+        public let unscaledDefWidth: Double
+        public let axialFrac: Double
+    }
+    public struct TubeProfile: Sendable {
+        public let isNeck: Bool
+        public let tipVertex: Int
+        public let tipCompanion: Int
+        public let baseLeft: Int
+        public let baseRight: Int
+        public let slices: [TubeSlice]
+        public let allVertices: [Int]
+        public let vertexAxialWeight: [Double]
+        public let unscaledRestLength: Double
+        public let unscaledMeanWidth: Double
+    }
+    public let tubes: [TubeProfile]
+    private let vertexTubeIndex: [Int]
+    private let vertexTubeAxialWeight: [Double]
+    public var tubeTipWallBlocked: [Bool]
 
     // Cached authored goal for non-centerline balloons across substeps
     private var cachedGoalMoles: Double = -1.0
@@ -220,9 +247,9 @@ public final class SolverV3Balloon: @unchecked Sendable {
         self.dualRestLength = dualL
         self.unscaledDualRestLength = dualL
 
-        // Realistic effective dry inertial mass (~24 g total = latex + enclosed air + added mass)
+        // Realistic effective dry inertial mass (~28 g total = latex + enclosed air + potential-flow added mass)
         // proportional to dual rest arc length (1.8x denser on knot cluster for realistic nozzle dangle/flip).
-        let effectiveDryMass = 0.024
+        let effectiveDryMass = 0.028
         let oc = asset.loops.first?.count ?? n
         let knotSet = Set([0, 1, 2, max(0, oc - 3), max(0, oc - 2), max(0, oc - 1)])
         var weights = [Double](repeating: 0.0, count: n)
@@ -472,6 +499,194 @@ public final class SolverV3Balloon: @unchecked Sendable {
         self.unscaledBellyRadius = nBellyR
         self.unscaledNeckSliceLen = nSliceLen
 
+        // Automatically detect all slender tubular protrusions (neck + ears/limbs on bunny, rabbit-cookie, and custom SVGs)
+        // purely from `safeStd` and `safeDef` geometry (zero hardcoded shape names).
+        var detectedTubes: [TubeProfile] = []
+        var vTubeIdx = [Int](repeating: -1, count: n)
+        var vTubeAxW = [Double](repeating: 0.0, count: n)
+        if let outer = asset.loops.first, outer.count >= 24 {
+            let s = outer.start, c = outer.count
+
+            // 1. Neck tube (always index 0 when detected)
+            if nAnchorJ > nShoulderJ && nShoulderJ >= 4 {
+                var slices: [TubeSlice] = []
+                let jBase = min(nAnchorJ, nShoulderJ + 6)
+                var wSum = 0.0
+                for j in stride(from: jBase, through: 2, by: -1) {
+                    let vL = s + j
+                    let vR = s + (c - 1 - j)
+                    let wStd = simd_length(safeStd[vL] - safeStd[vR])
+                    let wDef = max(1e-4, simd_length(safeDef[vL] - safeDef[vR]))
+                    let frac = Double(jBase - j) / Double(max(1, jBase - 2))
+                    slices.append(TubeSlice(left: vL, right: vR, unscaledStdWidth: wStd, unscaledDefWidth: wDef, axialFrac: frac))
+                    wSum += wStd
+                }
+                var allV: [Int] = []
+                var allW: [Double] = []
+                for j in 0...jBase {
+                    let vL = s + j
+                    let vR = s + (c - 1 - j)
+                    let aw = j <= 2 ? 1.0 : Double(jBase - j) / Double(max(1, jBase - 2))
+                    allV.append(vL); allW.append(aw)
+                    if vR != vL { allV.append(vR); allW.append(aw) }
+                }
+                let knotMid = 0.5 * (safeStd[s + 1] + safeStd[s + c - 2])
+                let baseMid = 0.5 * (safeStd[s + jBase] + safeStd[s + c - 1 - jBase])
+                let neckTube = TubeProfile(
+                    isNeck: true,
+                    tipVertex: s + 1,
+                    tipCompanion: s + c - 2,
+                    baseLeft: s + jBase,
+                    baseRight: s + (c - 1 - jBase),
+                    slices: slices,
+                    allVertices: allV,
+                    vertexAxialWeight: allW,
+                    unscaledRestLength: max(0.02, simd_length(knotMid - baseMid)),
+                    unscaledMeanWidth: wSum / Double(max(1, slices.count))
+                )
+                let tIdx = detectedTubes.count
+                detectedTubes.append(neckTube)
+                for (vi, aw) in zip(allV, allW) {
+                    vTubeIdx[vi] = tIdx
+                    vTubeAxW[vi] = aw
+                }
+            }
+
+            // 2. Closed-tip slender protrusions (e.g. bunny & rabbit-cookie ears, custom SVG limbs/horns)
+            func ptInLoop(_ pt: SIMD2<Double>, _ lp: LoopInfo) -> Bool {
+                var inside = false
+                let ls = lp.start, lc = lp.count
+                var j = lc - 1
+                for i in 0..<lc {
+                    let pi = safeStd[ls + i], pj = safeStd[ls + j]
+                    if ((pi.y > pt.y) != (pj.y > pt.y)) &&
+                        (pt.x < (pj.x - pi.x) * (pt.y - pi.y) / ((pj.y - pi.y) + 1e-18) + pi.x) {
+                        inside.toggle()
+                    }
+                    j = i
+                }
+                return inside
+            }
+            func ptInBalloon(_ pt: SIMD2<Double>) -> Bool {
+                guard ptInLoop(pt, outer) else { return false }
+                for hole in asset.loops.dropFirst() where hole.count >= 3 {
+                    if ptInLoop(pt, hole) { return false }
+                }
+                return true
+            }
+
+            var minX = Double.infinity, maxX = -Double.infinity
+            var minY = Double.infinity, maxY = -Double.infinity
+            for k in 0..<c {
+                let p = safeStd[s + k]
+                minX = min(minX, p.x); maxX = max(maxX, p.x)
+                minY = min(minY, p.y); maxY = max(maxY, p.y)
+            }
+            let scaleD = sqrt(max((maxX - minX) * (maxY - minY), 1e-6))
+            var normals = [SIMD2<Double>](repeating: SIMD2(0, 1), count: c)
+            for k in 0..<c {
+                let p0 = safeStd[s + (k - 1 + c) % c]
+                let p1 = safeStd[s + (k + 1) % c]
+                let t = p1 - p0
+                let l = max(simd_length(t), 1e-12)
+                normals[k] = SIMD2<Double>(t.y / l, -t.x / l)
+            }
+
+            var cands: [(score: Double, tip: Int, halfSpan: Int, length: Double, meanW: Double)] = []
+            if c > 36 {
+                for tip in 18..<(c - 18) {
+                    let pL6 = safeStd[s + (tip - 6 + c) % c]
+                    let pR6 = safeStd[s + (tip + 6) % c]
+                    let w6 = simd_length(pL6 - pR6)
+                    if w6 >= 0.28 * scaleD { continue }
+                    let mid6 = 0.5 * (pL6 + pR6)
+                    if !ptInBalloon(mid6) { continue }
+                    let tipVec = safeStd[s + tip] - mid6
+                    let tipLen = simd_length(tipVec)
+                    if tipLen < 0.015 { continue }
+                    if simd_dot(tipVec / tipLen, normals[tip]) < 0.55 { continue }
+                    let ax = tipVec / tipLen
+
+                    var maxM = 6
+                    let mCap = min(38, c / 4)
+                    for m in 7...mCap {
+                        let kL = (tip - m + c) % c
+                        let kR = (tip + m) % c
+                        if min(kL, c - 1 - kL) <= nShoulderJ + 2 || min(kR, c - 1 - kR) <= nShoulderJ + 2 { break }
+                        let qL = safeStd[s + kL], qR = safeStd[s + kR]
+                        let wm = simd_length(qL - qR)
+                        let mm = 0.5 * (qL + qR)
+                        if !ptInBalloon(mm) || wm > 0.36 * scaleD { break }
+                        let prevM = m - 1
+                        let pm = 0.5 * (safeStd[s + (tip - prevM + c) % c] + safeStd[s + (tip + prevM) % c])
+                        if simd_dot(pm - mm, ax) < -0.002 { break }
+                        maxM = m
+                    }
+                    let baseMid = 0.5 * (safeStd[s + (tip - maxM + c) % c] + safeStd[s + (tip + maxM) % c])
+                    let len = simd_length(safeStd[s + tip] - baseMid)
+                    var wSum = 0.0
+                    var wCnt = 0
+                    for m in 4...maxM {
+                        wSum += simd_length(safeStd[s + (tip - m + c) % c] - safeStd[s + (tip + m) % c])
+                        wCnt += 1
+                    }
+                    let meanW = wSum / Double(max(1, wCnt))
+                    let aspect = len / max(meanW, 1e-4)
+                    if len > 0.045 && aspect > 0.85 {
+                        cands.append((aspect * len, tip, maxM, len, meanW))
+                    }
+                }
+            }
+            cands.sort { $0.score > $1.score }
+            var usedTips: [Int] = []
+            for cand in cands {
+                if usedTips.contains(where: { min(abs($0 - cand.tip), c - abs($0 - cand.tip)) < 16 }) { continue }
+                usedTips.append(cand.tip)
+                let tip = cand.tip
+                let halfSpan = cand.halfSpan
+                var slices: [TubeSlice] = []
+                for m in stride(from: halfSpan, through: 3, by: -1) {
+                    let vL = s + (tip - m + c) % c
+                    let vR = s + (tip + m) % c
+                    let wStd = simd_length(safeStd[vL] - safeStd[vR])
+                    let wDef = max(1e-4, simd_length(safeDef[vL] - safeDef[vR]))
+                    let frac = Double(halfSpan - m) / Double(max(1, halfSpan - 3))
+                    slices.append(TubeSlice(left: vL, right: vR, unscaledStdWidth: wStd, unscaledDefWidth: wDef, axialFrac: frac))
+                }
+                var allV: [Int] = [s + tip]
+                var allW: [Double] = [1.0]
+                for m in 1...halfSpan {
+                    let vL = s + (tip - m + c) % c
+                    let vR = s + (tip + m) % c
+                    let aw = Double(halfSpan - m) / Double(max(1, halfSpan))
+                    allV.append(vL); allW.append(aw)
+                    if vR != vL { allV.append(vR); allW.append(aw) }
+                }
+                let earTube = TubeProfile(
+                    isNeck: false,
+                    tipVertex: s + tip,
+                    tipCompanion: s + tip,
+                    baseLeft: s + (tip - halfSpan + c) % c,
+                    baseRight: s + (tip + halfSpan) % c,
+                    slices: slices,
+                    allVertices: allV,
+                    vertexAxialWeight: allW,
+                    unscaledRestLength: cand.length,
+                    unscaledMeanWidth: cand.meanW
+                )
+                let tIdx = detectedTubes.count
+                detectedTubes.append(earTube)
+                for (vi, aw) in zip(allV, allW) where vTubeIdx[vi] < 0 {
+                    vTubeIdx[vi] = tIdx
+                    vTubeAxW[vi] = aw
+                }
+            }
+        }
+        self.tubes = detectedTubes
+        self.vertexTubeIndex = vTubeIdx
+        self.vertexTubeAxialWeight = vTubeAxW
+        self.tubeTipWallBlocked = [Bool](repeating: false, count: detectedTubes.count)
+
         self.xTilde = rest
         self.xCur = rest
         self.xTry = rest
@@ -482,21 +697,11 @@ public final class SolverV3Balloon: @unchecked Sendable {
         self.invMassScratch = [Double](repeating: 0.0, count: n)
         self.lastArea = self.restNetArea
 
-        let cV = PhysicsConstants.areaToVolumeCoefficient
-        let pEnv = PhysicsConstants.standardAtmosphere
-        let rt = PhysicsConstants.gasConstant * PhysicsConstants.environmentTemperature
-        let aEq = self.restNetArea * initialLinearScale * initialLinearScale
-        let rEq = sqrt(aEq / Double.pi)
-        let tEq = material.tensionAndSlope(lambda: initialLinearScale, tensionScale: 1.0).tension
-        let dp = 2.0 * tEq / max(rEq, 1e-4)
-        let effRestA = asset.centerlineNodes.count >= 2 ? restNetArea : max(oArea - 0.24 * hAreas.reduce(0.0, +), 1e-6)
-        let aEffEq = effRestA * initialLinearScale * initialLinearScale
-        let vEffEq = cV * aEffEq * sqrt(aEffEq)
-        let mInit = (pEnv + dp) * vEffEq / rt
-        self.totalMoles = mInit
-        self.gas = GasCavityModel(vertexCount: n, centerline: asset.centerlineNodes, initialMoles: mInit)
-
+        self.totalMoles = 0.0
+        self.gas = GasCavityModel(vertexCount: n, centerline: asset.centerlineNodes, initialMoles: 0.0)
         self.recomputeReferenceAreas()
+        self.refreshMolesCache()
+        self.setInflationScale(initialLinearScale)
         self.goalOuterArea = self.refStandardOuterArea
         self.goalHoleAreas = self.refStandardHoleAreas
         self.goalNetArea = self.refStandardArea
@@ -510,6 +715,15 @@ public final class SolverV3Balloon: @unchecked Sendable {
         self.lastFittedGoal = self.qGoal
         self.lastArea = self.goalNetArea
         self.lastMaxShapeDeviation = 0.0
+    }
+
+    @inline(__always)
+    public func effectiveCoupledArea(outer: Double, holes: [Double]) -> Double {
+        let hSum = holes.reduce(0.0, +)
+        if gas.centerline.count >= 2 {
+            return max(outer - hSum, 1e-6)
+        }
+        return max(outer - gas.holePressureCoupling * hSum, 1e-6)
     }
 
     private func recomputeReferenceAreas() {
@@ -531,11 +745,13 @@ public final class SolverV3Balloon: @unchecked Sendable {
         let dStats = netAndHoles(refDeflated)
         let sStats = netAndHoles(refStandard)
         let mStats = netAndHoles(refMax)
+        refDeflatedOuterArea = dStats.outer
         refDeflatedArea = dStats.net
         refDeflatedHoleAreas = dStats.holes
         refStandardOuterArea = sStats.outer
         refStandardHoleAreas = sStats.holes
         refStandardArea = sStats.net
+        refMaxOuterArea = mStats.outer
         refMaxArea = mStats.net
         refMaxHoleAreas = mStats.holes
     }
@@ -550,37 +766,57 @@ public final class SolverV3Balloon: @unchecked Sendable {
         cachedMolesKeySoftness = softness
         cachedMolesKeyMaterial = material
 
-        let effRestA = gas.centerline.count >= 2
-            ? restNetArea
-            : max(restOuterArea - gas.holePressureCoupling * restHoleAreas.reduce(0.0, +), 1e-6)
         let tScale = effectiveTensionScale()
 
-        // Empty
-        let aEmpty = max(restNetArea, 1e-6)
+        // Calibrate moles directly against actual coupled reference areas so 3D gas volume == displaced air
+        // volume identically at rest (eliminating phantom gas weight across all 7 shapes & custom SVGs).
+        let aEmpty = effectiveCoupledArea(outer: refDeflatedOuterArea, holes: refDeflatedHoleAreas)
         cachedEmptyMoles = gas.pEnv * (gas.cV * aEmpty * sqrt(aEmpty)) / gas.rt
 
-        // Standard
-        let aStd = effRestA * BalloonCalibration.lambdaStd * BalloonCalibration.lambdaStd
+        let aStd = effectiveCoupledArea(outer: refStandardOuterArea, holes: refStandardHoleAreas)
         let rStd = sqrt(aStd / Double.pi)
         let tStd = material.tensionAndSlope(lambda: BalloonCalibration.lambdaStd, tensionScale: tScale).tension
         let dpStd = 2.0 * tStd / max(rStd, 1e-4)
         cachedStdMoles = (gas.pEnv + dpStd) * (gas.cV * aStd * sqrt(aStd)) / gas.rt
 
-        // Max
-        let lamMax = material.lambdaMax * 0.96
-        let aMax = effRestA * lamMax * lamMax
+        // Calibrate max inflation gas so neck inflates fully and the smooth front reaches right to the knot tie
+        let aMax = effectiveCoupledArea(outer: refMaxOuterArea, holes: refMaxHoleAreas) * 1.03
         let rMax = sqrt(aMax / Double.pi)
-        let tMax = material.tensionAndSlope(lambda: lamMax, tensionScale: tScale).tension
+        let lamMaxRef = material.lambdaMax * 0.985
+        let tMax = material.tensionAndSlope(lambda: lamMaxRef, tensionScale: tScale).tension
         let dpMax = 2.0 * tMax / max(rMax, 1e-4)
         cachedMaxMoles = (gas.pEnv + dpMax) * (gas.cV * aMax * sqrt(aMax)) / gas.rt
     }
 
+    public func referenceMoles() -> (empty: Double, standard: Double, max: Double) {
+        refreshMolesCache()
+        return (cachedEmptyMoles, cachedStdMoles, cachedMaxMoles)
+    }
+
     public func setInflationScale(_ linearScale: Double, aroundNode preferredNode: Int? = nil) {
-        let effRestA = gas.centerline.count >= 2 ? restNetArea : max(restOuterArea - gas.holePressureCoupling * restHoleAreas.reduce(0.0, +), 1e-6)
-        let aEq = effRestA * linearScale * linearScale
+        refreshMolesCache()
+        let lamStd = BalloonCalibration.lambdaStd
+        let lamMaxTarget = material.lambdaMax * 0.96
+        let aEmpty = effectiveCoupledArea(outer: refDeflatedOuterArea, holes: refDeflatedHoleAreas)
+        let aStd = effectiveCoupledArea(outer: refStandardOuterArea, holes: refStandardHoleAreas)
+        let aMax = effectiveCoupledArea(outer: refMaxOuterArea, holes: refMaxHoleAreas) * 1.03
+
+        let aEq: Double
+        if linearScale <= 1.0 {
+            aEq = aEmpty * max(0.25, linearScale * linearScale)
+        } else if linearScale <= lamStd {
+            let u = (linearScale - 1.0) / max(lamStd - 1.0, 1e-6)
+            let linA = sqrt(aEmpty) * (1.0 - u) + sqrt(aStd) * u
+            aEq = linA * linA
+        } else {
+            let u = min(1.06, (linearScale - lamStd) / max(lamMaxTarget - lamStd, 1e-6))
+            let linA = sqrt(aStd) * (1.0 - u) + sqrt(aMax) * u
+            aEq = linA * linA
+        }
         let vEq = gas.cV * aEq * sqrt(aEq)
         let rEq = sqrt(aEq / Double.pi)
-        let tEq = material.tensionAndSlope(lambda: linearScale, tensionScale: effectiveTensionScale()).tension
+        let evalLam = linearScale >= lamMaxTarget ? (material.lambdaMax * 0.985) : linearScale
+        let tEq = material.tensionAndSlope(lambda: evalLam, tensionScale: effectiveTensionScale()).tension
         let dp = 2.0 * tEq / max(rEq, 1e-4)
         let moles = (gas.pEnv + dp) * vEq / gas.rt
         totalMoles = moles
@@ -733,14 +969,17 @@ public final class SolverV3Balloon: @unchecked Sendable {
         goalOuterArea = oA
         goalNetArea = max(oA - hSum, 1e-6)
 
-        // Apply unified C^2 smooth-union hemispherical propagating bulge front (modeled on real 260Q / latex
-        // balloon neck inflation and authored refMax): body smoothly unions into an inflated barrel -> rounded
-        // semicircular leading cap -> exact G^1 circular tangent fillet -> un-inflated nozzle tail & knot.
+        // Apply unified C^2 smooth-union hemispherical propagating bulge front driven by combined
+        // cavity pressure (over-inflation + squeeze compression): body smoothly unions into an inflated
+        // barrel -> rounded semicircular leading cap -> exact G^1 circular tangent fillet -> un-inflated tail & knot.
         let softNorm = min(max(neckSoftness, 0.0), 100.0) / 100.0
         let squeezeActive = neckCompressionLoad > 0.09 && softness > 0.0 && neckSoftness > 0.0
         let squeezeDrive = squeezeActive ? neckCompressionLoad * (0.35 + 1.15 * pow(softNorm, 1.05)) : 0.0
-        let squeezeFront = min(1.0, max(0.0, squeezeDrive * 0.78))
-        let front = max(squeezeFront, overFillFront)
+        let squeezeFront = min(1.0, max(0.0, squeezeDrive * 0.80))
+        // Unified pressure front clamped strictly to [0, 1]: at max inflation front == 1.0 (right at knot tie),
+        // and further squeezing never overshoots the knot or loses roundness (excess pressure elongates axially
+        // through the unified material-curve tube physics below).
+        let front = min(1.0, max(0.0, overFillFront + squeezeFront))
         if front > 0.02 && softness > 0.0 && (overFillFront > 0.01 || squeezeActive),
            let outer = loops.first, outer.count >= 24,
            neckAnchorJ > neckShoulderJ && neckAnchorJ >= 10 {
@@ -781,11 +1020,13 @@ public final class SolverV3Balloon: @unchecked Sendable {
                 let L0 = aMid[countJ - 1]
                 let aSh = aMid[jAnc - jSh]
 
+                // Axial elongation leads radial widening smoothly as the front unfolds un-inflated neck latex;
+                // matches real crystal/eBay MAX long sleek cylindrical neck ending in a round dome at the knot.
                 let extSqueeze = squeezeActive
-                    ? (0.012 + 0.056 * pow(softNorm, 1.05)) * linearSizeScale * sm(squeezeFront)
+                    ? (0.018 + 0.072 * pow(softNorm, 1.05)) * linearSizeScale * pow(squeezeFront, 0.78)
                     : 0.0
                 let extOver = overFillFront > 0.01
-                    ? unscaledMaxExtraNeckLen * effScale * sm(overFillFront)
+                    ? (unscaledMaxExtraNeckLen * 1.38) * effScale * pow(overFillFront, 0.78)
                     : 0.0
                 let ext = max(extSqueeze, extOver)
                 let Ltot = L0 + ext
@@ -828,18 +1069,23 @@ public final class SolverV3Balloon: @unchecked Sendable {
                         return rTie
                     }
 
-                    // Real-balloon inflated barrel & semicircular front cap radius (matches refMax ~31-35mm at 1x)
-                    let rNeck = min(r0 * 0.42, max(0.028 * effScale, r0 * 0.33))
-                    let rCap = rNeck * (0.85 + 0.15 * sm(front))
-                    let rFilletBase = max(0.013 * effScale, rCap * 0.44)
-                    let rFillet = rFilletBase * (1.0 - 0.20 * sm((front - 0.70) / 0.30))
+                    // Real-balloon sleek inflated cylindrical barrel & hemispherical front cap radius:
+                    // starts slimmer relative to axial elongation and reaches full rounded dome right at the knot tie
+                    let rNeck = min(r0 * 0.40, max(0.026 * effScale, r0 * 0.31))
+                    let rCap = rNeck * (0.78 + 0.22 * sm(front))
+                    let rFilletBase = max(0.012 * effScale, rCap * 0.42)
+                    // Smoothly tighten tangent fillet as front arrives at the knot tie (front: 0.58 -> 1.0)
+                    // so the bold rounded semicircular dome sits cleanly right up against the knot (minR >= 8 mm)
+                    let rFilletAtKnot = max(0.0095 * effScale, rCap * 0.24)
+                    let arriveU = sm((front - 0.58) / 0.42)
+                    let rFillet = rFilletBase * (1.0 - arriveU) + rFilletAtKnot * arriveU
 
-                    // Advance the hemispherical front smoothly from shoulder to knot tie
-                    let xFcStart = aSh + 0.005 * effScale
-                    let xFc = xFcStart + (Ltot - xFcStart) * front
+                    // Advance the hemispherical front smoothly from shoulder all the way to knot tie
+                    let xFcStart = aSh + 0.004 * effScale
+                    let xFc = xFcStart + (Ltot - xFcStart) * min(1.0, front * 1.03)
                     let tailRem = max(0.0, Ltot - xFc)
                     let rTailFc = lookupStdR(L0 - tailRem)
-                    let rMeet = min(rCap * 0.42, max(rTie, rTailFc * (1.0 - 0.65 * front) + rTie * (0.65 * front)))
+                    let rMeet = min(rCap * 0.40, max(rTie, rTailFc * (1.0 - 0.88 * front) + rTie * (0.88 * front)))
 
                     // Exact G^1 external tangent circle between semicircular cap (x_c, 0, rCap) and tail r = rMeet
                     let D = rCap + rFillet
@@ -903,9 +1149,9 @@ public final class SolverV3Balloon: @unchecked Sendable {
                     xsRaw.sort()
 
                     // Single continuous smooth-union across the entire curve (zero step, zero hourglass pinch)
-                    let kSh = max(0.016 * effScale, rCap * 0.68)
+                    let kSh = max(0.019 * effScale, rCap * 0.58)
                     let endFadeSpan = max(0.015 * effScale, (aSh - aStd[0]) * 0.35)
-                    let capFadeSpan = max(0.012 * effScale, 0.70 * rCap)
+                    let capFadeSpan = max(0.012 * effScale, 0.58 * rCap)
 
                     curve.removeAll(keepingCapacity: true)
                     var lastX = aStd[0]
@@ -1075,9 +1321,33 @@ public final class SolverV3Balloon: @unchecked Sendable {
         }
 
         let tScale = effectiveTensionScale()
-        let rate = min(3.0, max(0.18, pow(tScale, 0.42)))
+        let refMat = material.tensionAndSlope(lambda: BalloonCalibration.lambdaStd, tensionScale: tScale)
+        let meanLam = sqrt(max(lastArea, restNetArea) / max(restNetArea, 1e-6)) * (BalloonCalibration.lambdaStd / max(sqrt(max(refStandardArea, restNetArea) / max(restNetArea, 1e-6)), 1.0))
+        let curMat = material.tensionAndSlope(lambda: meanLam, tensionScale: tScale)
+        let matKMean = min(10.0, max(0.65, max(curMat.slope / max(refMat.slope, 1.0), 0.6 * curMat.tension / max(refMat.tension, 1.0))))
+        let rate = min(4.2, max(0.18, pow(tScale, 0.42) * pow(matKMean, 0.26)))
         let tau = 0.075 / rate
         let betaBase = 1.0 - exp(-subDt / tau)
+
+        // Precompute live world axis for each detected tubular protrusion (neck + ears/limbs)
+        let overFillExcess = max(0.0, (totalMoles - cachedStdMoles) / max(cachedMaxMoles - cachedStdMoles, 1e-9))
+        let effPressLoad = max(neckCompressionLoad, overFillExcess)
+        let softNormNeck = min(max(neckSoftness, 0.0), 100.0) / 100.0
+        var tubeAxes = [SIMD2<Double>](repeating: .zero, count: tubes.count)
+        var tubeAllowAxialRelax = [Bool](repeating: false, count: tubes.count)
+        if effPressLoad > 0.04 && !tubes.isEmpty {
+            for (ti, tube) in tubes.enumerated() {
+                if tube.isNeck && neckSoftness <= 0.0 { continue }
+                let baseMid = 0.5 * (positions[tube.baseLeft] + positions[tube.baseRight])
+                let tipMid = 0.5 * (positions[tube.tipVertex] + positions[tube.tipCompanion])
+                let raw = tipMid - baseMid
+                let l = simd_length(raw)
+                if l > 1e-5 {
+                    tubeAxes[ti] = raw / l
+                    tubeAllowAxialRelax[ti] = true
+                }
+            }
+        }
 
         // Water balloon compliance softening allows natural downward pear sag under pin
         let hasWater = waterArea > 1e-9
@@ -1089,7 +1359,30 @@ public final class SolverV3Balloon: @unchecked Sendable {
         var dispMean = SIMD2<Double>.zero
         for i in 0..<n {
             let localBeta = betaBase * wetScale
-            let d = (lastFittedGoal[i] - positions[i]) * localBeta
+            var d = (lastFittedGoal[i] - positions[i]) * localBeta
+            // Anisotropic axial relaxation on pressurized tubes (neck + bunny/rabbit-cookie ears + SVG limbs):
+            // relax ONLY outward axial pull-back so material-curve edge stretching governs elongation naturally,
+            // while keeping transverse shape matching at full strength to prevent sideways bloating!
+            let ti = vertexTubeIndex[i]
+            if ti >= 0 && tubeAllowAxialRelax[ti] {
+                let aw = vertexTubeAxialWeight[i]
+                if aw > 0.02 {
+                    let ax = tubeAxes[ti]
+                    let dAx = simd_dot(d, ax)
+                    if dAx < 0.0 {
+                        // Local axial edge stretch drives smooth material-curve stiffening as tube elongates
+                        let lPrev = simd_length(positions[i] - positions[edgePrev[i]]) / max(restEdgeLengths[edgePrev[i]], 1e-6)
+                        let lNext = simd_length(positions[edgeNext[i]] - positions[i]) / max(restEdgeLengths[i], 1e-6)
+                        let lamLoc = 0.5 * (lPrev + lNext)
+                        let locMat = material.tensionAndSlope(lambda: lamLoc, tensionScale: tScale)
+                        let locRatio = max(0.0, locMat.slope / max(refMat.slope, 1.0))
+                        let matHarden = min(1.0, max(0.0, (locRatio - 1.2) / 14.0))
+                        let tubeComp = tubes[ti].isNeck ? (0.35 + 0.65 * softNormNeck) : 0.88
+                        let relaxFrac = min(0.88, aw * tubeComp * min(1.0, effPressLoad * 2.5) * (1.0 - 0.72 * matHarden))
+                        d -= (relaxFrac * dAx) * ax
+                    }
+                }
+            }
             dispScratch[i] = d
             let mi = masses[i]
             wMassSum += mi
@@ -1235,7 +1528,11 @@ public final class SolverV3Balloon: @unchecked Sendable {
             sumWG2 += invMassScratch[i] * (g.x * g.x + g.y * g.y)
         }
         let tScale = effectiveTensionScale()
-        let baseAlpha = softness >= 100.0 ? 8.0e-5 : (1.5e-5 / max(0.15, tScale))
+        let refMat = material.tensionAndSlope(lambda: BalloonCalibration.lambdaStd, tensionScale: tScale)
+        let meanLam = sqrt(max(lastArea, restNetArea) / max(restNetArea, 1e-6)) * (BalloonCalibration.lambdaStd / max(sqrt(max(refStandardArea, restNetArea) / max(restNetArea, 1e-6)), 1.0))
+        let curMat = material.tensionAndSlope(lambda: meanLam, tensionScale: tScale)
+        let matKMean = min(12.0, max(0.65, max(curMat.slope / max(refMat.slope, 1.0), 0.6 * curMat.tension / max(refMat.tension, 1.0))))
+        let baseAlpha = (softness >= 100.0 ? 8.0e-5 : (1.5e-5 / max(0.15, tScale))) / sqrt(max(0.5, matKMean))
         let alpha = baseAlpha / dt2
         let lambda = -C / max(sumWG2 + alpha, 1e-12)
         if let outer = loops.first, outer.count >= 6 {
@@ -1256,6 +1553,50 @@ public final class SolverV3Balloon: @unchecked Sendable {
                 positions[i] += (lambda * invMassScratch[i]) * gradA[i]
             }
         }
+
+        // Unified 3D axial end-cap pressure redistribution onto every unblocked slender tube (neck + ears/limbs):
+        // When cavity gas is compressed (C < 0, lambda > 0), hoop tension resists lateral ballooning so internal
+        // pressure pushes free tube tips axially, stretching tube flanks along the material stretch curve!
+        if !grabSpringActive && C < -1e-6 && lambda > 0.0 && softness > 0.0 && !tubes.isEmpty {
+            let deficitFrac = min(0.35, max(0.0, -C / max(effGoal, 1e-6)))
+            if deficitFrac > 0.008 {
+                let softNormNeck = min(max(neckSoftness, 0.0), 100.0) / 100.0
+                for (ti, tube) in tubes.enumerated() {
+                    if ti < tubeTipWallBlocked.count && tubeTipWallBlocked[ti] { continue }
+                    if tube.isNeck && neckSoftness <= 0.0 { continue }
+                    let baseMid = 0.5 * (positions[tube.baseLeft] + positions[tube.baseRight])
+                    let tipMid = 0.5 * (positions[tube.tipVertex] + positions[tube.tipCompanion])
+                    let raw = tipMid - baseMid
+                    let curLen = simd_length(raw)
+                    guard curLen > 1e-5 else { continue }
+                    let ax = raw / curLen
+                    // Estimate mean axial stretch of this tube's flanks to couple elongation directly to material curve
+                    var lamSum = 0.0
+                    var lamCnt = 0
+                    for sl in tube.slices {
+                        let lL = simd_length(positions[edgeNext[sl.left]] - positions[sl.left]) / max(restEdgeLengths[sl.left], 1e-6)
+                        let lR = simd_length(positions[edgeNext[sl.right]] - positions[sl.right]) / max(restEdgeLengths[sl.right], 1e-6)
+                        lamSum += 0.5 * (lL + lR)
+                        lamCnt += 1
+                    }
+                    let tubeLam = lamCnt > 0 ? (lamSum / Double(lamCnt)) : BalloonCalibration.lambdaStd
+                    let tubeMat = material.tensionAndSlope(lambda: tubeLam, tensionScale: tScale)
+                    let tubeK = max(0.55, max(tubeMat.slope / max(refMat.slope, 1.0), 0.65 * tubeMat.tension / max(refMat.tension, 1.0)))
+                    let extOver = max(0.0, tubeLam - BalloonCalibration.lambdaStd)
+                    let tubeResist = tubeK * (1.0 + 2.8 * extOver * extOver)
+
+                    let gain = tube.isNeck
+                        ? (0.045 + 0.140 * pow(softNormNeck, 1.05))
+                        : 0.165
+                    let basePush = min(0.0026 * linearSizeScale, (deficitFrac * tube.unscaledRestLength * linearSizeScale * gain) / max(0.8, sqrt(tubeResist)))
+                    if basePush > 1e-7 {
+                        for (vi, aw) in zip(tube.allVertices, tube.vertexAxialWeight) where aw > 0.01 {
+                            positions[vi] += (basePush * aw) * ax
+                        }
+                    }
+                }
+            }
+        }
     }
 
     /// XPBD loop edge lengths + crisp 6-vertex knot preservation + anti-kink + fold/inversion unfold safety net.
@@ -1264,13 +1605,17 @@ public final class SolverV3Balloon: @unchecked Sendable {
         guard n >= 3 else { return }
         let dt2 = max(subDt * subDt, 1e-10)
         let tScale = effectiveTensionScale()
-        let maxStretchFactor = (material.lambdaMax / max(BalloonCalibration.lambdaStd, 1.0)) * 0.94
+        let refMat = material.tensionAndSlope(lambda: BalloonCalibration.lambdaStd, tensionScale: tScale)
+        let refSlope = max(refMat.slope, 1.0)
+        let refTension = max(refMat.tension, 1.0)
         let hasWater = waterArea > 1e-9
-        let baseEdgeAlpha = (softness >= 100.0 ? 6.0e-4 : (1.2e-4 / max(0.15, tScale))) / dt2
+        // Material-curve-coupled XPBD edge compliance: firmer base stiffness + strong progressive hardening
+        // across the elongation segment (lam > lambdaStd) and infinite non-rupture extension tail (lam > lambdaTail).
+        let baseEdgeAlpha = (softness >= 100.0 ? 5.0e-4 : (4.8e-5 / max(0.15, tScale))) / dt2
         let edgeAlpha = hasWater ? baseEdgeAlpha * 0.45 : baseEdgeAlpha
         let edgePasses = hasWater ? 4 : 2
 
-        // 1. Gauss-Seidel XPBD edge passes anchored against `qGoal` (zero residual stress at rest!)
+        // 1. Gauss-Seidel XPBD edge passes coupled directly to `material.tensionAndSlope(lambda:)`
         for _ in 0..<edgePasses {
             for lp in loops where lp.count >= 3 {
                 let s = lp.start, c = lp.count
@@ -1287,9 +1632,7 @@ public final class SolverV3Balloon: @unchecked Sendable {
                     // Historical Pitfall #1 fix (commit 1b0fdf4b): body/cavity edges are TENSION-ONLY
                     // so squeeze slack never buckles into sawtooth spikes at the fine neck mesh.
                     let minL = 0.30 * lGoal
-                    let baseMaxL = min(maxStretchFactor * lGoal, restEdgeLengths[i] * material.lambdaMax * 0.94)
-                    let isNeckZone = min(k, c - 1 - k) <= neckShoulderJ + 10
-                    let maxL = isNeckZone ? max(baseMaxL, lGoal * 1.15) : baseMaxL
+                    let safetyMaxL = max(lGoal * 1.38, restEdgeLengths[i] * material.lambdaMax * 1.08)
                     if len > lGoal {
                         C = len - lGoal
                     } else if len < minL {
@@ -1298,26 +1641,75 @@ public final class SolverV3Balloon: @unchecked Sendable {
                         continue
                     }
 
+                    // Query active material stretch curve (supports both calibrated Mooney-Rivlin & custom R23 curves)
+                    let lamCur = len / max(restEdgeLengths[i], 1e-6)
+                    let (tCur, dtCur) = material.tensionAndSlope(lambda: lamCur, tensionScale: tScale)
+                    let rawK = max(0.32, max(max(0.0, dtCur) / refSlope, 0.55 * tCur / refTension))
+                    let extOver = max(0.0, lamCur - BalloonCalibration.lambdaStd)
+                    let extBoost = 1.0 + 3.2 * extOver * extOver
+                    let matStiff = min(400.0, rawK * extBoost)
+
                     // For water balloons, transfer membrane tension using `baseMasses` so pulling a top pin
                     // lifts the heavy water belly instead of stretching dry apex edges into a needle cone.
                     let w1 = 1.0 / max(hasWater ? baseMasses[i] : masses[i], 1e-6)
                     let w2 = 1.0 / max(hasWater ? baseMasses[j] : masses[j], 1e-6)
                     let u = d / len
-                    let localAlpha = len > maxL ? 0.0 : (edgeAlpha / max(0.5, thicknessProfile[i]))
+                    let localAlpha = len > safetyMaxL ? 0.0 : (edgeAlpha / max(0.35, thicknessProfile[i] * matStiff))
                     let dLag = -C / (w1 + w2 + localAlpha)
                     let corr = dLag * u
                     positions[i] -= w1 * corr
                     positions[j] += w2 * corr
 
-                    // Hard non-tearing stretch bound
+                    // Soft-guarded non-tearing safety ceiling far inside the exponential extension tail
                     let dAfter = positions[j] - positions[i]
                     let lenAfter = sqrt(dAfter.x * dAfter.x + dAfter.y * dAfter.y)
-                    if lenAfter > maxL {
-                        let excess = lenAfter - maxL
+                    if lenAfter > safetyMaxL {
+                        let excess = lenAfter - safetyMaxL
                         let uA = dAfter / lenAfter
                         let wSum = w1 + w2
                         positions[i] += (w1 / wSum) * excess * uA
                         positions[j] -= (w2 / wSum) * excess * uA
+                    }
+                }
+            }
+        }
+
+        // 1b. Unified 3D thin-wall cylinder hoop-tension constraint across all detected tubes (neck + ears/limbs):
+        // Resists excessive sideways widening (W > W_goal) at ~2.4x axial stiffness (sigma_hoop = 2 * sigma_axial),
+        // governed directly by `material.tensionAndSlope(lambda: lamHoop)`, so pressurized necks and ears
+        // elongate smoothly instead of bloating sideways! Zero-bias at rest (W == W_goal).
+        if !grabSpringActive && !tubes.isEmpty && softness > 0.0 {
+            let hoopBaseAlpha = edgeAlpha * 0.42
+            for tube in tubes {
+                for sl in tube.slices {
+                    let vL = sl.left, vR = sl.right
+                    let gVec = qGoal[vL] - qGoal[vR]
+                    let wGoal = max(simd_length(gVec), 1e-5)
+                    let dVec = positions[vL] - positions[vR]
+                    let wCur = simd_length(dVec)
+                    guard wCur > 1e-9 else { continue }
+                    let u = dVec / wCur
+                    if wCur > wGoal {
+                        let lamHoop = wCur / max(sl.unscaledDefWidth * linearSizeScale, 1e-4)
+                        let (tH, dtH) = material.tensionAndSlope(lambda: lamHoop, tensionScale: tScale)
+                        let rawKH = max(0.65, max(max(0.0, dtH) / refSlope, 0.65 * tH / refTension))
+                        let extH = max(0.0, lamHoop - BalloonCalibration.lambdaStd)
+                        let hoopStiff = min(400.0, rawKH * (1.0 + 3.2 * extH * extH))
+                        let w1 = 1.0 / max(masses[vL], 1e-6)
+                        let w2 = 1.0 / max(masses[vR], 1e-6)
+                        let C = wCur - wGoal
+                        let dLag = -C / (w1 + w2 + hoopBaseAlpha / hoopStiff)
+                        let corr = dLag * u
+                        positions[vL] += w1 * corr
+                        positions[vR] -= w2 * corr
+                    } else if !tube.isNeck && wCur < 0.48 * wGoal {
+                        let w1 = 1.0 / max(masses[vL], 1e-6)
+                        let w2 = 1.0 / max(masses[vR], 1e-6)
+                        let C = wCur - 0.48 * wGoal
+                        let dLag = -C / (w1 + w2 + hoopBaseAlpha * 1.5)
+                        let corr = dLag * u
+                        positions[vL] += w1 * corr
+                        positions[vR] -= w2 * corr
                     }
                 }
             }
@@ -1630,7 +2022,7 @@ public final class SolverV3Balloon: @unchecked Sendable {
                     for kb in (ka + 2)..<c {
                         if ka == 0 && kb == c - 1 { continue }
                         let cycDist = min(kb - ka, c - (kb - ka))
-                        if cycDist > 10 { continue }
+                        if cycDist > 14 { continue }
                         let b0 = s + kb
                         let b1 = s + (kb + 1) % c
                         if ContactIPCMath.segmentsCross(positions[a0], positions[a1], positions[b0], positions[b1]) {
@@ -1649,7 +2041,7 @@ public final class SolverV3Balloon: @unchecked Sendable {
                                 arcStartK = (kb + 1) % c
                                 arcSpan = bwdSpan
                             }
-                            guard arcSpan >= 2 && arcSpan <= 10 else { continue }
+                            guard arcSpan >= 2 && arcSpan <= 14 else { continue }
                             let pStart = positions[s + arcStartK]
                             let pEnd = positions[s + (arcStartK + arcSpan) % c]
                             let midCur = 0.5 * (pStart + pEnd)
@@ -2184,18 +2576,23 @@ public final class SolverV3Balloon: @unchecked Sendable {
             lipWidth: lipWidth
         )
 
-        var netA = 0.0
-        for lp in loops where lp.count >= 3 {
+        var outerA = 0.0
+        var holeAreas: [Double] = []
+        for (lIdx, lp) in loops.enumerated() where lp.count >= 3 {
             var a = 0.0
             for k in 0..<lp.count {
                 let p = positions[lp.start + k]
                 let q = positions[lp.start + (k + 1) % lp.count]
                 a += p.x * q.y - q.x * p.y
             }
-            netA += 0.5 * a
+            if lIdx == 0 {
+                outerA = max(0.5 * a, 1e-8)
+            } else {
+                holeAreas.append(max(-0.5 * a, 0.0))
+            }
         }
-        netA = max(netA, 1e-8)
-        let effNetA = gas.centerline.count >= 2 ? netA : max(netA + (1.0 - gas.holePressureCoupling) * restHoleAreas.reduce(0.0, +) * max(1.0, netA / max(restNetArea, 1e-6)), 1e-8)
+        let netA = max(outerA - holeAreas.reduce(0.0, +), 1e-8)
+        let effNetA = effectiveCoupledArea(outer: outerA, holes: holeAreas)
         let vol3D = gas.cV * effNetA * sqrt(effNetA)
         let vCent = cSum / Double(max(1, n))
         let aCent = areaCentroid()

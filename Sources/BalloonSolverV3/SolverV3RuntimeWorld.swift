@@ -1262,37 +1262,18 @@ public final class SolverV3RuntimeWorld: @unchecked Sendable {
     // MARK: - Gas Inventory & Directional Fill
 
     private func standardMoles(for body: SolverV3Balloon, sizeScale: Double) -> Double {
-        let effRestA = body.gas.centerline.count >= 2
-            ? body.restNetArea
-            : max(body.restOuterArea - body.gas.holePressureCoupling * body.restHoleAreas.reduce(0.0, +), 1e-6)
-        let aEq = effRestA * BalloonCalibration.lambdaStd * BalloonCalibration.lambdaStd
-        let vEq = body.gas.cV * aEq * sqrt(aEq)
-        let rEq = sqrt(aEq / Double.pi)
-        let tEq = body.material.tensionAndSlope(lambda: BalloonCalibration.lambdaStd, tensionScale: body.effectiveTensionScale()).tension
-        let dp = 2.0 * tEq / max(rEq, 1e-4)
         _ = sizeScale
-        return (body.gas.pEnv + dp) * vEq / body.gas.rt
+        return body.referenceMoles().standard
     }
 
     private func emptyMoles(for body: SolverV3Balloon, sizeScale: Double) -> Double {
-        let _ = sizeScale
-        let aEq = max(body.restNetArea, 1e-6)
-        let vEq = body.gas.cV * aEq * sqrt(aEq)
-        return body.gas.pEnv * vEq / body.gas.rt
+        _ = sizeScale
+        return body.referenceMoles().empty
     }
 
     private func maxMoles(for body: SolverV3Balloon, sizeScale: Double) -> Double {
-        let _ = sizeScale
-        let lamMax = body.material.lambdaMax * 0.96
-        let effRestA = body.gas.centerline.count >= 2
-            ? body.restNetArea
-            : max(body.restOuterArea - body.gas.holePressureCoupling * body.restHoleAreas.reduce(0.0, +), 1e-6)
-        let aEq = effRestA * lamMax * lamMax
-        let vEq = body.gas.cV * aEq * sqrt(aEq)
-        let rEq = sqrt(aEq / Double.pi)
-        let tEq = body.material.tensionAndSlope(lambda: lamMax, tensionScale: body.effectiveTensionScale()).tension
-        let dp = 2.0 * tEq / max(rEq, 1e-4)
-        return (body.gas.pEnv + dp) * vEq / body.gas.rt
+        _ = sizeScale
+        return body.referenceMoles().max
     }
 
     private func preferredNode(for body: SolverV3Balloon, placement: GasPlacement, cursor: Vector2?) -> Int? {
@@ -1780,7 +1761,15 @@ public final class SolverV3RuntimeWorld: @unchecked Sendable {
             wSum += w
         }
         guard wSum > 1e-9 else { return }
-        let fTotal = baseMag * b.gas.depthEff * 1.25 * depthAttn * dir
+        // Couple local surface pull resistance directly to the active material curve's extension hardening
+        var patchLamSum = 0.0
+        for i in 0..<oc where weights[i] > 1e-9 {
+            let lNext = simd_length(b.positions[b.edgeNext[i]] - b.positions[i]) / max(b.restEdgeLengths[i], 1e-6)
+            patchLamSum += (weights[i] / wSum) * lNext
+        }
+        let extOver = max(0.0, patchLamSum - BalloonCalibration.lambdaStd)
+        let matPullAtten = 1.0 / (1.0 + 2.2 * extOver * extOver)
+        let fTotal = baseMag * b.gas.depthEff * 1.25 * depthAttn * matPullAtten * dir
         for i in 0..<oc {
             fRaw[i] = fTotal * (weights[i] / wSum)
         }

@@ -711,7 +711,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let renderFPS = currentPowerLevel == .reduced ? settingsStore.settings.energySavingReducedRenderFPS
                                                       : settingsStore.settings.maxRenderFPS
         let minInterval = Double(slowDownFactor) / Double(max(renderFPS, 1))
-        if now - lastRenderTime < minInterval - 1e-4 { return }
+        // Allow 15% vsync-jitter tolerance so a 60 Hz display link tick arriving 0.2-1.5 ms early
+        // never gets dropped to 30/40 fps on ProMotion or standard 60 Hz displays.
+        if now - lastRenderTime < minInterval * 0.85 { return }
         if lastRenderTime > 0 { lastFrameInterval = now - lastRenderTime }
         lastRenderTime = now
 
@@ -746,7 +748,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .reduced:
             let fps = Float(max(settingsStore.settings.energySavingReducedRenderFPS, 1))
             return CAFrameRateRange(minimum: 1, maximum: fps, preferred: fps)
-        default: return Self.fullFrameRateRange
+        default:
+            let fps = Float(min(max(settingsStore.settings.maxRenderFPS, 1), 120))
+            return CAFrameRateRange(minimum: min(30, fps), maximum: fps, preferred: fps)
         }
     }
 

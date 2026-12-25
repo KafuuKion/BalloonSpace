@@ -11,7 +11,7 @@ import BalloonCore
 public final class SolverV3World: @unchecked Sendable {
     public var balloons: [SolverV3Balloon]
     public var interBalloonDHat: Double = 0.00050
-    public var windowFriction: Double = 0.60
+    public var windowFriction: Double = 0.375
     public var balloonFriction: Double = 0.80
     public var wallRestitution: Double = 0.0
     public var balloonRestitution: Double = 0.0
@@ -209,7 +209,24 @@ public final class SolverV3World: @unchecked Sendable {
                 targetLoad = min(1.45, max((heldFrac - 0.040) * 10.0, (areaDeficit - 0.035) * 11.0))
             }
 
-            // Attenuate elongation if the tied knot itself is pressed close to a wall or window
+            // Attenuate elongation if the tied knot itself is pressed close to a wall or window,
+            // and update per-tube tip wall blocking for unified neck/ear axial pressure redistribution.
+            if b.tubeTipWallBlocked.count == b.tubes.count {
+                for (ti, tube) in b.tubes.enumerated() {
+                    var blocked = false
+                    if !walls.isEmpty {
+                        let p0 = b.positions[tube.tipVertex]
+                        let p1 = b.positions[tube.tipCompanion]
+                        for w in walls {
+                            if w.evaluate(p0).distance < 0.006 || w.evaluate(p1).distance < 0.006 {
+                                blocked = true
+                                break
+                            }
+                        }
+                    }
+                    b.tubeTipWallBlocked[ti] = blocked
+                }
+            }
             if targetLoad > 0.0 && !walls.isEmpty {
                 var minKnotDist = Double.infinity
                 for j in 0...2 {
@@ -386,11 +403,12 @@ public final class SolverV3World: @unchecked Sendable {
                 for i in 0..<n {
                     let m = max(b.masses[i], 1e-6)
                     var vi = b.velocities[i] * drag + (b.externalForces[i] / m + gVec) * dt
-                    // Quadratic aerodynamic drag damps violent motion smoothly without deadening light drift
+                    // Quadratic aerodynamic drag (calibrated to real 12" latex balloon C_d * rho * A / (2 m_eff))
+                    // gives airy, floaty tosses and gentle post-bounce hang time without deadening light drift
                     let s2 = vi.x * vi.x + vi.y * vi.y
                     if s2 > 1e-8 {
                         let spd = sqrt(s2)
-                        vi /= (1.0 + 0.55 * spd * dt)
+                        vi /= (1.0 + 0.85 * spd * dt)
                         if s2 > Self.maxVertexSpeedSq {
                             vi *= Self.maxVertexSpeed / spd
                         }
@@ -561,12 +579,18 @@ public final class SolverV3World: @unchecked Sendable {
                         let vRel = b.velocities[i] - vRigid
                         let vnRel = simd_dot(vRel, wc.normal)
                         let vtRel = vRel - vnRel * wc.normal
-                        b.velocities[i] = vRigid + (0.50 * vnRel) * wc.normal + 0.72 * vtRel
+                        b.velocities[i] = vRigid + (0.42 * vnRel) * wc.normal + 0.56 * vtRel
                     }
                 }
 
-                // Static floor/wall rest damping: kills asymmetric shape-matching ratchet creeping
-                if !wallContacts[bi].isEmpty && !b.grabSpringActive && b.anchorTarget == nil {
+                // Static floor/wall rest damping: kills asymmetric shape-matching ratchet creeping on untouched resting balloons
+                // (MUST NOT fire when another balloon is actively colliding with `bi`, or it absorbs collision momentum!)
+                var hasActivePeerContact = false
+                for pc in pairContacts where pc.bodyA == bi || pc.bodyB == bi {
+                    hasActivePeerContact = true
+                    break
+                }
+                if !wallContacts[bi].isEmpty && !hasActivePeerContact && !b.grabSpringActive && b.anchorTarget == nil {
                     var hasStaticWall = false
                     var avgN = SIMD2<Double>.zero
                     for wc in wallContacts[bi] {
@@ -671,7 +695,7 @@ public final class SolverV3World: @unchecked Sendable {
                 let vTan = vRel - vn * n
                 var dv = SIMD2<Double>.zero
                 if vn < 0.0 || abs(vn) < 0.35 {
-                    dv -= (0.55 * vn) * n
+                    dv -= (0.45 * vn) * n
                 }
                 if (vRel.x * vRel.x + vRel.y * vRel.y) < 0.0225 {
                     dv -= 0.35 * vTan
@@ -717,8 +741,19 @@ public final class SolverV3World: @unchecked Sendable {
             bodyVCom += b.masses[i] * prevVelocities[bi][i]
         }
         let bodySpeed = bodyMSum > 1e-12 ? simd_length(bodyVCom / bodyMSum) : 0.0
-        let allowStaticLock = bodySpeed < 0.055 && !b.grabSpringActive
-        let gravLoad = allowStaticLock ? (0.00035 + 1.8 * 9.81 * dt * dt) : 0.0
+        var touchedByPeer = false
+        for i in 0..<nVerts where stepPairTouched[bi][i] {
+            touchedByPeer = true
+            break
+        }
+        if !touchedByPeer {
+            for pc in pairContacts where pc.bodyA == bi || pc.bodyB == bi {
+                touchedByPeer = true
+                break
+            }
+        }
+        let allowStaticLock = bodySpeed < 0.045 && !b.grabSpringActive && !touchedByPeer
+        let gravLoad = allowStaticLock ? (0.00004 + 0.8 * 9.81 * dt * dt) : 0.0
 
         if hitVertMaskScratch.count < nVerts {
             hitVertMaskScratch = [Bool](repeating: false, count: nVerts)
@@ -790,7 +825,7 @@ public final class SolverV3World: @unchecked Sendable {
                         let dxTan = dxRel - dn * n
                         let tanLen = sqrt(dxTan.x * dxTan.x + dxTan.y * dxTan.y)
                         if tanLen > 1e-12 {
-                            let maxFric = mu * (pen * 2.5 + gravLoad)
+                            let maxFric = mu * (pen * 2.2 + gravLoad)
                             let tanSpeed = tanLen / max(dt, 1e-6)
                             let scale: Double
                             if allowStaticLock && tanSpeed < 0.05 && tanLen <= maxFric * 2.5 {

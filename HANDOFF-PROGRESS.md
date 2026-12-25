@@ -206,3 +206,17 @@ Open (BalloonSolverV3Tests 3 failures; Core/MeshKit/App all green):
     - `packaging/SVGNext-Info.plist`：`2.0.0 (build 165)`。
   - **全套验收**：4 组 Release 测试 **162/162 全部通过**（`BalloonSpaceAppTests` 76/76、`BalloonSolverV3Tests` 32/32、`BalloonMeshKitTests` 26/26、`BalloonCoreTests` 28/28 含 1 例预期 skip）；关键指标：`QA CornerDrag worstCross=0, steadyRippleDv=0.071 m/s`、`QA Seam maxOverlap=1.82 mm, minSeamDot=0.937, worstCross=0`、`QA Sleep isAsleep=true`、`QA VerticalPinch soft50=0.0 mm / soft100=-1.2 mm vs mu=0 drop=419.7 mm`、`QA Notch round50 minR=77.6 mm / round100 minR=9.4 mm / rc50 minR=5.4 mm / rc100 minR=9.6 mm (x=0)`。
   - **多模态视频审查**：60 fps QA5–QA9（含新增 `qa9-overfill-front-60fps.mp4` 超充前沿）均已逐帧视觉核验通过并清理 `$TMPDIR` 临时产物。
+
+- 2026-12-25 12:10：**2.0.0 (build 166) — 实拍对照 `round` 形态、统一材料拉伸与管状伸长（颈部 + 耳朵 + 通用 SVG）、极限充气校准、真实轻盈浮力与 60fps 帧节拍修复**。
+  - **核心改动**：
+    - `Resources/meshes-v2/round.balloonmesh2`：对照用户提供的 5 张水晶波波气球实拍图与 2 张绿色未充气实拍（`IMG_2586/2587`）重塑 `standard`（圆润穹顶 + 微凸收束下缘 + 利落肩颈转折，去除过度椭圆与漏斗裙边）与 `deflated`（保留原有打结收角 `j=0..8` + 平直无额外弧度的颈部 + 清晰肩部转角 + 沿用旧版上部圆球，`minEdge=1.29 mm`, `nonKnotWorstAdj=1.141`, `minTriArea>0`）。
+    - `Sources/BalloonSolverV3/SolverV3Balloon.swift`：
+      - 消除 `1.22x..1.40x` 幽灵气体质量 bug（`referenceMoles()` 与 `buildSnapshotGeometry().volume3D` 统一按真实耦合面积标定），真实空气浮力下落终速降至 `~0.67–0.71 m/s`；
+      - 将 `material.tensionAndSlope(lambda:)` 直接接入 XPBD 边长刚度、环向张力、气体体积与表面拉扯阻力，显著强化拉伸延伸段与无限延伸尾段的渐进橡胶阻力；
+      - 新增几何无关的通用管状突起识别（`TubeProfile`，自动识别颈部以及 `bunny` / `rabbit-cookie` 双耳与未来任意 SVG 细长肢体），统一施加 3D 薄壁圆筒环向张力（抑制变宽）+ 轴向形态匹配松弛 + 端面气压重分配，使颈部与双耳均优先沿材料拉伸曲线顺滑伸长而非只变宽；
+      - 校准极限充气气量与统一压力前沿 `front = min(1, overFill + squeeze)`，满充时修长圆润前沿直抵结口，满充继续挤压不超结口、不失圆润、不内收且继续沿材料曲线伸长。
+    - `Sources/BalloonSolverV3/SolverV3World.swift` & `SolverV3RuntimeWorld.swift`：修复静止防自发平移锁定在球间碰撞时误吞动量的 bug；调整真实二次气动阻力与球间法向阻尼；表面手势拉扯接入材料延伸硬化阻力。
+    - `Sources/BalloonSpace/AppDelegate.swift` & `BalloonSimulationCoordinator.swift`：修复 60fps 帧率抖动根因——`frameTick` 节流容差由 `1e-4` 放宽为 `minInterval * 0.85` 防止 ProMotion/60Hz 提前 0.2ms 回调被丢帧到 30/40fps，`CADisplayLink.preferredFrameRateRange` 直接锚定 `maxRenderFPS`，全速档物理定时器改用 `.strict` + `500µs` leeway 消除 54–58Hz 拍频微卡顿。
+    - `packaging/SVGNext-Info.plist`：`2.0.0 (build 166)`。
+  - **全套验收**：4 组 Release 测试 **165/165 全部通过**（含新增 `bunny`/`rabbit-cookie` 耳朵伸长 > 变宽、`toMax` 前沿抵结口与满气继续挤压护栏、真实空气轻盈下落共 3 项单测）；关键指标：`QA Perf 1.11 ms/step`、`QA Buoyancy 2s drop=1.108m, peakFall=0.713 m/s`、`QA Ears bunny=+22.4mm(widen=0.0) / rabbit-cookie=+12.1mm(widen=0.0)`、`QA MaxSqueeze wJ5=34.5mm wJ7=56.6mm extraElong=+7.8mm minR=19.8mm x=0`、`QA Seam maxOverlap=0.58mm minSeamDot=0.927 x=0`、`QA CornerDrag worstCross=0 steadyRippleDv=0.292 m/s`。
+  - **多模态视频自检**：60 fps `qa5`–`qa10`（含 `6 FPS` 审阅 `qa9` 超充与 `qa10` 兔耳伸长+满气挤压）均已通过并清理临时产物。

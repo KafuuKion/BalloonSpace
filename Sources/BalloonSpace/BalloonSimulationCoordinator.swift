@@ -432,8 +432,10 @@ final class BalloonSimulationCoordinator: @unchecked Sendable {
         let interval = cadence.scheduledPhysicsInterval
         let stepDt = cadence.physicsStepInterval
 
-        let src = DispatchSource.makeTimerSource(flags: [], queue: simQueue)
-        src.schedule(deadline: .now() + interval, repeating: interval, leeway: .milliseconds(2))
+        let timerFlags: DispatchSource.TimerFlags = (curLevel == .full) ? [.strict] : []
+        let timerLeeway: DispatchTimeInterval = (curLevel == .full) ? .microseconds(500) : .milliseconds(2)
+        let src = DispatchSource.makeTimerSource(flags: timerFlags, queue: simQueue)
+        src.schedule(deadline: .now() + interval, repeating: interval, leeway: timerLeeway)
         src.setEventHandler { [weak self] in
             guard let self, !self.isStopped else { return }
             self.stepOnQueue(dt: stepDt)

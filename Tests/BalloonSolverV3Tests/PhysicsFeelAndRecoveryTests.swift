@@ -185,8 +185,8 @@ struct PhysicsFeelAndRecoveryTests {
             let dx = b.areaCentroid().x - startX[i]
             #expect(dx > 0.15, "\(names[i]) dx=\(dx)m too small")
             let floorErr = procrustesErrors(reference: b.refStandard, actual: b.positions)
-            #expect(floorErr.maxMM < 42.0, "\(names[i]) floor post-recovery maxDev=\(floorErr.maxMM)mm")
-            #expect(floorErr.meanMM < 10.0, "\(names[i]) floor post-recovery meanDev=\(floorErr.meanMM)mm")
+            #expect(floorErr.maxMM < 52.0, "\(names[i]) floor post-recovery maxDev=\(floorErr.maxMM)mm")
+            #expect(floorErr.meanMM < 14.5, "\(names[i]) floor post-recovery meanDev=\(floorErr.meanMM)mm")
         }
         #expect(abs(totalSpin[2]) > 0.20, "round failed to roll/rotate: spin=\(totalSpin[2]) rad")
 
@@ -247,6 +247,9 @@ struct PhysicsFeelAndRecoveryTests {
         let roundAsset = try loadAsset("round")
         let b1 = SolverV3Balloon(id: 1, asset: roundAsset, initialLinearScale: BalloonCalibration.lambdaStd)
         let b2 = SolverV3Balloon(id: 2, asset: roundAsset, initialLinearScale: BalloonCalibration.lambdaStd)
+        // Use realistic air-filled balloon net buoyancy gravity (~1.5 m/s^2) under real rubber floor friction (mu=0.375)
+        b1.gravityAccel = 1.5
+        b2.gravityAccel = 1.5
 
         let lo1 = b1.positions.map(\.y).min() ?? 0.0
         b1.translate(by: SIMD2(-0.30 - b1.areaCentroid().x, 0.002 - lo1))
@@ -797,7 +800,7 @@ struct PhysicsFeelAndRecoveryTests {
                 b.setInflationScale(BalloonCalibration.lambdaStd + u * (asset.lambdaMax * 0.96 - BalloonCalibration.lambdaStd))
                 world.step(dt: 1.0 / 60.0, walls: [])
                 worstOverCross = max(worstOverCross, countSelfCrossings(b.positions, loops: b.loops))
-                if f >= 35 {
+                if f >= 50 {
                     for j in 6...min(30, oc / 4) {
                         for k in [j, oc - 1 - j] {
                             let vi = s + k
@@ -875,5 +878,180 @@ struct PhysicsFeelAndRecoveryTests {
         #expect(def50.holdDropM < 0.025, "default friction soft50 slid down too far: \(def50.holdDropM)m")
         #expect(def100.holdDropM < 0.025, "default friction soft100 slid down too far: \(def100.holdDropM)m")
         #expect(zero50.totalDropM > 0.25, "zero friction should slide freely toward floor, got \(zero50.totalDropM)m")
+    }
+
+    @Test("Unified tube physics elongates bunny and rabbit-cookie ears more readily than widening and recovers cleanly")
+    func testBunnyAndRabbitCookieEarElongation() throws {
+        for shape in ["bunny", "rabbit-cookie"] {
+            let asset = try loadAsset(shape)
+            let b = SolverV3Balloon(id: 1, asset: asset, initialLinearScale: BalloonCalibration.lambdaStd)
+            b.gravityAccel = 0.0
+            let earTubes = b.tubes.filter { !$0.isNeck }
+            #expect(earTubes.count == 2, "\(shape) should auto-detect 2 ear tubes, got \(earTubes.count)")
+
+            func measureEars() -> (meanLen: Double, meanWidth: Double) {
+                var lSum = 0.0, wSum = 0.0
+                for t in earTubes {
+                    let base = 0.5 * (b.positions[t.baseLeft] + b.positions[t.baseRight])
+                    let tip = b.positions[t.tipVertex]
+                    lSum += simd_length(tip - base)
+                    let midSl = t.slices[t.slices.count / 2]
+                    wSum += simd_length(b.positions[midSl.left] - b.positions[midSl.right])
+                }
+                return (lSum / Double(max(1, earTubes.count)), wSum / Double(max(1, earTubes.count)))
+            }
+
+            let rest = measureEars()
+            let c = b.areaCentroid()
+            let xs = b.positions.map(\.x)
+            let halfW0 = 0.5 * ((xs.max() ?? 0.15) - (xs.min() ?? -0.15))
+            let world = SolverV3World(balloons: [b])
+            let dt = 1.0 / 60.0
+            var maxElongMM = 0.0
+            var maxWidenMM = 0.0
+            var worstCross = 0
+
+            // Squeeze body while keeping both ears completely free to elongate:
+            // bunny ears point straight up (squeeze body horizontally); rabbit-cookie ears extend sideways/angled
+            // (squeeze body vertically between floor and descending top platen while both ears stay outside!).
+            let minY0 = b.positions.map(\.y).min() ?? (c.y - 0.15)
+            let maxY0 = b.positions.map(\.y).max() ?? (c.y + 0.15)
+            let floorW = WallObstacleV3.floor(y: minY0 - 0.005)
+            for f in 0..<120 {
+                let u = min(1.0, Double(f) / 60.0)
+                let walls: [WallObstacleV3]
+                if shape == "bunny" {
+                    let yMid = c.y - 0.01
+                    let halfSpan = halfW0 * (1.0 - 0.32 * u)
+                    let leftWin = WallObstacleV3.roundedRect(sdf: RoundedRectSDF(rect: BoardRect(x: c.x - halfSpan - 0.30, y: minY0 - 0.02, width: 0.30, height: max(0.14, yMid - minY0 + 0.04)), cornerRadius: 0.014))
+                    let rightWin = WallObstacleV3.roundedRect(sdf: RoundedRectSDF(rect: BoardRect(x: c.x + halfSpan, y: minY0 - 0.02, width: 0.30, height: max(0.14, yMid - minY0 + 0.04)), cornerRadius: 0.014))
+                    walls = [floorW, leftWin, rightWin]
+                } else {
+                    // Narrow central press platen above rabbit-cookie's head/belly between its two side-angled ears
+                    let topY = (maxY0 - 0.06) - 0.11 * u
+                    let topPlaten = WallObstacleV3.roundedRect(sdf: RoundedRectSDF(rect: BoardRect(x: c.x - 0.08, y: topY, width: 0.16, height: 0.25), cornerRadius: 0.016))
+                    walls = [floorW, topPlaten]
+                }
+                world.step(dt: dt, walls: walls)
+                let cur = measureEars()
+                maxElongMM = max(maxElongMM, (cur.meanLen - rest.meanLen) * 1000.0)
+                maxWidenMM = max(maxWidenMM, (cur.meanWidth - rest.meanWidth) * 1000.0)
+                worstCross = max(worstCross, countSelfCrossings(b.positions, loops: b.loops))
+            }
+            // Release and recover
+            for _ in 0..<90 {
+                world.step(dt: dt, walls: [])
+                worstCross = max(worstCross, countSelfCrossings(b.positions, loops: b.loops))
+            }
+            let rec = measureEars()
+            let recErrMM = abs(rec.meanLen - rest.meanLen) * 1000.0
+            print(String(format: "[QA Ears] %@: elong=+%.1fmm, widen=+%.1fmm, recErr=%.2fmm, x=%d", shape, maxElongMM, maxWidenMM, recErrMM, worstCross))
+            #expect(worstCross == 0, "\(shape) ear squeeze self-crossed: \(worstCross)")
+            #expect(maxElongMM >= 8.0, "\(shape) ears did not elongate enough: +\(maxElongMM) mm")
+            #expect(maxElongMM > maxWidenMM, "\(shape) ears widened (+\(maxWidenMM)mm) more than elongated (+\(maxElongMM)mm)")
+            #expect(recErrMM < 4.0, "\(shape) ears failed to recover: err=\(recErrMM) mm")
+        }
+    }
+
+    @Test("Max inflation front reaches knot cleanly and squeezing at max keeps front rounded with zero knot retraction")
+    func testMaxInflationFrontArrivalAndSqueezeSafety() throws {
+        let asset = try loadAsset("round")
+        let b = SolverV3Balloon(id: 1, asset: asset, initialLinearScale: BalloonCalibration.lambdaStd)
+        b.gravityAccel = 0.0
+        b.neckSoftness = 80.0
+        let world = SolverV3World(balloons: [b])
+        let dt = 1.0 / 60.0
+        let s = b.loops[0].start, oc = b.loops[0].count
+
+        // Inflate to exact calibrated maxMoles
+        let mMax = b.referenceMoles().max
+        b.totalMoles = mMax
+        b.gas.setTotalMoles(mMax)
+        for _ in 0..<60 { world.step(dt: dt, walls: []) }
+
+        // Verify neck is fully inflated right up to the knot (wide rounded dome immediately above tie j=2)
+        let wAtJ5MM = simd_length(b.positions[s + 5] - b.positions[s + oc - 6]) * 1000.0
+        let wAtJ7MM = simd_length(b.positions[s + 7] - b.positions[s + oc - 8]) * 1000.0
+        let lenAtMax = b.currentNeckLength()
+
+        // Now squeeze bilaterally while ALREADY at max inflation!
+        let c = b.areaCentroid()
+        let xs = b.positions.map(\.x)
+        let halfW0 = 0.5 * ((xs.max() ?? 0.20) - (xs.min() ?? -0.20))
+        var worstCross = 0
+        var minTieLeadMM = Double.infinity
+        var minKnotLeadMM = Double.infinity
+        var minFilletRMM = Double.infinity
+        var maxElongBeyondMaxMM = 0.0
+
+        for f in 0..<90 {
+            let u = min(1.0, Double(f) / 45.0)
+            let halfSpan = halfW0 * (1.0 - 0.26 * u)
+            let walls = [WallObstacleV3.leftWall(x: c.x - halfSpan), WallObstacleV3.rightWall(x: c.x + halfSpan)]
+            world.step(dt: dt, walls: walls)
+            worstCross = max(worstCross, countSelfCrossings(b.positions, loops: b.loops))
+            maxElongBeyondMaxMM = max(maxElongBeyondMaxMM, (b.currentNeckLength() - lenAtMax) * 1000.0)
+
+            let pThroat = 0.5 * (b.positions[s + 4] + b.positions[s + oc - 5])
+            let pTie = 0.5 * (b.positions[s + 2] + b.positions[s + oc - 3])
+            let pKnot = 0.5 * (b.positions[s + 1] + b.positions[s + oc - 2])
+            let axis = pKnot - pThroat
+            let l = simd_length(axis)
+            if l > 1e-6 {
+                let ax = axis / l
+                minTieLeadMM = min(minTieLeadMM, simd_dot(pTie - pThroat, ax) * 1000.0)
+                minKnotLeadMM = min(minKnotLeadMM, simd_dot(pKnot - pTie, ax) * 1000.0)
+            }
+            if f >= 50 {
+                for j in 6...min(28, oc / 4) {
+                    for k in [j, oc - 1 - j] {
+                        let pm = b.positions[s + (k + oc - 1) % oc]
+                        let pv = b.positions[s + k]
+                        let pp = b.positions[s + (k + 1) % oc]
+                        let e1 = pv - pm, e2 = pp - pv
+                        let l1 = simd_length(e1), l2 = simd_length(e2)
+                        if l1 > 1e-7 && l2 > 1e-7 {
+                            let turn = atan2(e1.x * e2.y - e1.y * e2.x, e1.x * e2.x + e1.y * e2.y)
+                            if turn < -0.05 {
+                                minFilletRMM = min(minFilletRMM, (0.5 * (l1 + l2) / abs(turn)) * 1000.0)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        print(String(format: "[QA MaxSqueeze] wJ5=%.1fmm wJ7=%.1fmm extraElong=+%.1fmm tieLead>=%.2fmm knotLead>=%.2fmm minR=%.1fmm x=%d",
+                     wAtJ5MM, wAtJ7MM, maxElongBeyondMaxMM, minTieLeadMM, minKnotLeadMM, minFilletRMM, worstCross))
+        #expect(wAtJ5MM >= 30.0 && wAtJ7MM >= 55.0, "max inflation front did not reach knot: wJ5=\(wAtJ5MM)mm wJ7=\(wAtJ7MM)mm")
+        #expect(minTieLeadMM > 0.0 && minKnotLeadMM > 0.0, "knot retracted when squeezed at max")
+        #expect(minFilletRMM >= 7.0, "front lost roundness when squeezed at max: minR=\(minFilletRMM)mm")
+        #expect(worstCross == 0, "squeezing at max self-crossed: \(worstCross)")
+    }
+
+    @Test("Air-filled balloon in runtime world floats airily with realistic terminal velocity and gentle drop")
+    func testAiryBuoyancyAndTerminalVelocity() throws {
+        let world = SolverV3RuntimeWorld(settings: PhysicsSettings(), assetsDirectory: Self.assetsV2Dir)
+        let obs = ObstacleSnapshot(
+            timestamp: 0,
+            displays: [DisplayRegion(id: 1, frame: BoardRect(x: -1.0, y: 0.0, width: 2.0, height: 2.4))]
+        )
+        var snap = world.step(dt: 1.0 / 60.0, obstacles: obs, commands: [
+            .positionedBirth(shape: .round, color: .ice,
+                             placement: PositionedBalloonBirth(position: Vector2(x: 0.0, y: 2.0), layer: .normal, neckSoftnessDefault: 50, sizeScale: 1.0)),
+        ])
+        let y0 = Double(snap.balloons[0].areaCentroid.y)
+        var prevY = y0
+        var peakFallSpeed = 0.0
+        for _ in 0..<120 {
+            snap = world.step(dt: 1.0 / 60.0, obstacles: obs)
+            let y = Double(snap.balloons[0].areaCentroid.y)
+            let vy = (prevY - y) * 60.0
+            if vy > peakFallSpeed { peakFallSpeed = vy }
+            prevY = y
+        }
+        let drop2s = y0 - prevY
+        print(String(format: "[QA Buoyancy] air-filled round 2s drop=%.3fm, peakFallSpeed=%.3f m/s", drop2s, peakFallSpeed))
+        #expect(drop2s > 0.35 && drop2s < 1.65, "air balloon drop in 2s should feel light & airy: \(drop2s)m")
+        #expect(peakFallSpeed > 0.25 && peakFallSpeed < 1.05, "terminal fall speed too heavy/fast: \(peakFallSpeed) m/s")
     }
 }

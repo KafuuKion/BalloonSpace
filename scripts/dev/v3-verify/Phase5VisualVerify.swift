@@ -910,5 +910,63 @@ func runQAVerify() throws {
         try vid.finish()
         print("  Wrote \(url.path)")
     }
+
+    // 10. Unified Tube Ear Elongation (bunny + rabbit-cookie) & Squeeze-at-Max (round) (3.0 s)
+    do {
+        let url = outDir.appendingPathComponent("qa10-ears-and-maxsqueeze-60fps.mp4")
+        let aB = try loadV2Asset("bunny")
+        let aR = try loadV2Asset("round")
+        let bB = SolverV3Balloon(id: 1, asset: aB, initialLinearScale: BalloonCalibration.lambdaStd)
+        let bR = SolverV3Balloon(id: 2, asset: aR, initialLinearScale: BalloonCalibration.lambdaStd)
+        bB.gravityAccel = 0.0; bB.neckSoftness = 70.0
+        bR.gravityAccel = 0.0; bR.neckSoftness = 80.0
+        let mMaxR = bR.referenceMoles().max
+        bR.totalMoles = mMaxR; bR.gas.setTotalMoles(mMaxR)
+        let wB = SolverV3World(balloons: [bB])
+        let wR = SolverV3World(balloons: [bR])
+        for _ in 0..<45 { wR.step(dt: dt, walls: []) }
+        bB.translate(by: SIMD2(-0.36 - bB.areaCentroid().x, -0.02 - bB.areaCentroid().y))
+        bR.translate(by: SIMD2(0.36 - bR.areaCentroid().x, 0.04 - bR.areaCentroid().y))
+        let cB = bB.areaCentroid(), cR = bR.areaCentroid()
+        let hwB = 0.5 * ((bB.positions.map(\.x).max() ?? 0) - (bB.positions.map(\.x).min() ?? 0))
+        let hwR = 0.5 * ((bR.positions.map(\.x).max() ?? 0) - (bR.positions.map(\.x).min() ?? 0))
+
+        let vid = try P5Video(width: vw, height: vh, fps: 60, url: url)
+        let map: (Vector2) -> CGPoint = { p in CGPoint(x: 640.0 + CGFloat(p.x) * 820.0, y: 370.0 + CGFloat(p.y) * 820.0) }
+        for f in 0..<180 {
+            let u = f < 100 ? min(1.0, Double(f) / 60.0) : max(0.0, 1.0 - Double(f - 100) / 50.0)
+            let spanB = hwB * (1.0 - 0.32 * u)
+            let spanR = hwR * (1.0 - 0.25 * u)
+            let bWinL = RoundedRectSDF(rect: BoardRect(x: cB.x - spanB - 0.22, y: cB.y - 0.28, width: 0.22, height: 0.26), cornerRadius: 0.012)
+            let bWinR = RoundedRectSDF(rect: BoardRect(x: cB.x + spanB, y: cB.y - 0.28, width: 0.22, height: 0.26), cornerRadius: 0.012)
+            wB.step(dt: dt, walls: [.roundedRect(sdf: bWinL), .roundedRect(sdf: bWinR)])
+            wR.step(dt: dt, walls: [WallObstacleV3.leftWall(x: cR.x - spanR), WallObstacleV3.rightWall(x: cR.x + spanR)])
+
+            vid.ctx.setFillColor(CGColor(red: 0.96, green: 0.97, blue: 0.99, alpha: 1))
+            vid.ctx.fill(CGRect(x: 0, y: 0, width: vw, height: vh))
+            for wr in [bWinL.rect, bWinR.rect] {
+                let p0 = map(Vector2(x: wr.minX, y: wr.minY)), p1 = map(Vector2(x: wr.maxX, y: wr.maxY))
+                vid.ctx.setFillColor(CGColor(red: 0.25, green: 0.28, blue: 0.34, alpha: 0.35))
+                vid.ctx.fill(CGRect(x: p0.x, y: p0.y, width: p1.x - p0.x, height: p1.y - p0.y))
+            }
+            for wx in [cR.x - spanR, cR.x + spanR] {
+                let p0 = map(Vector2(x: wx, y: -0.40)), p1 = map(Vector2(x: wx, y: 0.42))
+                vid.ctx.setStrokeColor(CGColor(red: 0.20, green: 0.25, blue: 0.32, alpha: 0.8))
+                vid.ctx.setLineWidth(2.5)
+                vid.ctx.move(to: p0); vid.ctx.addLine(to: p1); vid.ctx.strokePath()
+            }
+            drawLoop(vid.ctx, points: p5ToVectors(bB.positions), loops: bB.loops, transform: map,
+                     strokeColor: CGColor(red: 0.42, green: 0.20, blue: 0.78, alpha: 1),
+                     fillColor: CGColor(red: 0.75, green: 0.56, blue: 0.99, alpha: 0.68), lineWidth: 2.3)
+            drawLoop(vid.ctx, points: p5ToVectors(bR.positions), loops: bR.loops, transform: map,
+                     strokeColor: CGColor(red: 0.78, green: 0.18, blue: 0.34, alpha: 1),
+                     fillColor: CGColor(red: 0.99, green: 0.52, blue: 0.62, alpha: 0.68), lineWidth: 2.3)
+            drawLabel(vid.ctx, text: String(format: "QA10 LEFT: Bunny Ear Elongation | RIGHT: Round Squeeze-at-MAX | t=%.2fs", Double(f) / 60.0),
+                      at: CGPoint(x: 24, y: CGFloat(vh - 34)), fontSize: 16, color: CGColor(red: 0.1, green: 0.12, blue: 0.18, alpha: 1))
+            try vid.push()
+        }
+        try vid.finish()
+        print("  Wrote \(url.path)")
+    }
     print("QA verification MP4s complete.")
 }
