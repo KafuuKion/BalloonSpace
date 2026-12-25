@@ -188,6 +188,15 @@ public enum WorldCommand: Equatable, Codable, Sendable {
     case disconnectConnection(id: Int)
     /// Atomically replace one active window rope's endpoint, retaining its ID. Invalid/stale targets are no-ops.
     case reconnectConnectionToWindowEdge(connectionID: Int, windowID: Int, anchor: WindowEdgeAnchor)
+    /// Rope midpoint drag lifecycle (R16): grip an existing rubber-band chain at normalized arc parameter `materialS`.
+    case connectionDragBegin(connectionID: Int, materialS: Double, worldPoint: Vector2)
+    case connectionDragMove(worldPoint: Vector2)
+    case connectionDragEnd
+    /// Trackpad Force Touch localized depth force (R05-R07).
+    case setPressureDepth(id: BalloonID, worldPoint: Vector2, normalizedDepth: Double, forceNewtons: Double)
+    case clearPressureDepth(id: BalloonID)
+    /// Remap all balloons & connections cleanly across display topology changes.
+    case remapDisplayCoordinates(from: BoardRect, to: BoardRect)
     /// 手动把气球放到指定层级（IF-6，需求方2026-09-17「在气球右键菜单中添加：移动到所有窗口后面／前面」）。
     ///
     /// 与退避的区别：退避是世界自己按拥挤、遮盖、压扁三条判据做的，会在条件解除后自己回来；
@@ -248,7 +257,7 @@ public extension WorldCommand {
     /// of the dropped frame are not.
     var survivesDroppedFrame: Bool {
         switch self {
-        case .grabEnd, .dragEnd, .inflateHoldEnd, .surfaceForceEnd, .applySettings, .pause, .resume, .removeBalloon:
+        case .grabEnd, .dragEnd, .inflateHoldEnd, .surfaceForceEnd, .connectionDragEnd, .clearPressureDepth, .applySettings, .pause, .resume, .removeBalloon:
             return true
         default: return false
         }

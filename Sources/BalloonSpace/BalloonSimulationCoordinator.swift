@@ -133,20 +133,9 @@ final class BalloonSimulationCoordinator: @unchecked Sendable {
     }
 
     func permitsCommand(_ command: WorldCommand) -> Bool {
-        let snap = currentSnapshot()
-        switch command {
-        case let .inflate(id, mode, _):
-            guard let b = snap?.balloons.first(where: { $0.id == id }) else { return true }
-            if b.dominantSpecies == .liquidWater && (mode == .once || mode == .toMax || mode == .fillToStandard) {
-                return false
-            }
-            return true
-        case let .autoInflate(id, on) where on:
-            guard let b = snap?.balloons.first(where: { $0.id == id }) else { return true }
-            return b.dominantSpecies != .liquidWater
-        default:
-            return true
-        }
+        // Water-air coexistence is supported: inflating or auto-inflating a water balloon adds gas into its air pocket.
+        _ = command
+        return true
     }
 
     func registerRendererAssets(on renderer: BalloonRenderer?) {
@@ -198,15 +187,14 @@ final class BalloonSimulationCoordinator: @unchecked Sendable {
         let curLevel = powerLevel
         for cmd in commands {
             switch cmd {
-            case .grabBegin, .dragBegin, .surfaceForceBegin, .inflateHoldBegin:
+            case .grabBegin, .dragBegin, .surfaceForceBegin, .inflateHoldBegin, .connectionDragBegin:
                 gestureCommandActive = true
-            case .grabEnd, .dragEnd, .surfaceForceEnd, .inflateHoldEnd:
+            case .grabEnd, .dragEnd, .surfaceForceEnd, .inflateHoldEnd, .connectionDragEnd:
                 gestureCommandActive = false
             default:
                 break
             }
-            // Coalesce consecutive high-frequency mouse-drag moves (120-1000 Hz) so a single 60 Hz step
-            // never processes 15 redundant move commands or floods wake callbacks.
+            // Coalesce consecutive high-frequency pointer moves & Force Touch pressure samples
             switch cmd {
             case .grabMove:
                 if case .grabMove = pendingCommands.last {
@@ -220,6 +208,16 @@ final class BalloonSimulationCoordinator: @unchecked Sendable {
                 }
             case .surfaceForceMove:
                 if case .surfaceForceMove = pendingCommands.last {
+                    pendingCommands[pendingCommands.count - 1] = cmd
+                    continue
+                }
+            case .connectionDragMove:
+                if case .connectionDragMove = pendingCommands.last {
+                    pendingCommands[pendingCommands.count - 1] = cmd
+                    continue
+                }
+            case let .setPressureDepth(id, _, _, _):
+                if case let .setPressureDepth(prevID, _, _, _) = pendingCommands.last, prevID == id {
                     pendingCommands[pendingCommands.count - 1] = cmd
                     continue
                 }

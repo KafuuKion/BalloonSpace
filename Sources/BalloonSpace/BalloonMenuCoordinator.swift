@@ -49,6 +49,7 @@ final class BalloonMenuCoordinator: NSObject, NSMenuDelegate, NSMenuItemValidati
         var requestAccessibility: () -> Void = {}
         var quit: () -> Void = {}
         var preparePressureCalibration: () -> Void = {}
+        var checkForUpdates: () -> Void = {}
         var toWorldPoint: (NSPoint) -> Vector2 = { Vector2(x: Double($0.x), y: Double($0.y)) }
         var endpointToleranceMeters: () -> Double = { 0.01 }
         var effectiveTimeScale: () -> Double? = { 1.0 }
@@ -138,6 +139,7 @@ final class BalloonMenuCoordinator: NSObject, NSMenuDelegate, NSMenuItemValidati
         appMenu.addItem(menuItem(L("重置气球"), #selector(resetBalloons), "r"))
         for item in worldFileMenuItems() { appMenu.addItem(item) }
         appMenu.addItem(menuItem(L("设置…"), #selector(openSettings), ","))
+        appMenu.addItem(menuItem(L("立即检查更新…"), #selector(checkForUpdatesFromMenu), ""))
         appMenu.addItem(menuItem(L("请求辅助功能权限（事件模式追踪）"), #selector(requestAccessibility), ""))
         appMenu.addItem(.separator())
         let hideItem = NSMenuItem(title: L("隐藏 BalloonSpace"), action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
@@ -282,11 +284,12 @@ final class BalloonMenuCoordinator: NSObject, NSMenuDelegate, NSMenuItemValidati
             controller.model.requestQuit = { [weak self] in self?.callbacks.quit() }
             controller.model.removeAllBalloons = { [weak self] in self?.removeAllBalloons() }
             controller.model.isWorldReleased = callbacks.isWorldReleased()
-            controller.model.handRotationControlsAvailable = false
-            controller.model.grabSpinControlAvailable = false
+            controller.model.handRotationControlsAvailable = true
+            controller.model.grabSpinControlAvailable = true
             controller.model.openCustomShapeDrafts = { [weak self] in self?.openCustomShapeDrafts() }
             controller.model.openDroppedBalloonSpaceFiles = { [weak self] urls in self?.callbacks.enqueueDocumentOpens(urls) }
             controller.model.preparePressureCalibration = { [weak self] in self?.callbacks.preparePressureCalibration() }
+            controller.model.checkForUpdates = { [weak self] in self?.callbacks.checkForUpdates() }
             controller.model.releaseApplicationEnergySource = { [weak self] in self?.callbacks.releaseEnergySource() }
             controller.model.gasSpeciesInUse = { [weak self] in
                 Set((self?.callbacks.snapshot()?.gasSpeciesInUse ?? []).map(\.rawValue))
@@ -567,6 +570,10 @@ final class BalloonMenuCoordinator: NSObject, NSMenuDelegate, NSMenuItemValidati
     }
 
     // MARK: - @objc Actions
+
+    @objc private func checkForUpdatesFromMenu() {
+        callbacks.checkForUpdates()
+    }
 
     @objc private func runHotkeyFromMenu(_ sender: NSMenuItem) {
         guard let raw = sender.representedObject as? String, let action = HotkeyAction(rawValue: raw) else { return }

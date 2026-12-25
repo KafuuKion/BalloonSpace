@@ -13,7 +13,7 @@ enum OverlaySettingsSync {
         var rebuildPrepared: Bool
     }
 
-    private static func sameRenderInputs(_ a: [PatternImage], _ b: [PatternImage]) -> Bool {
+    static func sameRenderInputs(_ a: [PatternImage], _ b: [PatternImage]) -> Bool {
         a.count == b.count && zip(a, b).allSatisfy { old, new in
             old.id == new.id && old.sha256 == new.sha256 &&
             old.pixelWidth == new.pixelWidth && old.pixelHeight == new.pixelHeight &&
@@ -43,11 +43,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     lazy var ipc = IPCServer()
     let lock = NSRecursiveLock()
 
-    private var simulation: BalloonSimulationCoordinator!
-    private let interaction = BalloonInteractionCoordinator()
+    var simulation: BalloonSimulationCoordinator!
+    let interaction = BalloonInteractionCoordinator()
     private lazy var persistence = BalloonPersistenceCoordinator()
-    private let menus = BalloonMenuCoordinator()
-    private let screenshotUIMonitor = ScreenshotUIMonitor()
+    let menus = BalloonMenuCoordinator()
+    let screenshotUIMonitor = ScreenshotUIMonitor()
 
     var router: InputRouter { interaction.router }
     var statusItem: NSStatusItem? { menus.statusItem }
@@ -55,57 +55,58 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     var latestObstacles = ObstacleSnapshot.empty
     var latestSnapshot: WorldSnapshot?
-    private var previousAppSettings: AppSettings?
-    private var settingsObserver: NSObjectProtocol?
+    var previousAppSettings: AppSettings?
+    var settingsObserver: NSObjectProtocol?
 
-    private var displayLink: CADisplayLink?
-    private var frameLoopWatchdog: Timer?
-    private var lastFrameTickAt: Double = ProcessInfo.processInfo.systemUptime
-    private var lastRenderTime: Double = 0
-    private var lastFrameInterval: Double = 1.0 / 60.0
-    private var frameLoopStallCount = 0
-    private var slowDownFactor = 1
-    private var renderingSuspended = false
-    private var lastMainRegion: BoardRect?
+    var displayLink: CADisplayLink?
+    var frameLoopWatchdog: Timer?
+    var lastFrameTickAt: Double = ProcessInfo.processInfo.systemUptime
+    var lastRenderTime: Double = 0
+    var lastFrameInterval: Double = 1.0 / 60.0
+    var frameLoopStallCount = 0
+    var slowDownFactor = 1
+    var renderingSuspended = false
+    var lastMainRegion: BoardRect?
 
-    private var loadedAssets: [BalloonMeshAsset] = []
-    private(set) var registeredShapes: [BalloonShape] = BalloonShape.allCases
-    private var registeredCustomShapeNames: [String: String] = [:]
+    var loadedAssets: [BalloonMeshAsset] = []
+    var registeredShapes: [BalloonShape] = BalloonShape.allCases
+    var registeredCustomShapeNames: [String: String] = [:]
     var customShapeStartupCandidates: [CustomShapeCandidateStore.Snapshot] = []
-    private(set) var customShapeWorldAssetReferences: [String: CustomShapeWorldAssetReference] = [:]
-    private var overlayRNG = RandomSource(seed: UInt64.random(in: UInt64.min...UInt64.max))
+    var customShapeWorldAssetReferences: [String: CustomShapeWorldAssetReference] = [:]
+    var overlayRNG = RandomSource(seed: UInt64.random(in: UInt64.min...UInt64.max))
 
-    private var powerState = PowerGovernor.State()
-    private var currentPowerLevel: PowerLevel = .full
-    private var currentPowerExplanation = "normal"
-    private let thermalMonitor = ThermalPressureMonitor(temperatureSource: HIDTemperatureSource.shared)
-    private var isOnBatteryPowerCached = false
-    private var overlayHiddenForPowerSaving = false
-    private var worldReleased = false {
+    var powerState = PowerGovernor.State()
+    var currentPowerLevel: PowerLevel = .full
+    var currentPowerExplanation = "normal"
+    var thermalMonitor = ThermalPressureMonitor(temperatureSource: HIDTemperatureSource.shared)
+    var isOnBatteryPowerCached = false
+    var overlayHiddenForPowerSaving = false
+    var worldReleased = false {
         didSet { menus.syncSettingsWindowState() }
     }
-    private var manualReleaseRequested = false
-    private var performanceSuspendRequested = false
-    private var startupBalloonsPending = false
-    private var awaitingSpawnedBalloons = false
-    private var pendingStartupCommands: [WorldCommand] = []
-    private var screenCoveringWindows: [NSRect] = []
-    private var pendingScreenChange: DispatchWorkItem?
-    private var lastDisplayStateWrite: Date?
-    private var displayStateWriteCount = 0
-    private var healthCheckFrame = 0
-    private var lastSyncedPaused: Bool?
-    private var lastNoBalloons = false
-    private var lastPublishedWindows: [WindowObstacle] = []
+    var manualReleaseRequested = false
+    var performanceSuspendRequested = false
+    var startupBalloonsPending = false
+    var awaitingSpawnedBalloons = false
+    var pendingStartupCommands: [WorldCommand] = []
+    var screenCoveringWindows: [NSRect] = []
+    var pendingScreenChange: DispatchWorkItem?
+    var lastDisplayStateWrite: Date?
+    var displayStateWriteCount = 0
+    var healthCheckFrame = 0
+    var lastSyncedPaused: Bool?
+    var lastNoBalloons = false
+    var lastPublishedWindows: [WindowObstacle] = []
 
-    @MainActor private var revisionAuthoringModel: CustomShapeDraftWizardModel?
-    @MainActor private var revisionAuthoringBusy = false
-    @MainActor private var revisionAuthoringStage = "idle"
-    @MainActor private var revisionAuthoringError: String?
-    @MainActor private lazy var applicationEnergySource = ApplicationEnergySourceController(
+    @MainActor var revisionAuthoringModel: CustomShapeDraftWizardModel?
+    @MainActor var revisionAuthoringBusy = false
+    @MainActor var revisionAuthoringStage = "idle"
+    @MainActor var revisionAuthoringError: String?
+    @MainActor lazy var applicationEnergySource = ApplicationEnergySourceController(
         ownBundleIdentifier: Bundle.main.bundleIdentifier ?? "")
+    @MainActor lazy var updateChecker = UpdateChecker()
 
-    private struct DocumentOpen {
+    struct DocumentOpen {
         let url: URL
         let sequence: Int
         let isPortableDraft: Bool
@@ -114,12 +115,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         var waitingWorldData: Data? = nil
         var waitingCurve: MaterialCurveLibrary? = nil
     }
-    private(set) var currentScreenProbes: [ScreenProbe] = []
-    private var lastAutoBalloonSizePercent: Double?
-    private var documentOpens: [DocumentOpen] = []
-    private var readyForDocumentOpen = false
-    private var handlingDocumentOpen = false
-    private var handlingCurveDocumentOpen = false
+    var currentScreenProbes: [ScreenProbe] = []
+    var lastAutoBalloonSizePercent: Double?
+    var documentOpens: [DocumentOpen] = []
+    var readyForDocumentOpen = false
+    var handlingDocumentOpen = false
+    var handlingCurveDocumentOpen = false
 
     let appVersion: String = {
         let info = Bundle.main.infoDictionary
@@ -137,12 +138,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return "dev"
     }()
 
-    private static let fullFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 120, preferred: 60)
-    private static let idleFrameRateRange = CAFrameRateRange(minimum: 1, maximum: 10, preferred: Float(PowerGovernor.idleDisplayHz))
-    private static let thermalPollIntervalSeconds: TimeInterval = 5
-    private static let powerSourcePollIntervalSeconds: TimeInterval = 5
+    static let fullFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 120, preferred: 60)
+    static let idleFrameRateRange = CAFrameRateRange(minimum: 1, maximum: 10, preferred: Float(PowerGovernor.idleDisplayHz))
+    static let thermalPollIntervalSeconds: TimeInterval = 5
+    static let powerSourcePollIntervalSeconds: TimeInterval = 5
     static let frameLoopStallSeconds: Double = 3.0
-    private static let diagnosticArguments = [
+    static let diagnosticArguments = [
         "--measure-tracking", "--render-bench", "--render-preview", "--lighting-preview", "--settings-preview",
         "--rope-preview", "--material-preview", "--pattern-stability", "--overlay-preview",
         "--overlay-stability", "--gravity-preview", "--puff-preview", "--power-bench", "--icon-render"
@@ -226,11 +227,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menus.configureApplicationMenus(headless: LiquidReleaseBootstrap.isHeadless)
 
         if !LiquidReleaseBootstrap.isHeadless {
+            layers.onPressureOutput = { [weak self] balloonID, output in
+                self?.handlePressureOutput(target: balloonID, output: output)
+            }
             layers.nativeShowDesktop(displays: displays)
             interaction.installMonitors(layers: layers)
             startTracking()
             rebuildDisplayLink()
             startMonitorsAndTimers()
+            MainActor.assumeIsolated {
+                self.thermalMonitor.policy = self.settingsStore.powerPolicy
+                self.applicationEnergySource.onChange = { [weak self] active, retained in
+                    guard let self else { return }
+                    self.powerState.energySavingApplications = active
+                    if self.settingsStore.settings.applicationEnergySourceRetained != retained {
+                        self.settingsStore.update { $0.applicationEnergySourceRetained = retained }
+                    }
+                    self.reevaluatePower()
+                }
+                self.applicationEnergySource.start(settings: s)
+                self.restorePersistedPressureCalibrationIfNeeded()
+                self.updateChecker.checkIfDue(enabled: s.autoCheckUpdates)
+            }
         }
 
         applyOverlaySettings(previous: nil)
@@ -278,6 +296,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         persistence.stopAutosave()
         persistence.saveNow(snapshot: currentSnapshot(), windows: currentObstacles().windows)
+        MainActor.assumeIsolated { applicationEnergySource.stop() }
         interaction.stop()
         tracker.stop()
         ipc.stop()
@@ -294,7 +313,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     // MARK: - Snapshot & Simulation
 
-    private func handlePublishedSnapshot(_ snapshot: WorldSnapshot) {
+    func handlePublishedSnapshot(_ snapshot: WorldSnapshot) {
         lock.lock()
         latestSnapshot = snapshot
         lock.unlock()
@@ -314,7 +333,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    private func currentObstacleSnapshot() -> ObstacleSnapshot {
+    func currentObstacleSnapshot() -> ObstacleSnapshot {
         let windows = currentObstacles().windows
         return ObstacleSnapshot(displays: displays.regions, windows: windows)
     }
@@ -357,7 +376,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     // MARK: - Callbacks & Menus Wiring
 
-    private func configureCallbacks() {
+    func configureCallbacks() {
         interaction.readSnapshot = { [weak self] in self?.currentSnapshot() }
         interaction.readObstacles = { [weak self] in self?.currentObstacles() ?? .empty }
         interaction.enqueueCommands = { [weak self] cmds in _ = self?.enqueue(cmds) }
@@ -412,6 +431,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menus.callbacks.startRendering = { [weak self] in self?.startRenderingFromRelease() }
         menus.callbacks.releaseEnergySource = { [weak self] in
             MainActor.assumeIsolated { self?.applicationEnergySource.releaseRetainedSourceManually() }
+        }
+        menus.callbacks.preparePressureCalibration = { [weak self] in
+            MainActor.assumeIsolated { self?.prepareFuturePressureCalibration() }
+        }
+        menus.callbacks.checkForUpdates = { [weak self] in
+            MainActor.assumeIsolated { self?.updateChecker.check(interactive: true) }
         }
         menus.callbacks.isWorldReleased = { [weak self] in self?.worldReleased ?? false }
         menus.callbacks.isMenuBarIconVisible = { [weak self] in self?.settingsStore.settings.showMenuBarIcon ?? true }
@@ -481,7 +506,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return [.round]
     }
 
-    private var meshAssetsByShape: [String: BalloonMeshAsset] {
+    var meshAssetsByShape: [String: BalloonMeshAsset] {
         var out: [String: BalloonMeshAsset] = [:]
         if let v2Assets = simulation?.registeredAssetsV2 {
             for (shape, assetV2) in v2Assets {
@@ -494,12 +519,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return out
     }
 
-    private func randomBalloonCommand() -> WorldCommand {
+    func randomBalloonCommand() -> WorldCommand {
         let shapes = availableShapes()
         return randomColorBalloonCommand(shape: shapes[Int.random(in: 0..<shapes.count)])
     }
 
-    private func randomColorBalloonCommand(shape: BalloonShape) -> WorldCommand {
+    func randomColorBalloonCommand(shape: BalloonShape) -> WorldCommand {
         let colors = settingsStore.balloonColors
         let color = colors.isEmpty ? BalloonColor.ice : colors[Int.random(in: 0..<colors.count)]
         return .addBalloon(shape: shape, color: color, decor: resolveOverlayDecor(shape: shape), count: 1)
@@ -592,11 +617,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     // MARK: - Window Tracking & Display Loop
 
-    private func trackerMode() -> WindowTracker.Mode {
+    func trackerMode() -> WindowTracker.Mode {
         WindowTracker.Mode(rawValue: settingsStore.settings.trackingMode.rawValue) ?? .auto
     }
 
-    private func releaseStartupBalloonsIfReady() {
+    func releaseStartupBalloonsIfReady() {
         guard startupBalloonsPending, !worldReleased else { return }
         let cmds = pendingStartupCommands
         pendingStartupCommands = []
@@ -614,7 +639,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         interaction.updateClickThrough(layers: layers)
     }
 
-    private func startTracking() {
+    func startTracking() {
         tracker.captureHz = Double(settingsStore.settings.captureHz)
         tracker.boundsInsetPoints = CGFloat(settingsStore.settings.windowBoundsInset)
         tracker.filter = settingsStore.settings.windowObstacleFilter
@@ -659,7 +684,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         tracker.start(mode: trackerMode())
     }
 
-    private func startMonitorsAndTimers() {
+    func startMonitorsAndTimers() {
         NotificationCenter.default.addObserver(self, selector: #selector(screensChangedNotification),
                                                name: NSApplication.didChangeScreenParametersNotification, object: nil)
         let ws = NSWorkspace.shared.notificationCenter
@@ -687,7 +712,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    @objc private func systemLifecycleChanged(_ note: Notification) {
+    @objc func systemLifecycleChanged(_ note: Notification) {
         guard Thread.isMainThread else {
             DispatchQueue.main.async { [weak self] in self?.systemLifecycleChanged(note) }
             return
@@ -717,14 +742,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         reevaluatePower()
     }
 
-    @objc private func screensChangedNotification() {
+    @objc func screensChangedNotification() {
         pendingScreenChange?.cancel()
         let item = DispatchWorkItem { [weak self] in self?.screensChanged() }
         pendingScreenChange = item
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: item)
     }
 
-    private func screensChanged() {
+    func screensChanged() {
         interaction.cancelCurrentInteraction(layers: layers)
         let oldRegion = lastMainRegion
         applyDisplaySelection()
@@ -736,7 +761,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         tracker.resetVelocityHistory()
         simulation?.markObstacleDiscontinuity()
         simulation?.updateObstacles(currentObstacleSnapshot())
-        if let oldRegion, let newRegion = displays.displays.first?.region.frame, oldRegion != newRegion {
+        if let oldRegion, let newRegion = displays.displays.first?.region.frame,
+           !DisplayManager.regionsEquivalent(oldRegion, newRegion) {
+            _ = enqueue([.remapDisplayCoordinates(from: oldRegion, to: newRegion)])
             lastMainRegion = newRegion
         }
         if !LiquidReleaseBootstrap.isHeadless && !worldReleased {
@@ -745,7 +772,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    @objc private func frameTick(_ link: CADisplayLink) {
+    @objc func frameTick(_ link: CADisplayLink) {
         layers.tickFuturePressure()
         lastFrameTickAt = ProcessInfo.processInfo.systemUptime
         let now = lastFrameTickAt
@@ -779,7 +806,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         checkDisplayHealth()
     }
 
-    private func rebuildDisplayLink() {
+    func rebuildDisplayLink() {
         displayLink?.invalidate()
         let screen = NSScreen.main ?? NSScreen.screens.first
         let link = screen?.displayLink(target: self, selector: #selector(frameTick(_:)))
@@ -791,7 +818,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         lastRenderTime = 0
     }
 
-    private func frameRateRange(for level: PowerLevel) -> CAFrameRateRange {
+    func frameRateRange(for level: PowerLevel) -> CAFrameRateRange {
         switch level {
         case .idle: return Self.idleFrameRateRange
         case .reduced:
@@ -809,7 +836,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return secondsSinceLastTick > threshold
     }
 
-    private func checkFrameLoopWatchdog() {
+    func checkFrameLoopWatchdog() {
         let idle = ProcessInfo.processInfo.systemUptime - lastFrameTickAt
         guard Self.frameLoopStalled(level: currentPowerLevel, secondsSinceLastTick: idle) else { return }
         frameLoopStallCount += 1
@@ -820,7 +847,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    private func renderFromSettings() {
+    func renderFromSettings() {
         if worldReleased {
             startRenderingFromRelease()
             return
@@ -860,7 +887,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menus.syncSettingsWindowState()
     }
 
-    @objc private func releaseAllResources() {
+    @objc func releaseAllResources() {
         persistence.saveNow(snapshot: currentSnapshot(), windows: currentObstacles().windows)
         manualReleaseRequested = true
         worldReleased = true
@@ -880,7 +907,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menus.syncSettingsWindowState()
     }
 
-    @objc private func startRenderingFromRelease() {
+    @objc func startRenderingFromRelease() {
         manualReleaseRequested = false
         performanceSuspendRequested = false
         renderingSuspended = false
@@ -935,7 +962,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menus.syncSettingsWindowState()
     }
 
-    private func evaluateFullscreenCovered() -> Bool {
+    func evaluateFullscreenCovered() -> Bool {
         guard !worldReleased, !startupBalloonsPending, !awaitingSpawnedBalloons, !screenCoveringWindows.isEmpty else { return false }
         let snap = currentSnapshot()
         let balloons = (snap?.balloons ?? []).map {
@@ -958,7 +985,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    private func configurePerformanceMonitor() {
+    func configurePerformanceMonitor() {
         performance.settings = { [weak self] in self?.settingsStore.settings ?? AppSettings() }
         performance.cadenceSample = { [weak self] in
             (self?.worldReleased ?? true) ? nil : self?.simulation?.cadenceCounter.read()
@@ -1004,439 +1031,4 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    // MARK: - Power & Settings
-
-    private func reevaluatePower() {
-        let s = settingsStore.settings
-        powerState.manualRelease = manualReleaseRequested
-        powerState.performanceSuspend = false
-        if startupBalloonsPending || awaitingSpawnedBalloons || (simulation?.hasPendingCommands == true) {
-            powerState.noBalloons = false
-        }
-        powerState.fullscreenCovered = evaluateFullscreenCovered()
-        powerState.energySavingManual = s.energySavingModeManualEnabled
-        powerState.energySavingLowPower = s.energySavingModeLowPowerEnabled && ProcessInfo.processInfo.isLowPowerModeEnabled
-        powerState.energySavingBattery = s.energySavingModeOnBatteryEnabled && isOnBatteryPowerCached
-        powerState.energySavingBehaviorLevel = s.energySavingBehavior.powerLevel
-        powerState.noBalloonsSavingEnabled = s.idlePowerSavingEnabled && s.powerSavingNoBalloonsEnabled
-        powerState.screenLockSavingEnabled = s.idlePowerSavingEnabled && s.powerSavingScreenLockEnabled
-        powerState.quietMotionSavingEnabled = s.idlePowerSavingEnabled && s.powerSavingQuietMotionEnabled
-        powerState.spaceHiddenSavingEnabled = s.idlePowerSavingEnabled && s.powerSavingSpaceHiddenEnabled
-        powerState.fullscreenSavingEnabled = s.idlePowerSavingEnabled && s.powerSavingFullscreenEnabled
-        let decision = PowerGovernor.evaluate(powerState)
-        let prevLevel = currentPowerLevel
-        currentPowerLevel = decision.level
-        currentPowerExplanation = decision.explanation
-        if prevLevel != decision.level {
-            simulation?.applyPower(level: decision.level, slowDown: slowDownFactor)
-            let hide = decision.level == .frozenHidden
-            if hide != overlayHiddenForPowerSaving {
-                overlayHiddenForPowerSaving = hide
-                layers.setOverlayHidden(hide)
-            }
-            displayLink?.preferredFrameRateRange = frameRateRange(for: decision.level)
-            displayLink?.isPaused = decision.level >= .frozen
-            layers.powerLevel = decision.level
-        }
-    }
-
-    private func settingsChanged() {
-        let previous = previousAppSettings
-        let current = settingsStore.settings
-        previousAppSettings = current
-
-        applyDisplaySelection()
-        displays.refresh()
-        backfillDefaultBalloonSize()
-        applyDisplayScale()
-        displays.refresh()
-        interaction.syncDisplayScale(displays: displays)
-        interaction.applySettings(current, headless: LiquidReleaseBootstrap.isHeadless)
-        menus.applyAppearanceSettings(current, headless: LiquidReleaseBootstrap.isHeadless)
-        applyOverlaySettings(previous: previous)
-        applyLightingSettings()
-        tracker.boundsInsetPoints = CGFloat(current.windowBoundsInset)
-        tracker.filter = current.windowObstacleFilter
-        if previous?.trackingMode != current.trackingMode || previous?.captureHz != current.captureHz {
-            tracker.captureHz = Double(current.captureHz)
-            if !LiquidReleaseBootstrap.isHeadless && !worldReleased {
-                tracker.start(mode: trackerMode())
-            }
-        }
-        simulation?.applySettings(current, replacing: previous)
-        layers.invalidateFrameCache()
-        if !LiquidReleaseBootstrap.isHeadless && !worldReleased {
-            layers.rebuild(displays: displays)
-            rebuildDisplayLink()
-        }
-        reevaluatePower()
-    }
-
-    private func applyDisplaySelection() {
-        let s = settingsStore.settings
-        displays.mainOnly = s.mainDisplayOnly
-        displays.mode = Self.effectiveBoundaryMode(s)
-        displays.selectedDisplayIDs = s.selectedDisplayIDs
-    }
-
-    static func effectiveBoundaryMode(_ s: AppSettings) -> BoundaryMode {
-        s.mainDisplayOnly ? .hard : s.multiDisplayMode
-    }
-
-    var effectivePhysicsSettings: PhysicsSettings {
-        NC7AppliedSettings(settings: settingsStore.settings).physics
-    }
-
-    private func applyOverlaySettings(previous: AppSettings?) {
-        let s = settingsStore.settings
-        applyOverlaySliders(s)
-        OverlayResolver.defaultMaxLayers = s.maxOverlayLayers
-        guard let renderer = layers.renderer else { return }
-        let decision = OverlaySettingsSync.decide(previous: previous, current: s)
-        if decision.rebuildTextures { renderer.setPatternImages(s.patternImages) }
-        if decision.rebuildPrepared { renderer.setShapeOverlays(s.shapeOverlays, images: s.patternImages, colorPresets: s.colors) }
-    }
-
-    private func applyOverlaySliders(_ s: AppSettings) {
-        BalloonRenderer.patternCurvature = Float(s.patternCurvature)
-        BalloonRenderer.overlayInkCoverage = Float(s.overlayInkCoverage)
-        BalloonRenderer.overlayStretchFade = Float(s.overlayStretchFade)
-    }
-
-    private func applyRenderingSliderPreview(_ s: AppSettings) {
-        applyOverlaySliders(s)
-        applyLightingSettings(s)
-        layers.invalidateFrameCache()
-    }
-
-    @objc private func patternImageRestored() {
-        guard Thread.isMainThread else {
-            DispatchQueue.main.async { [weak self] in self?.patternImageRestored() }
-            return
-        }
-        applyOverlaySettings(previous: nil)
-        layers.invalidateFrameCache()
-    }
-
-    private func applyLightingSettings(_ preview: AppSettings? = nil) {
-        let s = preview ?? settingsStore.settings
-        layers.renderer?.liquidSurfaceVisible = s.liquidSurfaceVisible
-        let lightingOn = s.lightingEnabled
-        layers.renderer?.interBalloonLightingEnabled = lightingOn
-        layers.renderer?.lightingGain = lightingOn ? Float(s.lightingGain) : 0
-        layers.renderer?.specularGain = Float(s.specularGain)
-        layers.renderer?.maxLightsPerBalloon = lightingOn ? s.maxLightsPerBalloon : 0
-        layers.windowLightColorMultiplier = s.windowLightingMultiplier
-        layers.windowsAsLightSources = lightingOn && s.windowsAsLightSources
-        layers.windowLighting = lightingOn && s.windowLighting
-        layers.edrHighlightsEnabled = s.edrHighlightsEnabled
-        layers.sparkleHighlightsEnabled = s.sparkleHighlightsEnabled
-    }
-
-    /// 判断 `defaultBalloonSizePercent` 是否为自动回填值（未由用户手动输入）：
-    /// 设置界面数字框固定按 2 位小数提交，因此小数超过 2 位（如 16" MBP 的 `7.737111%`、4K 屏的 `3.4818%`）
-    /// 或与常见标准屏宽的自动回填值一致的数值，均视为自动跟踪值，跨屏切换或重启时自动按当前屏逻辑点宽重算。
-    static func isAutoBackfilledPercent(_ value: Double) -> Bool {
-        if value <= 0 { return true }
-        let twoDecFrac = abs(value - (value * 100.0).rounded() / 100.0)
-        if twoDecFrac > 1e-4 { return true }
-        let commonLogicalWidths: [Double] = [1280, 1440, 1470, 1512, 1680, 1728, 1800, 1920, 2056, 2560, 3008, 3024, 3440, 3456, 3840, 5120]
-        return commonLogicalWidths.contains { w in
-            abs(value - SettingsStore.defaultBalloonSizePercent(screenWidthPoints: w, screenWidthMillimeters: 0)) < 1e-4
-        }
-    }
-
-    private func backfillDefaultBalloonSize() {
-        let current = settingsStore.settings.defaultBalloonSizePercent
-        let isAutoTracked = (lastAutoBalloonSizePercent.map { abs(current - $0) < 1e-4 } ?? false)
-            || Self.isAutoBackfilledPercent(current)
-        let effectiveCurrent = isAutoTracked ? 0 : current
-        guard let percent = Self.backfillPercent(current: effectiveCurrent,
-                                                screenWidthPoints: displays.mainScreenWidthPoints,
-                                                screenWidthMillimeters: displays.mainScreenWidthMillimeters)
-        else { return }
-        lastAutoBalloonSizePercent = percent
-        if abs(current - percent) > 1e-6 {
-            settingsStore.update { $0.defaultBalloonSizePercent = percent }
-        }
-    }
-
-    static func backfillPercent(current: Double, screenWidthPoints: Double, screenWidthMillimeters: Double) -> Double? {
-        guard current <= 0, screenWidthPoints > 0 else { return nil }
-        return SettingsStore.defaultBalloonSizePercent(screenWidthPoints: screenWidthPoints,
-                                                       screenWidthMillimeters: screenWidthMillimeters)
-    }
-
-    static func displayScale(percent: Double, screenWidthPoints: Double, screenWidthMillimeters: Double) -> Double? {
-        let baseline = SettingsStore.baselineBalloonSizePercent(screenWidthPoints: screenWidthPoints,
-                                                                screenWidthMillimeters: screenWidthMillimeters)
-        guard baseline > 0, percent > 0 else { return nil }
-        return (1.0 / 8.0) * (percent / baseline)
-    }
-
-    static func routerPointsToMeters(pointsPerMeter: Double) -> Double {
-        1.0 / max(pointsPerMeter, 1e-9)
-    }
-
-    private func applyDisplayScale() {
-        let percent = settingsStore.settings.defaultBalloonSizePercent
-        displays.defaultBalloonSizePercent = percent
-        guard let scale = Self.displayScale(percent: percent,
-                                            screenWidthPoints: displays.mainScreenWidthPoints,
-                                            screenWidthMillimeters: displays.mainScreenWidthMillimeters)
-        else { return }
-        displays.displayScale = scale
-    }
-
-    static func scheduledStepElapsed(_ elapsed: Double, slowDownFactor: Int, idleFixedStep: Bool) -> Double {
-        let scaled = performanceAdjustedElapsed(elapsed, slowDownFactor: slowDownFactor)
-        return idleFixedStep ? scaled : min(scaled, 4.0 / 240.0)
-    }
-
-    static func performanceAdjustedElapsed(_ elapsed: Double, slowDownFactor: Int) -> Double {
-        guard elapsed.isFinite, elapsed > 0 else { return 0 }
-        return elapsed / Double(max(slowDownFactor, 1))
-    }
-
-    private static func isOnBatteryPower() -> Bool {
-        guard let blob = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
-              let sources = IOPSCopyPowerSourcesList(blob)?.takeRetainedValue() as? [CFTypeRef] else { return false }
-        for source in sources {
-            if let desc = IOPSGetPowerSourceDescription(blob, source)?.takeUnretainedValue() as? [String: AnyObject],
-               let state = desc[kIOPSPowerSourceStateKey] as? String {
-                return state == kIOPSBatteryPowerValue
-            }
-        }
-        return false
-    }
-
-    static func statusBarIcon() -> NSImage? {
-        BalloonMenuCoordinator.statusBarIcon()
-    }
-
-    static func unknownInteractiveArgument(in arguments: [String]) -> String? {
-        let supported: Set<String> = ["--debug-menu"]
-        return arguments.dropFirst().first { $0.hasPrefix("--") && !supported.contains($0) }
-    }
-
-    // MARK: - Diagnostics & IPC Metrics
-
-    private func sampleScreenProbes() -> [ScreenProbe] {
-        NSScreen.screens.map { screen in
-            let num = (screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.intValue ?? 0
-            return ScreenProbe(displayID: num, frame: screen.frame, visibleFrame: screen.visibleFrame,
-                               backingScaleFactor: Double(screen.backingScaleFactor))
-        }
-    }
-
-    private var expectedDisplayScale: Double? {
-        Self.displayScale(percent: settingsStore.settings.defaultBalloonSizePercent,
-                          screenWidthPoints: displays.mainScreenWidthPoints,
-                          screenWidthMillimeters: displays.mainScreenWidthMillimeters)
-    }
-
-    func captureDisplayState(reason: String) -> DisplayStateSnapshot {
-        let snapshot = currentSnapshot()
-        let windowCount = currentObstacles().windows.count
-        return DisplayDiagnostics.capture(
-            reason: reason, displays: displays, layers: layers, snapshot: snapshot,
-            settings: settingsStore.settings, boundaryMode: effectivePhysicsSettings.boundaryMode,
-            renderingSuspended: renderingSuspended, trackedWindowCount: windowCount,
-            appVersion: appVersion, buildRevision: buildRevision, expectedDisplayScale: expectedDisplayScale,
-            frameLoop: (level: currentPowerLevel,
-                        secondsSinceLastTick: ProcessInfo.processInfo.systemUptime - lastFrameTickAt,
-                        hasLink: displayLink != nil,
-                        linkPaused: displayLink?.isPaused ?? false,
-                        stallCount: frameLoopStallCount)
-        )
-    }
-
-    @discardableResult
-    func writeDisplayState(reason: String) -> (url: URL?, anomalies: [DisplayAnomaly]) {
-        let snapshot = captureDisplayState(reason: reason)
-        let anomalies = DisplayDiagnostics.analyze(snapshot)
-        let url = DisplayDiagnostics.write(snapshot, anomalies: anomalies)
-        lastDisplayStateWrite = Date()
-        displayStateWriteCount += 1
-        return (url, anomalies)
-    }
-
-    private func checkDisplayHealth() {
-        healthCheckFrame += 1
-        guard healthCheckFrame % 60 == 0, displayStateWriteCount < 20 else { return }
-        if let last = lastDisplayStateWrite, Date().timeIntervalSince(last) < 30 { return }
-        let snap = captureDisplayState(reason: "health-check")
-        let anomalies = DisplayDiagnostics.analyze(snap)
-        if anomalies.contains(where: { $0.severity == .fatal }) {
-            _ = DisplayDiagnostics.write(snap, anomalies: anomalies)
-            lastDisplayStateWrite = Date()
-            displayStateWriteCount += 1
-        }
-    }
-
-    func currentStatusBarDiagnostics() -> [String: IPCValue] {
-        menus.statusBarDiagnostics().mapValues { value in
-            switch value {
-            case let b as Bool: return .bool(b)
-            case let d as Double: return .number(d)
-            case let i as Int: return .number(Double(i))
-            case let s as String: return .string(s)
-            default: return .null
-            }
-        }
-    }
-
-    func currentDockBackgroundDiagnostics() throws -> IPCValue {
-        let data = try JSONSerialization.data(withJSONObject: tracker.currentDockDiagnostics)
-        return try JSONDecoder().decode(IPCValue.self, from: data)
-    }
-
-    func currentFrameCadenceDiagnostics() -> FrameCadenceDiagnosticsSnapshot {
-        let now = CACurrentMediaTime()
-        return FrameCadenceDiagnosticsSnapshot(
-            enabled: FrameCadenceDiagnostics.enabled,
-            sampledHostTime: now,
-            environmentVariable: FrameCadenceDiagnostics.environmentVariable,
-            surfaces: FrameCadenceDiagnostics.enabled ? layers.presentationCadenceDiagnostics(now: now) : [],
-            physics: nil
-        )
-    }
-
-    func currentPowerPingFields() -> (level: String, explanation: String, displayLinkPaused: Bool,
-                                      slowDownFactor: Int, frameStatistics: String?) {
-        (currentPowerLevel.description, currentPowerExplanation,
-         displayLink?.isPaused ?? false, slowDownFactor, menus.callbacks.metricsSummaryText())
-    }
-
-    var performanceCPUPercent: Double { performance.cpuPercent }
-    var performanceGPUPercent: Double { performance.gpuPercent }
-
-    // MARK: - World Files & Custom Shapes
-
-    private var customShapeStorageRoot: URL {
-        NC7StableCheckpoint.rootURL.appendingPathComponent("custom-shapes", isDirectory: true)
-    }
-
-    private func loadCustomShapesIfPresent(into sim: BalloonSimulationCoordinator) {
-        let selected: [CustomShapeCandidateStore.Snapshot] = (try? CustomShapeSelectedAssetsStore(root: customShapeStorageRoot).loadSelected()) ?? []
-        var custom = CustomShapeStartupAssetCollection.Loaded(assets: [], references: [:])
-        for snapshot in selected + customShapeStartupCandidates {
-            if let next = try? CustomShapeStartupAssetCollection.load(
-                baseAssets: custom.assets, snapshots: [snapshot],
-                registerAsset: { [layers] asset in layers.register(asset: asset) }
-            ) {
-                custom = next
-            }
-        }
-        customShapeWorldAssetReferences = custom.references
-        loadedAssets = custom.assets
-        registeredCustomShapeNames = customShapeSettingsNames()
-    }
-
-    private func customShapeSettingsNames() -> [String: String] {
-        guard !customShapeWorldAssetReferences.isEmpty else { return [:] }
-        let store = CustomShapeStore(root: customShapeStorageRoot)
-        let recovered = (try? CustomShapeSelectedAssetsStore(root: customShapeStorageRoot).loadRecoveredNames()) ?? [:]
-        var names: [String: String] = [:]
-        for raw in customShapeWorldAssetReferences.keys {
-            names[raw] = recovered[raw]
-            if let id = CustomShapeID(rawValue: raw), let draft = try? store.loadDraft(id: id) {
-                names[raw] = draft.record.displayName
-            }
-        }
-        return names
-    }
-
-    @MainActor
-    private func useCustomShapeCandidate(_ snapshot: CustomShapeCandidateStore.Snapshot) throws {
-        guard CustomShapeAuthoringProvider.availableInProfile else {
-            throw CustomShapeError.invalidInput("此构建配置不支持自定义 SVG 形状。")
-        }
-        let m = snapshot.bundle.manifest
-        let merged = try CustomShapeStartupAssetCollection.load(baseAssets: loadedAssets, snapshots: [snapshot], registerAsset: { _ in })
-        guard let asset = merged.assets.first(where: { $0.shape == m.id.rawValue }),
-              let shape = BalloonShape(rawValue: asset.shape) else { throw CustomShapeError.conflict }
-        layers.register(asset: asset)
-        loadedAssets = merged.assets
-        customShapeWorldAssetReferences.merge(merged.references) { _, new in new }
-        registeredCustomShapeNames = customShapeSettingsNames()
-        menus.syncSettingsWindowState()
-        try CustomShapeSelectedAssetsStore(root: customShapeStorageRoot).select(snapshot)
-        simulation?.registerCustomAsset(asset, renderer: layers.renderer)
-        let color = settingsStore.balloonColors.first ?? .rose
-        _ = enqueue([.addBalloon(shape: shape, color: color, decor: resolveOverlayDecor(shape: shape), count: 1)])
-    }
-
-    @objc private func saveWorldCopy() {
-        guard let snapshot = currentSnapshot() else { return }
-        let panel = NSSavePanel()
-        panel.title = L("另存世界副本…")
-        panel.allowedContentTypes = [BalloonPersistenceCoordinator.worldFileType]
-        panel.nameFieldStringValue = "BalloonSpace." + BalloonWorldFile.fileExtension
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        let scoped = url.startAccessingSecurityScopedResource()
-        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        let archive = BalloonPersistenceCoordinator.archive(from: snapshot, windows: currentObstacles().windows)
-        if let data = try? JSONEncoder().encode(archive) {
-            try? BalloonWorldFile.write(data, to: url, protecting: LiquidReleaseBootstrap.dataRoot)
-        }
-    }
-
-    @MainActor @objc private func openWorldFile() {
-        let panel = NSOpenPanel()
-        panel.title = L("打开世界存档…")
-        panel.allowedContentTypes = [BalloonPersistenceCoordinator.worldFileType, .json]
-        panel.canChooseDirectories = false
-        panel.allowsMultipleSelection = false
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        let seq = menus.portableOpenSelection.receive(isPortableDraft: false)
-        documentOpens.append(DocumentOpen(url: url, sequence: seq, isPortableDraft: false, worldOnly: true))
-        drainDocumentOpens()
-    }
-
-    @MainActor
-    private func enqueueDocumentOpen(_ urls: [URL]) {
-        guard !LiquidReleaseBootstrap.isHeadless else { return }
-        let files = urls.map { (url: $0, isDraft: BalloonSpaceOpenDocument.hasPortableDraftSuffix($0)) }
-        let seq = menus.portableOpenSelection.receive(isPortableDraft: files.contains { $0.isDraft })
-        documentOpens.append(contentsOf: files.map {
-            DocumentOpen(url: $0.url, sequence: seq, isPortableDraft: $0.isDraft)
-        })
-        drainDocumentOpens()
-    }
-
-    private func drainDocumentOpens() {
-        guard readyForDocumentOpen, !handlingDocumentOpen, !documentOpens.isEmpty else { return }
-        handlingDocumentOpen = true
-        Task { @MainActor [weak self] in
-            guard let self else { return }
-            defer { self.handlingDocumentOpen = false }
-            while let req = self.documentOpens.first {
-                self.documentOpens.removeFirst()
-                do {
-                    let doc = try BalloonSpaceOpenDocument.read(req.url, worldOnly: req.worldOnly)
-                    switch doc {
-                    case .world(let data):
-                        if let archive = try? JSONDecoder().decode(WorldSessionArchive.self, from: data) {
-                            let cmds = BalloonPersistenceCoordinator.restoreCommands(
-                                from: archive, limit: self.settingsStore.settings.maxBalloonCount)
-                            self.simulation?.replaceWorld(with: cmds, obstacles: self.currentObstacleSnapshot())
-                        }
-                    case .materialCurves(let library):
-                        self.openSettings()
-                        self.menus.settingsWindow?.model.showsMaterialCurveLibrary = true
-                        _ = await self.menus.settingsWindow?.model.materialCurveLibrarySession
-                            .waitForExternalImportDecision(library, activationSeconds: 15)
-                    case .shapeDraft(let draft):
-                        self.menus.openCustomShapeDrafts()
-                        if let ctrl = self.menus.customShapeDraftsWindow {
-                            try await ctrl.openPortableDraft(draft, request: req.sequence)
-                        }
-                    }
-                } catch {
-                    NSLog("BalloonSpace failed to open %@: %@", req.url.path, String(describing: error))
-                }
-            }
-        }
-    }
 }

@@ -211,8 +211,6 @@ public struct BalloonMeshAsset: Equatable, Codable, Sendable {
     public var shape: String
     public var sourceSVG: String?
     public var sourceSHA256: String?
-    /// Opt-in ordinary NC7 geometry recipe. Absent in every legacy asset.
-    public var nc7OrdinaryGeometryIdentity: String?
     public var vertexCount: Int
     public var loops: [LoopInfo]
     public var keyframes: Keyframes

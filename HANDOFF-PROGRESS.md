@@ -8,9 +8,19 @@
 - 查法：`grep -n '^- 2026-12-06 21:33' docs/handoff/2d-progress-log-20261202-20261207.md`。
 - 那个文件约 19 万字，不要整篇读。
 
-## 当前重构方案与约束（2026-12-25，`refactor/2d-solver` `2.0.0 build 175`）
+## 当前重构方案与约束（2026-12-26，`main` `2.0.0 build 176` / `v2.0.0`）
 
-- 完整重构方案、产品核心优先级（可爱圆润与安心互动优先）、R01–R28 及动态自检清单、历史坑位避雷、Swift 6.4.4 / `MacOSX26.sdk` 编译规范与 **2026-12-25 最新 7 族标准参考图** 见 [docs/refactor/v3-refactor-blueprint-and-constraints.md](docs/refactor/v3-refactor-blueprint-and-constraints.md)、[all7-standard-1to1-20261225.png](docs/refactor/references/all7-standard-1to1-20261225.png) 与 [all7-tristate-20261225.png](docs/refactor/references/all7-tristate-20261225.png)。
+- 完整重构方案、产品核心优先级（可爱圆润与安心互动优先）、R01–R28 及动态自检清单、历史坑位避雷、Swift 6.4.4 / `MacOSX26.sdk` 编译规范与 **最新 7 族标准参考图** 见 [docs/refactor/v3-refactor-blueprint-and-constraints.md](docs/refactor/v3-refactor-blueprint-and-constraints.md)、[all7-standard-1to1-20261225.png](docs/refactor/references/all7-standard-1to1-20261225.png) 与 [all7-tristate-20261225.png](docs/refactor/references/all7-tristate-20261225.png)。
+- **2026-12-26 `2.0.0 build 176`（V3 全量收口：全量 B/C 需求补齐、遗留兼容与 Python 运行时彻底剔除、超大文件模块化拆分并合入 `main` 打标 `v2.0.0`）**：
+  - **需求补齐（Group B & C）**：
+    - `autoInflateToMax` 开关（默认开启，主动充气至 MAX 期间暂停超充回弹；关闭时在标准大小停止）。
+    - 多气体混合 `gasMoles` 与液态水-空气共存；开口喷流前向锥吹动邻球；`V3RopeChain` 10 节点 XPBD 橡胶绳（中段指针拖拽 + 窗口圆角矩形 SDF 缠绕）。
+    - 触控板 Force Touch 压感校准与局部凹陷全链路接线；移动旋转/抓点自旋开关与 `maxBalloonSqueeze` 球间挤压退避阈值（复用现有接触数组，零额外扫描开销）。
+    - 多屏拓扑变化（`screensChanged`）等比坐标重映射；指定应用节能与热压保护（`ApplicationEnergySourceController` + `ThermalMonitor`）全链路恢复并补回设置面板控件；新增无依赖 GitHub Releases 自动更新检查器 [UpdateChecker.swift](Sources/BalloonSpace/UpdateChecker.swift)；移除过时的 `reduceSolverIterationsWhenOverloaded`。
+    - 自定义 SVG 向导与运行时切至纯 Swift `BalloonMeshKit.SVGv2Pipeline`（零 Python/NumPy 外部依赖），所有 7 族 `.balloonmesh2` 执行 `--rebuild-interiors` 精确重建调和内部网格（误差 `< 1.1e-7`）。
+  - **彻底清理遗留资产与兼容层**：删除 `Resources/meshes/`、`Resources/NC7/`、`Resources/R141Owned/`、`scripts/package_svg_python_runtime.py`、`packaging/svg-next/`、`packaging/liquid/Resources/`、`packaging/NC7*`、14 个死 NC7/dyadic 兼容源文件，精简 `scripts/package_resources.sh` 与 `scripts/build_app.sh` 为纯 v2 打包。
+  - **模块化拆分**：将 7 个 >1,500 行超大文件（`SolverV3Balloon`、`SolverV3RuntimeWorld`、`SolverV3World`、`BalloonRenderer`、`SettingsTabs`、`AppDelegate`、`Localization`）拆分为职责清晰的独立扩展/视图文件，`Sources/` 下最大文件 `1,355` 行（0 个超过 1,500 行）。
+  - 全量 Release 测试 100% 通过（含 `FinalFeatureParityTests` 与 `UpdateCheckerAndSVGv2Tests`），Release 应用 `build/BalloonSpace-SVGNextCandidate-2.0.0.app` 严格签名通过，合入 `main` 并打 annotated tag `v2.0.0`，清理远端 `refactor/2d-solver` 分支。
 - **2026-12-25 `2.0.0 build 175`（消除拖拽与自由下落掉帧、桌面多窗 AABB 粗筛加速、修复撤窗颈部变细未变短与加重耳/颈变宽权重）**：
   - **消除自由下落与鼠标拖拽掉帧**：
     - `BalloonSimulationCoordinator` + `AppDelegate.frameTick` 改为全速 1:1 档位下的 **CADisplayLink 垂直同步双缓冲流水线**（`setDisplayLinkDriven` / `stepAsyncFromDisplayLink` / `onSnapshotReady`），彻底消除异步 60 Hz `DispatchSourceTimer` 与 `CADisplayLink` 相位漂移引发的拍频丢帧及 `DispatchQueue.main.async` 跳帧；修正 `frameTick` 在原生刷新率下的 `minInterval * 0.85` 误杀丢帧；合并高频 `mouseDragged`（120–1000 Hz）连续 `.grabMove`/`.dragMove` 指令，并在拖拽与已处于 `.full` 状态时跳过冗余 `wakeSignalCallback`/`reevaluatePower` 与 `updateClickThrough` 调用。

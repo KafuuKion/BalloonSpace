@@ -73,19 +73,14 @@ private struct FamilySource {
 }
 
 private let allFamilies: [FamilySource] = [
-    FamilySource(name: "round", path: "Resources/NC7/assets/round.nc7geometry.json"),
-    FamilySource(name: "heart", path: "Resources/NC7/assets/heart.nc7geometry.json"),
-    FamilySource(name: "bunny", path: "Resources/NC7/assets/bunny.nc7geometry.json"),
-    FamilySource(name: "notes", path: "Resources/NC7/assets/notes.nc7geometry.json"),
-    FamilySource(name: "rabbit-cookie", path: "Resources/NC7/assets/rabbit-cookie.nc7geometry.json"),
-    FamilySource(name: "donut", path: "Resources/R141Owned/donut.nc7geometry.json"),
-    FamilySource(name: "treble", path: "Resources/R141Owned/treble.nc7geometry.json"),
+    FamilySource(name: "round", path: "Resources/meshes-v2/round.balloonmesh2"),
+    FamilySource(name: "heart", path: "Resources/meshes-v2/heart.balloonmesh2"),
+    FamilySource(name: "bunny", path: "Resources/meshes-v2/bunny.balloonmesh2"),
+    FamilySource(name: "notes", path: "Resources/meshes-v2/notes.balloonmesh2"),
+    FamilySource(name: "rabbit-cookie", path: "Resources/meshes-v2/rabbit-cookie.balloonmesh2"),
+    FamilySource(name: "donut", path: "Resources/meshes-v2/donut.balloonmesh2"),
+    FamilySource(name: "treble", path: "Resources/meshes-v2/treble.balloonmesh2"),
 ]
-
-private struct NC7RawEnvelope: Decodable {
-    let family: String
-    let geometry_payload: BalloonMeshAsset
-}
 
 private struct FamilyMetrics {
     let name: String
@@ -133,12 +128,8 @@ private func runPhase1() throws {
     for fam in allFamilies {
         let url = root.appendingPathComponent(fam.path)
         let data = try Data(contentsOf: url)
-        let env = try JSONDecoder().decode(NC7RawEnvelope.self, from: data)
-        let raw = env.geometry_payload
-        let v2 = try SmoothAssetResampler.resample(rawAsset: raw, shapeOverride: fam.name)
-
-        let v2URL = outDir.appendingPathComponent("\(fam.name).balloonmesh2")
-        try v2.jsonData(prettyPrinted: false).write(to: v2URL)
+        let v2 = try BalloonMeshAssetV2.load(data)
+        let raw = v2.toLegacyAsset()
 
         let m = evaluateMetrics(name: fam.name, raw: raw, v2: v2)
         pairs.append((raw, v2, m))

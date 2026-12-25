@@ -226,6 +226,7 @@ final class SettingsStore {
         p.nozzleLeakRate = s.nozzleLeakRateML * 1e-6
         p.autoInflatePlacement = s.autoInflatePlacement
         p.autoInflateRate = s.autoInflateRateML * 1e-6
+        p.autoInflateToMax = s.autoInflateToMax
         p.maxSqueezeSlider = s.maxSqueeze
         p.maxAreaDeficitSlider = s.maxAreaDeficit
         p.maxBalloonSqueezeSlider = s.maxBalloonSqueeze
@@ -243,7 +244,6 @@ final class SettingsStore {
                                                     allowSpinWhileGrabbed: s.allowSpinWhileGrabbed)
         p.balloonSleepOptions = BalloonSleepOptions(enabled: s.balloonSleepEnabled,
                                                     stillSeconds: s.balloonSleepAfterSeconds)
-        p.reduceSolverIterationsWhenOverloaded = s.reduceSolverIterationsWhenOverloaded
         p.autoTieOnInflate = s.autoTieOnInflate
         p.shapeSizeScale = s.shapeSizeScale
         p.shapeNeckSoftnessDefault = s.shapeNeckSoftnessDefault

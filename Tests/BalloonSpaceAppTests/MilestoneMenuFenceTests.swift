@@ -97,8 +97,9 @@ import BalloonCore
         }
     }
 
-    @Test func customShapeAvailabilityFollowsBundledManifest() {
-        #expect(CustomShapeAuthoringProvider.hasBundledManifest(in: Bundle.main) == CustomShapeAuthoringProvider.availableInProfile)
+    @Test func customShapeAvailabilityUsesPureSwiftSVGv2Pipeline() {
+        #expect(CustomShapeAuthoringProvider.availableInProfile == true)
+        #expect(CustomShapeAuthoringProvider.hasBundledManifest(in: Bundle.main) == true)
         let empty = Bundle(path: NSTemporaryDirectory()) ?? Bundle()
         #expect(CustomShapeAuthoringProvider.hasBundledManifest(in: empty) == false)
     }

@@ -116,7 +116,7 @@ public struct BalloonMeshBuffers: Equatable, Sendable {
         precondition(b.vertices.count == n, "snapshot vertex count must match the asset")
         var boundary = b.vertices
         // 窗口矩形外投影：把仍在窗口内的接触顶点沿接触法向推到边界之外
-        if !asset.usesNC7OrdinaryExactBoundary && !b.windowContactGeometrySolved && b.normalLayerEntryRemaining <= 0 && !windows.isEmpty {
+        if !b.windowContactGeometrySolved && b.normalLayerEntryRemaining <= 0 && !windows.isEmpty {
             var windowByID: [Int: WindowObstacle] = [:]
             for w in windows { windowByID[w.id] = w }
             for c in b.contactNormals {

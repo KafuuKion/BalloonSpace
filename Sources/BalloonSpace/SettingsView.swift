@@ -160,6 +160,7 @@ final class SettingsModel: ObservableObject {
     var restartRendering: () -> Void = {}
     var openCustomShapeDrafts: @MainActor () -> Void = {}
     var preparePressureCalibration: @MainActor () -> Void = {}
+    var checkForUpdates: @MainActor () -> Void = {}
     @Published var pressureCalibrationController: PressureCalibrationViewController? = nil
     @Published var pressureCalibrationMessageKey = "默认关闭；校准不会自动开启。仅当前已存在的气球画布可绑定。"
     var releaseApplicationEnergySource: @MainActor () -> Void = {}
@@ -627,11 +628,18 @@ struct GeneralSettingsTab: View {
                 }
                 SettingsSwitchRow(title: L("显示Dock栏图标"), isOn: $model.settings.showDockIcon)
                 SettingsSwitchRow(title: L("显示菜单栏图标"), isOn: $model.settings.showMenuBarIcon)
+                SettingsSwitchRow(title: L("自动检查更新"), isOn: $model.settings.autoCheckUpdates)
+                HStack {
+                    Text(L("软件更新"))
+                    Spacer()
+                    Button(L("立即检查更新…")) { model.checkForUpdates() }
+                }
             } header: {
                 SettingsSectionHeader(title: L("应用与显示"), model: model) { d, s in
                     s.launchAtLogin = d.launchAtLogin
                     s.showDockIcon = d.showDockIcon
                     s.showMenuBarIcon = d.showMenuBarIcon
+                    s.autoCheckUpdates = d.autoCheckUpdates
                     s.language = d.language
                 }
             }
@@ -788,6 +796,71 @@ struct PowerSettingsTab: View {
             }
 
             Section {
+                Text(L("指定应用运行时，按此处单独选择的行为节能。移除所有应用后停用此来源，不影响其他节能条件。"))
+                    .font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Picker(L("指定应用运行时"), selection: $model.settings.applicationEnergySavingBehavior) {
+                    Text(L("降低速率")).tag(EnergySavingBehavior.reduced)
+                    Text(L("冻结当前状态")).tag(EnergySavingBehavior.freeze)
+                    Text(L("冻结并隐藏")).tag(EnergySavingBehavior.freezeHidden)
+                    Text(L("释放所有资源")).tag(EnergySavingBehavior.release)
+                }
+                SettingsSwitchRow(
+                    title: L("目标应用全部退出后自动关闭"),
+                    isOn: $model.settings.applicationEnergySourceAutoDeactivate
+                )
+                if model.settings.applicationEnergySourceRetained {
+                    HStack {
+                        Text(L("应用节能来源仍在保持中"))
+                            .font(.caption).foregroundStyle(.orange)
+                        Spacer()
+                        Button(L("手动解除")) { model.releaseApplicationEnergySource() }
+                            .controlSize(.small)
+                    }
+                }
+                ForEach(model.settings.applicationEnergySavingTargetBundleIdentifiers, id: \.self) { bundleID in
+                    HStack {
+                        Text(bundleID).font(.caption).monospaced()
+                        Spacer()
+                        Button {
+                            model.settings.applicationEnergySavingTargetBundleIdentifiers.removeAll { $0 == bundleID }
+                        } label: {
+                            Image(systemName: "trash").foregroundStyle(.secondary)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                HStack {
+                    Button(L("添加应用…")) { pickEnergySavingApplication() }
+                        .controlSize(.small)
+                    Spacer()
+                }
+            } header: {
+                SettingsSectionHeader(title: L("指定应用"), model: model) { d, s in
+                    s.applicationEnergySavingTargetBundleIdentifiers = d.applicationEnergySavingTargetBundleIdentifiers
+                    s.applicationEnergySavingBehavior = d.applicationEnergySavingBehavior
+                    s.applicationEnergySourceAutoDeactivate = d.applicationEnergySourceAutoDeactivate
+                }
+            }
+
+            Section {
+                SettingsSwitchRow(title: L("设备发热时降低速率"), isOn: $model.settings.powerSavingThermalEnabled)
+                if model.settings.powerSavingThermalEnabled {
+                    SliderWithField(title: L("温度阈值"), value: $model.settings.powerSavingThermalThresholdCelsius,
+                                    range: 40...110, suffix: "°C")
+                    if let temp = HIDTemperatureSource.shared.currentTemperatureCelsius() {
+                        Text(String(format: L("当前读取温度：%.1f °C"), temp))
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+            } header: {
+                SettingsSectionHeader(title: L("热压保护"), model: model) { d, s in
+                    s.powerSavingThermalEnabled = d.powerSavingThermalEnabled
+                    s.powerSavingThermalThresholdCelsius = d.powerSavingThermalThresholdCelsius
+                }
+            }
+
+            Section {
                 Text(L("近5秒物理平均帧率低于30 fps时（入睡、节能、减速等有意降低的节奏不算），或GPU一帧耗时超过帧间隔时，进入性能警报。"))
                     .font(.caption).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -814,6 +887,25 @@ struct PowerSettingsTab: View {
             }
         }
         .formStyle(.grouped)
+    }
+
+    private func pickEnergySavingApplication() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.application]
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = true
+        panel.directoryURL = URL(fileURLWithPath: "/Applications")
+        guard panel.runModal() == .OK else { return }
+        let ownID = Bundle.main.bundleIdentifier ?? ""
+        var list = model.settings.applicationEnergySavingTargetBundleIdentifiers
+        for url in panel.urls {
+            if case let .success(bid) = ApplicationEnergyTargets.identifier(forApplicationAt: url, ownBundleIdentifier: ownID),
+               !list.contains(bid) {
+                list.append(bid)
+            }
+        }
+        model.settings.applicationEnergySavingTargetBundleIdentifiers = list
     }
 }
 

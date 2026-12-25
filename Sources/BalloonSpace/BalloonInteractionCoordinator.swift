@@ -77,9 +77,22 @@ final class BalloonInteractionCoordinator: NSObject {
             open(connection, scope, point, done)
         }
         router.connectionState = { [weak self] in
-            ConnectionInteractionState(snapshot: self?.readSnapshot?(), scope: nil)
+            ConnectionInteractionState(snapshot: self?.readSnapshot?(), scope: self)
         }
-        router.connectionScope = { nil }
+        router.connectionScope = { [weak self] in self }
+        router.beginConnectionDrag = { [weak self] request in
+            guard let self, let connID = request.connection.id else { return false }
+            self.enqueueCommands?([.connectionDragBegin(connectionID: connID,
+                                                        materialS: request.materialPosition,
+                                                        worldPoint: request.worldPoint)])
+            return true
+        }
+        router.moveConnectionDrag = { [weak self] worldPoint, _ in
+            self?.enqueueCommands?([.connectionDragMove(worldPoint: worldPoint)])
+        }
+        router.endConnectionDrag = { [weak self] _, _ in
+            self?.enqueueCommands?([.connectionDragEnd])
+        }
         router.isCurrentWorldPresented = isPresented
         router.presentedWorldGeneration = worldGeneration
         router.allowsNewPointerHold = allowsNewHold

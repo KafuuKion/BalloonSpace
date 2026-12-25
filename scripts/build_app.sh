@@ -60,9 +60,6 @@ PY
 APP_BUNDLE_PROFILE="${BALLOONSPACE_BUILD_PROFILE:-$SOURCE_PROFILE_KIND}"
 APP_INFO_TEMPLATE="$ROOT/packaging/Info.plist"
 APP_EXECUTABLE_NAME="BalloonSpace"
-INCLUDE_NC7_RESOURCES=0
-INCLUDE_R141_OWNED_RESOURCES=0
-SVG_AUTHORING_RUNTIME=""
 case "$APP_BUNDLE_PROFILE" in
   generic)
     [[ "$SOURCE_PROFILE_KIND" == "generic" ]] || { echo "Generic bundle identity does not match source profile $SOURCE_PROFILE_KIND" >&2; exit 1; }
@@ -71,13 +68,6 @@ case "$APP_BUNDLE_PROFILE" in
     [[ "$SOURCE_PROFILE_KIND" == "$APP_BUNDLE_PROFILE" ]] || { echo "Requested bundle profile does not match source profile $SOURCE_PROFILE_KIND" >&2; exit 1; }
     APP_INFO_TEMPLATE="$ROOT/packaging/SVGNext-Info.plist"
     APP_EXECUTABLE_NAME="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP_INFO_TEMPLATE")"
-    INCLUDE_NC7_RESOURCES=1
-    INCLUDE_R141_OWNED_RESOURCES=1
-    SVG_AUTHORING_RUNTIME="${BALLOON_SVG_AUTHORING_RUNTIME:-}"
-    ;;
-  nc7-ordinary1x-daily|nc7-ordinary1x-daily-liquid|nc7-ordinary1x-gas-product|nc7-ordinary1x-gas-product-tests)
-    echo "This source profile does not have a reviewed matching bundle identity." >&2
-    exit 1
     ;;
   *) echo "Unsupported BALLOONSPACE_BUILD_PROFILE: $APP_BUNDLE_PROFILE" >&2; exit 1 ;;
 esac
@@ -85,10 +75,6 @@ if [[ ! "$BUILD_JOBS" =~ ^[1-9][0-9]*$ ]]; then
   echo "BALLOON_BUILD_JOBS必须是正整数，当前值：$BUILD_JOBS" >&2
   exit 1
 fi
-# 正式包的文件名带版本号（需求方2026-09-20定案）：每出一个新版本就是`build/BalloonSpace-<版本>.app`
-# 一个新目录，旧版本原地留着供对比，不再被覆盖。版本号取`packaging/Info.plist`的
-# CFBundleShortVersionString，所以改版本只需要改那一处，脚本跟着走。
-# dev变体不带版本号：它是离屏出图与跑基准用的一次性包，留历史没有意义。
 VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP_INFO_TEMPLATE" 2>/dev/null || true)"
 BUNDLE_IDENTIFIER="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_INFO_TEMPLATE" 2>/dev/null || true)"
 BUILD_NUMBER="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP_INFO_TEMPLATE" 2>/dev/null || true)"
@@ -123,37 +109,6 @@ CONTENTS="$APP/Contents"
 MACOS="$CONTENTS/MacOS"
 RESOURCES="$CONTENTS/Resources"
 
-if [[ "$APP_BUNDLE_PROFILE" == nc7-ordinary1x-daily-svg ]]; then
-  if [[ "$SVG_AUTHORING_RUNTIME" == "none" ]]; then
-    if [[ -e "$RESOURCES/CustomShapeAuthoringProvider.json" || -e "$RESOURCES/CustomShapePythonRuntime" ||
-          -e "$RESOURCES/CustomShapeAuthoringRuntime" ]]; then
-      echo "An SVG runtime is already installed at $APP. Use BALLOON_BUILD_OUTPUT_DIR for a fresh opt-out build." >&2
-      exit 1
-    fi
-    # Explicit opt-out for local test builds: everything except SVG shape generation.
-    echo "WARNING: packaging without the SVG authoring runtime; custom shape generation will be unavailable." >&2
-    SVG_AUTHORING_RUNTIME=""
-  elif [[ -z "$SVG_AUTHORING_RUNTIME" ]]; then
-    SVG_RUNTIME_STAGE="$(mktemp -d "${TMPDIR:-/tmp}/balloonspace-svg-runtime.XXXXXXXX")/stage"
-    if ! python3 "$ROOT/scripts/package_svg_python_runtime.py" --output "$SVG_RUNTIME_STAGE" ||
-       ! python3 "$ROOT/scripts/package_svg_python_runtime.py" --output "$SVG_RUNTIME_STAGE" --probe-existing; then
-      echo "Could not stage the pinned SVG authoring runtime. Set BALLOON_SVG_AUTHORING_RUNTIME to a verified staged runtime." >&2
-      exit 1
-    fi
-    SVG_AUTHORING_RUNTIME="$SVG_RUNTIME_STAGE/CustomShapePythonRuntime"
-  else
-    if [[ ! -d "$SVG_AUTHORING_RUNTIME" ]]; then
-      echo "BALLOON_SVG_AUTHORING_RUNTIME must point to a staged CustomShapePythonRuntime directory." >&2
-      exit 1
-    fi
-    SVG_AUTHORING_RUNTIME="$(cd -- "$SVG_AUTHORING_RUNTIME" && pwd -P)"
-    if ! python3 "$ROOT/scripts/package_svg_python_runtime.py" --output "$SVG_AUTHORING_RUNTIME" --verify-runtime; then
-      echo "BALLOON_SVG_AUTHORING_RUNTIME must point to a verified staged CustomShapePythonRuntime directory." >&2
-      exit 1
-    fi
-  fi
-fi
-
 cd "$ROOT"
 # With only Command Line Tools installed, the macOS 27 SDK declares SwiftUI
 # @State as a macro whose plugin ships with Xcode only, so the app cannot
@@ -162,10 +117,6 @@ if [[ -z "${SDKROOT:-}" && "$(xcode-select -p 2>/dev/null)" == */CommandLineTool
   CLT_SDK26="$(xcode-select -p)/SDKs/MacOSX26.sdk"
   [[ -d "$CLT_SDK26" ]] && export SDKROOT="$CLT_SDK26" && echo "SDK: $SDKROOT"
 fi
-# dev 变体用独立的构建目录（决策175）：`swift test` 与 `swift build` 抢同一个scratch锁，
-# 边跑测试边打 dev 包会把测试进程打断（实测被 SIGTERM 杀在 50/217）。
-# BALLOON_SWIFTPM_SCRATCH_PATH puts build intermediates elsewhere (e.g. the system
-# temp folder, per the user's 2026-12-02 instruction); free space is still checked.
 if [[ -n "${BALLOON_SWIFTPM_SCRATCH_PATH:-}" ]]; then
   SCRATCH_PATH="$BALLOON_SWIFTPM_SCRATCH_PATH"
   python3 "$ROOT/scripts/dev/storage_check.py" --project-root "$ROOT" --pre-build
@@ -196,9 +147,6 @@ if [[ "$APP_BUNDLE_PROFILE" == nc7-ordinary1x-daily-svg && ! -x "$BIN_DIR/balloo
   exit 1
 fi
 
-# 旧实例还活着时不能覆盖它正在执行的二进制：覆盖并重签之后进程会卡在退出流程里（本机实测，2026-09-16）。
-# 先请它自己退出，等不到就报错让人工处理，不强杀。
-# 只看本次要覆盖的那一个包：版本化命名之后，需求方开着别的版本对比是正常的，不该被打断。
 APP_PROCESS="$(basename "$APP")/Contents/MacOS/$APP_EXECUTABLE_NAME"
 if [[ -z "$APP_OUTPUT_DIR" && "$VARIANT" != "dev" ]] && pgrep -f "$APP_PROCESS" >/dev/null 2>&1; then
   echo "检测到正在运行的BalloonSpace，先请它退出…"
@@ -220,7 +168,6 @@ if [[ -n "$APP_OUTPUT_DIR" ]]; then
 fi
 mkdir -p "$MACOS" "$RESOURCES"
 cp "$EXECUTABLE" "$MACOS/$APP_EXECUTABLE_NAME"
-# balloonctl一起放进包里：用户直接使用bundle内的CLI，不依赖开发缓存路径。
 if [[ -x "$BIN_DIR/balloonctl" ]]; then
   cp "$BIN_DIR/balloonctl" "$MACOS/balloonctl"
 fi
@@ -233,13 +180,12 @@ fi
 chmod +x "$MACOS/$APP_EXECUTABLE_NAME"
 
 # Required runtime resources are preflighted and copied by one fail-closed helper.
-bash "$ROOT/scripts/package_resources.sh" "$ROOT" "$RESOURCES" "$ICON_FILENAME" "$INCLUDE_NC7_RESOURCES" "$INCLUDE_R141_OWNED_RESOURCES" "$SVG_AUTHORING_RUNTIME"
+bash "$ROOT/scripts/package_resources.sh" "$ROOT" "$RESOURCES" "$ICON_FILENAME"
 
 GIT_REVISION="$(git rev-parse --short HEAD 2>/dev/null || printf 'uncommitted')"
 if RELEASE_INPUT_STATUS="$(git -C "$ROOT" status --porcelain --untracked-files=all -- \
   Package.swift Package.resolved packaging/Info.plist packaging/SVGNext-Info.plist packaging/liquid/build-profile.json scripts/build_app.sh \
-  scripts/package_resources.sh Sources Resources/meshes Resources/NC7 Resources/R141Owned Resources/MenuBar \
-  packaging/svg-next packaging/liquid/Resources scripts/package_svg_python_runtime.py \
+  scripts/package_resources.sh Sources Resources/meshes-v2 Resources/MenuBar \
   "Resources/$ICON_RESOURCE_NAME" 2>/dev/null)"; then
   if [[ -z "$RELEASE_INPUT_STATUS" ]]; then
     SOURCE_TREE_STATE="clean"
@@ -249,8 +195,7 @@ if RELEASE_INPUT_STATUS="$(git -C "$ROOT" status --porcelain --untracked-files=a
 else
   SOURCE_TREE_STATE="unknown"
 fi
-RELEASE_INPUTS_SHA256="$(python3 - "$ROOT" "$APP_INFO_TEMPLATE" "$ICON_RESOURCE_NAME" \
-  "$INCLUDE_NC7_RESOURCES" "$INCLUDE_R141_OWNED_RESOURCES" "$SVG_AUTHORING_RUNTIME" <<'PY'
+RELEASE_INPUTS_SHA256="$(python3 - "$ROOT" "$APP_INFO_TEMPLATE" "$ICON_RESOURCE_NAME" <<'PY'
 import hashlib
 import os
 from pathlib import Path
@@ -258,18 +203,11 @@ import sys
 
 root = Path(sys.argv[1])
 info = Path(sys.argv[2])
-icon, include_nc7, include_r141, svg_runtime = sys.argv[3:]
+icon = sys.argv[3]
 files = {root / "Package.swift", root / "Package.resolved", root / "packaging/Info.plist", info,
          root / "packaging/liquid/build-profile.json", root / "scripts/build_app.sh",
          root / "scripts/package_resources.sh", root / "Resources" / icon}
-directories = ["Sources", "Resources/meshes", "Resources/MenuBar"]
-if include_nc7 == "1":
-    directories.append("Resources/NC7")
-if include_r141 == "1":
-    directories.append("Resources/R141Owned")
-if svg_runtime:
-    files.add(root / "scripts/package_svg_python_runtime.py")
-    directories.extend(["packaging/svg-next", "packaging/liquid/Resources"])
+directories = ["Sources", "Resources/meshes-v2", "Resources/MenuBar"]
 
 
 def fail_walk(error):
@@ -298,8 +236,8 @@ if [[ ! "$RELEASE_INPUTS_SHA256" =~ ^[0-9a-f]{64}$ ]]; then
   echo "Could not compute release input fingerprint" >&2
   exit 1
 fi
-printf 'revision=%s\nbuilt_at=%s\nconfiguration=%s\nbuild_jobs=%s\nmodule_testability=%s\nbundle_profile=%s\nswiftpm_cache_variant=%s\nnc7_resources=%s\nr141_owned_resources=%s\n' \
-  "$GIT_REVISION" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$CONFIGURATION" "$BUILD_JOBS" "$ENABLE_MODULE_TESTABILITY" "$APP_BUNDLE_PROFILE" "$BUILD_CACHE_VARIANT" "$INCLUDE_NC7_RESOURCES" "$INCLUDE_R141_OWNED_RESOURCES" \
+printf 'revision=%s\nbuilt_at=%s\nconfiguration=%s\nbuild_jobs=%s\nmodule_testability=%s\nbundle_profile=%s\nswiftpm_cache_variant=%s\n' \
+  "$GIT_REVISION" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$CONFIGURATION" "$BUILD_JOBS" "$ENABLE_MODULE_TESTABILITY" "$APP_BUNDLE_PROFILE" "$BUILD_CACHE_VARIANT" \
   > "$RESOURCES/BuildInfo.txt"
 printf 'bundle_identifier=%s\nversion=%s\nbuild=%s\nsource_tree_state=%s\nrelease_inputs_sha256=%s\n' \
   "$BUNDLE_IDENTIFIER" "$VERSION" "$BUILD_NUMBER" "$SOURCE_TREE_STATE" "$RELEASE_INPUTS_SHA256" \
@@ -308,13 +246,8 @@ if [[ "$WINDOW_CAPTURE_QA" == 1 ]]; then
   printf 'window_capture_qa=1\n' >> "$RESOURCES/BuildInfo.txt"
 fi
 
-# 复制进bundle并改过Info.plist后必须重新做ad hoc签名，否则taskgated会以「Code Signature Invalid」杀掉进程
-# 指定按bundle identifier匹配的designated requirement：ad hoc签名默认按cdhash匹配，每次重建都会让「辅助功能」授权失效
-SIGN_NESTED=(--deep)
-# The pinned authoring runtime contains already signed binaries. Re-signing them
-# would change the bytes authenticated by the provider catalog.
-if [[ -n "$SVG_AUTHORING_RUNTIME" ]]; then SIGN_NESTED=(); fi
-codesign --force ${SIGN_NESTED[@]+"${SIGN_NESTED[@]}"} --sign - --identifier "$BUNDLE_IDENTIFIER" \
+# Ad hoc codesign with identifier-pinned designated requirement so TCC permissions survive rebuilds.
+codesign --force --deep --sign - --identifier "$BUNDLE_IDENTIFIER" \
   --requirements "=designated => identifier \"$BUNDLE_IDENTIFIER\"" "$APP" >/dev/null 2>&1 || { echo "codesign failed" >&2; exit 1; }
 
 if [[ ! -x "$MACOS/$APP_EXECUTABLE_NAME" ]]; then

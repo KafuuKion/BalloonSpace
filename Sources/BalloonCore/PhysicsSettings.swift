@@ -160,6 +160,8 @@ public struct PhysicsSettings: Equatable, Codable, Sendable {
     public var autoInflatePlacement: GasPlacement = .nozzle
     /// 自动充气速率，m³/s。
     public var autoInflateRate: Double = 514.08e-6
+    /// 自动充气持续到极限（MAX）为止；关闭时在标准状态停止。默认开启。
+    public var autoInflateToMax: Bool = true
     /// 「气体流动阻力」全局调参量：腔间导通率缩放，1.0对应500 Pa压差下1 s流过四分之一个标准腔气量。
     public var gasFlowConductanceScale: Double = 1.0
 
@@ -239,12 +241,9 @@ public struct PhysicsSettings: Equatable, Codable, Sendable {
 
     public var effectiveHandRotationOptions: HandRotationOptions { handRotationOptions ?? HandRotationOptions() }
 
-    /// 可选字段保留旧applySettings命令的解码兼容性；当前1.x世界不消费。
     public var balloonSleepOptions: BalloonSleepOptions? = nil
-    public var reduceSolverIterationsWhenOverloaded: Bool? = nil
 
     public var effectiveBalloonSleepOptions: BalloonSleepOptions { balloonSleepOptions ?? BalloonSleepOptions() }
-    public var effectiveReduceSolverIterationsWhenOverloaded: Bool { reduceSolverIterationsWhenOverloaded ?? false }
 
     public init() {}
 

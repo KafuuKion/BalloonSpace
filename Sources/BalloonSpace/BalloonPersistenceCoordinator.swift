@@ -3,7 +3,7 @@ import Foundation
 import UniformTypeIdentifiers
 import BalloonCore
 
-/// Clean v3 world session archive (`version = 3`) with graceful fallback from legacy `WorldPersistence.SavedWorld`.
+/// Clean v3 world session archive (`version = 3`).
 struct WorldSessionArchive: Codable, Equatable {
     struct BalloonEntry: Codable, Equatable {
         var shape: String
@@ -165,9 +165,7 @@ enum BalloonSpaceOpenDocument: Sendable {
 
     static func worldData(_ url: URL) throws -> Data {
         let data = try BalloonWorldFile.read(url)
-        let decoder = JSONDecoder()
-        if (try? decoder.decode(WorldSessionArchive.self, from: data)) != nil
-            || (try? decoder.decode(WorldPersistence.SavedWorld.self, from: data)) != nil {
+        if (try? JSONDecoder().decode(WorldSessionArchive.self, from: data)) != nil {
             return data
         }
         throw OpenError.wrongWorldType
@@ -310,40 +308,6 @@ final class BalloonPersistenceCoordinator {
             if let data = try? Data(contentsOf: archiveURL),
                let archive = try? JSONDecoder().decode(WorldSessionArchive.self, from: data) {
                 return archive
-            }
-            if let legacy = WorldPersistence.shared.load() {
-                let converted = legacy.balloons.map { b in
-                    WorldSessionArchive.BalloonEntry(
-                        shape: b.shape,
-                        color: b.color,
-                        decor: b.decor ?? .none,
-                        x: b.x,
-                        y: b.y,
-                        fill: b.fill,
-                        species: b.species,
-                        tied: b.tied,
-                        autoInflating: b.autoInflating,
-                        layer: BalloonLayer(rawValue: b.layer) ?? .normal,
-                        layerIsExplicit: b.layerIsExplicit ?? false,
-                        retreatDisabled: b.retreatDisabled ?? false,
-                        neckSoftnessOverride: b.neckSoftnessOverride,
-                        neckSoftnessDefault: b.neckSoftnessDefault ?? 50,
-                        sizeScale: b.sizeScale ?? 1.0,
-                        sizeMultiplier: b.sizeMultiplier ?? 1.0
-                    )
-                }
-                return WorldSessionArchive(
-                    version: 3,
-                    savedAt: legacy.savedAt,
-                    balloons: converted,
-                    connections: legacy.connections.map {
-                        .init(kind: $0.kind, indexA: $0.indexA, indexB: $0.indexB,
-                              memberIndices: $0.memberIndices, windowID: $0.windowID,
-                              windowEdge: $0.windowEdge, windowEdgeT: $0.windowEdgeT,
-                              windowLocalX: $0.windowLocalX, windowLocalY: $0.windowLocalY)
-                    },
-                    nextGasSpeciesID: legacy.nextGasSpeciesID ?? GasSpecies.air.rawValue
-                )
             }
             return nil
         }

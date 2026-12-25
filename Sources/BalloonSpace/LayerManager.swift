@@ -510,6 +510,8 @@ final class LayerManager {
     /// 交互分发（P4）。
     let futurePressureCancellation = PressureHostCancellationClock()
     private var pressureViews: [(view: InteractiveView, previous: NSPressureConfiguration?)] = []
+    /// Live Force Touch output callback wired by `AppDelegate` into `SolverV3RuntimeWorld` & renderer visual height.
+    var onPressureOutput: ((BalloonID, PressureOutput) -> Void)?
 
     @MainActor
     func prepareFuturePressureHostForSettings() throws -> AppKitPressureHost<BalloonID> {
@@ -529,7 +531,9 @@ final class LayerManager {
         }
         invalidateFuturePressure()
         let host = try AppKitPressureHost<BalloonID>(owner: UUID(), surface: UUID(),
-            cancellationClock: futurePressureCancellation, sink: { _, _, _ in })
+            cancellationClock: futurePressureCancellation, sink: { [weak self] target, output, _ in
+                self?.onPressureOutput?(target, output)
+            })
         host.currentHold = { [weak router] in router?.currentPressureHold }
         // All interactive overlays use the same input router and gesture owner.
         pressureViews = views.map { ($0, $0.pressureConfiguration) }
