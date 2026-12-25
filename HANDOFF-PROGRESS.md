@@ -8,9 +8,14 @@
 - 查法：`grep -n '^- 2026-12-06 21:33' docs/handoff/2d-progress-log-20261202-20261207.md`。
 - 那个文件约 19 万字，不要整篇读。
 
-## 当前重构方案与约束（2026-12-25，`refactor/2d-solver` `2.0.0 build 168`）
+## 当前重构方案与约束（2026-12-25，`refactor/2d-solver` `2.0.0 build 169`）
 
 - 完整重构方案、产品核心优先级（可爱圆润与安心互动优先）、R01–R28 及动态自检清单、历史坑位避雷、Swift 6.4.4 / `MacOSX26.sdk` 编译规范与 **2026-12-25 最新 7 族标准参考图** 见 [docs/refactor/v3-refactor-blueprint-and-constraints.md](docs/refactor/v3-refactor-blueprint-and-constraints.md)、[all7-standard-1to1-20261225.png](docs/refactor/references/all7-standard-1to1-20261225.png) 与 [all7-tristate-20261225.png](docs/refactor/references/all7-tristate-20261225.png)。
+- **2026-12-25 `2.0.0 build 169`（消耗式颈部前沿推进、半挤压/过充初期全程圆润与 `rabbit-cookie` 颈部防歪斜）**：
+  - 根治过充初期与半挤压阶段的肩部拉长圆锥、方形阶梯凸台与直颈被推远：`SolverV3Balloon.computeAuthoredGoal` 新增自动识别的直颈上缘 `neckTopJ`（7 族均为 `j = 14`），未膨胀直颈段物理长度 `LNeckPhys` 不再随 `bodyScale` 膨胀或被 `pow(front, 0.78)` 提前推长，而是随 `front: 0 -> 1` 严格消耗缩短（`tailRem = (1 - front) * LNeckPhys`）；膨胀桶半径 `rCap` 从 `rStraight` 平滑长大至 `rNeck`，结口 `j = 0..1` 贴合更新后的喉部中点并保持物理尺寸；深压超 `front = 1` 继续沿 `material.tensionAndSlope` 无硬上限伸长。
+  - 以 **1-pass 空间自适应二维弧长高斯平滑**替代旧双曲 `smax`，在 `(x(s), r(s))` 弧长空间各向同性圆化肩部凹鞍（`jAnc` 锚点零外凸台阶、平底形态亦无生硬折角），同时在 `projectGasArea` 对中/轻度挤压（`neckCompressionLoad < 0.65`）门控额外轴向推力，避免提前将肩部拉成圆锥。
+  - 修复 `rabbit-cookie` 过充颈部歪斜：颈部中轴改由直颈中线（`ntMid -> knotMid`，7 族倾角 `<= 0.09°`）定义，且膨胀颈桶/帽/圆角参数左右共用对称均值，消除非对称耳部导致的颈部歪斜（`[QA ConsumingFront] rabbit-cookie: goalTilt=0.01°, relBend=0.51°, dLen20=+5.2mm, minR(45/100)=17.2/53.3mm, x=0`；`round` 侧压半挤压 `minR=34.0mm, x=0`）。
+  - 全量 Release 测试 **171/171 通过**（`BalloonSpaceAppTests` 77/77、`BalloonSolverV3Tests` 40/40、`BalloonMeshKitTests` 26/26、`BalloonCoreTests` 28/28 含 1 项预期 skip），60fps QA 视频 `qa6`/`qa9`/`qa10`/`qa11`/`qa12` 全部目视通过。
 - **2026-12-25 `2.0.0 build 168`（7 族统一 D3 直颈与尺寸/正圆环校准、`donut` 单段颈、`notes` MAX 去锯齿、启动语言修复与参考图更新）**：
   - 全部 7 族 `.balloonmesh2` 统一采用用户确认的 **D3 `40.5 mm` 平直颈 + `4.2 mm` 清晰肩部转角**（与 `deflated` 实拍等长）；`round` 恢复旧版 `main` 圆球轮廓（`806 cm²`）；`donut` 重构为同心正圆环并放大至 `820 cm²`；`heart` 放大至 `827 cm²`；`rabbit-cookie` 放大至 `811 cm²`；全部 7 族用 `Triangulator.buildV2` 重建正权重调和内部网格（`negW = 0`，`minTri >= 2.48e-6`）。
   - 修复 `donut` 受压两段台阶颈：统一 `neckTube` 的 `jBase == nAnchorJ` 并放大平滑并集半径 `kSh`（`[QA DonutNeck] elong=+153.9mm, concaveRuns=1, x=0`，`qa12` 目视单段圆滑）。

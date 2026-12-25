@@ -133,6 +133,7 @@ public final class SolverV3Balloon: @unchecked Sendable {
     public let isNeckOrKnotVertex: [Bool]
     private let neckSideSign: [Double]
     private let neckBellyJ: Int
+    private let neckTopJ: Int
     private let neckShoulderJ: Int
     private let neckAnchorJ: Int
     private let unscaledAnchorToShoulderLen: Double
@@ -371,6 +372,7 @@ public final class SolverV3Balloon: @unchecked Sendable {
         var nIsNeck = [Bool](repeating: false, count: n)
         var nSide = [Double](repeating: 0.0, count: n)
         var nBellyJ = 0
+        var nNeckTopJ = 0
         var nShoulderJ = 0
         var nAnchorJ = 0
         var nAncToShLen = 0.0
@@ -388,6 +390,24 @@ public final class SolverV3Balloon: @unchecked Sendable {
                 let d = simd_length(stdPt(j) - stdPt(c - 1 - j))
                 if d < wMin { wMin = d; jThroat = j }
             }
+            // Detect exact top of the uninflated straight neck (`jNeckTop`) using the median straight-tube half-width
+            var straightHWs: [Double] = []
+            for j in min(6, c / 6)...min(10, c / 5) {
+                straightHWs.append(0.5 * simd_length(stdPt(j) - stdPt(c - 1 - j)))
+            }
+            straightHWs.sort()
+            let rStraightMed = straightHWs.isEmpty ? (0.5 * wMin) : straightHWs[straightHWs.count / 2]
+            var jNeckTop = min(14, c / 5)
+            for j in max(jThroat + 2, 5)...min(22, c / 4) {
+                let hw = 0.5 * simd_length(stdPt(j) - stdPt(c - 1 - j))
+                if hw > rStraightMed * 1.35 {
+                    jNeckTop = max(jThroat + 2, j - 1)
+                    break
+                }
+                jNeckTop = j
+            }
+            nNeckTopJ = jNeckTop
+
             var jShoulder = min(14, c / 5)
             let targetW = max(wMin * 5.8, 0.044)
             let jLimit = min(26, c / 4)
@@ -404,14 +424,17 @@ public final class SolverV3Balloon: @unchecked Sendable {
             nBellyJ = jBelly
             nShoulderPair = (s + jShoulder, s + (c - 1 - jShoulder))
             let knotMid = 0.5 * (stdPt(1) + stdPt(c - 2))
+            let ntMid = 0.5 * (stdPt(jNeckTop) + stdPt(c - 1 - jNeckTop))
             let shMid = 0.5 * (stdPt(jShoulder) + stdPt(c - 1 - jShoulder))
-            let axisRaw = knotMid - shMid
+            // Use the straight-neck centerline (`ntMid -> knotMid`) so asymmetric shapes like `rabbit-cookie`
+            // and `treble` never skew the inflated neck off-axis!
+            let axisRaw = knotMid - ntMid
             let axisLen = simd_length(axisRaw)
             if axisLen > 1e-6 {
                 nAxis = axisRaw / axisLen
                 nPerp = SIMD2<Double>(-nAxis.y, nAxis.x)
             }
-            nBaseLen = max(0.028, axisLen)
+            nBaseLen = max(0.028, simd_length(knotMid - shMid))
 
             nSliceLen = [Double](repeating: 0.0, count: jBelly + 1)
             for j in 2...jBelly {
@@ -501,6 +524,7 @@ public final class SolverV3Balloon: @unchecked Sendable {
         self.isNeckOrKnotVertex = nIsNeck
         self.neckSideSign = nSide
         self.neckBellyJ = nBellyJ
+        self.neckTopJ = nNeckTopJ
         self.neckShoulderJ = nShoulderJ
         self.neckAnchorJ = nAnchorJ
         self.unscaledAnchorToShoulderLen = nAncToShLen
@@ -1090,19 +1114,20 @@ public final class SolverV3Balloon: @unchecked Sendable {
         goalOuterArea = oA
         goalNetArea = max(oA - hSum, 1e-6)
 
-        // Apply unified C^2 smooth-union hemispherical propagating bulge front driven by combined
-        // cavity pressure (over-inflation + squeeze compression): body smoothly unions into an inflated
-        // barrel -> rounded semicircular leading cap -> exact G^1 circular tangent fillet -> un-inflated tail & knot.
+        // Apply unified consuming-front hemispherical propagating neck bulge driven by combined
+        // cavity pressure (over-inflation + squeeze compression):
+        // - Uninflated straight neck length stays physical (never bloated by bodyScale or pushed ahead by pow(0.78)),
+        //   and strictly shrinks `tailRem = (1 - front) * L_neck_phys` as the rounded dome consumes it toward the knot.
+        // - Exact 1-pass spatially-varying 2D arc-length Gaussian fairing rounds the concave body-to-neck saddle
+        //   with ZERO boxy shoulder step, ZERO cone, and ZERO off-axis skew (straight-neck centerline `ntMid -> km`).
+        // - Beyond `front == 1.0` (`rawSqueezeDrive > 1.0`), axial elongation continues uncapped via `material.tensionAndSlope`.
         let softNorm = min(max(neckSoftness, 0.0), 100.0) / 100.0
         let squeezeActive = neckCompressionLoad > 0.09 && softness > 0.0 && neckSoftness > 0.0
         let squeezeDrive = squeezeActive ? neckCompressionLoad * (0.35 + 1.15 * pow(softNorm, 1.05)) : 0.0
         let rawSqueezeDrive = max(0.0, squeezeDrive * 0.80)
         let squeezeFront = min(1.0, rawSqueezeDrive)
-        // Unified pressure front clamped strictly to [0, 1] ONLY for the semicircular bulge front position
-        // so the cap arrives cleanly at the knot tie and never overshoots or retracts the knot;
-        // axial tube length itself has NO hard cap and continues elongating smoothly under deep compression.
         let front = min(1.0, max(0.0, overFillFront + squeezeFront))
-        if front > 0.02 && softness > 0.0 && (overFillFront > 0.01 || squeezeActive),
+        if front > 0.005 && softness > 0.0 && (overFillFront > 0.005 || squeezeActive),
            let outer = loops.first, outer.count >= 24,
            neckAnchorJ > neckShoulderJ && neckAnchorJ >= 10 {
             @inline(__always)
@@ -1110,70 +1135,111 @@ public final class SolverV3Balloon: @unchecked Sendable {
                 let t = min(max(x, 0.0), 1.0)
                 return t * t * (3.0 - 2.0 * t)
             }
-            @inline(__always)
-            func smax(_ a: Double, _ b: Double, _ k: Double) -> Double {
-                let d = a - b
-                return 0.5 * (a + b + sqrt(d * d + k * k))
-            }
 
-            let amp = overFillFront > 0.01 ? sm(front / 0.12) : sm(max(0.0, front - 0.02) / 0.13)
+            let amp = overFillFront > 0.005 ? sm(front / 0.06) : sm(max(0.0, front - 0.01) / 0.08)
             if amp > 1e-4 {
                 let s = outer.start, c = outer.count
                 let jAnc = min(neckAnchorJ, c / 3)
-                let jSh = min(neckShoulderJ, jAnc - 2)
+                let jNt = max(4, min(neckTopJ > 0 ? neckTopJ : min(14, jAnc - 3), jAnc - 2))
                 let effScale = linearSizeScale * bodyScale
 
+                // Anchor axis on the straight-neck centerline (`ntMid -> km`) so asymmetric shapes
+                // (`rabbit-cookie`, `treble`) stay dead-straight with zero tilt on over-inflation!
                 let am = 0.5 * (out[s + jAnc] + out[s + c - 1 - jAnc])
+                let ntMid = 0.5 * (out[s + jNt] + out[s + c - 1 - jNt])
                 let km = 0.5 * (out[s + 1] + out[s + c - 2])
-                let axRaw = km - am
+                let axRaw = km - ntMid
                 let axLen = simd_length(axRaw)
                 let ax = axLen > 1e-6 ? (axRaw / axLen) : unscaledNeckAxis
                 let pp = SIMD2<Double>(-ax.y, ax.x)
+                let amProj = simd_dot(am - ntMid, ax)
+                let orig = ntMid + amProj * ax
 
                 let countJ = jAnc - 1 // j = jAnc down to 2 (indices 0 ..< countJ)
                 var aMid = [Double](repeating: 0.0, count: countJ)
                 for idxJ in 0..<countJ {
                     let j = jAnc - idxJ
                     let pL = out[s + j], pR = out[s + c - 1 - j]
-                    let aL = simd_dot(pL - am, ax)
-                    let aR = simd_dot(pR - am, ax)
-                    aMid[idxJ] = 0.5 * (aL + aR)
+                    aMid[idxJ] = 0.5 * (simd_dot(pL - orig, ax) + simd_dot(pR - orig, ax))
                 }
-                let L0 = aMid[countJ - 1]
-                let aSh = aMid[jAnc - jSh]
+                let L0 = aMid[countJ - 1] // axial station of j=2 (knot throat)
+                let aNeckTop = aMid[jAnc - jNt]
+                let midJ2Old = 0.5 * (out[s + 2] + out[s + c - 3])
 
-                // Axial elongation & tube widening governed directly by `material.tensionAndSlope`:
-                // neither length nor width is hard-capped, yet exponential latex stiffening naturally prevents
-                // runaway infinite elongation while keeping axial elongation ahead of radial widening.
-                let extSqueezeBase = (0.018 + 0.072 * pow(softNorm, 1.05)) * linearSizeScale
+                // Uninflated straight neck stays at physical length (never bloated by `bodyScale`) and is strictly consumed!
+                let bodyScaleSafe = max(bodyScale, 1.0)
+                let LNeckPhys = max(0.016 * linearSizeScale, (L0 - aNeckTop) / bodyScaleSafe)
+                let tailRem = (1.0 - front) * LNeckPhys
+                let consumed = front * LNeckPhys
+
+                // Progressive elongation proportional to consumed neck (`front: 0 -> 1`), then uncapped material-governed
+                // elongation for deep compression (`rawSqueezeDrive > 1.0`):
+                let fullExtOver = max(0.036 * effScale, unscaledMaxExtraNeckLen * 1.15 * effScale)
+                let fullExtSqueeze = (0.018 + 0.056 * pow(softNorm, 1.05)) * linearSizeScale
+                let frontShape = 0.24 * front + 0.76 * front * front * (2.0 - front)
+                let baseFullExt: Double
+                if overFillFront > 0.005 {
+                    baseFullExt = fullExtOver + (squeezeActive ? 0.55 * fullExtSqueeze : 0.0)
+                } else {
+                    baseFullExt = fullExtSqueeze
+                }
                 let tubeStretchRatio = (squeezeActive && rawSqueezeDrive > 1.0)
                     ? materialTubeSqueezeStretchRatio(excessDrive: rawSqueezeDrive - 1.0)
                     : 1.0
-                let extSqueeze: Double
-                if !squeezeActive {
-                    extSqueeze = 0.0
-                } else if rawSqueezeDrive <= 1.0 {
-                    extSqueeze = extSqueezeBase * pow(rawSqueezeDrive, 0.78)
-                } else {
-                    extSqueeze = extSqueezeBase * (1.0 + 3.2 * (tubeStretchRatio - 1.0))
+                var extConsumed = baseFullExt * frontShape
+                if tubeStretchRatio > 1.0 {
+                    extConsumed += fullExtSqueeze * 3.4 * (tubeStretchRatio - 1.0)
                 }
-                let extOver = overFillFront > 0.01
-                    ? (unscaledMaxExtraNeckLen * 1.38) * effScale * pow(overFillFront, 0.78)
-                    : 0.0
-                let ext = overFillFront > 0.01 ? (extOver + 0.65 * extSqueeze) : max(extSqueeze, extOver)
-                let Ltot = L0 + ext
-                // Gentle material-governed tube widening past front == 1 (elongation still leads widening, no hard width cap)
+                let Ltot = aNeckTop + consumed + extConsumed + tailRem
+                let xFc = Ltot - tailRem
+                // Gentle material-governed tube widening past front == 1 (elongation still leads widening, no hard cap)
                 let tubeWidthGrow = 1.0 + 0.45 * (tubeStretchRatio - 1.0)
 
                 var aStd = [Double](repeating: 0.0, count: countJ)
                 var rStd = [Double](repeating: 0.0, count: countJ)
                 var sStd = [Double](repeating: 0.0, count: countJ)
+                var rawCurve = [(x: Double, r: Double)]()
+                var baseCurve = [(x: Double, r: Double)]()
                 var curve = [(x: Double, r: Double)]()
-                var curveNext = [(x: Double, r: Double)]()
+                var sRaw = [Double]()
                 var sCur = [Double]()
-                curve.reserveCapacity(96)
-                curveNext.reserveCapacity(96)
-                sCur.reserveCapacity(96)
+                rawCurve.reserveCapacity(96)
+                baseCurve.reserveCapacity(80)
+                curve.reserveCapacity(80)
+                sRaw.reserveCapacity(96)
+                sCur.reserveCapacity(80)
+
+                // Compute symmetric shared neck barrel / cap / fillet parameters ONCE from both flanks so
+                // asymmetric bodies (`rabbit-cookie`, `treble`) NEVER produce a lopsided or skewed inflated neck!
+                let r0L = abs(simd_dot(out[s + jAnc] - orig, pp))
+                let r0R = abs(simd_dot(out[s + c - 1 - jAnc] - orig, pp))
+                let r0Sym = 0.5 * (r0L + r0R)
+                let rTieL = abs(simd_dot(out[s + 2] - orig, pp)) / bodyScaleSafe
+                let rTieR = abs(simd_dot(out[s + c - 3] - orig, pp)) / bodyScaleSafe
+                let rTieSym = 0.5 * (rTieL + rTieR)
+                let rStrL = abs(simd_dot(out[s + jNt] - orig, pp)) / bodyScaleSafe
+                let rStrR = abs(simd_dot(out[s + c - 1 - jNt] - orig, pp)) / bodyScaleSafe
+                let rStraightSym = max(rTieSym * 1.25, 0.5 * (rStrL + rStrR))
+
+                let rNeck = min(r0Sym * 0.42, max(0.027 * effScale, r0Sym * 0.31)) * tubeWidthGrow
+                let swellU = sm(front / 0.62)
+                let rCap = min(r0Sym * 0.85, rStraightSym + (rNeck - rStraightSym) * (0.14 + 0.86 * pow(swellU, 0.78)))
+                let knotArrive = sm((front - 0.75) / 0.25)
+                let rMeet = rStraightSym * (1.0 - knotArrive) + rTieSym * knotArrive
+                let dh = max(0.001, rCap - rMeet)
+                let rFilletBase = max(0.011 * effScale, max(rCap * 0.56, dh * 0.85))
+                let rFilletAtKnot = max(0.0095 * effScale, rCap * 0.26)
+                let arriveU = sm((front - 0.60) / 0.40)
+                let rFillet = rFilletBase * (1.0 - arriveU) + rFilletAtKnot * arriveU
+
+                let D = rCap + rFillet
+                let rFc = min(D * 0.96, rMeet + rFillet)
+                let dxCf = sqrt(max(1e-9, D * D - rFc * rFc))
+                let sinPhi = dxCf / D
+                let cosPhi = rFc / D
+                let phiTan = atan2(dxCf, rFc)
+                let xC = xFc - dxCf
+                let xTan = xC + rCap * sinPhi
 
                 for sideIdx in 0..<2 {
                     @inline(__always)
@@ -1182,57 +1248,28 @@ public final class SolverV3Balloon: @unchecked Sendable {
                     var signSide = 1.0
                     for idxJ in 0..<countJ {
                         let p = out[vertIdx(jAnc - idxJ)]
-                        let rel = p - am
+                        let rel = p - orig
                         aStd[idxJ] = simd_dot(rel, ax)
                         let proj = simd_dot(rel, pp)
                         rStd[idxJ] = abs(proj)
                         if idxJ == 0 { signSide = proj >= 0.0 ? 1.0 : -1.0 }
                     }
                     let r0 = rStd[0]
-                    let rTie = rStd[countJ - 1]
+                    let rTie = rTieSym
+                    let rStraight = rStraightSym
 
-                    func lookupStdR(_ aVal: Double) -> Double {
+                    func lookupBodyR(_ aVal: Double) -> Double {
                         if aVal <= aStd[0] { return rStd[0] }
-                        if aVal >= aStd[countJ - 1] { return rStd[countJ - 1] }
+                        if aVal >= aNeckTop { return rStraight }
                         for k in 0..<(countJ - 1) {
                             if aStd[k] <= aVal && aVal <= aStd[k + 1] {
                                 let u = (aVal - aStd[k]) / max(1e-9, aStd[k + 1] - aStd[k])
                                 return rStd[k] * (1.0 - u) + rStd[k + 1] * u
                             }
                         }
-                        return rTie
+                        return rStraight
                     }
 
-                    // Real-balloon sleek inflated cylindrical barrel & hemispherical front cap radius:
-                    // starts slimmer relative to axial elongation, reaches full rounded dome right at the knot tie,
-                    // and scales naturally with material-governed `effScale` and `tubeWidthGrow` (zero hard width cap).
-                    let rNeck = min(r0 * 0.40, max(0.026 * effScale, r0 * 0.31)) * tubeWidthGrow
-                    let rCap = min(r0 * 0.88, rNeck * (0.78 + 0.22 * sm(front)))
-                    let rFilletBase = max(0.012 * effScale, rCap * 0.42)
-                    // Smoothly tighten tangent fillet as front arrives at the knot tie (front: 0.58 -> 1.0)
-                    // so the bold rounded semicircular dome sits cleanly right up against the knot (minR >= 8 mm)
-                    let rFilletAtKnot = max(0.0095 * effScale, rCap * 0.24)
-                    let arriveU = sm((front - 0.58) / 0.42)
-                    let rFillet = rFilletBase * (1.0 - arriveU) + rFilletAtKnot * arriveU
-
-                    // Advance the hemispherical front smoothly from shoulder all the way to knot tie
-                    let xFcStart = aSh + 0.004 * effScale
-                    let xFc = xFcStart + (Ltot - xFcStart) * min(1.0, front * 1.03)
-                    let tailRem = max(0.0, Ltot - xFc)
-                    let rTailFc = lookupStdR(L0 - tailRem)
-                    let rMeet = min(rCap * 0.40, max(rTie, rTailFc * (1.0 - 0.88 * front) + rTie * (0.88 * front)))
-
-                    // Exact G^1 external tangent circle between semicircular cap (x_c, 0, rCap) and tail r = rMeet
-                    let D = rCap + rFillet
-                    let rFc = min(D * 0.94, rMeet + rFillet)
-                    let dxCf = sqrt(max(1e-9, D * D - rFc * rFc))
-                    let sinPhi = dxCf / D
-                    let cosPhi = rFc / D
-                    let phiTan = atan2(dxCf, rFc)
-                    let xC = xFc - dxCf
-                    let xTan = xC + rCap * sinPhi
-
-                    // Single unified analytical front+fillet+tail profile for all x in [aStd[0], Ltot]
                     @inline(__always)
                     func rFrontFn(_ x: Double) -> Double {
                         if x <= xC {
@@ -1244,14 +1281,17 @@ public final class SolverV3Balloon: @unchecked Sendable {
                             let dx = xFc - x
                             return rFc - sqrt(max(0.0, rFillet * rFillet - dx * dx))
                         } else {
-                            let u = min(1.0, max(0.0, (x - xFc) / max(1e-9, Ltot - xFc)))
-                            let rRestShifted = lookupStdR(L0 - (Ltot - x))
-                            let targetTail = min(rMeet, max(rTie, rRestShifted))
-                            return rMeet * (1.0 - sm(u)) + targetTail * sm(u)
+                            let distFromTie = max(0.0, Ltot - x)
+                            let knotTaperSpan = max(0.007 * linearSizeScale, min(0.010 * linearSizeScale, tailRem))
+                            if distFromTie < knotTaperSpan {
+                                let u = sm(distFromTie / max(1e-9, knotTaperSpan))
+                                return rTie + (rMeet - rTie) * u
+                            }
+                            return rMeet
                         }
                     }
 
-                    // Sample densely with extra angular resolution on the semicircular cap & tangent fillet
+                    // 1. Sample exact geometric union `max(rs, rf)` densely with angular focus on cap & tangent fillet
                     var xsRaw: [Double] = []
                     xsRaw.reserveCapacity(96)
                     let xCapStart = max(aStd[0], xC)
@@ -1276,63 +1316,99 @@ public final class SolverV3Balloon: @unchecked Sendable {
                         if xx >= aStd[0] && xx <= Ltot { xsRaw.append(xx) }
                     }
                     if xFc < Ltot - 1e-4 {
-                        let n4 = 12
+                        let n4 = 16
                         for i in 1...n4 {
                             xsRaw.append(xFc + (Ltot - xFc) * (Double(i) / Double(n4)))
                         }
                     }
                     xsRaw.sort()
 
-                    // Single continuous smooth-union across the entire curve (zero step, zero two-stage terrace on donut)
-                    let kSh = max(0.028 * effScale, max(rCap * 0.72, (r0 - rCap) * 0.58))
-                    let endFadeSpan = max(0.015 * effScale, (aSh - aStd[0]) * 0.35)
-                    let capFadeSpan = max(0.012 * effScale, 0.58 * rCap)
-
-                    curve.removeAll(keepingCapacity: true)
+                    rawCurve.removeAll(keepingCapacity: true)
                     var lastX = aStd[0]
-                    curve.append((x: aStd[0], r: r0))
+                    rawCurve.append((x: aStd[0], r: r0))
                     for xx in xsRaw where xx > lastX + 1e-5 && xx < Ltot - 1e-5 {
                         lastX = xx
-                        let rf = rFrontFn(xx)
-                        let rs = lookupStdR(xx)
-                        let uStart = sm((xx - aStd[0]) / endFadeSpan)
-                        let uCap = 1.0 - sm((xx - (xC + 0.10 * rCap)) / capFadeSpan)
-                        let kLoc = kSh * uStart * uCap
-                        let rVal = kLoc > 1e-9 ? smax(rs, rf, kLoc) : max(rs, rf)
-                        curve.append((x: xx, r: rVal))
+                        rawCurve.append((x: xx, r: max(lookupBodyR(xx), rFrontFn(xx))))
                     }
-                    curve.append((x: Ltot, r: rTie))
+                    rawCurve.append((x: Ltot, r: rTie))
+                    for i in 1..<rawCurve.count {
+                        if rawCurve[i].r > rawCurve[i - 1].r { rawCurve[i].r = rawCurve[i - 1].r }
+                    }
 
-                    // Ironclad zero-pinch guarantee: strictly monotone non-increasing r along x
-                    for i in 1..<curve.count {
-                        if curve[i].r > curve[i - 1].r {
-                            curve[i].r = curve[i - 1].r
+                    // 2. Uniform 2D arc-length resample (M = 80) for isotropic 2D shoulder fairing
+                    sRaw.removeAll(keepingCapacity: true)
+                    sRaw.append(0.0)
+                    for i in 1..<rawCurve.count {
+                        let dx = rawCurve[i].x - rawCurve[i - 1].x
+                        let dr = rawCurve[i].r - rawCurve[i - 1].r
+                        sRaw.append(sRaw[i - 1] + sqrt(dx * dx + dr * dr))
+                    }
+                    let sTot = max(1e-9, sRaw[sRaw.count - 1])
+                    let M = 80
+                    baseCurve.removeAll(keepingCapacity: true)
+                    var rIdx = 0
+                    for i in 0..<M {
+                        let ts = sTot * (Double(i) / Double(M - 1))
+                        while rIdx + 1 < sRaw.count - 1 && sRaw[rIdx + 1] < ts { rIdx += 1 }
+                        let u = (ts - sRaw[rIdx]) / max(1e-9, sRaw[rIdx + 1] - sRaw[rIdx])
+                        baseCurve.append((
+                            x: rawCurve[rIdx].x * (1.0 - u) + rawCurve[rIdx + 1].x * u,
+                            r: rawCurve[rIdx].r * (1.0 - u) + rawCurve[rIdx + 1].r * u
+                        ))
+                    }
+
+                    // 3. Exact 1-pass spatially-varying Gaussian convolution in 2D arc length `(x(s), r(s))`:
+                    //    Bends BOTH `x` and `r` equally into a sweeping C^∞ concave shoulder saddle even on steep
+                    //    flat-bottomed shapes (`donut`, `bunny`, `rabbit-cookie`) with ZERO boxy outward shelf!
+                    var sSaddle = sTot * 0.35
+                    var bestDiff = Double.infinity
+                    let ds = sTot / Double(M - 1)
+                    for i in 1..<(M - 1) {
+                        let xx = baseCurve[i].x
+                        if xx > xTan { break }
+                        let diff = abs(lookupBodyR(xx) - rFrontFn(xx))
+                        if diff < bestDiff {
+                            bestDiff = diff
+                            sSaddle = Double(i) * ds
                         }
                     }
+                    let sigmaShoulder = (0.0055 + 0.0155 * sm(front / 0.72)) * effScale
+                    let sigmaCapPolish = 0.0028 * effScale
+                    let sadSpan = max(0.028 * effScale, sigmaShoulder * 1.9)
 
-                    // 4-pass dense curve fairing upgrades G^1 tangency to silky C^2 curvature continuity
-                    if curve.count >= 4 {
-                        for _ in 0..<4 {
-                            curveNext.removeAll(keepingCapacity: true)
-                            curveNext.append(curve[0])
-                            for i in 1..<(curve.count - 1) {
-                                curveNext.append((
-                                    x: 0.25 * curve[i - 1].x + 0.5 * curve[i].x + 0.25 * curve[i + 1].x,
-                                    r: 0.25 * curve[i - 1].r + 0.5 * curve[i].r + 0.25 * curve[i + 1].r
-                                ))
-                            }
-                            curveNext.append(curve[curve.count - 1])
-                            for i in 1..<curveNext.count {
-                                if curveNext[i].r > curveNext[i - 1].r {
-                                    curveNext[i].r = curveNext[i - 1].r
-                                }
-                            }
-                            swap(&curve, &curveNext)
+                    curve = baseCurve
+                    for i in 1..<(M - 1) {
+                        let si = Double(i) * ds
+                        let xi = baseCurve[i].x
+                        let wAnc = sm(si / max(0.014 * effScale, sSaddle * 0.72))
+                        let wCap = 1.0 - sm((xi - (xC - 0.15 * rCap)) / max(0.014 * effScale, 0.55 * rCap))
+                        let dSad = (si - sSaddle) / sadSpan
+                        let wSad = exp(-0.5 * dSad * dSad)
+                        let wKnot = sm((sTot - si) / max(0.006 * effScale, 0.008 * linearSizeScale))
+                        let sig = max(sigmaCapPolish * wAnc * wKnot, sigmaShoulder * wAnc * wCap * wSad)
+                        let safeSig = min(sig, min(si, sTot - si) * 0.48)
+                        if safeSig < ds * 0.25 { continue }
+                        let halfWin = min(M - 1, max(1, Int(ceil(2.6 * safeSig / ds))))
+                        let inv2s2 = 0.5 / (safeSig * safeSig)
+                        var sumW = 0.0, sumX = 0.0, sumR = 0.0
+                        let j0 = max(0, i - halfWin)
+                        let j1 = min(M - 1, i + halfWin)
+                        for j in j0...j1 {
+                            let d = Double(j - i) * ds
+                            let w = exp(-d * d * inv2s2)
+                            sumW += w
+                            sumX += w * baseCurve[j].x
+                            sumR += w * baseCurve[j].r
                         }
+                        curve[i] = (x: sumX / sumW, r: sumR / sumW)
+                    }
+                    // Ironclad monotone non-increasing r and non-decreasing x (zero pinch, zero foldback)
+                    for i in 1..<M {
+                        if curve[i].r > curve[i - 1].r { curve[i].r = curve[i - 1].r }
+                        if curve[i].x < curve[i - 1].x { curve[i].x = curve[i - 1].x }
                     }
 
-                    // Smooth single-segment arc-length resampling (exact proto-v5):
-                    // keeps the semicircular front cap & tangent circular fillet silky-round with even vertex spacing.
+                    // 4. Smooth single-segment arc-length resampling onto j = jAnc .. 2
                     sStd[0] = 0.0
                     for i in 1..<countJ {
                         let dx = aStd[i] - aStd[i - 1], dr = rStd[i] - rStd[i - 1]
@@ -1346,7 +1422,7 @@ public final class SolverV3Balloon: @unchecked Sendable {
                     }
                     let sStdTot = max(1e-9, sStd[countJ - 1])
                     let sCurTot = max(1e-9, sCur[sCur.count - 1])
-                    let uniBlend = 0.32 * sm(front / 0.30)
+                    let uniBlend = 0.30 * sm(front / 0.35)
                     let invNm1 = 1.0 / Double(max(1, countJ - 1))
 
                     var ci = 0
@@ -1364,14 +1440,17 @@ public final class SolverV3Balloon: @unchecked Sendable {
                         let cr = curve[ci].r * (1.0 - u) + curve[ci + 1].r * u
                         let fx = aStd[idxJ] * (1.0 - amp) + cx * amp
                         let fr = rStd[idxJ] * (1.0 - amp) + cr * amp
-                        out[vertIdx(j)] = am + fx * ax + (fr * signSide) * pp
+                        out[vertIdx(j)] = orig + fx * ax + (fr * signSide) * pp
                     }
                 }
 
-                // Rigid 6-vertex knot rides outward cleanly at (Ltot - L0) * amp with zero radial widening
-                let knotShift = ((Ltot - L0) * amp) * ax
+                // Rigid 6-vertex knot sits cleanly below the updated j=2 throat midpoint at physical size (zero bloat)
+                let midJ2New = 0.5 * (out[s + 2] + out[s + c - 3])
+                let knotScaleFix = 1.0 / bodyScaleSafe
                 for k in [0, 1, c - 2, c - 1] {
-                    out[s + k] += knotShift
+                    let rel = (out[s + k] - midJ2Old) * knotScaleFix
+                    let tgt = midJ2New + rel
+                    out[s + k] = out[s + k] * (1.0 - amp) + tgt * amp
                 }
             }
         }
@@ -1743,9 +1822,13 @@ public final class SolverV3Balloon: @unchecked Sendable {
                     let extOver = max(0.0, tubeLam - BalloonCalibration.lambdaStd)
                     let tubeResist = tubeK * (1.0 + 2.2 * extOver * extOver)
 
-                    // Neck already tracks material-governed `qGoal` elongation; ears rely directly on axial end-cap push
+                    // During early/mid squeeze (`neckCompressionLoad < 0.65`), the consuming-front `qGoal`
+                    // shapes the rounded inflating neck smoothly without pulling the shoulder into a cone;
+                    // once deeply compressed (`neckCompressionLoad >= 0.65`), uncapped axial end-cap push ramps in!
+                    let deepNeckU = min(max((neckCompressionLoad - 0.65) / 0.40, 0.0), 1.0)
+                    let deepNeckGate = deepNeckU * deepNeckU * (3.0 - 2.0 * deepNeckU)
                     let pressDrive = tube.isNeck
-                        ? max(deficitFrac, 0.06 * loadDrive)
+                        ? (max(deficitFrac, 0.06 * loadDrive) * deepNeckGate)
                         : max(deficitFrac, 0.22 * loadDrive)
                     let gain = tube.isNeck
                         ? (0.045 + 0.135 * pow(softNormNeck, 1.05))

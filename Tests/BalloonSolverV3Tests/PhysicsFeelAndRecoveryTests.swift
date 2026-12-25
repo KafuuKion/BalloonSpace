@@ -1291,4 +1291,152 @@ struct PhysicsFeelAndRecoveryTests {
             #expect(maxSawtoothDeg < 5.0, "notes MAX neck had sawtooth kink: \(maxSawtoothDeg) deg")
         }
     }
+
+    @Test("Early overfill and half-squeeze consume straight neck smoothly with zero boxy shoulder step and zero rabbit-cookie neck tilt")
+    func testEarlyOverfillAndMidSqueezeConsumingFrontAndStraightNeck() throws {
+        // 1. Over-inflation (0% -> 20% -> 45% -> 75% -> 100% MAX) on round, rabbit-cookie, bunny
+        for shape in ["round", "rabbit-cookie", "bunny"] {
+            let asset = try loadAsset(shape)
+            let b = SolverV3Balloon(id: 1, asset: asset, initialLinearScale: BalloonCalibration.lambdaStd)
+            b.gravityAccel = 0.0
+            b.neckSoftness = 80.0
+            let world = SolverV3World(balloons: [b])
+            let mStd = b.referenceMoles().standard
+            let mMax = b.referenceMoles().max
+            let s = b.loops[0].start, oc = b.loops[0].count
+
+            func neckAxisDeg(using pts: [SIMD2<Double>]) -> Double {
+                let nt = 0.5 * (pts[s + 14] + pts[s + oc - 15])
+                let km = 0.5 * (pts[s + 1] + pts[s + oc - 2])
+                let d = km - nt
+                return atan2(d.x, -d.y) * 180.0 / Double.pi
+            }
+            func bodyChordDeg(using pts: [SIMD2<Double>]) -> Double {
+                // Stable body reference direction (opposite top crown -> anchor midpoint) to separate whole-body spin from true neck bend
+                let aM = 0.5 * (pts[s + 26] + pts[s + oc - 27])
+                let top = pts[s + oc / 2]
+                let d = aM - top
+                return atan2(d.x, -d.y) * 180.0 / Double.pi
+            }
+            func neckTipToJ14MM() -> Double {
+                let nt = 0.5 * (b.positions[s + 14] + b.positions[s + oc - 15])
+                let km = 0.5 * (b.positions[s + 1] + b.positions[s + oc - 2])
+                return simd_length(km - nt) * 1000.0
+            }
+            func widthAtJMM(_ j: Int) -> Double {
+                simd_length(b.positions[s + j] - b.positions[s + oc - 1 - j]) * 1000.0
+            }
+            func minConcaveRadiusMM() -> Double {
+                var minR = Double.infinity
+                for j in 6...min(30, oc / 4) {
+                    for k in [j, oc - 1 - j] {
+                        let pm = b.positions[s + (k + oc - 1) % oc]
+                        let pv = b.positions[s + k]
+                        let pp = b.positions[s + (k + 1) % oc]
+                        let e1 = pv - pm, e2 = pp - pv
+                        let l1 = simd_length(e1), l2 = simd_length(e2)
+                        if l1 > 1e-7 && l2 > 1e-7 {
+                            let turn = atan2(e1.x * e2.y - e1.y * e2.x, e1.x * e2.x + e1.y * e2.y)
+                            if turn < -0.05 {
+                                minR = min(minR, (0.5 * (l1 + l2) / abs(turn)) * 1000.0)
+                            }
+                        }
+                    }
+                }
+                return minR
+            }
+
+            for _ in 0..<20 { world.step(dt: 1.0 / 60.0, walls: []) }
+            let len0 = neckTipToJ14MM()
+            let relDeg0 = neckAxisDeg(using: b.positions) - bodyChordDeg(using: b.positions)
+            let goalDeg0 = neckAxisDeg(using: b.qGoal)
+            var worstCross = 0
+            var len20 = 0.0
+            let w12_0 = widthAtJMM(12)
+            var w12_45 = 0.0
+            var w12_100 = 0.0
+            var minR45 = Double.infinity
+            var minR100 = Double.infinity
+            var relDeg100 = 0.0
+            var goalDeg100 = 0.0
+
+            let stages: [(Double, Int)] = [(0.20, 35), (0.45, 35), (0.75, 35), (1.00, 45)]
+            for (u, frames) in stages {
+                let m = mStd + u * (mMax - mStd)
+                b.totalMoles = m
+                b.gas.setTotalMoles(m)
+                for _ in 0..<frames {
+                    world.step(dt: 1.0 / 60.0, walls: [])
+                    worstCross = max(worstCross, countSelfCrossings(b.positions, loops: b.loops))
+                }
+                if abs(u - 0.20) < 0.01 { len20 = neckTipToJ14MM() }
+                if abs(u - 0.45) < 0.01 { w12_45 = widthAtJMM(12); minR45 = minConcaveRadiusMM() }
+                if abs(u - 1.00) < 0.01 {
+                    w12_100 = widthAtJMM(12)
+                    minR100 = minConcaveRadiusMM()
+                    relDeg100 = neckAxisDeg(using: b.positions) - bodyChordDeg(using: b.positions)
+                    goalDeg100 = neckAxisDeg(using: b.qGoal)
+                }
+            }
+            let dLen20 = len20 - len0
+            let relBend = abs(relDeg100 - relDeg0)
+            let goalTilt = abs(goalDeg100 - goalDeg0)
+            print(String(format: "[QA ConsumingFront] %@: dLen20=%+.1fmm w12(0/45/100)=%.1f/%.1f/%.1fmm minR(45/100)=%.1f/%.1fmm relBend=%.2fdeg goalTilt=%.2fdeg x=%d",
+                         shape, dLen20, w12_0, w12_45, w12_100, minR45, minR100, relBend, goalTilt, worstCross))
+            #expect(worstCross == 0, "\(shape) consuming front self-crossed: \(worstCross)")
+            #expect(dLen20 <= 14.0, "\(shape) early 20% overfill stretched neck abnormally: +\(dLen20)mm")
+            #expect(w12_45 > w12_0 + 4.0 && w12_100 >= 42.0, "\(shape) straight neck did not inflate progressively: \(w12_0) -> \(w12_45) -> \(w12_100)mm")
+            #expect(minR45 >= 7.0 && minR100 >= 7.0, "\(shape) shoulder/front had sharp corner: minR45=\(minR45)mm minR100=\(minR100)mm")
+            #expect(goalTilt <= 1.5, "\(shape) authored neck goal tilted off-axis: \(goalTilt) deg")
+            #expect(relBend <= 3.5, "\(shape) live neck bent off-axis relative to body on over-inflation: \(relBend) deg")
+        }
+
+        // 2. Half-squeeze on sideways round under a window (Screenshot 1): smooth consuming front, zero cone kink
+        do {
+            let asset = try loadAsset("round")
+            let b = SolverV3Balloon(id: 2, asset: asset, initialLinearScale: BalloonCalibration.lambdaStd)
+            b.gravityAccel = 4.2
+            b.neckSoftness = 80.0
+            let c0 = b.areaCentroid()
+            for i in 0..<b.vertexCount {
+                let r = b.positions[i] - c0
+                let rot = SIMD2<Double>(-r.y, r.x) + c0 // neck pointing right (+x)
+                b.positions[i] = rot; b.xCur[i] = rot; b.xTilde[i] = rot; b.lastFittedGoal[i] = rot
+            }
+            let minY0 = b.positions.map(\.y).min() ?? 0.0
+            b.translate(by: SIMD2(-b.areaCentroid().x, -minY0))
+            let maxY0 = b.positions.map(\.y).max() ?? 0.30
+            let world = SolverV3World(balloons: [b])
+            let floorW = WallObstacleV3.floor(y: 0.0)
+            var worstCross = 0
+            // Moderate half-squeeze (~26% vertical compression)
+            for f in 0..<80 {
+                let u = min(1.0, Double(f) / 45.0)
+                let wy = (maxY0 + 0.01) - (maxY0 * 0.28) * u
+                let win = RoundedRectSDF(rect: BoardRect(x: -0.45, y: wy, width: 0.90, height: 0.40), cornerRadius: 0.016)
+                world.step(dt: 1.0 / 60.0, walls: [floorW, .roundedRect(sdf: win)])
+                worstCross = max(worstCross, countSelfCrossings(b.positions, loops: b.loops))
+            }
+            let s = b.loops[0].start, oc = b.loops[0].count
+            var minR = Double.infinity
+            for j in 6...min(28, oc / 4) {
+                for k in [j, oc - 1 - j] {
+                    let pm = b.positions[s + (k + oc - 1) % oc]
+                    let pv = b.positions[s + k]
+                    let pp = b.positions[s + (k + 1) % oc]
+                    let e1 = pv - pm, e2 = pp - pv
+                    let l1 = simd_length(e1), l2 = simd_length(e2)
+                    if l1 > 1e-7 && l2 > 1e-7 {
+                        let turn = atan2(e1.x * e2.y - e1.y * e2.x, e1.x * e2.x + e1.y * e2.y)
+                        if turn < -0.05 {
+                            minR = min(minR, (0.5 * (l1 + l2) / abs(turn)) * 1000.0)
+                        }
+                    }
+                }
+            }
+            print(String(format: "[QA HalfSqueeze] round sideways: minR=%.1fmm x=%d", minR, worstCross))
+            #expect(worstCross == 0, "round sideways half-squeeze self-crossed: \(worstCross)")
+            #expect(minR >= 7.0, "round sideways half-squeeze formed sharp shoulder/cone corner: minR=\(minR)mm")
+        }
+    }
 }
