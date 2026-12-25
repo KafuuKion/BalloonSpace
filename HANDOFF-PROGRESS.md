@@ -8,10 +8,15 @@
 - 查法：`grep -n '^- 2026-12-06 21:33' docs/handoff/2d-progress-log-20261202-20261207.md`。
 - 那个文件约 19 万字，不要整篇读。
 
-## 当前重构方案与约束（2026-12-23，`refactor/2d-solver` Phase 1–4 全部完成）
+## 当前重构方案与约束（2026-12-25，`refactor/2d-solver` `2.0.0 build 167`）
 
 - 完整重构方案、产品核心优先级（可爱圆润与安心互动优先）、R01–R28 及动态自检清单、历史坑位避雷、Swift 6.4.4 / `MacOSX26.sdk` 编译规范见 [docs/refactor/v3-refactor-blueprint-and-constraints.md](docs/refactor/v3-refactor-blueprint-and-constraints.md)。
-- **里程碑提交链路（`refactor/2d-solver`）**：
+- **2026-12-25 `2.0.0 build 167`（形态、统一材料驱动管状/超 MAX 拉伸与受压零颤动）**：
+  - `round` `standard` 下侧弧线平滑饱满化（保持 `deflated` 与实拍 `IMG_2586/2587` 一致的直颈+保留打结收角+清晰肩部转角不变；消除下腰微收灯泡感）。
+  - 去除管长度/宽度与超 MAX 充气硬上限：`computeAuthoredGoal` 与 `SolverV3RuntimeWorld` 改为由 `LatexMaterialV3.tensionAndSlope(lambda:)` 统一求解超 MAX 平衡尺寸及深压管伸长/微扩（`2x/5x/15x MAX` 面积比 `1.085 / 1.148 / 1.209`，`soft85@5x=1.284`），并在受压时优先将挤出气量导向未受阻管部（颈部与耳部）而非先鼓包未压主体（`bunny` 深压颈部由 `+103.1mm` 续伸至 `+170.4mm`，`x=0`）。
+  - 根治受压持续颤动：将 `resolveSelfContactInSubstep` 迁入 `stepSub` 并在子步内执行对称相对速度阻尼与深穿透速度剥离，解除墙面接触点波纹阻尼对 `grabSpringActive` 的限制，加入保刚体运动的受压应变阻尼与 `neckCompressionLoad` 死区平滑，以及 `.halfPlane` 墙面单调材料序与 `untangleLocalCrossings` 端点展开修复（`treble` 凹槽静止受压 `rms=0.0005 m/s`，`round` `rms=0.0000 m/s`，`x=0`）。
+  - 全量 Release 测试 **168/168 通过**（`BalloonSpaceAppTests` 76/76、`BalloonSolverV3Tests` 38/38、`BalloonMeshKitTests` 26/26、`BalloonCoreTests` 28/28 含 1 项预期 skip），60fps QA 视频 `qa5`/`qa6`/`qa8`/`qa9`/`qa10`/`qa11` 目视通过。
+- **前期里程碑提交链路（`refactor/2d-solver`）**：
   - `0f990097` Phase 1：Schema v2 (`balloonmesh/2.0`) 统一资产 + 7 族平滑重采样 + 零负权重调和网格。
   - `0fc28026` Phase 2：`BalloonSolverV3` 物理核心 + 5 套定量与 60fps MP4 验证（`v3-verify --phase2`）。
   - `4806c1f8` Phase 3A：Memoryless 单 pass 4x MSAA Metal 渲染管线 + `BalloonRenderer` 原生 V2 上传。

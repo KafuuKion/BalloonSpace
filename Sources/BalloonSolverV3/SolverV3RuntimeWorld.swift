@@ -1346,7 +1346,8 @@ public final class SolverV3RuntimeWorld: @unchecked Sendable {
                 let headroom = max(0.0, mStd - b.totalMoles)
                 deltaM = min(deltaM, headroom)
             } else {
-                deltaM = min(deltaM, max(0.0, mMax - b.totalMoles))
+                // Beyond MAX, gas addition is not hard-capped at mMax; `LatexMaterialV3` governs equilibrium stretch!
+                deltaM = min(deltaM, max(0.0, mMax * 50.0 - b.totalMoles))
             }
             targetDelta = deltaM
             node = preferredNode(for: b, placement: settings.inflatePlacement, cursor: cursor)
@@ -1397,7 +1398,9 @@ public final class SolverV3RuntimeWorld: @unchecked Sendable {
         let s = entries[idx].effectiveLinearScale
         let mMin = max(1e-7, emptyMoles(for: b, sizeScale: s) * 0.25)
         let mMax = maxMoles(for: b, sizeScale: s)
-        let nextMoles = min(mMax, max(mMin, b.totalMoles + delta))
+        // Allow material-governed over-inflation beyond MAX without artificial wall (finite numerical ceiling only)
+        let upperCap = max(mMax * 50.0, b.totalMoles)
+        let nextMoles = min(upperCap, max(mMin, b.totalMoles + delta))
         b.totalMoles = nextMoles
         b.gas.setTotalMoles(nextMoles, aroundNode: preferredNode)
         // Untie automatically when emptied below 1% above empty rest threshold
@@ -1440,7 +1443,7 @@ public final class SolverV3RuntimeWorld: @unchecked Sendable {
             if let hold = activeInflateHold, hold.id == entries[idx].id {
                 let volRate = hold.deflate ? -(settings.singleDeflateVolume / 0.5) : (settings.singleInflateVolume / 0.5)
                 var dm = volumeToMoles(volRate * dt, ambientPressure: ambientPressure) * (s * s * s)
-                let limit = settings.allowOverInflation ? mMax : mStd
+                let limit = settings.allowOverInflation ? (mMax * 50.0) : mStd
                 if !hold.deflate && entries[idx].body.totalMoles + dm > limit {
                     dm = max(0.0, limit - entries[idx].body.totalMoles)
                 }
@@ -1452,7 +1455,7 @@ public final class SolverV3RuntimeWorld: @unchecked Sendable {
 
             // 3. Auto-inflate
             if entries[idx].autoInflating {
-                let limit = settings.allowOverInflation ? mMax : mStd
+                let limit = settings.allowOverInflation ? (mMax * 50.0) : mStd
                 let dm = volumeToMoles(settings.autoInflateRate * dt, ambientPressure: ambientPressure) * (s * s * s)
                 let bounded = min(dm, max(0.0, limit - entries[idx].body.totalMoles))
                 if bounded > 0.0 {

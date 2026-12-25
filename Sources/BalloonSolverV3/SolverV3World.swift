@@ -206,7 +206,8 @@ public final class SolverV3World: @unchecked Sendable {
 
             var targetLoad = 0.0
             if heldFrac > 0.045 || (heldFrac > 0.020 && areaDeficit > 0.050) {
-                targetLoad = min(1.45, max((heldFrac - 0.040) * 10.0, (areaDeficit - 0.035) * 11.0))
+                // Uncapped compression drive so deep squeezes keep elongating tubes governed by the material curve
+                targetLoad = max((heldFrac - 0.040) * 10.0, (areaDeficit - 0.035) * 11.0)
             }
 
             // Attenuate elongation if the tied knot itself is pressed close to a wall or window,
@@ -242,8 +243,11 @@ public final class SolverV3World: @unchecked Sendable {
                 }
             }
 
-            let alpha = 1.0 - exp(-dt / 0.085)
-            b.neckCompressionLoad += (targetLoad - b.neckCompressionLoad) * alpha
+            // Deadband-smoothed filter eliminates micro-jitter feedback between wall contact and goal updates
+            let loadDiff = targetLoad - b.neckCompressionLoad
+            let tau = abs(loadDiff) < 0.025 ? 0.35 : 0.095
+            let alpha = 1.0 - exp(-dt / tau)
+            b.neckCompressionLoad += loadDiff * alpha
             if targetLoad == 0.0 && b.neckCompressionLoad < 1e-4 {
                 b.neckCompressionLoad = 0.0
             }
@@ -472,10 +476,13 @@ public final class SolverV3World: @unchecked Sendable {
             b.projectEdgesKnotAndUnfold(subDt: dt)
         }
 
-        // 3. Wall & swept-window collision + static/Coulomb friction
+        // 3. Wall & swept-window collision + static/Coulomb friction + substep self-contact
         for bi in 0..<count {
             if balloons[bi].softness <= 0.0 && walls.isEmpty { continue }
             resolveWalls(for: bi, walls: walls, dt: dt, recordContacts: true)
+            if balloons[bi].softness > 0.0 && balloons[bi].hasExteriorSelfContact {
+                balloons[bi].resolveSelfContactInSubstep(walls: walls, depenBias: &depenBias[bi])
+            }
         }
 
         // 4. Symmetric balloon-balloon collision + seam fairing + penetration-free final pass
@@ -520,7 +527,6 @@ public final class SolverV3World: @unchecked Sendable {
 
         // 5. Derive post-constraint velocities (subtracting excess deep-overlap depenetration bias to prevent flings)
         let invDt = 1.0 / dt
-        let strainDamp = exp(-4.5 * dt)
         for bi in 0..<count {
             let b = balloons[bi]
             let n = b.vertexCount
@@ -563,15 +569,27 @@ public final class SolverV3World: @unchecked Sendable {
                 }
                 let omega = Iz > 1e-12 ? (Lz / Iz) : 0.0
 
-                // Rigid-motion-preserving internal strain-rate damping: calms excessive elastic bounce while preserving inertia & spin
+                // Rigid-motion-preserving internal strain-rate damping:
+                // stays light & lively in midair, ramps up smoothly under compression or self-contact to stop trembling
+                // without ever attenuating rigid fall, bounce, rolling, or spin!
+                let wcCount = wallContacts[bi].count
+                let hasSelf = !b.activeSelfContacts.isEmpty
+                let compFactor = max(
+                    min(1.0, max(0.0, b.neckCompressionLoad * 0.9)),
+                    max(min(1.0, Double(wcCount) / 8.0), hasSelf ? 0.90 : 0.0)
+                )
+                let localStrainDamp = exp(-(4.5 + 22.0 * compFactor) * dt)
                 for i in 0..<n {
                     let r = b.positions[i] - cMass
                     let vRigid = vCom + SIMD2<Double>(-omega * r.y, omega * r.x)
-                    b.velocities[i] = vRigid + (b.velocities[i] - vRigid) * strainDamp
+                    b.velocities[i] = vRigid + (b.velocities[i] - vRigid) * localStrainDamp
                 }
 
-                // Contact-vertex ripple velocity damping: suppresses high-frequency edge ripple during corner drag/squeezes
-                if b.grabSpringActive && !wallContacts[bi].isEmpty {
+                // Contact-vertex ripple velocity damping for ALL wall/window contacts (not just grabbed balloons!):
+                // preserves rigid motion while killing high-frequency edge ripple/chatter on pressed boundaries.
+                if !wallContacts[bi].isEmpty {
+                    let dampN = b.grabSpringActive ? 0.42 : 0.32
+                    let dampT = b.grabSpringActive ? 0.56 : 0.46
                     for wc in wallContacts[bi] {
                         let i = wc.vertex
                         let r = b.positions[i] - cMass
@@ -579,11 +597,11 @@ public final class SolverV3World: @unchecked Sendable {
                         let vRel = b.velocities[i] - vRigid
                         let vnRel = simd_dot(vRel, wc.normal)
                         let vtRel = vRel - vnRel * wc.normal
-                        b.velocities[i] = vRigid + (0.42 * vnRel) * wc.normal + 0.56 * vtRel
+                        b.velocities[i] = vRigid + (dampN * vnRel) * wc.normal + dampT * vtRel
                     }
                 }
 
-                // Static floor/wall rest damping: kills asymmetric shape-matching ratchet creeping on untouched resting balloons
+                // Static floor/wall rest & trapped-squeeze damping: kills ratchet creep & sandwiched micro-jitter
                 // (MUST NOT fire when another balloon is actively colliding with `bi`, or it absorbs collision momentum!)
                 var hasActivePeerContact = false
                 for pc in pairContacts where pc.bodyA == bi || pc.bodyB == bi {
@@ -592,12 +610,43 @@ public final class SolverV3World: @unchecked Sendable {
                 }
                 if !wallContacts[bi].isEmpty && !hasActivePeerContact && !b.grabSpringActive && b.anchorTarget == nil {
                     var hasStaticWall = false
+                    var allStaticWalls = true
                     var avgN = SIMD2<Double>.zero
+                    var firstN: SIMD2<Double>? = nil
+                    var hasOpposingWalls = false
                     for wc in wallContacts[bi] {
                         let wv2 = wc.wallVel.x * wc.wallVel.x + wc.wallVel.y * wc.wallVel.y
                         if wv2 < 1e-8 {
                             hasStaticWall = true
                             avgN += wc.normal
+                            if let fn = firstN {
+                                if simd_dot(fn, wc.normal) < -0.35 { hasOpposingWalls = true }
+                            } else {
+                                firstN = wc.normal
+                            }
+                        } else {
+                            allStaticWalls = false
+                        }
+                    }
+                    // When pressed between opposing stationary walls (e.g. floor + stationary window),
+                    // gently calm residual small rigid micro-oscillation and static-wall normal chatter.
+                    if hasOpposingWalls && allStaticWalls {
+                        let vComSpeed = simd_length(vCom)
+                        if vComSpeed < 0.06 && abs(omega) < 0.55 {
+                            let calm = exp(-14.0 * dt)
+                            let dVCom = (calm - 1.0) * vCom
+                            let dOm = (calm - 1.0) * omega
+                            for i in 0..<n {
+                                let r = b.positions[i] - cMass
+                                b.velocities[i] += dVCom + SIMD2<Double>(-dOm * r.y, dOm * r.x)
+                            }
+                        }
+                        for wc in wallContacts[bi] {
+                            let i = wc.vertex
+                            let vn = simd_dot(b.velocities[i], wc.normal)
+                            if abs(vn) < 0.14 {
+                                b.velocities[i] -= (0.65 * vn) * wc.normal
+                            }
                         }
                     }
                     if hasStaticWall {
@@ -615,7 +664,7 @@ public final class SolverV3World: @unchecked Sendable {
                                     let n = wc.normal
                                     let vn = b.velocities[i].x * n.x + b.velocities[i].y * n.y
                                     let vt = b.velocities[i] - vn * n
-                                    b.velocities[i] = vn * n + 0.15 * vt
+                                    b.velocities[i] = (abs(vn) < 0.08 ? 0.35 * vn : vn) * n + 0.15 * vt
                                 }
                                 if abs(vComTan) < 0.032 {
                                     let dampShift = (-vComTan) * tUnit
@@ -671,6 +720,33 @@ public final class SolverV3World: @unchecked Sendable {
             for i in 0..<n {
                 b.xCur[i] = b.positions[i]
                 b.xTilde[i] = b.positions[i]
+            }
+        }
+
+        // 5b. Symmetric self-contact relative velocity damping (eliminates concave-cleft tremor on `treble`, `bunny`, `notes`)
+        for bi in 0..<count {
+            let b = balloons[bi]
+            guard b.softness > 0.0, !b.activeSelfContacts.isEmpty else { continue }
+            for sc in b.activeSelfContacts {
+                let c0 = 1.0 - sc.t
+                let c1 = sc.t
+                let n = sc.normal
+                let wA = 1.0 / max(b.masses[sc.vA], 1e-6)
+                let w0 = 1.0 / max(b.masses[sc.s0], 1e-6)
+                let w1 = 1.0 / max(b.masses[sc.s1], 1e-6)
+                let denom = wA + c0 * c0 * w0 + c1 * c1 * w1
+                guard denom > 1e-12 else { continue }
+
+                let vA = b.velocities[sc.vA]
+                let vB = c0 * b.velocities[sc.s0] + c1 * b.velocities[sc.s1]
+                let vRel = vA - vB
+                let vn = vRel.x * n.x + vRel.y * n.y
+                let vTan = vRel - vn * n
+                let dv = -(0.72 * vn) * n - 0.50 * vTan
+                let j = dv / denom
+                b.velocities[sc.vA] += wA * j
+                b.velocities[sc.s0] -= (c0 * w0) * j
+                b.velocities[sc.s1] -= (c1 * w1) * j
             }
         }
 
@@ -800,11 +876,13 @@ public final class SolverV3World: @unchecked Sendable {
 
             let wallVel = w.velocity
             let wallStep = wallVel * dt
-            let isWindow = w.isMovingWindow || {
-                if case .roundedRect = w { return true }
-                return false
+            let checkWallOrder: Bool = {
+                switch w {
+                case .roundedRect, .halfPlane: return true
+                default: return w.isMovingWindow
+                }
             }()
-            if isWindow {
+            if checkWallOrder && recordContacts {
                 for i in 0..<nVerts { hitVertMaskScratch[i] = false }
             }
 
@@ -814,7 +892,7 @@ public final class SolverV3World: @unchecked Sendable {
                     let pen = -d + 2e-5
                     b.positions[i] += pen * n
 
-                    if isWindow {
+                    if checkWallOrder && recordContacts {
                         hitVertMaskScratch[i] = true
                         hitNormsScratch[i] = n
                     }
@@ -843,7 +921,7 @@ public final class SolverV3World: @unchecked Sendable {
                 }
             }
 
-            if isWindow, recordContacts, let outer = b.loops.first, outer.count >= 4 {
+            if checkWallOrder, recordContacts, let outer = b.loops.first, outer.count >= 4 {
                 enforceWindowMaterialOrder(
                     positions: &b.positions,
                     masses: b.masses,

@@ -968,5 +968,74 @@ func runQAVerify() throws {
         try vid.finish()
         print("  Wrote \(url.path)")
     }
+
+    // 11. Deep bunny squeeze (Screenshots 1->2) + compressed sideways treble calm check (Screenshot 4) (3.0 s)
+    do {
+        let url = outDir.appendingPathComponent("qa11-deep-squeeze-and-treble-calm-60fps.mp4")
+        let aB = try loadV2Asset("bunny")
+        let aT = try loadV2Asset("treble")
+        let bB = SolverV3Balloon(id: 1, asset: aB, initialLinearScale: BalloonCalibration.lambdaStd)
+        let bT = SolverV3Balloon(id: 2, asset: aT, initialLinearScale: BalloonCalibration.lambdaStd)
+        bB.gravityAccel = 4.2; bB.neckSoftness = 80.0
+        bT.gravityAccel = 4.2; bT.neckSoftness = 60.0
+        // Rotate bunny (neck pointing LEFT) and treble (sideways like Screenshot 4)
+        for (b, ccw) in [(bB, false), (bT, true)] {
+            let c0 = b.areaCentroid()
+            for i in 0..<b.vertexCount {
+                let r = b.positions[i] - c0
+                let rot = (ccw ? SIMD2<Double>(-r.y, r.x) : SIMD2<Double>(r.y, -r.x)) + c0
+                b.positions[i] = rot; b.xCur[i] = rot; b.xTilde[i] = rot; b.lastFittedGoal[i] = rot
+            }
+            let minY0 = b.positions.map(\.y).min() ?? 0.0
+            b.translate(by: SIMD2(-b.areaCentroid().x, -minY0))
+        }
+        let maxYB = bB.positions.map(\.y).max() ?? 0.28
+        let maxYT = bT.positions.map(\.y).max() ?? 0.28
+        let wB = SolverV3World(balloons: [bB])
+        let wT = SolverV3World(balloons: [bT])
+        let floorW = WallObstacleV3.floor(y: 0.0)
+
+        let vid = try P5Video(width: vw, height: vh, fps: 60, url: url)
+        let mapL: (Vector2) -> CGPoint = { p in CGPoint(x: 340.0 + CGFloat(p.x) * 860.0, y: 120.0 + CGFloat(p.y) * 860.0) }
+        let mapR: (Vector2) -> CGPoint = { p in CGPoint(x: 960.0 + CGFloat(p.x) * 860.0, y: 120.0 + CGFloat(p.y) * 860.0) }
+        for f in 0..<180 {
+            let uB = min(1.0, Double(f) / 110.0)
+            let wyB = (maxYB - 0.02) - (maxYB * 0.54) * uB
+            let winB = RoundedRectSDF(rect: BoardRect(x: -0.05, y: wyB, width: 0.42, height: 0.40), cornerRadius: 0.018)
+            wB.step(dt: dt, walls: [floorW, .roundedRect(sdf: winB)])
+
+            let uT = min(1.0, Double(f) / 40.0)
+            let wyT = (maxYT + 0.02) * (1.0 - uT) + (maxYT * 0.66) * uT
+            let winT = RoundedRectSDF(rect: BoardRect(x: -0.34, y: wyT, width: 0.68, height: 0.40), cornerRadius: 0.016)
+            wT.step(dt: dt, walls: [floorW, .roundedRect(sdf: winT)])
+
+            vid.ctx.setFillColor(CGColor(red: 0.96, green: 0.97, blue: 0.99, alpha: 1))
+            vid.ctx.fill(CGRect(x: 0, y: 0, width: vw, height: vh))
+            for (wr, mapFn) in [(winB.rect, mapL), (winT.rect, mapR)] {
+                let p0 = mapFn(Vector2(x: wr.minX, y: wr.minY)), p1 = mapFn(Vector2(x: wr.maxX, y: wr.maxY))
+                vid.ctx.setFillColor(CGColor(red: 0.22, green: 0.24, blue: 0.28, alpha: 0.85))
+                vid.ctx.fill(CGRect(x: p0.x, y: p0.y, width: p1.x - p0.x, height: p1.y - p0.y))
+            }
+            vid.ctx.setStrokeColor(CGColor(red: 0.15, green: 0.18, blue: 0.22, alpha: 0.85))
+            vid.ctx.setLineWidth(2.5)
+            vid.ctx.move(to: CGPoint(x: 20, y: 120)); vid.ctx.addLine(to: CGPoint(x: CGFloat(vw - 20), y: 120)); vid.ctx.strokePath()
+
+            drawLoop(vid.ctx, points: p5ToVectors(bB.positions), loops: bB.loops, transform: mapL,
+                     strokeColor: CGColor(red: 0.14, green: 0.44, blue: 0.90, alpha: 1),
+                     fillColor: CGColor(red: 0.44, green: 0.68, blue: 0.99, alpha: 0.72), lineWidth: 2.3)
+            drawLoop(vid.ctx, points: p5ToVectors(bT.positions), loops: bT.loops, transform: mapR,
+                     strokeColor: CGColor(red: 0.84, green: 0.24, blue: 0.56, alpha: 1),
+                     fillColor: CGColor(red: 0.99, green: 0.58, blue: 0.78, alpha: 0.72), lineWidth: 2.3)
+            var tRms = 0.0
+            for v in bT.velocities { tRms += v.x * v.x + v.y * v.y }
+            tRms = sqrt(tRms / Double(max(1, bT.vertexCount)))
+            drawLabel(vid.ctx, text: String(format: "QA11 LEFT: Bunny Deep Press (neck=%.0fmm) | RIGHT: Treble Stationary Calm (rms=%.4fm/s) | t=%.2fs",
+                                            bB.currentNeckLength() * 1000.0, tRms, Double(f) / 60.0),
+                      at: CGPoint(x: 24, y: CGFloat(vh - 34)), fontSize: 16, color: CGColor(red: 0.1, green: 0.12, blue: 0.18, alpha: 1))
+            try vid.push()
+        }
+        try vid.finish()
+        print("  Wrote \(url.path)")
+    }
     print("QA verification MP4s complete.")
 }

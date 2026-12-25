@@ -1054,4 +1054,158 @@ struct PhysicsFeelAndRecoveryTests {
         #expect(drop2s > 0.35 && drop2s < 1.65, "air balloon drop in 2s should feel light & airy: \(drop2s)m")
         #expect(peakFallSpeed > 0.25 && peakFallSpeed < 1.05, "terminal fall speed too heavy/fast: \(peakFallSpeed) m/s")
     }
+
+    @Test("Deep window squeeze on sideways bunny keeps elongating neck governed by material curve without premature body hernia")
+    func testDeepWindowSqueezeMaterialGovernedNeckElongation() throws {
+        let asset = try loadAsset("bunny")
+        let b = SolverV3Balloon(id: 1, asset: asset, initialLinearScale: BalloonCalibration.lambdaStd)
+        b.gravityAccel = 4.2
+        b.neckSoftness = 80.0
+        // Rotate 90° CCW so neck points LEFT (free in air) and ears point RIGHT, reproducing Screenshots 1 -> 2
+        let c0 = b.areaCentroid()
+        for i in 0..<b.vertexCount {
+            let r = b.positions[i] - c0
+            let rot = SIMD2<Double>(r.y, -r.x) + c0
+            b.positions[i] = rot
+            b.xCur[i] = rot
+            b.xTilde[i] = rot
+            b.lastFittedGoal[i] = rot
+        }
+        let minY0 = b.positions.map(\.y).min() ?? 0.0
+        b.translate(by: SIMD2(-b.areaCentroid().x, -minY0))
+        let maxY0 = b.positions.map(\.y).max() ?? 0.28
+        let maxX0 = b.positions.map(\.x).max() ?? 0.24
+        let neckRestLen = b.currentNeckLength()
+
+        let world = SolverV3World(balloons: [b])
+        let dt = 1.0 / 60.0
+        let floorW = WallObstacleV3.floor(y: 0.0)
+        var modNeckElongMM = 0.0
+        var deepNeckElongMM = 0.0
+        var worstCross = 0
+
+        // Finder-style window covering body & ears on the right while leaving neck free on the left
+        let winLeftX = -0.05
+        let winW = max(0.55, maxX0 + 0.35)
+        for f in 0..<150 {
+            let u = min(1.0, Double(f) / 110.0)
+            let winBottomY = (maxY0 - 0.02) - (maxY0 * 0.54) * u
+            let winSDF = RoundedRectSDF(rect: BoardRect(x: winLeftX, y: winBottomY, width: winW, height: 0.45), cornerRadius: 0.018)
+            world.step(dt: dt, walls: [floorW, .roundedRect(sdf: winSDF)])
+            worstCross = max(worstCross, countSelfCrossings(b.positions, loops: b.loops))
+            let elongMM = (b.currentNeckLength() - neckRestLen) * 1000.0
+            if f == 55 { modNeckElongMM = elongMM }
+            if f >= 120 { deepNeckElongMM = max(deepNeckElongMM, elongMM) }
+        }
+        print(String(format: "[QA DeepSqueeze] bunny neck elong mod=+%.1fmm -> deep=+%.1fmm, x=%d", modNeckElongMM, deepNeckElongMM, worstCross))
+        #expect(worstCross == 0, "deep bunny squeeze self-crossed: \(worstCross)")
+        #expect(deepNeckElongMM > modNeckElongMM + 10.0, "neck stopped elongating on deep squeeze: mod=\(modNeckElongMM)mm deep=\(deepNeckElongMM)mm")
+        #expect(deepNeckElongMM < 260.0, "neck elongated without material bound: \(deepNeckElongMM)mm")
+    }
+
+    @Test("Over-MAX inflation beyond calibrated MAX is governed purely by material curve without hard cap or runaway blowup")
+    func testUnlimitedOverMaxInflationMaterialGoverned() throws {
+        let asset = try loadAsset("round")
+        func settleArea(softness: Double, mult: Double) -> (area: Double, cross: Int, knotLeadMM: Double) {
+            let b = SolverV3Balloon(id: 1, asset: asset, initialLinearScale: BalloonCalibration.lambdaStd)
+            b.gravityAccel = 0.0
+            b.softness = softness
+            b.neckSoftness = 80.0
+            let mMax = b.referenceMoles().max
+            b.totalMoles = mMax * mult
+            b.gas.setTotalMoles(b.totalMoles)
+            let world = SolverV3World(balloons: [b])
+            var worstX = 0
+            for _ in 0..<75 {
+                world.step(dt: 1.0 / 60.0, walls: [])
+                worstX = max(worstX, countSelfCrossings(b.positions, loops: b.loops))
+            }
+            let s = b.loops[0].start, oc = b.loops[0].count
+            let pThroat = 0.5 * (b.positions[s + 4] + b.positions[s + oc - 5])
+            let pTie = 0.5 * (b.positions[s + 2] + b.positions[s + oc - 3])
+            let pKnot = 0.5 * (b.positions[s + 1] + b.positions[s + oc - 2])
+            let ax = pKnot - pThroat
+            let l = max(simd_length(ax), 1e-6)
+            let knotLeadMM = simd_dot(pKnot - pTie, ax / l) * 1000.0
+            return (b.lastArea, worstX, knotLeadMM)
+        }
+
+        let r1 = settleArea(softness: 50.0, mult: 1.0)
+        let r2 = settleArea(softness: 50.0, mult: 2.0)
+        let r5 = settleArea(softness: 50.0, mult: 5.0)
+        let r15 = settleArea(softness: 50.0, mult: 15.0)
+        let r5Soft = settleArea(softness: 85.0, mult: 5.0)
+
+        print(String(format: "[QA OverMax] area ratios (vs 1xMAX): 2x=%.3f, 5x=%.3f, 15x=%.3f | soft85@5x=%.3f | x=%d/%d/%d/%d",
+                     r2.area / r1.area, r5.area / r1.area, r15.area / r1.area, r5Soft.area / r1.area,
+                     r1.cross, r2.cross, r5.cross, r15.cross))
+        #expect(r1.cross == 0 && r2.cross == 0 && r5.cross == 0 && r15.cross == 0 && r5Soft.cross == 0)
+        #expect(r2.area > r1.area * 1.04, "2x MAX gas should expand beyond MAX governed by material")
+        #expect(r5.area > r2.area * 1.03, "5x MAX gas should expand further than 2x MAX")
+        #expect(r15.area > r5.area && r15.area < r1.area * 2.5, "15x MAX gas should stay bounded by exponential latex hardening")
+        #expect(r5Soft.area > r5.area * 1.05, "softer latex should stretch more than stiffer latex at the same 5x MAX gas")
+        #expect(r5.knotLeadMM > 0.0 && r15.knotLeadMM > 0.0, "knot must remain protruding at extreme over-inflation")
+    }
+
+    @Test("Compressed sideways treble and round held under stationary window settle completely calm with zero trembling")
+    func testCompressedTrebleAndRoundZeroTremor() throws {
+        for shape in ["treble", "round"] {
+            let asset = try loadAsset(shape)
+            let b = SolverV3Balloon(id: 1, asset: asset, initialLinearScale: BalloonCalibration.lambdaStd)
+            b.gravityAccel = 4.2
+            b.neckSoftness = 60.0
+            if shape == "treble" {
+                // Rotate sideways to match Screenshot 4 (pink treble lying sideways under a stationary window)
+                let c0 = b.areaCentroid()
+                for i in 0..<b.vertexCount {
+                    let r = b.positions[i] - c0
+                    let rot = SIMD2<Double>(-r.y, r.x) + c0
+                    b.positions[i] = rot
+                    b.xCur[i] = rot
+                    b.xTilde[i] = rot
+                    b.lastFittedGoal[i] = rot
+                }
+            }
+            let minY0 = b.positions.map(\.y).min() ?? 0.0
+            b.translate(by: SIMD2(-b.areaCentroid().x, -minY0))
+            let maxY0 = b.positions.map(\.y).max() ?? 0.30
+
+            let world = SolverV3World(balloons: [b])
+            let dt = 1.0 / 60.0
+            let floorW = WallObstacleV3.floor(y: 0.0)
+            let targetWinY = maxY0 * 0.66
+            var worstCross = 0
+            var steadyRmsSum = 0.0
+            var steadyMaxSpeed = 0.0
+            var steadyFrames = 0
+
+            // Descend window over 0.6 s, then hold completely stationary for 1.8 s
+            for f in 0..<144 {
+                let u = min(1.0, Double(f) / 36.0)
+                let wy = (maxY0 + 0.02) * (1.0 - u) + targetWinY * u
+                let winSDF = RoundedRectSDF(rect: BoardRect(x: -0.45, y: wy, width: 0.90, height: 0.40), cornerRadius: 0.016)
+                world.step(dt: dt, walls: [floorW, .roundedRect(sdf: winSDF)])
+                worstCross = max(worstCross, countSelfCrossings(b.positions, loops: b.loops))
+
+                if f >= 102 {
+                    var sumV2 = 0.0
+                    var maxV = 0.0
+                    for v in b.velocities {
+                        let s2 = v.x * v.x + v.y * v.y
+                        sumV2 += s2
+                        let spd = sqrt(s2)
+                        if spd > maxV { maxV = spd }
+                    }
+                    steadyRmsSum += sqrt(sumV2 / Double(max(1, b.vertexCount)))
+                    steadyMaxSpeed = max(steadyMaxSpeed, maxV)
+                    steadyFrames += 1
+                }
+            }
+            let meanRms = steadyRmsSum / Double(max(1, steadyFrames))
+            print(String(format: "[QA Calm] %@ held compressed: rms=%.4f m/s, maxV=%.4f m/s, x=%d", shape, meanRms, steadyMaxSpeed, worstCross))
+            #expect(worstCross == 0, "\(shape) compressed calm test self-crossed: \(worstCross)")
+            #expect(meanRms < 0.015, "\(shape) trembled continuously under stationary compression: rms=\(meanRms) m/s")
+            #expect(steadyMaxSpeed < 0.055, "\(shape) had local cleft/edge trembling under stationary compression: maxV=\(steadyMaxSpeed) m/s")
+        }
+    }
 }
