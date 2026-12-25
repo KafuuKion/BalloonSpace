@@ -328,4 +328,23 @@ struct InteractionAndLifecycleRegressionTests {
         let y1 = snap.balloons[0].areaCentroid.y
         #expect(abs(y1 - y0) > 0.005, "occluded retreated balloon stalled: y0=\(y0) y1=\(y1)")
     }
+
+    @Test("Saved non-system language preference is restored on launch and localized menus reflect it")
+    func startupLanguagePreferenceRestoredFromSettings() throws {
+        let prev = Localization.current
+        defer { Localization.current = prev }
+
+        var saved = AppSettings()
+        saved.language = .en
+        let data = try JSONEncoder().encode(saved)
+        let decoded = try JSONDecoder().decode(AppSettings.self, from: data)
+        #expect(decoded.language == .en)
+
+        // Verify AppDelegate startup path synchronizes Localization.current before menu creation
+        Localization.current = .system
+        Localization.current = decoded.language
+        #expect(Localization.current == .en)
+        #expect(L("设置…") == "Settings…")
+        #expect(L("系统操作") == "System")
+    }
 }

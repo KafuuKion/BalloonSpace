@@ -292,7 +292,8 @@ import BalloonSolverV3
             if allNames[idx] == "donut" || allNames[idx] == "treble" {
                 let oc = b.loops[0].count
                 if allNames[idx] == "donut" {
-                    for k in 5..<(oc - 5) {
+                    // Check smooth circular body (skipping intentional crisp D3 neck-shoulder corner j <= 16)
+                    for k in 17..<(oc - 17) {
                         let p0 = b.positions[k - 1], p1 = b.positions[k], p2 = b.positions[k + 1]
                         let v1 = p1 - p0, v2 = p2 - p1
                         let d = (v1.x * v2.x + v1.y * v2.y) / max(simd_length(v1) * simd_length(v2), 1e-12)
@@ -394,7 +395,7 @@ import BalloonSolverV3
             contactWorld.step(dt: 1.0 / 60.0, walls: walls)
             if f == 110 || f == 135 {
                 let oc = bDonut.loops[0].count
-                for k in 5..<(oc - 5) {
+                for k in 17..<(oc - 17) {
                     let p0 = bDonut.positions[k - 1], p1 = bDonut.positions[k], p2 = bDonut.positions[k + 1]
                     let v1 = p1 - p0, v2 = p2 - p1
                     let d = (v1.x * v2.x + v1.y * v2.y) / max(simd_length(v1) * simd_length(v2), 1e-12)

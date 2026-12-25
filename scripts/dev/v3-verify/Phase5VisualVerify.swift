@@ -1037,5 +1037,71 @@ func runQAVerify() throws {
         try vid.finish()
         print("  Wrote \(url.path)")
     }
+
+    // 12. Donut single-stage compressed neck + Notes MAX/over-MAX sawtooth check (3.0 s)
+    do {
+        let url = outDir.appendingPathComponent("qa12-donut-neck-and-notes-max-60fps.mp4")
+        let aD = try loadV2Asset("donut")
+        let aN = try loadV2Asset("notes")
+        let bD = SolverV3Balloon(id: 1, asset: aD, initialLinearScale: BalloonCalibration.lambdaStd)
+        let bN = SolverV3Balloon(id: 2, asset: aN, initialLinearScale: BalloonCalibration.lambdaStd)
+        bD.gravityAccel = 4.2; bD.neckSoftness = 80.0
+        bN.gravityAccel = 0.0; bN.neckSoftness = 80.0
+        // Rotate donut 90° so neck points LEFT (exact user screenshot orientation!)
+        let cD0 = bD.areaCentroid()
+        for i in 0..<bD.vertexCount {
+            let r = bD.positions[i] - cD0
+            let rot = SIMD2<Double>(r.y, -r.x) + cD0
+            bD.positions[i] = rot; bD.xCur[i] = rot; bD.xTilde[i] = rot; bD.lastFittedGoal[i] = rot
+        }
+        let minYD = bD.positions.map(\.y).min() ?? 0.0
+        bD.translate(by: SIMD2(-bD.areaCentroid().x, -minYD))
+        let maxYD = bD.positions.map(\.y).max() ?? 0.33
+        bN.translate(by: SIMD2(-bN.areaCentroid().x, -bN.areaCentroid().y))
+
+        let wD = SolverV3World(balloons: [bD])
+        let wN = SolverV3World(balloons: [bN])
+        let floorW = WallObstacleV3.floor(y: 0.0)
+        let mStdN = bN.referenceMoles().standard
+        let mMaxN = bN.referenceMoles().max
+
+        let vid = try P5Video(width: vw, height: vh, fps: 60, url: url)
+        let mapL: (Vector2) -> CGPoint = { p in CGPoint(x: 340.0 + CGFloat(p.x) * 820.0, y: 120.0 + CGFloat(p.y) * 820.0) }
+        let mapR: (Vector2) -> CGPoint = { p in CGPoint(x: 960.0 + CGFloat(p.x) * 680.0, y: 360.0 + CGFloat(p.y) * 680.0) }
+        for f in 0..<180 {
+            let uD = min(1.0, Double(f) / 90.0)
+            let wyD = (maxYD - 0.02) - (maxYD * 0.36) * uD
+            let winD = RoundedRectSDF(rect: BoardRect(x: -0.08, y: wyD, width: 0.50, height: 0.40), cornerRadius: 0.018)
+            wD.step(dt: dt, walls: [floorW, .roundedRect(sdf: winD)])
+
+            let uN = min(1.0, Double(f) / 110.0)
+            let targetM = mStdN + uN * (mMaxN * 1.15 - mStdN)
+            bN.totalMoles = targetM
+            bN.gas.setTotalMoles(targetM, aroundNode: 0)
+            wN.step(dt: dt, walls: [])
+
+            vid.ctx.setFillColor(CGColor(red: 0.96, green: 0.97, blue: 0.99, alpha: 1))
+            vid.ctx.fill(CGRect(x: 0, y: 0, width: vw, height: vh))
+            let p0 = mapL(Vector2(x: winD.rect.minX, y: winD.rect.minY))
+            let p1 = mapL(Vector2(x: winD.rect.maxX, y: winD.rect.maxY))
+            vid.ctx.setFillColor(CGColor(red: 0.22, green: 0.24, blue: 0.28, alpha: 0.85))
+            vid.ctx.fill(CGRect(x: p0.x, y: p0.y, width: p1.x - p0.x, height: p1.y - p0.y))
+            vid.ctx.setStrokeColor(CGColor(red: 0.15, green: 0.18, blue: 0.22, alpha: 0.85))
+            vid.ctx.setLineWidth(2.5)
+            vid.ctx.move(to: CGPoint(x: 20, y: 120)); vid.ctx.addLine(to: CGPoint(x: 620, y: 120)); vid.ctx.strokePath()
+
+            drawLoop(vid.ctx, points: p5ToVectors(bD.positions), loops: bD.loops, transform: mapL,
+                     strokeColor: CGColor(red: 0.04, green: 0.52, blue: 0.72, alpha: 1),
+                     fillColor: CGColor(red: 0.34, green: 0.84, blue: 0.96, alpha: 0.72), lineWidth: 2.3)
+            drawLoop(vid.ctx, points: p5ToVectors(bN.positions), loops: bN.loops, transform: mapR,
+                     strokeColor: CGColor(red: 0.05, green: 0.56, blue: 0.56, alpha: 1),
+                     fillColor: CGColor(red: 0.38, green: 0.86, blue: 0.84, alpha: 0.72), lineWidth: 2.3)
+            drawLabel(vid.ctx, text: String(format: "QA12 LEFT: Donut Single-Stage Neck | RIGHT: Notes Std->1.15xMAX Smooth | t=%.2fs", Double(f) / 60.0),
+                      at: CGPoint(x: 24, y: CGFloat(vh - 34)), fontSize: 16, color: CGColor(red: 0.1, green: 0.12, blue: 0.18, alpha: 1))
+            try vid.push()
+        }
+        try vid.finish()
+        print("  Wrote \(url.path)")
+    }
     print("QA verification MP4s complete.")
 }

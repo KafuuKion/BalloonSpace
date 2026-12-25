@@ -8,9 +8,16 @@
 - 查法：`grep -n '^- 2026-12-06 21:33' docs/handoff/2d-progress-log-20261202-20261207.md`。
 - 那个文件约 19 万字，不要整篇读。
 
-## 当前重构方案与约束（2026-12-25，`refactor/2d-solver` `2.0.0 build 167`）
+## 当前重构方案与约束（2026-12-25，`refactor/2d-solver` `2.0.0 build 168`）
 
-- 完整重构方案、产品核心优先级（可爱圆润与安心互动优先）、R01–R28 及动态自检清单、历史坑位避雷、Swift 6.4.4 / `MacOSX26.sdk` 编译规范见 [docs/refactor/v3-refactor-blueprint-and-constraints.md](docs/refactor/v3-refactor-blueprint-and-constraints.md)。
+- 完整重构方案、产品核心优先级（可爱圆润与安心互动优先）、R01–R28 及动态自检清单、历史坑位避雷、Swift 6.4.4 / `MacOSX26.sdk` 编译规范与 **2026-12-25 最新 7 族标准参考图** 见 [docs/refactor/v3-refactor-blueprint-and-constraints.md](docs/refactor/v3-refactor-blueprint-and-constraints.md)、[all7-standard-1to1-20261225.png](docs/refactor/references/all7-standard-1to1-20261225.png) 与 [all7-tristate-20261225.png](docs/refactor/references/all7-tristate-20261225.png)。
+- **2026-12-25 `2.0.0 build 168`（7 族统一 D3 直颈与尺寸/正圆环校准、`donut` 单段颈、`notes` MAX 去锯齿、启动语言修复与参考图更新）**：
+  - 全部 7 族 `.balloonmesh2` 统一采用用户确认的 **D3 `40.5 mm` 平直颈 + `4.2 mm` 清晰肩部转角**（与 `deflated` 实拍等长）；`round` 恢复旧版 `main` 圆球轮廓（`806 cm²`）；`donut` 重构为同心正圆环并放大至 `820 cm²`；`heart` 放大至 `827 cm²`；`rabbit-cookie` 放大至 `811 cm²`；全部 7 族用 `Triangulator.buildV2` 重建正权重调和内部网格（`negW = 0`，`minTri >= 2.48e-6`）。
+  - 修复 `donut` 受压两段台阶颈：统一 `neckTube` 的 `jBase == nAnchorJ` 并放大平滑并集半径 `kSh`（`[QA DonutNeck] elong=+153.9mm, concaveRuns=1, x=0`，`qa12` 目视单段圆滑）。
+  - 修复 `notes` MAX 颈部锯齿：中轴线节点进度的逐顶点映射 `vP`/`vOver` 经 6 轮环向拉普拉斯平滑，消除顶点 `13 ↔ 14` 离散跳变（`[QA NotesMax] maxSawtoothDeg=2.75°, x=0`）。
+  - 修复启动时语言重置为系统：`AppDelegate.applicationDidFinishLaunching` 在构建菜单前同步 `Localization.current = s.language`，并新增回归测试。
+  - 更新标准参考图至 `docs/refactor/references/` 并在 `v3-refactor-blueprint-and-constraints.md` 与 `visual-asset-baseline-2026-10-17.md` 中更新指向。
+  - 全量 Release 测试 **170/170 通过**（`BalloonSpaceAppTests` 77/77、`BalloonSolverV3Tests` 39/39、`BalloonMeshKitTests` 26/26、`BalloonCoreTests` 28/28 含 1 项预期 skip），`qa9`/`qa12` 60fps 视频目视通过。
 - **2026-12-25 `2.0.0 build 167`（形态、统一材料驱动管状/超 MAX 拉伸与受压零颤动）**：
   - `round` `standard` 下侧弧线平滑饱满化（保持 `deflated` 与实拍 `IMG_2586/2587` 一致的直颈+保留打结收角+清晰肩部转角不变；消除下腰微收灯泡感）。
   - 去除管长度/宽度与超 MAX 充气硬上限：`computeAuthoredGoal` 与 `SolverV3RuntimeWorld` 改为由 `LatexMaterialV3.tensionAndSlope(lambda:)` 统一求解超 MAX 平衡尺寸及深压管伸长/微扩（`2x/5x/15x MAX` 面积比 `1.085 / 1.148 / 1.209`，`soft85@5x=1.284`），并在受压时优先将挤出气量导向未受阻管部（颈部与耳部）而非先鼓包未压主体（`bunny` 深压颈部由 `+103.1mm` 续伸至 `+170.4mm`，`x=0`）。

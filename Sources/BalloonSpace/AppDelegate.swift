@@ -169,6 +169,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         lastMainRegion = displays.displays.first?.region.frame
 
         let s = settingsStore.settings
+        // Sync saved language preference BEFORE constructing status/context menus so launch never resets to system!
+        Localization.current = s.language
         previousAppSettings = s
         let sim = BalloonSimulationCoordinator(settings: s)
         self.simulation = sim

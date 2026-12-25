@@ -13,7 +13,9 @@ import BalloonSolverV3
 struct V3VerifyTool {
     static func main() throws {
         let args = CommandLine.arguments
-        if args.contains("--qa-verify") {
+        if args.contains("--rebuild-interiors") {
+            try runRebuildV2Interiors()
+        } else if args.contains("--qa-verify") {
             try runQAVerify()
         } else if args.contains("--phase5") {
             try runPhase5()
@@ -22,8 +24,44 @@ struct V3VerifyTool {
         } else if args.contains("--phase1") {
             try runPhase1()
         } else {
-            print("Usage: v3-verify [--phase1 | --phase2 | --phase5 | --qa-verify]")
+            print("Usage: v3-verify [--phase1 | --phase2 | --phase5 | --qa-verify | --rebuild-interiors]")
         }
+    }
+}
+
+private func runRebuildV2Interiors() throws {
+    let fm = FileManager.default
+    let root = URL(fileURLWithPath: fm.currentDirectoryPath)
+    let dir = root.appendingPathComponent("Resources/meshes-v2")
+    let shapes = ["round", "donut", "heart", "bunny", "rabbit-cookie", "notes", "treble"]
+    for sh in shapes {
+        let url = dir.appendingPathComponent("\(sh).balloonmesh2")
+        var v2 = try BalloonMeshAssetV2.load(Data(contentsOf: url))
+        let std = v2.referenceOutlines.standard
+        let rebuilt = try Triangulator.buildV2(positions: std, loops: v2.loops)
+        var negW = 0
+        var maxRepro = 0.0
+        for (ii, w) in rebuilt.meanValueWeights.enumerated() {
+            var p = Vector2.zero
+            for (idx, wt) in zip(w.indices, w.weights) {
+                if wt < -1e-9 { negW += 1 }
+                p += std[idx] * wt
+            }
+            maxRepro = max(maxRepro, p.distance(to: rebuilt.interiorPoints[ii]))
+        }
+        let allV = std + rebuilt.interiorPoints
+        var minTri = Double.infinity
+        for t in rebuilt.triangles {
+            let a = 0.5 * (allV[t[1]] - allV[t[0]]).cross(allV[t[2]] - allV[t[0]])
+            if a < minTri { minTri = a }
+        }
+        precondition(negW == 0, "\(sh) negative harmonic weights: \(negW)")
+        precondition(minTri > 0, "\(sh) inverted triangle: \(minTri)")
+        v2.interior = rebuilt
+        v2.uvCentroid = BalloonMeshAssetV2.areaWeightedUVCentroid(standardPositions: std, loops: v2.loops)
+        try v2.jsonData().write(to: url, options: .atomic)
+        print(String(format: "Rebuilt %@: intPts=%3d tris=%4d negW=%d maxRepro=%.2e minTri=%.2e",
+                     sh, rebuilt.interiorPoints.count, rebuilt.triangles.count, negW, maxRepro, minTri))
     }
 }
 

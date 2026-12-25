@@ -388,9 +388,9 @@ public final class SolverV3Balloon: @unchecked Sendable {
                 let d = simd_length(stdPt(j) - stdPt(c - 1 - j))
                 if d < wMin { wMin = d; jThroat = j }
             }
-            var jShoulder = min(10, c / 5)
+            var jShoulder = min(14, c / 5)
             let targetW = max(wMin * 5.8, 0.044)
-            let jLimit = min(16, c / 5)
+            let jLimit = min(26, c / 4)
             for j in max(jThroat + 2, 5)...jLimit {
                 let d = simd_length(stdPt(j) - stdPt(c - 1 - j))
                 if d >= targetW {
@@ -450,9 +450,11 @@ public final class SolverV3Balloon: @unchecked Sendable {
             }
             nBellyR = 0.5 * (nRestR[s + jBelly] + nRestR[s + (c - 1 - jBelly)])
 
-            // Find safe upper body anchor jAnchor where both flanks widen monotonically into the body
+            // Find safe upper body anchor jAnchor where both flanks widen monotonically into the body;
+            // cap at jShoulder + 12 (and before body width exceeds ~0.20 m) so wide-bottom shapes like donut
+            // never split the inflated neck into two terraced stages!
             var jAnc = min(c / 4, jShoulder + 6)
-            let jAncLimit = min(c / 4, jShoulder + 24)
+            let jAncLimit = min(c / 4, jShoulder + 12)
             if jShoulder + 6 <= jAncLimit {
                 for j in (jShoulder + 6)...jAncLimit {
                     let pL = stdPt(j), pR = stdPt(c - 1 - j)
@@ -465,7 +467,7 @@ public final class SolverV3Balloon: @unchecked Sendable {
                     let aLp = simd_dot(pLp - shMid, nAxis)
                     let aR = simd_dot(pR - shMid, nAxis)
                     let aRp = simd_dot(pRp - shMid, nAxis)
-                    if rL >= rLp - 0.001 && rR >= rRp - 0.001 && aL <= aLp + 0.001 && aR <= aRp + 0.001 {
+                    if rL >= rLp - 0.001 && rR >= rRp - 0.001 && aL <= aLp + 0.001 && aR <= aRp + 0.001 && (rL + rR) <= 0.21 {
                         jAnc = j
                     } else {
                         break
@@ -516,10 +518,11 @@ public final class SolverV3Balloon: @unchecked Sendable {
         if let outer = asset.loops.first, outer.count >= 24 {
             let s = outer.start, c = outer.count
 
-            // 1. Neck tube (always index 0 when detected)
+            // 1. Neck tube (always index 0 when detected): unify jBase == nAnchorJ so authored neck goal,
+            // axial pressure redistribution, and 3D hoop-tension cover the exact same span (zero two-tier neck!)
             if nAnchorJ > nShoulderJ && nShoulderJ >= 4 {
                 var slices: [TubeSlice] = []
-                let jBase = min(nAnchorJ, nShoulderJ + 6)
+                let jBase = nAnchorJ
                 var wSum = 0.0
                 for j in stride(from: jBase, through: 2, by: -1) {
                     let vL = s + j
@@ -1025,15 +1028,39 @@ public final class SolverV3Balloon: @unchecked Sendable {
                     smoothOver[k] = 0.2 * ol + 0.6 * nodeOverScale[k] + 0.2 * orr
                 }
             }
+            // Smooth per-vertex progress & over-MAX scale along each loop (6 Laplacian passes) so discrete
+            // centerline node boundaries (e.g. vertex 13 <-> 14 on `notes` neck) never produce a 1-vertex sawtooth!
+            var vP = [Double](repeating: 0.0, count: n)
+            var vOver = [Double](repeating: 1.0, count: n)
             for i in 0..<n {
                 let ni = min(max(gas.vertexToNode[i], 0), m - 1)
-                let p = smoothP[ni]
+                vP[i] = smoothP[ni]
+                vOver[i] = smoothOver[ni]
+            }
+            var vPNext = vP
+            var vOverNext = vOver
+            for _ in 0..<6 {
+                for lp in loops where lp.count >= 4 {
+                    let s = lp.start, c = lp.count
+                    for k in 0..<c {
+                        let i = s + k
+                        let im = s + (k - 1 + c) % c
+                        let ip = s + (k + 1) % c
+                        vPNext[i] = 0.25 * vP[im] + 0.50 * vP[i] + 0.25 * vP[ip]
+                        vOverNext[i] = 0.25 * vOver[im] + 0.50 * vOver[i] + 0.25 * vOver[ip]
+                    }
+                }
+                swap(&vP, &vPNext)
+                swap(&vOver, &vOverNext)
+            }
+            for i in 0..<n {
+                let p = vP[i]
                 if p <= 1.0 {
                     out[i] = refDeflated[i] * (1.0 - p) + refStandard[i] * p
                 } else {
                     let t = min(1.0, p - 1.0)
                     let basePt = refStandard[i] * (1.0 - t) + refMax[i] * t
-                    out[i] = basePt * smoothOver[ni]
+                    out[i] = basePt * vOver[i]
                 }
             }
         }
@@ -1089,7 +1116,7 @@ public final class SolverV3Balloon: @unchecked Sendable {
                 return 0.5 * (a + b + sqrt(d * d + k * k))
             }
 
-            let amp = overFillFront > 0.01 ? sm(front / 0.14) : sm(max(0.0, front - 0.04) / 0.16)
+            let amp = overFillFront > 0.01 ? sm(front / 0.12) : sm(max(0.0, front - 0.02) / 0.13)
             if amp > 1e-4 {
                 let s = outer.start, c = outer.count
                 let jAnc = min(neckAnchorJ, c / 3)
@@ -1256,8 +1283,8 @@ public final class SolverV3Balloon: @unchecked Sendable {
                     }
                     xsRaw.sort()
 
-                    // Single continuous smooth-union across the entire curve (zero step, zero hourglass pinch)
-                    let kSh = max(0.019 * effScale, rCap * 0.58)
+                    // Single continuous smooth-union across the entire curve (zero step, zero two-stage terrace on donut)
+                    let kSh = max(0.028 * effScale, max(rCap * 0.72, (r0 - rCap) * 0.58))
                     let endFadeSpan = max(0.015 * effScale, (aSh - aStd[0]) * 0.35)
                     let capFadeSpan = max(0.012 * effScale, 0.58 * rCap)
 
@@ -1748,7 +1775,7 @@ public final class SolverV3Balloon: @unchecked Sendable {
         // across the elongation segment (lam > lambdaStd) and infinite non-rupture extension tail (lam > lambdaTail).
         let baseEdgeAlpha = (softness >= 100.0 ? 5.0e-4 : (4.8e-5 / max(0.15, tScale))) / dt2
         let edgeAlpha = hasWater ? baseEdgeAlpha * 0.45 : baseEdgeAlpha
-        let edgePasses = hasWater ? 4 : 2
+        let edgePasses = hasWater ? 6 : 2
 
         // 1. Gauss-Seidel XPBD edge passes coupled directly to `material.tensionAndSlope(lambda:)`
         for _ in 0..<edgePasses {
@@ -1784,7 +1811,7 @@ public final class SolverV3Balloon: @unchecked Sendable {
                     let rawK = max(0.32, max(max(0.0, dtCur) / refSlope, 0.55 * tCur / refTension))
                     let extOver = max(0.0, lamCur - BalloonCalibration.lambdaStd)
                     let extBoost = 1.0 + 3.2 * extOver * extOver
-                    let matStiff = min(65.0, rawK * extBoost)
+                    let matStiff = min(hasWater ? 400.0 : 65.0, rawK * extBoost)
 
                     // For water balloons, transfer membrane tension using `baseMasses` so pulling a top pin
                     // lifts the heavy water belly instead of stretching dry apex edges into a needle cone.
@@ -1962,7 +1989,7 @@ public final class SolverV3Balloon: @unchecked Sendable {
     private func enforceMinimumThroatWidth(walls: [WallObstacleV3] = []) {
         guard let outer = loops.first, outer.count >= 24 else { return }
         let s = outer.start, c = outer.count
-        let jMax = min(8, max(3, neckShoulderPair.a - s - 1))
+        let jMax = min(18, max(3, neckShoulderPair.a - s - 1))
         for j in 3...jMax {
             let a = s + j
             let b = s + (c - 1 - j)
@@ -2013,7 +2040,7 @@ public final class SolverV3Balloon: @unchecked Sendable {
         let loadRamp = sm((effLoad - 0.14) / 0.22)
         let jMax = min(c / 3, neckAnchorJ + 2)
 
-        for _ in 0..<3 {
+        for _ in 0..<4 {
             for j in 4...jMax {
                 for vi in [s + j, s + (c - 1 - j)] {
                     if designCornerMask[vi] { continue }
@@ -2038,7 +2065,7 @@ public final class SolverV3Balloon: @unchecked Sendable {
                     if deficit > 0.0002 {
                         let w = loadRamp * (j <= neckAnchorJ ? 1.0 : sm(Double(jMax + 1 - j) / 3.0))
                         if w > 1e-4 {
-                            positions[vi] += (0.42 * w * deficit) * nOut
+                            positions[vi] += (0.48 * w * deficit) * nOut
                             moved = true
                         }
                     }

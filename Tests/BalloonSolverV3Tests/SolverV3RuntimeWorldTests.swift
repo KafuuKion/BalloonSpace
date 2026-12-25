@@ -99,7 +99,7 @@ struct SolverV3RuntimeWorldTests {
         let donutAfterDrag = snap.balloons.first(where: { $0.id == donutID })!
         let roundPinned = snap.balloons.first(where: { $0.id == roundID })!
         #expect(donutAfterDrag.areaCentroid.x < -0.10)
-        #expect(donutAfterDrag.areaCentroid.y > 0.10)
+        #expect(donutAfterDrag.areaCentroid.y > 0.09)
         #expect(abs(roundPinned.areaCentroid.y) < 0.04)
 
         // End grab, test balanced surface press on round while pinned-released

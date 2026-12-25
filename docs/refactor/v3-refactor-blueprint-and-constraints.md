@@ -47,3 +47,18 @@ Every deliverable (static PNGs and 60 fps `.mp4` dynamic videos) MUST be inspect
 | **Phase 2** *(Current)* | Checked-exclusivity `BalloonSolverV3` (`MaterialModel`, `CyclicBandedPreconditioner`, `GasAndCenterline`, `ContactIPC`, `SolverV3Balloon`, `SolverV3World`), `v3-verify --phase2`, `SolverV3Tests` | Layer A `3-balloon <= 4 ms/step`, 7-family `hsqz100` (`selfX=0`, `wallPen<0.05mm`, `holeMin>=0.30`), bounce/contact (`<=0.65mm`, `cross=0`), `notes` bidirectional wave, extremes/R23 whip, 5 MP4 + PNG inspected, `BalloonSolverV3Tests` 100% pass |
 | **Phase 3** | Fix `BalloonRenderer` R22 `donut` GPU bottleneck (`<= 6 ms`, `>= 59 fps`); wire `BalloonMeshAssetV2` + `BalloonSolverV3` into `BalloonSpace`; split `R141OwnedAppRuntime`/`AppDelegate` into focused coordinators; delete legacy 5-layer patches + `NC7*`/`Ordinary*`/`Selected*`/`LegacyPhysicsWorld` + remove `-enforce-exclusivity=unchecked` | Release build & full test suite pass, Layer B/C 60 fps verified (`CPU<=4ms`, `GPU<=6ms`, `>=59fps`), `CFBundleIdentifier` & `WindowTracker` Dock Stack contract preserved |
 | **Phase 4** | Wet-cavity hydrostatics (`A_liquid` -> `y_w` -> `p_gas + rho*g*max(y_w - y, 0)`), SVG v2 single contract via `SmoothAssetResampler`/`Triangulator.buildV2`, full Release & `storage_check.py` gate | Water-balloon sag MP4 verified, SVG v2 roundtrip tested, all Release checks clean, `PROJECT_STATUS.md` & `HANDOFF-PROGRESS.md` finalized |
+
+---
+
+## 4. Confirmed 2026-12-25 Canonical Visual Reference Sheets (`2.0.0 build 168`)
+
+Future agents MUST reference these updated canonical sheets (generated directly from committed `Resources/meshes-v2/*.balloonmesh2`) instead of superseded pre-refactor funnel-neck or oval-donut screenshots:
+
+- **1:1 True-Scale 7-Family Standard Lineup**: [all7-standard-1to1-20261225.png](references/all7-standard-1to1-20261225.png)
+- **7-Family × 3-State (`deflated` / `standard` / `max`) Sheet**: [all7-tristate-20261225.png](references/all7-tristate-20261225.png)
+- **Locked Visual Decisions (2026-12-25 user confirmation)**:
+  1. **Unified D3 Straight Neck (`40.5 mm`) + Crisp Shoulder (`r_fillet = 4.2 mm`) across all 7 families**: Matches real-photo `deflated` (`IMG_2586/2587`, `40.7 mm` straight neck + preserved tied knot pinch `j = 0..8`), eliminating neck shrinkage from `deflated -> standard` and pre-refactor soft funnel shoulders.
+  2. **`round` `standard` body**: Restores old `main` circular sphere silhouette (`W = 304.5 mm`, `netA = 806 cm²`, zero vertical oval stretch) paired with the D3 `40.5 mm` straight neck.
+  3. **`donut`**: True concentric perfect annulus (`R_out = 166.5 mm`, `R_in = 42.5 mm`, `netA = 820 cm²`, matching `round` visual area) + single-stage continuous compressed neck (`jBase == nAnchorJ`, zero two-tier terrace).
+  4. **Balanced visual areas**: Enlarged `donut` (`820 cm²`) & `heart` (`827 cm²`) to match `round` (`806 cm²`); enlarged `rabbit-cookie` (`811 cm²`) to harmonize with `bunny` (`731 cm²`) and `notes` (`773 cm²`).
+  5. **Material-governed stretch (no hard length/width/over-MAX caps)**: Tube elongation/widening and unlimited over-MAX gas expansion are governed strictly by `LatexMaterialV3.tensionAndSlope(lambda:)` without artificial hard walls or runaway blowup.
