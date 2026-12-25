@@ -1,12 +1,24 @@
 # BalloonSpace当前状态
 
-本页记录 BalloonSpace 2D。2026-11-20 本机开发从冻结基线续接，Windows 移植保持冻结。2026-11-23 用户确认本机 2D 可以按独立职责并行推进，锁屏期间做离屏工作（`Sentinel_219525abcebc819190f5a489c50af459`）。
+本页记录 BalloonSpace 2D。2026-12-23 至 2026-12-26 完成 **BalloonSpace V3 (`2.0.0 build 176`, Tag `v2.0.0`) 全量重构、遗留清理、全量需求补齐与合入 `main`**，历史 1.5.x 记录保留于下方。
 
-2026-11-25 用户明确授权本机推进 3D 模型、资产和物理，并新增独立的 Apple Silicon macOS 项目 BalloonBox（`Sentinel_c734b4b47af48191b6041d1dc502a342`）。BalloonBox 现阶段开发主要在本机完成，与 3D 资产和物理工作并行，按实际进展合流。
+现行需求与约束见[确认需求](docs/requirements/confirmed-current.md)、[约束](docs/requirements/constraints.md)、[长期用户要求](docs/requirements/user-guidance-20261030/README.md)与 [V3 重构蓝图与约束](docs/refactor/v3-refactor-blueprint-and-constraints.md)。
 
-现行需求与约束见[确认需求](docs/requirements/confirmed-current.md)、[约束](docs/requirements/constraints.md)和[长期用户要求](docs/requirements/user-guidance-20261030/README.md)。
+## V3 重构完成状态（2026-12-26，`main` `2.0.0 build 176` / `v2.0.0`）
 
-## 源码和交付身份
+- **核心物理与几何**：
+  - Schema v2 单一资产合约（`balloonmesh/2.0`，[Resources/meshes-v2](Resources/meshes-v2)），7 族统一 D3 直颈与清晰肩部转角、零负权重调和内部网格（经 `--rebuild-interiors` 精确重算至 `< 1.1e-7`）、均匀肩部渲染透明度；旧版 v1 `Resources/meshes`、`Resources/NC7`、`Resources/R141Owned` 及 14 个遗留兼容源文件与外部 Python SVG 运行时已全部剔除。
+  - `BalloonSolverV3`（[Sources/BalloonSolverV3](Sources/BalloonSolverV3)）：Implicit/XPBD 统一材料曲线驱动（`LatexMaterialV3` 无硬上限拉伸、消耗式圆润颈部前沿、耳/颈加宽与撤窗同步回缩、对向对称 Jacobi 多球接触、AABB 桌面多窗粗筛、零负体积、零自交、零 `-enforce-exclusivity=unchecked`）。
+  - **Wet-Cavity Hydrostatics & 多气体/水气共存**：倾角晃动摆 + Sutherland-Hodgman 水线二分 + 边界静水压，支持液态水与空气/多气体同球共存；自动充气至 MAX 开关（默认开启，主动充气期间暂停超充回弹）；开口喷流吹动邻球；完整 `V3RopeChain` 橡胶绳（中段指针拖拽 + 窗口圆角矩形缠绕）；触控板 Force Touch 压感校准与局部凹陷；移动旋转/抓点自旋开关与球间挤压退避阈值（`maxBalloonSqueeze`）。
+  - **纯 Swift SVG v2 管线**：[CustomShapeAuthoringProvider.swift](Sources/BalloonSpace/CustomShapeAuthoringProvider.swift) 直接接入 [SVGv2Pipeline.swift](Sources/BalloonMeshKit/SVGv2Pipeline.swift)，零外部 Python/NumPy 依赖。
+- **渲染、交互、多屏、节能与自动更新**：
+  - 单 pass memoryless 4x MSAA Metal 渲染管线 + `CADisplayLink` 双缓冲帧同步流水线；macOS 26/27 Liquid Glass 原生 `NavigationSplitView` + `.formStyle(.grouped)` 7 分类设置面板；4K 大屏逻辑分辨率缩放与多屏拓扑变化等比坐标重映射；Snipaste (`103/104`) 与系统截图窗口选择器避让；指定应用节能与热压保护全链路接线；轻量无依赖 GitHub Releases 自动更新检查（[UpdateChecker.swift](Sources/BalloonSpace/UpdateChecker.swift)）；已删去废弃的 `reduceSolverIterationsWhenOverloaded` 与背景模糊。
+  - 源码模块化：`Sources/` 下所有 Swift 文件均拆分至 `<= 1,355` 行（0 个超过 1,500 行文件）。
+- **最终 Release 全量核验（2026-12-26，`2.0.0 build 176`）**：
+  - `BALLOON_TEST_JOBS=8 bash scripts/dev/run_release_tests.sh`：4 个测试目标全部通过（含新增 B/C 特性与自动更新/纯 Swift SVG 回归测试、中英日 `LocalizationCoverageTests` 与 `Phase3RendererBenchmarkTests`）。
+  - `build/BalloonSpace-SVGNextCandidate-2.0.0.app`（`build 176`）Release 打包 + `codesign --verify --deep --strict` 严格签名通过，仅打包 v2 网格与图标，零旧版残留。
+
+## 源码和交付身份（历史记录）
 
 本机生产源码基准对应1.5.17 build43。2026-11-15交付核验记录348项生产输入，指纹为`e9489f57b35c30e50c21d94e38fc2acedc1d162be2065a3c793188be2aa2eb5a`；源基准原提交`c3df95ef744bf1d7206fb28b5f2c0d83893c0c4b`映射为`3a8b386afbd4023933ee13fd1de07ddda8268a10`。[核验回执](data/investigations/project-cleanup-audit-20261115/FINAL-VERIFICATION.json)记录当时的输入、交付包与核验范围。保留的App为1.2.2比较基线、1.3.0正式交付和1.5.17候选。
 

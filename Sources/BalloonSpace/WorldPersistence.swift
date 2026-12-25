@@ -1,6 +1,5 @@
 import Foundation
 import BalloonCore
-import BalloonWorld2
 
 /// 世界快照的持久化（架构4.3）：气球数、类型、颜色、气量、位置、连接在退出、中止和每60秒写一次。
 /// 「启动时重置气球数量」未勾选时从这里恢复。
@@ -55,19 +54,12 @@ final class WorldPersistence {
         var sizeScale: Double? = nil
         /// Q73：已出生气球的单球滑块值，旧存档缺键按1倍。
         var sizeMultiplier: Double? = nil
-        /// 2.x逐物种摩尔分数。旧存档缺键时由`species`恢复成单一气体。
+        /// 逐物种摩尔分数。旧存档缺键时由`species`恢复成单一气体。
         var gasComposition: [GasComponent]? = nil
         /// 自动充气在开启时捕获的气体种类，与后来切换的`nextGasSpeciesID`分开。
         var autoInflateSpeciesID: String? = nil
-        /// 2.x removal in progress; old archives restore as an active balloon.
+        /// 是否处于移除中；旧存档缺键按活动气球恢复。
         var isRemoving: Bool? = nil
-        var ordinaryGasArchive: Ordinary1xGasArchive? = nil
-        var ordinaryMaterialArchive: OrdinaryMaterialArchive? = nil
-        var ordinaryFluidArchive: Ordinary1xFluidArchive? = nil
-        /// Version 3 only: canonical tagged UTF-8 JSON retained as opaque bytes.
-        /// Codable's base64 field preserves bytes until the strict Core decoder;
-        /// nil is omitted, leaving every legacy record's encoding unchanged.
-        var selectedDryColdPayloadJSON: Data? = nil
     }
 
     struct SavedConnection: Codable {
@@ -92,19 +84,10 @@ final class WorldPersistence {
         var savedAt: Date
         var balloons: [SavedBalloon]
         var connections: [SavedConnection]
-        /// 2.x手动充气后续选择；旧存档没有时按空气。
+        /// 手动充气后续气体选择；旧存档缺键时按空气。
         var nextGasSpeciesID: String? = nil
         /// Only custom assets used by this world; omitted in old/built-in archives.
         var customAssetReferences: [String: CustomShapeWorldAssetReference]? = nil
-    }
-
-    enum World2ArchiveError: Error, CustomStringConvertible {
-        case unsupported(String)
-
-        var description: String {
-            if case let .unsupported(reason) = self { return "2.x archive unsupported: \(reason)" }
-            return "2.x archive unsupported"
-        }
     }
 
     private let fileURL: URL
@@ -130,21 +113,8 @@ final class WorldPersistence {
         write(world)
     }
 
-    /// The App physics thread captured this complete 2.x archive alongside its displayed snapshot.
     func save(_ archive: SavedWorld) {
         write(archive)
-    }
-
-    /// 2.x场景的独立保存入口，供离屏验证；App实验权威入口使用同一物理帧捕获的存档值。
-    func save(_ scene: World2FixedScene) throws {
-        try write(WorldPersistence.saved(from: scene))
-    }
-
-    /// Explicit App boundary; never executes failClosed or selects SettingsStore.
-    func saveOrdinary(_ archive: SavedWorld, settings: AppSettings,
-                      epoch: UUID?, publication: UInt64) -> OrdinaryPersistenceOutcome<Void> {
-        NC7StableCheckpoint.saveWorldOutcome(archive, settings: settings,
-            epoch: epoch, publication: publication)
     }
 
     private func write(_ world: SavedWorld) {
@@ -174,10 +144,6 @@ final class WorldPersistence {
                                          neckSoftnessDefault: b.neckSoftnessDefault,
                                          sizeScale: b.sizeScale,
                                          sizeMultiplier: b.sizeMultiplier))
-            balloons[balloons.count - 1].ordinaryGasArchive = b.ordinaryGasArchive
-            balloons[balloons.count - 1].ordinaryMaterialArchive = b.ordinaryMaterialArchive
-            balloons[balloons.count - 1].ordinaryFluidArchive = b.ordinaryFluidArchive
-            balloons[balloons.count - 1].autoInflateSpeciesID = b.ordinaryFluidArchive?.autoInflateSpeciesID ?? b.ordinaryGasArchive?.autoInflateSpeciesID
         }
         var connections: [SavedConnection] = snapshot.connections.compactMap { c in
             guard let a = index[c.balloonA] else { return nil }
@@ -205,174 +171,8 @@ final class WorldPersistence {
             connections.append(SavedConnection(kind: "sharedNozzle", indexA: members[0],
                                                indexB: members[1], memberIndices: members))
         }
-        return SavedWorld(version: snapshot.ordinaryFluidStartupState == .notSelected ? 1 : 2, savedAt: Date(), balloons: balloons, connections: connections,
+        return SavedWorld(version: 1, savedAt: Date(), balloons: balloons, connections: connections,
             nextGasSpeciesID: snapshot.ordinaryNextGasSpeciesID)
-    }
-
-    /// A separate 2.x source path. Daily 1.x records use their own region/species inventory.
-    /// This does not write the file while the 1.x App world remains authoritative.
-    static func saved(from scene: World2FixedScene) throws -> SavedWorld {
-        let frame = scene.snapshot()
-        let rendered = try scene.renderSnapshotBalloons()
-        let links = try scene.renderSnapshotConnections()
-        return try saved(frame: frame, rendered: rendered, connections: links.connections,
-                         sharedNozzleNodes: links.sharedNozzleNodes)
-    }
-
-    /// Reuses the product readback of the same committed frame instead of regenerating its geometry.
-    static func saved(frame: World2FixedScene.Frame, snapshot: WorldSnapshot) throws -> SavedWorld {
-        try saved(frame: frame, rendered: snapshot.balloons, connections: snapshot.connections,
-                  sharedNozzleNodes: snapshot.sharedNozzleNodes)
-    }
-
-    private static func saved(frame: World2FixedScene.Frame, rendered: [BalloonSnapshot],
-                              connections renderedConnections: [ConnectionSnapshot], sharedNozzleNodes: [SharedNozzleNodeSnapshot]) throws -> SavedWorld {
-        guard frame.bodies.count == rendered.count else { throw World2ArchiveError.unsupported("body/readback count mismatch") }
-        let indices = Dictionary(uniqueKeysWithValues: frame.bodies.enumerated().map { ($0.element.id, $0.offset) })
-        var balloons: [SavedBalloon] = []
-        for (body, image) in zip(frame.bodies, rendered) {
-            guard body.id == image.id, body.totalMoles > 0,
-                  image.neckSoftnessOverride.map({ $0.isFinite && (0...100).contains($0) }) ?? true,
-                  image.neckSoftnessDefault.isFinite, (0...100).contains(image.neckSoftnessDefault),
-                  body.gasComposition.allSatisfy({ $0.moles.isFinite && $0.moles >= 0 }) else {
-                throw World2ArchiveError.unsupported("body has invalid gas or stored neck preferences")
-            }
-            let components = body.gasComposition.map {
-                SavedBalloon.GasComponent(speciesID: $0.speciesID, moleFraction: $0.moles / body.totalMoles)
-            }
-            guard !components.isEmpty else { throw World2ArchiveError.unsupported("empty gas mixture") }
-            balloons.append(SavedBalloon(shape: body.shape.rawValue, color: body.color,
-                                         x: Double(image.centroid.x), y: Double(image.centroid.y),
-                                         fill: image.fillRatio, species: image.dominantSpecies,
-                                         tied: body.isNozzleTied, autoInflating: body.isAutoInflating,
-                                         layer: body.layer.rawValue, decor: body.decor,
-                                         layerIsExplicit: body.layerIsExplicit,
-                                         retreatDisabled: image.retreatDisabled,
-                                         neckSoftnessOverride: image.neckSoftnessOverride,
-                                         neckSoftnessDefault: image.neckSoftnessDefault,
-                                         sizeScale: body.sizeScale, sizeMultiplier: body.sizeMultiplier,
-                                         gasComposition: components,
-                                         autoInflateSpeciesID: body.autoInflateSpeciesID,
-                                         isRemoving: body.isRemoving))
-        }
-        var connections: [SavedConnection] = []
-        for link in renderedConnections {
-            guard let a = indices[link.balloonA] else { throw World2ArchiveError.unsupported("connection source is missing") }
-            switch link.kind {
-            case .rubberBandBalloon:
-                guard let id = link.balloonB, let b = indices[id] else {
-                    throw World2ArchiveError.unsupported("connection target is missing")
-                }
-                connections.append(SavedConnection(kind: link.kind.rawValue, indexA: a, indexB: b))
-            case .rubberBandWindow:
-                guard let id = link.windowID else {
-                    throw World2ArchiveError.unsupported("connection window identity is missing")
-                }
-                if let anchor = link.windowEdgeAnchor {
-                    guard anchor.isValid else { throw World2ArchiveError.unsupported("invalid window edge anchor") }
-                    connections.append(SavedConnection(kind: link.kind.rawValue, indexA: a, indexB: nil,
-                                                       windowID: id, windowEdge: anchor.edge, windowEdgeT: anchor.t))
-                    continue
-                }
-                guard let window = frame.windows.first(where: { $0.id == id }) else {
-                    throw World2ArchiveError.unsupported("connection window is missing")
-                }
-                connections.append(SavedConnection(kind: link.kind.rawValue, indexA: a, indexB: nil,
-                                                   windowID: id,
-                                                   windowLocalX: Double(link.endpointB.x) - window.frame.x,
-                                                   windowLocalY: Double(link.endpointB.y) - window.frame.y))
-            }
-        }
-        for node in sharedNozzleNodes {
-            let members = try node.members.map { id -> Int in
-                guard let index = indices[id] else { throw World2ArchiveError.unsupported("shared nozzle member is missing") }
-                return index
-            }
-            guard members.count >= 2 else { throw World2ArchiveError.unsupported("shared nozzle has too few members") }
-            connections.append(SavedConnection(kind: "sharedNozzle", indexA: members[0], indexB: members[1],
-                                               memberIndices: members))
-        }
-        return SavedWorld(version: 2, savedAt: Date(), balloons: balloons,
-                          connections: connections, nextGasSpeciesID: frame.nextGasSpeciesID)
-    }
-
-    /// Old single-gas archives enter the 2.x gas-only scene; unsupported connections and Q71 overrides fail clearly.
-    /// A non-explicit retreat layer is restored with the spawned-behind return path, as in the 1.x archive path.
-    static func restoredWorld2Scene(from saved: SavedWorld, assets: [BalloonMeshAsset],
-                                    settings: PhysicsSettings, obstacles: ObstacleSnapshot = .empty,
-                                    connectionTuning: World2FixedScene.ConnectionTuning? = nil,
-                                    automaticSeedDeferralEnabled: Bool = false,
-                                    islandParallelism: Int = 1, cohortAssemblyParallelism: Bool = false,
-                                    sparseBaseValuesBuffered: Bool = false) throws -> World2FixedScene {
-        guard saved.version != 3,
-              saved.balloons.allSatisfy({ $0.selectedDryColdPayloadJSON == nil
-                  && $0.ordinaryMaterialArchive == nil && $0.ordinaryFluidArchive == nil }) else {
-            throw World2ArchiveError.unsupported("ordinary material archive is not a World2 recipe")
-        }
-        guard saved.connections.isEmpty || connectionTuning != nil else {
-            throw World2ArchiveError.unsupported("connection restoration needs explicit G parameters")
-        }
-        // The current birth allowance governs new balloons, not an already-saved world.
-        var bodies: [World2FixedScene.InitialBody] = []
-        for (ordinal, balloon) in saved.balloons.enumerated() {
-            guard let shape = BalloonShape(rawValue: balloon.shape),
-                  let asset = assets.first(where: { $0.shape == shape.rawValue }),
-                  let layer = BalloonLayer(rawValue: balloon.layer),
-                  balloon.x.isFinite, balloon.y.isFinite, balloon.fill.isFinite, balloon.fill > 0,
-                  balloon.neckSoftnessOverride.map({ $0.isFinite && (0...100).contains($0) }) ?? true,
-                  balloon.neckSoftnessDefault.map({ $0.isFinite && (0...100).contains($0) }) ?? true else {
-                throw World2ArchiveError.unsupported("body \(ordinal) has missing asset, invalid state or stored neck preferences")
-            }
-            let multiplier = balloon.sizeMultiplier ?? 1
-            let effectiveScale = balloon.sizeScale ?? settings.sizeScale(for: shape.rawValue)
-            let legacySpeciesID: String
-            if GasSpecies.isRegistered(balloon.species.rawValue)
-                || settings.customGases.contains(where: { $0.id == balloon.species.rawValue }) {
-                legacySpeciesID = balloon.species.rawValue
-            } else {
-                NSLog("BalloonSpace: 存档里的气体「%@」这次启动没有注册，按空气恢复", balloon.species.rawValue)
-                legacySpeciesID = GasSpecies.air.rawValue
-            }
-            let components = (balloon.gasComposition
-                ?? [SavedBalloon.GasComponent(speciesID: legacySpeciesID, moleFraction: 1)])
-                .map { World2FixedScene.InitialBody.RestoredGas.Component(speciesID: $0.speciesID,
-                                                                           moleFraction: $0.moleFraction) }
-            let gas = World2FixedScene.InitialBody.RestoredGas(
-                fillRatio: balloon.fill, components: components,
-                tied: balloon.tied, autoInflating: balloon.autoInflating,
-                autoInflateSpeciesID: balloon.autoInflateSpeciesID ?? legacySpeciesID,
-                birthScale: effectiveScale / multiplier, sizeMultiplier: multiplier)
-            let safePos = Vector2(x: balloon.x, y: balloon.y)
-            bodies.append(.init(id: ordinal + 1, asset: asset, layer: layer,
-                                color: balloon.color, decor: balloon.decor ?? .none,
-                                layerIsExplicit: balloon.layerIsExplicit ?? false,
-                                restoredGas: gas, restoredCentroid: safePos,
-                                retreatDisabled: balloon.retreatDisabled ?? false,
-                                isRemoving: balloon.isRemoving ?? false,
-                                neckSoftnessOverride: balloon.neckSoftnessOverride,
-                                neckSoftnessDefault: balloon.neckSoftnessDefault))
-        }
-        guard let nextGas = GasSpecies(rawValue: saved.nextGasSpeciesID ?? "air") else {
-            throw World2ArchiveError.unsupported("next gas is not registered")
-        }
-        let scene = try World2FixedScene(bodies: bodies, settings: settings, obstacles: obstacles,
-                                        assets: assets, nextGas: nextGas, connectionTuning: connectionTuning,
-                                        automaticSeedDeferralEnabled: automaticSeedDeferralEnabled,
-                                        islandParallelism: islandParallelism, cohortAssemblyParallelism: cohortAssemblyParallelism,
-                                        sparseBaseValuesBuffered: sparseBaseValuesBuffered)
-        if !saved.connections.isEmpty {
-            let ids = bodies.map(\.id)
-            let commands = connectionCommands(from: saved, ids: ids, windows: obstacles.windows)
-            let expected = saved.connections.filter { link in
-                link.kind != ConnectionSnapshot.Kind.rubberBandWindow.rawValue
-                    || (link.windowID.map { id in obstacles.windows.contains(where: { $0.id == id }) } ?? false)
-            }.count
-            guard commands.count == expected else {
-                throw World2ArchiveError.unsupported("archive contains an invalid connection")
-            }
-            _ = try scene.step(realElapsed: 0, commands: commands)
-        }
-        return scene
     }
 
     /// 屏幕重配后把整份存档的气球位置从旧主屏区域映射到新主屏区域（轨八）。
@@ -396,7 +196,7 @@ final class WorldPersistence {
     /// Pure route admission, available in all reader profiles and testable
     /// without the compatibility wrapper's fail-closed process boundary.
     static func requireLegacyRestoreRoute(_ saved: SavedWorld) throws {
-        guard saved.version != 3, saved.balloons.allSatisfy({ $0.selectedDryColdPayloadJSON == nil }) else {
+        guard saved.version != 3 else {
             throw LegacyRestoreRouteError.selectedArchiveRequiresReplacement
         }
     }
@@ -470,31 +270,9 @@ final class WorldPersistence {
                                        neckSoftnessOverride: b.neckSoftnessOverride,
                                        neckSoftnessDefault: b.neckSoftnessDefault,
                                        sizeScale: b.sizeScale,
-                                       sizeMultiplier: b.sizeMultiplier,
-                                       ordinaryGasArchive: b.ordinaryGasArchive,
-                                       ordinaryMaterialArchive: b.ordinaryMaterialArchive, ordinaryFluidArchive: b.ordinaryFluidArchive))
+                                       sizeMultiplier: b.sizeMultiplier))
         }
         return out
-    }
-
-    static func savedForOrdinaryCapture(from snapshot: WorldSnapshot, windows: [WindowObstacle] = [],
-                                       allowPending: Bool = false) throws -> SavedWorld {
-        if SelectedDryAppBridge.hasSelectedState(snapshot) {
-            return try SelectedDryAppBridge.capture(snapshot, windows: windows)
-        }
-        let selected = snapshot.ordinaryFluidStartupState != .notSelected
-        guard snapshot.ordinaryFluidCaptureFailure == nil else {
-            throw NC7StorageFailure(operation: "fluid-capture", reason: "Exact fluid capture failed; no gas fallback")
-        }
-        if selected {
-            guard (allowPending || snapshot.ordinaryFluidStartupState == .completed),
-                  snapshot.balloons.allSatisfy({ $0.ordinaryFluidArchive != nil && $0.ordinaryGasArchive == nil }) else {
-                throw NC7StorageFailure(operation: "fluid-capture", reason: "Incomplete fluid startup or body coverage")
-            }
-        }
-        var archive = saved(from: snapshot, windows: windows)
-        archive.version = selected ? 2 : 1
-        return archive
     }
 
     /// Apply the same startup shape/color/count policy to both the archive and the command stream.
@@ -519,7 +297,7 @@ final class WorldPersistence {
         var result = saved
         result.balloons = Array(saved.balloons.prefix(commands.count))
         for (index, command) in commands.enumerated() {
-            if case let .restoreBalloon(shape, color, _, _, species, _, _, layer, _, _, _, _, _, _, _, _, _, _) = command {
+            if case let .restoreBalloon(shape, color, _, _, species, _, _, layer, _, _, _, _, _, _, _) = command {
                 result.balloons[index].shape = shape.rawValue
                 result.balloons[index].color = color
                 result.balloons[index].species = species

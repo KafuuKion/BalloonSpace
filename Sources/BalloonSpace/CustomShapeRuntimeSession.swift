@@ -1,15 +1,15 @@
 import Foundation
 import BalloonCore
+import BalloonSolverV3
 
-/// Isolated authoring physics session, not production World registration or certification.
-/// Keeps custom:<UUID> identity; never substitutes a built-in family.
+/// Isolated authoring validation session without registering a production asset in the live desktop world.
 final class CustomShapeRuntimeSession {
     enum LoadError: Error { case identityMismatch, provenanceMismatch }
     let shapeID: String
     let sourceSHA256: String
     let assetSHA256: String?
-    let body: SoftBalloon
-    let gas: GasNetwork
+    let vertexCount: Int
+    private let world: SolverV3RuntimeWorld
 
     init(asset: BalloonMeshAsset, expectedShapeID: String, expectedSourceSHA256: String, assetSHA256: String? = nil) throws {
         guard asset.shape == expectedShapeID, expectedShapeID.hasPrefix("custom:") else {
@@ -17,16 +17,22 @@ final class CustomShapeRuntimeSession {
         }
         guard asset.sourceSHA256 == expectedSourceSHA256 else { throw LoadError.provenanceMismatch }
         self.assetSHA256 = assetSHA256
-        shapeID = expectedShapeID
-        sourceSHA256 = expectedSourceSHA256
-        (body, gas) = try MeshInstantiation.makeBalloon(asset: asset)
+        self.shapeID = expectedShapeID
+        self.sourceSHA256 = expectedSourceSHA256
+        self.vertexCount = asset.vertexCount
+        self.world = SolverV3RuntimeWorld(settings: PhysicsSettings())
+        _ = self.world.step(dt: 0, obstacles: .empty, commands: [.registerMesh(asset)])
     }
 
-    /// Existing single-body primitives, caller-supplied environment/options.
-    /// No World contacts, renderer, persistence, FPS or admission claim.
-    func step(dt: Double, environment: GasEnvironment, settings: PhysicsSettings, options: SolverOptions) throws {
-        gas.update(dt: dt, env: environment, settings: settings,
-                              tensionScale: options.tensionScale, nozzleOpen: !body.isTied)
-        try body.substep(dt: dt, env: environment, options: options)
+    init(v2Asset: BalloonMeshAssetV2, expectedShapeID: String, expectedSourceSHA256: String? = nil, assetSHA256: String? = nil) throws {
+        guard v2Asset.shape == expectedShapeID, expectedShapeID.hasPrefix("custom:") else {
+            throw LoadError.identityMismatch
+        }
+        self.assetSHA256 = assetSHA256
+        self.shapeID = expectedShapeID
+        self.sourceSHA256 = expectedSourceSHA256 ?? ""
+        self.vertexCount = v2Asset.vertexCount
+        self.world = SolverV3RuntimeWorld(settings: PhysicsSettings())
+        self.world.registerAssetV2(v2Asset)
     }
 }

@@ -128,11 +128,6 @@ public enum WorldCommand: Equatable, Codable, Sendable {
     case addBalloon(shape: BalloonShape, color: BalloonColor, decor: BalloonDecor = .none, count: Int)
     /// New birth after App placement. It cannot carry or impersonate an archive.
     case positionedBirth(shape: BalloonShape, color: BalloonColor, decor: BalloonDecor = .none, placement: PositionedBalloonBirth)
-    /// Collect and preflight all following birth requests before any replacement removal.
-    case ordinaryBeginBirthBatch(Ordinary1xBirthBatch)
-    /// App's monotonic submission fence, applied before its causal snapshot is published.
-    case ordinaryCommandFence(revision: UInt64)
-    case ordinaryBeginConnectionBatch(revision: UInt64, requestedCount: Int)
     /// 从上次退出保存的世界快照恢复一只气球（P5持久化，架构4.3；IF-2）。
     /// `fill`是总气量相对标准状态的比例，与顶点数无关，换资产版本后仍可用；`position`是质心的目标世界坐标。
     /// `decor`同上（IF-7）：恢复时不重新解析，原样使用存档里的选择，这是「重启后图案与颜色一字不变」的机制。
@@ -152,9 +147,7 @@ public enum WorldCommand: Equatable, Codable, Sendable {
                         decor: BalloonDecor = .none, layerIsExplicit: Bool = false,
                         retreatDisabled: Bool = false, neckSoftnessOverride: Double? = nil,
                         neckSoftnessDefault: Double? = nil, sizeScale: Double? = nil,
-                        sizeMultiplier: Double? = nil, ordinaryGasArchive: Ordinary1xGasArchive? = nil,
-                        ordinaryMaterialArchive: OrdinaryMaterialArchive? = nil,
-                        ordinaryFluidArchive: Ordinary1xFluidArchive? = nil)
+                        sizeMultiplier: Double? = nil)
     case removeBalloon(id: BalloonID)
     /// `cursor`为「鼠标位置」充放气所需的世界坐标；其他位置模式忽略。
     case inflate(id: BalloonID, mode: InflateMode, cursor: Vector2?)
@@ -195,6 +188,15 @@ public enum WorldCommand: Equatable, Codable, Sendable {
     case disconnectConnection(id: Int)
     /// Atomically replace one active window rope's endpoint, retaining its ID. Invalid/stale targets are no-ops.
     case reconnectConnectionToWindowEdge(connectionID: Int, windowID: Int, anchor: WindowEdgeAnchor)
+    /// Rope midpoint drag lifecycle (R16): grip an existing rubber-band chain at normalized arc parameter `materialS`.
+    case connectionDragBegin(connectionID: Int, materialS: Double, worldPoint: Vector2)
+    case connectionDragMove(worldPoint: Vector2)
+    case connectionDragEnd
+    /// Trackpad Force Touch localized depth force (R05-R07).
+    case setPressureDepth(id: BalloonID, worldPoint: Vector2, normalizedDepth: Double, forceNewtons: Double)
+    case clearPressureDepth(id: BalloonID)
+    /// Remap all balloons & connections cleanly across display topology changes.
+    case remapDisplayCoordinates(from: BoardRect, to: BoardRect)
     /// 手动把气球放到指定层级（IF-6，需求方2026-09-17「在气球右键菜单中添加：移动到所有窗口后面／前面」）。
     ///
     /// 与退避的区别：退避是世界自己按拥挤、遮盖、压扁三条判据做的，会在条件解除后自己回来；
@@ -255,7 +257,7 @@ public extension WorldCommand {
     /// of the dropped frame are not.
     var survivesDroppedFrame: Bool {
         switch self {
-        case .grabEnd, .dragEnd, .inflateHoldEnd, .surfaceForceEnd, .applySettings, .pause, .resume, .removeBalloon:
+        case .grabEnd, .dragEnd, .inflateHoldEnd, .surfaceForceEnd, .connectionDragEnd, .clearPressureDepth, .applySettings, .pause, .resume, .removeBalloon:
             return true
         default: return false
         }

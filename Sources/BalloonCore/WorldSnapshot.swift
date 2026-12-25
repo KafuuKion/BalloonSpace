@@ -135,16 +135,7 @@ public struct BalloonSnapshot: Equatable, Sendable {
     public var sizeScale: Double = 1
     /// Q73：右键滑块值，乘在出生时的全局与形状倍率之上。
     public var sizeMultiplier: Double = 1
-    public var ordinaryFluidArchive: Ordinary1xFluidArchive? = nil
-    public var ordinaryGasArchive: Ordinary1xGasArchive? = nil
-    public var ordinaryMaterialArchive: OrdinaryMaterialArchive? = nil
-    /// Diagnostic-only selected body+terminal semantic identity. Any nonnil value
-    /// forbids legacy capture/restore serialization; it is never restore authority.
-    /// Nil preserves the existing legacy snapshot and persistence behavior.
-    public var nonpersistablePhysicalReferenceIdentity: String? = nil
-    public internal(set) var selectedHoleRenderPayload: SelectedHoleRenderPayload? = nil
-    /// 各腔的液面（水位可视化，**IF提案**）。`nil`＝没算（特性关着，`PhysicsWorld.liquidSurfacesEnabled`默认false）
-    /// 或这只球里没有液体；空数组不会出现。默认`nil`让既有构造点与旧存档、旧快照逐字段不变。
+    /// 各腔的液面（水位可视化）。`nil`＝没算或这只球里没有液体。
     public var liquidSurfaces: [LiquidSurfaceSnapshot]?
     /// Idle sleep (Q65/R22): this balloon is asleep, left out of the physics step with its exact
     /// state kept until a wake rule fires (`PhysicsWorld.prepareIdleSleep`). Diagnostics and the
@@ -345,17 +336,6 @@ public struct SharedNozzleNodeSnapshot: Equatable, Sendable {
 
 /// 世界快照：物理线程每tick产出一份，渲染与UI只读。
 public struct WorldSnapshot: Equatable, Sendable {
-    /// Filled only by opt-in successful World.step publication, never by the
-    /// generic snapshot builder used in failure diagnostics.
-    public internal(set) var selectedDryColdPublication: SelectedDryColdPublication? = nil
-    public internal(set) var selectedDryColdCaptureFailure: String? = nil
-    public var ordinaryFluidStartupState: OrdinaryFluidStartupState = .notSelected
-    public var ordinaryFluidCaptureFailure: OrdinaryFluidCaptureFailure? = nil
-    public var ordinaryWorldEpoch: UUID? = nil
-    public var ordinaryAppliedCommandRevision: UInt64 = 0
-    public var ordinaryPublication: UInt64 = 0
-    public var ordinaryBirthProgress: Ordinary1xBirthProgress? = nil
-    public var ordinaryConnectionReceipt: Ordinary1xConnectionReceipt? = nil
     public var tick: Int
     public var simTime: Double
     public var balloons: [BalloonSnapshot]

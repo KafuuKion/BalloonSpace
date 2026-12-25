@@ -8,7 +8,94 @@
 - 查法：`grep -n '^- 2026-12-06 21:33' docs/handoff/2d-progress-log-20261202-20261207.md`。
 - 那个文件约 19 万字，不要整篇读。
 
-## 当前状态（2026-12-19，1.5.113 build 163）
+## 当前重构方案与约束（2026-12-26，`main` `2.0.0 build 176` / `v2.0.0`）
+
+- 完整重构方案、产品核心优先级（可爱圆润与安心互动优先）、R01–R28 及动态自检清单、历史坑位避雷、Swift 6.4.4 / `MacOSX26.sdk` 编译规范与 **最新 7 族标准参考图** 见 [docs/refactor/v3-refactor-blueprint-and-constraints.md](docs/refactor/v3-refactor-blueprint-and-constraints.md)、[all7-standard-1to1-20261225.png](docs/refactor/references/all7-standard-1to1-20261225.png) 与 [all7-tristate-20261225.png](docs/refactor/references/all7-tristate-20261225.png)。
+- **2026-12-26 `2.0.0 build 176`（V3 全量收口：全量 B/C 需求补齐、遗留兼容与 Python 运行时彻底剔除、超大文件模块化拆分并合入 `main` 打标 `v2.0.0`）**：
+  - **需求补齐（Group B & C）**：
+    - `autoInflateToMax` 开关（默认开启，主动充气至 MAX 期间暂停超充回弹；关闭时在标准大小停止）。
+    - 多气体混合 `gasMoles` 与液态水-空气共存；开口喷流前向锥吹动邻球；`V3RopeChain` 10 节点 XPBD 橡胶绳（中段指针拖拽 + 窗口圆角矩形 SDF 缠绕）。
+    - 触控板 Force Touch 压感校准与局部凹陷全链路接线；移动旋转/抓点自旋开关与 `maxBalloonSqueeze` 球间挤压退避阈值（复用现有接触数组，零额外扫描开销）。
+    - 多屏拓扑变化（`screensChanged`）等比坐标重映射；指定应用节能与热压保护（`ApplicationEnergySourceController` + `ThermalMonitor`）全链路恢复并补回设置面板控件；新增无依赖 GitHub Releases 自动更新检查器 [UpdateChecker.swift](Sources/BalloonSpace/UpdateChecker.swift)；移除过时的 `reduceSolverIterationsWhenOverloaded`。
+    - 自定义 SVG 向导与运行时切至纯 Swift `BalloonMeshKit.SVGv2Pipeline`（零 Python/NumPy 外部依赖），所有 7 族 `.balloonmesh2` 执行 `--rebuild-interiors` 精确重建调和内部网格（误差 `< 1.1e-7`）。
+  - **彻底清理遗留资产与兼容层**：删除 `Resources/meshes/`、`Resources/NC7/`、`Resources/R141Owned/`、`scripts/package_svg_python_runtime.py`、`packaging/svg-next/`、`packaging/liquid/Resources/`、`packaging/NC7*`、14 个死 NC7/dyadic 兼容源文件，精简 `scripts/package_resources.sh` 与 `scripts/build_app.sh` 为纯 v2 打包。
+  - **模块化拆分**：将 7 个 >1,500 行超大文件（`SolverV3Balloon`、`SolverV3RuntimeWorld`、`SolverV3World`、`BalloonRenderer`、`SettingsTabs`、`AppDelegate`、`Localization`）拆分为职责清晰的独立扩展/视图文件，`Sources/` 下最大文件 `1,355` 行（0 个超过 1,500 行）。
+  - 全量 Release 测试 100% 通过（含 `FinalFeatureParityTests` 与 `UpdateCheckerAndSVGv2Tests`），Release 应用 `build/BalloonSpace-SVGNextCandidate-2.0.0.app` 严格签名通过，合入 `main` 并打 annotated tag `v2.0.0`，清理远端 `refactor/2d-solver` 分支。
+- **2026-12-25 `2.0.0 build 175`（消除拖拽与自由下落掉帧、桌面多窗 AABB 粗筛加速、修复撤窗颈部变细未变短与加重耳/颈变宽权重）**：
+  - **消除自由下落与鼠标拖拽掉帧**：
+    - `BalloonSimulationCoordinator` + `AppDelegate.frameTick` 改为全速 1:1 档位下的 **CADisplayLink 垂直同步双缓冲流水线**（`setDisplayLinkDriven` / `stepAsyncFromDisplayLink` / `onSnapshotReady`），彻底消除异步 60 Hz `DispatchSourceTimer` 与 `CADisplayLink` 相位漂移引发的拍频丢帧及 `DispatchQueue.main.async` 跳帧；修正 `frameTick` 在原生刷新率下的 `minInterval * 0.85` 误杀丢帧；合并高频 `mouseDragged`（120–1000 Hz）连续 `.grabMove`/`.dragMove` 指令，并在拖拽与已处于 `.full` 状态时跳过冗余 `wakeSignalCallback`/`reevaluatePower` 与 `updateClickThrough` 调用。
+    - `WallObstacleV3.mayOverlapAABB` + `SolverV3World.resolveWalls` 逐球 AABB 粗筛（剔除 90–95% 桌面无关窗口的 `RoundedRectSDF.evaluate`）+ `resolvePairDirection` 零堆分配本地 `swap` 数组（消除内循环 `swift_beginAccess`/`swift_endAccess`）：实测 3 球接触 `1.648 ms/step`、3 球 + 20 桌面窗口 `median = 2.333 ms/step, p95 = 2.973 ms/step`（此前实机多窗接触峰值约 `5.6–9.7 ms/step`）。
+  - **修复撤窗过程颈部变细未变短**：定位根因为 `SolverV3Balloon.projectShapeMatching` 在撤窗期仍抑制 88% 轴向回拉同时保持 100% 径向收细；新增 `isNeckRetracting` 状态门控，撤窗期关闭轴向抑制并加入轴向优先回缩（`axBoost = 0.25`），实测 `[QA NeckWithdraw]` `minWithdrawAspect = 0.482`（全程圆润等比回缩）、`end = (L=35.1, W=15.9)`、`x = 0`。
+  - **提高耳部与颈部变宽权重**：耳部由 `ax=1.18 / rad=0.40` 调优为 **`ax=0.72 / rad=0.88`**（`[QA Ears]` `bunny` `widen = +16.3 mm`、`recErr = 0.00 mm`、`x = 0`）；颈部后段同材质拉伸由 `ax=1.48 / rad=1.05` 调优为 **`ax=1.20 / rad=1.60`**（`[QA NeckOverMax]` `w10 = 67.9 / 130.8 / 143.4 / 151.2 mm`、`x = 0`）。
+  - 全量 Release 测试 **178/178 通过**（`BalloonSpaceAppTests` 78/78、`BalloonSolverV3Tests` 46/46、`BalloonMeshKitTests` 26/26、`BalloonCoreTests` 28/28 含 1 项预期 skip）。
+- **2026-12-25 `2.0.0 build 174`（耳朵同材质舒展拉伸、图案面板 macOS 26 分栏修复、4K 大屏跨屏自动逻辑缩放与 Snipaste/系统截图窗口选择器避让）**：
+  - **耳朵同材质舒展拉伸（无硬上限）**：`SolverV3Balloon.computeAuthoredGoal` 将 `bunny`/`rabbit-cookie` 及自定义 SVG 管状耳朵接入与颈部同一条 `LatexMaterialV3`（`materialNeckPostFrontStretchRatio`）受压/过充拉伸，配合独立的墙面压缩通道 `earCompressionLoad` 与邻球接触柔顺退让因子 `tubeStretchFreedom`；侧压 `bunny` 耳尖伸长由 `+33.0 mm` 提升至 **`+96.2 mm`**（约 3 倍），且保持 `steadySlide=+0.00 mm, steadyRms=0.0083 m/s, x=0`、`qa10`/`qa15`/`qa16` 全部目视通过。
+  - **修复图案面板在 macOS 26 下的布局错乱与侧边栏消失**：将 `PatternSettingsTab` 由自定义 `VStack + HSplitView` 统一改为原生 `Form.formStyle(.grouped)`（消除嵌套分栏与 950pt 高度撑破 `NavigationSplitView` 导致的侧栏冲空与无法切回），全部 7 个分类在完整 840×640 侧栏窗口离屏截图逐一复核通过。
+  - **4K 55 英寸外接屏跨屏逻辑缩放修复**：`AppDelegate.isAutoBackfilledPercent` 自动识别旧自动回填小数（如 16" MBP 的 `7.7371%`），切至 `3840×2160 pt` 4K 大屏或重启后自动重算为 `3.4818%`（保持一致的 `~133.7 pt` / `round ≈ 159 pt` 逻辑尺寸），同时严格保留用户手动输入的 2 位小数设定。
+  - **Snipaste 与系统截图窗口选择器避让（保持截图可见）**：参照 `reference-mac-app` 将 `.normal`/`.front` 层级设为 `103`/`104`（绕过 Snipaste `< 103` 窗口探测）且保持 `sharingType = .readOnly`（Snipaste 与全屏/区域截图完整保留气球），菜单展开时临时让位至菜单下方；移植 `ScreenshotUIMonitor` 监测 `screencaptureui`，系统截图窗口选择器激活时将前景层临时降至 `desktopWindow + 1`（不隐藏、不设 `.none`），确保窗口选择器准确选中应用窗口且桌面区域气球仍可见。
+  - 全量 Release 测试 **177/177 通过**（含新增 4K 跨屏回填、Snipaste 103 层级与 `ScreenshotUIMonitor` 回归断言）。
+- **2026-12-25 `2.0.0 build 173`（消除鼠标拖拽颤动与多球深压交界锯齿、macOS 26/27 原生 Liquid Glass 设置面板重构、设置项精简与图案预览切换至新版 v2 形态）**：
+  - **鼠标拖拽零颤动与多球深压平滑交界**：
+    - `SolverV3World.applyGrabSpring` 提高刚体份额至 `88%`（局部 `12%`）、自由拖拽采用临界阻尼（`omega=58, zeta=0.90`）、贴靠其他气球时自动切换过阻尼缓冲（`omega=36, zeta=1.05` + `cushionScale=0.30`），配合抓取态保刚体内部应变阻尼（`compFactor >= 0.65`），消除纯拖拽引发的球皮高频颤动。
+    - `SolverV3World.resolveBalloonPairs` 由顺序 Gauss-Seidel 升级为双方向对称 Jacobi 缓冲累加（`pairDisp`/`pairWeight`）、`C¹` 平滑内法向混合与仅首轮摩擦，并升级 `smoothPairContactSeams` 为曲面局部切向弧长 PAV + 仅向外速度剥离 2D Laplacian 顺滑；同时新增静置多球地面防微漂移阻尼与对向气球夹持判定（`hasOpposingPeerSupport`），并使 `enforceKnotProtrusion` 避让受阻结口、`resolveSelfContactInSubstep` 在薄通道/凹槽形态使用 `crossMargin=0.0015`。
+    - 新增回归测试 `testMouseDragZeroTremorAndMultiBalloonDeepSqueezeSmoothSeam` 与 60fps 视频 `qa16-drag-and-multiballoon-seam-60fps.mp4`：`[QA DragCalm]` 自由拖拽应变 `0.0060 m/s`、悬停 `0.0001 m/s`、`x=0`；`[QA PairSeam]` 粉 `donut` 深压青 `bunny` 稳态 RMS `0.0199 / 0.0244 m/s`、交界最大折角 `31.7°`、`x=0`；`[QA BunnyCornerNotes]` `bunnyRms=0.0231, notesRms=0.0283 m/s, xB=0, xN=0`；`QA15`/`QA16` 视频均已目视通过。
+  - **macOS 26/27 设置面板重构与精简（参照 `reference-mac-app`）**：
+    - `SettingsWindowController` 启用 `.fullSizeContentView` + `.unifiedCompact` `NSToolbar` + `.none` 标题栏分隔线（`840×640`，最小 `780×520`，顺带清零 `Selector(("undo:"))` 编译警告）；`SettingsView` 改为原生 `NavigationSplitView` + `.listStyle(.sidebar)` + 底部模拟开关与版本脚注 + `.formStyle(.grouped)`，自动承接系统 Liquid Glass。
+    - 重组为 7 大分类（`通用`、`外观与颜色`、`图案`、`气球与互动`、`物理与材质`、`性能与节能`、`快捷键`）：光照迁入「外观与颜色」、帧率/休眠/节能/警报独立为「性能与节能」、工程标定/高级避让/精细施力参数收纳进默认折叠的 `DisclosureGroup`、气球类型行改为紧凑折叠行；移除 16 项已失效/未接线控件（保留 `AppSettings` Codable 字段向后兼容），修正材料曲线库过时提示文案并补齐全部 26 项新增词条的英/日翻译。
+  - **图案配置切至新版 `.balloonmesh2` 形态**：修复 `AppDelegate.meshAssetsByShape`（此前漏载 7 种内置形状）、`PatternRenderPreview` 与 `SettingsPreview`，使图案编辑器与离线预览全部直连 `Resources/meshes-v2/*.balloonmesh2` 真管线渲染。
+  - 全量 Release 测试 **177/177 通过**（含 `LocalizationCoverageTests` 中英日键集一致），全部 7 个设置分类离屏截图与 `qa15`/`qa16` 动态视频目视通过。
+- **2026-12-25 `2.0.0 build 172`（同材质颈部无上限伸长加宽、根除 `bunny` 朝耳自推与角落 `bunny + notes` 零自交零颤动）**：
+  - 同材质无上限颈部膨胀（长度 + 宽度同步随气量与深压继续扩张）：
+    - `SolverV3Balloon.computeAuthoredGoal` 新增 `materialNeckPostFrontStretchRatio(pressureRatio:)`（直接基于 `LatexMaterialV3.tensionAndSlope` 求解 `T(lam0 * s) = T(lam0) * P`），将超 MAX 充气压力与 $C^1$ 平滑深压载荷统一接入颈部后段拉伸，移除 `rCap <= 0.85 * r0Sym` 宽度硬上限，并把超 MAX 颈部增量面积计入 `goalOuterArea`（零自由漂移）。
+    - 实测 `[QA NeckOverMax]`（`1x / 2x / 5x / 15x MAX`）：`len = 164.5 / 268.5 / 297.6 / 315.6 mm`、`w10 = 67.9 / 120.5 / 132.7 / 140.6 mm`、`x = 0/0/0/0`；`[QA NeckDeepGrow]`（MAX `35% -> 62%` 深压）：`len = 262.8 -> 303.7 mm`、`w10 = 115.6 -> 123.9 mm`、`x = 0`。
+  - 根除横躺 `bunny` 受压克服摩擦力向耳部自推进，以及将 `notes` 顶在右下角时的持续颤动与自交：
+    - 移除 `projectGasArea` Step 2 中破坏牛顿第三定律的 `bodyAtten` 非均匀逆质量缩放，确保内压梯度严格满足 $\sum m_i (\lambda / m_i) \nabla A_i \equiv 0$；Step 3 管轴重分配严格投影消除刚体平动与转动动量，移除恒定耳部推进活塞，并移除 `projectEdgesKnotAndUnfold` 中顶墙扩张的 hoop-tension 撑杆。
+    - 升级 `resolveSelfContactInSubstep`：凹槽自接触桶最小弧距由 `6` 降至 `3`（覆盖 `bunny` 耳裂谷底与 `notes` 内弯角），引入薄通道（`notes` 上横梁、`treble` 细杆）内部最小厚度缓冲与 chunk-AABB 全环精确自交分离（目标态双向近端点探测统一判定内气腔压穿与外气瓣碰撞，单缓冲按 barycentric 权重归一 Jacobi 迭代，贴墙边无限质量分配与仅向外速度剥离 `clampOutwardBias`）；将 `projectEdgesKnotAndUnfold` 折角保护改为 $C^1$ 平滑斜坡；在 `SolverV3World` 中为存在 peer 接触的双墙夹压开启 `trapStrainDamp`、贴墙自接触局部阻尼、同向接触防穿透交角闭合及 `tubeTipWallBlocked` 邻球阻挡检测。
+    - 新增自动化回归测试 `testSameMaterialUncappedNeckExpansionLengthAndWidth` 与 `testBunnyHorizontalSqueezeNoEarSelfPropulsionAndCornerNotesCalm` 及 60fps 视频 `qa15-neck-overmax-and-bunny-calm-60fps.mp4`：`[QA BunnyDrift]` `bodyDrift=+4.9mm, steadySlide=+0.00mm, steadyRms=0.0162 m/s, x=0`；`[QA BunnyCornerNotes]` `bunnyRms=0.0147 m/s, notesRms=0.0332 m/s, xB=0, xN=0`；`QA14` 进一步改善至 `donut rms=0.0027 m/s, round rms=0.0033 m/s`；`QA15` 与 `QA14` 60fps 视频全部目视通过。
+  - 全量 Release 测试 **176/176 通过**（`BalloonSpaceAppTests` 78/78、`BalloonSolverV3Tests` 44/44、`BalloonMeshKitTests` 26/26、`BalloonCoreTests` 28/28 含 1 项预期 skip）。
+- **2026-12-25 `2.0.0 build 171`（深度压扁颈部零屈曲扭曲与受压零高频颤动）**：
+  - 根治大面积水平窗口深压（如 `round` MAX 68% 压扁、`donut` MAX 56% 压扁）下的 20–30 Hz 高频颤动与颈部 Z 字形/45° 弯折扭曲：
+    - `SolverV3World.updateNeckCompressionLoads` 为 `tubeTipWallBlocked` 与 `minKnotDist` 增加法向方向门控（`dot(wallNormal, tubeAxis) < -0.45`），防止水平贴地滑动的颈部反复触发/解除阻挡导致 `targetLoad` 剧烈振荡。
+    - `SolverV3Balloon.projectGasArea` 为超深压状态引入平滑玻意耳空气可压缩柔度（`boyleMult` + `omegaGas` + `maxGasDisp = 0.0032 * linearSizeScale`），并同步应用于 `donut`/`treble` 内孔保护约束；同时移除 `tube.isNeck` 的恒定平衡推力活塞，将结口 4 顶点改为跟随喉部均值统一平移，彻底消除深度压扁下气压投影与紧绷边界边之间的 `25 mm/substep` 对抗与结口撕扯。
+    - `SolverV3Balloon.projectEdgesKnotAndUnfold` 引入 2-ring 加压颈/肩部抗屈曲曲率平滑、带墙面接触感知的 `enforceConvexShoulderFillet(walls:)` 与受压喉宽下限封顶；`SolverV3World.stepSub` 在双侧静止夹压下增强内部应变阻尼并拓宽法向微颤死区。
+  - 新增自动化回归测试 `testDeepFlatCrushZeroTremorAndZeroNeckBuckle` 与 60fps 视频 `qa14-deep-flat-crush-60fps.mp4`：`donut (56%)` `rms=0.0205 m/s, maxV=0.0992 m/s, neckAngle=4.03°, minR=28.7mm, x=0`；`round (68%)` `rms=0.0061 m/s, maxV=0.0654 m/s, neckAngle=21.29°, minR=39.4mm, x=0`；`QA14`/`QA13`/`QA11` 60fps 视频全部目视通过（颈部直顺圆润、零折角、零颤动）。
+  - 全量 Release 测试 **174/174 通过**（`BalloonSpaceAppTests` 78/78、`BalloonSolverV3Tests` 42/42、`BalloonMeshKitTests` 26/26、`BalloonCoreTests` 28/28 含 1 项预期 skip）。
+- **2026-12-25 `2.0.0 build 170`（全 7 族肩部均匀渲染透明度、MAX 受压零跳变连续伸长与 MAX 横压直颈防折角）**：
+  - 修复全 7 族肩部渲染过透：沿既有 `standard`/`max` 轮廓逐地标段按 `restEdgeLengths` 均匀重参数化全部 7 族 `.balloonmesh2`（轮廓零改动、面积偏差 `< 0.04%`），消除 `heart`（`9.62`）、`bunny`（`8.80`）、`rabbit-cookie`（`8.70`）、`notes`（`7.11`）、`treble`（`11.40`）肩部高拉伸过透与 `donut`（`2.40 ↔ 4.95`）肩部明暗断层；7 族肩部拉伸比统一收敛至 `3.42..3.97`，真 Metal 7 族渲染图目视边缘不透明度完全均匀。
+  - 修复 MAX 刚开始被挤压时的颈部跳变伸长：`SolverV3Balloon.computeAuthoredGoal` 扣除 `0.09` 挤压死区并将 `squeezeActive` 布尔阶跃改为关于 `(overFillFront, squeezeFront)` 处处连续的平滑过渡（`[QA MaxOnset]` 全部 6 非中轴线族单帧最大伸长 `0.11~1.45 mm`，零跳变、`x = 0`）。
+  - 修复 MAX 横向挤压时的肩部折角与未压颈部异常上翘扭曲：过充/MAX 区间下 `projectShapeMatching` 与 `projectGasArea` 的颈部轴向平滑过渡到刚体拟合中轴 `fittedNeckAxis`（消除单侧受压导致的向上弯曲正反馈），配合过充态横向中轴保持、肩部弯曲连续性加强与 `bodyAtten` 颈部平滑过渡（`[QA MaxSideways]` `heart` `neckAngle=7.98°, minR=33.4mm, x=0`、`donut` `neckAngle=2.18°, minR=27.8mm, x=0`，`QA13` 60fps 视频目视直顺圆润）。
+  - 全量 Release 测试 **173/173 通过**（`BalloonSpaceAppTests` 78/78、`BalloonSolverV3Tests` 41/41、`BalloonMeshKitTests` 26/26、`BalloonCoreTests` 28/28 含 1 项预期 skip），`qa8`/`qa11`/`qa13` 与 7 族 Metal 渲染图全部目视通过。
+- **2026-12-25 `2.0.0 build 169`（消耗式颈部前沿推进、半挤压/过充初期全程圆润与 `rabbit-cookie` 颈部防歪斜）**：
+  - 根治过充初期与半挤压阶段的肩部拉长圆锥、方形阶梯凸台与直颈被推远：`SolverV3Balloon.computeAuthoredGoal` 新增自动识别的直颈上缘 `neckTopJ`（7 族均为 `j = 14`），未膨胀直颈段物理长度 `LNeckPhys` 不再随 `bodyScale` 膨胀或被 `pow(front, 0.78)` 提前推长，而是随 `front: 0 -> 1` 严格消耗缩短（`tailRem = (1 - front) * LNeckPhys`）；膨胀桶半径 `rCap` 从 `rStraight` 平滑长大至 `rNeck`，结口 `j = 0..1` 贴合更新后的喉部中点并保持物理尺寸；深压超 `front = 1` 继续沿 `material.tensionAndSlope` 无硬上限伸长。
+  - 以 **1-pass 空间自适应二维弧长高斯平滑**替代旧双曲 `smax`，在 `(x(s), r(s))` 弧长空间各向同性圆化肩部凹鞍（`jAnc` 锚点零外凸台阶、平底形态亦无生硬折角），同时在 `projectGasArea` 对中/轻度挤压（`neckCompressionLoad < 0.65`）门控额外轴向推力，避免提前将肩部拉成圆锥。
+  - 修复 `rabbit-cookie` 过充颈部歪斜：颈部中轴改由直颈中线（`ntMid -> knotMid`，7 族倾角 `<= 0.09°`）定义，且膨胀颈桶/帽/圆角参数左右共用对称均值，消除非对称耳部导致的颈部歪斜（`[QA ConsumingFront] rabbit-cookie: goalTilt=0.01°, relBend=0.51°, dLen20=+5.2mm, minR(45/100)=17.2/53.3mm, x=0`；`round` 侧压半挤压 `minR=34.0mm, x=0`）。
+  - 全量 Release 测试 **171/171 通过**（`BalloonSpaceAppTests` 77/77、`BalloonSolverV3Tests` 40/40、`BalloonMeshKitTests` 26/26、`BalloonCoreTests` 28/28 含 1 项预期 skip），60fps QA 视频 `qa6`/`qa9`/`qa10`/`qa11`/`qa12` 全部目视通过。
+- **2026-12-25 `2.0.0 build 168`（7 族统一 D3 直颈与尺寸/正圆环校准、`donut` 单段颈、`notes` MAX 去锯齿、启动语言修复与参考图更新）**：
+  - 全部 7 族 `.balloonmesh2` 统一采用用户确认的 **D3 `40.5 mm` 平直颈 + `4.2 mm` 清晰肩部转角**（与 `deflated` 实拍等长）；`round` 恢复旧版 `main` 圆球轮廓（`806 cm²`）；`donut` 重构为同心正圆环并放大至 `820 cm²`；`heart` 放大至 `827 cm²`；`rabbit-cookie` 放大至 `811 cm²`；全部 7 族用 `Triangulator.buildV2` 重建正权重调和内部网格（`negW = 0`，`minTri >= 2.48e-6`）。
+  - 修复 `donut` 受压两段台阶颈：统一 `neckTube` 的 `jBase == nAnchorJ` 并放大平滑并集半径 `kSh`（`[QA DonutNeck] elong=+153.9mm, concaveRuns=1, x=0`，`qa12` 目视单段圆滑）。
+  - 修复 `notes` MAX 颈部锯齿：中轴线节点进度的逐顶点映射 `vP`/`vOver` 经 6 轮环向拉普拉斯平滑，消除顶点 `13 ↔ 14` 离散跳变（`[QA NotesMax] maxSawtoothDeg=2.75°, x=0`）。
+  - 修复启动时语言重置为系统：`AppDelegate.applicationDidFinishLaunching` 在构建菜单前同步 `Localization.current = s.language`，并新增回归测试。
+  - 更新标准参考图至 `docs/refactor/references/` 并在 `v3-refactor-blueprint-and-constraints.md` 与 `visual-asset-baseline-2026-10-17.md` 中更新指向。
+  - 全量 Release 测试 **170/170 通过**（`BalloonSpaceAppTests` 77/77、`BalloonSolverV3Tests` 39/39、`BalloonMeshKitTests` 26/26、`BalloonCoreTests` 28/28 含 1 项预期 skip），`qa9`/`qa12` 60fps 视频目视通过。
+- **2026-12-25 `2.0.0 build 167`（形态、统一材料驱动管状/超 MAX 拉伸与受压零颤动）**：
+  - `round` `standard` 下侧弧线平滑饱满化（保持 `deflated` 与实拍 `IMG_2586/2587` 一致的直颈+保留打结收角+清晰肩部转角不变；消除下腰微收灯泡感）。
+  - 去除管长度/宽度与超 MAX 充气硬上限：`computeAuthoredGoal` 与 `SolverV3RuntimeWorld` 改为由 `LatexMaterialV3.tensionAndSlope(lambda:)` 统一求解超 MAX 平衡尺寸及深压管伸长/微扩（`2x/5x/15x MAX` 面积比 `1.085 / 1.148 / 1.209`，`soft85@5x=1.284`），并在受压时优先将挤出气量导向未受阻管部（颈部与耳部）而非先鼓包未压主体（`bunny` 深压颈部由 `+103.1mm` 续伸至 `+170.4mm`，`x=0`）。
+  - 根治受压持续颤动：将 `resolveSelfContactInSubstep` 迁入 `stepSub` 并在子步内执行对称相对速度阻尼与深穿透速度剥离，解除墙面接触点波纹阻尼对 `grabSpringActive` 的限制，加入保刚体运动的受压应变阻尼与 `neckCompressionLoad` 死区平滑，以及 `.halfPlane` 墙面单调材料序与 `untangleLocalCrossings` 端点展开修复（`treble` 凹槽静止受压 `rms=0.0005 m/s`，`round` `rms=0.0000 m/s`，`x=0`）。
+  - 全量 Release 测试 **168/168 通过**（`BalloonSpaceAppTests` 76/76、`BalloonSolverV3Tests` 38/38、`BalloonMeshKitTests` 26/26、`BalloonCoreTests` 28/28 含 1 项预期 skip），60fps QA 视频 `qa5`/`qa6`/`qa8`/`qa9`/`qa10`/`qa11` 目视通过。
+- **前期里程碑提交链路（`refactor/2d-solver`）**：
+  - `0f990097` Phase 1：Schema v2 (`balloonmesh/2.0`) 统一资产 + 7 族平滑重采样 + 零负权重调和网格。
+  - `0fc28026` Phase 2：`BalloonSolverV3` 物理核心 + 5 套定量与 60fps MP4 验证（`v3-verify --phase2`）。
+  - `4806c1f8` Phase 3A：Memoryless 单 pass 4x MSAA Metal 渲染管线 + `BalloonRenderer` 原生 V2 上传。
+  - `90b397d6` Phase 3B：`SolverV3RuntimeWorld` 完整 `BalloonCore` 产品合约实现。
+  - `bc5343fb` Phase 3C：`AppDelegate` 收口至 4 个协调器，清理 22 个旧 `BalloonSpace` 文件。
+  - `91c2c4f5` Phase 3D：删除 55 个旧 `BalloonCore` 物理/档案文件、`sidepress-probe` 与 `-enforce-exclusivity=unchecked`，Release 131/131 通过。
+  - Phase 4（本次收尾提交）：`SolverV3Balloon` 湿腔静水压与晃动摆（`WetHydrostaticsTests` 3/3） + `SVGv2Pipeline` 单一 SVG→V2 合约（`SVGv2PipelineTests` 1/1） + 实机 Metal PNG & 60fps 视频目视自检通过（`Phase4WetAndSVGTests` 2/2）。
+- **最终 Release 验证（2026-12-23）**：
+  - 全量 Release 测试 `BalloonCoreTests|BalloonMeshKitTests|BalloonSolverV3Tests|BalloonSpaceAppTests`：**137/137 通过**（`BalloonSpaceAppTests` 68/68 in `13.401s`、`BalloonSolverV3Tests` 15/15 in `8.800s`、`BalloonMeshKitTests` 26/26 in `6.243s`、`BalloonCoreTests` 28/28 in `0.439s` 含 1 项预期 skip）。
+  - `BalloonSpace` & `balloonctl` Release 编译通过（`2.06s`）；`v3-verify --phase2` 全部 PASS（`1x round` `0.896 ms/step` median、`1x donut` `1.310 ms/step`、`3-balloon` `3.874 ms/step`、`maxWallPen=0.000mm`、`interCrossings=0`、`tightContactGap=0.08mm`）。
+  - `python3 scripts/dev/storage_check.py` 仅报告干净浅克隆预期的非 origin 历史证据断链与缺失 `data/build-evidence`，无任何根目录构建残留或工作树异常；磁盘剩余 `51 Gi`。
+
+## 历史基线状态（2026-12-19，1.5.113 build 163）
 
 - 本机[Release应用包](build/BalloonSpace-SVGNextCandidate-1.5.113.app)由`29e3ab748`构建，`source_tree_state=clean`。严格签名、包内运行时和CLI帮助校验通过。保留1.5.111及1.5.112。SVG继续暂缓。
 - 七族受压颈部按弧长平滑，结口前三站保留。Treble重新充气最大单帧形变从200.7mm降至15.1mm，原断言保留。[P7验收记录](data/investigations/neck-pressure-20261212/p7/README.md)含对比图、视频位置和Notes的逐帧检查结果。
@@ -171,3 +258,36 @@ P4已验证事项见下方检查点；P4向法线推悬空根的失败候选已�
   - **交接**：残余颈中段波纹带、`treble retie toStandard` 与 SVG 一并移交后续全新重构会话（已整理 Google Drive 交接包供 Gemini Web Neon 审计与设计）。
 
 - 2026-12-19 15:21（GMT+8）完成本机1.5.113 build 163构建。基于`5f6c072df`，`e8023cbb2`记录冷存回执，`29e3ab748`修复受压颈中段波纹及重新充气时的内孔跳变。9组肩部宽度反转均为0，Rabbit-Cookie地板穿透0mm。13套并发Release测试全部通过，退避返回与快速扫窗共1232例无失败、掉落或抛出。构建后存储检查`ok=true`、`issues=[]`。详见[P7验收记录](data/investigations/neck-pressure-20261212/p7/README.md)。
+
+## 2026-12-24 22:30 — 2.0.0 (build 164) test build: neck notch + friction fix (open items)
+
+Done: real window/balloon friction (removed double `/100` in `SolverV3RuntimeWorld`; pinched balloon now holds: hold ≈0.4 mm vs μ=0 drop 473 mm); convex monotone neck ogive + upper-hull + shoulder fillet (round minTurn −0.05 rad, rabbit-cookie −0.20 rad, no self-crossings); version 2.0.0 build 164.
+
+Open (BalloonSolverV3Tests 3 failures; Core/MeshKit/App all green):
+1. `testWindowCornerDragZeroLoopZeroRipple`: worstCross > 0 regressed — likely shoulder fillet (5 passes, gain 0.65) interacting with grab/corner; try gating fillet off when `grabSpringActive` or back to 4 passes / 0.55.
+2. `QA Sleep` rabbit-cookie not asleep after 7 s (centroid still sinking ~0.8 mm/3 s under real μ); `isDeformed` raised to 0.055 was not enough — check per-vertex speed > 0.012 m/s source.
+3. Exact 3-balloon scene: rabbit-cookie floor maxDev 40.4 mm vs 40.0 limit.
+4. QA videos qa5–qa8 (qa8 = vertical pinch friction, qa6 now includes rabbit-cookie) were NOT rendered/visually inspected this round.
+
+- 2026-12-25 10:45：**2.0.0 (build 165) — 真实圆气球静态形态、半圆形颈部膨胀前沿与全部遗留项清零**。
+  - **核心改动**：
+    - `Resources/meshes-v2/round.balloonmesh2`（按用户授权重塑 `standard` 与 `deflated` 轮廓与内部谐波顶点）：下半球圆润饱满、肩部转折清晰自然，全部内部三角保持严格逆时针与平滑边比（`minEdge = 0.93 mm`, `worstAdj = 1.13x`）。
+    - `Sources/BalloonSolverV3/SolverV3Balloon.swift`：以全段连续平滑并集 + 真实半圆形前沿（semicircular cap）+ 精确 G¹ 切线圆角 + 沿轴单调不增约束 + 4 遍 C² 光顺与弧长重采样替代旧分段模型，消除 `front=0.30` 肩部内收及超充双层叠加鼓包；`enforceConvexShoulderFillet` 改为基于平滑目标的局部曲率护栏 + 预接触切向抗堆积，并在抓取拖拽时跳过；`currentNeckLength()` 改用固定锚点量法。
+    - `Sources/BalloonSolverV3/SolverV3RuntimeWorld.swift`：休眠判定改用 RMS + 质心速度 + 最大顶点速度联合阈值，解决真实摩擦 `μ = 0.375` 下地面微抖动阻断休眠的问题。
+    - `packaging/SVGNext-Info.plist`：`2.0.0 (build 165)`。
+  - **全套验收**：4 组 Release 测试 **162/162 全部通过**（`BalloonSpaceAppTests` 76/76、`BalloonSolverV3Tests` 32/32、`BalloonMeshKitTests` 26/26、`BalloonCoreTests` 28/28 含 1 例预期 skip）；关键指标：`QA CornerDrag worstCross=0, steadyRippleDv=0.071 m/s`、`QA Seam maxOverlap=1.82 mm, minSeamDot=0.937, worstCross=0`、`QA Sleep isAsleep=true`、`QA VerticalPinch soft50=0.0 mm / soft100=-1.2 mm vs mu=0 drop=419.7 mm`、`QA Notch round50 minR=77.6 mm / round100 minR=9.4 mm / rc50 minR=5.4 mm / rc100 minR=9.6 mm (x=0)`。
+  - **多模态视频审查**：60 fps QA5–QA9（含新增 `qa9-overfill-front-60fps.mp4` 超充前沿）均已逐帧视觉核验通过并清理 `$TMPDIR` 临时产物。
+
+- 2026-12-25 12:10：**2.0.0 (build 166) — 实拍对照 `round` 形态、统一材料拉伸与管状伸长（颈部 + 耳朵 + 通用 SVG）、极限充气校准、真实轻盈浮力与 60fps 帧节拍修复**。
+  - **核心改动**：
+    - `Resources/meshes-v2/round.balloonmesh2`：对照用户提供的 5 张水晶波波气球实拍图与 2 张绿色未充气实拍（`IMG_2586/2587`）重塑 `standard`（圆润穹顶 + 微凸收束下缘 + 利落肩颈转折，去除过度椭圆与漏斗裙边）与 `deflated`（保留原有打结收角 `j=0..8` + 平直无额外弧度的颈部 + 清晰肩部转角 + 沿用旧版上部圆球，`minEdge=1.29 mm`, `nonKnotWorstAdj=1.141`, `minTriArea>0`）。
+    - `Sources/BalloonSolverV3/SolverV3Balloon.swift`：
+      - 消除 `1.22x..1.40x` 幽灵气体质量 bug（`referenceMoles()` 与 `buildSnapshotGeometry().volume3D` 统一按真实耦合面积标定），真实空气浮力下落终速降至 `~0.67–0.71 m/s`；
+      - 将 `material.tensionAndSlope(lambda:)` 直接接入 XPBD 边长刚度、环向张力、气体体积与表面拉扯阻力，显著强化拉伸延伸段与无限延伸尾段的渐进橡胶阻力；
+      - 新增几何无关的通用管状突起识别（`TubeProfile`，自动识别颈部以及 `bunny` / `rabbit-cookie` 双耳与未来任意 SVG 细长肢体），统一施加 3D 薄壁圆筒环向张力（抑制变宽）+ 轴向形态匹配松弛 + 端面气压重分配，使颈部与双耳均优先沿材料拉伸曲线顺滑伸长而非只变宽；
+      - 校准极限充气气量与统一压力前沿 `front = min(1, overFill + squeeze)`，满充时修长圆润前沿直抵结口，满充继续挤压不超结口、不失圆润、不内收且继续沿材料曲线伸长。
+    - `Sources/BalloonSolverV3/SolverV3World.swift` & `SolverV3RuntimeWorld.swift`：修复静止防自发平移锁定在球间碰撞时误吞动量的 bug；调整真实二次气动阻力与球间法向阻尼；表面手势拉扯接入材料延伸硬化阻力。
+    - `Sources/BalloonSpace/AppDelegate.swift` & `BalloonSimulationCoordinator.swift`：修复 60fps 帧率抖动根因——`frameTick` 节流容差由 `1e-4` 放宽为 `minInterval * 0.85` 防止 ProMotion/60Hz 提前 0.2ms 回调被丢帧到 30/40fps，`CADisplayLink.preferredFrameRateRange` 直接锚定 `maxRenderFPS`，全速档物理定时器改用 `.strict` + `500µs` leeway 消除 54–58Hz 拍频微卡顿。
+    - `packaging/SVGNext-Info.plist`：`2.0.0 (build 166)`。
+  - **全套验收**：4 组 Release 测试 **165/165 全部通过**（含新增 `bunny`/`rabbit-cookie` 耳朵伸长 > 变宽、`toMax` 前沿抵结口与满气继续挤压护栏、真实空气轻盈下落共 3 项单测）；关键指标：`QA Perf 1.11 ms/step`、`QA Buoyancy 2s drop=1.108m, peakFall=0.713 m/s`、`QA Ears bunny=+22.4mm(widen=0.0) / rabbit-cookie=+12.1mm(widen=0.0)`、`QA MaxSqueeze wJ5=34.5mm wJ7=56.6mm extraElong=+7.8mm minR=19.8mm x=0`、`QA Seam maxOverlap=0.58mm minSeamDot=0.927 x=0`、`QA CornerDrag worstCross=0 steadyRippleDv=0.292 m/s`。
+  - **多模态视频自检**：60 fps `qa5`–`qa10`（含 `6 FPS` 审阅 `qa9` 超充与 `qa10` 兔耳伸长+满气挤压）均已通过并清理临时产物。

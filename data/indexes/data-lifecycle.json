@@ -4718,7 +4718,6 @@
       "owner": "Original task owner not conclusively identified in the package sources reviewed; preserve existing ownership/provenance receipts and ask owner only if disposition requires source loss.",
       "references": [
         "Sources/BalloonSpace/DisplayManager.swift",
-        "Tests/BalloonSpaceTests/DisplayReconfigurationTests.swift",
         "docs/development-guide.md",
         "data/investigations/display-reconfiguration/README.md",
         "data/investigations/project-cleanup-audit-20261115/preservation/README.md"
@@ -4736,7 +4735,13 @@
         "date": "2026-11-15",
         "scope": "concise on-disk report/input plus conserved historical source bodies; old active reservations released by approved A-G cleanup",
         "entry": "data/investigations/project-cleanup-audit-20261115/preservation/README.md"
-      }
+      },
+      "historical_references": [
+        {
+          "path": "Tests/BalloonSpaceTests/DisplayReconfigurationTests.swift",
+          "removed_in": "4026295acef18ccf29aaee9e9b7f0384e032455c"
+        }
+      ]
     },
     {
       "path": "data/investigations/display-regression-0.10.0",
@@ -4746,7 +4751,6 @@
       "recovery": "data/investigations/display-regression-0.10.0/README.md",
       "owner": "Original task owner not conclusively identified in the package sources reviewed; preserve existing ownership/provenance receipts and ask owner only if disposition requires source loss.",
       "references": [
-        "Tests/BalloonSpaceTests/ScaleChangeFollowersTests.swift",
         "docs/development-guide.md",
         "data/investigations/display-regression-0.10.0/README.md",
         "data/investigations/project-cleanup-audit-20261115/preservation/README.md"
@@ -4764,7 +4768,13 @@
         "date": "2026-11-15",
         "scope": "concise on-disk report/input plus conserved historical source bodies; old active reservations released by approved A-G cleanup",
         "entry": "data/investigations/project-cleanup-audit-20261115/preservation/README.md"
-      }
+      },
+      "historical_references": [
+        {
+          "path": "Tests/BalloonSpaceTests/ScaleChangeFollowersTests.swift",
+          "removed_in": "4026295acef18ccf29aaee9e9b7f0384e032455c"
+        }
+      ]
     },
     {
       "path": "data/investigations/dock-2026-09-30",
@@ -4977,7 +4987,6 @@
       "recovery": "data/investigations/edr-render-side/README.md",
       "owner": "Original task owner not conclusively identified in the package sources reviewed; preserve existing ownership/provenance receipts and ask owner only if disposition requires source loss.",
       "references": [
-        "Tests/BalloonSpaceTests/EDRHighlightTests.swift",
         "docs/development-guide.md",
         "data/investigations/edr-render-side/README.md",
         "data/investigations/project-cleanup-audit-20261115/preservation/README.md"
@@ -4995,7 +5004,13 @@
         "date": "2026-11-15",
         "scope": "concise on-disk report/input plus conserved historical source bodies; old active reservations released by approved A-G cleanup",
         "entry": "data/investigations/project-cleanup-audit-20261115/preservation/README.md"
-      }
+      },
+      "historical_references": [
+        {
+          "path": "Tests/BalloonSpaceTests/EDRHighlightTests.swift",
+          "removed_in": "4026295acef18ccf29aaee9e9b7f0384e032455c"
+        }
+      ]
     },
     {
       "path": "data/investigations/if5-custom-gases",
@@ -7355,7 +7370,6 @@
       "recovery": "data/investigations/startup-2026-09-30/README.md",
       "owner": "Original task owner not conclusively identified in the package sources reviewed; preserve existing ownership/provenance receipts and ask owner only if disposition requires source loss.",
       "references": [
-        "Tests/BalloonSpaceTests/StartupRecoveryTests.swift",
         "docs/handoff/Q65.md",
         "docs/handoff/codex-session-2026-09-30.md",
         "docs/handoff/compatibility-metadata-2026-09-30.md",
@@ -7376,7 +7390,13 @@
         "date": "2026-11-15",
         "scope": "concise on-disk report/input plus conserved historical source bodies; old active reservations released by approved A-G cleanup",
         "entry": "data/investigations/project-cleanup-audit-20261115/preservation/README.md"
-      }
+      },
+      "historical_references": [
+        {
+          "path": "Tests/BalloonSpaceTests/StartupRecoveryTests.swift",
+          "removed_in": "4026295acef18ccf29aaee9e9b7f0384e032455c"
+        }
+      ]
     },
     {
       "path": "data/investigations/storage-consolidation-20261014",
@@ -7664,7 +7684,6 @@
       "recovery": "data/investigations/svg-import-foundation-2026-10-01/README.md",
       "owner": "Original task owner not conclusively identified in the package sources reviewed; preserve existing ownership/provenance receipts and ask owner only if disposition requires source loss.",
       "references": [
-        "Tests/BalloonSpaceTests/CustomShapeStoreTests.swift",
         "docs/svg-import-foundation-2026-10-01/README.md",
         "docs/svg-parser-sharing-2026-10-01/README.md",
         "data/investigations/svg-import-foundation-2026-10-01/README.md",
@@ -7683,7 +7702,13 @@
         "date": "2026-11-15",
         "scope": "concise on-disk report/input plus conserved historical source bodies; old active reservations released by approved A-G cleanup",
         "entry": "data/investigations/project-cleanup-audit-20261115/preservation/README.md"
-      }
+      },
+      "historical_references": [
+        {
+          "path": "Tests/BalloonSpaceTests/CustomShapeStoreTests.swift",
+          "removed_in": "4026295acef18ccf29aaee9e9b7f0384e032455c"
+        }
+      ]
     },
     {
       "path": "data/investigations/svg-import-preview-2026-10-01",
@@ -7693,7 +7718,6 @@
       "recovery": "data/investigations/svg-import-preview-2026-10-01/README.md",
       "owner": "Original task owner not conclusively identified in the package sources reviewed; preserve existing ownership/provenance receipts and ask owner only if disposition requires source loss.",
       "references": [
-        "Tests/BalloonSpaceTests/CustomShapeImportPreviewTests.swift",
         "docs/handoff/expanded-backlog-decisions-2026-10-01.md",
         "docs/handoff/local-nonphysics-delta-2026-10-01.md",
         "docs/handoff/root-startup-2026-10-01-current.md",
@@ -7714,7 +7738,13 @@
         "date": "2026-11-15",
         "scope": "concise on-disk report/input plus conserved historical source bodies; old active reservations released by approved A-G cleanup",
         "entry": "data/investigations/project-cleanup-audit-20261115/preservation/README.md"
-      }
+      },
+      "historical_references": [
+        {
+          "path": "Tests/BalloonSpaceTests/CustomShapeImportPreviewTests.swift",
+          "removed_in": "4026295acef18ccf29aaee9e9b7f0384e032455c"
+        }
+      ]
     },
     {
       "path": "data/investigations/svg-parser-sharing-2026-10-01",
@@ -7865,8 +7895,6 @@
       "recovery": "data/investigations/vertical-dual-display/README.md",
       "owner": "Original task owner not conclusively identified in the package sources reviewed; preserve existing ownership/provenance receipts and ask owner only if disposition requires source loss.",
       "references": [
-        "Tests/BalloonSpaceTests/ClickFlickerTests.swift",
-        "Tests/BalloonSpaceTests/VerticalDualDisplayTests.swift",
         "docs/development-guide.md",
         "data/investigations/vertical-dual-display/README.md",
         "data/investigations/project-cleanup-audit-20261115/preservation/README.md"
@@ -7884,7 +7912,17 @@
         "date": "2026-11-15",
         "scope": "concise on-disk report/input plus conserved historical source bodies; old active reservations released by approved A-G cleanup",
         "entry": "data/investigations/project-cleanup-audit-20261115/preservation/README.md"
-      }
+      },
+      "historical_references": [
+        {
+          "path": "Tests/BalloonSpaceTests/ClickFlickerTests.swift",
+          "removed_in": "4026295acef18ccf29aaee9e9b7f0384e032455c"
+        },
+        {
+          "path": "Tests/BalloonSpaceTests/VerticalDualDisplayTests.swift",
+          "removed_in": "4026295acef18ccf29aaee9e9b7f0384e032455c"
+        }
+      ]
     },
     {
       "path": "data/investigations/water-grab-weight",
@@ -7951,7 +7989,6 @@
       "recovery": "data/investigations/window-lighting-continuity/README.md",
       "owner": "Original task owner not conclusively identified in the package sources reviewed; preserve existing ownership/provenance receipts and ask owner only if disposition requires source loss.",
       "references": [
-        "Tests/BalloonSpaceTests/LightingTests.swift",
         "docs/development-guide.md",
         "docs/handoff/astra-session-delta-2026-09-19.md",
         "docs/handoff/next-round-plan-2026-09-19.md",
@@ -7971,7 +8008,13 @@
         "date": "2026-11-15",
         "scope": "concise on-disk report/input plus conserved historical source bodies; old active reservations released by approved A-G cleanup",
         "entry": "data/investigations/project-cleanup-audit-20261115/preservation/README.md"
-      }
+      },
+      "historical_references": [
+        {
+          "path": "Tests/BalloonSpaceTests/LightingTests.swift",
+          "removed_in": "4026295acef18ccf29aaee9e9b7f0384e032455c"
+        }
+      ]
     },
     {
       "path": "data/investigations/window-lighting-visibility",
@@ -7983,9 +8026,6 @@
       "references": [
         "Sources/BalloonSpace/BalloonRenderer.swift",
         "Sources/BalloonSpace/WindowLighting.swift",
-        "Tests/BalloonSpaceTests/LightingTests.swift",
-        "Tests/BalloonSpaceTests/SettingsTests.swift",
-        "Tests/BalloonSpaceTests/WindowLightSamplerTests.swift",
         "docs/development-guide.md",
         "data/investigations/window-lighting-visibility/README.md",
         "data/investigations/project-cleanup-audit-20261115/preservation/README.md"
@@ -8003,7 +8043,21 @@
         "date": "2026-11-15",
         "scope": "concise on-disk report/input plus conserved historical source bodies; old active reservations released by approved A-G cleanup",
         "entry": "data/investigations/project-cleanup-audit-20261115/preservation/README.md"
-      }
+      },
+      "historical_references": [
+        {
+          "path": "Tests/BalloonSpaceTests/LightingTests.swift",
+          "removed_in": "4026295acef18ccf29aaee9e9b7f0384e032455c"
+        },
+        {
+          "path": "Tests/BalloonSpaceTests/SettingsTests.swift",
+          "removed_in": "4026295acef18ccf29aaee9e9b7f0384e032455c"
+        },
+        {
+          "path": "Tests/BalloonSpaceTests/WindowLightSamplerTests.swift",
+          "removed_in": "4026295acef18ccf29aaee9e9b7f0384e032455c"
+        }
+      ]
     },
     {
       "path": "data/investigations/wip-merge-retreat-half",

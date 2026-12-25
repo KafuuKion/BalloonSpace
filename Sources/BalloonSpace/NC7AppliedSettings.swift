@@ -62,6 +62,7 @@ struct NC7AppliedSettings {
         set(\.nozzleLeakRate, s.nozzleLeakRateML * 1e-6)
         set(\.autoInflatePlacement, s.autoInflatePlacement)
         set(\.autoInflateRate, s.autoInflateRateML * 1e-6)
+        set(\.autoInflateToMax, s.autoInflateToMax)
         set(\.maxSqueezeSlider, s.maxSqueeze)
         set(\.maxAreaDeficitSlider, s.maxAreaDeficit)
         set(\.maxBalloonSqueezeSlider, s.maxBalloonSqueeze)
@@ -95,7 +96,6 @@ struct NC7AppliedSettings {
             sleep.stillSeconds = s.balloonSleepAfterSeconds
             p.balloonSleepOptions = sleep
         }
-        set(\.reduceSolverIterationsWhenOverloaded, s.reduceSolverIterationsWhenOverloaded)
         set(\.autoTieOnInflate, s.autoTieOnInflate)
         setEntries(\.shapeSizeScale, s.shapeSizeScale)
         setEntries(\.shapeNeckSoftnessDefault, s.shapeNeckSoftnessDefault)

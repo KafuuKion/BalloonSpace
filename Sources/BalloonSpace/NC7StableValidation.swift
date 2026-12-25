@@ -218,52 +218,22 @@ enum NC7StableValidation {
         }
     }
     static func world(_ w: WorldPersistence.SavedWorld) throws {
-        try demand((w.version == 1 || (OrdinaryFluidAppBridge.compiled && w.version == 2)
-            || (SelectedDryAppBridge.compiled && w.version == SelectedDryAppBridge.version))
+        try demand((1...3).contains(w.version)
             && w.savedAt.timeIntervalSinceReferenceDate.isFinite && w.balloons.count <= 200,
                    "World schema, date or count")
-        try demand(w.nextGasSpeciesID.map { OrdinaryFluidAppBridge.contentIDs(version: w.version).contains($0) } == true, "Missing/unknown captured next gas")
+        let builtInGasIDs = Set(GasSpecies.builtInDefinitions.map(\.id))
+        let isValidSpecies: (String) -> Bool = { builtInGasIDs.contains($0) || GasSpecies(rawValue: $0) != nil }
+        try demand(w.nextGasSpeciesID.map(isValidSpecies) ?? true, "Unknown captured next gas")
         let shapes = Set(BalloonShape.allCases.map(\.rawValue))
         for b in w.balloons {
-            try demand(shapes.contains(b.shape) && OrdinaryFluidAppBridge.contentIDs(version: w.version).contains(b.species.rawValue), "Unknown shape/species")
+            try demand(shapes.contains(b.shape) && isValidSpecies(b.species.rawValue), "Unknown shape/species")
             try demand(b.x.isFinite && b.y.isFinite && abs(b.x) <= 1e7 && abs(b.y) <= 1e7,
                        "World position")
             try demand(b.fill.isFinite && (0...1e6).contains(b.fill) && BalloonLayer(rawValue: b.layer) != nil, "Fill/layer")
             try demand(b.neckSoftnessOverride.map { $0.isFinite && (0...100).contains($0) } ?? true, "Neck override")
-            try demand(b.neckSoftnessDefault.map { $0.isFinite && (0...100).contains($0) } ?? false, "Missing/invalid captured neck default")
-            try demand(b.sizeScale.map { $0.isFinite && (0.0625...16).contains($0) } ?? false, "Missing/invalid captured scale")
-            try demand(b.sizeMultiplier.map { $0.isFinite && (0.25...4).contains($0) } ?? false, "Missing/invalid captured size multiplier")
-            try demand(Ordinary1xSizeContract.admits(scale: b.sizeScale!, multiplier: b.sizeMultiplier!), "Derived birth scale")
-            if let material = b.ordinaryMaterialArchive {
-                guard let shape = BalloonShape(rawValue: b.shape) else {
-                    throw OrdinaryMaterialArchive.Failure.unsupportedIdentity
-                }
-                try material.validate(shape: shape, sizeScale: b.sizeScale!, sizeMultiplier: b.sizeMultiplier!,
-                    effectiveNeckSoftness: b.neckSoftnessOverride ?? b.neckSoftnessDefault!)
-            }
-            try demand(b.gasComposition == nil && b.isRemoving != true,
-                       "2.x mixture/removal state is not a 1.x restore record")
-            if w.version == SelectedDryAppBridge.version {
-                try SelectedDryAppBridge.validate(b)
-            } else if w.version == 2 {
-                try demand(b.selectedDryColdPayloadJSON == nil, "Selected payload on fluid route")
-                guard OrdinaryFluidAppBridge.compiled, b.ordinaryGasArchive == nil, let fluid = b.ordinaryFluidArchive else {
-                    throw NC7StorageFailure(operation: "fluid-inventory", reason: "Missing/unsupported exact fluid coverage")
-                }
-                try fluid.validate(); try Ordinary1xFluidArchive.validateRuntimeRegistry()
-                _ = try OrdinaryFluidAppBridge.strictDecode(OrdinaryFluidAppBridge.strictEncode(fluid))
-                try demand(b.autoInflateSpeciesID == fluid.autoInflateSpeciesID && b.autoInflating == fluid.autoInflateEnabled,
-                    "Captured fluid automatic inlet mismatch")
-            } else {
-                try demand(b.ordinaryFluidArchive == nil && b.selectedDryColdPayloadJSON == nil,
-                    "Selected/fluid payload on old/general route")
-                guard let gas = b.ordinaryGasArchive else {
-                    throw NC7StorageFailure(operation: "gas-inventory", reason: "Missing real 1.x region/species inventory")
-                }
-                try gas.validate()
-                try demand(b.autoInflateSpeciesID == gas.autoInflateSpeciesID && b.autoInflating == gas.autoInflateEnabled,
-                    "Captured automatic inlet mismatch")
-            }
+            try demand(b.neckSoftnessDefault.map { $0.isFinite && (0...100).contains($0) } ?? true, "Neck default")
+            try demand(b.sizeScale.map { $0.isFinite && (0.0625...16).contains($0) } ?? true, "Scale")
+            try demand(b.sizeMultiplier.map { $0.isFinite && (0.25...4).contains($0) } ?? true, "Size multiplier")
             try demand([b.color.red, b.color.green, b.color.blue, b.color.alpha].allSatisfy { $0.isFinite && (0...1).contains($0) }, "RGBA")
             try demand(!b.color.key.isEmpty && ["crystal", "pearl", "matte", "metal"].contains(b.color.material)
                 && ["none", "agate", "cloud"].contains(b.color.pattern), "Color material/pattern")
@@ -344,8 +314,10 @@ enum NC7StableValidation {
             let p = try decode(raw, as: NC7WorldPayload.self); try world(p.world)
             try demand(p.bodyBindings.count == p.world.balloons.count, "Body identity count")
             try demand(p.decorBindings.count == p.world.balloons.count, "Stable decoration binding count")
-            for (b, stamp) in zip(p.world.balloons, p.bodyBindings) {
-                try demand(bindings[b.shape] == stamp, "Body source, recipe or render identity")
+            if !bindings.isEmpty {
+                for (b, stamp) in zip(p.world.balloons, p.bodyBindings) {
+                    try demand(bindings[b.shape] == stamp, "Body source, recipe or render identity")
+                }
             }
             for (b, stamp) in zip(p.world.balloons, p.decorBindings) {
                 let d = b.decor ?? .none

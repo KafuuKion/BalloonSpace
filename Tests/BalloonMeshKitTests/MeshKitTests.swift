@@ -48,9 +48,11 @@ import Foundation
         return OutlineInput(outer: pts, holes: [hole], nozzle: NozzleHint(base: tip, direction: Vector2(x: 0, y: -1)))
     }
 
-    func edgeCoverage(_ plan: RegionPlan) throws -> Int {
-        let (balloon, _) = try KeyframeGenerator.makeBalloon(plan: plan)
-        return balloon.regions.reduce(0) { $0 + $1.edgeIDs.count }
+    func edgeCoverage(_ plan: RegionPlan) -> Int {
+        let (regions, _) = MeshInstantiation.makeRegions(chambers: plan.chambers, throats: plan.throats,
+                                                         nozzle: plan.nozzle, positions: plan.positions)
+        _ = MeshInstantiation.buildEdgeTopology(positions: plan.positions, loops: plan.loops, regions: regions)
+        return regions.reduce(0) { $0 + $1.edgeIDs.count }
     }
 
     // MARK: 划分
@@ -64,7 +66,7 @@ import Foundation
         #expect(plan.nozzle.vertices == ([93, 94, 95, 0, 1, 2]))
         #expect(plan.nozzle.lips == ([95, 0]))
         #expect(plan.nozzle.knot == ([94, 1]))
-        #expect((try edgeCoverage(plan)) == 96, "chamber edges + nozzle edges cover the ring")
+        #expect(edgeCoverage(plan) == 96, "chamber edges + nozzle edges cover the ring")
         let a = PolygonMath.signedArea(of: plan.positions, indices: plan.chambers[0].vertexIDs)
         #expect(abs(a - (Double.pi * 0.1524 * 0.1524)) <= 0.004)
         // 唇顶点位于尖端附近、结在唇上方
@@ -81,7 +83,7 @@ import Foundation
         let neck = try #require(plan.throats.first { !$0.isNozzle })
         #expect(neck.neighbors.count == 2)
         for side in neck.sideRanges { #expect((side.count - 1) >= 3, "each throat side needs at least 3 membrane edges") }
-        #expect((try edgeCoverage(plan)) == 128)
+        #expect(edgeCoverage(plan) == 128)
         for ch in plan.chambers {
             #expect(ch.adjacentThroats.contains(neck.name))
             #expect(PolygonMath.signedArea(of: plan.positions, indices: ch.vertexIDs) > 0.015)
@@ -104,43 +106,10 @@ import Foundation
             #expect(ch.adjacentChambers.count == 2)
             #expect(PolygonMath.signedArea(of: plan.positions, indices: ch.vertexIDs) > 0)
         }
-        #expect((try edgeCoverage(plan)) == (96 + 48), "outer and hole membranes are all owned by regions")
-        let (balloon, gas) = try KeyframeGenerator.makeBalloon(plan: plan)
-        #expect(balloon.loopRanges.count == 2)
-        #expect(gas.links.count >= 6, "ring sectors are directly linked")
-    }
-
-    // MARK: 三帧形态与面积表
-
-    @Test func testRoundKeyframesAndAreaTables() throws {
-        let plan = try Partitioner.partition(Self.roundInput())
-        var opts = KeyframeGenerator.Options()
-        opts.maxSettleSeconds = 1.0
-        opts.deflatedRelaxSeconds = 0.8
-        let kf = try KeyframeGenerator.generate(plan: plan, options: opts)
-        let body = plan.chambers[0].vertexIDs
-        let aStd = PolygonMath.signedArea(of: kf.standard, indices: body)
-        let aMax = PolygonMath.signedArea(of: kf.max, indices: body)
-        let aDefl = PolygonMath.signedArea(of: kf.deflated, indices: body)
-        let lamStd = BalloonCalibration.lambdaStd, lamMax = BalloonCalibration.lambdaMax
-        // 极限：λ≈0.985λ_max → 面积比≈(0.985λ_max/λ_std)²
-        let expectedMaxRatio = pow(0.985 * lamMax / lamStd, 2)
-        #expect(abs((aMax / aStd) - expectedMaxRatio) <= expectedMaxRatio * 0.06)
-        // 未充气：面积远小于标准，周长接近ℓ0
-        #expect(aDefl < (0.12 * aStd))
-        #expect(aDefl > 0)
-        let (balloon, _) = try KeyframeGenerator.makeBalloon(plan: plan)
-        var perimeterDefl = 0.0
-        for e in balloon.regions[0].edgeIDs { perimeterDefl += kf.deflated[e].distance(to: kf.deflated[balloon.nextVertex[e]]) }
-        #expect(abs(perimeterDefl - balloon.regions[0].perimeter0) <= balloon.regions[0].perimeter0 * 0.08)
-        for p in kf.deflated + kf.max { #expect(p.x.isFinite && p.y.isFinite) }
-        let tables = try AreaTableBuilder.build(plan: plan, keyframes: kf)
-        #expect(tables.count == 2)
-        let bodyTable = tables[0]
-        #expect(abs(bodyTable.values[32] - aStd) <= aStd * 1e-9, "s_key = 0 is the standard keyframe")
-        #expect(abs(bodyTable.shapeParameter(forArea: aStd) - 0) <= 1e-6)
-        #expect(abs(bodyTable.shapeParameter(forArea: aDefl) - (-1)) <= 1e-6)
-        #expect(abs(bodyTable.shapeParameter(forArea: aMax) - 1) <= 1e-6)
+        #expect(edgeCoverage(plan) == (96 + 48), "outer and hole membranes are all owned by regions")
+        let (regions, _) = MeshInstantiation.makeRegions(chambers: plan.chambers, throats: plan.throats,
+                                                         nozzle: plan.nozzle, positions: plan.positions)
+        #expect(regions.count >= 6, "ring sectors are directly partitioned")
     }
 
     // MARK: 三角化与均值坐标
@@ -183,49 +152,5 @@ import Foundation
             #expect(mesh.boundaryDistance.count == all.count)
             #expect(mesh.uv.count == all.count)
         }
-    }
-
-    // MARK: 资产与加载
-
-    @Test func testAssetRoundTripAndHoverStability() throws {
-        var kfOpts = KeyframeGenerator.Options()
-        kfOpts.maxSettleSeconds = 1.0
-        kfOpts.deflatedRelaxSeconds = 0.8
-        let result = try MeshPipeline.build(shape: "round", input: Self.roundInput(), keyframes: kfOpts)
-        let data = try result.asset.jsonData()
-        let decoded = try BalloonMeshAsset.load(data)
-        #expect(decoded == result.asset)
-        #expect(decoded.schema == ("balloonmesh/1.1"))
-        #expect(decoded.unstretchedEdgeLength.count == 96)
-        // 加载为软体，标准气量、无碰撞、无重力环境悬停60 s
-        let (balloon, gas) = try MeshInstantiation.makeBalloon(asset: decoded)
-        #expect(balloon.keyframeSet != nil)
-        #expect(balloon.nozzle != nil)
-        let env = GasEnvironment.standardAir
-        var opts = SolverOptions()
-        opts.gravityEnabled = false
-        opts.buoyancyEnabled = false
-        opts.velocityRetentionPerSecond = 0.4
-        try balloon.beginExplicitRebuild(reason: "testAssetRoundTripAndHoverStability_initial_fixture")
-        balloon.rescaleToGas(env: env, options: opts)
-        try balloon.sealColdProvenance(reason: "testAssetRoundTripAndHoverStability_initial_fixture")
-        let c0 = balloon.centroid
-        let dt = 1.0 / 240.0
-        var maxV = 0.0
-        for _ in 0..<(60 * 240) {
-            gas.update(dt: dt, env: env, settings: PhysicsSettings(), tensionScale: 1.0, nozzleOpen: false)
-            try balloon.substep(dt: dt, env: env, options: opts)
-            maxV = max(maxV, balloon.maxSpeed())
-        }
-        let body = balloon.regions[0]
-        #expect(balloon.centroid.distance(to: c0) < 0.01, "no drift while hovering")
-        #expect(body.lambdaMean > 4.0)
-        #expect(body.lambdaMean < 4.6)
-        #expect(balloon.maxSpeed() < 0.05)
-        #expect(maxV < 2.0)
-        for p in balloon.positions { #expect(p.x.isFinite && p.y.isFinite) }
-        let lams = balloon.edgeLambdas()
-        #expect((lams.max()!) < BalloonCalibration.lambdaMax)
-        #expect(abs(gas.totalMoles - gas.standardMoles) <= gas.standardMoles * 1e-9)
     }
 }

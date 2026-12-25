@@ -488,7 +488,9 @@ struct AppSettings: Codable, Equatable {
     /// 8：把被`clamped()`钉在下限0.1%的「默认气球大小」放回哨兵值重新回填（决策183，0.10.0 的显示回归）。
     /// 9：Q65把旧的「只降频」改为放慢模拟时间，新默认性能动作改为减速。
     /// 10：按压力度默认5 N改为30 N、允许范围0到20 N改为0到50 N（用户2026-12-06）。
-    static let currentSchemaVersion = 10
+    /// 11：重置外接大屏留下的非0.1步进自动回填过小默认气球百分比；旧的自动暂停性能动作迁移为减速。
+    /// 12：气球尺寸改为按逻辑分辨率缩放（不再依赖外接显示器物理尺寸mm）；重置旧版非0.1步进自动回填值。
+    static let currentSchemaVersion = 12
     var schemaVersion = AppSettings.currentSchemaVersion
 
     // MARK: 通用
@@ -516,8 +518,8 @@ struct AppSettings: Codable, Equatable {
     /// Q65：2.x世界的孤岛休眠偏好。当前1.x世界不消费，且静止阈值未定，不能实际启用。
     var balloonSleepEnabled = true
     var balloonSleepAfterSeconds: Double = 3.0
-    /// Q65：过载时放宽2.x求解收敛容差；默认关闭。
-    var reduceSolverIterationsWhenOverloaded = false
+    /// 启动时自动检查新版本（每日最多一次）。
+    var autoCheckUpdates = true
     /// 窗口追踪模式（Q31，默认采用低开销、零延迟的轮询模式）。
     var trackingMode: TrackingModeSetting = .polling
     /// 窗口障碍物过滤（Q32）。
@@ -647,6 +649,8 @@ struct AppSettings: Codable, Equatable {
     var autoInflatePlacement: GasPlacement = .nozzle
     /// 自动充气速率，mL/s。
     var autoInflateRateML: Double = 514.08
+    /// 自动充气持续到极限（MAX）为止；关闭时停在标准状态。默认开启。
+    var autoInflateToMax = true
     /// 窗口边界内缩，点（需求方2026-09-16）：系统给的窗口边界含一圈透明的阴影留白，
     /// 内缩之后接触才发生在看得见的边缘上。0为按系统边界原样用。
     var windowBoundsInset: Double = 0
@@ -798,7 +802,7 @@ struct AppSettings: Codable, Equatable {
         d.performanceAction = get(.performanceAction, d.performanceAction)
         d.balloonSleepEnabled = get(.balloonSleepEnabled, d.balloonSleepEnabled)
         d.balloonSleepAfterSeconds = get(.balloonSleepAfterSeconds, d.balloonSleepAfterSeconds)
-        d.reduceSolverIterationsWhenOverloaded = get(.reduceSolverIterationsWhenOverloaded, d.reduceSolverIterationsWhenOverloaded)
+        d.autoCheckUpdates = get(.autoCheckUpdates, d.autoCheckUpdates)
         d.trackingMode = get(.trackingMode, d.trackingMode)
         d.windowObstacleFilter = get(.windowObstacleFilter, d.windowObstacleFilter)
         d.idlePowerSavingEnabled = get(.idlePowerSavingEnabled, d.idlePowerSavingEnabled)
@@ -856,6 +860,7 @@ struct AppSettings: Codable, Equatable {
         d.nozzleLeakRateML = get(.nozzleLeakRateML, d.nozzleLeakRateML)
         d.autoInflatePlacement = get(.autoInflatePlacement, d.autoInflatePlacement)
         d.autoInflateRateML = get(.autoInflateRateML, d.autoInflateRateML)
+        d.autoInflateToMax = get(.autoInflateToMax, d.autoInflateToMax)
         d.windowBoundsInset = get(.windowBoundsInset, d.windowBoundsInset)
         d.maxSqueeze = get(.maxSqueeze, d.maxSqueeze)
         d.maxAreaDeficit = get(.maxAreaDeficit, d.maxAreaDeficit)

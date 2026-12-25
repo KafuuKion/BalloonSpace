@@ -8,7 +8,7 @@ setenv("VECLIB_MAXIMUM_THREADS", "1", 1)
 do {
     try LiquidReleaseBootstrap.prepare()
     // Acquire the existing stable lease before allocating a run directory.
-    try NC7OrdinaryAppCandidate.prepare()
+    try NC7StableCheckpoint.prepare(root: LiquidReleaseBootstrap.stateRoot)
     try LiquidReleaseBootstrap.prepareRun()
 }
 catch {

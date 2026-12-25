@@ -1,5 +1,7 @@
 # 资产、视觉与产品体验验收基线
 
+> **2026-12-25 最新确认更新（`refactor/2d-solver` `2.0.0 build 168`）**：用户于 2026-12-25 授权并确认了新的 7 族标准参考图（统一 D3 `40.5 mm` 平直颈 + 清晰肩部转角、`round` 沿用旧版圆球、`donut` 改为正圆环并放大匹配 `round`、`heart` 放大匹配 `round`、`rabbit-cookie` 略微放大匹配 `bunny`/`notes`）。现行标准参考图见 [all7-standard-1to1-20261225.png](../refactor/references/all7-standard-1to1-20261225.png) 与 [all7-tristate-20261225.png](../refactor/references/all7-tristate-20261225.png)（详见 [v3-refactor-blueprint-and-constraints.md](../refactor/v3-refactor-blueprint-and-constraints.md) 第 4 节）；下文保留为 2026-10-17 历史定性原则（单腔、真实负载开颈、禁止两段台阶、禁止持续抖动等继续有效）。
+
 2026-10-17，按用户原始确认整理。项目唯一默认入口仍为 [PROJECT_STATUS.md](../../PROJECT_STATUS.md)；本文是 [现行需求](confirmed-current.md) 的专项依据，不另立状态中心。证据逐条见 [用户原文](visual-asset-user-evidence-2026-10-17.json)，文件身份和恢复位置见 [索引](visual-asset-recovery-index-2026-10-17.json)。
 
 ## 优先级与不可静默回退

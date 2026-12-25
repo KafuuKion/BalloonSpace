@@ -62,7 +62,7 @@ import BalloonCore
         edited.autoInflatePlacement = .uniform
         edited.maxFrameDisplacementMM = 37
         edited.shapeNeckSoftnessDefault = Dictionary(uniqueKeysWithValues: BalloonShape.allCases.map { ($0.rawValue, 72.0) })
-        edited.reduceSolverIterationsWhenOverloaded = true
+        edited.autoInflateToMax = false
         edited.balloonSleepEnabled = false
         edited.balloonSleepAfterSeconds = 1.5
         edited.allowRotationWhileMoving = false
@@ -72,8 +72,8 @@ import BalloonCore
         #expect(running.inflatePlacement == .cursor)
         #expect(running.deflatePlacement == .nozzleVent)
         #expect(running.autoInflatePlacement == .uniform)
+        #expect(!running.autoInflateToMax)
         #expect(abs(running.maxFrameDisplacement - 0.037) < 1e-12)
-        #expect(running.effectiveReduceSolverIterationsWhenOverloaded)
         #expect(!running.effectiveBalloonSleepOptions.enabled && running.effectiveBalloonSleepOptions.stillSeconds == 1.5)
         #expect(!running.effectiveHandRotationOptions.allowRotationWhileMoving)
         for shape in BalloonShape.allCases {

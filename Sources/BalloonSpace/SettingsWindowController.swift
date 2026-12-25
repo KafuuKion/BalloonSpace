@@ -9,7 +9,7 @@ final class SettingsWindow: NSWindow {
     weak var settingsModel: SettingsModel?
 
     override func responds(to selector: Selector!) -> Bool {
-        if selector == Selector(("undo:")) || selector == Selector(("redo:")) {
+        if selector == #selector(SettingsWindow.undo(_:)) || selector == #selector(SettingsWindow.redo(_:)) {
             return settingsModel?.materialCurveLibrarySession.ownsLibraryUndo == true
         }
         return super.responds(to: selector)
@@ -19,42 +19,54 @@ final class SettingsWindow: NSWindow {
     @objc func redo(_ sender: Any?) { settingsModel?.materialCurveLibrarySession.redoChange() }
 
     override func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
-        if menuItem.action == Selector(("undo:")) {
+        if menuItem.action == #selector(SettingsWindow.undo(_:)) {
             return settingsModel?.materialCurveLibrarySession.canUndoChange == true
         }
-        if menuItem.action == Selector(("redo:")) {
+        if menuItem.action == #selector(SettingsWindow.redo(_:)) {
             return settingsModel?.materialCurveLibrarySession.canRedoChange == true
         }
         return super.validateMenuItem(menuItem)
     }
 }
 
-/// 设置窗口（需求4.1.4）。
+/// 设置窗口（macOS 26/27 原生 Liquid Glass 侧栏布局）。
 /// 需求4.1.2要求「应用设置窗口层级与普通窗口相同，在Dock中正常显示」：应用平时是`.accessory`（不占Dock），
 /// 因此设置窗口打开期间临时切到`.regular`，关闭时按「显示Dock栏图标」设置切回去。
 final class SettingsWindowController: NSWindowController, NSWindowDelegate {
+    private static let defaultWindowSize = NSSize(width: 840, height: 640)
+
     let model = SettingsModel()
 
     convenience init() {
-        // 先用最终的style mask建窗口，再挂内容视图：先`NSWindow(contentViewController:)`再改`styleMask`时，
-        // 内容视图的frame不会跟着重算，页签栏会错位、上方露出一条窗口底色的条带（需求方2026-09-16截图）。
-        let window = SettingsWindow(contentRect: NSRect(x: 0, y: 0, width: 660, height: 620),
-                              styleMask: [.titled, .closable, .miniaturizable, .resizable],
-                              backing: .buffered, defer: false)
+        let initialSize = Self.defaultWindowSize
+        let window = SettingsWindow(
+            contentRect: NSRect(origin: .zero, size: initialSize),
+            styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
+            backing: .buffered,
+            defer: false
+        )
+        let toolbar = NSToolbar(identifier: "BalloonSpaceSettingsToolbar")
+        window.toolbar = toolbar
+        window.toolbarStyle = .unifiedCompact
+        window.titleVisibility = .visible
+        window.titlebarSeparatorStyle = .none
+        window.isMovableByWindowBackground = false
         window.title = L("BalloonSpace 设置")
         window.level = .normal
-        // 设置窗口跟着当前Space走，不要把用户拽回去（需求方2026-09-16）：
+        // 设置窗口跟着当前Space走，不要把用户拽回去：
         // 气球覆盖层是`.canJoinAllSpaces`，在任何Space点到气球都会激活本应用；
-        // 而激活时macOS会把应用的普通窗口带到前面——设置窗口若钉在原来的Space，
-        // 整个桌面就被切回去了。`.moveToActiveSpace`让它改为移动到当前Space。
+        // `.moveToActiveSpace`让设置窗口移动到当前Space，不切走桌面。
         window.collectionBehavior.insert(.moveToActiveSpace)
         window.isReleasedWhenClosed = false
-        window.setFrameAutosaveName("BalloonSpaceSettings")
+        window.minSize = NSSize(width: SettingsView.minimumWindowWidth, height: SettingsView.minimumWindowHeight)
+        window.setFrameAutosaveName("BalloonSpaceSettingsV2")
         self.init(window: window)
         window.settingsModel = model
         window.delegate = self
-        window.contentViewController = NSHostingController(rootView: SettingsView(model: model))
-        window.setContentSize(NSSize(width: 660, height: 620))
+        let hosting = NSHostingController(rootView: SettingsView(model: model))
+        hosting.sizingOptions = []
+        window.contentViewController = hosting
+        window.setContentSize(initialSize)
     }
 
     /// 关闭后要不要回到`.accessory`（由App按「显示Dock栏图标」设置注入）。

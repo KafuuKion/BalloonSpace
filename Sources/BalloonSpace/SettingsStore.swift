@@ -123,6 +123,25 @@ final class SettingsStore {
             // （超出新范围的由`clamped()`夹回0到50 N）。
             if abs(s.surfaceForceNewtons - 5.0) < 1e-9 { s.surfaceForceNewtons = AppSettings().surfaceForceNewtons }
         }
+        if s.schemaVersion < 11 {
+            // 外接大屏（如1204 mm宽）上自动回填的小数百分比在内建16"屏上会导致气球极小（约45 pt而非159 pt）。
+            // 仅重置明显属于非0.1步进自动回填的过小值（< 4.5%），保留用户手动调整的值。
+            let frac = abs(s.defaultBalloonSizePercent - (s.defaultBalloonSizePercent * 10.0).rounded() / 10.0)
+            if s.defaultBalloonSizePercent > 0 && s.defaultBalloonSizePercent < 4.5 && frac > 1e-4 {
+                s.defaultBalloonSizePercent = 0
+            }
+            // 彻底避免性能过载自动暂停。
+            if s.performanceAction == .pause {
+                s.performanceAction = .slowDown
+            }
+        }
+        if s.schemaVersion < 12 {
+            // 重置旧版基于物理mm自动回填的非0.1步进默认值（如16" MBP的7.7371%或外接屏2.2148%），保留用户手动调整的值。
+            let frac = abs(s.defaultBalloonSizePercent - (s.defaultBalloonSizePercent * 10.0).rounded() / 10.0)
+            if s.defaultBalloonSizePercent > 0 && frac > 1e-4 {
+                s.defaultBalloonSizePercent = 0
+            }
+        }
         s.schemaVersion = AppSettings.currentSchemaVersion
         return s
     }
@@ -207,6 +226,7 @@ final class SettingsStore {
         p.nozzleLeakRate = s.nozzleLeakRateML * 1e-6
         p.autoInflatePlacement = s.autoInflatePlacement
         p.autoInflateRate = s.autoInflateRateML * 1e-6
+        p.autoInflateToMax = s.autoInflateToMax
         p.maxSqueezeSlider = s.maxSqueeze
         p.maxAreaDeficitSlider = s.maxAreaDeficit
         p.maxBalloonSqueezeSlider = s.maxBalloonSqueeze
@@ -224,7 +244,6 @@ final class SettingsStore {
                                                     allowSpinWhileGrabbed: s.allowSpinWhileGrabbed)
         p.balloonSleepOptions = BalloonSleepOptions(enabled: s.balloonSleepEnabled,
                                                     stillSeconds: s.balloonSleepAfterSeconds)
-        p.reduceSolverIterationsWhenOverloaded = s.reduceSolverIterationsWhenOverloaded
         p.autoTieOnInflate = s.autoTieOnInflate
         p.shapeSizeScale = s.shapeSizeScale
         p.shapeNeckSoftnessDefault = s.shapeNeckSoftnessDefault
@@ -286,11 +305,15 @@ final class SettingsStore {
     /// 需要屏幕物理尺寸才能算，因此由`DisplayManager`在首次刷新后回填。
     static let defaultSizeShrink = 0.7
 
-    /// 1:8显示比例对应的百分比（**不含**缩小）。它是「显示比例1:8」这个基准点，
-    /// `AppDelegate.applyDisplayScale`拿用户设定的百分比除以它得到相对基准的倍率。
+    /// Standard macOS Retina logical density reference (16" MBP: 1728 pt / 344.7023 mm ≈ 5.0130 pt/mm).
+    static let referenceLogicalPointsPerMM: Double = 1728.0 / 344.7023
+    /// 1:8 baseline balloon diameter in logical points (~191.0 pt; with 0.7 shrink -> ~133.7 pt, round ≈ 159 pt).
+    static let referenceBaselineDiameterPoints: Double = (12.0 * 25.4 / 8.0) * referenceLogicalPointsPerMM
+
+    /// 1:8显示比例对应的百分比（**不含**缩小），基于主屏**逻辑分辨率**（点宽）换算，不再随外接屏物理尺寸mm漂移。
     static func baselineBalloonSizePercent(screenWidthPoints: Double, screenWidthMillimeters: Double) -> Double {
-        guard screenWidthPoints > 0, screenWidthMillimeters > 0 else { return 4.0 }
-        return min(max(12.0 * 25.4 / 8.0 / screenWidthMillimeters * 100.0, 0.1), 100)
+        guard screenWidthPoints > 0 else { return 4.0 }
+        return min(max(referenceBaselineDiameterPoints / screenWidthPoints * 100.0, 0.1), 100.0)
     }
 
     /// 出厂默认的百分比：基准再乘缩小系数。

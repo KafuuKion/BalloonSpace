@@ -1,6 +1,7 @@
 import AppKit
 import Metal
 import BalloonCore
+import BalloonSolverV3
 
 /// Values used for a single offscreen pattern image.
 struct PatternOverlayRenderSettings: Equatable {
@@ -42,7 +43,7 @@ final class PatternRenderPreview {
     private var settledByShape: [String: BalloonSnapshot] = [:]
     private struct Settling {
         let shape: String
-        let world: PhysicsWorld
+        let world: SolverV3RuntimeWorld
         var snapshot: WorldSnapshot
         var completedSteps: Int
     }
@@ -178,10 +179,13 @@ final class PatternRenderPreview {
             settings.nozzleLeakEnabled = false
             settings.overInflationRecoverySlider = 0
             settings.gravity = 0
-            let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 7))
-            let snapshot = try world.step(realElapsed: dt, obstacles: obstacles,
-                                          commands: [.registerMesh(asset),
-                                                     .addBalloon(shape: shape, color: ColorPreset.defaults[0].balloonColor, count: 1)])
+            let world = SolverV3RuntimeWorld(settings: settings)
+            var cmds: [WorldCommand] = []
+            if shape.isCustom || world.registeredAssetsV2[shape.rawValue] == nil {
+                cmds.append(.registerMesh(asset))
+            }
+            cmds.append(.addBalloon(shape: shape, color: ColorPreset.defaults[0].balloonColor, count: 1))
+            let snapshot = world.step(dt: dt, obstacles: obstacles, commands: cmds)
             progress = Settling(shape: shape.rawValue, world: world, snapshot: snapshot, completedSteps: 0)
         }
         while progress.completedSteps < 240 {
@@ -190,7 +194,7 @@ final class PatternRenderPreview {
                 if interruptedSettling.count > 2 { interruptedSettling.removeFirst() }
                 return nil
             }
-            progress.snapshot = try progress.world.step(realElapsed: dt, obstacles: obstacles, commands: [])
+            progress.snapshot = progress.world.step(dt: dt, obstacles: obstacles, commands: [])
             progress.completedSteps += 1
         }
         guard var snap = progress.snapshot.balloons.first else { return nil }
@@ -219,7 +223,12 @@ final class PatternRenderPreview {
         guard let renderer, continueSettling() else { return nil }
         let shape = request.shape.rawValue
         if registeredAssets[shape] != request.asset {
-            renderer.register(asset: request.asset)
+            if !request.shape.isCustom,
+               let v2 = SolverV3RuntimeWorld(settings: PhysicsSettings()).registeredAssetsV2[shape] {
+                renderer.register(assetV2: v2)
+            } else {
+                renderer.register(asset: request.asset)
+            }
             registeredAssets[shape] = request.asset
             settledByShape.removeValue(forKey: shape)
             interruptedSettling.removeAll { $0.shape == shape }

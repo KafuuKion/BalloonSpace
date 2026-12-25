@@ -211,8 +211,6 @@ public struct BalloonMeshAsset: Equatable, Codable, Sendable {
     public var shape: String
     public var sourceSVG: String?
     public var sourceSHA256: String?
-    /// Opt-in ordinary NC7 geometry recipe. Absent in every legacy asset.
-    public var nc7OrdinaryGeometryIdentity: String?
     public var vertexCount: Int
     public var loops: [LoopInfo]
     public var keyframes: Keyframes
@@ -223,6 +221,8 @@ public struct BalloonMeshAsset: Equatable, Codable, Sendable {
     public var nozzle: NozzleIndices
     public var areaTables: [AreaTable]
     public var interior: InteriorMesh
+    /// Optional explicit area-weighted UV centroid (set by Schema v2 assets so pattern anchors do not drift).
+    public var explicitUVCentroid: Vector2? = nil
     public var units: String = "meters, standard keyframe scaled so the 12in round balloon has diameter 0.3048"
 
     public init(shape: String, sourceSVG: String?, sourceSHA256: String?, vertexCount: Int, loops: [LoopInfo], keyframes: Keyframes,
@@ -389,151 +389,6 @@ public enum MeshInstantiation {
     /// 而在**形状匹配的目标改写**：那条路径只扣净力、不扣净力矩，改写唇端目标就造出了净力矩。
     /// 三角形改走几何路线（气嘴末端加厚，见决策170），不用运行期约束。
     public static var knotTipRatio: Double = 0
-
-    /// - Parameter sizeScale: 尺寸倍率（Q41，按形状由设置给出）：三帧坐标乘s，面积表乘s²，其余口径不变。
-    public static func makeBalloon(asset: BalloonMeshAsset, law: LatexLaw = .calibrated, conductanceScale: Double = 1.0,
-                                   initialSpecies: GasSpecies = .air, sizeScale: Double = 1.0,
-                                   materialPolicy: OrdinaryBirthMaterialPolicy = .ordinary,
-                                   latexMass: Double = PhysicsConstants.latexMass, materialReferenceLambdaStd:Double = BalloonCalibration.lambdaStd, localNeckSoftness: Double = 50, initialFill: Double = 1) throws -> (SoftBalloon, GasNetwork) {
-        try makeBalloon(asset: asset, law: law, conductanceScale: conductanceScale,
-                        initialSpecies: initialSpecies, sizeScale: sizeScale,
-                        materialPolicy: materialPolicy, latexMass: latexMass, materialReferenceLambdaStd:materialReferenceLambdaStd, localNeckSoftness: localNeckSoftness, initialFill: initialFill, constructionObserver: nil)
-    }
-
-    // Internal test seam observes the real unpublished construction. Nil in ordinary callers.
-    static func makeBalloon(asset: BalloonMeshAsset, law: LatexLaw, conductanceScale: Double,
-                            initialSpecies: GasSpecies, sizeScale: Double,
-                            materialPolicy: OrdinaryBirthMaterialPolicy,
-                            latexMass: Double = PhysicsConstants.latexMass, materialReferenceLambdaStd:Double = BalloonCalibration.lambdaStd, localNeckSoftness: Double = 50, initialFill: Double = 1,
-                            constructionObserver: ((String, SoftBalloon, GasNetwork) throws -> Void)?) throws -> (SoftBalloon, GasNetwork) {
-        guard latexMass.isFinite, latexMass > 0, initialFill.isFinite, initialFill >= 0 else { throw GasNetwork.ConstructionFailure.invalidInitialInventory }
-        if case let .authenticatedLocalNeck(recipe) = materialPolicy {
-            try recipe.validateConstruction(.init(registeredAsset: asset, sizeScale: sizeScale, law: law))
-        }
-        let s = sizeScale.isFinite && sizeScale > 0 ? sizeScale : 1.0
-        let standard = s == 1.0 ? asset.keyframes.standard : asset.keyframes.standard.map { $0 * s }
-        let deflated = s == 1.0 ? asset.keyframes.deflated : asset.keyframes.deflated.map { $0 * s }
-        let maxFrame = s == 1.0 ? asset.keyframes.max : asset.keyframes.max.map { $0 * s }
-        let (regions, nozzle) = makeRegions(chambers: asset.chambers, throats: asset.throats, nozzle: asset.nozzle,
-                                            positions: standard,bodyDomains:[:],referenceLambdaStd:materialReferenceLambdaStd == BalloonCalibration.lambdaStd ? nil:materialReferenceLambdaStd)
-        let loops = asset.loops.map { $0.count }
-        let balloon: SoftBalloon
-        if case .authenticatedLocalNeck = materialPolicy {
-            balloon = SoftBalloon(positions: standard, regions: regions, law: law, latexMass: latexMass, materialReferenceLambdaStd:materialReferenceLambdaStd, nozzle: nozzle,
-                                  loops: loops, initialProvenance: .unsealedMaterialBirth)
-        } else {
-            balloon = SoftBalloon(positions: standard, regions: regions, law: law, latexMass: latexMass, materialReferenceLambdaStd:materialReferenceLambdaStd, nozzle: nozzle, loops: loops)
-        }
-        try balloon.beginExplicitRebuild(reason: "mesh_asset_compound_creation")
-        var tables: [[Double]] = []
-        for r in try balloon.legacyRegionReferences() {
-            let values = asset.areaTables.first { $0.regionName == r.name }?.values ?? []
-            tables.append(s == 1.0 ? values : values.map { $0 * s * s })
-        }
-        try balloon.setKeyframeSet(KeyframeSet(deflated: deflated, standard: standard, max: maxFrame, areaTables: tables))
-        let gas = try GasNetwork(balloon: balloon, law: law, conductanceScale: conductanceScale, initialSpecies: initialSpecies, initialFill: initialFill)
-        if case let .authenticatedLocalNeck(recipe) = materialPolicy {
-            #if DEBUG
-            try constructionObserver?("before_preparation", balloon, gas)
-            #endif
-            let prepared = try recipe.prepareForInstallation(balloon, sizeScale: s, softness: localNeckSoftness)
-            #if DEBUG
-            try constructionObserver?("before_installation", balloon, gas)
-            #endif
-            try balloon.installLocalNeckMaterial(prepared)
-            #if DEBUG
-            try constructionObserver?("installed_before_seal", balloon, gas)
-            #endif
-        }
-        // Construct/calibrate standard material and standard moles first. An
-        // empty reference asset is born in its actual authored D coordinates.
-        if initialFill == 0, balloon.runtimeBackend == .reference {
-            balloon.setPositions(deflated, resetVelocity: true)
-        }
-        try balloon.sealColdProvenance(reason: "mesh_asset_compound_creation")
-        return (balloon, gas)
-    }
-    static func makeSelectedDryBalloon(asset: BalloonMeshAsset, recipe: LocalNeckMaterialRecipe,
-        law: LatexLaw = .calibrated, conductanceScale: Double = 1,
-        initialSpecies: GasSpecies = .air, sizeScale: Double = 1,
-        localNeckSoftness: Double = 50, env: GasEnvironment, options: SolverOptions,
-        emptyExperimentPolicy: SelectedDryEmptyExperimentPolicy = .current,
-        presetInflationExperimentPolicy: SelectedDryPresetInflationExperimentPolicy = .current,
-        restoringColdInventory: SelectedDryColdInventoryArchive? = nil,
-        initialFill: Double = 1,
-        preserveOrdinaryPresetCalibration: Bool = false
-    ) throws -> (SoftBalloon, GasNetwork) {
-        if let archive=restoringColdInventory {
-            try archive.validate()
-            try selectedColdRequire(archive.descriptor.sizeScale.bitPattern==sizeScale.bitPattern
-                && archive.effectiveSoftness.bitPattern==localNeckSoftness.bitPattern,"cold construction controls")
-        }
-        try recipe.validateConstruction(.init(registeredAsset:asset,sizeScale:sizeScale,law:law))
-        let materialReferenceLambdaStd=recipe.archiveIdentity.effectiveReferenceLambdaStd
-        let latexMass = recipe.archiveIdentity.effectiveLatexMass
-        let materialPolicy = OrdinaryBirthMaterialPolicy.authenticatedLocalNeck(recipe)
-        let s = sizeScale
-        let standard = s == 1.0 ? asset.keyframes.standard : asset.keyframes.standard.map { $0 * s }
-        let deflated = s == 1.0 ? asset.keyframes.deflated : asset.keyframes.deflated.map { $0 * s }
-        let maxFrame = s == 1.0 ? asset.keyframes.max : asset.keyframes.max.map { $0 * s }
-        let domain = recipe.archiveIdentity.preservesRegisteredAssetMaterial
-            ? try LocalNeckMaterialRecipe.preservedBoundaryDomain(asset) : nil
-        let domains = domain.map{[asset.chambers[0].name:$0]} ?? [:]
-        let (regions, nozzle) = makeRegions(chambers: asset.chambers, throats: asset.throats, nozzle: asset.nozzle,
-                                            positions: standard,bodyDomains:domains,referenceLambdaStd:materialReferenceLambdaStd == BalloonCalibration.lambdaStd ? nil:materialReferenceLambdaStd)
-        let loops = asset.loops.map { $0.count }
-        let balloon: SoftBalloon
-        if case .authenticatedLocalNeck = materialPolicy {
-            balloon = SoftBalloon(positions: standard, regions: regions, law: law, latexMass: latexMass, materialReferenceLambdaStd:materialReferenceLambdaStd, nozzle: nozzle,
-                                  loops: loops, initialProvenance: .unsealedMaterialBirth)
-        } else {
-            balloon = SoftBalloon(positions: standard, regions: regions, law: law, latexMass: latexMass, materialReferenceLambdaStd:materialReferenceLambdaStd, nozzle: nozzle, loops: loops)
-        }
-        try balloon.beginExplicitRebuild(reason: "mesh_asset_compound_creation")
-        var tables: [[Double]] = []
-        for r in try balloon.legacyRegionReferences() {
-            let values = asset.areaTables.first { $0.regionName == r.name }?.values ?? []
-            tables.append(s == 1.0 ? values : values.map { $0 * s * s })
-        }
-        try balloon.setKeyframeSet(KeyframeSet(deflated: deflated, standard: standard, max: maxFrame, areaTables: tables))
-        let gas = try GasNetwork.makeAfterReferenceInstallation(balloon:balloon,law:law,
-            conductanceScale:conductanceScale,initialSpecies:initialSpecies,initialFill:initialFill,
-            preserveOrdinaryPresetCalibration:preserveOrdinaryPresetCalibration,
-            prepareAfterInventory: { body, gas in
-                if let archive=restoringColdInventory {
-                    try gas.installSelectedColdInventory(archive)
-                    try body.prepareSelectedColdInventorySeed(env:env,options:options)
-                } else {
-                    try body.prepareSelectedGasReferenceBirth(env:env,options:options)
-                }
-            }, installReference: { body in
-                let prepared = try recipe.prepareForInstallation(body,sizeScale:s,softness:localNeckSoftness)
-                try body.installLocalNeckMaterial(prepared)
-                try body.installSelectedDryGasReference()
-                try body.installSelectedEmptyExperimentPolicy(emptyExperimentPolicy)
-                try body.installSelectedPresetInflationExperimentPolicy(presetInflationExperimentPolicy)
-                let legacyRegions=try body.legacyRegionReferences()
-                var normal=[Double](repeating:0,count:legacyRegions.count)
-                var maximum=normal
-                for ci in legacyRegions.indices where !legacyRegions[ci].isThroat {
-                    guard let binding=legacyRegions[ci].selectedDryBinding else {
-                        throw SelectedDryReferenceFailure.wrongReference
-                    }
-                    normal[ci] = try BodyReferenceScalarBridge.inventorySeed(reference:binding.evaluator,endpoint:.normal).moles
-                    maximum[ci] = try BodyReferenceScalarBridge.inventorySeed(reference:binding.evaluator,endpoint:.maximum).moles
-                }
-                return GasNetwork.ConstructionStocks(standard:normal,maximum:maximum)
-            })
-        try balloon.sealColdProvenance(reason:"selected_dry_mesh_birth")
-        if let archive=restoringColdInventory {
-            var quiet=options;quiet.gravityEnabled=false;quiet.buoyancyEnabled=false
-            for _ in 0..<4 { try balloon.substep(dt:PhysicsWorld.substepDuration,env:env,options:quiet) }
-            balloon.setUniformVelocity(.zero)
-            balloon.isTied=archive.tied
-        }
-        return (balloon,gas)
-    }
-
 }
 
 // MARK: - 材料坐标查询与弧面换算（图案叠加的批次3）
@@ -578,6 +433,7 @@ extension BalloonMeshAsset {
     /// 材料坐标系的重心。弧面映射沿「离开它」的方向拉开采样点，所以编辑器与渲染器必须用同一份。
     /// 团块形状的重心落在(0.5, 0.5)附近，但bunny这类有长附肢的会偏开，所以老老实实按`interior.uv`算。
     public var uvCentroid: Vector2 {
+        if let explicitUVCentroid { return explicitUVCentroid }
         guard !interior.uv.isEmpty else { return Vector2(x: 0.5, y: 0.5) }
         var s = Vector2.zero
         for p in interior.uv { s = s + p }
@@ -720,3 +576,134 @@ extension BalloonMeshAsset {
         return copy
     }
 }
+
+public struct NozzleDescriptor: Equatable, Sendable {
+    public var regionIndex: Int
+    public var chamberIndex: Int
+    public var knotA: Int
+    public var knotB: Int
+    public var lipA: Int
+    public var lipB: Int
+    public var rootA: Int = -1
+    public var rootB: Int = -1
+    public var transitionLength: Double = 0
+    public var knotWidthRatio: Double = 0
+    public var tipWidthRatio: Double = 0
+    public var referenceRootWidth: Double = 0
+
+    public func rootWidth(_ positions: [Vector2]) -> Double {
+        guard rootA >= 0, rootB >= 0, rootA < positions.count, rootB < positions.count else { return 0 }
+        let live = positions[rootA].distance(to: positions[rootB])
+        guard referenceRootWidth > 1e-12 else { return live }
+        return Swift.min(live, referenceRootWidth)
+    }
+
+    public func knotWidth(_ positions: [Vector2]) -> Double {
+        guard knotWidthRatio > 0 else { return 0 }
+        return rootWidth(positions) * knotWidthRatio
+    }
+
+    public func tipWidth(_ positions: [Vector2]) -> Double {
+        guard tipWidthRatio > 0 else { return 0 }
+        return rootWidth(positions) * tipWidthRatio
+    }
+
+    public init(regionIndex: Int, chamberIndex: Int, knotA: Int, knotB: Int, lipA: Int, lipB: Int) {
+        self.regionIndex = regionIndex
+        self.chamberIndex = chamberIndex
+        self.knotA = knotA
+        self.knotB = knotB
+        self.lipA = lipA
+        self.lipB = lipB
+    }
+}
+
+public struct KeyframeSet: Equatable, Sendable {
+    public var deflated: [Vector2]
+    public var standard: [Vector2]
+    public var max: [Vector2]
+    public var areaTables: [[Double]]
+
+    public init(deflated: [Vector2], standard: [Vector2], max: [Vector2], areaTables: [[Double]]) {
+        self.deflated = deflated
+        self.standard = standard
+        self.max = max
+        self.areaTables = areaTables
+    }
+
+    public static func shapeParameter(table: [Double], area a: Double) -> Double {
+        let n = table.count
+        if n < 2 { return 0 }
+        if a <= table[0] { return -1 }
+        if a >= table[n - 1] { return 1 }
+        var lo = 0, hi = n - 1
+        while hi - lo > 1 {
+            let mid = (lo + hi) / 2
+            if table[mid] <= a { lo = mid } else { hi = mid }
+        }
+        let f = (a - table[lo]) / Swift.max(table[hi] - table[lo], 1e-18)
+        let sLo = -1.0 + 2.0 * Double(lo) / Double(n - 1)
+        let sHi = -1.0 + 2.0 * Double(hi) / Double(n - 1)
+        return sLo + (sHi - sLo) * f
+    }
+
+    @inline(__always)
+    public func position(_ i: Int, s: Double) -> Vector2 {
+        if s <= 0 {
+            let t = s + 1.0
+            return deflated[i] + (standard[i] - deflated[i]) * t
+        }
+        return standard[i] + (max[i] - standard[i]) * s
+    }
+}
+
+public extension MeshInstantiation {
+    struct EdgeTopology {
+        public var nextVertex: [Int]
+        public var prevVertex: [Int]
+        public var loopOf: [Int]
+        public var edgeOwner: [Int]
+        public var restEdgeLengths: [Double]
+    }
+
+    static func buildEdgeTopology(positions: [Vector2], loops: [LoopInfo], regions: [Region]) -> EdgeTopology {
+        let n = positions.count
+        var next = Array(0..<n)
+        var prev = Array(0..<n)
+        var loopOf = [Int](repeating: 0, count: n)
+        for (li, lp) in loops.enumerated() where lp.count > 0 {
+            for k in 0..<lp.count {
+                let i = lp.start + k
+                let j = lp.start + (k + 1) % lp.count
+                next[i] = j
+                prev[j] = i
+                loopOf[i] = li
+            }
+        }
+        var l0 = (0..<n).map { i in positions[i].distance(to: positions[next[i]]) }
+        var edgeOwner = [Int](repeating: -1, count: n)
+        for (ci, region) in regions.enumerated() {
+            var edges: [Int] = []
+            let ids = region.vertexIDs
+            for k in 0..<ids.count {
+                let i = ids[k]
+                let j = ids[(k + 1) % ids.count]
+                if next[i] == j {
+                    edges.append(i)
+                    edgeOwner[i] = ci
+                } else if prev[i] == j && loopOf[i] != 0 {
+                    edges.append(j)
+                    edgeOwner[j] = ci
+                }
+            }
+            region.edgeIDs = edges
+            region.perimeter = edges.reduce(0.0) { $0 + positions[$1].distance(to: positions[next[$1]]) }
+            for e in edges {
+                l0[e] = positions[e].distance(to: positions[next[e]]) / region.lambdaStd
+            }
+            region.perimeter0 = edges.reduce(0.0) { $0 + l0[$1] }
+        }
+        return EdgeTopology(nextVertex: next, prevVertex: prev, loopOf: loopOf, edgeOwner: edgeOwner, restEdgeLengths: l0)
+    }
+}
+

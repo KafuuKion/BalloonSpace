@@ -7,6 +7,20 @@ enum LiquidReleaseBootstrap {
     static let headlessArgument = "--svg-release-headless"
     private static let dataRootEnvironmentKey = "BALLOON_SVG_RELEASE_DATA_ROOT"
     private static let applicationSupportComponent = "BalloonSpace/SVGNextCandidate-SolutionA"
+    static let applicationSupportName = applicationSupportComponent
+
+    static func validateDirectoryAncestors(_ directory: URL) throws {
+        var current = directory.standardizedFileURL
+        while current.path != "/" {
+            var info = stat()
+            if lstat(current.path, &info) == 0, (info.st_mode & mode_t(S_IFMT)) == mode_t(S_IFLNK) {
+                throw CocoaError(.fileWriteInvalidFileName)
+            }
+            let parent = current.deletingLastPathComponent()
+            if parent == current { break }
+            current = parent
+        }
+    }
     static let observationArgument = "--liquid-release-observe-loop"
     static let isHeadless = CommandLine.arguments.contains(headlessArgument)
     #if DEBUG || BALLOONSPACE_WINDOW_CAPTURE_QA
@@ -75,7 +89,7 @@ enum LiquidReleaseBootstrap {
               try seed.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else {
             throw CocoaError(.fileWriteInvalidFileName)
         }
-        try NC7OrdinaryAppCandidate.validateDirectoryAncestors(root.appendingPathComponent("runs", isDirectory: true))
+        try Self.validateDirectoryAncestors(root.appendingPathComponent("runs", isDirectory: true))
         return root
     }
 
@@ -98,7 +112,7 @@ enum LiquidReleaseBootstrap {
             guard !selected.pathComponents.contains(where: { $0 == "." || $0 == ".." }) else {
                 throw CocoaError(.fileWriteInvalidFileName)
             }
-            try NC7OrdinaryAppCandidate.validateDirectoryAncestors(selected.appendingPathComponent("runs", isDirectory: true))
+            try Self.validateDirectoryAncestors(selected.appendingPathComponent("runs", isDirectory: true))
             base = selected
             storageLocation = "explicit-headless-test"
         } else {

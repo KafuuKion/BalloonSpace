@@ -117,7 +117,7 @@ enum MenuStructure {
     /// 包围盒由快照顶点算（`Float`），世界侧用的是`SoftBalloon.boundingBox`（同一批顶点的`Double`）；
     /// 差的是`Float`的舍入，比门限附近所需的分辨率小若干个数量级，不影响判断。
     static func canMoveOnce(balloons: [BalloonSnapshot], windows: [WindowObstacle],
-                            maxOverlap: Double = PhysicsWorld.crushReleaseMaxOverlap) -> Bool {
+                            maxOverlap: Double = 0.25) -> Bool {
         balloons.contains { b in
             guard let box = boundingBox(of: b) else { return false }
             return RetreatStateMachine.canHoldManualMove(windows: windows, boundingBox: box,

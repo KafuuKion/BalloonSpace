@@ -31,15 +31,9 @@ extension AppDelegate {
     func runIPC(command: String, args: [String: IPCValue]) throws -> [String: IPCValue] {
         switch command {
         case "ping":
-            let world2 = world2DiagnosticState()
             let power = onMain { self.currentPowerPingFields() }
             return ["pong": .bool(true), "version": .string(IPCProtocol.version),
-                    "build": .string(buildRevision), "world2Authority": .string(world2.authority),
-                    "world2IsolatedPreview": .bool(world2.isolatedPreview),
-                    "world2IslandParallelism": world2.islandParallelism.map { IPCValue.number(Double($0)) } ?? .null,
-                    "world2CohortAssemblyParallelism": world2.cohortAssemblyParallelism.map(IPCValue.bool) ?? .null,
-                    "world2SparseBaseValuesBuffered": world2.sparseBaseValuesBuffered.map(IPCValue.bool) ?? .null,
-                    "world2Failure": world2.failure.map(IPCValue.string) ?? .null,
+                    "build": .string(buildRevision),
                     "powerLevel": .string(power.level),
                     "powerExplanation": .string(power.explanation),
                     "slowDownFactor": .number(Double(power.slowDownFactor)),
@@ -74,30 +68,33 @@ extension AppDelegate {
                 self.refreshScreenProbeCache()
                 return self.currentScreenProbes
             }
+            let screenValues: [IPCValue] = probes.map { p in
+                .object(["displayID": .number(Double(p.displayID)), "main": .bool(p.isMain),
+                         "x": .number(Double(p.frame.minX)), "y": .number(Double(p.frame.minY)),
+                         "width": .number(Double(p.frame.width)), "height": .number(Double(p.frame.height))])
+            }
+            let regionValues: [IPCValue] = obstacles.displays.map { r in
+                let origin = displays.toPoints(Vector2(x: r.frame.minX, y: r.frame.minY))
+                let size = displays.toPoints(Vector2(x: r.frame.width, y: r.frame.height))
+                return .object(["displayID": .number(Double(r.id)),
+                                "x": .number(Double(origin.x)), "y": .number(Double(origin.y)),
+                                "width": .number(Double(size.x)), "height": .number(Double(size.y))])
+            }
+            let outsideCount = obstacles.windows.filter { w in
+                !obstacles.displays.contains { r in
+                    w.frame.maxX > r.frame.minX && w.frame.minX < r.frame.maxX
+                        && w.frame.maxY > r.frame.minY && w.frame.minY < r.frame.maxY
+                }
+            }.count
             return ["windows": .array(list),
                     "dockBackgroundDiagnostics": try currentDockBackgroundDiagnostics(),
                     "boundsInsetPoints": .number(settingsStore.settings.windowBoundsInset),
                     "mainScreenTopPoints": .number(Double(WindowTracker.mainScreenTopPoints(screens: probes))),
                     "mainDisplayOnly": .bool(settingsStore.settings.mainDisplayOnly),
-                    "screens": .array(probes.map { p in
-                        .object(["displayID": .number(Double(p.displayID)), "main": .bool(p.isMain),
-                                 "x": .number(Double(p.frame.minX)), "y": .number(Double(p.frame.minY)),
-                                 "width": .number(Double(p.frame.width)), "height": .number(Double(p.frame.height))])
-                    }),
-                    "regions": .array(obstacles.displays.map { r in
-                        let origin = displays.toPoints(Vector2(x: r.frame.minX, y: r.frame.minY))
-                        let size = displays.toPoints(Vector2(x: r.frame.width, y: r.frame.height))
-                        return .object(["displayID": .number(Double(r.id)),
-                                        "x": .number(Double(origin.x)), "y": .number(Double(origin.y)),
-                                        "width": .number(Double(size.x)), "height": .number(Double(size.y))])
-                    }),
+                    "screens": .array(screenValues),
+                    "regions": .array(regionValues),
                     // 落在任何允许区域之外的窗口数：仅主屏时这个数等于窗口总数，就说明换算错位了
-                    "windowsOutsideRegions": .number(Double(obstacles.windows.filter { w in
-                        !obstacles.displays.contains { r in
-                            w.frame.maxX > r.frame.minX && w.frame.minX < r.frame.maxX
-                                && w.frame.maxY > r.frame.minY && w.frame.minY < r.frame.maxY
-                        }
-                    }.count)),
+                    "windowsOutsideRegions": .number(Double(outsideCount)),
                     "count": .number(Double(list.count))]
 
         case "displays":
@@ -107,11 +104,7 @@ extension AppDelegate {
             // `NSScreen`与`NSWindow`只能在主线程读，IPC在自己的队列上，所以整段同步回主线程。
             let write = args["write"]?.boolValue ?? true
             let snapshot = onMain {
-                let captured = self.captureDisplayState(reason: "balloonctl displays")
-                let world2 = self.world2DiagnosticState()
-                return DisplayDiagnostics.addingWorld2Status(to: captured,
-                                                              authority: world2.authority,
-                                                              failure: world2.failure)
+                self.captureDisplayState(reason: "balloonctl displays")
             }
             let anomalies = DisplayDiagnostics.analyze(snapshot)
             var result: [String: IPCValue] = [
@@ -174,8 +167,6 @@ extension AppDelegate {
                 "expectedDisplayScale": snapshot.expectedDisplayScale.map { IPCValue.number($0) } ?? .null,
                 "usedFallbackScale": .bool(snapshot.usedFallbackScale),
                 "renderingSuspended": .bool(snapshot.renderingSuspended),
-                "world2Authority": snapshot.world2Authority.map(IPCValue.string) ?? .null,
-                "world2Failure": snapshot.world2Failure.map(IPCValue.string) ?? .null,
                 "trackedWindowCount": .number(Double(snapshot.trackedWindowCount)),
                 "registeredShapes": .array(snapshot.registeredShapes.sorted().map { .string($0) })
             ]
@@ -414,7 +405,6 @@ extension AppDelegate {
 
         case "metrics":
             let snap = currentSnapshot()
-            let world2 = world2DiagnosticState()
             let power = onMain { self.currentPowerPingFields() }
             let cadence = onMain { self.currentFrameCadenceDiagnostics() }
             let cadenceValue = try JSONDecoder().decode(IPCValue.self, from: JSONEncoder().encode(cadence))
@@ -426,12 +416,6 @@ extension AppDelegate {
                     "cpuPercent": .number(performanceCPUPercent),
                     "gpuPercent": .number(performanceGPUPercent),
                     "physicsStepMilliseconds": .number((snap?.stepDuration ?? 0) * 1000),
-                    "world2Authority": .string(world2.authority),
-                    "world2IsolatedPreview": .bool(world2.isolatedPreview),
-                    "world2IslandParallelism": world2.islandParallelism.map { IPCValue.number(Double($0)) } ?? .null,
-                    "world2CohortAssemblyParallelism": world2.cohortAssemblyParallelism.map(IPCValue.bool) ?? .null,
-                    "world2SparseBaseValuesBuffered": world2.sparseBaseValuesBuffered.map(IPCValue.bool) ?? .null,
-                    "world2Failure": world2.failure.map(IPCValue.string) ?? .null,
                     "powerLevel": .string(power.level),
                     "powerExplanation": .string(power.explanation),
                     "slowDownFactor": .number(Double(power.slowDownFactor)),

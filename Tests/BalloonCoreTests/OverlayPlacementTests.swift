@@ -9,11 +9,15 @@ import Foundation
 /// （它必须与着色器里那一段**逐字一致**，两边各写一份是没办法的事，只能用测试对齐）。
 @Suite final class OverlayPlacementTests {
 
-    private func loadAsset(_ shape: String) throws -> BalloonMeshAsset {
+    private func loadAssetV2(_ shape: String) throws -> BalloonMeshAssetV2 {
         let url = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("Resources/meshes/\(shape).balloonmesh")
-        return try BalloonMeshAsset.load(try Data(contentsOf: url))
+            .appendingPathComponent("Resources/meshes-v2/\(shape).balloonmesh2")
+        return try BalloonMeshAssetV2.load(try Data(contentsOf: url))
+    }
+
+    private func loadAsset(_ shape: String) throws -> BalloonMeshAsset {
+        try loadAssetV2(shape).toLegacyAsset()
     }
 
     private let shapes = ["round", "heart", "treble", "notes", "donut", "bunny", "rabbit-cookie"]
@@ -98,10 +102,12 @@ import Foundation
     /// 有长附肢的形状重心会明显偏离(0.5, 0.5)，这一条顺手把「想当然用0.5」挡住。
     @Test func testUVCentroidIsTheRealCentroid() throws {
         for name in shapes {
-            guard let asset = try? loadAsset(name) else { continue }
-            var s = Vector2.zero
-            for p in asset.interior.uv { s = s + p }
-            let want = s * (1.0 / Double(asset.interior.uv.count))
+            let v2 = try loadAssetV2(name)
+            let asset = v2.toLegacyAsset()
+            let want = BalloonMeshAssetV2.areaWeightedUVCentroid(
+                standardPositions: v2.referenceOutlines.standard,
+                loops: v2.loops
+            )
             #expect(abs(asset.uvCentroid.x - want.x) <= 1e-12)
             #expect(abs(asset.uvCentroid.y - want.y) <= 1e-12)
         }
