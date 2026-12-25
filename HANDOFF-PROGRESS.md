@@ -8,9 +8,14 @@
 - 查法：`grep -n '^- 2026-12-06 21:33' docs/handoff/2d-progress-log-20261202-20261207.md`。
 - 那个文件约 19 万字，不要整篇读。
 
-## 当前重构方案与约束（2026-12-25，`refactor/2d-solver` `2.0.0 build 169`）
+## 当前重构方案与约束（2026-12-25，`refactor/2d-solver` `2.0.0 build 170`）
 
 - 完整重构方案、产品核心优先级（可爱圆润与安心互动优先）、R01–R28 及动态自检清单、历史坑位避雷、Swift 6.4.4 / `MacOSX26.sdk` 编译规范与 **2026-12-25 最新 7 族标准参考图** 见 [docs/refactor/v3-refactor-blueprint-and-constraints.md](docs/refactor/v3-refactor-blueprint-and-constraints.md)、[all7-standard-1to1-20261225.png](docs/refactor/references/all7-standard-1to1-20261225.png) 与 [all7-tristate-20261225.png](docs/refactor/references/all7-tristate-20261225.png)。
+- **2026-12-25 `2.0.0 build 170`（全 7 族肩部均匀渲染透明度、MAX 受压零跳变连续伸长与 MAX 横压直颈防折角）**：
+  - 修复全 7 族肩部渲染过透：沿既有 `standard`/`max` 轮廓逐地标段按 `restEdgeLengths` 均匀重参数化全部 7 族 `.balloonmesh2`（轮廓零改动、面积偏差 `< 0.04%`），消除 `heart`（`9.62`）、`bunny`（`8.80`）、`rabbit-cookie`（`8.70`）、`notes`（`7.11`）、`treble`（`11.40`）肩部高拉伸过透与 `donut`（`2.40 ↔ 4.95`）肩部明暗断层；7 族肩部拉伸比统一收敛至 `3.42..3.97`，真 Metal 7 族渲染图目视边缘不透明度完全均匀。
+  - 修复 MAX 刚开始被挤压时的颈部跳变伸长：`SolverV3Balloon.computeAuthoredGoal` 扣除 `0.09` 挤压死区并将 `squeezeActive` 布尔阶跃改为关于 `(overFillFront, squeezeFront)` 处处连续的平滑过渡（`[QA MaxOnset]` 全部 6 非中轴线族单帧最大伸长 `0.11~1.45 mm`，零跳变、`x = 0`）。
+  - 修复 MAX 横向挤压时的肩部折角与未压颈部异常上翘扭曲：过充/MAX 区间下 `projectShapeMatching` 与 `projectGasArea` 的颈部轴向平滑过渡到刚体拟合中轴 `fittedNeckAxis`（消除单侧受压导致的向上弯曲正反馈），配合过充态横向中轴保持、肩部弯曲连续性加强与 `bodyAtten` 颈部平滑过渡（`[QA MaxSideways]` `heart` `neckAngle=7.98°, minR=33.4mm, x=0`、`donut` `neckAngle=2.18°, minR=27.8mm, x=0`，`QA13` 60fps 视频目视直顺圆润）。
+  - 全量 Release 测试 **173/173 通过**（`BalloonSpaceAppTests` 78/78、`BalloonSolverV3Tests` 41/41、`BalloonMeshKitTests` 26/26、`BalloonCoreTests` 28/28 含 1 项预期 skip），`qa8`/`qa11`/`qa13` 与 7 族 Metal 渲染图全部目视通过。
 - **2026-12-25 `2.0.0 build 169`（消耗式颈部前沿推进、半挤压/过充初期全程圆润与 `rabbit-cookie` 颈部防歪斜）**：
   - 根治过充初期与半挤压阶段的肩部拉长圆锥、方形阶梯凸台与直颈被推远：`SolverV3Balloon.computeAuthoredGoal` 新增自动识别的直颈上缘 `neckTopJ`（7 族均为 `j = 14`），未膨胀直颈段物理长度 `LNeckPhys` 不再随 `bodyScale` 膨胀或被 `pow(front, 0.78)` 提前推长，而是随 `front: 0 -> 1` 严格消耗缩短（`tailRem = (1 - front) * LNeckPhys`）；膨胀桶半径 `rCap` 从 `rStraight` 平滑长大至 `rNeck`，结口 `j = 0..1` 贴合更新后的喉部中点并保持物理尺寸；深压超 `front = 1` 继续沿 `material.tensionAndSlope` 无硬上限伸长。
   - 以 **1-pass 空间自适应二维弧长高斯平滑**替代旧双曲 `smax`，在 `(x(s), r(s))` 弧长空间各向同性圆化肩部凹鞍（`jAnc` 锚点零外凸台阶、平底形态亦无生硬折角），同时在 `projectGasArea` 对中/轻度挤压（`neckCompressionLoad < 0.65`）门控额外轴向推力，避免提前将肩部拉成圆锥。

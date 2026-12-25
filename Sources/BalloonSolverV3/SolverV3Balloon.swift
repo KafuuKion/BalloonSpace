@@ -1122,9 +1122,11 @@ public final class SolverV3Balloon: @unchecked Sendable {
         //   with ZERO boxy shoulder step, ZERO cone, and ZERO off-axis skew (straight-neck centerline `ntMid -> km`).
         // - Beyond `front == 1.0` (`rawSqueezeDrive > 1.0`), axial elongation continues uncapped via `material.tensionAndSlope`.
         let softNorm = min(max(neckSoftness, 0.0), 100.0) / 100.0
-        let squeezeActive = neckCompressionLoad > 0.09 && softness > 0.0 && neckSoftness > 0.0
-        let squeezeDrive = squeezeActive ? neckCompressionLoad * (0.35 + 1.15 * pow(softNorm, 1.05)) : 0.0
-        let rawSqueezeDrive = max(0.0, squeezeDrive * 0.80)
+        // Subtract the 0.09 deadzone smoothly so `squeezeDrive` starts at EXACTLY 0.0 (zero jump on initial squeeze!)
+        let effLoad = (softness > 0.0 && neckSoftness > 0.0) ? max(0.0, neckCompressionLoad - 0.09) : 0.0
+        let squeezeActive = effLoad > 1e-4
+        let squeezeDrive = effLoad * (0.38 + 1.22 * pow(softNorm, 1.05))
+        let rawSqueezeDrive = max(0.0, squeezeDrive * 0.82)
         let squeezeFront = min(1.0, rawSqueezeDrive)
         let front = min(1.0, max(0.0, overFillFront + squeezeFront))
         if front > 0.005 && softness > 0.0 && (overFillFront > 0.005 || squeezeActive),
@@ -1135,8 +1137,12 @@ public final class SolverV3Balloon: @unchecked Sendable {
                 let t = min(max(x, 0.0), 1.0)
                 return t * t * (3.0 - 2.0 * t)
             }
+            @inline(__always)
+            func frontShapeFn(_ f: Double) -> Double {
+                0.24 * f + 0.76 * f * f * (2.0 - f)
+            }
 
-            let amp = overFillFront > 0.005 ? sm(front / 0.06) : sm(max(0.0, front - 0.01) / 0.08)
+            let amp = overFillFront > 0.005 ? sm(front / 0.06) : sm(front / 0.08)
             if amp > 1e-4 {
                 let s = outer.start, c = outer.count
                 let jAnc = min(neckAnchorJ, c / 3)
@@ -1172,23 +1178,20 @@ public final class SolverV3Balloon: @unchecked Sendable {
                 let tailRem = (1.0 - front) * LNeckPhys
                 let consumed = front * LNeckPhys
 
-                // Progressive elongation proportional to consumed neck (`front: 0 -> 1`), then uncapped material-governed
-                // elongation for deep compression (`rawSqueezeDrive > 1.0`):
+                // Strictly C^1 continuous elongation in BOTH `overFillFront` and `squeezeFront`:
+                // at MAX (`overFillFront == 1.0`), initial window contact starts `extSqueezePart` at EXACTLY 0.0 mm
+                // (zero discontinuous jump!), then grows smoothly and continues uncapped for `rawSqueezeDrive > 1.0`.
                 let fullExtOver = max(0.036 * effScale, unscaledMaxExtraNeckLen * 1.15 * effScale)
                 let fullExtSqueeze = (0.018 + 0.056 * pow(softNorm, 1.05)) * linearSizeScale
-                let frontShape = 0.24 * front + 0.76 * front * front * (2.0 - front)
-                let baseFullExt: Double
-                if overFillFront > 0.005 {
-                    baseFullExt = fullExtOver + (squeezeActive ? 0.55 * fullExtSqueeze : 0.0)
-                } else {
-                    baseFullExt = fullExtSqueeze
-                }
                 let tubeStretchRatio = (squeezeActive && rawSqueezeDrive > 1.0)
                     ? materialTubeSqueezeStretchRatio(excessDrive: rawSqueezeDrive - 1.0)
                     : 1.0
-                var extConsumed = baseFullExt * frontShape
+                let extOverPart = fullExtOver * frontShapeFn(overFillFront)
+                let squeezeWeight = 1.0 - 0.45 * sm(overFillFront / 0.50)
+                let extSqueezePart = fullExtSqueeze * squeezeWeight * frontShapeFn(squeezeFront)
+                var extConsumed = extOverPart + extSqueezePart
                 if tubeStretchRatio > 1.0 {
-                    extConsumed += fullExtSqueeze * 3.4 * (tubeStretchRatio - 1.0)
+                    extConsumed += fullExtSqueeze * 4.4 * (tubeStretchRatio - 1.0)
                 }
                 let Ltot = aNeckTop + consumed + extConsumed + tailRem
                 let xFc = Ltot - tailRem
@@ -1543,10 +1546,23 @@ public final class SolverV3Balloon: @unchecked Sendable {
         let tau = 0.075 / rate
         let betaBase = 1.0 - exp(-subDt / tau)
 
-        // Precompute live world axis for each detected tubular protrusion (neck + ears/limbs)
+        // Precompute live world axis for each detected tubular protrusion (neck + ears/limbs).
+        // For the neck (`tube.isNeck`), use the rigid Procrustes-fitted body neck axis so sideways compression
+        // pushing one shoulder down never creates a positive-feedback banana-curl bend on the unpressed neck!
         let overFillExcess = max(0.0, (totalMoles - cachedStdMoles) / max(cachedMaxMoles - cachedStdMoles, 1e-9))
         let effPressLoad = max(neckCompressionLoad, overFillExcess)
+        let overFillU = min(1.0, max(0.0, (overFillExcess - 0.15) / 0.35))
+        let overFillGate = overFillU * overFillU * (3.0 - 2.0 * overFillU)
+        // At normal inflation (`overFillExcess == 0`), neck relaxes smoothly from load > 0.04 (exact build-169 feel);
+        // at MAX (`overFillExcess >= 1`), delay axial relaxation to load > 0.35 so the pre-inflated MAX neck stays straight!
+        let relaxStart = 0.04 + 0.31 * overFillGate
+        let neckRelaxLoad = min(1.0, max(0.0, (neckCompressionLoad - relaxStart) / 0.45))
         let softNormNeck = min(max(neckSoftness, 0.0), 100.0) / 100.0
+        let ultraSoftAtten = 1.0 - 0.55 * min(1.0, max(0.0, (softness - 80.0) / 20.0))
+        let fittedNeckAxis = SIMD2<Double>(
+            cs * unscaledNeckAxis.x - sn * unscaledNeckAxis.y,
+            sn * unscaledNeckAxis.x + cs * unscaledNeckAxis.y
+        )
         var tubeAxes = [SIMD2<Double>](repeating: .zero, count: tubes.count)
         var tubeAllowAxialRelax = [Bool](repeating: false, count: tubes.count)
         if effPressLoad > 0.04 && !tubes.isEmpty {
@@ -1556,9 +1572,15 @@ public final class SolverV3Balloon: @unchecked Sendable {
                 let tipMid = 0.5 * (positions[tube.tipVertex] + positions[tube.tipCompanion])
                 let raw = tipMid - baseMid
                 let l = simd_length(raw)
-                if l > 1e-5 {
+                if tube.isNeck && overFillGate > 0.01 {
+                    let liveAx = l > 1e-5 ? (raw / l) : fittedNeckAxis
+                    let mixRaw = liveAx * (1.0 - overFillGate) + fittedNeckAxis * overFillGate
+                    let ml = simd_length(mixRaw)
+                    tubeAxes[ti] = ml > 1e-5 ? (mixRaw / ml) : fittedNeckAxis
+                    tubeAllowAxialRelax[ti] = neckRelaxLoad > 0.01
+                } else if l > 1e-5 {
                     tubeAxes[ti] = raw / l
-                    tubeAllowAxialRelax[ti] = true
+                    tubeAllowAxialRelax[ti] = tube.isNeck ? (neckRelaxLoad > 0.01) : true
                 }
             }
         }
@@ -1575,16 +1597,22 @@ public final class SolverV3Balloon: @unchecked Sendable {
             let localBeta = betaBase * wetScale
             var d = (lastFittedGoal[i] - positions[i]) * localBeta
             // Anisotropic axial relaxation on pressurized tubes (neck + bunny/rabbit-cookie ears + SVG limbs):
-            // relax ONLY outward axial pull-back so material-curve edge stretching governs elongation naturally,
-            // while keeping transverse shape matching at full strength to prevent sideways bloating!
+            // - Deeply squeezed tubes relax outward axial pull-back so material-curve stretching governs elongation.
+            // - Unblocked pressurized necks keep firm transverse alignment toward the rigid fitted neck axis so
+            //   sideways body compression never kinks or bends the unpressed MAX neck into an upward hook!
             let ti = vertexTubeIndex[i]
-            if ti >= 0 && tubeAllowAxialRelax[ti] {
+            if ti >= 0 {
                 let aw = vertexTubeAxialWeight[i]
                 if aw > 0.02 {
                     let ax = tubeAxes[ti]
                     let dAx = simd_dot(d, ax)
-                    if dAx < 0.0 {
-                        // Local axial edge stretch drives smooth material-curve stiffening as tube elongates
+                    if tubes[ti].isNeck && neckSoftness > 0.0 && overFillGate > 0.01
+                        && (ti >= tubeTipWallBlocked.count || !tubeTipWallBlocked[ti]) {
+                        let dPerp = d - dAx * ax
+                        let perpBoost = min(0.75, 0.85 * aw * overFillGate * ultraSoftAtten)
+                        d += perpBoost * dPerp
+                    }
+                    if tubeAllowAxialRelax[ti] && dAx < 0.0 {
                         let lPrev = simd_length(positions[i] - positions[edgePrev[i]]) / max(restEdgeLengths[edgePrev[i]], 1e-6)
                         let lNext = simd_length(positions[edgeNext[i]] - positions[i]) / max(restEdgeLengths[i], 1e-6)
                         let lamLoc = 0.5 * (lPrev + lNext)
@@ -1592,7 +1620,8 @@ public final class SolverV3Balloon: @unchecked Sendable {
                         let locRatio = max(0.0, locMat.slope / max(refMat.slope, 1.0))
                         let matHarden = min(1.0, max(0.0, (locRatio - 1.2) / 14.0))
                         let tubeComp = tubes[ti].isNeck ? (0.35 + 0.65 * softNormNeck) : 0.88
-                        let relaxFrac = min(0.88, aw * tubeComp * min(1.0, effPressLoad * 2.5) * (1.0 - 0.72 * matHarden))
+                        let loadFactor = tubes[ti].isNeck ? neckRelaxLoad : min(1.0, effPressLoad * 2.5)
+                        let relaxFrac = min(0.88, aw * tubeComp * loadFactor * (1.0 - 0.72 * matHarden))
                         d -= (relaxFrac * dAx) * ax
                     }
                 }
@@ -1750,9 +1779,23 @@ public final class SolverV3Balloon: @unchecked Sendable {
         }
         if hasFreeTube && neckCompressionLoad > 0.10 {
             let bodyAtten = 1.0 - 0.58 * min(1.0, (neckCompressionLoad - 0.10) / 0.65)
+            let overFillAtten = max(0.0, (totalMoles - cachedStdMoles) / max(cachedMaxMoles - cachedStdMoles, 1e-9))
+            let fadeU = min(1.0, max(0.0, (overFillAtten - 0.15) / 0.35))
+            let fadeGate = fadeU * fadeU * (3.0 - 2.0 * fadeU)
             for i in 0..<n {
                 let ti = vertexTubeIndex[i]
-                if ti < 0 || (ti < tubeTipWallBlocked.count && tubeTipWallBlocked[ti]) || (ti >= 0 && tubes[ti].isNeck && neckSoftness <= 0.0) {
+                let activeTube = ti >= 0
+                    && !(ti < tubeTipWallBlocked.count && tubeTipWallBlocked[ti])
+                    && !(tubes[ti].isNeck && neckSoftness <= 0.0)
+                if activeTube {
+                    if tubes[ti].isNeck && fadeGate > 0.01 {
+                        let aw = vertexTubeAxialWeight[i]
+                        let u = min(max(aw / 0.25, 0.0), 1.0)
+                        let s = u * u * (3.0 - 2.0 * u)
+                        let blended = bodyAtten + (1.0 - bodyAtten) * s
+                        invMassScratch[i] *= (1.0 - fadeGate) + blended * fadeGate
+                    }
+                } else {
                     invMassScratch[i] *= bodyAtten
                 }
             }
@@ -1798,6 +1841,14 @@ public final class SolverV3Balloon: @unchecked Sendable {
             let loadDrive = max(0.0, neckCompressionLoad - 0.12)
             if deficitFrac > 0.008 || loadDrive > 0.05 {
                 let softNormNeck = min(max(neckSoftness, 0.0), 100.0) / 100.0
+                let csFit = cos(lastFitAngle), snFit = sin(lastFitAngle)
+                let fittedNeckAxis = SIMD2<Double>(
+                    csFit * unscaledNeckAxis.x - snFit * unscaledNeckAxis.y,
+                    snFit * unscaledNeckAxis.x + csFit * unscaledNeckAxis.y
+                )
+                let overFillExcessGas = max(0.0, (totalMoles - cachedStdMoles) / max(cachedMaxMoles - cachedStdMoles, 1e-9))
+                let overFillGasU = min(1.0, max(0.0, (overFillExcessGas - 0.15) / 0.35))
+                let overFillGasGate = overFillGasU * overFillGasU * (3.0 - 2.0 * overFillGasU)
                 for (ti, tube) in tubes.enumerated() {
                     if ti < tubeTipWallBlocked.count && tubeTipWallBlocked[ti] { continue }
                     if tube.isNeck && neckSoftness <= 0.0 { continue }
@@ -1806,7 +1857,16 @@ public final class SolverV3Balloon: @unchecked Sendable {
                     let raw = tipMid - baseMid
                     let curLen = simd_length(raw)
                     guard curLen > 1e-5 else { continue }
-                    let ax = raw / curLen
+                    let liveAx = raw / curLen
+                    let ax: SIMD2<Double>
+                    if tube.isNeck && overFillGasGate > 0.01 {
+                        // At overfill/MAX, align push to rigid body fitted neck axis (zero upward banana-curl!)
+                        let mixRaw = liveAx * (1.0 - overFillGasGate) + fittedNeckAxis * overFillGasGate
+                        let ml = simd_length(mixRaw)
+                        ax = ml > 1e-5 ? (mixRaw / ml) : fittedNeckAxis
+                    } else {
+                        ax = liveAx
+                    }
                     // Estimate mean axial stretch of this tube's flanks to couple elongation directly to material curve
                     var lamSum = 0.0
                     var lamCnt = 0
@@ -1995,7 +2055,9 @@ public final class SolverV3Balloon: @unchecked Sendable {
         // 2b. Zero-rest-bias smooth bending pass anchored to `lastFittedGoal` on smooth outer non-knot vertices
         if let outer = loops.first, outer.count >= 8 {
             let s = outer.start, c = outer.count
-            let bendBeta = softness >= 100.0 ? 0.08 : 0.15
+            let bendBetaBase = softness >= 100.0 ? 0.08 : 0.15
+            let overFillB = max(0.0, (totalMoles - cachedStdMoles) / max(cachedMaxMoles - cachedStdMoles, 1e-9))
+            let shoulderSpan = min(c / 3, neckAnchorJ + 5)
             for k in 0..<c {
                 let i = s + k
                 dispScratch[i] = positions[i]
@@ -2003,6 +2065,9 @@ public final class SolverV3Balloon: @unchecked Sendable {
             for k in 3..<(c - 3) {
                 let i = s + k
                 if designCornerMask[i] { continue }
+                let jFromKnot = min(k, c - 1 - k)
+                let isShoulderZone = (overFillB > 0.25 && jFromKnot >= 4 && jFromKnot <= shoulderSpan)
+                let bendBeta = isShoulderZone ? min(0.32, bendBetaBase * 1.85) : bendBetaBase
                 let im = edgePrev[i], ip = edgeNext[i]
                 let goalSag = lastFittedGoal[i] - 0.5 * (lastFittedGoal[im] + lastFittedGoal[ip])
                 let curTarget = 0.5 * (dispScratch[im] + dispScratch[ip]) + goalSag

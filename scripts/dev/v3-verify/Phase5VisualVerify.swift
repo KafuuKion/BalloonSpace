@@ -1103,5 +1103,72 @@ func runQAVerify() throws {
         try vid.finish()
         print("  Wrote \(url.path)")
     }
+
+    // QA13: MAX Sideways Squeeze on Heart & Donut (Screenshots 3 & 4 — continuous onset + straight uncurled neck + zero shoulder kink)
+    do {
+        let url = outDir.appendingPathComponent("qa13-max-sideways-squeeze-60fps.mp4")
+        let assetH = try loadV2Asset("heart")
+        let assetD = try loadV2Asset("donut")
+        func makeSidewaysMax(_ asset: BalloonMeshAssetV2, id: Int) -> (SolverV3Balloon, Double) {
+            let b = SolverV3Balloon(id: id, asset: asset, initialLinearScale: BalloonCalibration.lambdaStd)
+            b.gravityAccel = 4.2
+            b.neckSoftness = 80.0
+            let mMax = b.referenceMoles().max
+            b.totalMoles = mMax
+            b.gas.setTotalMoles(mMax)
+            let c0 = b.areaCentroid()
+            for i in 0..<b.vertexCount {
+                let r = b.positions[i] - c0
+                let rot = SIMD2<Double>(-r.y, r.x) + c0
+                b.positions[i] = rot; b.xCur[i] = rot; b.xTilde[i] = rot; b.lastFittedGoal[i] = rot
+            }
+            let wInit = SolverV3World(balloons: [b])
+            for _ in 0..<45 { wInit.step(dt: dt, walls: []) }
+            let minY0 = b.positions.map(\.y).min() ?? 0.0
+            b.translate(by: SIMD2(-b.areaCentroid().x, -minY0))
+            let maxY0 = b.positions.map(\.y).max() ?? 0.38
+            return (b, maxY0)
+        }
+        let (bH, maxYH) = makeSidewaysMax(assetH, id: 1)
+        let (bD, maxYD) = makeSidewaysMax(assetD, id: 2)
+        let wH = SolverV3World(balloons: [bH])
+        let wD = SolverV3World(balloons: [bD])
+        let floorW = WallObstacleV3.floor(y: 0.0)
+        let vid = try P5Video(width: vw, height: vh, fps: 60, url: url)
+        let mapL: (Vector2) -> CGPoint = { p in CGPoint(x: 310.0 + CGFloat(p.x) * 680.0, y: 120.0 + CGFloat(p.y) * 680.0) }
+        let mapR: (Vector2) -> CGPoint = { p in CGPoint(x: 930.0 + CGFloat(p.x) * 680.0, y: 120.0 + CGFloat(p.y) * 680.0) }
+        for f in 0..<180 {
+            let u = min(1.0, Double(f) / 90.0)
+            let wyH = (maxYH + 0.01) - (maxYH * 0.36) * u
+            let wyD = (maxYD + 0.01) - (maxYD * 0.36) * u
+            let winH = RoundedRectSDF(rect: BoardRect(x: -0.52, y: wyH, width: 0.62, height: 0.40), cornerRadius: 0.018)
+            let winD = RoundedRectSDF(rect: BoardRect(x: -0.52, y: wyD, width: 0.62, height: 0.40), cornerRadius: 0.018)
+            wH.step(dt: dt, walls: [floorW, .roundedRect(sdf: winH)])
+            wD.step(dt: dt, walls: [floorW, .roundedRect(sdf: winD)])
+
+            vid.ctx.setFillColor(CGColor(red: 0.96, green: 0.97, blue: 0.99, alpha: 1))
+            vid.ctx.fill(CGRect(x: 0, y: 0, width: vw, height: vh))
+            for (win, mp, xMinF, xMaxF) in [(winH, mapL, CGFloat(20), CGFloat(620)), (winD, mapR, CGFloat(660), CGFloat(1260))] {
+                let p0 = mp(Vector2(x: win.rect.minX, y: win.rect.minY))
+                let p1 = mp(Vector2(x: win.rect.maxX, y: win.rect.maxY))
+                vid.ctx.setFillColor(CGColor(red: 0.22, green: 0.24, blue: 0.28, alpha: 0.85))
+                vid.ctx.fill(CGRect(x: p0.x, y: p0.y, width: p1.x - p0.x, height: p1.y - p0.y))
+                vid.ctx.setStrokeColor(CGColor(red: 0.15, green: 0.18, blue: 0.22, alpha: 0.85))
+                vid.ctx.setLineWidth(2.5)
+                vid.ctx.move(to: CGPoint(x: xMinF, y: 120)); vid.ctx.addLine(to: CGPoint(x: xMaxF, y: 120)); vid.ctx.strokePath()
+            }
+            drawLoop(vid.ctx, points: p5ToVectors(bH.positions), loops: bH.loops, transform: mapL,
+                     strokeColor: CGColor(red: 0.85, green: 0.24, blue: 0.34, alpha: 1),
+                     fillColor: CGColor(red: 0.99, green: 0.54, blue: 0.58, alpha: 0.72), lineWidth: 2.3)
+            drawLoop(vid.ctx, points: p5ToVectors(bD.positions), loops: bD.loops, transform: mapR,
+                     strokeColor: CGColor(red: 0.04, green: 0.52, blue: 0.72, alpha: 1),
+                     fillColor: CGColor(red: 0.34, green: 0.84, blue: 0.96, alpha: 0.72), lineWidth: 2.3)
+            drawLabel(vid.ctx, text: String(format: "QA13 MAX Sideways Squeeze | LEFT: Heart MAX | RIGHT: Donut MAX | t=%.2fs", Double(f) / 60.0),
+                      at: CGPoint(x: 24, y: CGFloat(vh - 34)), fontSize: 16, color: CGColor(red: 0.1, green: 0.12, blue: 0.18, alpha: 1))
+            try vid.push()
+        }
+        try vid.finish()
+        print("  Wrote \(url.path)")
+    }
     print("QA verification MP4s complete.")
 }

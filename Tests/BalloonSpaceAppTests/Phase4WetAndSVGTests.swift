@@ -283,4 +283,54 @@ struct Phase4WetAndSVGTests {
         readBGRAOverCream(texture: tex, scratchBGRA: &scratchBGRA, outRGB: &outRGB)
         try writePNG(rgb: outRGB, width: width, height: height, to: Self.outDir.appendingPathComponent("phase4-svg-v2-metal.png"))
     }
+
+    @Test("All 7 shapes render via Metal with uniform shoulder rim opacity (zero washed-out transparent band)")
+    func testAllSevenShapesMetalShoulderOpacityUniform() throws {
+        try FileManager.default.createDirectory(at: Self.outDir, withIntermediateDirectories: true)
+        guard let renderer = BalloonRenderer() else {
+            Issue.record("Metal device unavailable")
+            return
+        }
+        let specs: [(BalloonShape, BalloonColor, Vector2)] = [
+            (.round, BalloonColor(key: "rose", red: 0.98, green: 0.52, blue: 0.64, alpha: 0.88, material: "crystal"), Vector2(x: -0.60, y: 0.22)),
+            (.donut, BalloonColor(key: "cyan", red: 0.14, green: 0.80, blue: 0.96, alpha: 0.88, material: "crystal"), Vector2(x: -0.18, y: 0.22)),
+            (.heart, BalloonColor(key: "coral", red: 0.98, green: 0.40, blue: 0.44, alpha: 0.88, material: "crystal"), Vector2(x: 0.26, y: 0.22)),
+            (.bunny, BalloonColor(key: "sky", red: 0.26, green: 0.76, blue: 0.98, alpha: 0.88, material: "crystal"), Vector2(x: 0.64, y: 0.22)),
+            (.rabbitCookie, BalloonColor(key: "periwinkle", red: 0.50, green: 0.66, blue: 0.98, alpha: 0.88, material: "crystal"), Vector2(x: -0.44, y: -0.22)),
+            (.notes, BalloonColor(key: "mint", red: 0.28, green: 0.84, blue: 0.78, alpha: 0.88, material: "crystal"), Vector2(x: 0.04, y: -0.22)),
+            (.treble, BalloonColor(key: "pink", red: 0.96, green: 0.52, blue: 0.80, alpha: 0.88, material: "crystal"), Vector2(x: 0.48, y: -0.22)),
+        ]
+        for (sh, _, _) in specs {
+            let url = Self.assetsV2Dir.appendingPathComponent("\(sh.rawValue).balloonmesh2")
+            let v2 = try BalloonMeshAssetV2.load(Data(contentsOf: url))
+            renderer.register(asset: v2.toLegacyAsset())
+        }
+        let settings = PhysicsSettings()
+        let obs = ObstacleSnapshot(timestamp: 0, displays: [DisplayRegion(id: 1, frame: BoardRect(x: -1.1, y: -0.6, width: 2.2, height: 1.2))])
+        let world = SolverV3RuntimeWorld(settings: settings, assetsDirectory: Self.assetsV2Dir)
+        let cmds: [WorldCommand] = specs.map { (sh, col, pos) in
+            .positionedBirth(shape: sh, color: col, placement: PositionedBalloonBirth(position: pos, layer: .normal, neckSoftnessDefault: 50, sizeScale: 1.0))
+        }
+        var snap = world.step(dt: 1.0 / 60.0, obstacles: obs, commands: cmds)
+        for _ in 0..<2 { snap = world.step(dt: 1.0 / 60.0, obstacles: obs) }
+        #expect(snap.balloons.count == 7)
+        for b in snap.balloons {
+            let oc = b.loopSizes.first ?? b.lambdaPerVertex.count
+            for j in 15...25 {
+                #expect(b.lambdaPerVertex[j] <= 4.9, "\(b.shape) shoulder lambda spike at j=\(j): \(b.lambdaPerVertex[j])")
+                #expect(b.lambdaPerVertex[oc - 1 - j] <= 4.9, "\(b.shape) shoulder lambda spike at j=\(oc - 1 - j): \(b.lambdaPerVertex[oc - 1 - j])")
+            }
+        }
+
+        let width = 1440, height = 840
+        let tex = try makeRenderTarget(device: renderer.device, width: width, height: height)
+        let origin = Vector2(x: -0.90, y: -0.54)
+        let sizeMeters = Vector2(x: 1.80, y: 1.80 * Double(height) / Double(width))
+        let ok = renderer.render(texture: tex, balloons: snap.balloons, windows: [], origin: origin, sizeMeters: sizeMeters)
+        #expect(ok)
+        var scratchBGRA = [UInt8]()
+        var outRGB = [UInt8]()
+        readBGRAOverCream(texture: tex, scratchBGRA: &scratchBGRA, outRGB: &outRGB)
+        try writePNG(rgb: outRGB, width: width, height: height, to: Self.outDir.appendingPathComponent("all7-metal-shoulder-opacity.png"))
+    }
 }
