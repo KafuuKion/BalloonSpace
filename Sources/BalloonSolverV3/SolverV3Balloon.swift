@@ -172,6 +172,8 @@ public final class SolverV3Balloon: @unchecked Sendable {
     private let vertexTubeIndex: [Int]
     private let vertexTubeAxialWeight: [Double]
     public var tubeTipWallBlocked: [Bool]
+    /// True when the neck nozzle tip is directly touching a peer balloon (prevents knot protrusion from fighting peer repulsion).
+    internal var neckTipPeerBlocked: Bool = false
 
     public struct SelfContactRecord {
         public let vA: Int
@@ -2429,6 +2431,9 @@ public final class SolverV3Balloon: @unchecked Sendable {
     private func enforceKnotProtrusion(walls: [WallObstacleV3] = []) {
         let isPressurized = neckCompressionLoad > 0.02 || (cachedStdMoles > 1e-9 && totalMoles / cachedStdMoles > 1.04)
         guard isPressurized, let outer = loops.first, outer.count >= 24 else { return }
+        if !tubes.isEmpty && tubes[0].isNeck && !tubeTipWallBlocked.isEmpty && tubeTipWallBlocked[0] {
+            return
+        }
         let s = outer.start, c = outer.count
         if !walls.isEmpty {
             for vi in [s, s + 1, s + 2, s + c - 3, s + c - 2, s + c - 1] {
@@ -2510,7 +2515,7 @@ public final class SolverV3Balloon: @unchecked Sendable {
             let s = lp.start, c = lp.count
             let isOuter = (lIdx == 0)
 
-            for pass in 0..<6 {
+            for pass in 0..<8 {
                 var foundCrossing = false
                 var moved: [Bool] = []
 
@@ -2694,7 +2699,7 @@ public final class SolverV3Balloon: @unchecked Sendable {
         //   accumulated simultaneously so 3-layer sandwiched walls settle to midpoint equilibrium without ping-pong!
         // - Passes 1..5 run ONLY if a crossing remained (`hadCrossingThisPass`), with wall-aware ejection (free edge
         //   absorbs 100% when the opposing edge is pinned against a static window/wall).
-        for pass in 0..<6 {
+        for pass in 0..<8 {
             var passMoved = false
             var hadCrossingThisPass = false
             if pass > 0 {
@@ -2785,7 +2790,7 @@ public final class SolverV3Balloon: @unchecked Sendable {
 
                 // A2. Precomputed interior thin-beam minimum-thickness cushion (weight-normalized Jacobi with Part A!)
                 if hasInteriorPinch && runGeneralCrossing {
-                    let hInt = 0.0017 * linearSizeScale
+                    let hInt = 0.0019 * linearSizeScale
                     let hIntQuery = 0.009 * linearSizeScale
                     for kA in 18..<(c - 18) {
                         let bucket = interiorPinchBuckets[kA]
@@ -2888,7 +2893,7 @@ public final class SolverV3Balloon: @unchecked Sendable {
                 }
 
                 let maxEject = 0.0060 * linearSizeScale
-                let crossMargin = 0.0012
+                let crossMargin = hasInteriorPinch ? 0.0015 : 0.0012
                 for chA in 0..<nChunks {
                     let aStart = chA * chunkSz
                     let aEnd = min(c, aStart + chunkSz)

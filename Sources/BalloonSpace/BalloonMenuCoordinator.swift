@@ -276,8 +276,8 @@ final class BalloonMenuCoordinator: NSObject, NSMenuDelegate, NSMenuItemValidati
             controller.model.requestQuit = { [weak self] in self?.callbacks.quit() }
             controller.model.removeAllBalloons = { [weak self] in self?.removeAllBalloons() }
             controller.model.isWorldReleased = callbacks.isWorldReleased()
-            controller.model.handRotationControlsAvailable = true
-            controller.model.grabSpinControlAvailable = true
+            controller.model.handRotationControlsAvailable = false
+            controller.model.grabSpinControlAvailable = false
             controller.model.openCustomShapeDrafts = { [weak self] in self?.openCustomShapeDrafts() }
             controller.model.openDroppedBalloonSpaceFiles = { [weak self] urls in self?.callbacks.enqueueDocumentOpens(urls) }
             controller.model.preparePressureCalibration = { [weak self] in self?.callbacks.preparePressureCalibration() }

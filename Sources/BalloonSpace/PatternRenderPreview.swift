@@ -180,9 +180,12 @@ final class PatternRenderPreview {
             settings.overInflationRecoverySlider = 0
             settings.gravity = 0
             let world = SolverV3RuntimeWorld(settings: settings)
-            let snapshot = world.step(dt: dt, obstacles: obstacles,
-                                      commands: [.registerMesh(asset),
-                                                 .addBalloon(shape: shape, color: ColorPreset.defaults[0].balloonColor, count: 1)])
+            var cmds: [WorldCommand] = []
+            if shape.isCustom || world.registeredAssetsV2[shape.rawValue] == nil {
+                cmds.append(.registerMesh(asset))
+            }
+            cmds.append(.addBalloon(shape: shape, color: ColorPreset.defaults[0].balloonColor, count: 1))
+            let snapshot = world.step(dt: dt, obstacles: obstacles, commands: cmds)
             progress = Settling(shape: shape.rawValue, world: world, snapshot: snapshot, completedSteps: 0)
         }
         while progress.completedSteps < 240 {
@@ -220,7 +223,12 @@ final class PatternRenderPreview {
         guard let renderer, continueSettling() else { return nil }
         let shape = request.shape.rawValue
         if registeredAssets[shape] != request.asset {
-            renderer.register(asset: request.asset)
+            if !request.shape.isCustom,
+               let v2 = SolverV3RuntimeWorld(settings: PhysicsSettings()).registeredAssetsV2[shape] {
+                renderer.register(assetV2: v2)
+            } else {
+                renderer.register(asset: request.asset)
+            }
             registeredAssets[shape] = request.asset
             settledByShape.removeValue(forKey: shape)
             interruptedSettling.removeAll { $0.shape == shape }

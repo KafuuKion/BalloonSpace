@@ -158,6 +158,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let args = CommandLine.arguments
+        if let idx = args.firstIndex(of: "--settings-preview") {
+            NSApp.setActivationPolicy(.prohibited)
+            let outDir = (idx + 1 < args.count) ? args[idx + 1] : "\(NSTemporaryDirectory())/balloonspace-settings-preview"
+            Localization.current = settingsStore.settings.language
+            SettingsPreview.run(outputDirectory: outDir)
+            NSApp.terminate(nil)
+            return
+        }
         if args.contains(where: { Self.diagnosticArguments.contains($0) }) {
             NSApp.setActivationPolicy(.prohibited)
         }
@@ -452,7 +460,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private var meshAssetsByShape: [String: BalloonMeshAsset] {
-        Dictionary(uniqueKeysWithValues: loadedAssets.map { ($0.shape, $0) })
+        var out: [String: BalloonMeshAsset] = [:]
+        if let v2Assets = simulation?.registeredAssetsV2 {
+            for (shape, assetV2) in v2Assets {
+                out[shape] = assetV2.toLegacyAsset()
+            }
+        }
+        for asset in loadedAssets {
+            out[asset.shape] = asset
+        }
+        return out
     }
 
     private func randomBalloonCommand() -> WorldCommand {

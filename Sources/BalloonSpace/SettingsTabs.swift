@@ -2,47 +2,36 @@ import SwiftUI
 import AppKit
 import BalloonCore
 
-// MARK: - 颜色配置（需求4.1.4.2）
+// MARK: - 外观与颜色
 
 struct ColorSettingsTab: View {
     @ObservedObject var model: SettingsModel
-    @State private var selection: UUID?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(L("应用按这里配置的颜色给气球着色。指定透明度时只调整气球中间部分，轮廓边缘保持不透明。"))
-                .font(.callout).foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal)
-            HStack(spacing: 8) {
-                Text(L("颜色名称")).frame(width: 150, alignment: .leading)
-                Text(L("预览")).frame(width: 56, alignment: .leading)
-                Text(L("色值")).frame(width: 120, alignment: .leading)
-                Text(L("材质")).frame(minWidth: 110, alignment: .leading)
-            }
-            .font(.caption).foregroundStyle(.secondary)
-            .padding(.horizontal)
-            // 不用Table也不用List：Table的行值要求Identifiable（拿Binding当行值时一行都画不出来），
-            // List在macOS由NSTableView支撑，会把周围的SwiftUI内容挡在离屏截图之外。这里用纯SwiftUI的滚动列表，
-            // 选中态自己管（以上都由离屏预览`--settings-preview`实测）。
-            ScrollView {
-                VStack(spacing: 0) {
+        Form {
+            Section {
+                Text(L("应用按这里配置的颜色给气球着色。指定透明度时只调整气球中间部分，轮廓边缘保持不透明。"))
+                    .font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
                 ForEach($model.settings.colors) { $item in
                     let id = item.id
                     HStack(spacing: 8) {
-                        SettingsNameField(name: item.name) { renameColorPreset(id, to: $0) }
-                            .frame(width: 150)
                         Button {
-                            pickColor(for: item.id)
+                            pickColor(for: id)
                         } label: {
-                            RoundedRectangle(cornerRadius: 4)
+                            RoundedRectangle(cornerRadius: 5)
                                 .fill(Color(.sRGB, red: item.red, green: item.green, blue: item.blue, opacity: item.alpha))
-                                .frame(width: 48, height: 18)
-                                .overlay(RoundedRectangle(cornerRadius: 4).stroke(.secondary.opacity(0.4)))
+                                .frame(width: 28, height: 20)
+                                .overlay(RoundedRectangle(cornerRadius: 5).stroke(.secondary.opacity(0.4)))
                         }
                         .buttonStyle(.plain)
-                        .frame(width: 56, alignment: .leading)
-                        ColorValueField(preset: Binding(get: { item }, set: updateColorPreset)).frame(width: 120)
+
+                        SettingsNameField(name: item.name) { renameColorPreset(id, to: $0) }
+                            .frame(minWidth: 96, maxWidth: 132)
+
+                        ColorValueField(preset: Binding(get: { item }, set: updateColorPreset))
+                            .frame(width: 96)
+
                         Picker("", selection: $item.material) {
                             Text(L("水晶")).tag(BalloonMaterialKind.crystal)
                             Text(L("珠光")).tag(BalloonMaterialKind.pearl)
@@ -50,61 +39,114 @@ struct ColorSettingsTab: View {
                             Text(L("哑光")).tag(BalloonMaterialKind.matte)
                         }
                         .labelsHidden()
-                        .frame(minWidth: 96)
-                        // 花纹与材质是两个正交的轴（决策162）：市面上确实有「哑光玛瑙」，
-                        // 挤进一个单选就没法组合，也与需求后半段「图案与材质不冲突」的结构对不上
+                        .controlSize(.small)
+                        .frame(width: 78)
+
                         Picker("", selection: $item.pattern) {
                             Text(L("无花纹")).tag(BalloonPatternKind.none)
                             Text(L("玛瑙")).tag(BalloonPatternKind.agate)
                             Text(L("彩云")).tag(BalloonPatternKind.cloud)
                         }
                         .labelsHidden()
-                        .frame(minWidth: 96)
-                        // 「增加1个此颜色的气球」（决策167，需求方2026-09-17）：
-                        // 左键直接用随机形状，右键弹形状菜单。做成一个自绘的`NSView`是因为
-                        // SwiftUI的`Button`收不到右键，而这一行要区分左右键。
-                        AddOneBalloonButton(preset: item, shapeName: model.configurableShapeName)
-                            .frame(width: 24, height: 20)
+                        .controlSize(.small)
+                        .frame(width: 82)
+
                         Spacer(minLength: 0)
+
+                        AddOneBalloonButton(preset: item, shapeName: model.configurableShapeName)
+                            .frame(width: 22, height: 20)
+
+                        Button {
+                            removeColor(id)
+                        } label: {
+                            Image(systemName: "trash")
+                                .foregroundStyle(model.settings.colors.count <= 1 ? .tertiary : .secondary)
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(model.settings.colors.count <= 1)
+                        .help(L("移除"))
                     }
-                    .padding(.vertical, 3)
-                    .padding(.horizontal, 8)
-                    .background(selection == item.id ? Color.accentColor.opacity(0.18) : Color.clear)
-                    .clipShape(RoundedRectangle(cornerRadius: 5))
-                    .contentShape(Rectangle())
-                    .onTapGesture { selection = item.id }
+                    .padding(.vertical, 1)
                 }
+            } header: {
+                HStack(spacing: 8) {
+                    Text(L("颜色预设"))
+                    Spacer()
+                    Button(L("添加颜色")) { addColor() }
+                        .controlSize(.small)
                 }
-                .padding(.horizontal, 8)
             }
-            .frame(maxHeight: .infinity)
-            HStack {
-                Button(L("添加颜色")) { addColor() }
-                Button(L("移除")) { removeSelected() }
-                    .disabled(selection == nil || model.settings.colors.count <= 1)
-                Spacer()
+
+            Section {
+                SettingsSwitchRow(title: L("气球之间的反射与透射光"), isOn: $model.settings.lightingEnabled)
+                RenderingSettingsSlider(title: L("散射光强度"), model: model, key: \.lightingGain,
+                                        enabled: model.settings.lightingEnabled)
+                RenderingSettingsSlider(title: L("高光强度"), model: model, key: \.specularGain)
+                ValidatedIntField(title: L("每只气球最大光照演算数量"),
+                                  value: $model.settings.maxLightsPerBalloon, range: 0...8, suffix: L("只"))
+                    .disabled(!model.settings.lightingEnabled)
+                    .opacity(model.settings.lightingEnabled ? 1 : 0.5)
+                SettingsSwitchRow(
+                    title: L("窗口参与光照计算"),
+                    isOn: $model.settings.windowsAsLightSources,
+                    subtitle: L("需要屏幕录制权限：低分辨率捕捉屏幕，取各窗口的平均颜色作为光源。")
+                )
+                .disabled(!model.settings.lightingEnabled)
+                .opacity(model.settings.lightingEnabled ? 1 : 0.5)
+                if model.settings.windowsAsLightSources {
+                    SliderWithField(title: L("窗口光源倍率"), value: $model.settings.windowLightingMultiplier, range: 0.5...6,
+                                    enabled: model.settings.lightingEnabled)
+                    Text(L("浅色窗口效果不明显时调大；只放大窗口光自己的份量，不影响气球之间的光照。"))
+                        .font(.caption).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                SettingsSwitchRow(
+                    title: L("窗口光照"),
+                    isOn: $model.settings.windowLighting,
+                    subtitle: L("把气球的颜色透射到窗口边缘，画在点击穿透的前方叠层上。")
+                )
+                .disabled(!model.settings.lightingEnabled)
+                .opacity(model.settings.lightingEnabled ? 1 : 0.5)
+                SettingsSwitchRow(
+                    title: L("EDR高光"),
+                    isOn: $model.settings.edrHighlightsEnabled,
+                    subtitle: L("可用高光亮度取决于显示器和当前亮度条件。支持扩展亮度时，受光部分可超过普通白色；其余部分保持原有颜色和亮度。")
+                )
+                .disabled(!model.settings.lightingEnabled)
+                .opacity(model.settings.lightingEnabled ? 1 : 0.5)
+                SettingsSwitchRow(title: L("高光微闪（Sparkle）"), isOn: $model.settings.sparkleHighlightsEnabled)
+                    .disabled(!model.settings.lightingEnabled)
+                    .opacity(model.settings.lightingEnabled ? 1 : 0.5)
+            } header: {
+                SettingsSectionHeader(title: L("光照与高光"), model: model) { d, s in
+                    s.lightingEnabled = d.lightingEnabled
+                    s.lightingGain = d.lightingGain
+                    s.specularGain = d.specularGain
+                    s.maxLightsPerBalloon = d.maxLightsPerBalloon
+                    s.windowsAsLightSources = d.windowsAsLightSources
+                    s.windowLightingMultiplier = d.windowLightingMultiplier
+                    s.windowLighting = d.windowLighting
+                    s.edrHighlightsEnabled = d.edrHighlightsEnabled
+                    s.sparkleHighlightsEnabled = d.sparkleHighlightsEnabled
+                }
             }
-            .padding([.horizontal, .bottom])
         }
-        .padding(.top, 10)
+        .formStyle(.grouped)
     }
 
-    /// 添加颜色后以明度加色相生成默认命名（需求4.1.4.2）。
     private func addColor() {
         let hue = Double.random(in: 0..<1)
         let brightness = Double.random(in: 0.55...0.95)
         let color = NSColor(hue: hue, saturation: 0.35, brightness: brightness, alpha: 1).usingColorSpace(.sRGB)!
-        // 自动命名的颜色标成「非用户命名」：之后改色值会跟着重算名字（决策153）
         let preset = ColorPreset(name: ColorNaming.name(hue: hue, brightness: brightness),
                                  red: Double(color.redComponent), green: Double(color.greenComponent),
                                  blue: Double(color.blueComponent), nameIsCustom: false)
         model.settings.colors.append(preset)
     }
 
-    private func removeSelected() {
-        guard let selection else { return }
-        model.settings.removeColorPresetKeepingTintLinks(selection)
-        self.selection = nil
+    private func removeColor(_ id: UUID) {
+        guard model.settings.colors.count > 1 else { return }
+        model.settings.removeColorPresetKeepingTintLinks(id)
     }
 
     private func pickColor(for id: UUID) {
@@ -128,7 +170,6 @@ struct ColorSettingsTab: View {
     private func renameColorPreset(_ id: UUID, to name: String) -> String {
         guard var edited = model.settings.colors.first(where: { $0.id == id }) else { return "" }
         if edited.name != name {
-            // 用户动过名字就不再自动重算（决策153）。
             edited.nameIsCustom = true
             edited.name = name
             updateColorPreset(edited)
@@ -157,6 +198,7 @@ private struct SettingsNameField: View {
 
     var body: some View {
         TextField("", text: $draft)
+            .multilineTextAlignment(.leading)
             .focused($focused)
             .onSubmit(commit)
             .onChange(of: focused) { _, f in if !f { commit() } }
@@ -175,7 +217,7 @@ private struct SettingsNameField: View {
     }
 }
 
-/// 色值输入（需求4.1.4.2）：6位HEX按RGB、8位HEX按ARGB，都自动补`#`；`rgb()`、`rgba()`、`argb()`原样解析。
+/// 色值输入：6位HEX按RGB、8位HEX按ARGB，都自动补`#`；`rgb()`、`rgba()`、`argb()`原样解析。
 struct ColorValueField: View {
     @Binding var preset: ColorPreset
     @State private var draft = SettingsNumericDraft()
@@ -183,6 +225,7 @@ struct ColorValueField: View {
 
     var body: some View {
         TextField("", text: $draft.text)
+            .monospacedDigit()
             .focused($focused)
             .onSubmit(commit)
             .onChange(of: focused) { _, f in if !f { commit() } }
@@ -204,14 +247,12 @@ struct ColorValueField: View {
     }
 }
 
-// MARK: - 气球配置（需求4.1.4.3）
+// MARK: - 气球与互动
 
 struct BalloonSettingsTab: View {
     @ObservedObject var model: SettingsModel
-
-    private var surfaceControlsAvailable: Bool {
-        true
-    }
+    @State private var showAdvancedRetreat = false
+    @State private var showFineForceParams = false
 
     private var surfaceGestureDescription: String {
         if model.settings.surfaceGestureStyle == .cursorPull {
@@ -222,9 +263,8 @@ struct BalloonSettingsTab: View {
 
     var body: some View {
         Form {
-            // 子项6：这两个按钮移到面板最开头（需求方2026-09-17）
-            Section {
-                HStack {
+            Section(L("快速操作")) {
+                HStack(spacing: 8) {
                     Button(L("增加1只气球")) {
                         let shape = randomShape()
                         model.send([.addBalloon(shape: shape, color: randomColor(),
@@ -232,8 +272,10 @@ struct BalloonSettingsTab: View {
                     }
                     Button(L("移除所有气球")) { model.removeAllBalloons() }
                     Spacer()
+                    Button(L("自定义形状草稿") + "…") { model.openCustomShapeDrafts() }
                 }
             }
+
             Section {
                 ValidatedIntField(title: L("默认气球数量"), value: $model.settings.defaultBalloonCount, range: 0...Int.max, suffix: L("只"))
                 ValidatedIntField(title: L("最大气球数量"), value: $model.settings.maxBalloonCount, range: 1...200, suffix: L("只"))
@@ -243,40 +285,54 @@ struct BalloonSettingsTab: View {
                 }
                 Text(L("调低上限会保留已有气球，数量低于上限后才能新增。"))
                     .font(.caption).foregroundStyle(.secondary)
-                Toggle(L("启动时重置气球数量"), isOn: $model.settings.resetCountOnLaunch)
-                Toggle(L("启动时随机气球颜色"), isOn: $model.settings.randomColorOnLaunch)
-                Toggle(L("启动时随机气球类型"), isOn: $model.settings.randomShapeOnLaunch)
-                Picker(L("气球大小单位"), selection: $model.settings.sizeUnit) {
-                    Text(L("占屏幕宽度的百分比")).tag(BalloonSizeUnit.percentOfScreenWidth)
-                }
+                SettingsSwitchRow(title: L("启动时重置气球数量"), isOn: $model.settings.resetCountOnLaunch)
                 ValidatedDoubleField(title: L("默认气球大小"), value: $model.settings.defaultBalloonSizePercent,
                                      range: 0.1...100, suffix: "%")
                 if model.usesDisplayScaleFallback {
                     Text(L("无法读取主显示器的物理尺寸，当前按屏幕宽度百分比估算气球大小。"))
-                        .font(.callout).foregroundStyle(.secondary)
+                        .font(.caption).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                SectionResetButton(model: model) { d, s in
+                SliderWithField(title: L("全局尺寸倍率"), value: $model.settings.globalSizeScale,
+                                range: 0.25...4, suffix: L("倍"))
+                Text(L("乘在每个类型的尺寸倍率之上；「默认气球大小」只决定基准，不再逐球生效。"))
+                    .font(.caption).foregroundStyle(.secondary)
+            } header: {
+                SettingsSectionHeader(title: L("数量与尺寸"), model: model) { d, s in
                     s.defaultBalloonCount = d.defaultBalloonCount
                     s.maxBalloonCount = d.maxBalloonCount
                     s.resetCountOnLaunch = d.resetCountOnLaunch
-                    s.randomColorOnLaunch = d.randomColorOnLaunch
-                    s.randomShapeOnLaunch = d.randomShapeOnLaunch
-                    s.sizeUnit = d.sizeUnit
                     s.defaultBalloonSizePercent = d.defaultBalloonSizePercent
+                    s.globalSizeScale = d.globalSizeScale
                 }
             }
-            Section(L("气量")) {
-                Toggle(L("启用过充"), isOn: $model.settings.allowOverInflation)
-                // 需求方2026-09-17需求3之三：原来靠「0表示不恢复」表达关闭，不直观，拆成独立开关
-                Toggle(L("启用过充恢复"), isOn: $model.settings.overInflationRecoveryEnabled)
-                ValidatedDoubleField(title: L("过充恢复时间"), value: $model.settings.overInflationRecoverySeconds,
-                                     range: 0.01...86400, suffix: L("秒"))
-                    .disabled(!model.settings.overInflationRecoveryEnabled)
-                    .opacity(model.settings.overInflationRecoveryEnabled ? 1 : 0.5)
-                Picker(L("过充恢复位置"), selection: $model.settings.overInflationRecoveryLocation) {
-                    Text(L("球皮（均匀漏气）")).tag(RecoveryLocation.skin)
-                    Text(L("气嘴（有气体矢量）")).tag(RecoveryLocation.nozzle)
+
+            Section {
+                Text(L("默认颈部柔软度只影响新气球。数值越高，颈部越容易在受力时变形。"))
+                    .font(.caption).foregroundStyle(.secondary)
+                ForEach(model.configurableShapes, id: \.self) { shape in
+                    BalloonShapeConfigRow(model: model, shape: shape)
+                }
+            } header: {
+                SettingsSectionHeader(title: L("气球类型配置"), model: model) { d, s in
+                    s.enabledShapes = d.enabledShapes
+                    s.shapeSizeScale = d.shapeSizeScale
+                    for shape in BalloonShape.allCases {
+                        s.shapeNeckSoftnessDefault[shape.rawValue] = d.shapeNeckSoftnessDefault[shape.rawValue]
+                    }
+                }
+            }
+
+            Section {
+                SettingsSwitchRow(title: L("启用过充"), isOn: $model.settings.allowOverInflation)
+                SettingsSwitchRow(title: L("启用过充恢复"), isOn: $model.settings.overInflationRecoveryEnabled)
+                if model.settings.overInflationRecoveryEnabled {
+                    ValidatedDoubleField(title: L("过充恢复时间"), value: $model.settings.overInflationRecoverySeconds,
+                                         range: 0.01...86400, suffix: L("秒"))
+                    Picker(L("过充恢复位置"), selection: $model.settings.overInflationRecoveryLocation) {
+                        Text(L("球皮（均匀漏气）")).tag(RecoveryLocation.skin)
+                        Text(L("气嘴（有气体矢量）")).tag(RecoveryLocation.nozzle)
+                    }
                 }
                 ValidatedDoubleField(title: L("单次充气量"), value: $model.settings.singleInflateVolumeML,
                                      range: 0.000001...1e6, suffix: "mL")
@@ -293,9 +349,10 @@ struct BalloonSettingsTab: View {
                     Text(L("鼠标位置")).tag(DeflatePlacement.cursor)
                     Text(L("均匀")).tag(DeflatePlacement.uniform)
                 }
-                Toggle(L("充气时自动打结"), isOn: $model.settings.autoTieOnInflate)
-                Toggle(L("显示水位"), isOn: $model.settings.liquidSurfaceVisible)
-                SectionResetButton(model: model) { d, s in
+                SettingsSwitchRow(title: L("充气时自动打结"), isOn: $model.settings.autoTieOnInflate)
+                SettingsSwitchRow(title: L("显示水位"), isOn: $model.settings.liquidSurfaceVisible)
+            } header: {
+                SettingsSectionHeader(title: L("充放气"), model: model) { d, s in
                     s.allowOverInflation = d.allowOverInflation
                     s.overInflationRecoveryEnabled = d.overInflationRecoveryEnabled
                     s.overInflationRecoverySeconds = d.overInflationRecoverySeconds
@@ -308,22 +365,26 @@ struct BalloonSettingsTab: View {
                     s.autoTieOnInflate = d.autoTieOnInflate
                 }
             }
-            Section(L("漏气与自动充气")) {
-                Toggle(L("球皮自然漏气"), isOn: $model.settings.skinLeakEnabled)
-                SliderWithField(title: L("球皮漏气速率"), value: $model.settings.skinLeakRateML,
-                                range: 0.000001...100, suffix: "mL/s", enabled: model.settings.skinLeakEnabled,
-                                numericFormat: "%.8g")
-                Toggle(L("气嘴自然漏气"), isOn: $model.settings.nozzleLeakEnabled)
-                SliderWithField(title: L("气嘴漏气速率"), value: $model.settings.nozzleLeakRateML,
-                                range: 0.000001...100, suffix: "mL/s", enabled: model.settings.nozzleLeakEnabled,
-                                numericFormat: "%.8g")
+
+            Section {
+                SettingsSwitchRow(title: L("球皮自然漏气"), isOn: $model.settings.skinLeakEnabled)
+                if model.settings.skinLeakEnabled {
+                    SliderWithField(title: L("球皮漏气速率"), value: $model.settings.skinLeakRateML,
+                                    range: 0.000001...100, suffix: "mL/s", numericFormat: "%.8g")
+                }
+                SettingsSwitchRow(title: L("气嘴自然漏气"), isOn: $model.settings.nozzleLeakEnabled)
+                if model.settings.nozzleLeakEnabled {
+                    SliderWithField(title: L("气嘴漏气速率"), value: $model.settings.nozzleLeakRateML,
+                                    range: 0.000001...100, suffix: "mL/s", numericFormat: "%.8g")
+                }
                 Picker(L("自动充气位置"), selection: $model.settings.autoInflatePlacement) {
                     Text(L("均匀")).tag(GasPlacement.uniform)
                     Text(L("气嘴")).tag(GasPlacement.nozzle)
                 }
                 SliderWithField(title: L("自动充气速率"), value: $model.settings.autoInflateRateML,
                                 range: 0.000001...5000, suffix: "mL/s")
-                SectionResetButton(model: model) { d, s in
+            } header: {
+                SettingsSectionHeader(title: L("漏气与自动充气"), model: model) { d, s in
                     s.skinLeakEnabled = d.skinLeakEnabled
                     s.skinLeakRateML = d.skinLeakRateML
                     s.nozzleLeakEnabled = d.nozzleLeakEnabled
@@ -332,36 +393,38 @@ struct BalloonSettingsTab: View {
                     s.autoInflateRateML = d.autoInflateRateML
                 }
             }
-            Section(L("退避与柔软程度")) {
+
+            Section {
+                SliderWithField(title: L("全局气球柔软程度"), value: $model.settings.softness, range: 0...100)
                 SliderWithField(title: L("窗口边界内缩（点）"), value: $model.settings.windowBoundsInset, range: 0...60)
                 SliderWithField(title: L("最大挤压量（窗口）"), value: $model.settings.maxSqueeze, range: 0...100)
-                // 与上面那条量的不是同一件事：上面是被压掉的宽度比例，这条是面积亏空。
-                // 半进半出的气球宽度只被压掉一点点，却已经丢了一半面积（决策164、166）。
-                SliderWithField(title: L("最大面积亏空（窗口）"), value: $model.settings.maxAreaDeficit, range: 0...100)
-                SliderWithField(title: L("最大挤压量（气球之间）"), value: $model.settings.maxBalloonSqueeze, range: 0...100)
                 SliderWithField(title: L("退避遮盖阈值"), value: $model.settings.retreatCoverage, range: 5...100, suffix: "%")
                 Text(L("窗口盖住气球的这个比例时它就退避。另有一条无条件规则：窗口层可用面积装不下这些气球时全部退避。"))
-                    .font(.callout).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                SliderWithField(title: L("退避与窗口遮盖恢复步长上限"), value: $model.settings.maxFrameDisplacementMM,
-                                range: 1...1000, suffix: "mm")
-                Text(L("仅限制退避和窗口遮盖恢复时自动移动的距离。窗口推动、拖动等实际位移可能更大。"))
-                    .font(.callout).foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                Toggle(L("允许向窗口后方退避"), isOn: $model.settings.retreatBehindEnabled)
-                SliderWithField(title: L("窗口后方退避概率"), value: $model.settings.retreatBehindProbability, range: 0...100,
-                                suffix: "%", enabled: model.settings.retreatBehindEnabled)
-                Toggle(L("允许向窗口前方退避"), isOn: $model.settings.retreatFrontEnabled)
-                // 两者都勾选时前方由后方实时算出，界面禁用但仍回填（需求4.1.4.3）
-                SliderWithField(title: L("窗口前方退避概率"), value: $model.settings.retreatFrontProbability, range: 0...100,
-                                suffix: "%",
-                                enabled: model.settings.retreatFrontEnabled && !model.settings.retreatBehindEnabled)
-                SliderWithField(title: L("全局气球柔软程度"), value: $model.settings.softness, range: 0...100)
-                SectionResetButton(model: model) { d, s in
+                SettingsSwitchRow(title: L("允许向窗口后方退避"), isOn: $model.settings.retreatBehindEnabled)
+                if model.settings.retreatBehindEnabled {
+                    SliderWithField(title: L("窗口后方退避概率"), value: $model.settings.retreatBehindProbability, range: 0...100,
+                                    suffix: "%")
+                }
+                SettingsSwitchRow(title: L("允许向窗口前方退避"), isOn: $model.settings.retreatFrontEnabled)
+                if model.settings.retreatFrontEnabled {
+                    SliderWithField(title: L("窗口前方退避概率"), value: $model.settings.retreatFrontProbability, range: 0...100,
+                                    suffix: "%", enabled: !model.settings.retreatBehindEnabled)
+                }
+                DisclosureGroup(L("高级避让参数"), isExpanded: $showAdvancedRetreat) {
+                    SliderWithField(title: L("最大面积亏空（窗口）"), value: $model.settings.maxAreaDeficit, range: 0...100)
+                    SliderWithField(title: L("退避与窗口遮盖恢复步长上限"), value: $model.settings.maxFrameDisplacementMM,
+                                    range: 1...1000, suffix: "mm")
+                    Text(L("仅限制退避和窗口遮盖恢复时自动移动的距离。窗口推动、拖动等实际位移可能更大。"))
+                        .font(.caption).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            } header: {
+                SettingsSectionHeader(title: L("窗口避让与柔软度"), model: model) { d, s in
                     s.windowBoundsInset = d.windowBoundsInset
                     s.maxSqueeze = d.maxSqueeze
                     s.maxAreaDeficit = d.maxAreaDeficit
-                    s.maxBalloonSqueeze = d.maxBalloonSqueeze
                     s.retreatCoverage = d.retreatCoverage
                     s.maxFrameDisplacementMM = d.maxFrameDisplacementMM
                     s.retreatBehindEnabled = d.retreatBehindEnabled
@@ -371,41 +434,24 @@ struct BalloonSettingsTab: View {
                     s.softness = d.softness
                 }
             }
-            Section(L("按压与拉扯")) {
-                Picker(L("球皮手势"), selection: surfaceControlsAvailable ? $model.settings.surfaceGestureStyle : .constant(.cursorPull)) {
+
+            Section {
+                Picker(L("球皮手势"), selection: $model.settings.surfaceGestureStyle) {
                     Text(L("拉扯光标处的球皮")).tag(SurfaceGestureStyle.cursorPull)
                     Text(L("沿法向按压或拉扯")).tag(SurfaceGestureStyle.normalPress)
                 }
-                .disabled(!surfaceControlsAvailable)
                 Text(surfaceGestureDescription)
-                    .font(.callout).foregroundStyle(.secondary)
-                if model.handRotationControlsAvailable {
-                    Toggle(L("允许通过命令行拖移气球时旋转"), isOn: $model.settings.allowRotationWhileMoving)
+                    .font(.caption).foregroundStyle(.secondary)
+                SliderWithField(title: L("按压力度"), value: $model.settings.surfaceForceNewtons, range: 0...50, suffix: "N")
+                SliderWithField(title: L("加力键倍率"), value: $model.settings.surfaceForceBoostMultiplier, range: 1...5, suffix: L("倍"))
+                DisclosureGroup(L("精细施力参数"), isExpanded: $showFineForceParams) {
+                    SliderWithField(title: L("受力面宽度"), value: $model.settings.surfaceForcePatchWidthMM, range: 1...500, suffix: "mm")
+                    SliderWithField(title: L("力度斜坡时长"), value: $model.settings.surfaceForceRampSeconds, range: 0...5, suffix: L("秒"))
+                    SliderWithField(title: L("最大内陷比例"), value: $model.settings.surfaceForceMaxDepthFraction, range: 0.05...0.9)
                 }
-                if model.handRotationControlsAvailable || model.grabSpinControlAvailable {
-                    Toggle(L("抓取时允许气球自转"), isOn: $model.settings.allowSpinWhileGrabbed)
-                }
-                SliderWithField(title: L("按压力度"), value: $model.settings.surfaceForceNewtons, range: 0...50, suffix: "N", enabled: surfaceControlsAvailable)
-                SliderWithField(title: L("加力键倍率"), value: $model.settings.surfaceForceBoostMultiplier, range: 1...5, suffix: L("倍"), enabled: surfaceControlsAvailable)
-                SliderWithField(title: L("受力面宽度"), value: $model.settings.surfaceForcePatchWidthMM, range: 1...500, suffix: "mm", enabled: surfaceControlsAvailable)
-                SliderWithField(title: L("力度斜坡时长"), value: $model.settings.surfaceForceRampSeconds, range: 0...5, suffix: L("秒"), enabled: surfaceControlsAvailable)
-                SliderWithField(title: L("最大内陷比例"), value: $model.settings.surfaceForceMaxDepthFraction, range: 0.05...0.9, enabled: surfaceControlsAvailable)
-                SectionResetButton(model: model) { d, s in
-                    s.allowRotationWhileMoving = d.allowRotationWhileMoving
-                    s.allowSpinWhileGrabbed = d.allowSpinWhileGrabbed
-                    if surfaceControlsAvailable {
-                        s.surfaceGestureStyle = d.surfaceGestureStyle
-                        s.surfaceForceNewtons = d.surfaceForceNewtons
-                        s.surfaceForceBoostMultiplier = d.surfaceForceBoostMultiplier
-                        s.surfaceForcePatchWidthMM = d.surfaceForcePatchWidthMM
-                        s.surfaceForceRampSeconds = d.surfaceForceRampSeconds
-                        s.surfaceForceMaxDepthFraction = d.surfaceForceMaxDepthFraction
-                    }
-                }
-            }
-            Section(L("鼠标修饰键")) {
+                Divider()
                 Text(L("左键一律是抓住；下面的修饰键决定按住左键时做什么。"))
-                    .font(.callout).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(.secondary)
                 ModifierComboRow(title: L("按压"), combo: $model.settings.interactionBindings.press)
                 ModifierComboRow(title: L("拉扯"), combo: $model.settings.interactionBindings.pull)
                 ModifierComboRow(title: L("加力"), combo: $model.settings.interactionBindings.boost)
@@ -413,58 +459,17 @@ struct BalloonSettingsTab: View {
                 ModifierComboRow(title: L("放气一次"), combo: $model.settings.interactionBindings.deflateOnce)
                 ModifierComboRow(title: L("右键菜单附加键"), combo: $model.settings.interactionBindings.contextMenu)
                 if let clash = model.bindingConflict {
-                    Text(clash).font(.callout).foregroundStyle(.orange)
+                    Text(clash).font(.caption).foregroundStyle(.orange)
                 }
-                SectionResetButton(model: model) { d, s in s.interactionBindings = d.interactionBindings }
-            }
-            Section(L("气球类型配置")) {
-                Button(L("自定义形状草稿") + "…") { model.openCustomShapeDrafts() }
-                Text(L(CustomShapeAuthoringProvider.availableInProfile ? "保存SVG草稿后，可生成、预览并显式添加候选气球。" : "这里保存SVG轮廓和选择，尚不能添加为气球。"))
-                    .font(.callout).foregroundStyle(.secondary)
-                // 子项2：全局尺寸modifier，放在类型配置最上方（需求方2026-09-17）
-                SliderWithField(title: L("全局尺寸倍率"), value: $model.settings.globalSizeScale,
-                                range: 0.25...4, suffix: L("倍"))
-                Text(L("乘在每个类型的尺寸倍率之上；「默认气球大小」只决定基准，不再逐球生效。"))
-                    .font(.callout).foregroundStyle(.secondary)
-                Text(L("默认颈部柔软度只影响新气球。数值越高，颈部越容易在受力时变形。"))
-                    .font(.callout).foregroundStyle(.secondary)
-                ForEach(model.configurableShapes, id: \.self) { shape in
-                    Toggle(isOn: Binding(
-                        get: { model.settings.enabledShapes.contains(shape) },
-                        set: { on in
-                            var set = model.settings.enabledShapes
-                            if on { if !set.contains(shape) { set.append(shape) } } else { set.removeAll { $0 == shape } }
-                            model.settings.enabledShapes = set.isEmpty ? [shape] : set
-                        })) {
-                        HStack {
-                            Text("\(model.configurableShapeName(shape)) (\(shape.rawValue))")
-                            if !model.availableShapes.contains(shape) {
-                                Text(L("缺少资产")).font(.caption).foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                            // 两处入口、一份数据（方案§6.1）：点了直接切到「图案配置」页签并选中该形状，
-                            // 不重复一份图案编辑UI在这里。
-                            Button(L("图案") + "…") {
-                                model.patternJumpShape = shape
-                                model.selectedTab = .patterns
-                            }
-                            .buttonStyle(.link)
-                        }
-                    }
-                    SliderWithField(title: L("　尺寸倍率"), value: Binding(
-                        get: { model.settings.shapeSizeScale[shape.rawValue] ?? 1.0 },
-                        set: { model.settings.shapeSizeScale[shape.rawValue] = $0 }), range: 0.25...4, suffix: L("倍"))
-                    SliderWithField(title: L("　默认颈部柔软度"), value: Binding(
-                        get: { model.settings.shapeNeckSoftnessDefault[shape.rawValue] ?? 50 },
-                        set: { model.settings.shapeNeckSoftnessDefault[shape.rawValue] = $0 }), range: 0...100, enabled: !shape.isCustom)
-                }
-                SectionResetButton(model: model) { d, s in
-                    s.globalSizeScale = d.globalSizeScale
-                    s.enabledShapes = d.enabledShapes
-                    s.shapeSizeScale = d.shapeSizeScale
-                    for shape in BalloonShape.allCases {
-                        s.shapeNeckSoftnessDefault[shape.rawValue] = d.shapeNeckSoftnessDefault[shape.rawValue]
-                    }
+            } header: {
+                SettingsSectionHeader(title: L("球皮交互与修饰键"), model: model) { d, s in
+                    s.surfaceGestureStyle = d.surfaceGestureStyle
+                    s.surfaceForceNewtons = d.surfaceForceNewtons
+                    s.surfaceForceBoostMultiplier = d.surfaceForceBoostMultiplier
+                    s.surfaceForcePatchWidthMM = d.surfaceForcePatchWidthMM
+                    s.surfaceForceRampSeconds = d.surfaceForceRampSeconds
+                    s.surfaceForceMaxDepthFraction = d.surfaceForceMaxDepthFraction
+                    s.interactionBindings = d.interactionBindings
                 }
             }
         }
@@ -482,12 +487,61 @@ struct BalloonSettingsTab: View {
     }
 }
 
-// MARK: - 物理配置（需求4.1.4.4）
+/// 单类气球折叠配置行：默认紧凑展示启用开关、名称、当前倍率、图案跳转，展开后调节尺寸倍率与颈部柔软度。
+private struct BalloonShapeConfigRow: View {
+    @ObservedObject var model: SettingsModel
+    let shape: BalloonShape
+    @State private var expanded = false
+
+    private var sizeScale: Double { model.settings.shapeSizeScale[shape.rawValue] ?? 1.0 }
+    private var neckSoftness: Double { model.settings.shapeNeckSoftnessDefault[shape.rawValue] ?? 50 }
+
+    var body: some View {
+        DisclosureGroup(isExpanded: $expanded) {
+            SliderWithField(title: L("尺寸倍率"), value: Binding(
+                get: { model.settings.shapeSizeScale[shape.rawValue] ?? 1.0 },
+                set: { model.settings.shapeSizeScale[shape.rawValue] = $0 }), range: 0.25...4, suffix: L("倍"))
+            SliderWithField(title: L("颈部柔软度"), value: Binding(
+                get: { model.settings.shapeNeckSoftnessDefault[shape.rawValue] ?? 50 },
+                set: { model.settings.shapeNeckSoftnessDefault[shape.rawValue] = $0 }), range: 0...100, enabled: !shape.isCustom)
+        } label: {
+            HStack(spacing: 8) {
+                Toggle("", isOn: Binding(
+                    get: { model.settings.enabledShapes.contains(shape) },
+                    set: { on in
+                        var set = model.settings.enabledShapes
+                        if on { if !set.contains(shape) { set.append(shape) } } else { set.removeAll { $0 == shape } }
+                        model.settings.enabledShapes = set.isEmpty ? [shape] : set
+                    }))
+                    .toggleStyle(.switch)
+                    .labelsHidden()
+                    .controlSize(.mini)
+                Text(model.configurableShapeName(shape))
+                if !model.availableShapes.contains(shape) {
+                    Text(L("缺少资产")).font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 8)
+                Text(String(format: "%.2f× · %@ %.0f", sizeScale, L("颈部"), neckSoftness))
+                    .font(.caption)
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+                Button(L("图案") + "…") {
+                    model.patternJumpShape = shape
+                    model.selectedTab = .patterns
+                }
+                .buttonStyle(.link)
+                .controlSize(.small)
+            }
+        }
+    }
+}
+
+// MARK: - 物理与材质
 
 struct PhysicsSettingsTab: View {
     @ObservedObject var model: SettingsModel
+    @State private var showAdvancedMaterial = false
 
-    /// 自定义气体的颜色标记取色（IF-5）。只给界面认人用，不参与任何物理。
     private func pickGasColor(at index: Int) {
         guard model.settings.customGases.indices.contains(index) else { return }
         let g = model.settings.customGases[index]
@@ -500,11 +554,8 @@ struct PhysicsSettingsTab: View {
         }
     }
 
-    private var gravityRange: ClosedRange<Double> {
-        return NC7StableValidation.gravityRange
-    }
+    private var gravityRange: ClosedRange<Double> { NC7StableValidation.gravityRange }
 
-    /// 米制字段在界面上用毫米（决策159）：平铺尺寸是几十毫米，用米填会是0.07这种数。
     private func mmBinding(_ path: WritableKeyPath<LatexProperties, Double>) -> Binding<Double> {
         Binding(get: { model.settings.latex[keyPath: path] * 1000 },
                 set: { model.settings.latex[keyPath: path] = $0 * 1e-3 })
@@ -513,14 +564,16 @@ struct PhysicsSettingsTab: View {
     var body: some View {
         Form {
             Section {
-                HStack {
+                HStack(spacing: 8) {
                     ValidatedDoubleField(title: L("环境重力"), value: $model.settings.gravity, range: gravityRange, suffix: "m/s²")
                     Button(L("回到地球")) { model.settings.gravity = PhysicsConstants.standardGravity }
+                        .controlSize(.small)
                 }
-                HStack {
+                HStack(spacing: 8) {
                     ValidatedDoubleField(title: L("环境气压"), value: $model.settings.ambientPressure,
                                          range: 0...1e9, suffix: "Pa")
                     Button(L("回到地球")) { model.settings.ambientPressure = PhysicsConstants.standardAtmosphere }
+                        .controlSize(.small)
                 }
                 Picker(L("环境气体类型"), selection: $model.settings.ambientMedium) {
                     ForEach(GasSpecies.allCases, id: \.self) { Text(L($0.displayName)).tag($0) }
@@ -538,7 +591,8 @@ struct PhysicsSettingsTab: View {
                 }
                 SliderWithField(title: L("气球间摩擦力"), value: $model.settings.balloonFriction, range: 0...100)
                 SliderWithField(title: L("窗口摩擦力"), value: $model.settings.windowFriction, range: 0...100)
-                SectionResetButton(model: model) { d, s in
+            } header: {
+                SettingsSectionHeader(title: L("物理环境"), model: model) { d, s in
                     s.gravity = d.gravity
                     s.ambientPressure = d.ambientPressure
                     s.ambientMedium = d.ambientMedium
@@ -547,215 +601,198 @@ struct PhysicsSettingsTab: View {
                     s.windowFriction = d.windowFriction
                 }
             }
-            Section(L("过渡")) {
-                ValidatedDoubleField(title: L("大幅变更过渡时长"), value: $model.settings.majorChangeTransitionSeconds,
-                                     range: 0.5...Double.greatestFiniteMagnitude, suffix: L("秒"))
-                ValidatedDoubleField(title: L("单次充气平滑时长"), value: $model.settings.singlePuffSmoothingSeconds,
-                                     range: 0...60, suffix: L("秒"))
-                SectionResetButton(model: model) { d, s in
+
+            Section {
+                HStack(spacing: 8) {
+                    Button(L("材料曲线库…")) { model.showsMaterialCurveLibrary = true }
+                    Spacer()
+                    Text(String(format: L("推出：λ_std %.3f，λ_max %.3f，未拉伸厚度 %.3f mm"),
+                                model.settings.latex.lambdaStd, model.settings.latex.lambdaMax,
+                                model.settings.latex.unstretchedThickness * 1000))
+                        .font(.caption).foregroundStyle(.secondary)
+                        .monospacedDigit()
+                }
+                Text(L("编辑单调张力曲线并预览球形压力；选中后应用于后续新增气球。"))
+                    .font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                DisclosureGroup(L("高级材料与过渡参数"), isExpanded: $showAdvancedMaterial) {
+                    Text(L("以下尺寸是球皮材料的标定参考，用于推导标准与极限参考拉伸比和未拉伸厚度；不直接改变各形状的轮廓尺寸。修改仅作用于之后出生的气球，已有气球保留出生参数。"))
+                        .font(.caption).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    ValidatedDoubleField(title: L("平铺主体宽度"), value: mmBinding(\.flatBodyWidth), range: 1...2000, suffix: "mm")
+                    ValidatedDoubleField(title: L("平铺主体长度"), value: mmBinding(\.flatBodyLength), range: 1...2000, suffix: "mm")
+                    ValidatedDoubleField(title: L("平铺全长（含气嘴）"), value: mmBinding(\.flatTotalLength), range: 1...2000, suffix: "mm")
+                    ValidatedDoubleField(title: L("平铺气嘴宽度"), value: mmBinding(\.flatNeckWidth), range: 0.1...2000, suffix: "mm")
+                    ValidatedDoubleField(title: L("标准状态主体宽度"), value: mmBinding(\.standardBodyWidth), range: 1...5000, suffix: "mm")
+                    ValidatedDoubleField(title: L("极限状态主体宽度"), value: mmBinding(\.maxBodyWidth), range: 1...5000, suffix: "mm")
+                    ValidatedDoubleField(title: L("乳胶质量"), value: Binding(
+                        get: { model.settings.latex.latexMass * 1000 },
+                        set: { model.settings.latex.latexMass = $0 * 1e-3 }), range: 0.01...1000, suffix: "g")
+                    ValidatedDoubleField(title: L("乳胶密度"), value: $model.settings.latex.latexDensity,
+                                         range: 100...5000, suffix: "kg/m³")
+                    ValidatedDoubleField(title: L("Mooney-Rivlin C1"), value: Binding(
+                        get: { model.settings.latex.c1 / 1e6 },
+                        set: { model.settings.latex.c1 = $0 * 1e6 }), range: 0.001...100, suffix: "MPa")
+                    ValidatedDoubleField(title: L("Mooney-Rivlin C2"), value: Binding(
+                        get: { model.settings.latex.c2 / 1e6 },
+                        set: { model.settings.latex.c2 = $0 * 1e6 }), range: 0.0001...100, suffix: "MPa")
+                    ValidatedDoubleField(title: L("有限拉伸硬化指数"), value: $model.settings.latex.hardenExponent,
+                                         range: 1...20)
+                    Divider()
+                    ValidatedDoubleField(title: L("大幅变更过渡时长"), value: $model.settings.majorChangeTransitionSeconds,
+                                         range: 0.5...Double.greatestFiniteMagnitude, suffix: L("秒"))
+                    ValidatedDoubleField(title: L("单次充气平滑时长"), value: $model.settings.singlePuffSmoothingSeconds,
+                                         range: 0...60, suffix: L("秒"))
+                }
+            } header: {
+                SettingsSectionHeader(title: L("乳胶与材料曲线"), model: model) { d, s in
+                    s.latex = d.latex
                     s.majorChangeTransitionSeconds = d.majorChangeTransitionSeconds
                     s.singlePuffSmoothingSeconds = d.singlePuffSmoothingSeconds
                 }
             }
-            Section(L("气体类型配置")) {
+
+            Section {
                 Text(L("摩尔质量可改；改了立刻对所有气球生效（压差、浮力与喷流都读这个量）。"))
-                    .font(.callout).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                // 内置五种：只能改摩尔质量，不能删也不能改名（IPC协议、存档与设置键都认它们的名字）
                 ForEach(GasSpecies.builtInDefinitions, id: \.id) { d in
                     let species = GasSpecies(rawValue: d.id) ?? .air
-                    HStack {
-                        Text(L(d.name)).frame(width: 110, alignment: .leading)
-                        Text(d.isLiquid ? L("液体") : L("气体")).foregroundStyle(.secondary).frame(width: 48, alignment: .leading)
+                    HStack(spacing: 8) {
+                        Text(L(d.name)).frame(width: 96, alignment: .leading)
+                        Text(d.isLiquid ? L("液体") : L("气体"))
+                            .font(.caption).foregroundStyle(.secondary)
+                            .frame(width: 42, alignment: .leading)
+                        Spacer(minLength: 4)
                         ValidatedDoubleField(title: L("摩尔质量"), value: Binding(
                             get: { model.settings.gasMolarMassGramsPerMole[d.id] ?? d.molarMass * 1000 },
                             set: { model.settings.gasMolarMassGramsPerMole[d.id] = $0 }),
-                            range: 0.01...1000, suffix: "g/mol", showsTitle: false)
+                            range: 0.01...1000, suffix: "g/mol", fieldWidth: 74, showsTitle: false)
                         Text(String(format: L("出厂") + " %.2f", species.builtInMolarMass * 1000))
-                            .font(.caption).foregroundStyle(.secondary)
+                            .font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                            .frame(width: 78, alignment: .trailing)
                     }
                 }
-                SectionResetButton(model: model) { d, s in s.gasMolarMassGramsPerMole = d.gasMolarMassGramsPerMole }
+            } header: {
+                SettingsSectionHeader(title: L("内置气体"), model: model) { d, s in
+                    s.gasMolarMassGramsPerMole = d.gasMolarMassGramsPerMole
+                }
             }
-            Section(L("自定义气体")) {
-                Text(L("名字就是标识：右键菜单、菜单栏与balloonctl的gas --species都用它。还有气球装着的气体不能删、也不能改名。"))
-                    .font(.callout).foregroundStyle(.secondary)
+
+            Section {
+                Text(L("名字将显示在菜单与存档中；还有气球装着的气体不能删除或改名。"))
+                    .font(.caption).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                // 用下标做ForEach的身份：名字本身就是标识，拿它当id的话每敲一个字这一行就会被当成新行重建，
-                // 输入框当场失去焦点（颜色页那边用的是稳定的UUID，这里没有这样一个东西）
                 ForEach(model.settings.customGases.indices, id: \.self) { i in
                     let blocked = model.settings.customGasBlockingReason(at: i, inUse: model.gasSpeciesInUse())
                     let issue = model.settings.customGasNameIssue(at: i)
-                    HStack {
-                        SettingsNameField(name: model.settings.customGases[i].name) { draft in
-                            guard model.settings.customGases.indices.contains(i) else { return "" }
-                            var next = model.settings
-                            if let reason = next.renameCustomGas(at: i, to: draft, inUse: model.gasSpeciesInUse()) {
-                                model.settingsSaveError = L(reason)
-                            } else if next != model.settings {
-                                model.settings = next
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(spacing: 8) {
+                            SettingsNameField(name: model.settings.customGases[i].name) { draft in
+                                guard model.settings.customGases.indices.contains(i) else { return "" }
+                                var next = model.settings
+                                if let reason = next.renameCustomGas(at: i, to: draft, inUse: model.gasSpeciesInUse()) {
+                                    model.settingsSaveError = L(reason)
+                                } else if next != model.settings {
+                                    model.settings = next
+                                }
+                                return model.settings.customGases.indices.contains(i) ? model.settings.customGases[i].name : ""
                             }
-                            return model.settings.customGases.indices.contains(i) ? model.settings.customGases[i].name : ""
-                        }
-                        .frame(width: 110)
-                        .disabled(blocked != nil)
-                        ValidatedDoubleField(title: L("摩尔质量"),
-                                             value: $model.settings.customGases[i].molarMassGramsPerMole,
-                                             range: 0.01...1000, suffix: "g/mol", showsTitle: false)
-                        Toggle(L("颜色标记"), isOn: $model.settings.customGases[i].hasColorTag)
-                        Button {
-                            pickGasColor(at: i)
-                        } label: {
-                            RoundedRectangle(cornerRadius: 4)
-                                .fill(Color(.sRGB, red: model.settings.customGases[i].red,
-                                            green: model.settings.customGases[i].green,
-                                            blue: model.settings.customGases[i].blue, opacity: 1))
-                                .frame(width: 32, height: 16)
-                                .overlay(RoundedRectangle(cornerRadius: 4).stroke(.secondary.opacity(0.4)))
-                        }
-                        .buttonStyle(.plain)
-                        .disabled(!model.settings.customGases[i].hasColorTag)
-                        // 按钮已经按`blocked`禁用了，这里再走一次模型层判据：真正的口径在模型里，
-                        // 界面只是把它显示出来（禁用状态是照着上一帧快照算的，中间这一下气体可能又被用上了）
-                        Button(L("删除")) { model.settings.removeCustomGas(at: i, inUse: model.gasSpeciesInUse()) }
+                            .frame(width: 100)
                             .disabled(blocked != nil)
+                            ValidatedDoubleField(title: L("摩尔质量"),
+                                                 value: $model.settings.customGases[i].molarMassGramsPerMole,
+                                                 range: 0.01...1000, suffix: "g/mol", fieldWidth: 72, showsTitle: false)
+                            Toggle(L("颜色标记"), isOn: $model.settings.customGases[i].hasColorTag)
+                                .toggleStyle(.checkbox)
+                            Button {
+                                pickGasColor(at: i)
+                            } label: {
+                                RoundedRectangle(cornerRadius: 4)
+                                    .fill(Color(.sRGB, red: model.settings.customGases[i].red,
+                                                green: model.settings.customGases[i].green,
+                                                blue: model.settings.customGases[i].blue, opacity: 1))
+                                    .frame(width: 28, height: 16)
+                                    .overlay(RoundedRectangle(cornerRadius: 4).stroke(.secondary.opacity(0.4)))
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(!model.settings.customGases[i].hasColorTag)
+                            Spacer(minLength: 0)
+                            Button {
+                                model.settings.removeCustomGas(at: i, inUse: model.gasSpeciesInUse())
+                            } label: {
+                                Image(systemName: "trash")
+                                    .foregroundStyle(blocked != nil ? .tertiary : .secondary)
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(blocked != nil)
+                            .help(L("删除"))
+                        }
                         if let text = blocked ?? issue {
                             Text(L(text)).font(.caption).foregroundStyle(.secondary)
                         }
                     }
                 }
-                Button(L("新增气体")) { model.settings.addCustomGas() }
-            }
-            Section(L("光照")) {
-                Toggle(L("气球之间的反射与透射光"), isOn: $model.settings.lightingEnabled)
-                RenderingSettingsSlider(title: L("散射光强度"), model: model, key: \.lightingGain,
-                                        enabled: model.settings.lightingEnabled)
-                RenderingSettingsSlider(title: L("高光强度"), model: model, key: \.specularGain)
-                HStack {
-                    Text(L("每只气球最大光照演算数量")).frame(width: 220, alignment: .leading)
-                    ValidatedIntField(title: L("每只气球最大光照演算数量"),
-                                      value: $model.settings.maxLightsPerBalloon, range: 0...8, suffix: L("只"))
-                        .disabled(!model.settings.lightingEnabled)
+            } header: {
+                HStack(spacing: 8) {
+                    Text(L("自定义气体"))
+                    Spacer()
+                    Button(L("新增气体")) { model.settings.addCustomGas() }
+                        .controlSize(.small)
                 }
-                Toggle(L("窗口参与光照计算"), isOn: $model.settings.windowsAsLightSources)
-                    .disabled(!model.settings.lightingEnabled)
-                Text(L("需要屏幕录制权限：低分辨率捕捉屏幕，取各窗口的平均颜色作为光源。"))
-                    .font(.callout).foregroundStyle(.secondary)
-                SliderWithField(title: L("窗口光源倍率"), value: $model.settings.windowLightingMultiplier, range: 0.5...6,
-                                enabled: model.settings.lightingEnabled && model.settings.windowsAsLightSources)
-                Text(L("浅色窗口效果不明显时调大；只放大窗口光自己的份量，不影响气球之间的光照。"))
-                    .font(.callout).foregroundStyle(.secondary)
-                Toggle(L("窗口光照"), isOn: $model.settings.windowLighting)
-                    .disabled(!model.settings.lightingEnabled)
-                Text(L("把气球的颜色透射到窗口边缘，画在点击穿透的前方叠层上。"))
-                    .font(.callout).foregroundStyle(.secondary)
-                Toggle(L("EDR高光"), isOn: $model.settings.edrHighlightsEnabled)
-                    .disabled(!model.settings.lightingEnabled)
-                Text(L("可用高光亮度取决于显示器和当前亮度条件。支持扩展亮度时，受光部分可超过普通白色；其余部分保持原有颜色和亮度。"))
-                    .font(.callout).foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                Toggle(L("高光微闪（Sparkle）"), isOn: $model.settings.sparkleHighlightsEnabled)
-                    .disabled(!model.settings.lightingEnabled)
-                SectionResetButton(model: model) { d, s in
-                    s.lightingEnabled = d.lightingEnabled
-                    s.lightingGain = d.lightingGain
-                    s.specularGain = d.specularGain
-                    s.maxLightsPerBalloon = d.maxLightsPerBalloon
-                    s.windowsAsLightSources = d.windowsAsLightSources
-                    s.windowLightingMultiplier = d.windowLightingMultiplier
-                    s.windowLighting = d.windowLighting
-                    s.edrHighlightsEnabled = d.edrHighlightsEnabled
-                    s.sparkleHighlightsEnabled = d.sparkleHighlightsEnabled
-                }
-            }
-            Section(L("球皮拉伸性质")) {
-                Button(L("材料曲线库…")) { model.showsMaterialCurveLibrary = true }
-                Text(L("编辑单调张力曲线并预览球形压力。仅保存配置，尚不应用于气球。"))
-                    .font(.callout).foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text(L("以下尺寸是球皮材料的标定参考，用于推导标准与极限参考拉伸比和未拉伸厚度；不直接改变各形状的轮廓尺寸。修改仅作用于之后出生的气球，已有气球保留出生参数。"))
-                    .font(.callout).foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                ValidatedDoubleField(title: L("平铺主体宽度"), value: mmBinding(\.flatBodyWidth), range: 1...2000, suffix: "mm")
-                ValidatedDoubleField(title: L("平铺主体长度"), value: mmBinding(\.flatBodyLength), range: 1...2000, suffix: "mm")
-                ValidatedDoubleField(title: L("平铺全长（含气嘴）"), value: mmBinding(\.flatTotalLength), range: 1...2000, suffix: "mm")
-                ValidatedDoubleField(title: L("平铺气嘴宽度"), value: mmBinding(\.flatNeckWidth), range: 0.1...2000, suffix: "mm")
-                ValidatedDoubleField(title: L("标准状态主体宽度"), value: mmBinding(\.standardBodyWidth), range: 1...5000, suffix: "mm")
-                ValidatedDoubleField(title: L("极限状态主体宽度"), value: mmBinding(\.maxBodyWidth), range: 1...5000, suffix: "mm")
-                ValidatedDoubleField(title: L("乳胶质量"), value: Binding(
-                    get: { model.settings.latex.latexMass * 1000 },
-                    set: { model.settings.latex.latexMass = $0 * 1e-3 }), range: 0.01...1000, suffix: "g")
-                ValidatedDoubleField(title: L("乳胶密度"), value: $model.settings.latex.latexDensity,
-                                     range: 100...5000, suffix: "kg/m³")
-                ValidatedDoubleField(title: L("Mooney-Rivlin C1"), value: Binding(
-                    get: { model.settings.latex.c1 / 1e6 },
-                    set: { model.settings.latex.c1 = $0 * 1e6 }), range: 0.001...100, suffix: "MPa")
-                ValidatedDoubleField(title: L("Mooney-Rivlin C2"), value: Binding(
-                    get: { model.settings.latex.c2 / 1e6 },
-                    set: { model.settings.latex.c2 = $0 * 1e6 }), range: 0.0001...100, suffix: "MPa")
-                ValidatedDoubleField(title: L("有限拉伸硬化指数"), value: $model.settings.latex.hardenExponent,
-                                     range: 1...20)
-                Text(String(format: L("推出：λ_std %.3f，λ_max %.3f，未拉伸厚度 %.3f mm"),
-                            model.settings.latex.lambdaStd, model.settings.latex.lambdaMax,
-                            model.settings.latex.unstretchedThickness * 1000))
-                    .font(.callout).foregroundStyle(.secondary)
-                SectionResetButton(model: model) { d, s in s.latex = d.latex }
             }
         }
         .formStyle(.grouped)
     }
 }
 
-// MARK: - 快捷键（需求4.1.4.5）
+// MARK: - 快捷键
 
 struct HotkeySettingsTab: View {
     @ObservedObject var model: SettingsModel
 
     var body: some View {
-        // 分组并改用与其他页签一致的`Form`加`Section`（需求方2026-09-17需求3之五）：
-        // 原来是一整条不分段的`List`，24个动作平铺，密度高且与别的面板长得不一样。
-        // 「全局快捷键」原来在`Form`之外，于是它不随列表滚动、上方也没有分段间距
-        // （需求方2026-09-17：「无需浮动，正常放在列表最上方即可」）。现在它就是列表的第一段。
         Form {
             Section {
-                Toggle(L("全局快捷键"), isOn: $model.settings.globalHotkeys)
-                Text(L("勾选后快捷键在任何应用中都响应。开启时会做一次冲突检查，冲突项在下方高亮，本次只注册未冲突的快捷键。"))
-                    .font(.callout).foregroundStyle(.secondary)
+                SettingsSwitchRow(
+                    title: L("全局快捷键"),
+                    isOn: $model.settings.globalHotkeys,
+                    subtitle: L("勾选后快捷键在任何应用中都响应。开启时会做一次冲突检查，冲突项在下方高亮，本次只注册未冲突的快捷键。")
+                )
+            } header: {
+                SettingsSectionHeader(title: L("快捷键"), model: model) { d, s in
+                    s.globalHotkeys = d.globalHotkeys
+                    s.hotkeys = d.hotkeys
+                }
             }
-                ForEach(HotkeyAction.Category.allCases, id: \.self) { category in
-                    Section(L(category.rawValue)) {
-                ForEach(HotkeyAction.allCases.filter { $0.category == category }, id: \.self) { action in
-                    HStack {
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(action.displayName)
-                            if let note = action.note {
-                                Text(note).font(.caption).foregroundStyle(.secondary)
+            ForEach(HotkeyAction.Category.allCases, id: \.self) { category in
+                Section(L(category.rawValue)) {
+                    ForEach(HotkeyAction.allCases.filter { $0.category == category }, id: \.self) { action in
+                        HStack {
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(action.displayName)
+                                if let note = action.note {
+                                    Text(note).font(.caption).foregroundStyle(.secondary)
+                                }
                             }
+                            Spacer()
+                            if model.conflicts.contains(action) {
+                                Text(L("冲突")).font(.caption).foregroundStyle(.orange)
+                            }
+                            HotkeyRecorderView(binding: Binding(
+                                get: { model.settings.hotkeys[action.rawValue] },
+                                set: { model.settings.hotkeys[action.rawValue] = $0 }))
+                                .frame(width: 118, height: 22)
+                            Button {
+                                model.settings.hotkeys[action.rawValue] = nil
+                            } label: { Image(systemName: "xmark.circle.fill") }
+                            .buttonStyle(.plain)
+                            .disabled(model.settings.hotkeys[action.rawValue] == nil)
                         }
-                        Spacer()
-                        if model.conflicts.contains(action) {
-                            Text(L("冲突")).font(.caption).foregroundStyle(.orange)
-                        }
-                        HotkeyRecorderView(binding: Binding(
-                            get: { model.settings.hotkeys[action.rawValue] },
-                            set: { model.settings.hotkeys[action.rawValue] = $0 }))
-                            .frame(width: 118, height: 22)
-                        Button {
-                            model.settings.hotkeys[action.rawValue] = nil
-                        } label: { Image(systemName: "xmark.circle.fill") }
-                        .buttonStyle(.plain)
-                        .disabled(model.settings.hotkeys[action.rawValue] == nil)
-                    }
-                    .padding(.vertical, 1)
-                }
+                        .padding(.vertical, 1)
                     }
                 }
-                Section {
-                    SectionResetButton(model: model) { d, s in
-                        s.globalHotkeys = d.globalHotkeys
-                        s.hotkeys = d.hotkeys
-                    }
-                }
+            }
         }
         .formStyle(.grouped)
     }
@@ -1893,12 +1930,14 @@ struct AddOneBalloonButton: NSViewRepresentable {
         required init?(coder: NSCoder) { nil }
 
         override func draw(_ dirtyRect: NSRect) {
-            let symbol = NSImage(systemSymbolName: "plus.circle", accessibilityDescription: L("增加1个此颜色的气球"))
-            symbol?.isTemplate = true
-            let side = min(bounds.width, bounds.height) - 2
-            let r = NSRect(x: bounds.midX - side / 2, y: bounds.midY - side / 2, width: side, height: side)
-            NSColor.secondaryLabelColor.set()
-            symbol?.draw(in: r)
+            effectiveAppearance.performAsCurrentDrawingAppearance {
+                let symbol = NSImage(systemSymbolName: "plus.circle", accessibilityDescription: L("增加1个此颜色的气球"))
+                symbol?.isTemplate = true
+                let side = min(bounds.width, bounds.height) - 2
+                let r = NSRect(x: bounds.midX - side / 2, y: bounds.midY - side / 2, width: side, height: side)
+                NSColor.secondaryLabelColor.set()
+                symbol?.draw(in: r)
+            }
         }
 
         private func add(shape: BalloonShape?) {

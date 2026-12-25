@@ -5,18 +5,18 @@ import BalloonCore
 /// 设置界面的离屏预览（验收用，需求方要求优先离屏验证）：把每个页签渲染成PNG，不需要点亮屏幕。
 /// 用`NSHostingView`离屏布局后走`bitmapImageRepForCachingDisplay`取位图。
 enum SettingsPreview {
-    /// 按形状建的资产索引，供「图案配置」页签画布使用——与`AppDelegate.meshAssetsByShape`
-    /// 同一份来源（`Resources/meshes/*.balloonmesh`），离屏预览进程没有`AppDelegate`回填这一步，
-    /// 自己读一遍；读不到就留空字典，画布退回「没有可用的资产」占位（不崩，只是看不到轮廓）。
+    /// 按形状建的新版 v2 资产索引（`Resources/meshes-v2/*.balloonmesh2`），与运行期 `AppDelegate.meshAssetsByShape` 同源。
     private static func loadMeshAssets() -> [String: BalloonMeshAsset] {
         let fm = FileManager.default
-        let dir = URL(fileURLWithPath: fm.currentDirectoryPath).appendingPathComponent("Resources/meshes")
-        guard let names = try? fm.contentsOfDirectory(atPath: dir.path) else { return [:] }
+        let v2Dir = URL(fileURLWithPath: fm.currentDirectoryPath).appendingPathComponent("Resources/meshes-v2")
+        let decoder = JSONDecoder()
         var out: [String: BalloonMeshAsset] = [:]
-        for name in names where name.hasSuffix(".balloonmesh") {
-            guard let data = try? Data(contentsOf: dir.appendingPathComponent(name)),
-                  let asset = try? BalloonMeshAsset.load(data) else { continue }
-            out[asset.shape] = asset
+        if let names = try? fm.contentsOfDirectory(atPath: v2Dir.path) {
+            for name in names where name.hasSuffix(".balloonmesh2") {
+                guard let data = try? Data(contentsOf: v2Dir.appendingPathComponent(name)),
+                      let assetV2 = try? decoder.decode(BalloonMeshAssetV2.self, from: data) else { continue }
+                out[assetV2.shape] = assetV2.toLegacyAsset()
+            }
         }
         return out
     }
@@ -26,23 +26,26 @@ enum SettingsPreview {
         try? fm.createDirectory(atPath: outputDirectory, withIntermediateDirectories: true)
         let model = SettingsModel()
         model.meshAssets = loadMeshAssets()
-        let size = NSSize(width: 640, height: 720)
+        let size = NSSize(width: 660, height: 680)
         let tabs: [(String, AnyView)] = [
             ("general", AnyView(GeneralSettingsTab(model: model))),
             ("colors", AnyView(ColorSettingsTab(model: model))),
             ("patterns", AnyView(PatternSettingsTab(model: model))),
             ("balloons", AnyView(BalloonSettingsTab(model: model))),
             ("physics", AnyView(PhysicsSettingsTab(model: model))),
-            ("hotkeys", AnyView(HotkeySettingsTab(model: model))),
-            ("all", AnyView(SettingsView(model: model)))
+            ("power", AnyView(PowerSettingsTab(model: model))),
+            ("hotkeys", AnyView(HotkeySettingsTab(model: model)))
         ]
         render(tabs: tabs, size: size, outputDirectory: outputDirectory)
 
-        // 「图案配置」页签额外按窗口最小尺寸（`SettingsView.minimumWindowWidth`×`minimumWindowHeight`，
-        // 620×520）单独截一份——需求方2026-09-18第16条几条缺陷（左栏显示不全、标题截断、
-        // 属性表宽度不足）在舒适尺寸下不一定重现，最小尺寸是最容易触发、也最该守住的那一档。
+        // 完整 NavigationSplitView 侧栏窗口（macOS 26/27 默认尺寸 840×640）
+        render(tabs: [("all", AnyView(SettingsView(model: model)))],
+               size: NSSize(width: 840, height: 640),
+               outputDirectory: outputDirectory)
+
+        // 「图案配置」页签按详情栏最小尺寸（620×520）单独验收。
         render(tabs: [("patterns-min", AnyView(PatternSettingsTab(model: model)))],
-              size: NSSize(width: SettingsView.minimumWindowWidth, height: SettingsView.minimumWindowHeight),
+              size: NSSize(width: 620, height: SettingsView.minimumWindowHeight),
               outputDirectory: outputDirectory)
         print("写入 \(outputDirectory)")
     }
@@ -53,8 +56,17 @@ enum SettingsPreview {
             host.frame = NSRect(origin: .zero, size: size)
             // 必须挂在一个真正的窗口上：List在macOS由NSTableView支撑，没有窗口时完全不绘制（本机实测整张空白）。
             // 窗口放到屏幕外，既不打扰用户也能正常布局与绘制。
+            let isFullWindow = (name == "all")
+            let mask: NSWindow.StyleMask = isFullWindow ? [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView] : [.titled]
             let window = NSWindow(contentRect: NSRect(origin: NSPoint(x: -20000, y: -20000), size: size),
-                                  styleMask: [.titled], backing: .buffered, defer: false)
+                                  styleMask: mask, backing: .buffered, defer: false)
+            if isFullWindow {
+                let toolbar = NSToolbar(identifier: "BalloonSpaceSettingsPreviewToolbar")
+                window.toolbar = toolbar
+                window.toolbarStyle = .unifiedCompact
+                window.titleVisibility = .visible
+                window.titlebarSeparatorStyle = .none
+            }
             // 标题栏会占去高度：先定内容尺寸，再让宿主视图铺满内容区，否则顶部内容被裁掉
             window.setContentSize(size)
             // 宿主视图本身透明：不铺底色时截图背景是白的，浅色文字与控件看不见（本机实测）

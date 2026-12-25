@@ -1828,4 +1828,160 @@ struct PhysicsFeelAndRecoveryTests {
             #expect(rmsB < 0.035 && rmsN < 0.035, "bunny+notes trembled in corner: bunny=\(rmsB) notes=\(rmsN) m/s")
         }
     }
+
+    @Test("Mouse drag stays calm without membrane tremor and multi-balloon deep press keeps smooth spike-free seam")
+    func testMouseDragZeroTremorAndMultiBalloonDeepSqueezeSmoothSeam() throws {
+        let dt = 1.0 / 60.0
+
+        func gaussianWeights(body: SolverV3Balloon, pt: SIMD2<Double>) -> [Double] {
+            let n = body.vertexCount
+            let oc = body.loops.first?.count ?? n
+            let rEq = max(sqrt(max(body.lastArea, body.restNetArea) / Double.pi), 1e-3)
+            let sigma = max(0.30 * rEq, 1e-3)
+            var w = [Double](repeating: 0.0, count: n)
+            var wSum = 0.0
+            for i in 0..<oc {
+                let d = simd_length(body.positions[i] - pt)
+                let v = exp(-0.5 * (d * d) / (sigma * sigma)) * body.dualRestLength[i]
+                w[i] = v; wSum += v
+            }
+            if wSum > 1e-18 { for i in 0..<oc { w[i] /= wSum } }
+            return w
+        }
+
+        func strainRms(_ b: SolverV3Balloon) -> Double {
+            var mSum = 0.0, cM = SIMD2<Double>.zero, vC = SIMD2<Double>.zero
+            for i in 0..<b.vertexCount {
+                let m = b.masses[i]; mSum += m
+                cM += m * b.positions[i]; vC += m * b.velocities[i]
+            }
+            guard mSum > 1e-12 else { return 0.0 }
+            cM /= mSum; vC /= mSum
+            var lz = 0.0, iz = 0.0
+            for i in 0..<b.vertexCount {
+                let r = b.positions[i] - cM
+                let vr = b.velocities[i] - vC
+                lz += b.masses[i] * (r.x * vr.y - r.y * vr.x)
+                iz += b.masses[i] * (r.x * r.x + r.y * r.y)
+            }
+            let om = iz > 1e-12 ? lz / iz : 0.0
+            var s2 = 0.0
+            for i in 0..<b.vertexCount {
+                let r = b.positions[i] - cM
+                let vRig = vC + SIMD2<Double>(-om * r.y, om * r.x)
+                let dv = b.velocities[i] - vRig
+                s2 += dv.x * dv.x + dv.y * dv.y
+            }
+            return sqrt(s2 / Double(max(1, b.vertexCount)))
+        }
+
+        // Case A: Mouse drag across screen with sudden stop & hold — internal membrane strain must stay calm!
+        do {
+            let asset = try loadAsset("round")
+            let b = SolverV3Balloon(id: 1, asset: asset, initialLinearScale: BalloonCalibration.lambdaStd)
+            b.gravityAccel = 4.2; b.neckSoftness = 80.0
+            let world = SolverV3World(balloons: [b])
+            let grabPt0 = b.areaCentroid() + SIMD2<Double>(0.05, 0.04)
+            b.grabSpringActive = true
+            b.grabSpringWeights = gaussianWeights(body: b, pt: grabPt0)
+            var dragStrainMax = 0.0
+            var holdStrainMax = 0.0
+            var worstX = 0
+            for f in 0..<150 {
+                let u = min(1.0, Double(f) / 60.0)
+                let tx = grabPt0.x + 0.42 * u
+                let ty = grabPt0.y + 0.14 * sin(u * Double.pi)
+                b.grabSpringTarget = SIMD2<Double>(tx, ty)
+                world.step(dt: dt, walls: [])
+                worstX = max(worstX, countSelfCrossings(b.positions, loops: b.loops))
+                let sr = strainRms(b)
+                if f >= 15 && f < 60 { dragStrainMax = max(dragStrainMax, sr) }
+                if f >= 90 { holdStrainMax = max(holdStrainMax, sr) }
+            }
+            print(String(format: "[QA DragCalm] free drag strain=%.4f m/s, hold strain=%.4f m/s, x=%d", dragStrainMax, holdStrainMax, worstX))
+            #expect(worstX == 0, "dragged round self-crossed: \(worstX)")
+            #expect(dragStrainMax < 0.075, "mouse drag excited membrane tremor: dragStrain=\(dragStrainMax) m/s")
+            #expect(holdStrainMax < 0.015, "held mouse drag kept trembling: holdStrain=\(holdStrainMax) m/s")
+        }
+
+        // Case B: Pink donut dragged/pressed deeply onto cyan bunny on floor (reproduces screenshot jagged seam!)
+        do {
+            let aD = try loadAsset("donut")
+            let aB = try loadAsset("bunny")
+            let bB = SolverV3Balloon(id: 1, asset: aB, initialLinearScale: BalloonCalibration.lambdaStd)
+            let bD = SolverV3Balloon(id: 2, asset: aD, initialLinearScale: BalloonCalibration.lambdaStd)
+            bB.gravityAccel = 4.2; bB.neckSoftness = 80.0
+            bD.gravityAccel = 4.2; bD.neckSoftness = 80.0
+            // Place bunny sideways on floor, donut rotated 90deg (nozzle right, exact screenshot orientation!) directly above it
+            let cB0 = bB.areaCentroid()
+            for i in 0..<bB.vertexCount {
+                let r = bB.positions[i] - cB0
+                let rot = SIMD2<Double>(r.y, -r.x) + cB0
+                bB.positions[i] = rot; bB.xCur[i] = rot; bB.xTilde[i] = rot; bB.lastFittedGoal[i] = rot
+            }
+            let cD0 = bD.areaCentroid()
+            for i in 0..<bD.vertexCount {
+                let r = bD.positions[i] - cD0
+                let rot = SIMD2<Double>(-r.y, r.x) + cD0 // nozzle pointing right (+x), body facing down onto bunny
+                bD.positions[i] = rot; bD.xCur[i] = rot; bD.xTilde[i] = rot; bD.lastFittedGoal[i] = rot
+            }
+            bB.translate(by: SIMD2(-bB.areaCentroid().x, -(bB.positions.map(\.y).min() ?? 0.0)))
+            let bTopY = bB.positions.map(\.y).max() ?? 0.28
+            let dMinY = bD.positions.map(\.y).min() ?? -0.18
+            bD.translate(by: SIMD2(-bD.areaCentroid().x, bTopY - dMinY + 0.01))
+            let dTopY = bD.positions.map(\.y).max() ?? 0.65
+            let floorW = WallObstacleV3.floor(y: 0.0)
+            let world = SolverV3World(balloons: [bB, bD])
+
+            // Deeply squeeze pink donut onto cyan bunny with a wide top platen + mouse drag (reproduces screenshot deep crush!)
+            let dStart = bD.areaCentroid()
+            bD.grabSpringActive = true
+            bD.grabSpringWeights = gaussianWeights(body: bD, pt: dStart)
+            var worstXD = 0, worstXB = 0
+            var steadyRmsD = 0.0, steadyRmsB = 0.0
+            var worstSeamSpikeDeg = 0.0
+
+            func maxSmoothOuterTurningDeg(_ b: SolverV3Balloon) -> Double {
+                guard let lp = b.loops.first, lp.count >= 12 else { return 0.0 }
+                let s = lp.start, c = lp.count
+                var worst = 0.0
+                for k in 16..<(c - 16) {
+                    let i = s + k
+                    if b.designCornerMask[i] { continue }
+                    let p0 = b.positions[s + (k - 1 + c) % c]
+                    let p1 = b.positions[i]
+                    let p2 = b.positions[s + (k + 1) % c]
+                    let e1 = p1 - p0, e2 = p2 - p1
+                    let l1 = simd_length(e1), l2 = simd_length(e2)
+                    guard l1 > 1e-6 && l2 > 1e-6 else { continue }
+                    let ang = abs(atan2(e1.x * e2.y - e1.y * e2.x, e1.x * e2.x + e1.y * e2.y)) * 180.0 / Double.pi
+                    if ang > worst { worst = ang }
+                }
+                return worst
+            }
+
+            for f in 0..<210 {
+                let u = min(1.0, Double(f) / 70.0)
+                let wy = (dTopY + 0.01) - 0.22 * u
+                let topWin = RoundedRectSDF(rect: BoardRect(x: -0.50, y: wy, width: 1.00, height: 0.30), cornerRadius: 0.018)
+                bD.grabSpringTarget = SIMD2<Double>(dStart.x, dStart.y - 0.14 * u)
+                world.step(dt: dt, walls: [floorW, .roundedRect(sdf: topWin)])
+                worstXD = max(worstXD, countSelfCrossings(bD.positions, loops: bD.loops))
+                worstXB = max(worstXB, countSelfCrossings(bB.positions, loops: bB.loops))
+                if f >= 140 {
+                    var sD = 0.0, sB = 0.0
+                    for v in bD.velocities { sD += v.x * v.x + v.y * v.y }
+                    for v in bB.velocities { sB += v.x * v.x + v.y * v.y }
+                    steadyRmsD = max(steadyRmsD, sqrt(sD / Double(max(1, bD.vertexCount))))
+                    steadyRmsB = max(steadyRmsB, sqrt(sB / Double(max(1, bB.vertexCount))))
+                    worstSeamSpikeDeg = max(worstSeamSpikeDeg, maxSmoothOuterTurningDeg(bD))
+                }
+            }
+            print(String(format: "[QA PairSeam] donut-on-bunny deep press: rmsD=%.4f rmsB=%.4f m/s maxSeamTurn=%.1fdeg xD=%d xB=%d",
+                         steadyRmsD, steadyRmsB, worstSeamSpikeDeg, worstXD, worstXB))
+            #expect(worstXD == 0 && worstXB == 0, "multi-balloon deep press self-crossed: xD=\(worstXD) xB=\(worstXB)")
+            #expect(worstSeamSpikeDeg < 60.0, "multi-balloon contact seam had jagged sawtooth spike: \(worstSeamSpikeDeg) deg")
+            #expect(steadyRmsD < 0.030 && steadyRmsB < 0.030, "multi-balloon deep press trembled: rmsD=\(steadyRmsD) rmsB=\(steadyRmsB) m/s")
+        }
+    }
 }

@@ -1361,5 +1361,108 @@ func runQAVerify() throws {
         try vid.finish()
         print(String(format: "  Wrote %@ (steady bunnyRms=%.4f notesRms=%.4f)", url.path, rmsB, rmsN))
     }
+
+    // QA16: Left = Round mouse drag + sudden stop; Right = Pink Donut pressed deeply onto Cyan Bunny on floor
+    do {
+        let aR = try loadV2Asset("round")
+        let aD = try loadV2Asset("donut")
+        let aB = try loadV2Asset("bunny")
+
+        func makeWeights(_ body: SolverV3Balloon, _ pt: SIMD2<Double>) -> [Double] {
+            let n = body.vertexCount
+            let oc = body.loops.first?.count ?? n
+            let rEq = max(sqrt(max(body.lastArea, body.restNetArea) / Double.pi), 1e-3)
+            let sigma = max(0.30 * rEq, 1e-3)
+            var w = [Double](repeating: 0.0, count: n)
+            var wSum = 0.0
+            for i in 0..<oc {
+                let d = simd_length(body.positions[i] - pt)
+                let v = exp(-0.5 * (d * d) / (sigma * sigma)) * body.dualRestLength[i]
+                w[i] = v; wSum += v
+            }
+            if wSum > 1e-18 { for i in 0..<oc { w[i] /= wSum } }
+            return w
+        }
+
+        let bR = SolverV3Balloon(id: 1, asset: aR, initialLinearScale: BalloonCalibration.lambdaStd)
+        bR.gravityAccel = 4.2; bR.neckSoftness = 80.0
+        let wL = SolverV3World(balloons: [bR])
+        let rStart = bR.areaCentroid() + SIMD2<Double>(0.05, 0.04)
+        bR.grabSpringActive = true
+        bR.grabSpringWeights = makeWeights(bR, rStart)
+
+        let bB = SolverV3Balloon(id: 1, asset: aB, initialLinearScale: BalloonCalibration.lambdaStd)
+        let bD = SolverV3Balloon(id: 2, asset: aD, initialLinearScale: BalloonCalibration.lambdaStd)
+        bB.gravityAccel = 4.2; bB.neckSoftness = 80.0
+        bD.gravityAccel = 4.2; bD.neckSoftness = 80.0
+        let cB0 = bB.areaCentroid()
+        for i in 0..<bB.vertexCount {
+            let r = bB.positions[i] - cB0
+            let rot = SIMD2<Double>(r.y, -r.x) + cB0
+            bB.positions[i] = rot; bB.xCur[i] = rot; bB.xTilde[i] = rot; bB.lastFittedGoal[i] = rot
+        }
+        let cD0 = bD.areaCentroid()
+        for i in 0..<bD.vertexCount {
+            let r = bD.positions[i] - cD0
+            let rot = SIMD2<Double>(-r.y, r.x) + cD0
+            bD.positions[i] = rot; bD.xCur[i] = rot; bD.xTilde[i] = rot; bD.lastFittedGoal[i] = rot
+        }
+        bB.translate(by: SIMD2(-bB.areaCentroid().x, -(bB.positions.map(\.y).min() ?? 0.0)))
+        let bTopY = bB.positions.map(\.y).max() ?? 0.28
+        let dMinY = bD.positions.map(\.y).min() ?? -0.18
+        bD.translate(by: SIMD2(-bD.areaCentroid().x, bTopY - dMinY + 0.01))
+        let dTopY = bD.positions.map(\.y).max() ?? 0.65
+        let dStart = bD.areaCentroid()
+        bD.grabSpringActive = true
+        bD.grabSpringWeights = makeWeights(bD, dStart)
+        let floorW = WallObstacleV3.floor(y: 0.0)
+        let wR = SolverV3World(balloons: [bB, bD])
+
+        let url = outDir.appendingPathComponent("qa16-drag-and-multiballoon-seam-60fps.mp4")
+        let vid = try P5Video(width: vw, height: vh, fps: 60, url: url)
+        let mapL: (Vector2) -> CGPoint = { v in CGPoint(x: 170.0 + v.x * 580.0, y: 260.0 + v.y * 580.0) }
+        let mapR: (Vector2) -> CGPoint = { v in CGPoint(x: 940.0 + v.x * 780.0, y: 120.0 + v.y * 780.0) }
+
+        var rmsD = 0.0, rmsB = 0.0
+        for f in 0..<210 {
+            let uL = min(1.0, Double(f) / 60.0)
+            bR.grabSpringTarget = SIMD2<Double>(rStart.x + 0.42 * uL, rStart.y + 0.14 * sin(uL * Double.pi))
+            wL.step(dt: dt, walls: [])
+
+            let uR = min(1.0, Double(f) / 70.0)
+            let wy = (dTopY + 0.01) - 0.22 * uR
+            let topWin = RoundedRectSDF(rect: BoardRect(x: -0.50, y: wy, width: 1.00, height: 0.30), cornerRadius: 0.018)
+            bD.grabSpringTarget = SIMD2<Double>(dStart.x, dStart.y - 0.14 * uR)
+            wR.step(dt: dt, walls: [floorW, .roundedRect(sdf: topWin)])
+
+            var sD = 0.0, sB = 0.0
+            for v in bD.velocities { sD += v.x * v.x + v.y * v.y }
+            for v in bB.velocities { sB += v.x * v.x + v.y * v.y }
+            let cD = sqrt(sD / Double(max(1, bD.vertexCount)))
+            let cB = sqrt(sB / Double(max(1, bB.vertexCount)))
+            if f >= 140 { rmsD = max(rmsD, cD); rmsB = max(rmsB, cB) }
+
+            vid.ctx.setFillColor(CGColor(red: 0.96, green: 0.97, blue: 0.99, alpha: 1))
+            vid.ctx.fill(CGRect(x: 0, y: 0, width: vw, height: vh))
+            vid.ctx.setStrokeColor(CGColor(red: 0.15, green: 0.18, blue: 0.22, alpha: 0.85))
+            vid.ctx.setLineWidth(2.5)
+            vid.ctx.move(to: CGPoint(x: 640, y: 120)); vid.ctx.addLine(to: CGPoint(x: 1240, y: 120)); vid.ctx.strokePath()
+
+            drawLoop(vid.ctx, points: p5ToVectors(bR.positions), loops: bR.loops, transform: mapL,
+                     strokeColor: CGColor(red: 0.82, green: 0.22, blue: 0.44, alpha: 1),
+                     fillColor: CGColor(red: 0.99, green: 0.56, blue: 0.70, alpha: 0.72), lineWidth: 2.3)
+            drawLoop(vid.ctx, points: p5ToVectors(bB.positions), loops: bB.loops, transform: mapR,
+                     strokeColor: CGColor(red: 0.08, green: 0.58, blue: 0.68, alpha: 1),
+                     fillColor: CGColor(red: 0.28, green: 0.92, blue: 0.96, alpha: 0.72), lineWidth: 2.3)
+            drawLoop(vid.ctx, points: p5ToVectors(bD.positions), loops: bD.loops, transform: mapR,
+                     strokeColor: CGColor(red: 0.82, green: 0.22, blue: 0.44, alpha: 1),
+                     fillColor: CGColor(red: 0.99, green: 0.56, blue: 0.70, alpha: 0.72), lineWidth: 2.3)
+            drawLabel(vid.ctx, text: String(format: "QA16 L: Mouse Drag+Hold | R: Donut-on-Bunny Deep Press (rms=%.3f/%.3f)", cD, cB),
+                      at: CGPoint(x: 20, y: CGFloat(vh - 34)), fontSize: 14, color: CGColor(red: 0.1, green: 0.12, blue: 0.18, alpha: 1))
+            try vid.push()
+        }
+        try vid.finish()
+        print(String(format: "  Wrote %@ (steady rmsD=%.4f rmsB=%.4f)", url.path, rmsD, rmsB))
+    }
     print("QA verification MP4s complete.")
 }

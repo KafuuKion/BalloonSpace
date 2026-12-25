@@ -8,9 +8,19 @@
 - 查法：`grep -n '^- 2026-12-06 21:33' docs/handoff/2d-progress-log-20261202-20261207.md`。
 - 那个文件约 19 万字，不要整篇读。
 
-## 当前重构方案与约束（2026-12-25，`refactor/2d-solver` `2.0.0 build 172`）
+## 当前重构方案与约束（2026-12-25，`refactor/2d-solver` `2.0.0 build 173`）
 
 - 完整重构方案、产品核心优先级（可爱圆润与安心互动优先）、R01–R28 及动态自检清单、历史坑位避雷、Swift 6.4.4 / `MacOSX26.sdk` 编译规范与 **2026-12-25 最新 7 族标准参考图** 见 [docs/refactor/v3-refactor-blueprint-and-constraints.md](docs/refactor/v3-refactor-blueprint-and-constraints.md)、[all7-standard-1to1-20261225.png](docs/refactor/references/all7-standard-1to1-20261225.png) 与 [all7-tristate-20261225.png](docs/refactor/references/all7-tristate-20261225.png)。
+- **2026-12-25 `2.0.0 build 173`（消除鼠标拖拽颤动与多球深压交界锯齿、macOS 26/27 原生 Liquid Glass 设置面板重构、设置项精简与图案预览切换至新版 v2 形态）**：
+  - **鼠标拖拽零颤动与多球深压平滑交界**：
+    - `SolverV3World.applyGrabSpring` 提高刚体份额至 `88%`（局部 `12%`）、自由拖拽采用临界阻尼（`omega=58, zeta=0.90`）、贴靠其他气球时自动切换过阻尼缓冲（`omega=36, zeta=1.05` + `cushionScale=0.30`），配合抓取态保刚体内部应变阻尼（`compFactor >= 0.65`），消除纯拖拽引发的球皮高频颤动。
+    - `SolverV3World.resolveBalloonPairs` 由顺序 Gauss-Seidel 升级为双方向对称 Jacobi 缓冲累加（`pairDisp`/`pairWeight`）、`C¹` 平滑内法向混合与仅首轮摩擦，并升级 `smoothPairContactSeams` 为曲面局部切向弧长 PAV + 仅向外速度剥离 2D Laplacian 顺滑；同时新增静置多球地面防微漂移阻尼与对向气球夹持判定（`hasOpposingPeerSupport`），并使 `enforceKnotProtrusion` 避让受阻结口、`resolveSelfContactInSubstep` 在薄通道/凹槽形态使用 `crossMargin=0.0015`。
+    - 新增回归测试 `testMouseDragZeroTremorAndMultiBalloonDeepSqueezeSmoothSeam` 与 60fps 视频 `qa16-drag-and-multiballoon-seam-60fps.mp4`：`[QA DragCalm]` 自由拖拽应变 `0.0060 m/s`、悬停 `0.0001 m/s`、`x=0`；`[QA PairSeam]` 粉 `donut` 深压青 `bunny` 稳态 RMS `0.0199 / 0.0244 m/s`、交界最大折角 `31.7°`、`x=0`；`[QA BunnyCornerNotes]` `bunnyRms=0.0231, notesRms=0.0283 m/s, xB=0, xN=0`；`QA15`/`QA16` 视频均已目视通过。
+  - **macOS 26/27 设置面板重构与精简（参照 `reference-mac-app`）**：
+    - `SettingsWindowController` 启用 `.fullSizeContentView` + `.unifiedCompact` `NSToolbar` + `.none` 标题栏分隔线（`840×640`，最小 `780×520`，顺带清零 `Selector(("undo:"))` 编译警告）；`SettingsView` 改为原生 `NavigationSplitView` + `.listStyle(.sidebar)` + 底部模拟开关与版本脚注 + `.formStyle(.grouped)`，自动承接系统 Liquid Glass。
+    - 重组为 7 大分类（`通用`、`外观与颜色`、`图案`、`气球与互动`、`物理与材质`、`性能与节能`、`快捷键`）：光照迁入「外观与颜色」、帧率/休眠/节能/警报独立为「性能与节能」、工程标定/高级避让/精细施力参数收纳进默认折叠的 `DisclosureGroup`、气球类型行改为紧凑折叠行；移除 16 项已失效/未接线控件（保留 `AppSettings` Codable 字段向后兼容），修正材料曲线库过时提示文案并补齐全部 26 项新增词条的英/日翻译。
+  - **图案配置切至新版 `.balloonmesh2` 形态**：修复 `AppDelegate.meshAssetsByShape`（此前漏载 7 种内置形状）、`PatternRenderPreview` 与 `SettingsPreview`，使图案编辑器与离线预览全部直连 `Resources/meshes-v2/*.balloonmesh2` 真管线渲染。
+  - 全量 Release 测试 **177/177 通过**（含 `LocalizationCoverageTests` 中英日键集一致），全部 7 个设置分类离屏截图与 `qa15`/`qa16` 动态视频目视通过。
 - **2026-12-25 `2.0.0 build 172`（同材质颈部无上限伸长加宽、根除 `bunny` 朝耳自推与角落 `bunny + notes` 零自交零颤动）**：
   - 同材质无上限颈部膨胀（长度 + 宽度同步随气量与深压继续扩张）：
     - `SolverV3Balloon.computeAuthoredGoal` 新增 `materialNeckPostFrontStretchRatio(pressureRatio:)`（直接基于 `LatexMaterialV3.tensionAndSlope` 求解 `T(lam0 * s) = T(lam0) * P`），将超 MAX 充气压力与 $C^1$ 平滑深压载荷统一接入颈部后段拉伸，移除 `rCap <= 0.85 * r0Sym` 宽度硬上限，并把超 MAX 颈部增量面积计入 `goalOuterArea`（零自由漂移）。

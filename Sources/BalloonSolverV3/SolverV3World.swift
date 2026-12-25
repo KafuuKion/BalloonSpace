@@ -19,7 +19,7 @@ public final class SolverV3World: @unchecked Sendable {
     private static let chunkSize = 16
     private static let maxVertexSpeed = 6.0
     private static let maxVertexSpeedSq = 36.0
-    private static let maxPairVelBiasPerSubstep = 0.0025
+    private static let maxPairVelBiasPerSubstep = 0.0014
 
     private struct WallContact {
         var vertex: Int
@@ -54,6 +54,8 @@ public final class SolverV3World: @unchecked Sendable {
     private var pairHitMask: [[Bool]] = []
     private var pairHitNorm: [[SIMD2<Double>]] = []
     private var pairHitCount: [[Int]] = []
+    private var pairDisp: [[SIMD2<Double>]] = []
+    private var pairWeight: [[Double]] = []
     private var stepWallTouched: [[Bool]] = []
     private var stepPairTouched: [[Bool]] = []
     private var chunkAABBs: [ChunkAABB] = []
@@ -78,6 +80,8 @@ public final class SolverV3World: @unchecked Sendable {
             pairHitMask = Array(repeating: [], count: count)
             pairHitNorm = Array(repeating: [], count: count)
             pairHitCount = Array(repeating: [], count: count)
+            pairDisp = Array(repeating: [], count: count)
+            pairWeight = Array(repeating: [], count: count)
             stepWallTouched = Array(repeating: [], count: count)
             stepPairTouched = Array(repeating: [], count: count)
         }
@@ -90,6 +94,8 @@ public final class SolverV3World: @unchecked Sendable {
                 pairHitMask[bi] = [Bool](repeating: false, count: n)
                 pairHitNorm[bi] = [SIMD2<Double>](repeating: .zero, count: n)
                 pairHitCount[bi] = [Int](repeating: 0, count: n)
+                pairDisp[bi] = [SIMD2<Double>](repeating: .zero, count: n)
+                pairWeight[bi] = [Double](repeating: 0.0, count: n)
                 stepWallTouched[bi] = [Bool](repeating: false, count: n)
                 stepPairTouched[bi] = [Bool](repeating: false, count: n)
             } else {
@@ -234,10 +240,12 @@ public final class SolverV3World: @unchecked Sendable {
                             }
                         }
                     }
-                    if !blocked && (stepPairTouched[bi][tube.tipVertex] || stepPairTouched[bi][tube.tipCompanion]) {
-                        blocked = true
-                    }
+                    let peerBlocked = stepPairTouched[bi][tube.tipVertex] || stepPairTouched[bi][tube.tipCompanion]
+                    if peerBlocked { blocked = true }
                     b.tubeTipWallBlocked[ti] = blocked
+                    if ti == 0 && tube.isNeck {
+                        b.neckTipPeerBlocked = peerBlocked
+                    }
                 }
             }
             if targetLoad > 0.0 && !walls.isEmpty {
@@ -278,7 +286,8 @@ public final class SolverV3World: @unchecked Sendable {
         }
     }
 
-    private func applyGrabSpring(body b: SolverV3Balloon, walls: [WallObstacleV3], dt: Double) {
+    private func applyGrabSpring(bodyIndex bi: Int, walls: [WallObstacleV3], dt: Double) {
+        let b = balloons[bi]
         guard b.grabSpringActive,
               let target = b.grabSpringTarget,
               b.grabSpringWeights.count == b.vertexCount,
@@ -289,9 +298,23 @@ public final class SolverV3World: @unchecked Sendable {
         for i in 0..<n { totalMass += b.masses[i] }
         guard totalMass > 1e-9 else { return }
 
-        let omega = 52.0
-        let zeta = 0.72
-        let bodyShare = 0.72
+        // Check if grabbed balloon is actively pressing against a peer balloon so we can use an extra-plush,
+        // overdamped spring while in peer contact and a crisp critically-tuned spring during free drag.
+        var peerNormSum = SIMD2<Double>.zero
+        var peerHitN = 0
+        if balloons.count >= 2 && bi < pairHitMask.count && pairHitMask[bi].count == n {
+            for i in 0..<n where pairHitMask[bi][i] && pairHitCount[bi][i] > 0 {
+                peerNormSum += pairHitNorm[bi][i]
+                peerHitN += 1
+            }
+        }
+        let inPeerContact = peerHitN >= 2
+
+        // Critically-tuned spring with dominant rigid body share (88%) eliminates
+        // mouse-drag membrane excitation & cursor-stop ringing while staying crisp and responsive.
+        let omega = inPeerContact ? 36.0 : 58.0
+        let zeta = inPeerContact ? 1.05 : 0.90
+        let bodyShare = 0.88
         let localShare = 1.0 - bodyShare
 
         var pAnchor = SIMD2<Double>.zero
@@ -325,7 +348,7 @@ public final class SolverV3World: @unchecked Sendable {
         // Smoothly slewed deformation brake prevents ribbon stretching during fast drags / lag spikes
         let rEq = sqrt(max(b.refStandardArea, 1e-4) / Double.pi)
         let devRatio = b.lastMaxShapeDeviation / max(rEq, 0.03)
-        let rawBrake = devRatio <= 0.26 ? 1.0 : max(0.25, 1.0 - (devRatio - 0.26) / 0.35)
+        let rawBrake = devRatio <= 0.24 ? 1.0 : max(0.25, 1.0 - (devRatio - 0.24) / 0.32)
         let slewStep = 12.0 * dt
         let brake = min(max(rawBrake, b.grabBrakeState - slewStep), b.grabBrakeState + slewStep)
         b.grabBrakeState = brake
@@ -375,12 +398,26 @@ public final class SolverV3World: @unchecked Sendable {
             }
         }
 
+        // Peer-balloon drag cushion: softens inward force when dragging a balloon hard into another balloon
+        // so inter-balloon contact stays plush and ripple-free instead of slamming at 15g!
+        if inPeerContact {
+            let nLen = simd_length(peerNormSum)
+            if nLen > 1e-6 {
+                let nPeer = peerNormSum / nLen
+                let along = simd_dot(f, nPeer)
+                if along < 0.0 {
+                    let cushionScale = 0.30
+                    f -= nPeer * (along * (1.0 - cushionScale))
+                }
+            }
+        }
+
         // Bounded force and response-speed limit (guarantees calm, plush drag even on frame hitches)
-        let maxF = max(4.2, 3.5 * totalMass * 9.81)
+        let maxF = inPeerContact ? max(2.4, 2.6 * totalMass * 9.81) : max(4.4, 4.0 * totalMass * 9.81)
         let errLen = simd_length(effectiveTarget - pAnchor)
         let vLen = simd_length(vAnchor)
         let respSpeed = omega * errLen + 2.0 * zeta * vLen
-        let respLimit = totalMass * omega * min(respSpeed, 7.5)
+        let respLimit = totalMass * omega * min(respSpeed, 9.5)
         let limit = min(maxF, respLimit)
         let fLen = simd_length(f)
         if fLen > limit && fLen > 1e-12 {
@@ -422,7 +459,7 @@ public final class SolverV3World: @unchecked Sendable {
             wallContacts[bi].removeAll(keepingCapacity: true)
 
             if b.softness > 0.0 && b.grabSpringActive {
-                applyGrabSpring(body: b, walls: walls, dt: dt)
+                applyGrabSpring(bodyIndex: bi, walls: walls, dt: dt)
             }
 
             let drag = exp(-b.airDrag * dt)
@@ -506,17 +543,16 @@ public final class SolverV3World: @unchecked Sendable {
             resolveWalls(for: bi, walls: walls, dt: dt, recordContacts: true)
         }
 
-        // 4. Symmetric balloon-balloon collision + seam fairing + penetration-free final pass
+        // 4. Symmetric Jacobi balloon-balloon collision + curved seam fairing + penetration-free final pass
         if count >= 2 {
             var hadAnyPair = false
             for closure in 0..<4 {
                 let rampScale: Double
                 switch closure {
-                case 0: rampScale = 0.78
-                case 1: rampScale = 0.90
+                case 0: rampScale = 0.82
+                case 1: rampScale = 0.92
                 default: rampScale = 1.0
                 }
-                let contactsBefore = pairContacts.count
                 lastMaxResidualPairPen = 0.0
                 for bi in 0..<count {
                     let n = balloons[bi].vertexCount
@@ -526,20 +562,28 @@ public final class SolverV3World: @unchecked Sendable {
                         pairHitCount[bi][i] = 0
                     }
                 }
-                resolveBalloonPairs(dt: dt, softScaleOverride: rampScale, recordContacts: true)
-                let newHits = pairContacts.count - contactsBefore
-                if newHits == 0 { break }
-                hadAnyPair = true
-                if closure < 3 {
-                    smoothPairContactSeams()
+                let prevContactCount = pairContacts.count
+                let hits = resolveBalloonPairs(
+                    dt: dt,
+                    softScaleOverride: rampScale,
+                    recordContacts: true,
+                    applyFriction: closure == 0
+                )
+                if hits == 0 { break }
+                // Keep only the latest active closure pass's contacts (prevents 4x duplicate damping stacking)
+                if prevContactCount > 0 && pairContacts.count > prevContactCount {
+                    pairContacts.removeFirst(prevContactCount)
                 }
+                hadAnyPair = true
+                smoothPairContactSeams(passes: closure < 2 ? 3 : 2)
                 for bi in 0..<count {
                     resolveWalls(for: bi, walls: walls, dt: dt, recordContacts: false)
                 }
                 if closure >= 1 && lastMaxResidualPairPen < 0.0004 { break }
             }
             if hadAnyPair {
-                resolveBalloonPairs(dt: dt, softScaleOverride: 1.0, recordContacts: false)
+                _ = resolveBalloonPairs(dt: dt, softScaleOverride: 1.0, recordContacts: false, applyFriction: false)
+                smoothPairContactSeams(passes: 1, tangentialWeight: 0.0)
                 for bi in 0..<count {
                     resolveWalls(for: bi, walls: walls, dt: dt, recordContacts: false)
                 }
@@ -603,9 +647,13 @@ public final class SolverV3World: @unchecked Sendable {
                 // without ever attenuating rigid fall, bounce, rolling, or spin!
                 let wcCount = wallContacts[bi].count
                 let hasSelf = !b.activeSelfContacts.isEmpty
+                var hasPairHit = false
+                if count >= 2 {
+                    for i in 0..<n where pairHitMask[bi][i] { hasPairHit = true; break }
+                }
                 let compFactor = max(
-                    min(1.0, max(0.0, b.neckCompressionLoad * 0.9)),
-                    max(min(1.0, Double(wcCount) / 8.0), hasSelf ? 0.90 : 0.0)
+                    max(min(1.0, max(0.0, b.neckCompressionLoad * 0.9)), b.grabSpringActive ? 0.65 : 0.0),
+                    max(min(1.0, Double(wcCount) / 8.0), (hasSelf || hasPairHit) ? 0.90 : 0.0)
                 )
                 let localStrainDamp = exp(-(4.5 + 22.0 * compFactor) * dt)
                 for i in 0..<n {
@@ -617,8 +665,8 @@ public final class SolverV3World: @unchecked Sendable {
                 // Contact-vertex ripple velocity damping for ALL wall/window contacts (not just grabbed balloons!):
                 // preserves rigid motion while killing high-frequency edge ripple/chatter on pressed boundaries.
                 if !wallContacts[bi].isEmpty {
-                    let dampN = b.grabSpringActive ? 0.42 : 0.32
-                    let dampT = b.grabSpringActive ? 0.56 : 0.46
+                    let dampN = b.grabSpringActive ? 0.36 : 0.32
+                    let dampT = b.grabSpringActive ? 0.50 : 0.46
                     for wc in wallContacts[bi] {
                         let i = wc.vertex
                         let r = b.positions[i] - cMass
@@ -627,6 +675,24 @@ public final class SolverV3World: @unchecked Sendable {
                         let vnRel = simd_dot(vRel, wc.normal)
                         let vtRel = vRel - vnRel * wc.normal
                         b.velocities[i] = vRigid + (dampN * vnRel) * wc.normal + dampT * vtRel
+                    }
+                }
+
+                // Contact-vertex ripple velocity damping along balloon-balloon contact seams (preserves rigid motion!)
+                if hasPairHit {
+                    let seamDampN = (!wallContacts[bi].isEmpty || b.grabSpringActive) ? 0.16 : 0.34
+                    let seamDampT = (!wallContacts[bi].isEmpty || b.grabSpringActive) ? 0.26 : 0.46
+                    for i in 0..<n where pairHitMask[bi][i] && pairHitCount[bi][i] > 0 {
+                        let nRaw = pairHitNorm[bi][i]
+                        let nLen = simd_length(nRaw)
+                        guard nLen > 1e-8 else { continue }
+                        let nUnit = nRaw / nLen
+                        let r = b.positions[i] - cMass
+                        let vRigid = vCom + SIMD2<Double>(-omega * r.y, omega * r.x)
+                        let vRel = b.velocities[i] - vRigid
+                        let vnRel = simd_dot(vRel, nUnit)
+                        let vtRel = vRel - vnRel * nUnit
+                        b.velocities[i] = vRigid + (seamDampN * vnRel) * nUnit + seamDampT * vtRel
                     }
                 }
 
@@ -645,6 +711,15 @@ public final class SolverV3World: @unchecked Sendable {
                     var avgN = SIMD2<Double>.zero
                     var firstN: SIMD2<Double>? = nil
                     var hasOpposingWalls = false
+                    var hasOpposingPeerSupport = false
+                    var avgPeerN = SIMD2<Double>.zero
+                    if hasPairHit {
+                        for i in 0..<n where pairHitMask[bi][i] && pairHitCount[bi][i] > 0 {
+                            avgPeerN += pairHitNorm[bi][i]
+                        }
+                        let pLen = simd_length(avgPeerN)
+                        if pLen > 1e-6 { avgPeerN /= pLen } else { avgPeerN = .zero }
+                    }
                     for wc in wallContacts[bi] {
                         let wv2 = wc.wallVel.x * wc.wallVel.x + wc.wallVel.y * wc.wallVel.y
                         if wv2 < 1e-8 {
@@ -655,15 +730,18 @@ public final class SolverV3World: @unchecked Sendable {
                             } else {
                                 firstN = wc.normal
                             }
+                            if avgPeerN != .zero && simd_dot(avgPeerN, wc.normal) < -0.35 {
+                                hasOpposingPeerSupport = true
+                            }
                         } else {
                             allStaticWalls = false
                         }
                     }
-                    // When pressed between opposing stationary walls (e.g. floor + stationary window),
+                    // When pressed between opposing stationary walls OR sandwiched between a static wall and a peer balloon,
                     // calm residual rigid micro-oscillation, static-wall normal chatter, and internal strain jitter.
-                    if hasOpposingWalls && allStaticWalls {
+                    if (hasOpposingWalls || hasOpposingPeerSupport) && allStaticWalls {
                         let vComSpeed = simd_length(vCom)
-                        let calmLimit = hasActivePeerContact ? 0.045 : 0.06
+                        let calmLimit = hasOpposingWalls ? (hasActivePeerContact ? 0.045 : 0.06) : 0.032
                         if vComSpeed < calmLimit && abs(omega) < 0.55 {
                             let calm = exp(-14.0 * dt)
                             let dVCom = (calm - 1.0) * vCom
@@ -673,7 +751,7 @@ public final class SolverV3World: @unchecked Sendable {
                                 b.velocities[i] += dVCom + SIMD2<Double>(-dOm * r.y, dOm * r.x)
                             }
                         }
-                        let trapStrainDamp = exp(-55.0 * dt)
+                        let trapStrainDamp = exp(-(hasActivePeerContact ? 90.0 : 55.0) * dt)
                         for i in 0..<n {
                             let r = b.positions[i] - cMass
                             let vRigid = vCom + SIMD2<Double>(-omega * r.y, omega * r.x)
@@ -730,6 +808,42 @@ public final class SolverV3World: @unchecked Sendable {
                                     for i in 0..<n {
                                         let r = b.positions[i] - cMass
                                         b.velocities[i] += SIMD2<Double>(-dampOmega * r.y, dampOmega * r.x)
+                                    }
+                                }
+                            }
+                        }
+                    } else if hasStaticWall && allStaticWalls && hasActivePeerContact && !hasOpposingWalls && !hasOpposingPeerSupport {
+                        // Static-floor creep killer when multiple balloons rest calmly side-by-side on the floor
+                        let nLen = simd_length(avgN)
+                        if nLen > 1e-6 {
+                            let nUnit = avgN / nLen
+                            let tUnit = SIMD2<Double>(nUnit.y, -nUnit.x)
+                            let vComTan = vCom.x * tUnit.x + vCom.y * tUnit.y
+                            let vComNorm = vCom.x * nUnit.x + vCom.y * nUnit.y
+                            if abs(vComTan) < 0.025 && abs(vComNorm) < 0.040 && abs(omega) < 0.25 {
+                                for wc in wallContacts[bi] {
+                                    let i = wc.vertex
+                                    let n = wc.normal
+                                    let vn = b.velocities[i].x * n.x + b.velocities[i].y * n.y
+                                    let vt = b.velocities[i] - vn * n
+                                    b.velocities[i] = vn * n + 0.15 * vt
+                                }
+                                let dampShift = (-0.85 * vComTan) * tUnit
+                                for i in 0..<n {
+                                    b.velocities[i] += dampShift
+                                }
+                                if b.externalForces.allSatisfy({ abs($0.x * tUnit.x + $0.y * tUnit.y) < 1e-4 }) {
+                                    var dComTan = 0.0
+                                    for i in 0..<n {
+                                        let dp = b.positions[i] - prevPositions[bi][i]
+                                        dComTan += b.masses[i] * (dp.x * tUnit.x + dp.y * tUnit.y)
+                                    }
+                                    dComTan /= mSum
+                                    if abs(dComTan) < 0.00035 {
+                                        let posFix = (-dComTan) * tUnit
+                                        for i in 0..<n {
+                                            b.positions[i] += posFix
+                                        }
                                     }
                                 }
                             }
@@ -797,7 +911,7 @@ public final class SolverV3World: @unchecked Sendable {
                     vCom /= mSum
                     for sc in b.activeSelfContacts {
                         for vi in [sc.vA, sc.s0, sc.s1] {
-                            b.velocities[vi] = vCom + 0.55 * (b.velocities[vi] - vCom)
+                            b.velocities[vi] = vCom + 0.35 * (b.velocities[vi] - vCom)
                         }
                     }
                 }
@@ -823,10 +937,11 @@ public final class SolverV3World: @unchecked Sendable {
                 let vRel = vACur - vBCur
                 let vn = vRel.x * n.x + vRel.y * n.y
                 let vTan = vRel - vn * n
-                let bothWallPinned = !wallContacts[pc.bodyA].isEmpty && !wallContacts[pc.bodyB].isEmpty
-                let pairDampN = bothWallPinned ? 0.72 : 0.45
-                let pairDampT = bothWallPinned ? 0.55 : 0.35
-                let tanSpeedSqLimit = bothWallPinned ? 0.09 : 0.0225
+                let pinnedOrGrabbed = (!wallContacts[pc.bodyA].isEmpty && !wallContacts[pc.bodyB].isEmpty)
+                    || bA.grabSpringActive || bB.grabSpringActive
+                let pairDampN = pinnedOrGrabbed ? 0.76 : 0.48
+                let pairDampT = pinnedOrGrabbed ? 0.56 : 0.36
+                let tanSpeedSqLimit = pinnedOrGrabbed ? 0.16 : 0.030
                 var dv = SIMD2<Double>.zero
                 if vn < 0.0 || abs(vn) < 0.35 {
                     dv -= (pairDampN * vn) * n
@@ -1116,7 +1231,7 @@ public final class SolverV3World: @unchecked Sendable {
         }
     }
 
-    private func smoothPairContactSeams() {
+    private func smoothPairContactSeams(passes: Int = 3, tangentialWeight: Double = 0.24) {
         for bi in 0..<balloons.count {
             let b = balloons[bi]
             guard let outer = b.loops.first, outer.count >= 12 else { continue }
@@ -1141,8 +1256,9 @@ public final class SolverV3World: @unchecked Sendable {
                 let nRaw = pairHitNorm[bi][vi]
                 let nLen0 = simd_length(nRaw)
                 guard nLen0 > 1e-8 else { idx += 1; continue }
-                let nRef = nRaw / nLen0
+                var nPrev = nRaw / nLen0
                 var run: [Int] = [vi]
+                var runNorms: [SIMD2<Double>] = [nPrev]
                 idx += 1
                 while idx < outerCount {
                     let kNext = (startOffset + idx) % outerCount
@@ -1152,20 +1268,28 @@ public final class SolverV3World: @unchecked Sendable {
                     let nnLen = simd_length(nnRaw)
                     guard nnLen > 1e-8 else { break }
                     let nn = nnRaw / nnLen
-                    if (nn.x * nRef.x + nn.y * nRef.y) <= 0.85 { break }
+                    // Sequential neighbor continuity wraps smoothly around curved multi-balloon seams
+                    if (nn.x * nPrev.x + nn.y * nPrev.y) <= 0.60 { break }
                     run.append(vn)
+                    runNorms.append(nn)
+                    nPrev = nn
                     idx += 1
                 }
                 guard run.count >= 3 else { continue }
 
-                // (a) Monotonic tangential order along tAxis via PAV (eliminates zipper Z-folds)
-                let tAxis = SIMD2<Double>(nRef.y, -nRef.x)
+                // (a) Cumulative local tangential arc-coordinate PAV (eliminates zipper Z-folds along curved seams)
                 var sVals = [Double](repeating: 0.0, count: run.count)
                 var ordered = true
-                for r in 0..<run.count {
-                    let p = b.positions[run[r]]
-                    sVals[r] = p.x * tAxis.x + p.y * tAxis.y
-                    if r > 0 && sVals[r] < sVals[r - 1] - 1e-6 {
+                for r in 1..<run.count {
+                    let np = runNorms[r - 1]
+                    let nc = runNorms[r]
+                    let tPrev = SIMD2<Double>(np.y, -np.x)
+                    let tCur = SIMD2<Double>(nc.y, -nc.x)
+                    let tSum = tPrev + tCur
+                    let tSumLen = simd_length(tSum)
+                    let tMid = tSumLen > 1e-8 ? (tSum / tSumLen) : tCur
+                    sVals[r] = sVals[r - 1] + simd_dot(b.positions[run[r]] - b.positions[run[r - 1]], tMid)
+                    if sVals[r] < sVals[r - 1] - 1e-6 {
                         ordered = false
                     }
                 }
@@ -1196,19 +1320,49 @@ public final class SolverV3World: @unchecked Sendable {
                         let targetS = blk.sumWS / blk.sumW
                         for r in blk.start...blk.end {
                             let v = run[r]
-                            b.positions[v] += (targetS - sVals[r]) * tAxis
+                            let nc = runNorms[r]
+                            let tCur = SIMD2<Double>(nc.y, -nc.x)
+                            let shift = (targetS - sVals[r]) * tCur
+                            b.positions[v] += shift
+                            let mag = simd_length(shift)
+                            if mag > 1e-9 {
+                                let dir = shift / mag
+                                let netAlong = simd_dot(b.positions[v] - prevPositions[bi][v] - depenBias[bi][v], dir)
+                                if netAlong > 0.0003 {
+                                    depenBias[bi][v] += min(mag, netAlong - 0.0003) * dir
+                                }
+                            }
                         }
                     }
                 }
 
-                // (b) 2 passes of normal-direction Laplacian fairing to smooth tooth ripples into a sleek cushion seam
-                if run.count >= 3 {
-                    for _ in 0..<2 {
-                        for r in 1..<(run.count - 1) {
-                            let vPrev = run[r - 1], vCur = run[r], vNext = run[r + 1]
-                            let avg = 0.5 * (b.positions[vPrev] + b.positions[vNext])
-                            let dn = simd_dot(avg - b.positions[vCur], nRef)
-                            b.positions[vCur] += (0.38 * dn) * nRef
+                // (b) 2D Laplacian fairing (smooths BOTH normal sawtooth spikes & tangential bunching,
+                // with outward-only depenetration bias stripping so fairing never injects fake velocity or sign inversion!)
+                var faired = run.map { b.positions[$0] }
+                for _ in 0..<passes {
+                    for r in 1..<(run.count - 1) {
+                        if b.designCornerMask[run[r]] {
+                            faired[r] = b.positions[run[r]]
+                            continue
+                        }
+                        let avg = 0.5 * (b.positions[run[r - 1]] + b.positions[run[r + 1]])
+                        let d = avg - b.positions[run[r]]
+                        let nc = runNorms[r]
+                        let dn = simd_dot(d, nc)
+                        let dtVec = d - dn * nc
+                        faired[r] = b.positions[run[r]] + (0.42 * dn) * nc + tangentialWeight * dtVec
+                    }
+                    for r in 1..<(run.count - 1) {
+                        let v = run[r]
+                        let delta = faired[r] - b.positions[v]
+                        b.positions[v] = faired[r]
+                        let mag = simd_length(delta)
+                        if mag > 1e-9 {
+                            let dir = delta / mag
+                            let netAlong = simd_dot(b.positions[v] - prevPositions[bi][v] - depenBias[bi][v], dir)
+                            if netAlong > 0.0003 {
+                                depenBias[bi][v] += min(mag, netAlong - 0.0003) * dir
+                            }
                         }
                     }
                 }
@@ -1216,13 +1370,24 @@ public final class SolverV3World: @unchecked Sendable {
         }
     }
 
-    private func resolveBalloonPairs(dt: Double, softScaleOverride: Double? = nil, recordContacts: Bool = true) {
+    @discardableResult
+    private func resolveBalloonPairs(
+        dt: Double,
+        softScaleOverride: Double? = nil,
+        recordContacts: Bool = true,
+        applyFriction: Bool = true
+    ) -> Int {
         let count = balloons.count
         let pad = max(interBalloonDHat, 0.002)
         var minB = [SIMD2<Double>](repeating: .zero, count: count)
         var maxB = [SIMD2<Double>](repeating: .zero, count: count)
         for bi in 0..<count {
             let pts = balloons[bi].positions
+            let n = pts.count
+            for i in 0..<n {
+                pairDisp[bi][i] = .zero
+                pairWeight[bi][i] = 0.0
+            }
             var lo = pts[0], hi = pts[0]
             for p in pts {
                 lo.x = min(lo.x, p.x); lo.y = min(lo.y, p.y)
@@ -1232,18 +1397,53 @@ public final class SolverV3World: @unchecked Sendable {
             maxB[bi] = hi + SIMD2(pad, pad)
         }
 
+        // Accumulate BOTH directions (i -> j) and (j -> i) symmetrically into Jacobi buffers
+        // (eliminates alternating Gauss-Seidel zipper sawtooth teeth along multi-balloon seams!).
+        var totalHits = 0
         for i in 0..<count {
             for j in (i + 1)..<count {
                 if minB[i].x <= maxB[j].x && maxB[i].x >= minB[j].x &&
                    minB[i].y <= maxB[j].y && maxB[i].y >= minB[j].y {
-                    resolvePairDirection(bAIdx: i, bBIdx: j, dt: dt, softScaleOverride: softScaleOverride, recordContacts: recordContacts)
-                    resolvePairDirection(bAIdx: j, bBIdx: i, dt: dt, softScaleOverride: softScaleOverride, recordContacts: recordContacts)
+                    totalHits += resolvePairDirection(bAIdx: i, bBIdx: j, dt: dt, softScaleOverride: softScaleOverride, recordContacts: recordContacts, applyFriction: applyFriction)
+                    totalHits += resolvePairDirection(bAIdx: j, bBIdx: i, dt: dt, softScaleOverride: softScaleOverride, recordContacts: recordContacts, applyFriction: applyFriction)
                 }
             }
         }
+
+        if totalHits > 0 {
+            let maxPairStep = 0.0065
+            let maxBias = Self.maxPairVelBiasPerSubstep
+            for bi in 0..<count {
+                let b = balloons[bi]
+                let n = b.vertexCount
+                for i in 0..<n where pairWeight[bi][i] > 1e-9 {
+                    var avg = pairDisp[bi][i] / max(1.0, pairWeight[bi][i])
+                    let mag = simd_length(avg)
+                    if mag > maxPairStep { avg *= maxPairStep / mag }
+                    b.positions[i] += avg
+                    let clampMag = min(mag, maxPairStep)
+                    if clampMag > 1e-9 {
+                        let dir = avg / clampMag
+                        // Outward-only depenetration velocity clamp (never sign-inversion bounce!)
+                        let netAlong = simd_dot(b.positions[i] - prevPositions[bi][i] - depenBias[bi][i], dir)
+                        if netAlong > maxBias {
+                            depenBias[bi][i] += min(clampMag, netAlong - maxBias) * dir
+                        }
+                    }
+                }
+            }
+        }
+        return totalHits
     }
 
-    private func resolvePairDirection(bAIdx: Int, bBIdx: Int, dt: Double, softScaleOverride: Double?, recordContacts: Bool) {
+    private func resolvePairDirection(
+        bAIdx: Int,
+        bBIdx: Int,
+        dt: Double,
+        softScaleOverride: Double?,
+        recordContacts: Bool,
+        applyFriction: Bool
+    ) -> Int {
         let bA = balloons[bAIdx]
         let bB = balloons[bBIdx]
         let outerA = bA.loops.first ?? LoopInfo(kind: .outer, start: 0, count: bA.vertexCount)
@@ -1287,6 +1487,7 @@ public final class SolverV3World: @unchecked Sendable {
         let cLen = simd_length(cDiff)
         let cDir = cLen > 1e-6 ? (cDiff / cLen) : SIMD2<Double>(1.0, 0.0)
 
+        var hits = 0
         for kA in 0..<outerA.count {
             let vA = outerA.start + kA
             let p = bA.positions[vA]
@@ -1347,8 +1548,16 @@ public final class SolverV3World: @unchecked Sendable {
             var nOut: SIMD2<Double>
             if inside {
                 nOut = -bestNormal
-                if bestDist > 0.004 && (nOut.x * cDir.x + nOut.y * cDir.y) < 0.25 {
-                    nOut = cDir
+                if bestDist > 0.004 {
+                    let dotC = nOut.x * cDir.x + nOut.y * cDir.y
+                    if dotC < 0.35 {
+                        let uDist = min(1.0, (bestDist - 0.004) / 0.010)
+                        let uAng = min(1.0, (0.35 - dotC) / 0.35)
+                        let blend = uDist * uDist * (3.0 - 2.0 * uDist) * uAng
+                        let mixed = nOut * (1.0 - blend) + cDir * blend
+                        let mLen = simd_length(mixed)
+                        if mLen > 1e-8 { nOut = mixed / mLen }
+                    }
                 }
             } else {
                 nOut = bestNormal
@@ -1364,73 +1573,64 @@ public final class SolverV3World: @unchecked Sendable {
             let denom = wA + c0 * c0 * w0 + c1 * c1 * w1
             guard denom > 1e-12 else { continue }
 
+            hits += 1
             if pen > lastMaxResidualPairPen { lastMaxResidualPairPen = pen }
             let sPen = pen * softScale
             let lam = sPen / denom
-            let dA_n = (lam * wA) * nOut
-            let dB0_n = -(lam * c0 * w0) * nOut
-            let dB1_n = -(lam * c1 * w1) * nOut
-            bA.positions[vA] += dA_n
-            bB.positions[bestSegA] += dB0_n
-            bB.positions[bestSegB] += dB1_n
+            var dA_tot = (lam * wA) * nOut
+            var dB0_tot = -(lam * c0 * w0) * nOut
+            var dB1_tot = -(lam * c1 * w1) * nOut
 
-            // Clamp positional-separation velocity contribution on deep overlap so hitches never fling balloons
-            let maxBias = Self.maxPairVelBiasPerSubstep
-            let magA = simd_length(dA_n)
-            if magA > maxBias {
-                depenBias[bAIdx][vA] += dA_n * ((magA - maxBias) / magA)
-            }
-            let magB0 = simd_length(dB0_n)
-            if magB0 > maxBias {
-                depenBias[bBIdx][bestSegA] += dB0_n * ((magB0 - maxBias) / magB0)
-            }
-            let magB1 = simd_length(dB1_n)
-            if magB1 > maxBias {
-                depenBias[bBIdx][bestSegB] += dB1_n * ((magB1 - maxBias) / magB1)
-            }
-
-            // Mass-weighted static + Coulomb tangential friction (holds resting stacks still, spins moving hits)
-            if mu > 0.0 {
-                let dA = bA.positions[vA] - prevPositions[bAIdx][vA]
-                let dB = c0 * (bB.positions[bestSegA] - prevPositions[bBIdx][bestSegA])
-                    + c1 * (bB.positions[bestSegB] - prevPositions[bBIdx][bestSegB])
+            // Mass-weighted static + Coulomb tangential friction ONLY on pass 0 (prevents 5x/substep zipper bunching!)
+            if applyFriction && mu > 0.0 {
+                let dA = (bA.positions[vA] + dA_tot) - prevPositions[bAIdx][vA]
+                let dB = c0 * ((bB.positions[bestSegA] + dB0_tot) - prevPositions[bBIdx][bestSegA])
+                    + c1 * ((bB.positions[bestSegB] + dB1_tot) - prevPositions[bBIdx][bestSegB])
                 let dRel = dA - dB
                 let dn = dRel.x * nOut.x + dRel.y * nOut.y
                 let dTan = dRel - dn * nOut
                 let tanLen = simd_length(dTan)
                 if tanLen > 1e-12 {
-                    let maxF = mu * (sPen * 2.0 + 0.00030)
+                    let maxF = mu * (min(sPen, 0.003) * 1.6 + 0.00025)
                     let tanSpeed = tanLen / max(dt, 1e-6)
                     let fMag = (tanSpeed < 0.055 && tanLen <= maxF * 2.0) ? tanLen : min(tanLen, maxF)
                     let fLam = fMag / denom
                     let tDir = dTan / tanLen
-                    bA.positions[vA] -= (fLam * wA) * tDir
-                    bB.positions[bestSegA] += (fLam * c0 * w0) * tDir
-                    bB.positions[bestSegB] += (fLam * c1 * w1) * tDir
+                    dA_tot -= (fLam * wA) * tDir
+                    dB0_tot += (fLam * c0 * w0) * tDir
+                    dB1_tot += (fLam * c1 * w1) * tDir
                 }
             }
 
-            if recordContacts {
-                pairHitMask[bAIdx][vA] = true
-                pairHitNorm[bAIdx][vA] += nOut
-                pairHitCount[bAIdx][vA] += 1
-                pairHitMask[bBIdx][bestSegA] = true
-                pairHitNorm[bBIdx][bestSegA] -= nOut
-                pairHitCount[bBIdx][bestSegA] += 1
-                pairHitMask[bBIdx][bestSegB] = true
-                pairHitNorm[bBIdx][bestSegB] -= nOut
-                pairHitCount[bBIdx][bestSegB] += 1
-                stepPairTouched[bAIdx][vA] = true
-                stepPairTouched[bBIdx][bestSegA] = true
-                stepPairTouched[bBIdx][bestSegB] = true
-                if pairContacts.count < 256 {
-                    pairContacts.append(PairContact(
-                        bodyA: bAIdx, vertexA: vA,
-                        bodyB: bBIdx, segB0: bestSegA, segB1: bestSegB,
-                        t: bestT, normal: nOut
-                    ))
-                }
+            pairDisp[bAIdx][vA] += dA_tot
+            pairWeight[bAIdx][vA] += 1.0
+            pairDisp[bBIdx][bestSegA] += dB0_tot
+            pairWeight[bBIdx][bestSegA] += c0
+            pairDisp[bBIdx][bestSegB] += dB1_tot
+            pairWeight[bBIdx][bestSegB] += c1
+
+            // Always update pairHitMask / pairHitNorm so smoothPairContactSeams has live normals on every closure pass
+            pairHitMask[bAIdx][vA] = true
+            pairHitNorm[bAIdx][vA] += nOut
+            pairHitCount[bAIdx][vA] += 1
+            pairHitMask[bBIdx][bestSegA] = true
+            pairHitNorm[bBIdx][bestSegA] -= nOut
+            pairHitCount[bBIdx][bestSegA] += 1
+            pairHitMask[bBIdx][bestSegB] = true
+            pairHitNorm[bBIdx][bestSegB] -= nOut
+            pairHitCount[bBIdx][bestSegB] += 1
+            stepPairTouched[bAIdx][vA] = true
+            stepPairTouched[bBIdx][bestSegA] = true
+            stepPairTouched[bBIdx][bestSegB] = true
+
+            if recordContacts && pairContacts.count < 256 {
+                pairContacts.append(PairContact(
+                    bodyA: bAIdx, vertexA: vA,
+                    bodyB: bBIdx, segB0: bestSegA, segB1: bestSegB,
+                    t: bestT, normal: nOut
+                ))
             }
         }
+        return hits
     }
 }
