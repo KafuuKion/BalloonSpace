@@ -47,6 +47,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let interaction = BalloonInteractionCoordinator()
     private lazy var persistence = BalloonPersistenceCoordinator()
     private let menus = BalloonMenuCoordinator()
+    private let screenshotUIMonitor = ScreenshotUIMonitor()
 
     var router: InputRouter { interaction.router }
     var statusItem: NSStatusItem? { menus.statusItem }
@@ -374,6 +375,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menus.callbacks.availableShapes = { [weak self] in self?.availableShapes() ?? [.round] }
         menus.callbacks.registeredCustomShapeNames = { [weak self] in self?.registeredCustomShapeNames ?? [:] }
         menus.callbacks.meshAssetsByShape = { [weak self] in self?.meshAssetsByShape ?? [:] }
+        menus.callbacks.onMenuVisibilityChanged = { [weak self] open in
+            self?.layers.setMenuOverlayYield(open)
+        }
+        menus.contextMenu.onMenuTrackingChanged = { [weak self] open in
+            self?.layers.setMenuOverlayYield(open)
+        }
+        screenshotUIMonitor.onChange = { [weak self] active in
+            self?.layers.setCapturePickerYield(active)
+        }
+        if !LiquidReleaseBootstrap.isHeadless && !CommandLine.arguments.contains(where: { Self.diagnosticArguments.contains($0) }) {
+            screenshotUIMonitor.start()
+        }
         menus.callbacks.hotkeyTargets = { [weak self] selectedOnly in
             self?.interaction.hotkeyTargets(selectedOnly: selectedOnly) ?? []
         }
@@ -1103,9 +1116,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         layers.sparkleHighlightsEnabled = s.sparkleHighlightsEnabled
     }
 
+    /// 判断 `defaultBalloonSizePercent` 是否为自动回填值（未由用户手动输入）：
+    /// 设置界面数字框固定按 2 位小数提交，因此小数超过 2 位（如 16" MBP 的 `7.737111%`、4K 屏的 `3.4818%`）
+    /// 或与常见标准屏宽的自动回填值一致的数值，均视为自动跟踪值，跨屏切换或重启时自动按当前屏逻辑点宽重算。
+    static func isAutoBackfilledPercent(_ value: Double) -> Bool {
+        if value <= 0 { return true }
+        let twoDecFrac = abs(value - (value * 100.0).rounded() / 100.0)
+        if twoDecFrac > 1e-4 { return true }
+        let commonLogicalWidths: [Double] = [1280, 1440, 1470, 1512, 1680, 1728, 1800, 1920, 2056, 2560, 3008, 3024, 3440, 3456, 3840, 5120]
+        return commonLogicalWidths.contains { w in
+            abs(value - SettingsStore.defaultBalloonSizePercent(screenWidthPoints: w, screenWidthMillimeters: 0)) < 1e-4
+        }
+    }
+
     private func backfillDefaultBalloonSize() {
         let current = settingsStore.settings.defaultBalloonSizePercent
-        let isAutoTracked = lastAutoBalloonSizePercent.map { abs(current - $0) < 1e-4 } ?? false
+        let isAutoTracked = (lastAutoBalloonSizePercent.map { abs(current - $0) < 1e-4 } ?? false)
+            || Self.isAutoBackfilledPercent(current)
         let effectiveCurrent = isAutoTracked ? 0 : current
         guard let percent = Self.backfillPercent(current: effectiveCurrent,
                                                 screenWidthPoints: displays.mainScreenWidthPoints,

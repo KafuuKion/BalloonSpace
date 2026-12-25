@@ -170,6 +170,7 @@ public final class SolverV3World: @unchecked Sendable {
             }
             let s = outer.start, c = outer.count
             var heldArea = 0.0
+            var wallHeldArea = 0.0
             var currentOuterA2 = 0.0
             for k in 0..<c {
                 let i = s + k
@@ -192,6 +193,9 @@ public final class SolverV3World: @unchecked Sendable {
                 if depth > 0.0 {
                     let dual = 0.5 * (simd_length(ePrev) + simd_length(eNext))
                     heldArea += depth * dual
+                    if stepWallTouched[bi][i] {
+                        wallHeldArea += depth * dual
+                    }
                 }
             }
             var holeA = 0.0
@@ -208,6 +212,7 @@ public final class SolverV3World: @unchecked Sendable {
             let curNetArea = max(0.5 * currentOuterA2 - holeA, 1e-6)
             let refArea = max(b.goalNetArea, 1e-6)
             let heldFrac = heldArea / refArea
+            let wallHeldFrac = wallHeldArea / refArea
             let areaDeficit = max(0.0, (refArea - curNetArea) / refArea)
 
             var targetLoad = 0.0
@@ -215,11 +220,27 @@ public final class SolverV3World: @unchecked Sendable {
                 // Uncapped compression drive so deep squeezes keep elongating tubes governed by the material curve
                 targetLoad = max((heldFrac - 0.040) * 10.0, (areaDeficit - 0.035) * 11.0)
             }
+            var targetEarLoad = 0.0
+            if wallHeldFrac > 0.045 || (wallHeldFrac > 0.020 && areaDeficit > 0.050) {
+                targetEarLoad = max((wallHeldFrac - 0.040) * 10.0, (areaDeficit - 0.035) * 11.0)
+            }
 
             // Attenuate elongation ONLY when a wall actually opposes the tube's outward elongation axis
             // (`dot(nWall, tubeAxis) < -0.45`): a horizontal neck grazing the floor (`dot ≈ 0`) is NOT blocked!
             // Previously checking unsigned distance caused violent 20-30 Hz load oscillation & trembling on floor crush.
+            var anyNonNeckPeerBlocked = false
             if b.tubeTipWallBlocked.count == b.tubes.count {
+                let anyPeerOnBody = stepPairTouched[bi].contains(true)
+                for tube in b.tubes where !tube.isNeck {
+                    for vi in tube.allVertices where stepPairTouched[bi][vi] {
+                        anyNonNeckPeerBlocked = true
+                        break
+                    }
+                    if anyNonNeckPeerBlocked { break }
+                }
+                if anyNonNeckPeerBlocked || anyPeerOnBody {
+                    targetEarLoad = 0.0
+                }
                 for (ti, tube) in b.tubes.enumerated() {
                     var blocked = false
                     if !walls.isEmpty {
@@ -243,6 +264,13 @@ public final class SolverV3World: @unchecked Sendable {
                     let peerBlocked = stepPairTouched[bi][tube.tipVertex] || stepPairTouched[bi][tube.tipCompanion]
                     if peerBlocked { blocked = true }
                     b.tubeTipWallBlocked[ti] = blocked
+                    if ti < b.tubeStretchFreedom.count {
+                        let earBlocked = blocked || (!tube.isNeck && anyNonNeckPeerBlocked)
+                        let targetFree = earBlocked ? 0.0 : 1.0
+                        let tau = targetFree < b.tubeStretchFreedom[ti] ? 0.05 : 0.80
+                        let fAlpha = 1.0 - exp(-dt / tau)
+                        b.tubeStretchFreedom[ti] += (targetFree - b.tubeStretchFreedom[ti]) * fAlpha
+                    }
                     if ti == 0 && tube.isNeck {
                         b.neckTipPeerBlocked = peerBlocked
                     }
@@ -282,6 +310,14 @@ public final class SolverV3World: @unchecked Sendable {
             b.neckCompressionLoad += loadDiff * alpha
             if targetLoad == 0.0 && b.neckCompressionLoad < 1e-4 {
                 b.neckCompressionLoad = 0.0
+            }
+
+            let earDiff = targetEarLoad - b.earCompressionLoad
+            let earTau = abs(earDiff) < 0.04 ? 0.40 : (earDiff < 0.0 ? 0.16 : 0.12)
+            let earAlpha = 1.0 - exp(-dt / earTau)
+            b.earCompressionLoad += earDiff * earAlpha
+            if targetEarLoad == 0.0 && b.earCompressionLoad < 1e-4 {
+                b.earCompressionLoad = 0.0
             }
         }
     }

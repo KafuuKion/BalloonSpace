@@ -8,9 +8,15 @@
 - 查法：`grep -n '^- 2026-12-06 21:33' docs/handoff/2d-progress-log-20261202-20261207.md`。
 - 那个文件约 19 万字，不要整篇读。
 
-## 当前重构方案与约束（2026-12-25，`refactor/2d-solver` `2.0.0 build 173`）
+## 当前重构方案与约束（2026-12-25，`refactor/2d-solver` `2.0.0 build 174`）
 
 - 完整重构方案、产品核心优先级（可爱圆润与安心互动优先）、R01–R28 及动态自检清单、历史坑位避雷、Swift 6.4.4 / `MacOSX26.sdk` 编译规范与 **2026-12-25 最新 7 族标准参考图** 见 [docs/refactor/v3-refactor-blueprint-and-constraints.md](docs/refactor/v3-refactor-blueprint-and-constraints.md)、[all7-standard-1to1-20261225.png](docs/refactor/references/all7-standard-1to1-20261225.png) 与 [all7-tristate-20261225.png](docs/refactor/references/all7-tristate-20261225.png)。
+- **2026-12-25 `2.0.0 build 174`（耳朵同材质舒展拉伸、图案面板 macOS 26 分栏修复、4K 大屏跨屏自动逻辑缩放与 Snipaste/系统截图窗口选择器避让）**：
+  - **耳朵同材质舒展拉伸（无硬上限）**：`SolverV3Balloon.computeAuthoredGoal` 将 `bunny`/`rabbit-cookie` 及自定义 SVG 管状耳朵接入与颈部同一条 `LatexMaterialV3`（`materialNeckPostFrontStretchRatio`）受压/过充拉伸，配合独立的墙面压缩通道 `earCompressionLoad` 与邻球接触柔顺退让因子 `tubeStretchFreedom`；侧压 `bunny` 耳尖伸长由 `+33.0 mm` 提升至 **`+96.2 mm`**（约 3 倍），且保持 `steadySlide=+0.00 mm, steadyRms=0.0083 m/s, x=0`、`qa10`/`qa15`/`qa16` 全部目视通过。
+  - **修复图案面板在 macOS 26 下的布局错乱与侧边栏消失**：将 `PatternSettingsTab` 由自定义 `VStack + HSplitView` 统一改为原生 `Form.formStyle(.grouped)`（消除嵌套分栏与 950pt 高度撑破 `NavigationSplitView` 导致的侧栏冲空与无法切回），全部 7 个分类在完整 840×640 侧栏窗口离屏截图逐一复核通过。
+  - **4K 55 英寸外接屏跨屏逻辑缩放修复**：`AppDelegate.isAutoBackfilledPercent` 自动识别旧自动回填小数（如 16" MBP 的 `7.7371%`），切至 `3840×2160 pt` 4K 大屏或重启后自动重算为 `3.4818%`（保持一致的 `~133.7 pt` / `round ≈ 159 pt` 逻辑尺寸），同时严格保留用户手动输入的 2 位小数设定。
+  - **Snipaste 与系统截图窗口选择器避让（保持截图可见）**：参照 `reference-mac-app` 将 `.normal`/`.front` 层级设为 `103`/`104`（绕过 Snipaste `< 103` 窗口探测）且保持 `sharingType = .readOnly`（Snipaste 与全屏/区域截图完整保留气球），菜单展开时临时让位至菜单下方；移植 `ScreenshotUIMonitor` 监测 `screencaptureui`，系统截图窗口选择器激活时将前景层临时降至 `desktopWindow + 1`（不隐藏、不设 `.none`），确保窗口选择器准确选中应用窗口且桌面区域气球仍可见。
+  - 全量 Release 测试 **177/177 通过**（含新增 4K 跨屏回填、Snipaste 103 层级与 `ScreenshotUIMonitor` 回归断言）。
 - **2026-12-25 `2.0.0 build 173`（消除鼠标拖拽颤动与多球深压交界锯齿、macOS 26/27 原生 Liquid Glass 设置面板重构、设置项精简与图案预览切换至新版 v2 形态）**：
   - **鼠标拖拽零颤动与多球深压平滑交界**：
     - `SolverV3World.applyGrabSpring` 提高刚体份额至 `88%`（局部 `12%`）、自由拖拽采用临界阻尼（`omega=58, zeta=0.90`）、贴靠其他气球时自动切换过阻尼缓冲（`omega=36, zeta=1.05` + `cushionScale=0.30`），配合抓取态保刚体内部应变阻尼（`compFactor >= 0.65`），消除纯拖拽引发的球皮高频颤动。

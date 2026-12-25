@@ -110,6 +110,7 @@ final class ContextMenuController: NSObject {
     }
 
     private var trackingMenus: [NSMenu] = []
+    var onMenuTrackingChanged: (Bool) -> Void = { _ in }
 
     func endTrackingForWorldReplacement() {
         // A replacement may reuse numeric balloon IDs. Do not leave a menu
@@ -120,9 +121,11 @@ final class ContextMenuController: NSObject {
     private func present(_ menu: NSMenu, at screenPoint: NSPoint, onClose: @escaping () -> Void) {
         // popUp returns when this menu stops tracking. Keep its own callback even
         // if tracking reenters and another menu is presented before it returns.
+        if trackingMenus.isEmpty { onMenuTrackingChanged(true) }
         trackingMenus.append(menu)
         menu.popUp(positioning: nil, at: screenPoint, in: nil)
         trackingMenus.removeAll { $0 === menu }
+        if trackingMenus.isEmpty { onMenuTrackingChanged(false) }
         DispatchQueue.main.async { onClose() }
     }
 

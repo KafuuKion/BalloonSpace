@@ -147,6 +147,8 @@ public final class SolverV3Balloon: @unchecked Sendable {
     private let unscaledBellyRadius: Double
     private let unscaledNeckSliceLen: [Double]
     public var neckCompressionLoad: Double = 0.0
+    /// Wall/window body compression load driving non-neck tubular ears (`bunny` & `rabbit-cookie`) smoothly without peer recoil.
+    public var earCompressionLoad: Double = 0.0
 
     // Unified shape-agnostic tubular protrusion profiles (neck + ears/limbs on bunny, rabbit-cookie, and custom SVGs)
     public struct TubeSlice: Sendable {
@@ -172,6 +174,8 @@ public final class SolverV3Balloon: @unchecked Sendable {
     private let vertexTubeIndex: [Int]
     private let vertexTubeAxialWeight: [Double]
     public var tubeTipWallBlocked: [Bool]
+    /// Smoothly filtered `[0, 1]` freedom factor per tube (`1` = free to elongate under squeeze, `0` = blocked by wall/peer).
+    public var tubeStretchFreedom: [Double]
     /// True when the neck nozzle tip is directly touching a peer balloon (prevents knot protrusion from fighting peer repulsion).
     internal var neckTipPeerBlocked: Bool = false
 
@@ -191,6 +195,7 @@ public final class SolverV3Balloon: @unchecked Sendable {
     private var cachedGoalMaterial: LatexMaterialV3? = nil
     private var cachedGoalNeckLoadKey: Int = -1
     private var cachedGoalNeckSoftnessKey: Int = -1
+    private var cachedGoalEarFreedomKey: Int = -1
 
     // Cached rest moles at standard/empty/max for goal progress computation
     private var cachedEmptyMoles: Double = 0.0
@@ -764,6 +769,7 @@ public final class SolverV3Balloon: @unchecked Sendable {
         self.vertexTubeIndex = vTubeIdx
         self.vertexTubeAxialWeight = vTubeAxW
         self.tubeTipWallBlocked = [Bool](repeating: false, count: detectedTubes.count)
+        self.tubeStretchFreedom = [Double](repeating: 1.0, count: detectedTubes.count)
 
         self.xTilde = rest
         self.xCur = rest
@@ -1006,6 +1012,10 @@ public final class SolverV3Balloon: @unchecked Sendable {
         let isCenterline = gas.centerline.count >= 2 && gas.nodeMoles.count == gas.centerline.count
         let neckLoadKey = Int((neckCompressionLoad * 1000.0).rounded())
         let neckSoftKey = Int((neckSoftness * 10.0).rounded())
+        var earFreedomKey = Int((earCompressionLoad * 1000.0).rounded())
+        for (ti, tube) in tubes.enumerated() where !tube.isNeck && ti < tubeStretchFreedom.count {
+            earFreedomKey = earFreedomKey &* 131 &+ Int((tubeStretchFreedom[ti] * 100.0).rounded())
+        }
         if !isCenterline &&
             cachedGoalMoles == totalMoles &&
             cachedGoalScale == linearSizeScale &&
@@ -1013,6 +1023,7 @@ public final class SolverV3Balloon: @unchecked Sendable {
             cachedGoalMaterial == material &&
             cachedGoalNeckLoadKey == neckLoadKey &&
             cachedGoalNeckSoftnessKey == neckSoftKey &&
+            cachedGoalEarFreedomKey == earFreedomKey &&
             goalHoleAreas.count == max(0, loops.count - 1) &&
             goalOuterArea > 0.0 {
             return
@@ -1551,6 +1562,88 @@ public final class SolverV3Balloon: @unchecked Sendable {
             }
         }
 
+        // Apply same-material uncapped stretch to non-neck tubular protrusions (`bunny` & `rabbit-cookie` ears,
+        // and any custom SVG limbs) under body squeeze compression and/or over-MAX gas pressure:
+        // uses the exact same `LatexMaterialV3` stretch solver `materialNeckPostFrontStretchRatio`, zero hard cap,
+        // C^1 smooth onset from `effLoad = 0`, and preserves root-cleft spacing to prevent ear-vs-ear self-crossing.
+        if softness > 0.0, let outer = loops.first, outer.count >= 24 {
+            let hasNonNeckTube = tubes.contains { !$0.isNeck }
+            if hasNonNeckTube {
+                let earEffLoad = max(0.0, earCompressionLoad - 0.09)
+                let tScaleEar = effectiveTensionScale()
+                let earOverMaxPRatio: Double
+                if overMaxMult > 1.0001 {
+                    let lamMaxRef = material.lambdaMax * 0.985
+                    let tAtMax = max(material.tensionAndSlope(lambda: lamMaxRef, tensionScale: tScaleEar).tension, 1e-3)
+                    let tAtOver = material.tensionAndSlope(lambda: lamMaxRef * overMaxMult, tensionScale: tScaleEar).tension
+                    let rawOverP = max(1.0, (tAtOver / overMaxMult) / tAtMax)
+                    earOverMaxPRatio = 1.0 + 0.55 * (rawOverP - 1.0)
+                } else {
+                    earOverMaxPRatio = 1.0
+                }
+                let earSq = earEffLoad * 1.25
+                let smoothEarSq = (earSq * earSq) / (0.65 + earSq)
+                let earSqueezePRatio = 1.0 + smoothEarSq * 1.65
+                let earCombinedPRatio = earOverMaxPRatio * earSqueezePRatio
+                if earCombinedPRatio > 1.0001 {
+                    let earStretch = materialNeckPostFrontStretchRatio(pressureRatio: earCombinedPRatio)
+                    let earExcess = max(0.0, earStretch - 1.0)
+                    if earExcess > 1e-4 {
+                        @inline(__always)
+                        func smEar(_ x: Double) -> Double {
+                            let t = min(max(x, 0.0), 1.0)
+                            return t * t * (3.0 - 2.0 * t)
+                        }
+                        let preEarOuterA = goalOuterArea
+                        let overOnlyStretch = earOverMaxPRatio > 1.0001
+                            ? materialNeckPostFrontStretchRatio(pressureRatio: earOverMaxPRatio)
+                            : 1.0
+                        let overOnlyExcess = max(0.0, overOnlyStretch - 1.0)
+                        for (ti, tube) in tubes.enumerated() where !tube.isNeck {
+                            let freedom = ti < tubeStretchFreedom.count ? tubeStretchFreedom[ti] : 1.0
+                            let localEarExcess = overOnlyExcess + max(0.0, earExcess - overOnlyExcess) * freedom
+                            guard localEarExcess > 1e-4 else { continue }
+                            let baseMid = 0.5 * (out[tube.baseLeft] + out[tube.baseRight])
+                            let tipMid = 0.5 * (out[tube.tipVertex] + out[tube.tipCompanion])
+                            let rawAx = tipMid - baseMid
+                            let axLen = simd_length(rawAx)
+                            guard axLen > 1e-6 else { continue }
+                            let ax = rawAx / axLen
+                            let pp = SIMD2<Double>(-ax.y, ax.x)
+                            let axScale = 1.0 + 1.18 * localEarExcess
+                            let radGrowMax = 0.40 * localEarExcess
+                            for (idxV, vi) in tube.allVertices.enumerated() {
+                                let aw = idxV < tube.vertexAxialWeight.count ? tube.vertexAxialWeight[idxV] : 1.0
+                                guard aw > 1e-4 else { continue }
+                                let rel = out[vi] - baseMid
+                                let aCoord = simd_dot(rel, ax)
+                                let rCoord = simd_dot(rel, pp)
+                                // Elongate smoothly along ear axis (vanishes naturally at `aCoord <= 0` root)
+                                // and plump radially away from the ear-root cleft so adjacent ears stay smooth & non-crossing.
+                                let aNew = aCoord > 0.0 ? (aCoord * (1.0 + (axScale - 1.0) * smEar(aw / 0.20))) : aCoord
+                                let rNew = rCoord * (1.0 + radGrowMax * smEar((aw - 0.08) / 0.45))
+                                out[vi] = baseMid + aNew * ax + rNew * pp
+                            }
+                        }
+                        if earOverMaxPRatio > 1.0001 {
+                            let s = outer.start, c = outer.count
+                            var postEarA2 = 0.0
+                            for k in 0..<c {
+                                let p = out[s + k]
+                                let q = out[s + (k + 1) % c]
+                                postEarA2 += p.x * q.y - q.x * p.y
+                            }
+                            let postEarA = max(0.5 * postEarA2, 1e-6)
+                            let overFrac = (earOverMaxPRatio - 1.0) / max(earCombinedPRatio - 1.0, 1e-6)
+                            let extraEarA = max(0.0, postEarA - preEarOuterA) * min(1.0, max(0.0, overFrac))
+                            goalOuterArea += extraEarA
+                            goalNetArea = max(goalOuterArea - goalHoleAreas.reduce(0.0, +), 1e-6)
+                        }
+                    }
+                }
+            }
+        }
+
         if !isCenterline {
             cachedGoalMoles = totalMoles
             cachedGoalScale = linearSizeScale
@@ -1558,6 +1651,7 @@ public final class SolverV3Balloon: @unchecked Sendable {
             cachedGoalMaterial = material
             cachedGoalNeckLoadKey = neckLoadKey
             cachedGoalNeckSoftnessKey = neckSoftKey
+            cachedGoalEarFreedomKey = earFreedomKey
         }
     }
 

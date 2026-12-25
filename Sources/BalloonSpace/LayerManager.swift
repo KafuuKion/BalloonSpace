@@ -736,13 +736,67 @@ final class LayerManager {
     /// 渲染层自己发现「画不出来」时请上层抓一份显示器状态快照并落盘（决策137的后续）。
     /// 渲染层看不到设置与世界快照，所以只报原因，由`AppDelegate`组装。
     var onDiagnosticNeeded: ((String) -> Void)?
-    /// 每层的窗口级别：后方在桌面之上，窗口层在普通窗口之上（浮动），前方在浮动面板之上、菜单栏之下。
+    /// 截图窗口选择器避让标记（由 `ScreenshotUIMonitor` 驱动）：系统内置截图（⌘⇧4+空格 / ⌘⇧5）激活时，
+    /// 将 `.normal` / `.front` 层临时降至 `desktopWindow + 1`（应用窗口之后、桌面壁纸之上，保持可见与可截屏），
+    /// 让窗口选择器准确选中应用窗口，同时桌面区域气球在截图中仍保持可见。
+    private(set) var capturePickerYieldActive = false
+    /// 菜单展开让位标记：应用右键菜单或状态栏菜单（level 101）打开时，临时将 `.normal`/`.front` 降至菜单下方，
+    /// 避免气球盖住菜单项。
+    private(set) var menuOverlayYieldActive = false
+
+    func setCapturePickerYield(_ active: Bool) {
+        guard capturePickerYieldActive != active else { return }
+        capturePickerYieldActive = active
+        if active { releaseClickCapture() }
+        applyEffectiveWindowLevels()
+    }
+
+    func setMenuOverlayYield(_ active: Bool) {
+        guard menuOverlayYieldActive != active else { return }
+        menuOverlayYieldActive = active
+        applyEffectiveWindowLevels()
+    }
+
+    private func applyEffectiveWindowLevels() {
+        for s in surfaces {
+            let target = LayerManager.effectiveWindowLevel(
+                for: s.layer,
+                capturePickerYield: capturePickerYieldActive,
+                menuYield: menuOverlayYieldActive
+            )
+            if s.window.level != target {
+                s.window.level = target
+            }
+        }
+    }
+
+    /// Snipaste 2.11.3 的 `WindowDetector_mac` 会跳过 `kCGWindowLayer >= 103` 的窗口（见 `reference-mac-app` 实测）。
+    /// 将 `.normal` / `.front` 设为 103 / 104 且保持 `sharingType = .readOnly`，既避免抢占 Snipaste 窗口选择器，
+    /// 又能在 Snipaste 与全屏/区域截图中完整显示气球。
+    static let normalOverlayLevel = NSWindow.Level(rawValue: 103)
+    static let frontOverlayLevel = NSWindow.Level(rawValue: 104)
+    static let captureYieldLevel = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopWindow)) + 1)
+
     static func windowLevel(for layer: BalloonLayer) -> NSWindow.Level {
         switch layer {
-        case .behind: return NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopWindow)) + 1)
-        case .normal: return .floating
-        case .front: return NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.statusWindow)) - 1)
+        case .behind: return captureYieldLevel
+        case .normal: return normalOverlayLevel
+        case .front: return frontOverlayLevel
         }
+    }
+
+    static func effectiveWindowLevel(for layer: BalloonLayer, capturePickerYield: Bool, menuYield: Bool) -> NSWindow.Level {
+        if capturePickerYield {
+            return captureYieldLevel
+        }
+        if menuYield {
+            switch layer {
+            case .behind: return captureYieldLevel
+            case .normal: return .floating
+            case .front: return NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.statusWindow)) - 1)
+            }
+        }
+        return windowLevel(for: layer)
     }
 
     /// 资产注册：世界与渲染器各建一份（渲染器额外建轮廓细分网格与索引缓冲）。
@@ -897,7 +951,12 @@ final class LayerManager {
         window.acceptsMouseMovedEvents = true
         // Q34：跨所有桌面Space同一批气球；不带.fullScreenAuxiliary，原生全屏Space内不显示气球
         window.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
-        window.level = LayerManager.windowLevel(for: layer)
+        window.sharingType = .readOnly
+        window.level = LayerManager.effectiveWindowLevel(
+            for: layer,
+            capturePickerYield: capturePickerYieldActive,
+            menuYield: menuOverlayYieldActive
+        )
         let view = InteractiveView(frame: NSRect(origin: .zero, size: screen.frame.size))
         view.manager = self
         view.wantsLayer = true

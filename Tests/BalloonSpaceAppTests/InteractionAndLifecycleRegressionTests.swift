@@ -253,6 +253,36 @@ struct InteractionAndLifecycleRegressionTests {
             let balloonWidthPt = PhysicsConstants.standardDiameter * ppm
             #expect(abs(balloonWidthPt - 133.7) < 2.0, "unexpected logical balloon width=\(balloonWidthPt)pt on \(cfg.w)x\(cfg.h)/\(cfg.mm)mm")
         }
+
+        // Switching from 16" MBP (1728pt auto 7.7371%) to 4K 55" TV (3840pt) must auto-recompute to ~3.482% (~133.7pt)
+        #expect(AppDelegate.isAutoBackfilledPercent(7.737111011141381))
+        #expect(!AppDelegate.isAutoBackfilledPercent(5.5))
+        #expect(!AppDelegate.isAutoBackfilledPercent(6.25))
+        let recalc4K = AppDelegate.backfillPercent(
+            current: AppDelegate.isAutoBackfilledPercent(7.737111011141381) ? 0 : 7.737111011141381,
+            screenWidthPoints: 3840.0, screenWidthMillimeters: 1204.1
+        )
+        #expect(recalc4K != nil && abs(recalc4K! - 3.4818) < 0.05)
+
+        // Overlay levels clear Snipaste's layer-103 cutoff while yielding behind app windows during system capture UI
+        #expect(LayerManager.windowLevel(for: .normal).rawValue >= 103)
+        #expect(LayerManager.windowLevel(for: .front).rawValue > LayerManager.windowLevel(for: .normal).rawValue)
+        #expect(LayerManager.effectiveWindowLevel(for: .normal, capturePickerYield: true, menuYield: false)
+                == LayerManager.captureYieldLevel)
+        #expect(LayerManager.effectiveWindowLevel(for: .normal, capturePickerYield: false, menuYield: true)
+                == .floating)
+        #expect(ScreenshotUIMonitor.isScreenshotUIActive(
+            in: [[kCGWindowOwnerPID as String: 42, kCGWindowLayer as String: 1499,
+                  kCGWindowIsOnscreen as String: true, kCGWindowAlpha as String: 1.0,
+                  kCGWindowOwnerName as String: "screencaptureui"]],
+            uiProcessRunning: true
+        ))
+        #expect(!ScreenshotUIMonitor.isScreenshotUIActive(
+            in: [[kCGWindowOwnerPID as String: 42, kCGWindowLayer as String: 24,
+                  kCGWindowIsOnscreen as String: true, kCGWindowAlpha as String: 1.0,
+                  kCGWindowOwnerName as String: "screencaptureui"]],
+            uiProcessRunning: true
+        ))
     }
 
     @Test("Status menu uses 系统操作 instead of duplicate 系统设置, and applyPerformanceAction(.pause) never pauses")

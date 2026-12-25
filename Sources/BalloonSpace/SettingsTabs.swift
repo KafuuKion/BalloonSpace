@@ -198,6 +198,7 @@ private struct SettingsNameField: View {
 
     var body: some View {
         TextField("", text: $draft)
+            .textFieldStyle(.plain)
             .multilineTextAlignment(.leading)
             .focused($focused)
             .onSubmit(commit)
@@ -996,30 +997,155 @@ struct PatternSettingsTab: View {
         let request = previewRequest
         let image = previews.first { $0.request == request }?.image
         let phase = image == nil && previewActivity?.request == request ? previewActivity?.phase : nil
-        VStack(alignment: .leading, spacing: 8) {
-            Text(L("图案与「颜色配置」里的材质、花纹互不冲突，可自由组合：材质决定球皮的光泽，花纹决定球皮里的体色分布，图案是印在球皮外面的图像。位置按每类气球配置，与颜色无关。"))
-                .font(.callout).foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal)
-            HSplitView {
-                // 左栏给上限（第2条）、右栏只给下限：左栏的内容是定宽的列表，右栏的画布越宽越好用。
-                leftColumn
-                    .frame(minWidth: PatternSettingsLayout.leftColumnMinWidth,
-                           maxWidth: PatternSettingsLayout.leftColumnMaxWidth)
-                rightColumn(previewImage: image, previewPhase: phase)
-                    .frame(minWidth: PatternSettingsLayout.rightColumnMinWidth)
+        Form {
+            Section {
+                Text(L("图案与「颜色配置」里的材质、花纹互不冲突，可自由组合：材质决定球皮的光泽，花纹决定球皮里的体色分布，图案是印在球皮外面的图像。位置按每类气球配置，与颜色无关。"))
+                    .font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Picker(L("气球类型"), selection: $selectedShape) {
+                    ForEach(model.configurableShapes, id: \.self) { shape in
+                        Text(model.configurableShapeName(shape)).tag(shape)
+                    }
+                }
+
+                HStack(spacing: 8) {
+                    Text(L("预览颜色"))
+                    Spacer()
+                    Picker(L("预览颜色"), selection: Binding<UUID?>(
+                        get: {
+                            guard previewCustomColor == nil else { return nil }
+                            return Self.previewPreset(id: previewColorID, presets: model.settings.colors)?.id
+                        },
+                        set: { id in
+                            guard let id else { return }
+                            previewCustomColor = nil
+                            previewColorID = id
+                        })) {
+                        if previewCustomColor != nil {
+                            Text(L("自定义预览颜色")).tag(Optional<UUID>.none)
+                        }
+                        ForEach(model.settings.colors) { preset in
+                            Text(Self.previewPresetLabel(preset, presets: model.settings.colors)).tag(Optional(preset.id))
+                        }
+                    }
+                    .pickerStyle(.menu)
+                    .labelsHidden()
+                    .frame(maxWidth: 180)
+
+                    let currentPreviewColor = Self.previewColor(custom: previewCustomColor,
+                                                                presetID: previewColorID,
+                                                                presets: model.settings.colors)
+                    Button {
+                        let current = NSColor(srgbRed: currentPreviewColor.red,
+                                              green: currentPreviewColor.green,
+                                              blue: currentPreviewColor.blue,
+                                              alpha: currentPreviewColor.alpha)
+                        ColorPickerBridge.shared.pick(current: current) { color in
+                            guard let rgb = color.usingColorSpace(.sRGB) else { return }
+                            previewCustomColor = BalloonColor(key: "preview-custom",
+                                                              red: Double(rgb.redComponent),
+                                                              green: Double(rgb.greenComponent),
+                                                              blue: Double(rgb.blueComponent),
+                                                              alpha: Double(rgb.alphaComponent))
+                            previewColorID = nil
+                        }
+                    } label: {
+                        RoundedRectangle(cornerRadius: 4)
+                            .fill(Color(.sRGB, red: currentPreviewColor.red, green: currentPreviewColor.green,
+                                        blue: currentPreviewColor.blue, opacity: 1))
+                            .frame(width: 28, height: 18)
+                            .overlay(RoundedRectangle(cornerRadius: 4).stroke(.secondary.opacity(0.4)))
+                    }
+                    .buttonStyle(.plain)
+                    .help(L("自定义预览颜色"))
+                }
+
+                patternCanvasPreview(previewImage: image, previewPhase: phase)
+
+                if let id = selectedSlotID, let binding = slotBinding(shape: selectedShape, id: id) {
+                    slotInlineProperties(binding)
+                } else {
+                    Text(L("在画布上选中一个叠加位以编辑属性。"))
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            } header: {
+                Text(L("可视化配置"))
             }
-            // 第16条第1项：`HSplitView`必须真正撑满页签的可用高度，两栏各自的`ScrollView`才会在
-            // 内部滚动，而不是把自己的「理想高度」报成内容的全部高度、把整个页签越撑越高——
-            // 不加这一条，`shapeListSection`选中形状展开之后，后面的形状行会被推到窗口外面、
-            // 永远够不到（需求方2026-09-18实测第1项：SwiftUI的`ScrollView`嵌在`HSplitView`里
-            // 若没有显式的`maxHeight`，会向上报告内容高度而不是接受容器给的高度，
-            // 于是「有多少内容就要多高」，容器本身反而没有机会对它做内部裁切+滚动）。
-            .frame(maxHeight: .infinity)
+
+            Section {
+                ForEach(model.configurableShapes, id: \.self) { shape in
+                    shapeRow(shape)
+                }
+            } header: {
+                SettingsSectionHeader(title: L("气球类型"), model: model) { d, s in
+                    s.shapeOverlays = d.shapeOverlays
+                }
+            }
+
+            Section {
+                if model.settings.patternImages.isEmpty {
+                    Text(L("无图案"))
+                        .font(.caption).foregroundStyle(.secondary)
+                } else {
+                    ForEach(model.settings.patternImages) { image in
+                        imageRow(image)
+                            .padding(.vertical, 2).padding(.horizontal, 4)
+                            .background(selectedImageID == image.id ? Color.accentColor.opacity(0.18) : Color.clear)
+                            .clipShape(RoundedRectangle(cornerRadius: 5))
+                            .contentShape(Rectangle())
+                            .onTapGesture { selectedImageID = image.id }
+                    }
+                }
+                if let importError {
+                    Text(importError).font(.caption).foregroundStyle(.red)
+                }
+            } header: {
+                HStack(spacing: 8) {
+                    Text(L("图像库"))
+                    Spacer()
+                    Button(L("导入图像…")) { importImage() }
+                        .controlSize(.small)
+                    Button(L("移除")) { requestRemoveSelectedImage() }
+                        .controlSize(.small)
+                        .disabled(selectedImageID == nil)
+                    Button(L("恢复默认")) { resetImageLibrary() }
+                        .controlSize(.small)
+                }
+            }
+            .alert(L("恢复默认值"), isPresented: $confirmingImageLibraryReset) {
+                Button(L("恢复默认值"), role: .destructive) { resetImageLibrary(confirmed: true) }
+                Button(L("取消"), role: .cancel) {}
+            } message: {
+                Text(L("恢复图像库默认值也会移除引用这些图像的叠加位。"))
+            }
+            .alert(item: $pendingRemoval) { image in
+                let shapes = PatternLibraryEditor.shapesReferencing(image.id, in: model.settings.shapeOverlays)
+                return Alert(title: Text(L("移除图像？")),
+                             message: Text(shapes.isEmpty ? "" :
+                                L("以下类型仍在引用它，一并移除对应叠加位：")
+                                + shapes.map { displayName(forShapeRawValue: $0) }.joined(separator: "、")),
+                             primaryButton: .destructive(Text(L("移除"))) { removeImage(image) },
+                             secondaryButton: .cancel(Text(L("取消"))))
+            }
+
+            Section {
+                RenderingSettingsSlider(title: L("弧面映射强度"), model: model, key: \.patternCurvature)
+                RenderingSettingsSlider(title: L("墨的遮盖力"), model: model, key: \.overlayInkCoverage)
+                RenderingSettingsSlider(title: L("随拉伸淡出"), model: model, key: \.overlayStretchFade)
+                ValidatedIntField(title: L("最多叠几层"), value: $model.settings.maxOverlayLayers, range: 1...4,
+                                  suffix: L("层"))
+            } header: {
+                SettingsSectionHeader(title: L("全局参数"), model: model) { d, s in
+                    s.patternCurvature = d.patternCurvature
+                    s.overlayInkCoverage = d.overlayInkCoverage
+                    s.overlayStretchFade = d.overlayStretchFade
+                    s.maxOverlayLayers = d.maxOverlayLayers
+                }
+            }
         }
-        .padding(.top, 10)
-        .frame(maxHeight: .infinity)
-        // 「气球配置」页签的「图案…」按钮跳转过来时选中对应形状（方案§6.1「两处入口，一份数据」）
+        .formStyle(.grouped)
+        // 「气球配置」页签的「图案…」按钮跳转过来时选中对应形状
         .onChange(of: model.patternJumpShape) { _, shape in
             guard let shape else { return }
             selectedShape = shape
@@ -1048,6 +1174,97 @@ struct PatternSettingsTab: View {
             updateMissingImages()
             syncSelection()
         }
+    }
+
+    @ViewBuilder
+    private func patternCanvasPreview(previewImage: CGImage?, previewPhase: PreviewActivity.Phase?) -> some View {
+        GeometryReader { proxy in
+            OverlayCanvasRepresentable(
+                asset: model.meshAssets[selectedShape.rawValue],
+                slots: configBinding(for: selectedShape).wrappedValue.slots,
+                images: model.settings.patternImages,
+                colorPresets: model.settings.colors,
+                selectedSlotID: selectedSlotID,
+                realPreviewImage: previewImage,
+                onSelect: { selectedSlotID = $0 },
+                onDelete: { id in
+                    let binding = configBinding(for: selectedShape)
+                    var c = binding.wrappedValue
+                    OverlaySlotEditor.removeSlot(&c, id: id)
+                    binding.wrappedValue = c
+                    syncSelection()
+                },
+                onReorder: { id, front in
+                    let binding = configBinding(for: selectedShape)
+                    var c = binding.wrappedValue
+                    if front { OverlaySlotEditor.moveToFront(&c, id: id) } else { OverlaySlotEditor.moveToBack(&c, id: id) }
+                    binding.wrappedValue = c
+                })
+                .onAppear { canvasSize = proxy.size }
+                .onChange(of: proxy.size) { _, newSize in canvasSize = newSize }
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: 280)
+        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.secondary.opacity(0.25)))
+        .overlay(alignment: .topLeading) {
+            if let previewPhase, previewPhase != .waiting {
+                HStack(spacing: 6) {
+                    if previewPhase == .rendering {
+                        ProgressView().controlSize(.small).accessibilityHidden(true)
+                    }
+                    Text(L(previewPhase == .rendering ? "正在生成图案预览…" : "图案预览暂不可用"))
+                }
+                .font(.caption)
+                .padding(6)
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 6))
+                .padding(8)
+                .allowsHitTesting(false)
+            }
+        }
+        if previewPhase == .failed {
+            Button(L("重试图案预览")) { requestPreviewRender(previewRequest) }
+                .controlSize(.small)
+        }
+    }
+
+    @ViewBuilder
+    private func slotInlineProperties(_ slot: Binding<OverlaySlot>) -> some View {
+        Divider()
+        TextField(L("名称"), text: slot.name)
+        Picker(L("图像"), selection: slot.imageID) {
+            ForEach(model.settings.patternImages) { image in
+                Text(image.name).tag(image.id)
+            }
+        }
+        if let selectedSlotID {
+            let target = PatternImageHistory.Target(shape: selectedShape, slotID: selectedSlotID)
+            let canUndo = imageHistory.canReplay(target, undoing: true, in: model.settings)
+            let canRedo = imageHistory.canReplay(target, undoing: false, in: model.settings)
+            if canUndo || canRedo {
+                HStack {
+                    Button(L("撤销换图")) { imageHistory.replay(target, undoing: true, model: model) }
+                        .disabled(!canUndo)
+                    Button(L("重做换图")) { imageHistory.replay(target, undoing: false, model: model) }
+                        .disabled(!canRedo)
+                }
+                .controlSize(.small)
+            }
+        }
+        HStack {
+            ValidatedDoubleField(title: L("位置") + " U", value: slot.anchorU, range: 0...1, fieldWidth: 68)
+            ValidatedDoubleField(title: "V", value: slot.anchorV, range: 0...1, fieldWidth: 68)
+        }
+        SliderWithField(title: L("大小"), value: slot.halfWidth, range: 0.01...1)
+        SliderWithField(title: L("旋转"), value: slot.rotationDegrees, range: -180...180, suffix: "°")
+        SliderWithField(title: L("不透明度"), value: slot.opacity, range: 0...1)
+        Picker(L("着色"), selection: slot.tintMode) {
+            Text(L("原色")).tag(OverlayTintMode.original)
+            Text(L("乘色")).tag(OverlayTintMode.multiply)
+            Text(L("蒙版")).tag(OverlayTintMode.stencil)
+        }
+        tintSourceEditor(slot.tint)
+        SettingsSwitchRow(title: L("启用"), isOn: slot.enabled)
     }
 
     /// 保证「已叠加」有内容时属性面板总有东西可显示（第16条第5项：属性面板持续显示，

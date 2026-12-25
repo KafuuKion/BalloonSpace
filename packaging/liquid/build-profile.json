@@ -166,6 +166,7 @@
       "PointerWindowOcclusion.swift",
       "PowerGovernor.swift",
       "ScopedConnectionCommandQueue.swift",
+      "ScreenshotUIMonitor.swift",
       "SettingsPreview.swift",
       "SettingsStore.swift",
       "SettingsTabs.swift",

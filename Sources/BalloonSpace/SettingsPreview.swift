@@ -38,10 +38,17 @@ enum SettingsPreview {
         ]
         render(tabs: tabs, size: size, outputDirectory: outputDirectory)
 
-        // 完整 NavigationSplitView 侧栏窗口（macOS 26/27 默认尺寸 840×640）
-        render(tabs: [("all", AnyView(SettingsView(model: model)))],
-               size: NSSize(width: 840, height: 640),
-               outputDirectory: outputDirectory)
+        // 逐个在完整 NavigationSplitView 侧栏窗口（macOS 26/27 默认尺寸 840×640）中验收全部 7 个分类，
+        // 特别验证切换至「图案」及切回其他分类时侧边栏、标题栏安全区与两栏内容均无错乱！
+        let fullWindowSize = NSSize(width: 840, height: 640)
+        var fullWindowTabs: [(String, AnyView)] = []
+        for tab in SettingsTabID.allCases {
+            let tabModel = SettingsModel()
+            tabModel.meshAssets = model.meshAssets
+            tabModel.selectedTab = tab
+            fullWindowTabs.append(("all-\(tab.rawValue)", AnyView(SettingsView(model: tabModel))))
+        }
+        render(tabs: fullWindowTabs, size: fullWindowSize, outputDirectory: outputDirectory)
 
         // 「图案配置」页签按详情栏最小尺寸（620×520）单独验收。
         render(tabs: [("patterns-min", AnyView(PatternSettingsTab(model: model)))],
@@ -56,7 +63,7 @@ enum SettingsPreview {
             host.frame = NSRect(origin: .zero, size: size)
             // 必须挂在一个真正的窗口上：List在macOS由NSTableView支撑，没有窗口时完全不绘制（本机实测整张空白）。
             // 窗口放到屏幕外，既不打扰用户也能正常布局与绘制。
-            let isFullWindow = (name == "all")
+            let isFullWindow = name == "all" || name.hasPrefix("all-")
             let mask: NSWindow.StyleMask = isFullWindow ? [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView] : [.titled]
             let window = NSWindow(contentRect: NSRect(origin: NSPoint(x: -20000, y: -20000), size: size),
                                   styleMask: mask, backing: .buffered, defer: false)

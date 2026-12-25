@@ -13,6 +13,7 @@ final class BalloonMenuCoordinator: NSObject, NSMenuDelegate, NSMenuItemValidati
         var availableShapes: () -> [BalloonShape] = { [.round] }
         var registeredCustomShapeNames: () -> [String: String] = { [:] }
         var meshAssetsByShape: () -> [String: BalloonMeshAsset] = { [:] }
+        var onMenuVisibilityChanged: (Bool) -> Void = { _ in }
         var hotkeyTargets: (Bool) -> [BalloonID] = { _ in [] }
         var enqueue: ([WorldCommand]) -> Void = { _ in }
         var permitsCommand: (WorldCommand) -> Bool = { _ in true }
@@ -196,9 +197,14 @@ final class BalloonMenuCoordinator: NSObject, NSMenuDelegate, NSMenuItemValidati
     }
 
     func menuWillOpen(_ menu: NSMenu) {
+        callbacks.onMenuVisibilityChanged(true)
         if menu === statusItem?.menu {
             rebuildStatusMenu()
         }
+    }
+
+    func menuDidClose(_ menu: NSMenu) {
+        callbacks.onMenuVisibilityChanged(false)
     }
 
     func rebuildStatusMenu() {
