@@ -1660,7 +1660,16 @@ public final class SolverV3Balloon: @unchecked Sendable {
         let dt2 = max(subDt * subDt, 1e-10)
         for i in 0..<n { invMassScratch[i] = 1.0 / max(masses[i], 1e-6) }
 
-        // 1. Protect interior hole loops (`donut`, `treble`) so holes stay crisp and plump
+        let maxGasDisp = 0.0032 * linearSizeScale
+        @inline(__always)
+        func clampedGasDisp(_ raw: SIMD2<Double>) -> SIMD2<Double> {
+            let l2 = raw.x * raw.x + raw.y * raw.y
+            let m2 = maxGasDisp * maxGasDisp
+            return l2 > m2 ? (raw * (maxGasDisp / sqrt(l2))) : raw
+        }
+
+        // 1. Protect interior hole loops (`donut`, `treble`) so holes stay crisp and plump,
+        // with smooth Boyle compliance under deep flat crush so Step 1 and Step 2 never fight.
         for lIdx in 1..<loops.count {
             let lp = loops[lIdx]
             guard lp.count >= 3 else { continue }
@@ -1694,11 +1703,13 @@ public final class SolverV3Balloon: @unchecked Sendable {
                     let g = gradA[i]
                     sumWG2 += invMassScratch[i] * (g.x * g.x + g.y * g.y)
                 }
-                let alphaH = 4.0e-5 / dt2
-                let lam = -err / max(sumWG2 + alphaH, 1e-12)
+                let hDef = max(0.0, -err / max(minDesired, 1e-6))
+                let holeBoyle = 1.0 + 36.0 * hDef * hDef
+                let alphaH = (4.0e-5 * holeBoyle) / dt2
+                let lam = (-err * 0.65) / max(sumWG2 + alphaH, 1e-12)
                 for k in 0..<c {
                     let i = s + k
-                    positions[i] += (lam * invMassScratch[i]) * gradA[i]
+                    positions[i] += clampedGasDisp((lam * invMassScratch[i]) * gradA[i])
                 }
             }
         }
@@ -1808,28 +1819,38 @@ public final class SolverV3Balloon: @unchecked Sendable {
         }
         let tScale = effectiveTensionScale()
         let refMat = material.tensionAndSlope(lambda: BalloonCalibration.lambdaStd, tensionScale: tScale)
-        let meanLam = sqrt(max(lastArea, restNetArea) / max(restNetArea, 1e-6)) * (BalloonCalibration.lambdaStd / max(sqrt(max(refStandardArea, restNetArea) / max(restNetArea, 1e-6)), 1.0))
-        let curMat = material.tensionAndSlope(lambda: meanLam, tensionScale: tScale)
-        let matKMean = min(12.0, max(0.65, max(curMat.slope / max(refMat.slope, 1.0), 0.6 * curMat.tension / max(refMat.tension, 1.0))))
-        let baseAlpha = (softness >= 100.0 ? 8.0e-5 : (1.5e-5 / max(0.15, tScale))) / sqrt(max(0.5, matKMean))
+        // Physical Boyle's-law gas compliance (`P V = n R T`): air stays nearly incompressible at rest/light press,
+        // and yields smoothly under extreme flat window crush instead of hammering taut MAX edges with 25 mm/substep
+        // impulses (which caused steady-state high-frequency trembling and shoulder buckling in deep flat crush).
+        let crushDef = max(0.0, -C / max(effGoal, 1e-6))
+        // At normal/moderate squeeze (`crushDef <= 0.025`), keep crisp full gas projection (`omegaGas = 1.0`)
+        // so throat & knot stay plump (`rc50`); under heavy flat crush (`crushDef > 0.025`), smoothly engage
+        // Boyle's-law air compressibility and displacement damping to guarantee zero steady-state trembling!
+        let excessCrush = max(0.0, crushDef - 0.025)
+        let crushU = min(1.0, excessCrush / 0.08)
+        let crushSmooth = crushU * crushU * (3.0 - 2.0 * crushU)
+        let boyleMult = 1.0 + 42.0 * excessCrush * excessCrush
+        let baseAlpha = (softness >= 100.0 ? 8.0e-5 : (1.8e-5 / max(0.15, tScale))) * boyleMult
         let alpha = baseAlpha / dt2
-        let lambda = -C / max(sumWG2 + alpha, 1e-12)
+        let omegaGas = 1.0 - 0.42 * crushSmooth
+        let lambda = (-C * omegaGas) / max(sumWG2 + alpha, 1e-12)
         if let outer = loops.first, outer.count >= 6 {
             let s = outer.start, c = outer.count
-            let disp2L = (lambda * invMassScratch[s + 2]) * gradA[s + 2]
-            let disp2R = (lambda * invMassScratch[s + c - 3]) * gradA[s + c - 3]
+            let disp2L = clampedGasDisp((lambda * invMassScratch[s + 2]) * gradA[s + 2])
+            let disp2R = clampedGasDisp((lambda * invMassScratch[s + c - 3]) * gradA[s + c - 3])
+            // Translate the rigid 4-vertex knot lips (`0, 1, c-2, c-1`) by the COMMON mean throat displacement
+            // instead of opposing left/right normals (prevents knot-pair tearing & steady-state knot tremor!).
+            let dispKnot = 0.5 * (disp2L + disp2R)
             for i in 0..<n {
-                if i == s || i == s + 1 {
-                    positions[i] += disp2L
-                } else if i == s + c - 1 || i == s + c - 2 {
-                    positions[i] += disp2R
+                if i == s || i == s + 1 || i == s + c - 1 || i == s + c - 2 {
+                    positions[i] += dispKnot
                 } else {
-                    positions[i] += (lambda * invMassScratch[i]) * gradA[i]
+                    positions[i] += clampedGasDisp((lambda * invMassScratch[i]) * gradA[i])
                 }
             }
         } else {
             for i in 0..<n {
-                positions[i] += (lambda * invMassScratch[i]) * gradA[i]
+                positions[i] += clampedGasDisp((lambda * invMassScratch[i]) * gradA[i])
             }
         }
 
@@ -1884,12 +1905,15 @@ public final class SolverV3Balloon: @unchecked Sendable {
 
                     // During early/mid squeeze (`neckCompressionLoad < 0.65`), the consuming-front `qGoal`
                     // shapes the rounded inflating neck smoothly without pulling the shoulder into a cone;
-                    // once deeply compressed (`neckCompressionLoad >= 0.65`), uncapped axial end-cap push ramps in!
+                    // once deeply compressed (`neckCompressionLoad >= 0.65`), drive extra axial end-cap push
+                    // strictly from genuine gas area deficit (`deficitFrac`) so stationary crushed balloons settle
+                    // completely calm with ZERO perpetual equilibrium tremor!
                     let deepNeckU = min(max((neckCompressionLoad - 0.65) / 0.40, 0.0), 1.0)
                     let deepNeckGate = deepNeckU * deepNeckU * (3.0 - 2.0 * deepNeckU)
+                    let earDeficitGate = min(1.0, deficitFrac / 0.006)
                     let pressDrive = tube.isNeck
-                        ? (max(deficitFrac, 0.06 * loadDrive) * deepNeckGate)
-                        : max(deficitFrac, 0.22 * loadDrive)
+                        ? (deficitFrac * deepNeckGate)
+                        : max(deficitFrac, 0.22 * loadDrive * earDeficitGate)
                     let gain = tube.isNeck
                         ? (0.045 + 0.135 * pow(softNormNeck, 1.05))
                         : 0.185
@@ -1905,7 +1929,7 @@ public final class SolverV3Balloon: @unchecked Sendable {
     }
 
     /// XPBD loop edge lengths + crisp 6-vertex knot preservation + anti-kink + fold/inversion unfold safety net.
-    public func projectEdgesKnotAndUnfold(subDt: Double) {
+    public func projectEdgesKnotAndUnfold(subDt: Double, walls: [WallObstacleV3] = []) {
         let n = vertexCount
         guard n >= 3 else { return }
         let dt2 = max(subDt * subDt, 1e-10)
@@ -2052,11 +2076,14 @@ public final class SolverV3Balloon: @unchecked Sendable {
             positions[b] += w2 * corr
         }
 
-        // 2b. Zero-rest-bias smooth bending pass anchored to `lastFittedGoal` on smooth outer non-knot vertices
-        if let outer = loops.first, outer.count >= 8 {
+        // 2b. Zero-rest-bias smooth bending pass anchored to `lastFittedGoal` on smooth outer non-knot vertices,
+        // plus 2-ring anti-buckling curvature pass on pressurized neck/shoulder (`j = 4..neckAnchorJ+4`) to prevent
+        // macro V-notches, Z-kinks, and column-buckling bends under extreme flat window crush!
+        if let outer = loops.first, outer.count >= 12 {
             let s = outer.start, c = outer.count
             let bendBetaBase = softness >= 100.0 ? 0.08 : 0.15
             let overFillB = max(0.0, (totalMoles - cachedStdMoles) / max(cachedMaxMoles - cachedStdMoles, 1e-9))
+            let pressB = max(neckCompressionLoad, overFillB)
             let shoulderSpan = min(c / 3, neckAnchorJ + 5)
             for k in 0..<c {
                 let i = s + k
@@ -2066,19 +2093,39 @@ public final class SolverV3Balloon: @unchecked Sendable {
                 let i = s + k
                 if designCornerMask[i] { continue }
                 let jFromKnot = min(k, c - 1 - k)
-                let isShoulderZone = (overFillB > 0.25 && jFromKnot >= 4 && jFromKnot <= shoulderSpan)
-                let bendBeta = isShoulderZone ? min(0.32, bendBetaBase * 1.85) : bendBetaBase
+                let isShoulderZone = (pressB > 0.25 && jFromKnot >= 4 && jFromKnot <= shoulderSpan)
+                let bendBeta = isShoulderZone ? min(0.30, bendBetaBase * (overFillB > 0.25 ? 1.85 : 1.35)) : bendBetaBase
                 let im = edgePrev[i], ip = edgeNext[i]
                 let goalSag = lastFittedGoal[i] - 0.5 * (lastFittedGoal[im] + lastFittedGoal[ip])
                 let curTarget = 0.5 * (dispScratch[im] + dispScratch[ip]) + goalSag
                 positions[i] += bendBeta * (curTarget - dispScratch[i])
             }
+            // 2-ring & 3-ring anti-buckling fairing on pressurized neck/shoulder when heavily compressed or at MAX
+            if pressB > 0.45 && !grabSpringActive {
+                let uBuck = min(1.0, (pressB - 0.45) / 0.55)
+                let buckBeta = (softness >= 100.0 ? 0.10 : 0.22) * (uBuck * uBuck * (3.0 - 2.0 * uBuck))
+                for k in 0..<c { dispScratch[s + k] = positions[s + k] }
+                let maxJ2 = min(c / 3, neckAnchorJ + 4)
+                for j in 4...maxJ2 {
+                    for k in [j, c - 1 - j] {
+                        let i = s + k
+                        if designCornerMask[i] { continue }
+                        let im2 = edgePrev[edgePrev[i]]
+                        let ip2 = edgeNext[edgeNext[i]]
+                        if designCornerMask[im2] || designCornerMask[ip2] { continue }
+                        let gSag2 = lastFittedGoal[i] - 0.5 * (lastFittedGoal[im2] + lastFittedGoal[ip2])
+                        let cTgt2 = 0.5 * (dispScratch[im2] + dispScratch[ip2]) + gSag2
+                        positions[i] += buckBeta * (cTgt2 - dispScratch[i])
+                    }
+                }
+            }
         }
 
         // 2c. Zero-rest-bias one-sided throat-width, convex shoulder fillet, and knot-protrusion guards
-        enforceMinimumThroatWidth()
-        enforceConvexShoulderFillet()
-        enforceKnotProtrusion()
+        // Pass active `walls` so guards NEVER shove wall-contact vertices into static windows/floor and chatter!
+        enforceMinimumThroatWidth(walls: walls)
+        enforceConvexShoulderFillet(walls: walls)
+        enforceKnotProtrusion(walls: walls)
 
         // 3. Gentle anti-hairpin turning guard on smooth non-corner vertices
         for lp in loops where lp.count >= 6 {
@@ -2146,7 +2193,9 @@ public final class SolverV3Balloon: @unchecked Sendable {
             guard gWidth > 1e-5 else { continue }
             let uSep = gSep / gWidth
             let signedSep = simd_dot(positions[a] - positions[b], uSep)
-            let minSep = min(0.75 * gWidth, max(0.0022 * linearSizeScale, 0.48 * gWidth))
+            // Cap anti-bowtie throat floor at 24 mm so deeply flattened balloons in narrow window-floor slots
+            // never fight opposing walls and chatter every frame.
+            let minSep = min(0.024 * linearSizeScale, min(0.75 * gWidth, max(0.0022 * linearSizeScale, 0.45 * gWidth)))
             if signedSep < minSep {
                 let push = 0.5 * (minSep - signedSep) * uSep
                 positions[a] += push
@@ -2207,32 +2256,39 @@ public final class SolverV3Balloon: @unchecked Sendable {
                     let gMid = 0.5 * (lastFittedGoal[im] + lastFittedGoal[ip])
                     let goalBulge = simd_dot(lastFittedGoal[vi] - gMid, ngOut)
 
+                    // Skip fillet/tangential nudges on vertices already pressed against a wall/window so the guard
+                    // never fights `resolveWalls` / `enforceWindowMaterialOrder` into high-frequency chatter!
+                    var nearWall = false
+                    if !walls.isEmpty {
+                        for wall in walls {
+                            if wall.evaluate(positions[vi]).distance < 0.005 {
+                                nearWall = true
+                                break
+                            }
+                        }
+                    }
+                    if nearWall { continue }
+
                     // Only heal inward creases sharper than our C^2 hemispherical-front goal
                     let deficit = goalBulge - curBulge
-                    var moved = false
                     if deficit > 0.0002 {
                         let w = loadRamp * (j <= neckAnchorJ ? 1.0 : sm(Double(jMax + 1 - j) / 3.0))
                         if w > 1e-4 {
                             positions[vi] += (0.48 * w * deficit) * nOut
-                            moved = true
                         }
                     }
-                    // Prevent short-edge vertex bunching & micro-creases at wall peel-off (pre-contact pass only
-                    // so post-pair untangle never nudges a vertex into a touching peer balloon)
-                    if walls.isEmpty {
-                        let lPrev = simd_length(positions[vi] - positions[im])
-                        let lNext = simd_length(positions[ip] - positions[vi])
-                        let gPrev = simd_length(lastFittedGoal[vi] - lastFittedGoal[im])
-                        let gNext = simd_length(lastFittedGoal[ip] - lastFittedGoal[vi])
-                        let gMin = min(gPrev, gNext)
-                        if gMin > 1e-5 && (min(lPrev, lNext) < 0.78 * gMin || max(lPrev, lNext) > 1.55 * max(min(lPrev, lNext), 1e-5)) {
-                            let tUnit = e / eLen
-                            let tanErr = simd_dot(mid - positions[vi], tUnit)
-                            positions[vi] += (0.42 * loadRamp * tanErr) * tUnit
-                            moved = true
-                        }
+                    // Prevent short-edge vertex bunching & micro-creases at wall peel-off (free vertices only)
+                    let lPrev = simd_length(positions[vi] - positions[im])
+                    let lNext = simd_length(positions[ip] - positions[vi])
+                    let gPrev = simd_length(lastFittedGoal[vi] - lastFittedGoal[im])
+                    let gNext = simd_length(lastFittedGoal[ip] - lastFittedGoal[vi])
+                    let gMin = min(gPrev, gNext)
+                    if gMin > 1e-5 && (min(lPrev, lNext) < 0.78 * gMin || max(lPrev, lNext) > 1.55 * max(min(lPrev, lNext), 1e-5)) {
+                        let tUnit = e / eLen
+                        let tanErr = simd_dot(mid - positions[vi], tUnit)
+                        positions[vi] += (0.42 * loadRamp * tanErr) * tUnit
                     }
-                    if moved && !walls.isEmpty {
+                    if !walls.isEmpty {
                         for wall in walls {
                             let (d, n) = wall.evaluate(positions[vi])
                             if d < 0.0 {

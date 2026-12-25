@@ -8,9 +8,16 @@
 - 查法：`grep -n '^- 2026-12-06 21:33' docs/handoff/2d-progress-log-20261202-20261207.md`。
 - 那个文件约 19 万字，不要整篇读。
 
-## 当前重构方案与约束（2026-12-25，`refactor/2d-solver` `2.0.0 build 170`）
+## 当前重构方案与约束（2026-12-25，`refactor/2d-solver` `2.0.0 build 171`）
 
 - 完整重构方案、产品核心优先级（可爱圆润与安心互动优先）、R01–R28 及动态自检清单、历史坑位避雷、Swift 6.4.4 / `MacOSX26.sdk` 编译规范与 **2026-12-25 最新 7 族标准参考图** 见 [docs/refactor/v3-refactor-blueprint-and-constraints.md](docs/refactor/v3-refactor-blueprint-and-constraints.md)、[all7-standard-1to1-20261225.png](docs/refactor/references/all7-standard-1to1-20261225.png) 与 [all7-tristate-20261225.png](docs/refactor/references/all7-tristate-20261225.png)。
+- **2026-12-25 `2.0.0 build 171`（深度压扁颈部零屈曲扭曲与受压零高频颤动）**：
+  - 根治大面积水平窗口深压（如 `round` MAX 68% 压扁、`donut` MAX 56% 压扁）下的 20–30 Hz 高频颤动与颈部 Z 字形/45° 弯折扭曲：
+    - `SolverV3World.updateNeckCompressionLoads` 为 `tubeTipWallBlocked` 与 `minKnotDist` 增加法向方向门控（`dot(wallNormal, tubeAxis) < -0.45`），防止水平贴地滑动的颈部反复触发/解除阻挡导致 `targetLoad` 剧烈振荡。
+    - `SolverV3Balloon.projectGasArea` 为超深压状态引入平滑玻意耳空气可压缩柔度（`boyleMult` + `omegaGas` + `maxGasDisp = 0.0032 * linearSizeScale`），并同步应用于 `donut`/`treble` 内孔保护约束；同时移除 `tube.isNeck` 的恒定平衡推力活塞，将结口 4 顶点改为跟随喉部均值统一平移，彻底消除深度压扁下气压投影与紧绷边界边之间的 `25 mm/substep` 对抗与结口撕扯。
+    - `SolverV3Balloon.projectEdgesKnotAndUnfold` 引入 2-ring 加压颈/肩部抗屈曲曲率平滑、带墙面接触感知的 `enforceConvexShoulderFillet(walls:)` 与受压喉宽下限封顶；`SolverV3World.stepSub` 在双侧静止夹压下增强内部应变阻尼并拓宽法向微颤死区。
+  - 新增自动化回归测试 `testDeepFlatCrushZeroTremorAndZeroNeckBuckle` 与 60fps 视频 `qa14-deep-flat-crush-60fps.mp4`：`donut (56%)` `rms=0.0205 m/s, maxV=0.0992 m/s, neckAngle=4.03°, minR=28.7mm, x=0`；`round (68%)` `rms=0.0061 m/s, maxV=0.0654 m/s, neckAngle=21.29°, minR=39.4mm, x=0`；`QA14`/`QA13`/`QA11` 60fps 视频全部目视通过（颈部直顺圆润、零折角、零颤动）。
+  - 全量 Release 测试 **174/174 通过**（`BalloonSpaceAppTests` 78/78、`BalloonSolverV3Tests` 42/42、`BalloonMeshKitTests` 26/26、`BalloonCoreTests` 28/28 含 1 项预期 skip）。
 - **2026-12-25 `2.0.0 build 170`（全 7 族肩部均匀渲染透明度、MAX 受压零跳变连续伸长与 MAX 横压直颈防折角）**：
   - 修复全 7 族肩部渲染过透：沿既有 `standard`/`max` 轮廓逐地标段按 `restEdgeLengths` 均匀重参数化全部 7 族 `.balloonmesh2`（轮廓零改动、面积偏差 `< 0.04%`），消除 `heart`（`9.62`）、`bunny`（`8.80`）、`rabbit-cookie`（`8.70`）、`notes`（`7.11`）、`treble`（`11.40`）肩部高拉伸过透与 `donut`（`2.40 ↔ 4.95`）肩部明暗断层；7 族肩部拉伸比统一收敛至 `3.42..3.97`，真 Metal 7 族渲染图目视边缘不透明度完全均匀。
   - 修复 MAX 刚开始被挤压时的颈部跳变伸长：`SolverV3Balloon.computeAuthoredGoal` 扣除 `0.09` 挤压死区并将 `squeezeActive` 布尔阶跃改为关于 `(overFillFront, squeezeFront)` 处处连续的平滑过渡（`[QA MaxOnset]` 全部 6 非中轴线族单帧最大伸长 `0.11~1.45 mm`，零跳变、`x = 0`）。

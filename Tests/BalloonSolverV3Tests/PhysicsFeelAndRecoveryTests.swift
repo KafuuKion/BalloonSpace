@@ -1557,4 +1557,83 @@ struct PhysicsFeelAndRecoveryTests {
             #expect(minR >= 6.5, "\(shape) MAX sideways squeeze formed sharp shoulder kink: minR=\(minR) mm")
         }
     }
+
+    @Test("Extreme deep flat crush on MAX donut and wide-window round settles calm with zero neck buckling or tremor")
+    func testDeepFlatCrushZeroTremorAndZeroNeckBuckle() throws {
+        for (shape, crushFrac, wideWin) in [("donut", 0.56, false), ("round", 0.68, true)] {
+            let asset = try loadAsset(shape)
+            let b = SolverV3Balloon(id: 1, asset: asset, initialLinearScale: BalloonCalibration.lambdaStd)
+            b.gravityAccel = 4.2
+            b.neckSoftness = 80.0
+            let mMax = b.referenceMoles().max
+            b.totalMoles = mMax
+            b.gas.setTotalMoles(mMax)
+            let c0 = b.areaCentroid()
+            for i in 0..<b.vertexCount {
+                let r = b.positions[i] - c0
+                let rot = SIMD2<Double>(r.y, -r.x) + c0 // neck pointing LEFT (-x)
+                b.positions[i] = rot; b.xCur[i] = rot; b.xTilde[i] = rot; b.lastFittedGoal[i] = rot
+            }
+            let world = SolverV3World(balloons: [b])
+            let dt = 1.0 / 60.0
+            for _ in 0..<45 { world.step(dt: dt, walls: []) }
+            let minY0 = b.positions.map(\.y).min() ?? 0.0
+            b.translate(by: SIMD2(-b.areaCentroid().x, -minY0))
+            let maxY0 = b.positions.map(\.y).max() ?? 0.36
+            let floorW = WallObstacleV3.floor(y: 0.0)
+            let rightBlock = WallObstacleV3.rightWall(x: 0.24)
+            var worstCross = 0
+            var steadyRmsMax = 0.0
+            var steadyVMax = 0.0
+            for f in 0..<205 {
+                let u = min(1.0, Double(f) / 80.0)
+                let wy = (maxY0 + 0.01) - (maxY0 * crushFrac) * u
+                let win = wideWin
+                    ? RoundedRectSDF(rect: BoardRect(x: -0.60, y: wy, width: 1.20, height: 0.40), cornerRadius: 0.018)
+                    : RoundedRectSDF(rect: BoardRect(x: -0.14, y: wy, width: 0.60, height: 0.40), cornerRadius: 0.018)
+                let walls: [WallObstacleV3] = wideWin ? [floorW, .roundedRect(sdf: win)] : [floorW, rightBlock, .roundedRect(sdf: win)]
+                world.step(dt: dt, walls: walls)
+                worstCross = max(worstCross, countSelfCrossings(b.positions, loops: b.loops))
+                if f >= 150 {
+                    var s2 = 0.0, mv = 0.0
+                    for v in b.velocities {
+                        let v2 = v.x * v.x + v.y * v.y
+                        s2 += v2; mv = max(mv, sqrt(v2))
+                    }
+                    steadyRmsMax = max(steadyRmsMax, sqrt(s2 / Double(max(1, b.vertexCount))))
+                    steadyVMax = max(steadyVMax, mv)
+                }
+            }
+            let s = b.loops[0].start, oc = b.loops[0].count
+            let nt = 0.5 * (b.positions[s + 10] + b.positions[s + oc - 11])
+            let km = 0.5 * (b.positions[s + 2] + b.positions[s + oc - 3])
+            let dNeck = km - nt
+            // Neck points LEFT (-x); horizontal dome resting flat on floor naturally tapers ~12-18 deg down to knot on floor,
+            // whereas buckled Z-kink/banana hooks exceed 35-45 deg or form sharp concave creases (< 8 mm radius).
+            let neckAngleDeg = abs(atan2(dNeck.y, -dNeck.x) * 180.0 / Double.pi)
+            var minR = Double.infinity
+            for j in 5...min(24, oc / 4) {
+                for k in [j, oc - 1 - j] {
+                    let pm = b.positions[s + (k + oc - 1) % oc]
+                    let pv = b.positions[s + k]
+                    let pp = b.positions[s + (k + 1) % oc]
+                    let e1 = pv - pm, e2 = pp - pv
+                    let l1 = simd_length(e1), l2 = simd_length(e2)
+                    if l1 > 1e-7 && l2 > 1e-7 {
+                        let turn = atan2(e1.x * e2.y - e1.y * e2.x, e1.x * e2.x + e1.y * e2.y)
+                        if turn < -0.05 {
+                            minR = min(minR, (0.5 * (l1 + l2) / abs(turn)) * 1000.0)
+                        }
+                    }
+                }
+            }
+            print(String(format: "[QA DeepCrushCalm] %@ (%.0f%%): rms=%.4f m/s maxV=%.4f m/s neckAngle=%.2fdeg minR=%.1fmm x=%d",
+                         shape, crushFrac * 100.0, steadyRmsMax, steadyVMax, neckAngleDeg, minR, worstCross))
+            #expect(worstCross == 0, "\(shape) deep flat crush self-crossed: \(worstCross)")
+            #expect(steadyRmsMax < 0.035, "\(shape) deep flat crush trembled continuously: rms=\(steadyRmsMax) m/s")
+            #expect(steadyVMax < 0.16, "\(shape) deep flat crush had local vertex tremor: maxV=\(steadyVMax) m/s")
+            #expect(neckAngleDeg <= 22.0, "\(shape) deep flat crush neck buckled off-axis: \(neckAngleDeg) deg")
+            #expect(minR >= 8.0, "\(shape) deep flat crush formed sharp neck/shoulder V-notch: minR=\(minR) mm")
+        }
+    }
 }

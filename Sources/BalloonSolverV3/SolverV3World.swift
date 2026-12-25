@@ -210,16 +210,25 @@ public final class SolverV3World: @unchecked Sendable {
                 targetLoad = max((heldFrac - 0.040) * 10.0, (areaDeficit - 0.035) * 11.0)
             }
 
-            // Attenuate elongation if the tied knot itself is pressed close to a wall or window,
-            // and update per-tube tip wall blocking for unified neck/ear axial pressure redistribution.
+            // Attenuate elongation ONLY when a wall actually opposes the tube's outward elongation axis
+            // (`dot(nWall, tubeAxis) < -0.45`): a horizontal neck grazing the floor (`dot ≈ 0`) is NOT blocked!
+            // Previously checking unsigned distance caused violent 20-30 Hz load oscillation & trembling on floor crush.
             if b.tubeTipWallBlocked.count == b.tubes.count {
                 for (ti, tube) in b.tubes.enumerated() {
                     var blocked = false
                     if !walls.isEmpty {
+                        let baseMid = 0.5 * (b.positions[tube.baseLeft] + b.positions[tube.baseRight])
+                        let tipMid = 0.5 * (b.positions[tube.tipVertex] + b.positions[tube.tipCompanion])
+                        let rawAx = tipMid - baseMid
+                        let axLen = simd_length(rawAx)
+                        let tubeAx = axLen > 1e-6 ? (rawAx / axLen) : SIMD2<Double>(0.0, -1.0)
                         let p0 = b.positions[tube.tipVertex]
                         let p1 = b.positions[tube.tipCompanion]
                         for w in walls {
-                            if w.evaluate(p0).distance < 0.006 || w.evaluate(p1).distance < 0.006 {
+                            let e0 = w.evaluate(p0)
+                            let e1 = w.evaluate(p1)
+                            if (e0.distance < 0.006 && simd_dot(e0.normal, tubeAx) < -0.45)
+                                || (e1.distance < 0.006 && simd_dot(e1.normal, tubeAx) < -0.45) {
                                 blocked = true
                                 break
                             }
@@ -229,23 +238,35 @@ public final class SolverV3World: @unchecked Sendable {
                 }
             }
             if targetLoad > 0.0 && !walls.isEmpty {
-                var minKnotDist = Double.infinity
+                let neckBase = 0.5 * (b.positions[s + min(14, c / 4)] + b.positions[s + c - 1 - min(14, c / 4)])
+                let knotMid = 0.5 * (b.positions[s + 1] + b.positions[s + c - 2])
+                let rawNeck = knotMid - neckBase
+                let nLen = simd_length(rawNeck)
+                let neckAx = nLen > 1e-6 ? (rawNeck / nLen) : SIMD2<Double>(0.0, -1.0)
+                var minOpposingKnotDist = Double.infinity
                 for j in 0...2 {
                     let p0 = b.positions[s + j]
                     let p1 = b.positions[s + c - 1 - j]
                     for w in walls {
-                        minKnotDist = min(minKnotDist, w.evaluate(p0).distance, w.evaluate(p1).distance)
+                        let e0 = w.evaluate(p0)
+                        if simd_dot(e0.normal, neckAx) < -0.45 {
+                            minOpposingKnotDist = min(minOpposingKnotDist, e0.distance)
+                        }
+                        let e1 = w.evaluate(p1)
+                        if simd_dot(e1.normal, neckAx) < -0.45 {
+                            minOpposingKnotDist = min(minOpposingKnotDist, e1.distance)
+                        }
                     }
                 }
-                if minKnotDist < 0.008 {
-                    let clear = max(0.0, (minKnotDist - 0.001) / 0.007)
+                if minOpposingKnotDist < 0.008 {
+                    let clear = max(0.0, (minOpposingKnotDist - 0.001) / 0.007)
                     targetLoad *= clear
                 }
             }
 
             // Deadband-smoothed filter eliminates micro-jitter feedback between wall contact and goal updates
             let loadDiff = targetLoad - b.neckCompressionLoad
-            let tau = abs(loadDiff) < 0.025 ? 0.35 : 0.095
+            let tau = abs(loadDiff) < 0.04 ? 0.40 : 0.11
             let alpha = 1.0 - exp(-dt / tau)
             b.neckCompressionLoad += loadDiff * alpha
             if targetLoad == 0.0 && b.neckCompressionLoad < 1e-4 {
@@ -473,7 +494,7 @@ public final class SolverV3World: @unchecked Sendable {
             if b.softness <= 0.0 { continue }
             b.projectShapeMatching(subDt: dt)
             b.projectGasArea(subDt: dt)
-            b.projectEdgesKnotAndUnfold(subDt: dt)
+            b.projectEdgesKnotAndUnfold(subDt: dt, walls: walls)
         }
 
         // 3. Wall & swept-window collision + static/Coulomb friction + substep self-contact
@@ -629,7 +650,7 @@ public final class SolverV3World: @unchecked Sendable {
                         }
                     }
                     // When pressed between opposing stationary walls (e.g. floor + stationary window),
-                    // gently calm residual small rigid micro-oscillation and static-wall normal chatter.
+                    // gently calm residual rigid micro-oscillation, static-wall normal chatter, and internal strain jitter.
                     if hasOpposingWalls && allStaticWalls {
                         let vComSpeed = simd_length(vCom)
                         if vComSpeed < 0.06 && abs(omega) < 0.55 {
@@ -641,11 +662,17 @@ public final class SolverV3World: @unchecked Sendable {
                                 b.velocities[i] += dVCom + SIMD2<Double>(-dOm * r.y, dOm * r.x)
                             }
                         }
+                        let trapStrainDamp = exp(-26.0 * dt)
+                        for i in 0..<n {
+                            let r = b.positions[i] - cMass
+                            let vRigid = vCom + SIMD2<Double>(-omega * r.y, omega * r.x)
+                            b.velocities[i] = vRigid + (b.velocities[i] - vRigid) * trapStrainDamp
+                        }
                         for wc in wallContacts[bi] {
                             let i = wc.vertex
                             let vn = simd_dot(b.velocities[i], wc.normal)
-                            if abs(vn) < 0.14 {
-                                b.velocities[i] -= (0.65 * vn) * wc.normal
+                            if abs(vn) < 0.25 {
+                                b.velocities[i] -= (0.72 * vn) * wc.normal
                             }
                         }
                     }

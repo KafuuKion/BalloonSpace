@@ -1170,5 +1170,100 @@ func runQAVerify() throws {
         try vid.finish()
         print("  Wrote \(url.path)")
     }
+
+    // QA14: Extreme Deep Flat Crush (Screenshots 1-4 repro: 58-66% vertical crush on Donut MAX + Round under wide window)
+    do {
+        let url = outDir.appendingPathComponent("qa14-deep-flat-crush-60fps.mp4")
+        let assetD = try loadV2Asset("donut")
+        let assetR = try loadV2Asset("round")
+        func makeLeftNeck(_ asset: BalloonMeshAssetV2, id: Int, toMax: Bool) -> (SolverV3Balloon, Double) {
+            let b = SolverV3Balloon(id: id, asset: asset, initialLinearScale: BalloonCalibration.lambdaStd)
+            b.gravityAccel = 4.2
+            b.neckSoftness = 80.0
+            if toMax {
+                let mMax = b.referenceMoles().max
+                b.totalMoles = mMax
+                b.gas.setTotalMoles(mMax)
+            }
+            let c0 = b.areaCentroid()
+            for i in 0..<b.vertexCount {
+                let r = b.positions[i] - c0
+                let rot = SIMD2<Double>(r.y, -r.x) + c0 // neck pointing LEFT (-x)
+                b.positions[i] = rot; b.xCur[i] = rot; b.xTilde[i] = rot; b.lastFittedGoal[i] = rot
+            }
+            let wInit = SolverV3World(balloons: [b])
+            for _ in 0..<45 { wInit.step(dt: dt, walls: []) }
+            let minY0 = b.positions.map(\.y).min() ?? 0.0
+            b.translate(by: SIMD2(-b.areaCentroid().x, -minY0))
+            let maxY0 = b.positions.map(\.y).max() ?? 0.36
+            return (b, maxY0)
+        }
+        let (bD, maxYD) = makeLeftNeck(assetD, id: 1, toMax: true)
+        let (bR, maxYR) = makeLeftNeck(assetR, id: 2, toMax: true)
+        let wD = SolverV3World(balloons: [bD])
+        let wR = SolverV3World(balloons: [bR])
+        let floorW = WallObstacleV3.floor(y: 0.0)
+        let rightBlock = WallObstacleV3.rightWall(x: 0.24)
+        let vid = try P5Video(width: vw, height: vh, fps: 60, url: url)
+        let mapL: (Vector2) -> CGPoint = { p in CGPoint(x: 360.0 + CGFloat(p.x) * 680.0, y: 120.0 + CGFloat(p.y) * 680.0) }
+        let mapR: (Vector2) -> CGPoint = { p in CGPoint(x: 960.0 + CGFloat(p.x) * 680.0, y: 120.0 + CGFloat(p.y) * 680.0) }
+        var rmsD = 0.0, rmsR = 0.0, maxVD = 0.0, maxVR = 0.0
+        for f in 0..<210 {
+            let u = min(1.0, Double(f) / 90.0)
+            // Donut MAX crushed 56% vertically with window edge ending near shoulder + neighbor wall on right (Screenshots 1 & 2)
+            let wyD = (maxYD + 0.01) - (maxYD * 0.56) * u
+            let winD = RoundedRectSDF(rect: BoardRect(x: -0.14, y: wyD, width: 0.60, height: 0.40), cornerRadius: 0.018)
+            wD.step(dt: dt, walls: [floorW, rightBlock, .roundedRect(sdf: winD)])
+
+            // Round MAX crushed 68% vertically under a WIDE horizontal window covering whole body+shoulder (Screenshots 3 & 4)
+            let wyR = (maxYR + 0.01) - (maxYR * 0.68) * u
+            let winR = RoundedRectSDF(rect: BoardRect(x: -0.60, y: wyR, width: 1.20, height: 0.40), cornerRadius: 0.018)
+            wR.step(dt: dt, walls: [floorW, .roundedRect(sdf: winR)])
+
+            func velStats(_ b: SolverV3Balloon) -> (rms: Double, maxV: Double, maxVI: Int) {
+                var s2 = 0.0, mv = 0.0, mvi = 0
+                for (idx, v) in b.velocities.enumerated() {
+                    let v2 = v.x * v.x + v.y * v.y
+                    s2 += v2
+                    let sp = sqrt(v2)
+                    if sp > mv { mv = sp; mvi = idx }
+                }
+                return (sqrt(s2 / Double(max(1, b.vertexCount))), mv, mvi)
+            }
+            let stD = velStats(bD), stR = velStats(bR)
+            if f >= 140 {
+                rmsD = max(rmsD, stD.rms); maxVD = max(maxVD, stD.maxV)
+                rmsR = max(rmsR, stR.rms); maxVR = max(maxVR, stR.maxV)
+            }
+            if f % 30 == 0 || f == 150 || f == 180 || f == 209 {
+                print(String(format: "  [QA14 f=%3d] D: load=%.2f fit=%.1fdeg rms=%.4f maxV=%.3f(@%d) | R: load=%.2f fit=%.1fdeg rms=%.4f maxV=%.3f(@%d)",
+                             f, bD.neckCompressionLoad, bD.lastFitAngle * 180.0 / .pi, stD.rms, stD.maxV, stD.maxVI,
+                             bR.neckCompressionLoad, bR.lastFitAngle * 180.0 / .pi, stR.rms, stR.maxV, stR.maxVI))
+            }
+
+            vid.ctx.setFillColor(CGColor(red: 0.96, green: 0.97, blue: 0.99, alpha: 1))
+            vid.ctx.fill(CGRect(x: 0, y: 0, width: vw, height: vh))
+            for (win, mp, xMinF, xMaxF) in [(winD, mapL, CGFloat(20), CGFloat(620)), (winR, mapR, CGFloat(660), CGFloat(1260))] {
+                let p0 = mp(Vector2(x: win.rect.minX, y: win.rect.minY))
+                let p1 = mp(Vector2(x: win.rect.maxX, y: win.rect.maxY))
+                vid.ctx.setFillColor(CGColor(red: 0.22, green: 0.24, blue: 0.28, alpha: 0.85))
+                vid.ctx.fill(CGRect(x: p0.x, y: p0.y, width: p1.x - p0.x, height: p1.y - p0.y))
+                vid.ctx.setStrokeColor(CGColor(red: 0.15, green: 0.18, blue: 0.22, alpha: 0.85))
+                vid.ctx.setLineWidth(2.5)
+                vid.ctx.move(to: CGPoint(x: xMinF, y: 120)); vid.ctx.addLine(to: CGPoint(x: xMaxF, y: 120)); vid.ctx.strokePath()
+            }
+            drawLoop(vid.ctx, points: p5ToVectors(bD.positions), loops: bD.loops, transform: mapL,
+                     strokeColor: CGColor(red: 0.62, green: 0.26, blue: 0.84, alpha: 1),
+                     fillColor: CGColor(red: 0.82, green: 0.54, blue: 0.98, alpha: 0.72), lineWidth: 2.3)
+            drawLoop(vid.ctx, points: p5ToVectors(bR.positions), loops: bR.loops, transform: mapR,
+                     strokeColor: CGColor(red: 0.88, green: 0.28, blue: 0.56, alpha: 1),
+                     fillColor: CGColor(red: 0.99, green: 0.54, blue: 0.76, alpha: 0.72), lineWidth: 2.3)
+            drawLabel(vid.ctx, text: String(format: "QA14 Deep Crush | L: Donut MAX (rms=%.4f) | R: Round MAX wide-win (rms=%.4f) | t=%.2fs", stD.rms, stR.rms, Double(f) / 60.0),
+                      at: CGPoint(x: 24, y: CGFloat(vh - 34)), fontSize: 15, color: CGColor(red: 0.1, green: 0.12, blue: 0.18, alpha: 1))
+            try vid.push()
+        }
+        try vid.finish()
+        print(String(format: "  Wrote %@ (steady D: rms=%.4f maxV=%.3f | R: rms=%.4f maxV=%.3f)", url.path, rmsD, maxVD, rmsR, maxVR))
+    }
     print("QA verification MP4s complete.")
 }
