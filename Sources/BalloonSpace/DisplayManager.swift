@@ -5,14 +5,34 @@ import BalloonCore
 /// 默认显示比例1:8（12英寸气球在屏幕上1.5英寸）：1米世界 = 125 mm屏幕物理长度；屏幕物理尺寸取`CGDisplayScreenSize`，
 /// 无EDID时按设置中的屏宽百分比换算；未设置才保留历史参考比例（Q7）。
 final class DisplayManager {
+    struct DisplayInfo: Sendable {
+        var id: Int
+        var frame: NSRect
+        var region: DisplayRegion
+    }
+
+    private struct AtomicSnapshot: Sendable {
+        var pointsPerMeter: Double = 1
+        var displays: [DisplayInfo] = []
+        var mode: BoundaryMode = .hard
+    }
+
+    private let stateLock = NSLock()
+    private var snapshot = AtomicSnapshot()
+
     /// 多显示器行为（需求4.1.4.1五种模式，P5接入）。决定哪些屏幕参与，以及允许区域怎么算。
-    var mode: BoundaryMode = .hard
+    var mode: BoundaryMode {
+        get { stateLock.withLock { snapshot.mode } }
+        set { stateLock.withLock { snapshot.mode = newValue } }
+    }
     /// 「选定显示器」模式下参与的显示器ID；空表示全部。
     var selectedDisplayIDs: [Int] = []
     /// 只用主显示器（诊断与早期测试用；设置接入后默认false）。
     var mainOnly = false
     /// 每米世界对应的点数。
-    private(set) var pointsPerMeter: Double = 1
+    var pointsPerMeter: Double {
+        stateLock.withLock { snapshot.pointsPerMeter }
+    }
     var onScaleSourceChanged: ((Bool) -> Void)?
     private(set) var usedFallbackScale = false {
         didSet {
@@ -24,18 +44,16 @@ final class DisplayManager {
     /// 无主屏物理尺寸时使用的原始设置；0表示尚未配置。
     var defaultBalloonSizePercent = 0.0
 
-    struct DisplayInfo {
-        var id: Int
-        var frame: NSRect
-        var region: DisplayRegion
+    var displays: [DisplayInfo] {
+        stateLock.withLock { snapshot.displays }
     }
-    private(set) var displays: [DisplayInfo] = []
 
 
     func refresh() {
         let screens = NSScreen.screens
+        let currentMode = stateLock.withLock { snapshot.mode }
         guard let main = screens.first(where: { $0.frame.origin == .zero }) ?? screens.first else {
-            displays = []
+            stateLock.withLock { snapshot.displays = [] }
             usedFallbackScale = false
             return
         }
@@ -49,19 +67,26 @@ final class DisplayManager {
         let mainProbe = probes.first { $0.displayID == Int(mainID) } ?? probes[0]
         let scale = DisplayManager.pointsPerMeter(main: mainProbe, displayScale: displayScale,
                                                   defaultBalloonSizePercent: defaultBalloonSizePercent)
-        pointsPerMeter = scale.value
-        usedFallbackScale = scale.usedFallback
-        let selectedIDs = Set(DisplayManager.select(screens: probes, mainOnly: mainOnly, mode: mode,
+        let ppm = scale.value
+        let selectedIDs = Set(DisplayManager.select(screens: probes, mainOnly: mainOnly, mode: currentMode,
                                                    selectedDisplayIDs: selectedDisplayIDs,
                                                    mainDisplayID: mainProbe.displayID).map { $0.displayID })
         // 按`NSScreen.screens`的顺序保留被选中的那些。**要去重**：镜像显示器可能共用一个displayID，
         // 重复的话每块屏会建出两组表面与两个同id的区域，`LayerManager`的表面数判据也会对不上。
         var seen = Set<Int>()
-        displays = screens.compactMap { screen in
+        let nextDisplays: [DisplayInfo] = screens.compactMap { screen in
             let id = Int(displayID(of: screen))
             guard selectedIDs.contains(id), seen.insert(id).inserted else { return nil }
-            return DisplayInfo(id: id, frame: screen.frame, region: DisplayRegion(id: id, frame: toWorld(screen.frame)))
+            let worldFrame = BoardRect(x: Double(screen.frame.minX) / ppm,
+                                       y: Double(screen.frame.minY) / ppm,
+                                       width: Double(screen.frame.width) / ppm,
+                                       height: Double(screen.frame.height) / ppm)
+            return DisplayInfo(id: id, frame: screen.frame, region: DisplayRegion(id: id, frame: worldFrame))
         }
+        stateLock.withLock {
+            snapshot = AtomicSnapshot(pointsPerMeter: ppm, displays: nextDisplays, mode: currentMode)
+        }
+        usedFallbackScale = scale.usedFallback
     }
 
     // MARK: 纯函数（产品与离屏测试共用）
@@ -188,21 +213,32 @@ final class DisplayManager {
         (screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber).map { CGDirectDisplayID($0.uint32Value) } ?? CGMainDisplayID()
     }
 
-    func toWorld(_ p: NSPoint) -> Vector2 { Vector2(x: Double(p.x) / pointsPerMeter, y: Double(p.y) / pointsPerMeter) }
-    func toWorld(_ r: NSRect) -> BoardRect {
-        BoardRect(x: Double(r.minX) / pointsPerMeter, y: Double(r.minY) / pointsPerMeter,
-                  width: Double(r.width) / pointsPerMeter, height: Double(r.height) / pointsPerMeter)
+    func toWorld(_ p: NSPoint) -> Vector2 {
+        let ppm = pointsPerMeter
+        return Vector2(x: Double(p.x) / ppm, y: Double(p.y) / ppm)
     }
-    func toPoints(_ v: Vector2) -> NSPoint { NSPoint(x: v.x * pointsPerMeter, y: v.y * pointsPerMeter) }
-    func toPoints(_ v: SIMD2<Float>) -> NSPoint { NSPoint(x: Double(v.x) * pointsPerMeter, y: Double(v.y) * pointsPerMeter) }
+    func toWorld(_ r: NSRect) -> BoardRect {
+        let ppm = pointsPerMeter
+        return BoardRect(x: Double(r.minX) / ppm, y: Double(r.minY) / ppm,
+                         width: Double(r.width) / ppm, height: Double(r.height) / ppm)
+    }
+    func toPoints(_ v: Vector2) -> NSPoint {
+        let ppm = pointsPerMeter
+        return NSPoint(x: v.x * ppm, y: v.y * ppm)
+    }
+    func toPoints(_ v: SIMD2<Float>) -> NSPoint {
+        let ppm = pointsPerMeter
+        return NSPoint(x: Double(v.x) * ppm, y: Double(v.y) * ppm)
+    }
     func metersFromPoints(_ pts: Double) -> Double { pts / pointsPerMeter }
 
     /// 传给世界的允许区域（算法设计5.6）：
     /// 「硬边界」「软边界」「选定显示器」逐屏各自成区，气球不跨屏（软边界另由世界对拖动中的气球放行）；
     /// 「连接」与「广域」把多屏合成一个区域，前者用并集、后者用外接矩形，世界据此建墙与横向吸引力。
     var regions: [DisplayRegion] {
-        let all = displays.map { $0.region }
-        switch mode {
+        let snap = stateLock.withLock { snapshot }
+        let all = snap.displays.map { $0.region }
+        switch snap.mode {
         case .hard, .soft, .selectedDisplays:
             return all
         case .connected, .wideArea:

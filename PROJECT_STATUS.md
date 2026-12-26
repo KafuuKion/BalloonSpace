@@ -1,22 +1,19 @@
 # BalloonSpace当前状态
 
-本页记录 BalloonSpace 2D。2026-12-23 至 2026-12-26 完成 **BalloonSpace V3 (`2.0.0 build 176`, Tag `v2.0.0`) 全量重构、遗留清理、全量需求补齐与合入 `main`**，历史 1.5.x 记录保留于下方。
+本页记录 BalloonSpace 2D。2026-12-26 已完成 **BalloonSpace 正式发布版 `2.0.1 build 177`（Tag `v2.0.1`，正式 Bundle ID `dev.kion.balloonspace`）**：全量修复网页版 Gemini Neon 深度审计的全部 9 项 P0、12 项 P1 与 3 组 P2 问题，并切换为正式发布身份 [build/BalloonSpace-2.0.1.app](build/BalloonSpace-2.0.1.app)。历史 1.5.x 记录保留于下方。
 
 现行需求与约束见[确认需求](docs/requirements/confirmed-current.md)、[约束](docs/requirements/constraints.md)、[长期用户要求](docs/requirements/user-guidance-20261030/README.md)与 [V3 重构蓝图与约束](docs/refactor/v3-refactor-blueprint-and-constraints.md)。
 
-## V3 重构完成状态（2026-12-26，`main` `2.0.0 build 176` / `v2.0.0`）
+## V3 正式版状态（2026-12-26，`main` `2.0.1 build 177` / `v2.0.1`）
 
-- **核心物理与几何**：
-  - Schema v2 单一资产合约（`balloonmesh/2.0`，[Resources/meshes-v2](Resources/meshes-v2)），7 族统一 D3 直颈与清晰肩部转角、零负权重调和内部网格（经 `--rebuild-interiors` 精确重算至 `< 1.1e-7`）、均匀肩部渲染透明度；旧版 v1 `Resources/meshes`、`Resources/NC7`、`Resources/R141Owned` 及 14 个遗留兼容源文件与外部 Python SVG 运行时已全部剔除。
-  - `BalloonSolverV3`（[Sources/BalloonSolverV3](Sources/BalloonSolverV3)）：Implicit/XPBD 统一材料曲线驱动（`LatexMaterialV3` 无硬上限拉伸、消耗式圆润颈部前沿、耳/颈加宽与撤窗同步回缩、对向对称 Jacobi 多球接触、AABB 桌面多窗粗筛、零负体积、零自交、零 `-enforce-exclusivity=unchecked`）。
-  - **Wet-Cavity Hydrostatics & 多气体/水气共存**：倾角晃动摆 + Sutherland-Hodgman 水线二分 + 边界静水压，支持液态水与空气/多气体同球共存；自动充气至 MAX 开关（默认开启，主动充气期间暂停超充回弹）；开口喷流吹动邻球；完整 `V3RopeChain` 橡胶绳（中段指针拖拽 + 窗口圆角矩形缠绕）；触控板 Force Touch 压感校准与局部凹陷；移动旋转/抓点自旋开关与球间挤压退避阈值（`maxBalloonSqueeze`）。
-  - **纯 Swift SVG v2 管线**：[CustomShapeAuthoringProvider.swift](Sources/BalloonSpace/CustomShapeAuthoringProvider.swift) 直接接入 [SVGv2Pipeline.swift](Sources/BalloonMeshKit/SVGv2Pipeline.swift)，零外部 Python/NumPy 依赖。
-- **渲染、交互、多屏、节能与自动更新**：
-  - 单 pass memoryless 4x MSAA Metal 渲染管线 + `CADisplayLink` 双缓冲帧同步流水线；macOS 26/27 Liquid Glass 原生 `NavigationSplitView` + `.formStyle(.grouped)` 7 分类设置面板；4K 大屏逻辑分辨率缩放与多屏拓扑变化等比坐标重映射；Snipaste (`103/104`) 与系统截图窗口选择器避让；指定应用节能与热压保护全链路接线；轻量无依赖 GitHub Releases 自动更新检查（[UpdateChecker.swift](Sources/BalloonSpace/UpdateChecker.swift)）；已删去废弃的 `reduceSolverIterationsWhenOverloaded` 与背景模糊。
-  - 源码模块化：`Sources/` 下所有 Swift 文件均拆分至 `<= 1,355` 行（0 个超过 1,500 行文件）。
-- **最终 Release 全量核验（2026-12-26，`2.0.0 build 176`）**：
-  - `BALLOON_TEST_JOBS=8 bash scripts/dev/run_release_tests.sh`：4 个测试目标全部通过（含新增 B/C 特性与自动更新/纯 Swift SVG 回归测试、中英日 `LocalizationCoverageTests` 与 `Phase3RendererBenchmarkTests`）。
-  - `build/BalloonSpace-SVGNextCandidate-2.0.0.app`（`build 176`）Release 打包 + `codesign --verify --deep --strict` 严格签名通过，仅打包 v2 网格与图标，零旧版残留。
+- **正式发布身份**：Bundle ID 切换为 `dev.kion.balloonspace`（[packaging/Info.plist](packaging/Info.plist)），可执行名 `BalloonSpace`，输出正式包 `build/BalloonSpace-2.0.1.app`；已彻底删除 `packaging/SVGNext-Info.plist` 与 `build-profile.json` 中 31 个零引用历史宏。
+- **审计全量修复（9 P0 + 12 P1 + 3 组 P2）**：
+  - **并发与状态机**：`currentScreenProbes` 加锁且仅主线程采样、`DisplayManager` 不可变快照锁、`BalloonSimulationCoordinator` 完整锁保护与 `QuietWakeLatch` `.frozen` 态死锁修复、`handlePublishedSnapshot` `tick` 单调防倒退、120 Hz 整数倍分频 vsync、`BalloonRenderer` `deinit` 在途信号量排空与 64 px 桶化选中纹理复用。
+  - **物理与交互**：喷流外力独立预清零对称吹动、共享气嘴按真实非液态组分传气、`SolverV3World`/`AuthoredGoal` `NaN/Inf` 拦截防 trap、水球缩放同步缩 `waterArea` 与放气/换气清残留水、`peerContactNormals` 按邻球分组恢复夹心挤压退避、`GasCavityModel.stepDiffusion` 实时更新 `nodePressures`、Force Touch `.amplify` 独立抓取倍率通道、`settingsChanged()` 脏判断与重建后自动恢复 `futurePressureHost`。
+  - **多屏、节能、持久化与安全**：按显示器 ID 逐屏等比映射（仅断屏时迁回主屏）；补接 `applicationEnergySavingBehaviorLevel`、自动节能 `.released` 真实释放/自动恢复及 `com.apple.screenIsLocked` 锁屏通知；世界存档完整恢复橡胶绳/共享气嘴/图钉、修复重名自定义气体崩溃与 60 秒自动保存改异步；`UpdateChecker` 限制 `https://github.com/...` 并细分 HTTP 状态码；`SVGOutlineReader` 增加常规文件检查与拦截 `<!DOCTYPE`/`<!ENTITY`；`ScreenshotUIMonitor` 停止轮询与 NUL 终止；清理 560+ 行 Newton/PCG 死代码与不可达 AX 观察器；`SettingsView` 温度异步采样与文案/标点修复。
+- **最终 Release 全量核验（2026-12-26，`2.0.1 build 177`）**：
+  - `BALLOON_TEST_JOBS=8 bash scripts/dev/run_release_tests.sh`：**198/198 全部通过**（`BalloonSpaceAppTests` 85/85、`BalloonSolverV3Tests` 59/59、`BalloonMeshKitTests` 26/26、`BalloonCoreTests` 28/28 含 1 项预期 skip）；3 球 + 20 桌面窗口 `median = 2.411 ms/step, p95 = 3.161 ms/step`。
+  - `build/BalloonSpace-2.0.1.app`（`dev.kion.balloonspace`, `2.0.1 build 177`）Release 打包 + `codesign --verify --deep --strict` 严格签名通过。
 
 ## 源码和交付身份（历史记录）
 

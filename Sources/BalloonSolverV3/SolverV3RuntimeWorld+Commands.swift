@@ -88,7 +88,7 @@ extension SolverV3RuntimeWorld {
                     entries[idx].species = .liquidWater
                     b.updateHydrostaticsAndMasses(dt: 0.0, gravity: environment.gravity.value)
                 } else {
-                    if entries[idx].species.isLiquid && b.waterArea > 1e-9 {
+                    if b.waterArea > 1e-9 {
                         b.waterArea = 0.0
                         b.updateHydrostaticsAndMasses(dt: 0.0, gravity: environment.gravity.value)
                     }
@@ -161,7 +161,10 @@ extension SolverV3RuntimeWorld {
 
         case .grabEnd:
             if let g = activeGrab, !g.isDrag {
-                if let idx = entryIndexByID[g.id] { restoreAnchor(for: idx) }
+                if let idx = entryIndexByID[g.id] {
+                    entries[idx].body.grabForceMultiplier = 1.0
+                    restoreAnchor(for: idx)
+                }
                 restoreGrabPromotedLayer(g.id, obstacles: obstacles)
                 activeGrab = nil
             }
@@ -336,9 +339,15 @@ extension SolverV3RuntimeWorld {
                     return rem.count >= 2 ? RuntimeSharedNozzleGroup(members: rem) : nil
                 }
             }
+            if let drag = activeConnectionDrag, !connections.contains(where: { $0.id == drag.connectionID }) {
+                activeConnectionDrag = nil
+            }
 
         case let .disconnectConnection(connID):
             connections.removeAll { $0.id == connID }
+            if activeConnectionDrag?.connectionID == connID {
+                activeConnectionDrag = nil
+            }
 
         case let .reconnectConnectionToWindowEdge(connectionID, windowID, anchor):
             guard anchor.isValid,
@@ -389,9 +398,58 @@ extension SolverV3RuntimeWorld {
 
         case let .clearPressureDepth(id):
             activePressureDepths.removeValue(forKey: id)
+            if let idx = entryIndexByID[id] {
+                entries[idx].body.grabForceMultiplier = 1.0
+            }
+
+        case let .setGrabForceMultiplier(id, multiplier):
+            if let idx = entryIndexByID[id] {
+                let clamped = multiplier.isFinite ? min(max(multiplier, 1.0), 4.0) : 1.0
+                entries[idx].body.grabForceMultiplier = clamped
+                wakeBalloon(at: idx)
+            }
 
         case let .remapDisplayCoordinates(oldRect, newRect):
             remapAllBalloons(from: oldRect, to: newRect)
+
+        case let .remapDisplayRegions(oldRegions, newRegions):
+            remapAllBalloons(fromRegions: oldRegions, toRegions: newRegions)
+
+        case let .restoreSessionState(balloonCount, pinnedIndices, specs):
+            guard balloonCount > 0, entries.count >= balloonCount else { break }
+            let base = entries.count - balloonCount
+            for relIdx in pinnedIndices where relIdx >= 0 && relIdx < balloonCount {
+                let idx = base + relIdx
+                entries[idx].isPinned = true
+                entries[idx].pinTarget = entries[idx].body.areaCentroid()
+                restoreAnchor(for: idx)
+            }
+            for spec in specs {
+                guard spec.indexA >= 0 && spec.indexA < balloonCount else { continue }
+                let idA = entries[base + spec.indexA].id
+                if spec.kind == ConnectionSnapshot.Kind.rubberBandBalloon.rawValue,
+                   let relB = spec.indexB, relB >= 0 && relB < balloonCount, relB != spec.indexA {
+                    let idB = entries[base + relB].id
+                    applyCommand(.connect(idA: idA, idB: idB), obstacles: obstacles)
+                } else if spec.kind == ConnectionSnapshot.Kind.rubberBandWindow.rawValue, let winID = spec.windowID {
+                    if let edge = spec.windowEdge, let t = spec.windowEdgeT {
+                        let anchor = WindowEdgeAnchor(edge: edge, t: t)
+                        if anchor.isValid {
+                            applyCommand(.connectToWindowEdge(id: idA, windowID: winID, anchor: anchor), obstacles: obstacles)
+                            continue
+                        }
+                    }
+                    if let lx = spec.windowLocalX, let ly = spec.windowLocalY {
+                        applyCommand(.connectToWindow(id: idA, windowID: winID, localPoint: Vector2(x: lx, y: ly)), obstacles: obstacles)
+                    }
+                } else if spec.kind == "sharedNozzle" {
+                    let rawIndices = spec.memberIndices ?? ([spec.indexA] + (spec.indexB.map { [$0] } ?? []))
+                    let memberIDs = rawIndices.compactMap { ($0 >= 0 && $0 < balloonCount) ? entries[base + $0].id : nil }
+                    if memberIDs.count >= 2 {
+                        applyCommand(.bindForever(ids: memberIDs), obstacles: obstacles)
+                    }
+                }
+            }
 
         case let .setLayer(ids, targetLayer, sticky):
             for id in ids {
@@ -695,7 +753,7 @@ extension SolverV3RuntimeWorld {
             }
         }
 
-        let entry = RuntimeBalloonEntry(
+        var entry = RuntimeBalloonEntry(
             id: id,
             shape: shape,
             color: color,
@@ -716,7 +774,10 @@ extension SolverV3RuntimeWorld {
         if species.isLiquid {
             let stdArea = body.restNetArea * BalloonCalibration.lambdaStd * BalloonCalibration.lambdaStd
             body.waterArea = 0.52 * min(safeFill, 1.5) * stdArea
+            entry.gasMoles[.air] = max(0.0, body.totalMoles * 0.25)
             body.updateHydrostaticsAndMasses(dt: 0.0, gravity: environment.gravity.value)
+        } else {
+            entry.gasMoles[species] = max(body.totalMoles, 0.0)
         }
         entries.append(entry)
         entryIndexByID[id] = entries.count - 1
@@ -727,6 +788,9 @@ extension SolverV3RuntimeWorld {
         entries.remove(at: idx)
         rebuildEntryIndex()
         connections.removeAll { $0.balloonA == id || $0.balloonB == id }
+        if let drag = activeConnectionDrag, !connections.contains(where: { $0.id == drag.connectionID }) {
+            activeConnectionDrag = nil
+        }
         sharedNozzleGroups = sharedNozzleGroups.compactMap { grp in
             let rem = grp.members.filter { $0 != id }
             return rem.count >= 2 ? RuntimeSharedNozzleGroup(members: rem) : nil
@@ -956,9 +1020,15 @@ extension SolverV3RuntimeWorld {
                     if nextV > 1e-10 { entries[idx].gasMoles[key] = nextV } else { entries[idx].gasMoles.removeValue(forKey: key) }
                 }
             }
-            if b.waterArea > 1e-9 && entries[idx].species.isLiquid {
+            if b.waterArea > 1e-9 {
                 let fillFrac = max(0.0, (nextMoles - mEmpty) / max(mStd - mEmpty, 1e-9))
-                b.waterArea = min(b.waterArea, fillFrac * 0.52 * stdArea)
+                if nextMoles <= mEmpty + 0.01 * max(1e-7, mStd - mEmpty) {
+                    b.waterArea = 0.0
+                } else {
+                    let fracKeep = oldMoles > 1e-9 ? max(0.0, nextMoles / oldMoles) : 0.0
+                    b.waterArea = min(b.waterArea * fracKeep, fillFrac * 0.52 * stdArea)
+                }
+                b.updateHydrostaticsAndMasses(dt: 0.0, gravity: environment.gravity.value)
             }
         }
         entries[idx].species = dominantSpecies(for: entries[idx])
@@ -1054,6 +1124,7 @@ extension SolverV3RuntimeWorld {
         }
 
         // Shared nozzle pressure equalization across permanently bound members
+        // Transfers actual donor non-liquid gas composition (never references global `nextGas` or creates water).
         for grp in sharedNozzleGroups {
             let idxs = grp.members.compactMap { entryIndexByID[$0] }
             guard idxs.count >= 2 else { continue }
@@ -1065,12 +1136,47 @@ extension SolverV3RuntimeWorld {
                 totalMoles += b.totalMoles
             }
             let targetFill = totalMoles / max(totalStd, 1e-9)
+
+            // Collect real non-liquid gas composition from all donating members
+            var donorPool: [GasSpecies: Double] = [:]
+            var donorTotal = 0.0
+            var blends: [(idx: Int, delta: Double)] = []
+            blends.reserveCapacity(idxs.count)
             for i in idxs {
                 let b = entries[i].body
                 let mStd = standardMoles(for: b, sizeScale: entries[i].effectiveLinearScale)
                 let desired = mStd * targetFill
                 let blend = (desired - b.totalMoles) * min(1.0, dt * 8.0)
-                applyMoleDelta(entryIndex: i, delta: blend, preferredNode: b.gas.centerline.isEmpty ? nil : 0)
+                blends.append((i, blend))
+                if blend < -1e-10 {
+                    let outAmt = -blend
+                    let gSum = entries[i].gasMoles.values.reduce(0.0, +)
+                    if gSum > 1e-9 {
+                        for (sp, v) in entries[i].gasMoles where !sp.isLiquid && v > 0.0 {
+                            donorPool[sp, default: 0.0] += outAmt * (v / gSum)
+                        }
+                    } else {
+                        let fallbackSp: GasSpecies = entries[i].species.isLiquid ? .air : entries[i].species
+                        donorPool[fallbackSp, default: 0.0] += outAmt
+                    }
+                    donorTotal += outAmt
+                }
+            }
+            for item in blends {
+                let i = item.idx
+                let node = entries[i].body.gas.centerline.isEmpty ? nil : 0
+                if item.delta < 0.0 {
+                    applyMoleDelta(entryIndex: i, delta: item.delta, preferredNode: node)
+                } else if item.delta > 1e-10 {
+                    if donorTotal > 1e-12 && !donorPool.isEmpty {
+                        for (sp, amt) in donorPool where !sp.isLiquid && amt > 0.0 {
+                            applyMoleDelta(entryIndex: i, delta: item.delta * (amt / donorTotal), preferredNode: node, injectSpecies: sp)
+                        }
+                    } else {
+                        let fallbackSp: GasSpecies = entries[i].species.isLiquid ? .air : entries[i].species
+                        applyMoleDelta(entryIndex: i, delta: item.delta, preferredNode: node, injectSpecies: fallbackSp)
+                    }
+                }
             }
         }
     }

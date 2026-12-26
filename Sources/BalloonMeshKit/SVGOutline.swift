@@ -70,7 +70,12 @@ public enum SVGOutlineReader {
     }
     /// Read bounded original bytes without rebuilding geometry for exact-source recovery.
     public static func readSourceData(at fileURL: URL) throws -> Data {
-        let handle = try FileHandle(forReadingFrom: fileURL)
+        let resolved = fileURL.resolvingSymlinksInPath()
+        let vals = try resolved.resourceValues(forKeys: [.isRegularFileKey])
+        guard vals.isRegularFile == true else {
+            throw SVGOutlineError.malformedXML("SVG source must be a regular file")
+        }
+        let handle = try FileHandle(forReadingFrom: resolved)
         defer { try? handle.close() }
         var data = Data()
         while data.count <= maxSourceBytes {
@@ -161,6 +166,13 @@ final class SVGOutlineParser: NSObject, XMLParserDelegate {
     private var totalPoints = 0
 
     static func parse(data: Data) throws -> SVGOutlineParser {
+        // Reject XML DTD / ENTITY declarations upfront to eliminate Billion Laughs entity expansion DoS.
+        if let ascii = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1) {
+            let upper = ascii.uppercased()
+            if upper.contains("<!ENTITY") || upper.contains("<!DOCTYPE") {
+                throw SVGOutlineError.malformedXML("DTD and ENTITY declarations are not permitted in SVG input")
+            }
+        }
         let p = SVGOutlineParser()
         let xml = XMLParser(data: data)
         xml.shouldResolveExternalEntities = false   // the one SVG parse point: no external files or network
@@ -169,6 +181,16 @@ final class SVGOutlineParser: NSObject, XMLParserDelegate {
         if let failure = p.failure { throw failure }
         guard succeeded else { throw SVGOutlineError.malformedXML(xml.parserError?.localizedDescription ?? "Invalid XML") }
         return p
+    }
+
+    func parser(_ parser: XMLParser, foundInternalEntityDeclarationWithName name: String, value: String?) {
+        failure = SVGOutlineError.malformedXML("Internal XML entity declarations are not permitted")
+        parser.abortParsing()
+    }
+
+    func parser(_ parser: XMLParser, foundExternalEntityDeclarationWithName name: String, publicID: String?, systemID: String?) {
+        failure = SVGOutlineError.malformedXML("External XML entity declarations are not permitted")
+        parser.abortParsing()
     }
 
     func parser(_ parser: XMLParser, didStartElement name: String, namespaceURI: String?, qualifiedName: String?, attributes: [String: String]) {

@@ -8,9 +8,14 @@
 - 查法：`grep -n '^- 2026-12-06 21:33' docs/handoff/2d-progress-log-20261202-20261207.md`。
 - 那个文件约 19 万字，不要整篇读。
 
-## 当前重构方案与约束（2026-12-26，`main` `2.0.0 build 176` / `v2.0.0`）
+## 当前重构方案与约束（2026-12-26，`main` `2.0.1 build 177` / `v2.0.1` 正式发布版）
 
 - 完整重构方案、产品核心优先级（可爱圆润与安心互动优先）、R01–R28 及动态自检清单、历史坑位避雷、Swift 6.4.4 / `MacOSX26.sdk` 编译规范与 **最新 7 族标准参考图** 见 [docs/refactor/v3-refactor-blueprint-and-constraints.md](docs/refactor/v3-refactor-blueprint-and-constraints.md)、[all7-standard-1to1-20261225.png](docs/refactor/references/all7-standard-1to1-20261225.png) 与 [all7-tristate-20261225.png](docs/refactor/references/all7-tristate-20261225.png)。
+- **2026-12-26 `2.0.1 build 177`（全面修复 Gemini Neon 审计 9 P0 + 12 P1 + 3 组 P2 并切换正式 Bundle ID `dev.kion.balloonspace`）**：
+  - **并发与死锁（P0-1~4, P1-1, P1-3）**：`AppDelegate.currentScreenProbes` 加锁且仅主线程采样、`DisplayManager` 不可变 `AtomicSnapshot` 锁、`BalloonSimulationCoordinator` 全字段加锁并修复 `.frozen` 态 `QuietWakeLatch` 永久卡死、`handlePublishedSnapshot` 单调 `tick` 防旧帧回写、`BalloonRenderer` `deinit` 信号量排空防 `SIGILL`、120 Hz ProMotion 整数倍分频 vsync。
+  - **物理与水静力（P0-6~8, P1-4~7, P1-12）**：喷流外力预清零修复低索引吹不动高索引、共享气嘴按流出方真实非液态组分传气、`SolverV3World`/`AuthoredGoal` 全面 `isFinite` 拦截防 `Int(...)` trap、水球缩放同步缩放 `waterArea` 及放气/换气清幽灵水、`peerContactNormals` 按邻球分组恢复两球夹心退避、`GasCavityModel.stepDiffusion` 实时回写 `nodePressures`、橡胶绳断开/断窗清理 `activeConnectionDrag`、Force Touch `.amplify` 路由至独立 `grabForceMultiplier`。
+  - **Force Touch / 节能 / 多屏 / 持久化 / 安全（P0-5, P0-9, P1-2, P1-8~11）**：`settingsChanged()` 脏标记避免无关设置重建 Metal 层并在重建后自动恢复 `futurePressureHost`；补接 `applicationEnergySavingBehaviorLevel`、自动 `.released` 释放/自动恢复及 `com.apple.screenIsLocked` 锁屏通知；按显示器 ID 逐屏映射（仅断屏迁回主屏）；选中纹理 64 px 桶化复用；世界存档恢复橡胶绳/共享气嘴/图钉并修复重名自定义气体崩溃与异步自动保存；`UpdateChecker` 强制 `https://github.com` 校验与 HTTP 错误细分；`SVGOutlineReader` 常规文件与防 DTD/ENTITY 实体炸弹；`ScreenshotUIMonitor` 停止轮询与 `proc_name` NUL 终止。
+  - **瘦身与正式发布（P2-1~3）**：删除 `CyclicBandedPreconditioner.swift`、`PointSegmentContact`、死 Newton surrogate、`WindowTracker` 不可达 AX 观察器、`R141WorldFile`、`packaging/SVGNext-Info.plist` 与 31 个废弃 `BALLOON_*` 宏；`SettingsView` 温度异步采样与文案/标点修复；切换正式 Bundle ID `dev.kion.balloonspace`（`build/BalloonSpace-2.0.1.app`），全量 Release 测试 **198/198 通过**，打标 `v2.0.1` 推送远端。
 - **2026-12-26 `2.0.0 build 176`（V3 全量收口：全量 B/C 需求补齐、遗留兼容与 Python 运行时彻底剔除、超大文件模块化拆分并合入 `main` 打标 `v2.0.0`）**：
   - **需求补齐（Group B & C）**：
     - `autoInflateToMax` 开关（默认开启，主动充气至 MAX 期间暂停超充回弹；关闭时在标准大小停止）。

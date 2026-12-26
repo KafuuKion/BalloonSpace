@@ -223,6 +223,13 @@ final class BalloonRenderer {
     var ringBuffers: [MTLBuffer?] = [nil, nil, nil]
     var ringSlot = 0
     let inFlightSemaphore = DispatchSemaphore(value: 3)
+
+    deinit {
+        // Drain all 3 in-flight command buffer slots before releasing the semaphore,
+        // preventing Darwin `_dispatch_semaphore_dispose` SIGILL when value < initial count.
+        for _ in 0..<3 { inFlightSemaphore.wait() }
+        for _ in 0..<3 { inFlightSemaphore.signal() }
+    }
     var lastFrameBufferAllocations: Int = 0
     var patternOverlaySettings: PatternOverlayRenderSettings?
     /// 逐形状的材料坐标系重心（决策167）。

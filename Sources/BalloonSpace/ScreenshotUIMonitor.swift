@@ -201,8 +201,14 @@ final class ScreenshotUIMonitor {
     }
 
     private func classifyProcess(pid: pid_t) -> CaptureRole? {
-        let len = nameBuffer.withUnsafeMutableBufferPointer { buf in
-            proc_name(pid, buf.baseAddress, UInt32(buf.count))
+        let len = nameBuffer.withUnsafeMutableBufferPointer { buf -> Int32 in
+            let n = proc_name(pid, buf.baseAddress, UInt32(max(0, buf.count - 1)))
+            if n > 0 {
+                buf[min(Int(n), buf.count - 1)] = 0
+            } else if !buf.isEmpty {
+                buf[0] = 0
+            }
+            return n
         }
         guard len > 0 else { return nil }
         return nameBuffer.withUnsafeBufferPointer { buf -> CaptureRole in

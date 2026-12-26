@@ -15,11 +15,16 @@ extension SolverV3Balloon {
         let mMax = max(cachedMaxMoles, mStd + 1e-9)
 
         let isCenterline = gas.centerline.count >= 2 && gas.nodeMoles.count == gas.centerline.count
-        let neckLoadKey = Int((neckCompressionLoad * 1000.0).rounded())
-        let neckSoftKey = Int((neckSoftness * 10.0).rounded())
-        var earFreedomKey = Int((earCompressionLoad * 1000.0).rounded())
+        @inline(__always)
+        func safeKey(_ v: Double, scale: Double) -> Int {
+            guard v.isFinite else { return 0 }
+            return Int(min(max(v * scale, -1e9), 1e9).rounded())
+        }
+        let neckLoadKey = safeKey(neckCompressionLoad, scale: 1000.0)
+        let neckSoftKey = safeKey(neckSoftness, scale: 10.0)
+        var earFreedomKey = safeKey(earCompressionLoad, scale: 1000.0)
         for (ti, tube) in tubes.enumerated() where !tube.isNeck && ti < tubeStretchFreedom.count {
-            earFreedomKey = earFreedomKey &* 131 &+ Int((tubeStretchFreedom[ti] * 100.0).rounded())
+            earFreedomKey = earFreedomKey &* 131 &+ safeKey(tubeStretchFreedom[ti], scale: 100.0)
         }
         if !isCenterline &&
             cachedGoalMoles == totalMoles &&

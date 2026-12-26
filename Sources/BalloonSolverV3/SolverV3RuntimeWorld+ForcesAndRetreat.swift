@@ -33,6 +33,8 @@ extension SolverV3RuntimeWorld {
         let ambP = max(1000.0, environment.pressure.value)
         let softVal = environment.softness.value
 
+        // Pre-pass: zero every balloon's externalForces BEFORE applying cross-balloon forces
+        // (such as open-nozzle jet blowing), so low-index balloons symmetrically blow high-index balloons.
         for idx in entries.indices {
             let b = entries[idx].body
             b.softness = softVal
@@ -40,6 +42,10 @@ extension SolverV3RuntimeWorld {
             // Gravity is accounted for explicitly alongside Archimedes buoyancy below.
             b.gravityAccel = 0.0
             for i in 0..<b.vertexCount { b.externalForces[i] = .zero }
+        }
+
+        for idx in entries.indices {
+            let b = entries[idx].body
 
             // Compute 3D Archimedes buoyancy + latex/gas weight (+ hydrostatic water pressure when liquid)
             let geo = b.buildSnapshotGeometry()
@@ -850,6 +856,10 @@ extension SolverV3RuntimeWorld {
                 }
             }
         }
+        if let drag = activeConnectionDrag,
+           !connections.contains(where: { $0.id == drag.connectionID && $0.isActive }) {
+            activeConnectionDrag = nil
+        }
     }
 
     func resolvedWindowPoint(conn: RuntimeConnection, obstacles: ObstacleSnapshot) -> SIMD2<Double>? {
@@ -1079,22 +1089,58 @@ extension SolverV3RuntimeWorld {
 
     /// Smoothly remaps all balloons, pins, grabs, and rope chains by relative normalized coordinates across display topology changes.
     func remapAllBalloons(from oldRect: BoardRect, to newRect: BoardRect) {
-        guard newRect.width > 1e-4, newRect.height > 1e-4 else { return }
+        let oldRegions = [DisplayRegion(id: 0, frame: oldRect)]
+        let newRegions = [DisplayRegion(id: 0, frame: newRect)]
+        remapAllBalloons(fromRegions: oldRegions, toRegions: newRegions)
+    }
+
+    /// Per-display topology remapping: maps each balloon from its owning old display ID to the matching new display ID,
+    /// falling back to the new main display only when its previous display was disconnected.
+    func remapAllBalloons(fromRegions oldRegions: [DisplayRegion], toRegions newRegions: [DisplayRegion]) {
+        guard !oldRegions.isEmpty, !newRegions.isEmpty else { return }
+        let newByID = Dictionary(newRegions.map { ($0.id, $0.frame) }, uniquingKeysWith: { _, newer in newer })
+        let newMain = (newRegions.first { abs($0.frame.minX) < 1e-6 && abs($0.frame.minY) < 1e-6 } ?? newRegions[0]).frame
+
+        func owningOldRegion(for pt: SIMD2<Double>) -> DisplayRegion {
+            if let containing = oldRegions.first(where: {
+                pt.x >= $0.frame.minX && pt.x <= $0.frame.maxX && pt.y >= $0.frame.minY && pt.y <= $0.frame.maxY
+            }) {
+                return containing
+            }
+            var best = oldRegions[0]
+            var bestD2 = Double.infinity
+            for reg in oldRegions {
+                let cx = min(max(pt.x, reg.frame.minX), reg.frame.maxX)
+                let cy = min(max(pt.y, reg.frame.minY), reg.frame.maxY)
+                let dx = pt.x - cx, dy = pt.y - cy
+                let d2 = dx * dx + dy * dy
+                if d2 < bestD2 { bestD2 = d2; best = reg }
+            }
+            return best
+        }
+
         func remapAxis(_ v: Double, _ oldMin: Double, _ oldSize: Double, _ newMin: Double, _ newSize: Double, _ margin: Double) -> Double {
             let ratio = oldSize > 1e-6 ? min(max((v - oldMin) / oldSize, 0.0), 1.0) : 0.5
             let mapped = newMin + ratio * newSize
             let m = newSize > 2.0 * margin ? margin : 0.0
             return min(max(mapped, newMin + m), newMin + newSize - m)
         }
+
+        func remapPoint(_ pt: SIMD2<Double>, marginX: Double, marginY: Double) -> SIMD2<Double> {
+            let oldReg = owningOldRegion(for: pt)
+            let target = newByID[oldReg.id] ?? newMain
+            guard target.width > 1e-4, target.height > 1e-4 else { return pt }
+            let nx = remapAxis(pt.x, oldReg.frame.minX, oldReg.frame.width, target.minX, target.width, marginX)
+            let ny = remapAxis(pt.y, oldReg.frame.minY, oldReg.frame.height, target.minY, target.height, marginY)
+            return SIMD2<Double>(nx, ny)
+        }
+
         for idx in entries.indices {
             let b = entries[idx].body
             let bb = boundingRect(of: b.positions)
-            let marginX = 0.5 * bb.width
-            let marginY = 0.5 * bb.height
             let c = b.areaCentroid()
-            let nx = remapAxis(c.x, oldRect.minX, oldRect.width, newRect.minX, newRect.width, marginX)
-            let ny = remapAxis(c.y, oldRect.minY, oldRect.height, newRect.minY, newRect.height, marginY)
-            let delta = SIMD2<Double>(nx - c.x, ny - c.y)
+            let nextC = remapPoint(c, marginX: 0.5 * bb.width, marginY: 0.5 * bb.height)
+            let delta = nextC - c
             b.translate(by: delta)
             if let pt = entries[idx].pinTarget {
                 entries[idx].pinTarget = pt + delta
@@ -1111,7 +1157,9 @@ extension SolverV3RuntimeWorld {
             if let bID = connections[cIdx].balloonB, let idxB = entryIndexByID[bID] {
                 pB = knotMidpoint(of: entries[idxB].body)
             } else if let cached = connections[cIdx].lastWindowWorldPoint {
-                pB = cached
+                let remappedWin = remapPoint(cached, marginX: 0.0, marginY: 0.0)
+                connections[cIdx].lastWindowWorldPoint = remappedWin
+                pB = remappedWin
             } else {
                 pB = pA
             }

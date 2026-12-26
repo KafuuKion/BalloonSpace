@@ -18,9 +18,31 @@ public final class SolverV3World: @unchecked Sendable {
     public var allowRotationWhileMoving: Bool = true
     public var allowSpinWhileGrabbed: Bool = true
 
-    /// Read-only average peer-balloon contact normal per balloon from the latest step (used for free inter-balloon squeeze retreat).
+    /// Read-only per-peer average contact normals for `bi` from the latest step.
+    /// Grouping by contacting peer preserves opposing normals during two-balloon sandwich squeezes.
     public func peerContactNormals(forBodyIndex bi: Int) -> [SIMD2<Double>] {
-        guard bi >= 0 && bi < pairHitMask.count else { return [] }
+        guard bi >= 0 && bi < balloons.count else { return [] }
+        var byPeer: [Int: SIMD2<Double>] = [:]
+        for c in pairContacts {
+            if c.bodyA == bi {
+                byPeer[c.bodyB, default: .zero] += c.normal
+            } else if c.bodyB == bi {
+                byPeer[c.bodyA, default: .zero] -= c.normal
+            }
+        }
+        if !byPeer.isEmpty {
+            var out: [SIMD2<Double>] = []
+            out.reserveCapacity(byPeer.count)
+            for (_, v) in byPeer {
+                let len = simd_length(v)
+                if len.isFinite && len > 1e-6 {
+                    out.append(v / len)
+                }
+            }
+            return out
+        }
+        // Fallback if contact list was empty while pairHitMask still recorded a touch
+        guard bi < pairHitMask.count else { return [] }
         let mask = pairHitMask[bi]
         let norms = pairHitNorm[bi]
         var sum = SIMD2<Double>.zero
@@ -31,7 +53,7 @@ public final class SolverV3World: @unchecked Sendable {
         }
         guard cnt > 0 else { return [] }
         let len = simd_length(sum)
-        return len > 1e-6 ? [sum / len] : []
+        return (len.isFinite && len > 1e-6) ? [sum / len] : []
     }
 
     static let chunkSize = 16
@@ -128,23 +150,29 @@ public final class SolverV3World: @unchecked Sendable {
         var maxMotion = 0.0
         for b in balloons {
             for v in b.velocities {
+                guard v.x.isFinite && v.y.isFinite else { continue }
                 let d2 = v.x * v.x + v.y * v.y
                 let d = sqrt(d2) * dt
-                if d > maxMotion { maxMotion = d }
+                if d.isFinite && d > maxMotion { maxMotion = d }
             }
         }
         let hasMovingWalls = walls.contains(where: { $0.isMovingWindow })
         if hasMovingWalls {
             for w in walls {
                 if case let .roundedRect(sdf, _, vel, prevOpt) = w {
-                    let vMag = sqrt(vel.x * vel.x + vel.y * vel.y) * dt
-                    if vMag > maxMotion { maxMotion = vMag }
+                    if vel.x.isFinite && vel.y.isFinite {
+                        let vMag = sqrt(vel.x * vel.x + vel.y * vel.y) * dt
+                        if vMag.isFinite && vMag > maxMotion { maxMotion = vMag }
+                    }
                     if let prev = prevOpt {
                         let dx = sdf.rect.minX - prev.rect.minX
                         let dy = sdf.rect.minY - prev.rect.minY
                         let dx2 = sdf.rect.maxX - prev.rect.maxX
                         let dy2 = sdf.rect.maxY - prev.rect.maxY
-                        maxMotion = max(maxMotion, sqrt(dx * dx + dy * dy), sqrt(dx2 * dx2 + dy2 * dy2))
+                        let m1 = sqrt(dx * dx + dy * dy)
+                        let m2 = sqrt(dx2 * dx2 + dy2 * dy2)
+                        if m1.isFinite { maxMotion = max(maxMotion, m1) }
+                        if m2.isFinite { maxMotion = max(maxMotion, m2) }
                     }
                 }
             }
@@ -152,7 +180,8 @@ public final class SolverV3World: @unchecked Sendable {
         let hasWater = balloons.contains(where: { $0.waterArea > 1e-9 })
         let maxSub = (hasMovingWalls || hasWater) ? 8 : 6
         let minSub = (hasMovingWalls || hasWater) ? 6 : 5
-        let substeps = min(maxSub, max(minSub, Int(ceil(maxMotion / 0.012))))
+        let safeRatio = maxMotion.isFinite ? min(max(maxMotion / 0.012, 0.0), Double(maxSub)) : Double(minSub)
+        let substeps = min(maxSub, max(minSub, Int(ceil(safeRatio))))
         let subDt = dt / Double(substeps)
 
         var subWalls = walls
@@ -409,8 +438,9 @@ public final class SolverV3World: @unchecked Sendable {
         let brake = min(max(rawBrake, b.grabBrakeState - slewStep), b.grabBrakeState + slewStep)
         b.grabBrakeState = brake
 
-        let k = omega * omega * totalMass
-        let c = 2.0 * zeta * omega * totalMass
+        let forceMult = b.grabForceMultiplier.isFinite ? min(max(b.grabForceMultiplier, 1.0), 4.0) : 1.0
+        let k = omega * omega * totalMass * forceMult
+        let c = 2.0 * zeta * omega * totalMass * sqrt(forceMult)
         let denom = 1.0 + brake * (c * dt + k * dt * dt) * anchorResp
         var f = ((effectiveTarget - pAnchor) * k - vAnchor * (c + k * dt)) * (brake / denom)
 
@@ -523,7 +553,12 @@ public final class SolverV3World: @unchecked Sendable {
             if b.softness > 0.0 {
                 for i in 0..<n {
                     let m = max(b.masses[i], 1e-6)
-                    var vi = b.velocities[i] * drag + (b.externalForces[i] / m + gVec) * dt
+                    let fExt = (b.externalForces[i].x.isFinite && b.externalForces[i].y.isFinite) ? b.externalForces[i] : .zero
+                    let vOld = (b.velocities[i].x.isFinite && b.velocities[i].y.isFinite) ? b.velocities[i] : .zero
+                    var vi = vOld * drag + (fExt / m + gVec) * dt
+                    if !vi.x.isFinite || !vi.y.isFinite {
+                        vi = .zero
+                    }
                     // Quadratic aerodynamic drag (calibrated to real 12" latex balloon C_d * rho * A / (2 m_eff))
                     // gives airy, floaty tosses and gentle post-bounce hang time without deadening light drift
                     let s2 = vi.x * vi.x + vi.y * vi.y
@@ -535,7 +570,8 @@ public final class SolverV3World: @unchecked Sendable {
                         }
                     }
                     b.velocities[i] = vi
-                    b.positions[i] += vi * dt
+                    let nextP = b.positions[i] + vi * dt
+                    b.positions[i] = (nextP.x.isFinite && nextP.y.isFinite) ? nextP : prevPositions[bi][i]
                 }
             }
 
@@ -667,10 +703,20 @@ public final class SolverV3World: @unchecked Sendable {
                 continue
             }
             for i in 0..<n {
-                var vNew = (b.positions[i] - prevPositions[bi][i] - depenBias[bi][i]) * invDt
-                let s2 = vNew.x * vNew.x + vNew.y * vNew.y
-                if s2 > Self.maxVertexSpeedSq {
-                    vNew *= Self.maxVertexSpeed / sqrt(s2)
+                if !b.positions[i].x.isFinite || !b.positions[i].y.isFinite {
+                    b.positions[i] = prevPositions[bi][i]
+                    b.velocities[i] = .zero
+                    continue
+                }
+                let bias = (depenBias[bi][i].x.isFinite && depenBias[bi][i].y.isFinite) ? depenBias[bi][i] : .zero
+                var vNew = (b.positions[i] - prevPositions[bi][i] - bias) * invDt
+                if !vNew.x.isFinite || !vNew.y.isFinite {
+                    vNew = .zero
+                } else {
+                    let s2 = vNew.x * vNew.x + vNew.y * vNew.y
+                    if s2 > Self.maxVertexSpeedSq {
+                        vNew *= Self.maxVertexSpeed / sqrt(s2)
+                    }
                 }
                 b.velocities[i] = vNew
             }

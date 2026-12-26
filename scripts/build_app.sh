@@ -3,9 +3,6 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 CONFIGURATION="${1:-debug}"
-# 第二个参数给 dev 时打到另一个包名（决策168）：需求方常常正开着 build/BalloonSpace.app 在验收，
-# 而离屏出图、跑基准这些只需要一个能跑的包。打到 BalloonSpaceDev.app 就不会碰他那一份，
-# 也不必为了出一张图去结束他的实例。
 VARIANT="${2:-}"
 BUILD_JOBS="${BALLOON_BUILD_JOBS:-2}"
 ENABLE_MODULE_TESTABILITY="${BALLOON_ENABLE_MODULE_TESTABILITY:-0}"
@@ -44,43 +41,19 @@ if [[ -n "$SWIFT_FRONTEND_THREADS" ]]; then
   fi
   SWIFT_EXTRA_ARGS+=(-Xswiftc -num-threads -Xswiftc "$SWIFT_FRONTEND_THREADS")
 fi
-# The active source profile selects a dedicated entry identity. Detect that
-# identity from the same module profile read by Package.swift; never package a
-# daily-runtime binary under the generic bundle ID.
-SOURCE_PROFILE_KIND="$(python3 - "$ROOT/packaging/liquid/build-profile.json" <<'PY'
-import json, sys
-with open(sys.argv[1], encoding="utf-8") as stream:
-    flags = set(json.load(stream)["modules"]["BalloonSpace"])
-if "BALLOONSPACE_NC7_ORDINARY1X_DAILY" in flags and "BALLOONSPACE_SELF_CONTAINED_SVG_RELEASE" in flags:
-    print("nc7-ordinary1x-daily-svg")
-else:
-    print("generic")
-PY
-)"
-APP_BUNDLE_PROFILE="${BALLOONSPACE_BUILD_PROFILE:-$SOURCE_PROFILE_KIND}"
-APP_INFO_TEMPLATE="$ROOT/packaging/Info.plist"
-APP_EXECUTABLE_NAME="BalloonSpace"
-case "$APP_BUNDLE_PROFILE" in
-  generic)
-    [[ "$SOURCE_PROFILE_KIND" == "generic" ]] || { echo "Generic bundle identity does not match source profile $SOURCE_PROFILE_KIND" >&2; exit 1; }
-    ;;
-  nc7-ordinary1x-daily-svg)
-    [[ "$SOURCE_PROFILE_KIND" == "$APP_BUNDLE_PROFILE" ]] || { echo "Requested bundle profile does not match source profile $SOURCE_PROFILE_KIND" >&2; exit 1; }
-    APP_INFO_TEMPLATE="$ROOT/packaging/SVGNext-Info.plist"
-    APP_EXECUTABLE_NAME="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP_INFO_TEMPLATE")"
-    ;;
-  *) echo "Unsupported BALLOONSPACE_BUILD_PROFILE: $APP_BUNDLE_PROFILE" >&2; exit 1 ;;
-esac
 if [[ ! "$BUILD_JOBS" =~ ^[1-9][0-9]*$ ]]; then
   echo "BALLOON_BUILD_JOBS必须是正整数，当前值：$BUILD_JOBS" >&2
   exit 1
 fi
+
+APP_INFO_TEMPLATE="$ROOT/packaging/Info.plist"
+APP_EXECUTABLE_NAME="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP_INFO_TEMPLATE" 2>/dev/null || true)"
 VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP_INFO_TEMPLATE" 2>/dev/null || true)"
 BUNDLE_IDENTIFIER="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_INFO_TEMPLATE" 2>/dev/null || true)"
 BUILD_NUMBER="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP_INFO_TEMPLATE" 2>/dev/null || true)"
-ICON_FILENAME="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIconFile' "$ROOT/packaging/Info.plist" 2>/dev/null || true)"
-if [[ -z "$VERSION" || -z "$BUNDLE_IDENTIFIER" || -z "$BUILD_NUMBER" || -z "$ICON_FILENAME" ]]; then
-  echo "读不出 packaging/Info.plist 的版本、build、bundle ID 或 icon 名称" >&2
+ICON_FILENAME="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIconFile' "$APP_INFO_TEMPLATE" 2>/dev/null || true)"
+if [[ -z "$APP_EXECUTABLE_NAME" || -z "$VERSION" || -z "$BUNDLE_IDENTIFIER" || -z "$BUILD_NUMBER" || -z "$ICON_FILENAME" ]]; then
+  echo "读不出 packaging/Info.plist 的可执行文件名、版本、build、bundle ID 或 icon 名称" >&2
   exit 1
 fi
 ICON_RESOURCE_NAME="$ICON_FILENAME"
@@ -88,17 +61,9 @@ if [[ "$ICON_RESOURCE_NAME" != *.icns ]]; then
   ICON_RESOURCE_NAME="$ICON_RESOURCE_NAME.icns"
 fi
 if [[ "$VARIANT" == "dev" ]]; then
-  if [[ "$APP_BUNDLE_PROFILE" == "generic" ]]; then
-    APP_FILENAME="BalloonSpaceDev.app"
-  else
-    APP_FILENAME="BalloonSpaceNC7DailyDev.app"
-  fi
+  APP_FILENAME="BalloonSpaceDev.app"
 else
-  if [[ "$APP_BUNDLE_PROFILE" == "generic" ]]; then
-    APP_FILENAME="BalloonSpace-$VERSION.app"
-  else
-    APP_FILENAME="BalloonSpace-SVGNextCandidate-$VERSION.app"
-  fi
+  APP_FILENAME="BalloonSpace-$VERSION.app"
 fi
 APP="${APP_OUTPUT_DIR:-$ROOT/build}/$APP_FILENAME"
 if [[ ( "$WINDOW_CAPTURE_QA" == 1 || -n "$APP_OUTPUT_DIR" ) && ( -e "$APP" || -L "$APP" ) ]]; then
@@ -111,8 +76,7 @@ RESOURCES="$CONTENTS/Resources"
 
 cd "$ROOT"
 # With only Command Line Tools installed, the macOS 27 SDK declares SwiftUI
-# @State as a macro whose plugin ships with Xcode only, so the app cannot
-# compile. Fall back to the CLT's macOS 26 SDK (product minimum is 26.0).
+# @State as a macro whose plugin ships with Xcode only, so fall back to MacOSX26.sdk.
 if [[ -z "${SDKROOT:-}" && "$(xcode-select -p 2>/dev/null)" == */CommandLineTools ]]; then
   CLT_SDK26="$(xcode-select -p)/SDKs/MacOSX26.sdk"
   [[ -d "$CLT_SDK26" ]] && export SDKROOT="$CLT_SDK26" && echo "SDK: $SDKROOT"
@@ -142,8 +106,8 @@ if [[ ! -x "$EXECUTABLE" ]]; then
   echo "Build failed: executable not found at $EXECUTABLE" >&2
   exit 1
 fi
-if [[ "$APP_BUNDLE_PROFILE" == nc7-ordinary1x-daily-svg && ! -x "$BIN_DIR/balloonctl" ]]; then
-  echo "Build failed: the SVG candidate requires its balloonctl companion." >&2
+if [[ ! -x "$BIN_DIR/balloonctl" ]]; then
+  echo "Build failed: balloonctl companion not found in $BIN_DIR" >&2
   exit 1
 fi
 
@@ -168,15 +132,8 @@ if [[ -n "$APP_OUTPUT_DIR" ]]; then
 fi
 mkdir -p "$MACOS" "$RESOURCES"
 cp "$EXECUTABLE" "$MACOS/$APP_EXECUTABLE_NAME"
-if [[ -x "$BIN_DIR/balloonctl" ]]; then
-  cp "$BIN_DIR/balloonctl" "$MACOS/balloonctl"
-fi
+cp "$BIN_DIR/balloonctl" "$MACOS/balloonctl"
 cp "$APP_INFO_TEMPLATE" "$CONTENTS/Info.plist"
-if [[ "$APP_BUNDLE_PROFILE" != "generic" ]]; then
-  /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$CONTENTS/Info.plist"
-  /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUMBER" "$CONTENTS/Info.plist"
-  /usr/libexec/PlistBuddy -c "Add :CFBundleIconFile string $ICON_FILENAME" "$CONTENTS/Info.plist"
-fi
 chmod +x "$MACOS/$APP_EXECUTABLE_NAME"
 
 # Required runtime resources are preflighted and copied by one fail-closed helper.
@@ -184,7 +141,7 @@ bash "$ROOT/scripts/package_resources.sh" "$ROOT" "$RESOURCES" "$ICON_FILENAME"
 
 GIT_REVISION="$(git rev-parse --short HEAD 2>/dev/null || printf 'uncommitted')"
 if RELEASE_INPUT_STATUS="$(git -C "$ROOT" status --porcelain --untracked-files=all -- \
-  Package.swift Package.resolved packaging/Info.plist packaging/SVGNext-Info.plist packaging/liquid/build-profile.json scripts/build_app.sh \
+  Package.swift Package.resolved packaging/Info.plist packaging/liquid/build-profile.json scripts/build_app.sh \
   scripts/package_resources.sh Sources Resources/meshes-v2 Resources/MenuBar \
   "Resources/$ICON_RESOURCE_NAME" 2>/dev/null)"; then
   if [[ -z "$RELEASE_INPUT_STATUS" ]]; then
@@ -204,7 +161,7 @@ import sys
 root = Path(sys.argv[1])
 info = Path(sys.argv[2])
 icon = sys.argv[3]
-files = {root / "Package.swift", root / "Package.resolved", root / "packaging/Info.plist", info,
+files = {root / "Package.swift", root / "Package.resolved", info,
          root / "packaging/liquid/build-profile.json", root / "scripts/build_app.sh",
          root / "scripts/package_resources.sh", root / "Resources" / icon}
 directories = ["Sources", "Resources/meshes-v2", "Resources/MenuBar"]
@@ -236,8 +193,8 @@ if [[ ! "$RELEASE_INPUTS_SHA256" =~ ^[0-9a-f]{64}$ ]]; then
   echo "Could not compute release input fingerprint" >&2
   exit 1
 fi
-printf 'revision=%s\nbuilt_at=%s\nconfiguration=%s\nbuild_jobs=%s\nmodule_testability=%s\nbundle_profile=%s\nswiftpm_cache_variant=%s\n' \
-  "$GIT_REVISION" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$CONFIGURATION" "$BUILD_JOBS" "$ENABLE_MODULE_TESTABILITY" "$APP_BUNDLE_PROFILE" "$BUILD_CACHE_VARIANT" \
+printf 'revision=%s\nbuilt_at=%s\nconfiguration=%s\nbuild_jobs=%s\nmodule_testability=%s\nbundle_profile=release\nswiftpm_cache_variant=%s\n' \
+  "$GIT_REVISION" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$CONFIGURATION" "$BUILD_JOBS" "$ENABLE_MODULE_TESTABILITY" "$BUILD_CACHE_VARIANT" \
   > "$RESOURCES/BuildInfo.txt"
 printf 'bundle_identifier=%s\nversion=%s\nbuild=%s\nsource_tree_state=%s\nrelease_inputs_sha256=%s\n' \
   "$BUNDLE_IDENTIFIER" "$VERSION" "$BUILD_NUMBER" "$SOURCE_TREE_STATE" "$RELEASE_INPUTS_SHA256" \
@@ -257,6 +214,7 @@ fi
 
 echo "Built: $APP"
 echo "Version: $VERSION (build $BUILD_NUMBER)"
+echo "Bundle ID: $BUNDLE_IDENTIFIER"
 echo "Executable: $MACOS/$APP_EXECUTABLE_NAME"
 echo "Revision: $GIT_REVISION"
 echo "Build jobs: $BUILD_JOBS"

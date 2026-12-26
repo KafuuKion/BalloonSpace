@@ -85,6 +85,7 @@ final class BalloonSimulationCoordinator: @unchecked Sendable {
     private var isStopped = false
     private var displayLinkDriven = false
     private var displayLinkStepInFlight = false
+    private var displayLinkTickCounter: UInt64 = 0
     private var tickStartTime: Double = ProcessInfo.processInfo.systemUptime
 
     let cadenceCounter = PhysicsCadenceCounter()
@@ -155,25 +156,29 @@ final class BalloonSimulationCoordinator: @unchecked Sendable {
     func start(initialCommands: [WorldCommand] = [], initialObstacles: ObstacleSnapshot = .empty) {
         simQueue.async { [weak self] in
             guard let self else { return }
-            self.isStopped = false
             self.lock.lock()
+            self.isStopped = false
             self.latestRawObstacles = initialObstacles
             self.previousStepRawObstacles = initialObstacles
             self.interpolator.reset()
             self.quietDetector.reset()
             if self.powerLevel >= .frozen { self.powerLevel = .full }
+            _ = self.quietWakeLatch.consume()
             if !initialCommands.isEmpty {
                 self.pendingCommands.insert(contentsOf: initialCommands, at: 0)
             }
+            let stepDt = 1.0 / Double(max(1, self.physicsHz))
             self.lock.unlock()
-            self.stepOnQueue(dt: 1.0 / Double(max(1, self.physicsHz)))
+            self.stepOnQueue(dt: stepDt)
             self.rescheduleTimerOnQueue()
         }
     }
 
     func stop() {
         simQueue.sync {
+            lock.lock()
             isStopped = true
+            lock.unlock()
             timer?.cancel()
             timer = nil
         }
@@ -221,41 +226,57 @@ final class BalloonSimulationCoordinator: @unchecked Sendable {
                     pendingCommands[pendingCommands.count - 1] = cmd
                     continue
                 }
+            case let .setGrabForceMultiplier(id, _):
+                if case let .setGrabForceMultiplier(prevID, _) = pendingCommands.last, prevID == id {
+                    pendingCommands[pendingCommands.count - 1] = cmd
+                    continue
+                }
             default:
                 break
             }
             pendingCommands.append(cmd)
         }
+        let hasSpawn = commands.contains(where: PowerGovernor.isSpawnCommand)
         let latched = quietWakeLatch.request()
-        let needsWake = (wasQuiet || curLevel != .full) && (latched || wasQuiet)
+        // Never allow a stale latch while `.frozen` (or a spawn command) to suppress wake.
+        let needsWake = (curLevel >= .frozen || hasSpawn)
+            || ((wasQuiet || curLevel != .full) && (latched || wasQuiet))
         lock.unlock()
         if needsWake { wakeSignalCallback?() }
         return .accepted
     }
 
-    /// Enables vsync-locked double-buffered stepping when running at full 1:1 cadence (`powerLevel == .full`,
-    /// `slowDownFactor == 1`, `physicsHz == maxRenderFPS`). Eliminates beat-frequency frame drops between
-    /// an unsynchronized `DispatchSourceTimer` and `CADisplayLink`.
+    /// Enables vsync-locked double-buffered stepping when running at full speed with integer-divisor
+    /// cadence (`maxRenderFPS % physicsHz == 0`, e.g. 60/60 or 120/60 ProMotion).
     func setDisplayLinkDriven(_ enabled: Bool) {
         simQueue.async { [weak self] in
             guard let self else { return }
             self.lock.lock()
             self.displayLinkDriven = enabled
+            self.displayLinkTickCounter = 0
             self.lock.unlock()
             self.rescheduleTimerOnQueue()
         }
     }
 
     /// Kicks one async simulation step for the next vsync frame while the main thread submits the current frame.
-    /// No-op when not in vsync-locked mode or if a step is already in flight on `simQueue`.
+    /// Supports both 1:1 (60/60) and integer-divisor ProMotion cadences (e.g. 120 FPS render / 60 Hz physics).
     func stepAsyncFromDisplayLink() {
         lock.lock()
+        let validDivisor = physicsHz > 0 && maxRenderFPS >= physicsHz && (maxRenderFPS % physicsHz == 0)
         let useLink = displayLinkDriven
             && !isStopped
             && powerLevel == .full
             && slowDownFactor == 1
-            && physicsHz == maxRenderFPS
-        guard useLink, !displayLinkStepInFlight else {
+            && validDivisor
+        guard useLink else {
+            lock.unlock()
+            return
+        }
+        let divider = UInt64(max(1, maxRenderFPS / max(1, physicsHz)))
+        let tick = displayLinkTickCounter
+        displayLinkTickCounter &+= 1
+        guard (tick % divider) == 0, !displayLinkStepInFlight else {
             lock.unlock()
             return
         }
@@ -269,7 +290,8 @@ final class BalloonSimulationCoordinator: @unchecked Sendable {
                 self.displayLinkStepInFlight = false
                 self.lock.unlock()
             }
-            guard !self.isStopped else { return }
+            let stopped = self.lock.withLock { self.isStopped }
+            guard !stopped else { return }
             self.stepOnQueue(dt: stepDt)
         }
     }
@@ -297,11 +319,15 @@ final class BalloonSimulationCoordinator: @unchecked Sendable {
             simQueue.async { [weak self] in
                 guard let self else { return }
                 self.quietDetector.wake()
-                if self.powerLevel >= .frozen {
+                self.lock.lock()
+                let wasFrozen = self.powerLevel >= .frozen
+                self.powerLevel = .full
+                _ = self.quietWakeLatch.consume()
+                self.lock.unlock()
+                if wasFrozen {
                     self.quietDetector.reset()
                     self.interpolator.reset()
                 }
-                self.powerLevel = .full
                 self.rescheduleTimerOnQueue()
             }
         }
@@ -331,7 +357,8 @@ final class BalloonSimulationCoordinator: @unchecked Sendable {
     }
 
     func togglePaused() {
-        let cur = currentSnapshot()?.isPaused ?? pausedState
+        let fallback = lock.withLock { pausedState }
+        let cur = currentSnapshot()?.isPaused ?? fallback
         setPaused(!cur)
     }
 
@@ -340,8 +367,9 @@ final class BalloonSimulationCoordinator: @unchecked Sendable {
     }
 
     func applySettings(_ newSettings: AppSettings, replacing previous: AppSettings? = nil) {
-        let phys = BalloonPersistenceCoordinator.applyingPreferenceEdits(newSettings, replacing: previous, to: effectivePhysicsSettings)
         lock.lock()
+        let phys = BalloonPersistenceCoordinator.applyingPreferenceEdits(
+            newSettings, replacing: previous, to: effectivePhysicsSettings)
         effectivePhysicsSettings = phys
         physicsHz = max(1, newSettings.physicsHz)
         maxRenderFPS = max(1, newSettings.maxRenderFPS)
@@ -357,10 +385,17 @@ final class BalloonSimulationCoordinator: @unchecked Sendable {
     func applyPower(level: PowerLevel, slowDown: Int = 1) {
         simQueue.async { [weak self] in
             guard let self else { return }
+            self.lock.lock()
             let prev = self.powerLevel
-            let changed = (prev != level || self.slowDownFactor != slowDown)
+            let clampedSlowDown = max(1, slowDown)
+            let changed = (prev != level || self.slowDownFactor != clampedSlowDown)
             self.powerLevel = level
-            self.slowDownFactor = max(1, slowDown)
+            self.slowDownFactor = clampedSlowDown
+            if level >= .frozen {
+                // Clear any stale wake latch so the next spawn/command while frozen always wakes cleanly.
+                _ = self.quietWakeLatch.consume()
+            }
+            self.lock.unlock()
             if prev >= .frozen && level < .frozen {
                 self.quietDetector.reset()
                 self.interpolator.reset()
@@ -395,8 +430,9 @@ final class BalloonSimulationCoordinator: @unchecked Sendable {
             for id in oldIDs { self.pendingCommands.append(.removeBalloon(id: id)) }
             self.pendingCommands.append(contentsOf: commands)
             if obstacles != .empty { self.latestRawObstacles = obstacles }
+            let stepDt = 1.0 / Double(max(1, self.physicsHz))
             self.lock.unlock()
-            self.stepOnQueue(dt: 1.0 / Double(max(1, self.physicsHz)))
+            self.stepOnQueue(dt: stepDt)
         }
     }
 
@@ -425,6 +461,10 @@ final class BalloonSimulationCoordinator: @unchecked Sendable {
         let interacting = gestureCommandActive
         let curLevel = powerLevel
         let curSlowDown = slowDownFactor
+        let curHz = physicsHz
+        let curMaxFPS = maxRenderFPS
+        let curRedHz = reducedPhysicsHz
+        let curRedFPS = reducedRenderFPS
         lock.unlock()
 
         if discontinuity {
@@ -439,10 +479,10 @@ final class BalloonSimulationCoordinator: @unchecked Sendable {
 
         let cadence = SimulationPowerCadence(
             level: curLevel,
-            physicsHz: physicsHz,
-            maxRenderFPS: maxRenderFPS,
-            reducedPhysicsHz: reducedPhysicsHz,
-            reducedRenderFPS: reducedRenderFPS,
+            physicsHz: curHz,
+            maxRenderFPS: curMaxFPS,
+            reducedPhysicsHz: curRedHz,
+            reducedRenderFPS: curRedFPS,
             slowDown: curSlowDown
         )
         cadenceCounter.add(fires: 1, scheduledInterval: cadence.scheduledPhysicsInterval)
@@ -478,9 +518,9 @@ final class BalloonSimulationCoordinator: @unchecked Sendable {
     private func rescheduleTimerOnQueue() {
         timer?.cancel()
         timer = nil
-        guard !isStopped else { return }
 
         lock.lock()
+        let stopped = isStopped
         let curLevel = powerLevel
         let curHz = physicsHz
         let curMaxFPS = maxRenderFPS
@@ -490,10 +530,11 @@ final class BalloonSimulationCoordinator: @unchecked Sendable {
         let curLinkDriven = displayLinkDriven
         lock.unlock()
 
-        if curLevel >= .frozen { return }
-        // In vsync-locked full-speed mode, `CADisplayLink` kicks `stepAsyncFromDisplayLink()` directly
-        // so physics and presentation stay phase-locked with zero beat-frequency frame drops.
-        if curLinkDriven && curLevel == .full && curSlowDown == 1 && curHz == curMaxFPS {
+        if stopped || curLevel >= .frozen { return }
+        // In vsync-locked full-speed mode (including integer-divisor ProMotion like 120/60),
+        // `CADisplayLink` kicks `stepAsyncFromDisplayLink()` directly with zero beat-frequency jitter.
+        let validDivisor = curHz > 0 && curMaxFPS >= curHz && (curMaxFPS % curHz == 0)
+        if curLinkDriven && curLevel == .full && curSlowDown == 1 && validDivisor {
             return
         }
 
@@ -513,7 +554,9 @@ final class BalloonSimulationCoordinator: @unchecked Sendable {
         let src = DispatchSource.makeTimerSource(flags: timerFlags, queue: simQueue)
         src.schedule(deadline: .now() + interval, repeating: interval, leeway: timerLeeway)
         src.setEventHandler { [weak self] in
-            guard let self, !self.isStopped else { return }
+            guard let self else { return }
+            let stoppedNow = self.lock.withLock { self.isStopped }
+            guard !stoppedNow else { return }
             self.stepOnQueue(dt: stepDt)
         }
         timer = src

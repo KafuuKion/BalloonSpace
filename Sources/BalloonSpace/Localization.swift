@@ -605,8 +605,8 @@ enum Localization {
         "关闭气球间的反射与透射光": "Disable Reflection and Transmission Between Balloons",
         "降低轮廓细分级别": "Lower Outline Subdivision Level",
         "膜约束扫掠固定在下限": "Pin Membrane Constraint Sweeps to the Floor",
-        "释放所有资源等同于重新启动一次应用：若「气球配置」页签的「启动时重置气球数量」未勾选，退出节能模式后会按退出前的记录恢复；已勾选则按启动默认重新出生。":
-            "Releasing all resources is equivalent to restarting the app: if \u{201c}Reset Balloon Count at Launch\u{201d} on the Balloons tab is off, exiting power saving mode restores balloons from the record saved before exit; if it's on, balloons spawn from the launch defaults instead.",
+        "释放所有资源等同于重新启动一次应用：若「气球与互动」页签的「启动时重置气球数量」未勾选，退出节能模式后会按退出前的记录恢复；已勾选则按启动默认重新出生。":
+            "Releasing all resources is equivalent to restarting the app: if \u{201c}Reset Balloon Count at Launch\u{201d} on the Balloons & Interaction tab is off, exiting power saving mode restores balloons from the record saved before exit; if it's on, balloons spawn from the launch defaults instead.",
         "选择气嘴与颈部": "Choose Nozzle and Neck",
         "选择方式": "Selection Mode",
         "自动建议": "Automatic Suggestion",
@@ -812,7 +812,13 @@ enum Localization {
         "应用节能来源仍在保持中": "App energy-saving state is still retained",
         "手动解除": "Release Manually",
         "热压保护": "Thermal Protection",
-        "当前读取温度：%.1f °C": "Current temperature: %.1f °C"
+        "当前读取温度：%.1f °C": "Current temperature: %.1f °C",
+        "更新服务暂时限流（HTTP %d），请稍后再试。": "Update service is rate-limited (HTTP %d). Please try again later.",
+        "更新服务器返回异常状态（HTTP %d）。": "Update server returned an unexpected status (HTTP %d).",
+        "可在「气球与互动」页签勾选允许退避的窗口位置。": "Configure allowed retreat sides in the Balloons & Interaction tab.",
+        "%@: %d × %d (%@)": "%@: %d × %d (%@)",
+        "主屏": "Main",
+        "副屏": "External"
     ]
 
 }

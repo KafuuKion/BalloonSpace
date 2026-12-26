@@ -709,6 +709,7 @@ struct GeneralSettingsTab: View {
 
 struct PowerSettingsTab: View {
     @ObservedObject var model: SettingsModel
+    @State private var currentTemperatureC: Double?
 
     var body: some View {
         Form {
@@ -780,7 +781,7 @@ struct PowerSettingsTab: View {
                     ValidatedIntField(title: L("演算频率"), value: $model.settings.energySavingReducedPhysicsHz, range: 1...1000, suffix: "Hz")
                 }
                 if model.settings.energySavingBehavior == .release {
-                    Text(L("释放所有资源等同于重新启动一次应用：若「气球配置」页签的「启动时重置气球数量」未勾选，退出节能模式后会按退出前的记录恢复；已勾选则按启动默认重新出生。"))
+                    Text(L("释放所有资源等同于重新启动一次应用：若「气球与互动」页签的「启动时重置气球数量」未勾选，退出节能模式后会按退出前的记录恢复；已勾选则按启动默认重新出生。"))
                         .font(.caption).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -848,7 +849,7 @@ struct PowerSettingsTab: View {
                 if model.settings.powerSavingThermalEnabled {
                     SliderWithField(title: L("温度阈值"), value: $model.settings.powerSavingThermalThresholdCelsius,
                                     range: 40...110, suffix: "°C")
-                    if let temp = HIDTemperatureSource.shared.currentTemperatureCelsius() {
+                    if let temp = currentTemperatureC {
                         Text(String(format: L("当前读取温度：%.1f °C"), temp))
                             .font(.caption).foregroundStyle(.secondary)
                     }
@@ -857,6 +858,20 @@ struct PowerSettingsTab: View {
                 SettingsSectionHeader(title: L("热压保护"), model: model) { d, s in
                     s.powerSavingThermalEnabled = d.powerSavingThermalEnabled
                     s.powerSavingThermalThresholdCelsius = d.powerSavingThermalThresholdCelsius
+                }
+            }
+            .task(id: model.settings.powerSavingThermalEnabled) {
+                guard model.settings.powerSavingThermalEnabled else {
+                    currentTemperatureC = nil
+                    return
+                }
+                while !Task.isCancelled {
+                    let sampled = await Task.detached(priority: .utility) {
+                        HIDTemperatureSource.shared.currentTemperatureCelsius()
+                    }.value
+                    if Task.isCancelled { break }
+                    currentTemperatureC = sampled
+                    try? await Task.sleep(nanoseconds: 2_000_000_000)
                 }
             }
 
@@ -942,9 +957,12 @@ struct DisplayPicker: View {
         displays = NSScreen.screens.enumerated().compactMap { index, screen in
             let id = Int((screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value ?? CGMainDisplayID())
             guard seen.insert(id).inserted else { return nil }
-            let number = L("显示器") + " \(index + 1)"
-            let name = screen.localizedName.isEmpty ? number : "\(number)：\(screen.localizedName)"
-            return DisplayChoice(id: id, title: "\(name)（\(Int(screen.frame.width))×\(Int(screen.frame.height))）")
+            let number = "\(L("显示器")) \(index + 1)"
+            let label = screen.localizedName.isEmpty ? number : "\(number) - \(screen.localizedName)"
+            let title = String(format: L("%@: %d × %d (%@)"),
+                               label, Int(screen.frame.width), Int(screen.frame.height),
+                               screen.frame.origin == .zero ? L("主屏") : L("副屏"))
+            return DisplayChoice(id: id, title: title)
         }
     }
 }

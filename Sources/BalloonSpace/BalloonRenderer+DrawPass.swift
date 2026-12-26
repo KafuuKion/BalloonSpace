@@ -305,6 +305,10 @@ extension BalloonRenderer {
                 maskPass.colorAttachments[0].loadAction = .clear
                 maskPass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
                 guard let maskEncoder = commands.makeRenderCommandEncoder(descriptor: maskPass) else { return false }
+                maskEncoder.setViewport(MTLViewport(originX: 0, originY: 0,
+                                                    width: Double(job.scissor.width),
+                                                    height: Double(job.scissor.height),
+                                                    znear: 0, zfar: 1))
                 maskEncoder.setRenderPipelineState(textures.multisample == nil ? selectionMaskPipeline : selectionMaskPipeline4x)
                 maskEncoder.setVertexBuffer(buf, offset: selectionBase, index: 0)
                 var maskUniforms = uniforms
@@ -318,8 +322,14 @@ extension BalloonRenderer {
                     maskEncoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: layer.count)
                 }
                 maskEncoder.endEncoding()
+                let scaleX = Float(job.scissor.width) / Float(max(1, textures.width))
+                let scaleY = Float(job.scissor.height) / Float(max(1, textures.height))
+                let scaledTransform = SIMD4(
+                    job.sampleTransform.x, job.sampleTransform.y,
+                    job.sampleTransform.z * scaleX, job.sampleTransform.w * scaleY
+                )
                 preparedMasks.append(PreparedSelectionMask(texture: textures.resolve, destinationScissor: job.scissor,
-                                                           sampleTransform: job.sampleTransform, color: job.balloonColor))
+                                                           sampleTransform: scaledTransform, color: job.balloonColor))
                 drew = true
             }
         }
@@ -510,8 +520,9 @@ extension BalloonRenderer {
 
         encoder.endEncoding()
         let presentsDrawable = present != nil
+        let sem = inFlightSemaphore
         commands.addCompletedHandler { [weak self] buffer in
-            self?.inFlightSemaphore.signal()
+            sem.signal()
             self?.recordGPUCompletion(buffer.gpuEndTime - buffer.gpuStartTime,
                                       onscreen: presentsDrawable && buffer.status == .completed)
         }
@@ -540,10 +551,17 @@ extension BalloonRenderer {
 
     func selectionMaskTextures(ringSlot: Int, maskIndex: Int, width: Int, height: Int, sampleCount: Int) -> SelectionMaskTextures? {
         while selectionMasksBySlot[ringSlot].count <= maskIndex { selectionMasksBySlot[ringSlot].append(nil) }
-        if let existing = selectionMasksBySlot[ringSlot][maskIndex], existing.width == width, existing.height == height,
-           existing.sampleCount == sampleCount { return existing }
+        // Bucket to 64 px multiples so small drag/deformation scissor jitter never reallocates 2 MTLTextures per frame.
+        let bucketW = max(64, (width + 63) & ~63)
+        let bucketH = max(64, (height + 63) & ~63)
+        if let existing = selectionMasksBySlot[ringSlot][maskIndex],
+           existing.sampleCount == sampleCount,
+           existing.width >= width, existing.height >= height,
+           existing.width <= bucketW * 2, existing.height <= bucketH * 2 {
+            return existing
+        }
         let resolveDescriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba8Unorm,
-                                                                           width: width, height: height, mipmapped: false)
+                                                                           width: bucketW, height: bucketH, mipmapped: false)
         resolveDescriptor.usage = [.renderTarget, .shaderRead]
         resolveDescriptor.storageMode = .private
         guard let resolve = device.makeTexture(descriptor: resolveDescriptor) else { return nil }
@@ -552,8 +570,8 @@ extension BalloonRenderer {
             let descriptor = MTLTextureDescriptor()
             descriptor.textureType = .type2DMultisample
             descriptor.pixelFormat = .rgba8Unorm
-            descriptor.width = width
-            descriptor.height = height
+            descriptor.width = bucketW
+            descriptor.height = bucketH
             descriptor.sampleCount = sampleCount
             descriptor.storageMode = device.supportsFamily(.apple1) ? .memoryless : .private
             descriptor.usage = [.renderTarget]
@@ -561,7 +579,7 @@ extension BalloonRenderer {
             multisample = texture
         }
         let textures = SelectionMaskTextures(resolve: resolve, multisample: multisample,
-                                             width: width, height: height, sampleCount: sampleCount)
+                                             width: bucketW, height: bucketH, sampleCount: sampleCount)
         selectionMasksBySlot[ringSlot][maskIndex] = textures
         return textures
     }

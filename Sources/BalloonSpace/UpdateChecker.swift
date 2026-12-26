@@ -53,7 +53,10 @@ final class UpdateChecker {
         guard let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let tag = obj["tag_name"] as? String,
               let urlStr = obj["html_url"] as? String,
-              let url = URL(string: urlStr) else {
+              let url = URL(string: urlStr),
+              url.scheme?.lowercased() == "https",
+              let host = url.host?.lowercased(),
+              host == "github.com" || host.hasSuffix(".github.com") else {
             return nil
         }
         let cleanVer = tag.hasPrefix("v") || tag.hasPrefix("V") ? String(tag.dropFirst()) : tag
@@ -82,8 +85,29 @@ final class UpdateChecker {
             do {
                 let (data, response) = try await session.data(for: req)
                 try Task.checkCancellation()
-                guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode),
-                      let release = Self.parseLatestReleaseJSON(data) else {
+                guard let http = response as? HTTPURLResponse else {
+                    if interactive {
+                        self?.presentErrorAlert(URLError(.badServerResponse))
+                    }
+                    return
+                }
+                if http.statusCode == 404 {
+                    if interactive {
+                        self?.presentUpToDateAlert(current: current, message: L("当前未找到更新版本（或尚未发布新版本）。"))
+                    }
+                    return
+                }
+                guard (200..<300).contains(http.statusCode) else {
+                    if interactive {
+                        let reason = (http.statusCode == 403 || http.statusCode == 429)
+                            ? String(format: L("更新服务暂时限流（HTTP %d），请稍后再试。"), http.statusCode)
+                            : String(format: L("更新服务器返回异常状态（HTTP %d）。"), http.statusCode)
+                        self?.presentErrorAlert(NSError(domain: "UpdateChecker", code: http.statusCode,
+                                                        userInfo: [NSLocalizedDescriptionKey: reason]))
+                    }
+                    return
+                }
+                guard let release = Self.parseLatestReleaseJSON(data) else {
                     if interactive {
                         self?.presentUpToDateAlert(current: current, message: L("当前未找到更新版本（或尚未发布新版本）。"))
                     }

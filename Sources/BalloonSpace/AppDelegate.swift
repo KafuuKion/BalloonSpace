@@ -67,6 +67,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var slowDownFactor = 1
     var renderingSuspended = false
     var lastMainRegion: BoardRect?
+    var lastDisplayRegions: [DisplayRegion] = []
+    var autoReleasedForPowerSaving = false
 
     var loadedAssets: [BalloonMeshAsset] = []
     var registeredShapes: [BalloonShape] = BalloonShape.allCases
@@ -176,7 +178,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         backfillDefaultBalloonSize()
         applyDisplayScale()
         displays.refresh()
-        lastMainRegion = displays.displays.first?.region.frame
+        lastDisplayRegions = displays.regions
+        lastMainRegion = DisplayManager.mainRegion(of: lastDisplayRegions)
 
         let s = settingsStore.settings
         // Sync saved language preference BEFORE constructing status/context menus so launch never resets to system!
@@ -297,6 +300,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         persistence.stopAutosave()
         persistence.saveNow(snapshot: currentSnapshot(), windows: currentObstacles().windows)
         MainActor.assumeIsolated { applicationEnergySource.stop() }
+        screenshotUIMonitor.stop()
         interaction.stop()
         tracker.stop()
         ipc.stop()
@@ -315,7 +319,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func handlePublishedSnapshot(_ snapshot: WorldSnapshot) {
         lock.lock()
-        latestSnapshot = snapshot
+        if latestSnapshot == nil || snapshot.tick >= (latestSnapshot?.tick ?? 0) {
+            latestSnapshot = snapshot
+        }
         lock.unlock()
         if !snapshot.balloons.isEmpty { awaitingSpawnedBalloons = false }
         let noBalloons = snapshot.balloons.isEmpty
@@ -539,7 +545,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func refreshScreenProbeCache() {
-        currentScreenProbes = sampleScreenProbes()
+        precondition(Thread.isMainThread, "NSScreen.screens must only be sampled on the main thread")
+        let probes = sampleScreenProbes()
+        lock.lock()
+        currentScreenProbes = probes
+        lock.unlock()
+    }
+
+    func cachedScreenProbes() -> [ScreenProbe] {
+        lock.lock()
+        defer { lock.unlock() }
+        return currentScreenProbes
     }
 
     func resolveOverlayDecor(shape: BalloonShape, selection: OverlaySelection? = nil) -> BalloonDecor {
@@ -646,8 +662,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         tracker.pointsToMeters = { [displays] rect in displays.toWorld(rect) }
         tracker.displayRegions = { [displays] in displays.regions }
         tracker.screenProbes = { [weak self] in
-            self?.refreshScreenProbeCache()
-            return self?.currentScreenProbes ?? []
+            self?.cachedScreenProbes() ?? []
         }
         refreshScreenProbeCache()
         tracker.onPointerWindowsUpdate = { [weak self] value in
@@ -695,6 +710,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                      NSWorkspace.sessionDidBecomeActiveNotification] {
             ws.addObserver(self, selector: #selector(systemLifecycleChanged(_:)), name: name, object: nil)
         }
+        let dnc = DistributedNotificationCenter.default()
+        dnc.addObserver(self, selector: #selector(screenLockChanged(_:)),
+                        name: Notification.Name("com.apple.screenIsLocked"), object: nil)
+        dnc.addObserver(self, selector: #selector(screenLockChanged(_:)),
+                        name: Notification.Name("com.apple.screenIsUnlocked"), object: nil)
         Timer.scheduledTimer(withTimeInterval: Self.thermalPollIntervalSeconds, repeats: true) { [weak self] _ in
             self?.reevaluatePower()
         }
@@ -742,6 +762,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         reevaluatePower()
     }
 
+    @objc func screenLockChanged(_ note: Notification) {
+        guard Thread.isMainThread else {
+            DispatchQueue.main.async { [weak self] in self?.screenLockChanged(note) }
+            return
+        }
+        let locked = note.name.rawValue == "com.apple.screenIsLocked"
+        powerState.screenLocked = locked
+        if locked {
+            interaction.cancelCurrentInteraction(layers: layers)
+        }
+        reevaluatePower()
+    }
+
     @objc func screensChangedNotification() {
         pendingScreenChange?.cancel()
         let item = DispatchWorkItem { [weak self] in self?.screensChanged() }
@@ -751,7 +784,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func screensChanged() {
         interaction.cancelCurrentInteraction(layers: layers)
-        let oldRegion = lastMainRegion
+        let oldRegions = lastDisplayRegions
+        refreshScreenProbeCache()
         applyDisplaySelection()
         displays.refresh()
         backfillDefaultBalloonSize()
@@ -761,13 +795,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         tracker.resetVelocityHistory()
         simulation?.markObstacleDiscontinuity()
         simulation?.updateObstacles(currentObstacleSnapshot())
-        if let oldRegion, let newRegion = displays.displays.first?.region.frame,
-           !DisplayManager.regionsEquivalent(oldRegion, newRegion) {
-            _ = enqueue([.remapDisplayCoordinates(from: oldRegion, to: newRegion)])
-            lastMainRegion = newRegion
+        let newRegions = displays.regions
+        if !oldRegions.isEmpty && !newRegions.isEmpty {
+            let changed = oldRegions.count != newRegions.count || zip(oldRegions, newRegions).contains { a, b in
+                a.id != b.id || !DisplayManager.regionsEquivalent(a.frame, b.frame)
+            }
+            if changed {
+                _ = enqueue([.remapDisplayRegions(from: oldRegions, to: newRegions)])
+            }
         }
+        lastDisplayRegions = newRegions
+        lastMainRegion = DisplayManager.mainRegion(of: newRegions)
         if !LiquidReleaseBootstrap.isHeadless && !worldReleased {
             layers.rebuild(displays: displays)
+            MainActor.assumeIsolated { restorePersistedPressureCalibrationIfNeeded() }
             rebuildDisplayLink()
         }
     }
@@ -876,6 +917,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         interaction.syncDisplayScale(displays: displays)
         if !LiquidReleaseBootstrap.isHeadless {
             layers.rebuild(displays: displays)
+            MainActor.assumeIsolated { restorePersistedPressureCalibrationIfNeeded() }
             layers.invalidateFrameCache()
             rebuildDisplayLink()
             interaction.updateClickThrough(layers: layers)
@@ -890,6 +932,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc func releaseAllResources() {
         persistence.saveNow(snapshot: currentSnapshot(), windows: currentObstacles().windows)
         manualReleaseRequested = true
+        autoReleasedForPowerSaving = false
         worldReleased = true
         renderingSuspended = true
         startupBalloonsPending = false
@@ -897,6 +940,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         pendingStartupCommands = []
         displayLink?.invalidate()
         displayLink = nil
+        screenshotUIMonitor.stop()
         performance.stop()
         tracker.stop()
         simulation?.stop()
@@ -907,8 +951,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menus.syncSettingsWindowState()
     }
 
+    func enterAutoPowerRelease() {
+        guard !autoReleasedForPowerSaving else { return }
+        persistence.saveNow(snapshot: currentSnapshot(), windows: currentObstacles().windows)
+        autoReleasedForPowerSaving = true
+        worldReleased = true
+        renderingSuspended = true
+        displayLink?.invalidate()
+        displayLink = nil
+        screenshotUIMonitor.stop()
+        performance.stop()
+        tracker.stop()
+        simulation?.stop()
+        if !LiquidReleaseBootstrap.isHeadless {
+            layers.nativeHideDesktop()
+        }
+        menus.syncSettingsWindowState()
+    }
+
+    func exitAutoPowerRelease() {
+        guard autoReleasedForPowerSaving, !manualReleaseRequested else { return }
+        autoReleasedForPowerSaving = false
+        startRenderingFromRelease()
+    }
+
     @objc func startRenderingFromRelease() {
         manualReleaseRequested = false
+        autoReleasedForPowerSaving = false
         performanceSuspendRequested = false
         renderingSuspended = false
         worldReleased = false
@@ -923,9 +992,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         backfillDefaultBalloonSize()
         applyDisplayScale()
         displays.refresh()
+        lastDisplayRegions = displays.regions
+        lastMainRegion = DisplayManager.mainRegion(of: lastDisplayRegions)
         interaction.syncDisplayScale(displays: displays)
         if !LiquidReleaseBootstrap.isHeadless {
             layers.nativeShowDesktop(displays: displays)
+            MainActor.assumeIsolated { restorePersistedPressureCalibrationIfNeeded() }
+            screenshotUIMonitor.start()
             startTracking()
             rebuildDisplayLink()
         }
@@ -973,8 +1046,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         let worldCovering = screenCoveringWindows.map { displays.toWorld($0) }
         guard !displays.displays.isEmpty else { return false }
+        let probes = cachedScreenProbes()
         return displays.displays.allSatisfy { disp in
-            let visPts = currentScreenProbes.first(where: { $0.displayID == disp.id })?.visibleFrame ?? disp.frame
+            let visPts = probes.first(where: { $0.displayID == disp.id })?.visibleFrame ?? disp.frame
             let screen = FullscreenPauseEvaluator.Screen(
                 frame: disp.region.frame,
                 visibleFrame: displays.toWorld(visPts)

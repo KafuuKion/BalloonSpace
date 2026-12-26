@@ -764,7 +764,11 @@ extension SolverV3Balloon {
             knotPairs[i].restDist = unscaledKnotPairs[i].restDist * clamped
         }
         recomputeReferenceAreas()
-        if waterArea <= 1e-9 { masses = baseMasses }
+        if waterArea > 1e-9 {
+            waterArea *= ratio * ratio
+        } else {
+            masses = baseMasses
+        }
 
         let center = areaCentroid()
         for i in 0..<vertexCount {
@@ -778,6 +782,9 @@ extension SolverV3Balloon {
         totalMoles *= volScale
         for k in 0..<gas.nodeMoles.count {
             gas.nodeMoles[k] *= volScale
+        }
+        if waterArea > 1e-9 {
+            updateHydrostaticsAndMasses(dt: 0.0, gravity: gravityAccel)
         }
         cachedMolesKeyScale = -1.0
         cachedGoalMoles = -1.0

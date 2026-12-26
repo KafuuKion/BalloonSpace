@@ -23,6 +23,7 @@ extension AppDelegate {
         powerState.energySavingBattery = s.energySavingModeOnBatteryEnabled && isOnBatteryPowerCached
         powerState.energySavingApplications = MainActor.assumeIsolated { applicationEnergySource.isActive }
         powerState.energySavingBehaviorLevel = s.energySavingBehavior.powerLevel
+        powerState.applicationEnergySavingBehaviorLevel = s.applicationEnergySavingBehavior.powerLevel
         thermalMonitor.policy = settingsStore.powerPolicy
         powerState.thermalSustained = thermalMonitor.observe(
             state: ProcessInfo.processInfo.thermalState,
@@ -37,6 +38,14 @@ extension AppDelegate {
         let prevLevel = currentPowerLevel
         currentPowerLevel = decision.level
         currentPowerExplanation = decision.explanation
+        if decision.level == .released && !manualReleaseRequested && !autoReleasedForPowerSaving {
+            enterAutoPowerRelease()
+            return
+        }
+        if decision.level < .released && autoReleasedForPowerSaving && !manualReleaseRequested {
+            exitAutoPowerRelease()
+            return
+        }
         if prevLevel != decision.level {
             simulation?.applyPower(level: decision.level, slowDown: slowDownFactor)
             let hide = decision.level == .frozenHidden
@@ -55,12 +64,26 @@ extension AppDelegate {
         let current = settingsStore.settings
         previousAppSettings = current
 
-        applyDisplaySelection()
-        displays.refresh()
-        backfillDefaultBalloonSize()
-        applyDisplayScale()
-        displays.refresh()
-        interaction.syncDisplayScale(displays: displays)
+        let displayTopologyChanged = previous == nil
+            || previous?.mainDisplayOnly != current.mainDisplayOnly
+            || previous?.multiDisplayMode != current.multiDisplayMode
+            || previous?.selectedDisplayIDs != current.selectedDisplayIDs
+            || previous?.defaultBalloonSizePercent != current.defaultBalloonSizePercent
+            || previous?.edrHighlightsEnabled != current.edrHighlightsEnabled
+        let cadenceChanged = previous == nil
+            || previous?.maxRenderFPS != current.maxRenderFPS
+            || previous?.physicsHz != current.physicsHz
+
+        if displayTopologyChanged {
+            applyDisplaySelection()
+            displays.refresh()
+            backfillDefaultBalloonSize()
+            applyDisplayScale()
+            displays.refresh()
+            lastDisplayRegions = displays.regions
+            lastMainRegion = DisplayManager.mainRegion(of: lastDisplayRegions)
+            interaction.syncDisplayScale(displays: displays)
+        }
         interaction.applySettings(current, headless: LiquidReleaseBootstrap.isHeadless)
         menus.applyAppearanceSettings(current, headless: LiquidReleaseBootstrap.isHeadless)
         applyOverlaySettings(previous: previous)
@@ -69,7 +92,7 @@ extension AppDelegate {
         MainActor.assumeIsolated { applicationEnergySource.configure(settings: current) }
         tracker.boundsInsetPoints = CGFloat(current.windowBoundsInset)
         tracker.filter = current.windowObstacleFilter
-        if previous?.trackingMode != current.trackingMode || previous?.captureHz != current.captureHz {
+        if previous?.captureHz != current.captureHz {
             tracker.captureHz = Double(current.captureHz)
             if !LiquidReleaseBootstrap.isHeadless && !worldReleased {
                 tracker.start(mode: trackerMode())
@@ -78,8 +101,13 @@ extension AppDelegate {
         simulation?.applySettings(current, replacing: previous)
         layers.invalidateFrameCache()
         if !LiquidReleaseBootstrap.isHeadless && !worldReleased {
-            layers.rebuild(displays: displays)
-            rebuildDisplayLink()
+            if displayTopologyChanged {
+                layers.rebuild(displays: displays)
+                MainActor.assumeIsolated { restorePersistedPressureCalibrationIfNeeded() }
+            }
+            if displayTopologyChanged || cadenceChanged {
+                rebuildDisplayLink()
+            }
         }
         reevaluatePower()
     }
@@ -428,28 +456,39 @@ extension AppDelegate {
             _ = enqueue([.clearPressureDepth(id: balloonID)])
             return
         }
-        let worldPt = displays.toWorld(NSEvent.mouseLocation)
-        let depthNorm = min(max(abs(output.depth), 0.0), 1.0)
-        let baseForce = settingsStore.settings.surfaceForceNewtons
-        let forceN = output.appliedMode == .depthPress
-            ? (baseForce * depthNorm * max(0.25, output.grabMultiplier))
-            : (baseForce * max(0.0, output.grabMultiplier - 1.0))
-        if depthNorm > 1e-3 && forceN > 1e-3 {
-            let signedDepth = Float(output.depth * 0.024)
-            if let req = PressureVisualHeightRequest(
-                center: SIMD2<Float>(Float(worldPt.x), Float(worldPt.y)),
-                radius: 0.055,
-                signedDepth: signedDepth,
-                sampledAt: now,
-                maximumAge: 0.25,
-                acceptedHeldState: true
-            ) {
-                layers.renderer?.pressureVisualHeightRequests[balloonID] = req
-            }
-            _ = enqueue([.setPressureDepth(id: balloonID, worldPoint: worldPt, normalizedDepth: depthNorm, forceNewtons: forceN)])
-        } else {
+        switch output.appliedMode {
+        case .amplify:
             layers.renderer?.pressureVisualHeightRequests.removeValue(forKey: balloonID)
-            _ = enqueue([.clearPressureDepth(id: balloonID)])
+            let mult = output.grabMultiplier.isFinite ? min(max(output.grabMultiplier, 1.0), 4.0) : 1.0
+            _ = enqueue([
+                .clearPressureDepth(id: balloonID),
+                .setGrabForceMultiplier(id: balloonID, multiplier: mult),
+            ])
+        case .depthPress:
+            let worldPt = displays.toWorld(NSEvent.mouseLocation)
+            let depthNorm = min(max(abs(output.depth), 0.0), 1.0)
+            let baseForce = settingsStore.settings.surfaceForceNewtons
+            let forceN = baseForce * depthNorm * max(0.25, output.grabMultiplier)
+            if depthNorm > 1e-3 && forceN > 1e-3 {
+                let signedDepth = Float(output.depth * 0.024)
+                if let req = PressureVisualHeightRequest(
+                    center: SIMD2<Float>(Float(worldPt.x), Float(worldPt.y)),
+                    radius: 0.055,
+                    signedDepth: signedDepth,
+                    sampledAt: now,
+                    maximumAge: 0.25,
+                    acceptedHeldState: true
+                ) {
+                    layers.renderer?.pressureVisualHeightRequests[balloonID] = req
+                }
+                _ = enqueue([
+                    .setGrabForceMultiplier(id: balloonID, multiplier: 1.0),
+                    .setPressureDepth(id: balloonID, worldPoint: worldPt, normalizedDepth: depthNorm, forceNewtons: forceN),
+                ])
+            } else {
+                layers.renderer?.pressureVisualHeightRequests.removeValue(forKey: balloonID)
+                _ = enqueue([.clearPressureDepth(id: balloonID)])
+            }
         }
     }
 

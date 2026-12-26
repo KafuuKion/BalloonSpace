@@ -249,6 +249,38 @@ public enum WorldCommand: Equatable, Codable, Sendable {
     case pause
     case resume
     case selectionChanged(ids: [BalloonID])
+    /// Per-display multi-screen topology remap (maps each balloon from its owning display ID, falling back to main only when disconnected).
+    case remapDisplayRegions(from: [DisplayRegion], to: [DisplayRegion])
+    /// Trackpad Force Touch `.amplify` mode: scales grab spring strength cleanly without routing into `.press` surface indentation.
+    case setGrabForceMultiplier(id: BalloonID, multiplier: Double)
+    /// Restores connections and pin flags for the immediately preceding `balloonCount` restored balloons.
+    case restoreSessionState(balloonCount: Int, pinnedIndices: [Int], connections: [RestoredConnectionSpec])
+}
+
+public struct RestoredConnectionSpec: Equatable, Codable, Sendable {
+    public var kind: String
+    public var indexA: Int
+    public var indexB: Int?
+    public var memberIndices: [Int]?
+    public var windowID: Int?
+    public var windowEdge: WindowEdge?
+    public var windowEdgeT: Double?
+    public var windowLocalX: Double?
+    public var windowLocalY: Double?
+
+    public init(kind: String, indexA: Int, indexB: Int? = nil, memberIndices: [Int]? = nil,
+                windowID: Int? = nil, windowEdge: WindowEdge? = nil, windowEdgeT: Double? = nil,
+                windowLocalX: Double? = nil, windowLocalY: Double? = nil) {
+        self.kind = kind
+        self.indexA = indexA
+        self.indexB = indexB
+        self.memberIndices = memberIndices
+        self.windowID = windowID
+        self.windowEdge = windowEdge
+        self.windowEdgeT = windowEdgeT
+        self.windowLocalX = windowLocalX
+        self.windowLocalY = windowLocalY
+    }
 }
 
 public extension WorldCommand {

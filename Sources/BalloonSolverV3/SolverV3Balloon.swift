@@ -122,6 +122,7 @@ public final class SolverV3Balloon: @unchecked Sendable {
     public var grabSpringActive: Bool = false
     public var grabSpringTarget: SIMD2<Double>? = nil
     public var grabSpringWeights: [Double] = []
+    public var grabForceMultiplier: Double = 1.0
     public var grabBrakeState: Double = 1.0
     public var anchorWeights: [Double] = []
     public var anchorTarget: SIMD2<Double>? = nil

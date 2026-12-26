@@ -163,31 +163,6 @@ public enum WallObstacleV3: Sendable, Equatable {
     }
 }
 
-/// Active 2D Point-to-Segment contact pair (kept for compatibility with diagnostics/tests).
-public struct PointSegmentContact: Sendable {
-    public var pointBody: Int
-    public var pointVertex: Int
-    public var segBody: Int
-    public var segA: Int
-    public var segB: Int
-    public var weight: Double
-    public var stiffness: Double
-    public var dHat: Double
-    public var isRepulsive: Bool
-
-    public init(pointBody: Int, pointVertex: Int, segBody: Int, segA: Int, segB: Int, weight: Double, stiffness: Double, dHat: Double, isRepulsive: Bool = true) {
-        self.pointBody = pointBody
-        self.pointVertex = pointVertex
-        self.segBody = segBody
-        self.segA = segA
-        self.segB = segB
-        self.weight = weight
-        self.stiffness = stiffness
-        self.dHat = dHat
-        self.isRepulsive = isRepulsive
-    }
-}
-
 /// 2D point-to-segment distance, polygon containment, and segment intersection helpers.
 public enum ContactIPCMath {
     /// Closest point on segment `(a, b)` to `p`, returning `(dist, t, unitNormalFromSegToP)`.

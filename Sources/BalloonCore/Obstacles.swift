@@ -48,7 +48,7 @@ public struct WindowObstacle: Equatable, Sendable {
 }
 
 /// 一块显示器的允许区域（米，世界坐标）。多显示器五种模式的区域计算属`DisplayManager`，世界只消费结果。
-public struct DisplayRegion: Equatable, Sendable {
+public struct DisplayRegion: Equatable, Codable, Sendable {
     public var id: Int
     public var frame: BoardRect
 

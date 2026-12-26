@@ -284,10 +284,8 @@ final class WindowTracker {
         return result
     }
     private let ownPID = ProcessInfo.processInfo.processIdentifier
-    private var observers: [pid_t: AXObserver] = [:]
     private var refreshScheduled = false
     private var machThread: thread_t = 0
-    private var workspaceTokens: [NSObjectProtocol] = []
     private var startTime = ProcessInfo.processInfo.systemUptime
     private let lifecycleLock = NSRecursiveLock()
     private var dockRefreshGeneration: UInt64 = 0
@@ -387,12 +385,6 @@ final class WindowTracker {
             CFRunLoopTimerInvalidate(t)
             timer = nil
         }
-        for (_, obs) in observers {
-            if let rl = runLoop {
-                CFRunLoopRemoveSource(rl, AXObserverGetRunLoopSource(obs), .commonModes)
-            }
-        }
-        observers.removeAll()
         if let rl = runLoop {
             // CFRunLoopStop before Run can be lost; this block also executes if Run starts later.
             // Resolve the current loop inside its callback so no captured loop/block retain cycle remains.
@@ -403,13 +395,11 @@ final class WindowTracker {
             CFRunLoopWakeUp(rl)
             runLoop = nil
         }
-        for token in workspaceTokens { NSWorkspace.shared.notificationCenter.removeObserver(token) }
-        workspaceTokens.removeAll()
         thread = nil
     }
 
     private func configureMode(generation: UInt64) {
-        // macOS does not stream AX move events reliably; the existing polling policy remains.
+        // Polling is the active tracking policy on macOS (AX move events are not reliably streamed).
         effectiveMode = .polling
         let interval = pollingInterval
         let timer = CFRunLoopTimerCreateWithHandler(nil, CFAbsoluteTimeGetCurrent() + interval,
@@ -418,88 +408,9 @@ final class WindowTracker {
             }
         self.timer = timer
         if let rl = runLoop { CFRunLoopAddTimer(rl, timer, .commonModes) }
-        if effectiveMode == .event { installObservers() }
     }
 
-    // MARK: 事件模式（辅助功能）
-
-    private func installObservers() {
-        lifecycleLock.lock()
-        guard runLoop != nil else {
-            lifecycleLock.unlock()
-            return
-        }
-        let running = NSWorkspace.shared.runningApplications
-        for app in running where app.activationPolicy == .regular && app.processIdentifier != ownPID {
-            observe(pid: app.processIdentifier)
-        }
-        let center = NSWorkspace.shared.notificationCenter
-        let token1 = center.addObserver(forName: NSWorkspace.didLaunchApplicationNotification, object: nil, queue: nil) { [weak self] note in
-            guard let self, let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication else { return }
-            self.lifecycleLock.lock()
-            let rl = self.runLoop
-            self.lifecycleLock.unlock()
-            if let rl {
-                CFRunLoopPerformBlock(rl, CFRunLoopMode.commonModes.rawValue) {
-                    self.lifecycleLock.lock()
-                    self.observe(pid: app.processIdentifier)
-                    self.lifecycleLock.unlock()
-                    self.scheduleRefresh()
-                }
-                CFRunLoopWakeUp(rl)
-            }
-        }
-        let token2 = center.addObserver(forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: nil) { [weak self] note in
-            guard let self, let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication else { return }
-            self.lifecycleLock.lock()
-            let rl = self.runLoop
-            self.lifecycleLock.unlock()
-            if let rl {
-                CFRunLoopPerformBlock(rl, CFRunLoopMode.commonModes.rawValue) {
-                    self.lifecycleLock.lock()
-                    self.observers.removeValue(forKey: app.processIdentifier)
-                    self.lifecycleLock.unlock()
-                    self.scheduleRefresh()
-                }
-                CFRunLoopWakeUp(rl)
-            }
-        }
-        let token3 = center.addObserver(forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: nil) { [weak self] _ in
-            guard let self else { return }
-            self.lifecycleLock.lock()
-            let rl = self.runLoop
-            self.lifecycleLock.unlock()
-            if let rl {
-                CFRunLoopPerformBlock(rl, CFRunLoopMode.commonModes.rawValue) { self.scheduleRefresh() }
-                CFRunLoopWakeUp(rl)
-            }
-        }
-        workspaceTokens.append(contentsOf: [token1, token2, token3])
-        lifecycleLock.unlock()
-    }
-
-    private func observe(pid: pid_t) {
-        if observers[pid] != nil { return }
-        var observer: AXObserver?
-        let result = AXObserverCreate(pid, { _, _, _, refcon in
-            guard let refcon else { return }
-            Unmanaged<WindowTracker>.fromOpaque(refcon).takeUnretainedValue().scheduleRefresh()
-        }, &observer)
-        guard result == .success, let observer else { return }
-        let appElement = AXUIElementCreateApplication(pid)
-        let refcon = Unmanaged.passUnretained(self).toOpaque()
-        // 最小化、关闭和窗口销毁通知只用来尽快再采一次几何。
-        // 回调里的辅助功能元素没有公开接口能对应到CGWindowID，所以这里不把它们记成最小化或关闭。
-        for name in [kAXWindowMovedNotification, kAXWindowResizedNotification, kAXWindowCreatedNotification,
-                     kAXUIElementDestroyedNotification, kAXWindowMiniaturizedNotification, kAXWindowDeminiaturizedNotification,
-                     kAXApplicationActivatedNotification, kAXApplicationHiddenNotification, kAXApplicationShownNotification] {
-            AXObserverAddNotification(observer, appElement, name as CFString, refcon)
-        }
-        CFRunLoopAddSource(runLoop, AXObserverGetRunLoopSource(observer), .commonModes)
-        observers[pid] = observer
-    }
-
-    /// 事件到达后合并到本轮运行循环末尾刷新一次（拖窗时事件可达每秒几十次）。
+    /// 事件到达后合并到本轮运行循环末尾刷新一次（测试与手动刷新复用）。
     private func scheduleRefresh() {
         lifecycleLock.lock()
         defer { lifecycleLock.unlock() }

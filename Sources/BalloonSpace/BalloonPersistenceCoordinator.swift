@@ -22,6 +22,7 @@ struct WorldSessionArchive: Codable, Equatable {
         var neckSoftnessDefault: Double
         var sizeScale: Double
         var sizeMultiplier: Double
+        var isPinned: Bool? = nil
     }
 
     struct ConnectionEntry: Codable, Equatable {
@@ -101,8 +102,6 @@ enum BalloonWorldFile {
         try data.write(to: url, options: .atomic)
     }
 }
-
-typealias R141WorldFile = BalloonWorldFile
 
 enum BalloonSpaceOpenDocument: Sendable {
     case world(Data)
@@ -196,8 +195,8 @@ final class BalloonPersistenceCoordinator {
             over: previous == nil ? PhysicsSettings() : project, replacing: previous)
         if let prior {
             let mappedUpdated = NC7AppliedSettings.physics(updated).customGases
-            let oldByName = Dictionary(uniqueKeysWithValues: prior.customGases.map { ($0.name, $0) })
-            let newByName = Dictionary(uniqueKeysWithValues: updated.customGases.map { ($0.name, $0) })
+            let oldByName = Dictionary(prior.customGases.map { ($0.name, $0) }, uniquingKeysWith: { _, newer in newer })
+            let newByName = Dictionary(updated.customGases.map { ($0.name, $0) }, uniquingKeysWith: { _, newer in newer })
             let changedNames = Set(oldByName.keys).union(newByName.keys).filter { oldByName[$0] != newByName[$0] }
             preferences.customGases = project.customGases.filter { !changedNames.contains($0.id) }
                 + mappedUpdated.filter { changedNames.contains($0.id) }
@@ -233,7 +232,8 @@ final class BalloonPersistenceCoordinator {
                 neckSoftnessOverride: b.neckSoftnessOverride,
                 neckSoftnessDefault: b.neckSoftnessDefault,
                 sizeScale: b.sizeScale,
-                sizeMultiplier: b.sizeMultiplier
+                sizeMultiplier: b.sizeMultiplier,
+                isPinned: b.isPinned
             ))
         }
 
@@ -280,7 +280,9 @@ final class BalloonPersistenceCoordinator {
         if let species = GasSpecies(rawValue: archive.nextGasSpeciesID) {
             cmds.append(.setNextGas(species: species))
         }
-        for b in archive.balloons.prefix(max(0, limit)) {
+        let restoredBalloons = Array(archive.balloons.prefix(max(0, limit)))
+        var pinnedIndices: [Int] = []
+        for (i, b) in restoredBalloons.enumerated() {
             let shape = BalloonShape(rawValue: b.shape) ?? .round
             cmds.append(.restoreBalloon(
                 shape: shape,
@@ -298,6 +300,22 @@ final class BalloonPersistenceCoordinator {
                 neckSoftnessDefault: b.neckSoftnessDefault,
                 sizeScale: b.sizeScale,
                 sizeMultiplier: b.sizeMultiplier
+            ))
+            if b.isPinned == true { pinnedIndices.append(i) }
+        }
+        if !restoredBalloons.isEmpty && (!pinnedIndices.isEmpty || !archive.connections.isEmpty) {
+            let specs = archive.connections.map {
+                RestoredConnectionSpec(
+                    kind: $0.kind, indexA: $0.indexA, indexB: $0.indexB,
+                    memberIndices: $0.memberIndices, windowID: $0.windowID,
+                    windowEdge: $0.windowEdge, windowEdgeT: $0.windowEdgeT,
+                    windowLocalX: $0.windowLocalX, windowLocalY: $0.windowLocalY
+                )
+            }
+            cmds.append(.restoreSessionState(
+                balloonCount: restoredBalloons.count,
+                pinnedIndices: pinnedIndices,
+                connections: specs
             ))
         }
         return cmds
@@ -334,19 +352,32 @@ final class BalloonPersistenceCoordinator {
         let archive = Self.archive(from: snapshot, windows: windows)
         let url = archiveURL
         ioQueue.sync {
-            let encoder = JSONEncoder()
-            encoder.outputFormatting = [.sortedKeys]
-            guard let data = try? encoder.encode(archive) else { return }
-            try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try? data.write(to: url, options: .atomic)
+            Self.writeArchive(archive, to: url)
         }
+    }
+
+    func saveAsync(snapshot: WorldSnapshot?, windows: [WindowObstacle]) {
+        guard let snapshot else { return }
+        let archive = Self.archive(from: snapshot, windows: windows)
+        let url = archiveURL
+        ioQueue.async {
+            Self.writeArchive(archive, to: url)
+        }
+    }
+
+    private static func writeArchive(_ archive: WorldSessionArchive, to url: URL) {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        guard let data = try? encoder.encode(archive) else { return }
+        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? data.write(to: url, options: .atomic)
     }
 
     func scheduleAutosave(interval: TimeInterval = 60, provider: @escaping () -> (WorldSnapshot?, [WindowObstacle])) {
         autosaveTimer?.invalidate()
         autosaveTimer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] _ in
             let (snap, windows) = provider()
-            self?.saveNow(snapshot: snap, windows: windows)
+            self?.saveAsync(snapshot: snap, windows: windows)
         }
     }
 
