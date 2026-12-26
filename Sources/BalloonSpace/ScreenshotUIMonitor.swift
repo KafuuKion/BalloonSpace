@@ -3,7 +3,7 @@ import CoreGraphics
 import Darwin
 import QuartzCore
 
-/// 监测 macOS 内置截图交互 UI（移植自 `reference-mac-app/Sources/BaClickEX/ScreenshotMode.swift`）。
+/// 监测 macOS 内置截图交互 UI（`screencapture` / `screencaptureui` / `Screenshot`），用于截图窗口选择器避让。
 ///
 /// 系统截图的窗口选择器（⌘⇧4+空格 / ⌘⇧5 捕捉所选窗口）会按窗口层级对桌面以上全部可见窗口做命中检测，
 /// 仅设置 `ignoresMouseEvents = true` 或 `sharingType = .none` 都无法阻止它选中全屏透明叠加层。

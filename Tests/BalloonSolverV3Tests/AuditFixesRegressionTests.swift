@@ -4,7 +4,7 @@ import Testing
 @testable import BalloonCore
 @testable import BalloonSolverV3
 
-@Suite("Neon Audit P0/P1 Physics & Stability Regressions")
+@Suite("P0/P1 Physics & Stability Regressions")
 struct AuditFixesRegressionTests {
     private let displays = [
         DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 1.6, height: 1.0)),

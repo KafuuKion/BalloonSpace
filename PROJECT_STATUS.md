@@ -1,6 +1,6 @@
 # BalloonSpace当前状态
 
-本页记录 BalloonSpace 2D。2026-12-26 已完成 **BalloonSpace 正式发布版 `2.0.1 build 177`（Tag `v2.0.1`，正式 Bundle ID `dev.kion.balloonspace`）**：全量修复网页版 Gemini Neon 深度审计的全部 9 项 P0、12 项 P1 与 3 组 P2 问题，并切换为正式发布身份 [build/BalloonSpace-2.0.1.app](build/BalloonSpace-2.0.1.app)。历史 1.5.x 记录保留于下方。
+本页记录 BalloonSpace 2D。2026-12-26 已完成 **BalloonSpace 正式发布版 `2.0.1 build 177`（Tag `v2.0.1`，正式 Bundle ID `dev.kion.balloonspace`）**：全量修复深度代码审计的全部 9 项 P0、12 项 P1 与 3 组 P2 问题，并切换为正式发布身份 [build/BalloonSpace-2.0.1.app](build/BalloonSpace-2.0.1.app)。历史 1.5.x 记录保留于下方。
 
 现行需求与约束见[确认需求](docs/requirements/confirmed-current.md)、[约束](docs/requirements/constraints.md)、[长期用户要求](docs/requirements/user-guidance-20261030/README.md)与 [V3 重构蓝图与约束](docs/refactor/v3-refactor-blueprint-and-constraints.md)。
 

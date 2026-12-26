@@ -60,6 +60,7 @@ final class HIDTemperatureSource: TemperatureSource {
     /// 全进程共用一个：`AppDelegate`的热压力轮询与设置界面的「当前温度」都读它，
     /// 没必要各开一个`IOHIDEventSystemClient`、各枚举一遍服务。
     static let shared = HIDTemperatureSource()
+    private let lock = NSLock()
 
     // MARK: 私有符号
 
@@ -116,6 +117,8 @@ final class HIDTemperatureSource: TemperatureSource {
     // MARK: 读取
 
     func currentTemperatureCelsius() -> Double? {
+        lock.lock()
+        defer { lock.unlock() }
         guard let syms = resolvedSymbols() else { return nil }
         if let value = maxDieTemperature(syms: syms) { return value }
         // 一个有效读数都没有：可能是缓存下来的服务列表失效了（系统重建了 HID 服务）。

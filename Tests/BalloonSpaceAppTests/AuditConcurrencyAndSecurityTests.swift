@@ -4,7 +4,7 @@ import Testing
 @testable import BalloonMeshKit
 @testable import BalloonSpace
 
-@Suite("Neon Audit Concurrency, Persistence & Security Regressions")
+@Suite("Concurrency, Persistence & Security Regressions")
 struct AuditConcurrencyAndSecurityTests {
     @Test("P0-4: QuietWakeLatch while frozen does not suppress wake on subsequent spawn command")
     func testFrozenLatchDoesNotBlockSpawnWake() {

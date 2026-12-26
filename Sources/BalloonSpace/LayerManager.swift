@@ -774,7 +774,7 @@ final class LayerManager {
         }
     }
 
-    /// Snipaste 2.11.3 的 `WindowDetector_mac` 会跳过 `kCGWindowLayer >= 103` 的窗口（见 `reference-mac-app` 实测）。
+    /// Snipaste 2.11.3 的 `WindowDetector_mac` 会跳过 `kCGWindowLayer >= 103` 的窗口。
     /// 将 `.normal` / `.front` 设为 103 / 104 且保持 `sharingType = .readOnly`，既避免抢占 Snipaste 窗口选择器，
     /// 又能在 Snipaste 与全屏/区域截图中完整显示气球。
     static let normalOverlayLevel = NSWindow.Level(rawValue: 103)

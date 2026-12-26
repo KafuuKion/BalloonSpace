@@ -392,7 +392,7 @@ struct SettingsView: View {
 
 // MARK: - 通用行控件与分段标题
 
-/// macOS 26/27 紧凑开关行（对标 reference-mac-app：左标题、右迷你开关）。
+/// macOS 26/27 紧凑开关行（左标题、右迷你开关）。
 struct SettingsSwitchRow: View {
     let title: String
     @Binding var isOn: Bool
