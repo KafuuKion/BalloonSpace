@@ -21,6 +21,7 @@ MIB = 1024 ** 2
 CACHE = Path("data/build-cache/swiftpm")
 LEDGER = CACHE / "task-variants.json"
 DATA_LIFECYCLE = Path("data/indexes/data-lifecycle.json")
+LOCAL_EXPORT_LEDGER = Path("data/exports/lifecycle.json")
 # These ignored output directories are created on demand and absent on a fresh clone.
 # Their ledger entries and all referenced documents must still be valid.
 LOCAL_OUTPUT_ROOTS = {"data/build-cache", "data/build-evidence", "data/exports", "data/worktrees"}
@@ -191,6 +192,18 @@ def check_data_lifecycle(root, report):
             raise ValueError("Expected data lifecycle schema=1")
         roots = lifecycle_entries(root, ledger.get("roots"), "roots")
         packages = lifecycle_entries(root, ledger.get("packages"), "packages", allow_archive_files=True)
+        # Distribution archives stay on the machine that built them. Require the
+        # same provenance and recovery fields as tracked packages, with no shadowing.
+        if os.path.lexists(root / LOCAL_EXPORT_LEDGER):
+            exports = json.loads(local_file(root, LOCAL_EXPORT_LEDGER))
+            if not isinstance(exports, dict) or exports.get("schema") != 1:
+                raise ValueError("Expected local export lifecycle schema=1")
+            local = lifecycle_entries(root, exports.get("packages"), "local exports", allow_archive_files=True)
+            for name in local:
+                if Path(name).parent != LOCAL_EXPORT_LEDGER.parent or name in packages:
+                    raise ValueError("Expected a unique local export under data/exports: " + name)
+            packages.update(local)
+            summary["local_exports"] = sorted(local)
         if any(Path(name).parent != Path("data") or Path(name).name not in DATA_DIRECTORIES for name in roots):
             raise ValueError("roots must name exact canonical data domains")
         if any(Path(name).parent not in {Path("data/exports"), Path("data/investigations"), Path("data/archives")} for name in packages):
