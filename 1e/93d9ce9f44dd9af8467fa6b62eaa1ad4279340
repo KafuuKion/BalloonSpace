@@ -1,0 +1,23 @@
+data/README.md
+  s_8076cf6aae6438::t_b378d4d0dacd01 7-8
+scripts/dev/storage_check.py
+  s_8076cf6aae6438::t_b378d4d0dacd01 24,195-206
+docs/releases/2.0.2.md
+  s_8076cf6aae6438::t_b378d4d0dacd01 5-8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.57-trip",
+  "base_commit_sha": "1e93d9ce9f44dd9af8467fa6b62eaa1ad4279340",
+  "prompts": {},
+  "sessions": {
+    "s_8076cf6aae6438": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b01f-cd79-73a1-bf32-2466bb68c882",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Kafuu Kion <kafuu.kion@gmail.com>"
+    }
+  }
+}
