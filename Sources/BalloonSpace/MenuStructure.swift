@@ -19,14 +19,9 @@ import BalloonCore
 /// 父项不再需要「灰但二级仍可用」这种自绘态，`isEnabled`只看有没有目标气球，与`canMoveOnce`无关。
 enum MenuStructure {
 
-    /// 2.0.0的气球内容物菜单暂不提供液体水；自定义气体仍随注册表显示。
-    static var contentGasSpecies: [GasSpecies] { GasSpecies.selectable.filter { $0 != .liquidWater } }
-    /// The verified future first-water path uses setNextGas + ordinary inflate.
-    /// Replacing all existing contents via setGas is a different operation.
-    static var nextContentSpecies: [GasSpecies] {
-        return GasSpecies.selectable
-    }
-
+    /// 「更换气体」等体积替换现有内容物，「更换充气气体」只影响后续充入的内容物。
+    static var contentGasSpecies: [GasSpecies] { GasSpecies.selectable }
+    static var nextContentSpecies: [GasSpecies] { GasSpecies.selectable }
 
     static func gasMenuEntries(nextContents: Bool) -> [(species: GasSpecies, title: String)] {
         (nextContents ? nextContentSpecies : contentGasSpecies).map { ($0, L($0.displayName)) }

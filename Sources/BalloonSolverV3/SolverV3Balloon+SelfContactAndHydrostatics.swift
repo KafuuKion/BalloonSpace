@@ -515,7 +515,7 @@ extension SolverV3Balloon {
             netA += 0.5 * a2
         }
         netA = max(netA, 1e-6)
-        let targetWaterArea = min(waterArea, 0.94 * netA)
+        let targetWaterArea = isPureWater ? netA : min(waterArea, (waterVolumeM3 == nil ? 0.94 : 1.0) * netA)
 
         var mTot = 0.0
         var vCom = SIMD2<Double>.zero
@@ -537,7 +537,11 @@ extension SolverV3Balloon {
         prevComVelocity = vCom
         hasPrevComVelocity = true
 
-        if dt > 0.0 {
+        if isPureWater {
+            sloshTilt = 0.0
+            sloshTiltVel = 0.0
+            hasPrevComVelocity = false
+        } else if dt > 0.0 {
             let width = max(lastWaterlineWidth, 0.04)
             let omega0 = min(14.0, max(2.0, sqrt(gMag * Double.pi / width)))
             let zeta = 0.35
@@ -608,32 +612,49 @@ extension SolverV3Balloon {
             return (max(0.0, totalArea), minT, maxT, hasChord)
         }
 
-        var lo = hMin
-        var hi = hMax
-        for _ in 0..<24 {
-            let mid = 0.5 * (lo + hi)
-            if submergedStats(at: mid).area < targetWaterArea {
-                lo = mid
-            } else {
-                hi = mid
+        let hWater: Double
+        if isPureWater {
+            // All edges are submerged. No air pocket, wave or waterline search.
+            hWater = hMax
+            lastWaterlineOrigin = nUp * hWater
+            lastWaterlineWidth = 0.0
+            sloshWaveAmp = 0.0
+        } else {
+            var lo = hMin
+            var hi = hMax
+            for _ in 0..<24 {
+                let mid = 0.5 * (lo + hi)
+                if submergedStats(at: mid).area < targetWaterArea {
+                    lo = mid
+                } else {
+                    hi = mid
+                }
             }
+            hWater = 0.5 * (lo + hi)
+            let stats = submergedStats(at: hWater)
+            let cent = areaCentroid()
+            let fallbackT = cent.x * tAxis.x + cent.y * tAxis.y
+            let midT = stats.hasChord ? 0.5 * (stats.minT + stats.maxT) : fallbackT
+            let widthNow = stats.hasChord ? max(stats.maxT - stats.minT, 0.02) : 0.10
+            lastWaterlineOrigin = tAxis * midT + nUp * hWater
+            lastWaterlineWidth = widthNow
+            sloshWaveAmp = min(0.015, 0.22 * widthNow * abs(sloshTilt))
         }
-        let hWater = 0.5 * (lo + hi)
-        let stats = submergedStats(at: hWater)
-        let cent = areaCentroid()
-        let fallbackT = cent.x * tAxis.x + cent.y * tAxis.y
-        let midT = stats.hasChord ? 0.5 * (stats.minT + stats.maxT) : fallbackT
-        let widthNow = stats.hasChord ? max(stats.maxT - stats.minT, 0.02) : 0.10
-
-        lastWaterlineOrigin = tAxis * midT + nUp * hWater
         lastWaterlineNormal = nUp
-        lastWaterlineWidth = widthNow
         lastWaterFillFraction = min(1.0, max(0.0, targetWaterArea / netA))
-        sloshWaveAmp = min(0.015, 0.22 * widthNow * abs(sloshTilt))
 
         // Outward hydrostatic boundary pressure integrated along every submerged loop edge
-        let rhoScale = waterDensity * (0.35 + 0.65 * min(1.0, max(0.0, effectiveTensionScale())))
-        let pgDepth = rhoScale * abs(gravity) * gas.depthEff
+        let totalWaterMass: Double
+        let pgDepth: Double
+        if let waterVolumeM3 {
+            // Keep weight and inertia tied to the captured volume even when contact changes net area.
+            totalWaterMass = waterDensity * waterVolumeM3
+            pgDepth = totalWaterMass * abs(gravity) / targetWaterArea
+        } else {
+            let rhoScale = waterDensity * (0.35 + 0.65 * min(1.0, max(0.0, effectiveTensionScale())))
+            totalWaterMass = rhoScale * targetWaterArea * gas.depthEff
+            pgDepth = rhoScale * abs(gravity) * gas.depthEff
+        }
         if pgDepth > 0.0 {
             for lp in loops where lp.count >= 3 {
                 for k in 0..<lp.count {
@@ -675,7 +696,6 @@ extension SolverV3Balloon {
         }
 
         // Smooth inertial water mass distribution (96% depth-weighted submerged + 4% uniform conditioning floor)
-        let totalWaterMass = rhoScale * targetWaterArea * gas.depthEff
         var wSubSum = 0.0
         var subW = [Double](repeating: 0.0, count: n)
         for i in 0..<n {
@@ -779,6 +799,7 @@ extension SolverV3Balloon {
             lastFittedGoal[i] = center + (lastFittedGoal[i] - center) * ratio
         }
         let volScale = ratio * ratio * ratio
+        if let volume = waterVolumeM3 { waterVolumeM3 = volume * volScale }
         totalMoles *= volScale
         for k in 0..<gas.nodeMoles.count {
             gas.nodeMoles[k] *= volScale

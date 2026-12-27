@@ -147,7 +147,7 @@ public enum WorldCommand: Equatable, Codable, Sendable {
                         decor: BalloonDecor = .none, layerIsExplicit: Bool = false,
                         retreatDisabled: Bool = false, neckSoftnessOverride: Double? = nil,
                         neckSoftnessDefault: Double? = nil, sizeScale: Double? = nil,
-                        sizeMultiplier: Double? = nil)
+                        sizeMultiplier: Double? = nil, contents: BalloonContents? = nil)
     case removeBalloon(id: BalloonID)
     /// `cursor`为「鼠标位置」充放气所需的世界坐标；其他位置模式忽略。
     case inflate(id: BalloonID, mode: InflateMode, cursor: Vector2?)
@@ -192,7 +192,7 @@ public enum WorldCommand: Equatable, Codable, Sendable {
     case connectionDragBegin(connectionID: Int, materialS: Double, worldPoint: Vector2)
     case connectionDragMove(worldPoint: Vector2)
     case connectionDragEnd
-    /// Trackpad Force Touch localized depth force (R05-R07).
+    /// Trackpad depth is signed (negative pulls outward). Force is a nonnegative magnitude.
     case setPressureDepth(id: BalloonID, worldPoint: Vector2, normalizedDepth: Double, forceNewtons: Double)
     case clearPressureDepth(id: BalloonID)
     /// Remap all balloons & connections cleanly across display topology changes.

@@ -25,6 +25,8 @@ struct CustomShapeGeometryInput: Equatable, Sendable {
 
     enum AutomaticAnchorPolicy: String, Codable, Sendable {
         case holePreservingOuterSupportV2 = "hole-preserving-outer-support-v2"
+        case clockwiseSupport = "clockwise-svg-outer-support-v2"
+        case counterClockwiseSupport = "counterclockwise-svg-outer-support-v2"
     }
 
     struct ConversionRecipe: Equatable, Codable, Sendable {
@@ -78,8 +80,14 @@ struct CustomShapeGeometryInput: Equatable, Sendable {
             throw PreparationError.frameMismatch
         }
 
-        let sourceOuter = preview.outer
-        let sourceHoles = preview.holes
+        // A Bézier or line may return to the start before Z. Polygon operations
+        // close loops implicitly, so retaining this point adds a zero-length edge.
+        func implicitClosure(_ loop: [Vector2]) -> [Vector2] {
+            guard loop.count > 1, loop.first == loop.last else { return loop }
+            return Array(loop.dropLast())
+        }
+        let sourceOuter = implicitClosure(preview.outer)
+        let sourceHoles = preview.holes.map(implicitClosure)
         guard sourceOuter.count >= 3, sourceOuter.allSatisfy(finite),
               sourceHoles.allSatisfy({ $0.count >= 3 && $0.allSatisfy(finite) }) else {
             throw PreparationError.invalidGeometry("Invalid finite body loops")
@@ -152,6 +160,7 @@ struct CustomShapeGeometryInput: Equatable, Sendable {
         switch options.neckSelection {
         case .automaticStandard:
             var base = parsed.outline.nozzleBase
+            var direction = parsed.outline.nozzleDirection
             // Reproduce the saved producer's anchor. New drafts use the reader's default.
             if automaticAnchorPolicy == .holePreservingOuterSupportV2, !parsed.outline.decalFound {
                 let outline = parsed.outline.outer
@@ -164,9 +173,17 @@ struct CustomShapeGeometryInput: Equatable, Sendable {
                     base = (outline[i] + outline[(i + 1) % outline.count]) / 2
                 }
             }
+            // When a transverse cut hits two lobes together, try the nearest
+            // two inclined supports so the automatic choice can isolate one cap.
+            if automaticAnchorPolicy == .clockwiseSupport || automaticAnchorPolicy == .counterClockwiseSupport {
+                let angle = (automaticAnchorPolicy == .clockwiseSupport ? -1.0 : 1.0) * .pi / 6
+                direction = Vector2(x: direction.x * cos(angle) - direction.y * sin(angle),
+                                    y: direction.x * sin(angle) + direction.y * cos(angle))
+                base = parsed.outline.outer.max { $0.dot(direction) < $1.dot(direction) }!
+            }
             // Reader outline is already y up. meters() takes resolved SVG y down.
             let suggestion = NozzleSuggestion(base: try meters(Vector2(x: base.x, y: -base.y)),
-                                             direction: try unitDirection(x: parsed.outline.nozzleDirection.x, y: parsed.outline.nozzleDirection.y))
+                                             direction: try unitDirection(x: direction.x, y: direction.y))
             selection = .automaticStandard(suggestion: suggestion)
         case .nozzle(let base, let dx, let dy):
             // Recover actual SVG aspect before normalization; direct (dx, -dy) is wrong.

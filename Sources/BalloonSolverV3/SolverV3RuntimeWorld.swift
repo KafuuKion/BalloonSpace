@@ -422,6 +422,13 @@ public final class SolverV3RuntimeWorld: @unchecked Sendable {
                 sizeScale: entry.effectiveLinearScale,
                 sizeMultiplier: entry.sizeMultiplier
             )
+            // Only a dry single gas matching the fill coordinate can be inferred
+            // from the legacy fields. A fully drained water balloon has no gas.
+            if entry.gasMoles.count != 1 || b.waterArea > 0 || fill < 0.05
+                || entry.gasMoles.first?.value != b.totalMoles {
+                snap.contents = BalloonContents(gasMoles: entry.gasMoles, waterArea: b.waterArea,
+                                                waterVolumeM3: b.waterVolumeM3, fillMoles: b.totalMoles)
+            }
             snap.layerIsExplicit = entry.layerIsExplicit
             snap.windowContactGeometrySolved = true
             snap.normalLayerEntryRemaining = entry.normalLayerEntryRemaining
@@ -526,8 +533,9 @@ public final class SolverV3RuntimeWorld: @unchecked Sendable {
             }
             let d = simd_length(endB - endA)
             var midPts: [SIMD2<Float>] = []
+            var pointMaterialPositions: [Double]?
             if let chain = conn.chain {
-                midPts = chain.intermediateSnapshotPoints
+                (midPts, pointMaterialPositions) = chain.snapshotRoute(from: endA, to: endB)
             } else if conn.restLength > d + 0.002 {
                 let sag = min(0.18, 0.45 * sqrt(max(0.0, conn.restLength * conn.restLength - d * d)))
                 let steps = 4
@@ -549,7 +557,8 @@ public final class SolverV3RuntimeWorld: @unchecked Sendable {
                 isActive: conn.isActive,
                 points: midPts,
                 windowEdgeAnchor: conn.windowEdgeAnchor,
-                id: conn.id
+                id: conn.id,
+                pointMaterialPositions: pointMaterialPositions
             ))
         }
 

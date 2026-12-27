@@ -104,7 +104,7 @@ public struct GasSpecies: RawRepresentable, Hashable, Codable, Sendable {
     /// **只增不减**：`moles`是按下标存的定长向量，删掉一种气体如果把后面的下标全部前移，
     /// 已经存在的混合物就会集体错位（第5槽的气突然变成第4种气）。所以删除只从`registry`里去掉，
     /// 槽位原样留着，那一格此后恒为0、不参与任何判断。进程重启后槽位按注册表重建，
-    /// 而摩尔向量本来就不持久化（存档只存主内容物），所以留下的空槽活不过这次运行。
+    /// 存档按气体ID记录各成分，不依赖本次运行分配的槽位。
     public private(set) static var gasSlots: [GasSpecies] =
         GasSpecies.builtInDefinitions.filter { !$0.isLiquid }.map { GasSpecies(unchecked: $0.id) }
     private static var slotIndexByID: [String: Int] = {

@@ -12,7 +12,7 @@ extension SolverV3RuntimeWorld {
             assetsV2[v2.shape] = v2
 
         case let .addBalloon(shape, color, decor, count):
-            let clampedCount = max(1, count)
+            let clampedCount = min(max(1, count), availableBirthSlots)
             for idx in 0..<clampedCount {
                 spawnNewBalloon(
                     shape: shape,
@@ -42,13 +42,13 @@ extension SolverV3RuntimeWorld {
                 obstacles: obstacles
             )
 
-        case let .restoreBalloon(shape, color, position, fill, species, tied, autoInflating, layer, decor, layerIsExplicit, retreatDisabled, neckSoftnessOverride, neckSoftnessDefault, sizeScale, sizeMultiplier):
+        case let .restoreBalloon(shape, color, position, fill, species, tied, autoInflating, layer, decor, layerIsExplicit, retreatDisabled, neckSoftnessOverride, neckSoftnessDefault, sizeScale, sizeMultiplier, contents):
             restoreSavedBalloon(
                 shape: shape, color: color, position: position, fill: fill, species: species,
                 tied: tied, autoInflating: autoInflating, layer: layer, decor: decor,
                 layerIsExplicit: layerIsExplicit, retreatDisabled: retreatDisabled,
                 neckSoftnessOverride: neckSoftnessOverride, neckSoftnessDefault: neckSoftnessDefault,
-                sizeScale: sizeScale, sizeMultiplier: sizeMultiplier,
+                sizeScale: sizeScale, sizeMultiplier: sizeMultiplier, contents: contents,
                 obstacles: obstacles
             )
 
@@ -75,21 +75,20 @@ extension SolverV3RuntimeWorld {
             if let idx = entryIndexByID[id] {
                 let b = entries[idx].body
                 if species.isLiquid {
-                    // Water-air coexistence: add water while preserving existing gas cushion (or keeping a gentle air pocket)
-                    let stdArea = b.restNetArea * BalloonCalibration.lambdaStd * BalloonCalibration.lambdaStd
-                    if b.waterArea <= 1e-9 {
-                        b.waterArea = 0.52 * stdArea
-                    } else {
-                        b.waterArea = min(0.82 * max(b.lastArea, stdArea), b.waterArea + 0.16 * stdArea)
-                    }
-                    if entries[idx].gasMoles.isEmpty {
-                        entries[idx].gasMoles[.air] = max(0.0, b.totalMoles * 0.25)
-                    }
+                    guard !b.isPureWater else { break }
+                    // Keep the equivalent fill driving the shape, but remove all actual gas.
+                    let geometry = b.buildSnapshotGeometry()
+                    b.waterArea = geometry.netArea
+                    b.waterVolumeM3 = geometry.volume3D
+                    entries[idx].gasMoles.removeAll()
+                    b.isPureWater = true
                     entries[idx].species = .liquidWater
                     b.updateHydrostaticsAndMasses(dt: 0.0, gravity: environment.gravity.value)
                 } else {
-                    if b.waterArea > 1e-9 {
+                    if b.waterArea > 0 || b.waterVolumeM3 != nil {
                         b.waterArea = 0.0
+                        b.waterVolumeM3 = nil
+                        b.isPureWater = false
                         b.updateHydrostaticsAndMasses(dt: 0.0, gravity: environment.gravity.value)
                     }
                     entries[idx].species = species
@@ -127,6 +126,12 @@ extension SolverV3RuntimeWorld {
 
         case let .autoInflate(id, on):
             if let idx = entryIndexByID[id] {
+                if on && !entries[idx].autoInflating && settings.autoTieOnInflate && settings.autoInflateRate > 0 {
+                    let body = entries[idx].body
+                    let reference = body.referenceMoles()
+                    let goal = settings.autoInflateToMax && settings.allowOverInflation ? reference.max : reference.standard
+                    if body.totalMoles < goal - 1e-9 { body.isTied = true }
+                }
                 entries[idx].autoInflating = on
                 if on { wakeBalloon(at: idx) }
             }
@@ -384,13 +389,13 @@ extension SolverV3RuntimeWorld {
 
         case let .setPressureDepth(id, worldPoint, normalizedDepth, forceNewtons):
             guard let idx = entryIndexByID[id] else { break }
-            if normalizedDepth <= 1e-4 || forceNewtons <= 1e-4 {
+            if !normalizedDepth.isFinite || !forceNewtons.isFinite || abs(normalizedDepth) <= 1e-4 || forceNewtons <= 1e-4 {
                 activePressureDepths.removeValue(forKey: id)
             } else {
                 activePressureDepths[id] = ActivePressureDepthState(
                     id: id,
                     worldPoint: SIMD2(worldPoint.x, worldPoint.y),
-                    normalizedDepth: min(max(normalizedDepth, 0.0), 1.0),
+                    normalizedDepth: min(max(normalizedDepth, -1.0), 1.0),
                     forceNewtons: min(max(forceNewtons, 0.0), 120.0)
                 )
                 wakeBalloon(at: idx)
@@ -501,7 +506,13 @@ extension SolverV3RuntimeWorld {
         case let .setSizeMultiplier(id, value):
             guard let idx = entryIndexByID[id] else { break }
             entries[idx].sizeMultiplier = value.clamped(to: 0.25...4.0)
-            entries[idx].body.setLinearSizeScale(entries[idx].effectiveLinearScale)
+            let body = entries[idx].body
+            let priorMoles = body.totalMoles
+            body.setLinearSizeScale(entries[idx].effectiveLinearScale)
+            if priorMoles > 0, priorMoles != body.totalMoles {
+                let ratio = body.totalMoles / priorMoles
+                entries[idx].gasMoles = entries[idx].gasMoles.mapValues { $0 * ratio }
+            }
             wakeBalloon(at: idx)
 
         case let .applySettings(newSettings):
@@ -521,7 +532,6 @@ extension SolverV3RuntimeWorld {
                 entries[idx].body.softness = environment.softness.value
                 wakeBalloon(at: idx)
             }
-            enforceMaxBalloonCount()
 
         case let .setOverloaded(overloaded):
             isOverloaded = overloaded
@@ -548,8 +558,7 @@ extension SolverV3RuntimeWorld {
         indexHint: Int,
         obstacles: ObstacleSnapshot
     ) {
-        enforceMaxBalloonCount(reservingOneSlot: true)
-        guard let asset = resolveAssetV2(for: shape) else { return }
+        guard availableBirthSlots > 0, let asset = resolveAssetV2(for: shape) else { return }
 
         let id = nextBalloonID
         nextBalloonID += 1
@@ -679,10 +688,12 @@ extension SolverV3RuntimeWorld {
         neckSoftnessDefault: Double?,
         sizeScale: Double?,
         sizeMultiplier: Double?,
+        contents: BalloonContents?,
         obstacles: ObstacleSnapshot
     ) {
-        enforceMaxBalloonCount(reservingOneSlot: true)
-        guard let asset = resolveAssetV2(for: shape) else { return }
+        // Restore existing members irrespective of a subsequently lowered birth limit.
+        guard entries.count < PhysicsSettings.maximumSupportedBalloonCount,
+              let asset = resolveAssetV2(for: shape) else { return }
 
         let id = nextBalloonID
         nextBalloonID += 1
@@ -690,7 +701,10 @@ extension SolverV3RuntimeWorld {
         let savedEff = (sizeScale ?? settings.sizeScale(for: shape.rawValue)).clamped(to: 0.25...4.0)
         let baseScale = (savedEff / max(baseMult, 1e-6)).clamped(to: 0.25...4.0)
 
-        let safeFill = fill.isFinite ? max(fill, 0.05) : 1.0
+        // Keep the old minimum for the initial mesh only. A deflated balloon
+        // can legitimately contain much less than 5% of the standard amount.
+        let savedFill = Self.isRepresentableMoleCount(fill) ? fill : 1.0
+        let safeFill = max(savedFill, 0.05)
         let initLinear = BalloonCalibration.lambdaStd * max(0.25, pow(safeFill, 1.0 / 3.0))
         let body = SolverV3Balloon(
             id: id,
@@ -703,7 +717,10 @@ extension SolverV3RuntimeWorld {
         body.neckSoftness = (neckSoftnessOverride ?? neckDef).clamped(to: 0...100)
         body.isTied = tied
         body.setLinearSizeScale((baseScale * baseMult).clamped(to: 0.25...4.0))
-        body.totalMoles = standardMoles(for: body, sizeScale: (baseScale * baseMult).clamped(to: 0.25...4.0)) * safeFill
+        let reference = body.referenceMoles()
+        let inventory = contents.flatMap { Self.validInventory($0) ? $0 : nil }
+        let amount = inventory?.fillMoles ?? (savedFill == 0 ? reference.empty : reference.standard * savedFill)
+        body.totalMoles = Self.isRepresentableMoleCount(amount) ? amount : reference.standard
         body.gas.setTotalMoles(body.totalMoles)
 
         let curC = body.vertexCentroid()
@@ -771,7 +788,15 @@ extension SolverV3RuntimeWorld {
             retreat: retreat,
             body: body
         )
-        if species.isLiquid {
+        if let inventory {
+            entry.gasMoles = inventory.gasMoles
+            body.waterArea = inventory.waterArea
+            body.waterVolumeM3 = inventory.waterVolumeM3
+            body.isPureWater = inventory.waterVolumeM3 != nil && entry.gasMoles.isEmpty
+            if body.waterArea > 0 {
+                body.updateHydrostaticsAndMasses(dt: 0.0, gravity: environment.gravity.value)
+            }
+        } else if species.isLiquid {
             let stdArea = body.restNetArea * BalloonCalibration.lambdaStd * BalloonCalibration.lambdaStd
             body.waterArea = 0.52 * min(safeFill, 1.5) * stdArea
             entry.gasMoles[.air] = max(0.0, body.totalMoles * 0.25)
@@ -805,11 +830,23 @@ extension SolverV3RuntimeWorld {
         }
     }
 
-    func enforceMaxBalloonCount(reservingOneSlot: Bool = false) {
-        let cap = max(1, min(200, settings.maxBalloonCount)) - (reservingOneSlot ? 1 : 0)
-        while entries.count > max(0, cap), let oldest = entries.first {
-            removeBalloon(id: oldest.id)
+    private var availableBirthSlots: Int {
+        let limit = min(max(1, settings.maxBalloonCount), PhysicsSettings.maximumSupportedBalloonCount)
+        return max(0, limit - entries.count)
+    }
+
+    private static func validInventory(_ c: BalloonContents) -> Bool {
+        guard c.fillMoles > 0, isRepresentableMoleCount(c.fillMoles),
+              isRepresentableMoleCount(c.waterArea) else { return false }
+        if let volume = c.waterVolumeM3 {
+            guard volume > 0, isRepresentableMoleCount(volume), c.waterArea > 0 else { return false }
         }
+        var total = 0.0
+        for (species, amount) in c.gasMoles {
+            guard !species.isLiquid, !species.rawValue.isEmpty, isRepresentableMoleCount(amount) else { return false }
+            total += amount
+        }
+        return isRepresentableMoleCount(total)
     }
 
     func rebuildEntryIndex() {
@@ -908,12 +945,10 @@ extension SolverV3RuntimeWorld {
         switch mode {
         case .once:
             var deltaM = volumeToMoles(settings.singleInflateVolume, ambientPressure: ambP) * (s * s * s)
+            guard Self.isRepresentableMoleCount(b.totalMoles + deltaM), deltaM >= 0 else { return }
             if !settings.allowOverInflation {
                 let headroom = max(0.0, mStd - b.totalMoles)
                 deltaM = min(deltaM, headroom)
-            } else {
-                // Beyond MAX, gas addition is not hard-capped at mMax; `LatexMaterialV3` governs equilibrium stretch!
-                deltaM = min(deltaM, max(0.0, mMax * 50.0 - b.totalMoles))
             }
             targetDelta = deltaM
             node = preferredNode(for: b, placement: settings.inflatePlacement, cursor: cursor)
@@ -983,14 +1018,21 @@ extension SolverV3RuntimeWorld {
         return sum
     }
 
+    /// Reserve room for squared loads at the smallest diagnostic node volume
+    /// used by setInflationScale. This depends on Double precision, not the MAX preset.
+    static func isRepresentableMoleCount(_ moles: Double) -> Bool {
+        let rt = PhysicsConstants.gasConstant * PhysicsConstants.environmentTemperature
+        return moles >= 0 && moles <= Double.greatestFiniteMagnitude.squareRoot() * 1e-11 / rt
+    }
+
     func applyMoleDelta(entryIndex idx: Int, delta: Double, preferredNode: Int?, injectSpecies: GasSpecies? = nil) {
         let b = entries[idx].body
         let s = entries[idx].effectiveLinearScale
-        let mMin = max(1e-7, emptyMoles(for: b, sizeScale: s) * 0.25)
-        let mMax = maxMoles(for: b, sizeScale: s)
-        let upperCap = max(mMax * 50.0, b.totalMoles)
         let oldMoles = b.totalMoles
-        let nextMoles = min(upperCap, max(mMin, oldMoles + delta))
+        guard Self.isRepresentableMoleCount(abs(delta)), Self.isRepresentableMoleCount(oldMoles) else { return }
+        let mMin = max(1e-7, emptyMoles(for: b, sizeScale: s) * 0.25)
+        let nextMoles = max(mMin, oldMoles + delta)
+        guard Self.isRepresentableMoleCount(nextMoles) else { return }
         let actualDelta = nextMoles - oldMoles
         b.totalMoles = nextMoles
         b.gas.setTotalMoles(nextMoles, aroundNode: preferredNode)
@@ -1002,14 +1044,22 @@ extension SolverV3RuntimeWorld {
 
         if actualDelta > 0.0 {
             if spToAdd.isLiquid {
-                let frac = actualDelta / max(mStd - mEmpty, 1e-9)
-                let maxWater = 0.85 * max(b.lastArea, stdArea)
-                b.waterArea = min(maxWater, b.waterArea + frac * 0.52 * stdArea)
+                if let volume = b.waterVolumeM3 {
+                    // Recover the pump's measured volume. A full balloon must not lose water to the partial-fill cap.
+                    let added = actualDelta / volumeToMoles(1.0, ambientPressure: environment.pressure.value)
+                    b.waterArea *= pow((volume + added) / volume, 2.0 / 3.0)
+                    b.waterVolumeM3 = volume + added
+                } else {
+                    let frac = actualDelta / max(mStd - mEmpty, 1e-9)
+                    let maxWater = 0.85 * max(b.lastArea, stdArea)
+                    b.waterArea = min(maxWater, b.waterArea + frac * 0.52 * stdArea)
+                }
             } else {
                 if entries[idx].gasMoles.isEmpty && !entries[idx].species.isLiquid && oldMoles > 0.0 {
                     entries[idx].gasMoles[entries[idx].species] = oldMoles
                 }
                 entries[idx].gasMoles[spToAdd, default: 0.0] += actualDelta
+                b.isPureWater = false
             }
         } else if actualDelta < 0.0 {
             let gasSum = entries[idx].gasMoles.values.reduce(0.0, +)
@@ -1021,10 +1071,25 @@ extension SolverV3RuntimeWorld {
                 }
             }
             if b.waterArea > 1e-9 {
-                let fillFrac = max(0.0, (nextMoles - mEmpty) / max(mStd - mEmpty, 1e-9))
-                if nextMoles <= mEmpty + 0.01 * max(1e-7, mStd - mEmpty) {
+                if let volume = b.waterVolumeM3 {
+                    // Vent the real gas first. Only the excess withdrawal drains liquid.
+                    let drained = max(0.0, -actualDelta - gasSum)
+                    if drained > 1e-12 {
+                        let available = oldMoles - gasSum - mEmpty
+                        if available <= drained + 1e-12 {
+                            b.waterArea = 0.0
+                            b.waterVolumeM3 = nil
+                        } else {
+                            let keep = 1.0 - drained / available
+                            b.waterArea *= pow(keep, 2.0 / 3.0)
+                            b.waterVolumeM3 = volume * keep
+                        }
+                    }
+                    b.isPureWater = b.waterVolumeM3 != nil && entries[idx].gasMoles.isEmpty
+                } else if nextMoles <= mEmpty + 0.01 * max(1e-7, mStd - mEmpty) {
                     b.waterArea = 0.0
                 } else {
+                    let fillFrac = max(0.0, (nextMoles - mEmpty) / max(mStd - mEmpty, 1e-9))
                     let fracKeep = oldMoles > 1e-9 ? max(0.0, nextMoles / oldMoles) : 0.0
                     b.waterArea = min(b.waterArea * fracKeep, fillFrac * 0.52 * stdArea)
                 }
@@ -1032,7 +1097,9 @@ extension SolverV3RuntimeWorld {
             }
         }
         entries[idx].species = dominantSpecies(for: entries[idx])
-        if nextMoles <= mEmpty + 0.01 * max(1e-7, mStd - mEmpty) {
+        // A first trickle can still be within the empty tolerance. Only a
+        // withdrawal should undo the knot, never the first positive pump step.
+        if actualDelta < 0 && nextMoles <= mEmpty + 0.01 * max(1e-7, mStd - mEmpty) {
             b.isTied = false
         }
     }
@@ -1040,8 +1107,9 @@ extension SolverV3RuntimeWorld {
     func advanceGasInventories(dt: Double, ambientPressure: Double) {
         for idx in entries.indices {
             let s = entries[idx].effectiveLinearScale
-            let mStd = standardMoles(for: entries[idx].body, sizeScale: s)
-            let mMax = maxMoles(for: entries[idx].body, sizeScale: s)
+            let reference = entries[idx].body.referenceMoles()
+            let mStd = reference.standard
+            let mMax = reference.max
 
             // 1. Queued smooth puffs/transitions
             var iPuff = entries[idx].puffs.count - 1
@@ -1064,9 +1132,12 @@ extension SolverV3RuntimeWorld {
             if let hold = activeInflateHold, hold.id == entries[idx].id {
                 let volRate = hold.deflate ? -(settings.singleDeflateVolume / 0.5) : (settings.singleInflateVolume / 0.5)
                 var dm = volumeToMoles(volRate * dt, ambientPressure: ambientPressure) * (s * s * s)
-                let limit = settings.allowOverInflation ? (mMax * 50.0) : mStd
-                if !hold.deflate && entries[idx].body.totalMoles + dm > limit {
-                    dm = max(0.0, limit - entries[idx].body.totalMoles)
+                if !hold.deflate {
+                    let b = entries[idx].body
+                    dm *= settings.continuousInflationMultiplier(moles: b.totalMoles, empty: reference.empty, maximum: mMax)
+                }
+                if !hold.deflate && !settings.allowOverInflation && Self.isRepresentableMoleCount(dm) {
+                    dm = min(dm, max(0.0, mStd - entries[idx].body.totalMoles))
                 }
                 let node = hold.deflate
                     ? preferredDeflateNode(for: entries[idx].body, placement: settings.deflatePlacement, cursor: hold.cursor)
@@ -1080,7 +1151,9 @@ extension SolverV3RuntimeWorld {
                 || (activeInflateHold?.id == entries[idx].id && activeInflateHold?.deflate == false)
             if entries[idx].autoInflating {
                 let limit = (settings.autoInflateToMax && settings.allowOverInflation) ? mMax : mStd
-                let dm = volumeToMoles(settings.autoInflateRate * dt, ambientPressure: ambientPressure) * (s * s * s)
+                let b = entries[idx].body
+                let multiplier = settings.continuousInflationMultiplier(moles: b.totalMoles, empty: reference.empty, maximum: mMax)
+                let dm = volumeToMoles(settings.autoInflateRate * dt, ambientPressure: ambientPressure) * (s * s * s) * multiplier
                 let remaining = max(0.0, limit - entries[idx].body.totalMoles)
                 let bounded = min(dm, remaining)
                 if bounded > 0.0 {
@@ -1139,7 +1212,7 @@ extension SolverV3RuntimeWorld {
 
             // Collect real non-liquid gas composition from all donating members
             var donorPool: [GasSpecies: Double] = [:]
-            var donorTotal = 0.0
+            var requestedTotal = 0.0
             var blends: [(idx: Int, delta: Double)] = []
             blends.reserveCapacity(idxs.count)
             for i in idxs {
@@ -1147,34 +1220,30 @@ extension SolverV3RuntimeWorld {
                 let mStd = standardMoles(for: b, sizeScale: entries[i].effectiveLinearScale)
                 let desired = mStd * targetFill
                 let blend = (desired - b.totalMoles) * min(1.0, dt * 8.0)
-                blends.append((i, blend))
                 if blend < -1e-10 {
-                    let outAmt = -blend
                     let gSum = entries[i].gasMoles.values.reduce(0.0, +)
-                    if gSum > 1e-9 {
-                        for (sp, v) in entries[i].gasMoles where !sp.isLiquid && v > 0.0 {
-                            donorPool[sp, default: 0.0] += outAmt * (v / gSum)
-                        }
-                    } else {
-                        let fallbackSp: GasSpecies = entries[i].species.isLiquid ? .air : entries[i].species
-                        donorPool[fallbackSp, default: 0.0] += outAmt
+                    // Equivalent liquid fill drives the shape, but cannot supply gas through a shared nozzle.
+                    guard gSum > 1e-9 else { continue }
+                    let outAmt = min(-blend, gSum)
+                    for (sp, v) in entries[i].gasMoles where !sp.isLiquid && v > 0.0 {
+                        donorPool[sp, default: 0.0] += outAmt * (v / gSum)
                     }
-                    donorTotal += outAmt
+                    blends.append((i, -outAmt))
+                } else if blend > 1e-10 {
+                    requestedTotal += blend
+                    blends.append((i, blend))
                 }
             }
+            guard requestedTotal > 0, !donorPool.isEmpty else { continue }
             for item in blends {
                 let i = item.idx
                 let node = entries[i].body.gas.centerline.isEmpty ? nil : 0
                 if item.delta < 0.0 {
                     applyMoleDelta(entryIndex: i, delta: item.delta, preferredNode: node)
-                } else if item.delta > 1e-10 {
-                    if donorTotal > 1e-12 && !donorPool.isEmpty {
-                        for (sp, amt) in donorPool where !sp.isLiquid && amt > 0.0 {
-                            applyMoleDelta(entryIndex: i, delta: item.delta * (amt / donorTotal), preferredNode: node, injectSpecies: sp)
-                        }
-                    } else {
-                        let fallbackSp: GasSpecies = entries[i].species.isLiquid ? .air : entries[i].species
-                        applyMoleDelta(entryIndex: i, delta: item.delta, preferredNode: node, injectSpecies: fallbackSp)
+                } else {
+                    let share = item.delta / requestedTotal
+                    for (sp, amt) in donorPool {
+                        applyMoleDelta(entryIndex: i, delta: share * amt, preferredNode: node, injectSpecies: sp)
                     }
                 }
             }

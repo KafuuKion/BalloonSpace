@@ -283,6 +283,8 @@ struct CustomShapeStandardNeckBoundary: Equatable, Sendable {
         return distance(p, a + v * t)
     }
     private static func touches(_ a: Vector2, _ b: Vector2, _ c: Vector2, _ d: Vector2, _ eps: Double) -> Bool {
+        guard max(a.x, b.x) + eps >= min(c.x, d.x), max(c.x, d.x) + eps >= min(a.x, b.x),
+              max(a.y, b.y) + eps >= min(c.y, d.y), max(c.y, d.y) + eps >= min(a.y, b.y) else { return false }
         if min(min(segmentDistance(a, c, d), segmentDistance(b, c, d)), min(segmentDistance(c, a, b), segmentDistance(d, a, b))) <= eps { return true }
         let ab = b - a, cd = d - c
         return ((cross(ab, c - a) > 0) != (cross(ab, d - a) > 0)) && ((cross(cd, a - c) > 0) != (cross(cd, b - c) > 0))

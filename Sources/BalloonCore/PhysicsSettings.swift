@@ -160,6 +160,32 @@ public struct PhysicsSettings: Equatable, Codable, Sendable {
     public var autoInflatePlacement: GasPlacement = .nozzle
     /// 自动充气速率，m³/s。
     public var autoInflateRate: Double = 514.08e-6
+
+    // An absent override keeps pre-existing Codable physics settings at 1×.
+    public static let continuousInflationRange = 1.0...20.0
+    private var continuousInflationOverride: Double?
+    public var continuousInflationMaxMultiplier: Double {
+        get { Self.checkedInflationMultiplier(continuousInflationOverride ?? 1) }
+        set {
+            let value = Self.checkedInflationMultiplier(newValue)
+            continuousInflationOverride = value == 1 ? nil : value
+        }
+    }
+
+    public static func checkedInflationMultiplier(_ value: Double) -> Double {
+        guard value.isFinite else { return 1 }
+        return min(max(value, continuousInflationRange.lowerBound), continuousInflationRange.upperBound)
+    }
+
+    /// Scale only positive continuous input. Endpoints use each body's actual
+    /// reference moles (including its size, material, holes and softness).
+    public func continuousInflationMultiplier(moles: Double, empty: Double, maximum: Double) -> Double {
+        guard let configured = continuousInflationOverride,
+              moles.isFinite, empty.isFinite, maximum.isFinite, maximum > empty else { return 1 }
+        let fraction = min(1, max(0, (moles - empty) / (maximum - empty)))
+        return 1 + (Self.checkedInflationMultiplier(configured) - 1) * fraction
+    }
+
     /// 自动充气持续到极限（MAX）为止；关闭时在标准状态停止。默认开启。
     public var autoInflateToMax: Bool = true
     /// 「气体流动阻力」全局调参量：腔间导通率缩放，1.0对应500 Pa压差下1 s流过四分之一个标准腔气量。
@@ -222,6 +248,7 @@ public struct PhysicsSettings: Equatable, Codable, Sendable {
 
     // MARK: 数量与边界
     /// 最大气球数量，1到200。
+    public static let maximumSupportedBalloonCount = 200
     public var maxBalloonCount: Int = 20
     /// 多显示器行为。
     public var boundaryMode: BoundaryMode = .hard

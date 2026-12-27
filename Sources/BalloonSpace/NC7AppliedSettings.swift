@@ -62,6 +62,7 @@ struct NC7AppliedSettings {
         set(\.nozzleLeakRate, s.nozzleLeakRateML * 1e-6)
         set(\.autoInflatePlacement, s.autoInflatePlacement)
         set(\.autoInflateRate, s.autoInflateRateML * 1e-6)
+        set(\.continuousInflationMaxMultiplier, s.continuousInflationMaxMultiplier)
         set(\.autoInflateToMax, s.autoInflateToMax)
         set(\.maxSqueezeSlider, s.maxSqueeze)
         set(\.maxAreaDeficitSlider, s.maxAreaDeficit)

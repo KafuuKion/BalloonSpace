@@ -118,7 +118,7 @@ enum CustomShapeGenerationPreparation {
     }
 
 
-    private static func standardBoundary(_ input: CustomShapeGeometryInput, recipe: Recipe,
+    static func standardBoundary(_ input: CustomShapeGeometryInput, recipe: Recipe,
         transitionPolicy: CustomShapeStandardNeckBoundary.TransitionHeightPolicy) throws -> CustomShapeStandardNeckBoundary {
         try Task.checkCancellation()
         let cut = try CustomShapeNeckCutGeometry.prepare(input: input,

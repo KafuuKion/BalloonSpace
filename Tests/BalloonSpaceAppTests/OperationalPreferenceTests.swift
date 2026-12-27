@@ -45,6 +45,8 @@ import BalloonCore
             try IPCAddCount.resolve($0, maximum: maximum)
         }
         #expect(counts == [1, 0, 4, 9, 9])
+        #expect(try IPCAddCount.resolve(nil, maximum: 0) == 0)
+        #expect(try IPCAddCount.resolve(.number(3), maximum: 0) == 0)
         let fullWidth = try IPCAddCount.resolve(.string("４"), maximum: maximum)
         #expect(fullWidth == 4)
         for invalid in [IPCValue.number(-1.0), .number(0.25), .number(.infinity), .number(.nan), .bool(true)] {

@@ -14,6 +14,27 @@ struct SolverV3RuntimeWorldTests {
         ObstacleSnapshot(timestamp: 0, displays: screenDisplays, windows: windows, removedWindowIDs: removed, windowLifecycleEvents: events)
     }
 
+    @Test func testGasMolarMassOverrideIsLocalToTheWorld() throws {
+        let original = GasSpecies.helium.builtInMolarMass
+        let other = SolverV3RuntimeWorld()
+        let world = SolverV3RuntimeWorld()
+        world.step(dt: 0, obstacles: obs(), commands: [
+            .restoreBalloon(shape: .round, color: .ice, position: .zero, fill: 1, species: .helium,
+                            tied: true, autoInflating: false, layer: .normal)
+        ])
+        let entry = try #require(world.entries.first)
+        for value in [8e-3, -1.0, 0, .infinity, .nan] {
+            var settings = PhysicsSettings()
+            settings.gasMolarMass = ["helium": value]
+            world.step(dt: 0, obstacles: obs(), commands: [.applySettings(settings)])
+            let expected = value.isFinite && value > 0 ? value : original
+            #expect(world.effectiveMolarMass(of: .helium) == expected)
+            #expect(abs(world.totalGasMass(for: entry) - entry.body.totalMoles * expected) < 1e-12)
+            #expect(other.effectiveMolarMass(of: .helium) == original)
+            #expect(GasSpecies.helium.molarMass == original)
+        }
+    }
+
     @Test("Birth, positionedBirth, restoreBalloon, removeBalloon, and maxBalloonCount")
     func testLifecycleAndCapacity() throws {
         var settings = PhysicsSettings()
@@ -30,17 +51,24 @@ struct SolverV3RuntimeWorldTests {
         #expect(snap1.balloons.allSatisfy { $0.windowContactGeometrySolved })
         #expect(snap1.balloons[1].shape == .donut)
 
-        // Adding a 3rd evicts the oldest (id 1) so count stays capped at maxBalloonCount=2
-        let snap2 = world.step(dt: 1.0 / 60.0, obstacles: obs(), commands: [
-            .restoreBalloon(shape: .heart, color: .cream, position: Vector2(x: -0.4, y: 0.1),
-                            fill: 1.0, species: .helium, tied: true, autoInflating: false, layer: .normal)
+        // Neither an ordinary addition nor a positioned birth can evict a live balloon.
+        let snap2 = world.step(dt: 0, obstacles: obs(), commands: [
+            .addBalloon(shape: .heart, color: .cream, count: 1),
+            .positionedBirth(shape: .heart, color: .cream,
+                             placement: PositionedBalloonBirth(position: .zero, layer: .normal,
+                                                               neckSoftnessDefault: 50, sizeScale: 1)),
         ])
-        #expect(snap2.balloons.count == 2)
-        #expect(snap2.balloons.contains(where: { $0.shape == .heart && $0.dominantSpecies == .helium }))
+        #expect(snap2.balloons.map(\.id) == snap1.balloons.map(\.id))
 
         let dropID = snap2.balloons[0].id
         let snap3 = world.step(dt: 1.0 / 60.0, obstacles: obs(), commands: [.removeBalloon(id: dropID)])
         #expect(snap3.balloons.count == 1)
+        let snap4 = world.step(dt: 0, obstacles: obs(), commands: [
+            .restoreBalloon(shape: .heart, color: .cream, position: Vector2(x: -0.4, y: 0.1),
+                            fill: 1.0, species: .helium, tied: true, autoInflating: false, layer: .normal)
+        ])
+        #expect(snap4.balloons.count == 2)
+        #expect(snap4.balloons.contains(where: { $0.shape == .heart && $0.dominantSpecies == .helium }))
     }
 
     @Test("Helium floats up while CO2 sinks onto floor without penetration")

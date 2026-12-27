@@ -156,7 +156,7 @@ extension SolverV3RuntimeWorld {
                 initialDistanceFromCentroid: max(0.02, simd_length(body.positions[vIdx] - cent)),
                 initialCenterPos: body.positions[vIdx],
                 targetPoint: pd.worldPoint,
-                mode: .press,
+                mode: pd.normalizedDepth < 0 ? .pull : .press,
                 boosted: false,
                 elapsed: 0.25
             )
@@ -265,8 +265,17 @@ extension SolverV3RuntimeWorld {
         let ramp = settings.surfaceForceRampSeconds > 1e-6
             ? min(1.0, sf.elapsed / settings.surfaceForceRampSeconds)
             : 1.0
-        let rawForce = forceOverrideNewtons ?? (settings.surfaceForceNewtons.clamped(to: 0...50)
-            * (sf.boosted ? settings.surfaceForceBoostMultiplier : 1.0))
+        let rawForce: Double
+        if let forceOverrideNewtons {
+            rawForce = forceOverrideNewtons
+        } else {
+            // A Command hold uses the same Force Touch gain for the grab and local force.
+            // The command that updates the grab already clamps this gain to 1...4.
+            let pressureGain = activeGrab?.id == sf.id && activeGrab?.isDrag == false
+                ? b.grabForceMultiplier : 1.0
+            rawForce = settings.surfaceForceNewtons.clamped(to: 0...50)
+                * (sf.boosted ? settings.surfaceForceBoostMultiplier : 1.0) * pressureGain
+        }
         let baseMag = rawForce * ramp
         guard baseMag > 1e-6 else { return }
 
@@ -282,7 +291,8 @@ extension SolverV3RuntimeWorld {
             let d = sf.targetPoint - pCenter
             let len = simd_length(d)
             guard len > 1e-6 else { return }
-            dir = d / len
+            // Only the signed depth channel reverses the cursor vector.
+            dir = (forceOverrideNewtons != nil && sf.mode == .pull ? -d : d) / len
         case .normalPress:
             let prev = b.edgePrev[sf.centerVertex]
             let next = b.edgeNext[sf.centerVertex]

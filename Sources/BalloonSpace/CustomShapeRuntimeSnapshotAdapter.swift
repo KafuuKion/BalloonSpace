@@ -11,6 +11,14 @@ extension CustomShapeRuntimeSession {
               CustomShapeDigest.sha256(snapshot.sourceSVG) == manifest.sourceSHA256 else {
             throw LoadError.provenanceMismatch
         }
+        if let native = CustomShapeAuthoringProvider.assetV2(from: snapshot) {
+            try self.init(v2Asset: native, expectedShapeID: manifest.id.rawValue,
+                          expectedSourceSHA256: manifest.sourceSHA256, assetSHA256: manifest.assetSHA256)
+            return
+        }
+        guard manifest.recipe.generation.pipelineRevision != CustomShapeAuthoringProvider.pipelineRevision else {
+            throw LoadError.provenanceMismatch
+        }
         let asset = try BalloonMeshAsset.load(file.bytes)
         try self.init(asset: asset, expectedShapeID: manifest.id.rawValue,
                       expectedSourceSHA256: manifest.sourceSHA256, assetSHA256: manifest.assetSHA256)

@@ -3,6 +3,7 @@ import Foundation
 /// Work routing for authored boundaries, never runtime/render admission.
 enum CustomShapeBoundaryDisposition: String, Codable, Sendable {
     case unclassified, repairBoundary, partitionMaterialCharts, bindMaterialChartOwnership, validateRenderContinuity, repairReferenceRenderMapping, validateDynamicContinuity
+    case v3ValidationPassed
 
     static func read(receipt: Data, expectedMeshSHA256: String, state: String = "standard") -> Self {
         guard let object = try? JSONSerialization.jsonObject(with: receipt) as? [String: Any],

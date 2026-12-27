@@ -361,16 +361,19 @@ extension AppDelegate {
         let selected: [CustomShapeCandidateStore.Snapshot] = (try? CustomShapeSelectedAssetsStore(root: customShapeStorageRoot).loadSelected()) ?? []
         var custom = CustomShapeStartupAssetCollection.Loaded(assets: [], references: [:])
         for snapshot in selected + customShapeStartupCandidates {
-            if let v2 = CustomShapeAuthoringProvider.assetV2(from: snapshot) {
-                sim.registerCustomAssetV2(v2, renderer: layers.renderer)
-            }
             if let next = try? CustomShapeStartupAssetCollection.load(
                 baseAssets: custom.assets, snapshots: [snapshot],
-                registerAsset: { [layers] asset in layers.register(asset: asset) }
+                registerAsset: { _ in }
             ) {
-                custom = next
+                if let v2 = CustomShapeAuthoringProvider.assetV2(from: snapshot) {
+                    sim.registerCustomAssetV2(v2, renderer: layers.renderer)
+                } else if let legacy = next.assets.first(where: { $0.shape == snapshot.bundle.manifest.id.rawValue }) {
+                    sim.registerCustomAsset(legacy, renderer: layers.renderer)
+                }
+                custom = .init(assets: next.assets, references: custom.references.merging(next.references) { old, _ in old })
             }
         }
+        layers.invalidateFrameCache()
         customShapeWorldAssetReferences = custom.references
         loadedAssets = custom.assets
         registeredCustomShapeNames = customShapeSettingsNames()
@@ -392,21 +395,25 @@ extension AppDelegate {
 
     @MainActor
     func useCustomShapeCandidate(_ snapshot: CustomShapeCandidateStore.Snapshot) throws {
+        guard let simulation, !worldReleased else { throw CustomShapeError.unavailable([]) }
+        guard (currentSnapshot()?.balloons.count ?? 0) < settingsStore.settings.maxBalloonCount else {
+            throw CustomShapeError.invalidInput("已达到气球数量上限。请先移除气球或调高上限。")
+        }
         let m = snapshot.bundle.manifest
+        guard CustomShapeAuthoringProvider.validationReport(from: snapshot) != nil,
+              let v2 = CustomShapeAuthoringProvider.assetV2(from: snapshot) else {
+            throw CustomShapeError.integrity("候选的V3网格或检查记录无法验证，请重新生成。")
+        }
         let merged = try CustomShapeStartupAssetCollection.load(baseAssets: loadedAssets, snapshots: [snapshot], registerAsset: { _ in })
         guard let asset = merged.assets.first(where: { $0.shape == m.id.rawValue }),
               let shape = BalloonShape(rawValue: asset.shape) else { throw CustomShapeError.conflict }
-        layers.register(asset: asset)
+        try CustomShapeSelectedAssetsStore(root: customShapeStorageRoot).select(snapshot)
+        simulation.registerCustomAssetV2(v2, renderer: layers.renderer)
+        layers.invalidateFrameCache()
         loadedAssets = merged.assets
         customShapeWorldAssetReferences.merge(merged.references) { _, new in new }
         registeredCustomShapeNames = customShapeSettingsNames()
         menus.syncSettingsWindowState()
-        try CustomShapeSelectedAssetsStore(root: customShapeStorageRoot).select(snapshot)
-        if let v2 = CustomShapeAuthoringProvider.assetV2(from: snapshot) {
-            simulation?.registerCustomAssetV2(v2, renderer: layers.renderer)
-        } else {
-            simulation?.registerCustomAsset(asset, renderer: layers.renderer)
-        }
         let color = settingsStore.balloonColors.first ?? .rose
         _ = enqueue([.addBalloon(shape: shape, color: color, decor: resolveOverlayDecor(shape: shape), count: 1)])
     }
@@ -466,11 +473,11 @@ extension AppDelegate {
             ])
         case .depthPress:
             let worldPt = displays.toWorld(NSEvent.mouseLocation)
-            let depthNorm = min(max(abs(output.depth), 0.0), 1.0)
+            let depthNorm = min(max(output.depth, -1.0), 1.0)
             let baseForce = settingsStore.settings.surfaceForceNewtons
-            let forceN = baseForce * depthNorm * max(0.25, output.grabMultiplier)
-            if depthNorm > 1e-3 && forceN > 1e-3 {
-                let signedDepth = Float(output.depth * 0.024)
+            let forceN = baseForce * abs(depthNorm) * max(0.25, output.grabMultiplier)
+            if abs(depthNorm) > 1e-3 && forceN > 1e-3 {
+                let signedDepth = Float(depthNorm * 0.024)
                 if let req = PressureVisualHeightRequest(
                     center: SIMD2<Float>(Float(worldPt.x), Float(worldPt.y)),
                     radius: 0.055,
@@ -581,9 +588,14 @@ extension AppDelegate {
                     let doc = try BalloonSpaceOpenDocument.read(req.url, worldOnly: req.worldOnly)
                     switch doc {
                     case .world(let data):
-                        if let archive = try? JSONDecoder().decode(WorldSessionArchive.self, from: data) {
-                            let cmds = BalloonPersistenceCoordinator.restoreCommands(
-                                from: archive, limit: self.settingsStore.settings.maxBalloonCount)
+                        let archive = try JSONDecoder().decode(WorldSessionArchive.self, from: data)
+                        let cmds = BalloonPersistenceCoordinator.restoreCommands(from: archive)
+                        // A Finder launch may arrive before the first window sample.
+                        // That sample must spawn only the explicitly opened world.
+                        if self.startupBalloonsPending {
+                            self.pendingStartupCommands = cmds
+                        } else {
+                            self.awaitingSpawnedBalloons = cmds.contains(where: PowerGovernor.isSpawnCommand)
                             self.simulation?.replaceWorld(with: cmds, obstacles: self.currentObstacleSnapshot())
                         }
                     case .materialCurves(let library):

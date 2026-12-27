@@ -121,6 +121,9 @@ enum NC7StableValidation {
                  fix: { $0.defaultBalloonCount = d.defaultBalloonCount })
         try rule("maxBalloonCount", { try demand((1...200).contains($0.maxBalloonCount), "Maximum balloon count") },
                  fix: { $0.maxBalloonCount = d.maxBalloonCount })
+        try rule("continuousInflationMaxMultiplier", {
+            try demand(PhysicsSettings.continuousInflationRange.contains($0.continuousInflationMaxMultiplier), "Continuous inflation multiplier")
+        }, fix: { $0.continuousInflationMaxMultiplier = d.continuousInflationMaxMultiplier })
         try rule("customGases", { v in
                      try demand(v.customGases.indices.allSatisfy { v.customGasNameIssue(at: $0) == nil },
                                 "Custom gas names must be nonempty and unique")

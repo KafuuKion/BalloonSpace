@@ -297,7 +297,7 @@ final class WorldPersistence {
         var result = saved
         result.balloons = Array(saved.balloons.prefix(commands.count))
         for (index, command) in commands.enumerated() {
-            if case let .restoreBalloon(shape, color, _, _, species, _, _, layer, _, _, _, _, _, _, _) = command {
+            if case let .restoreBalloon(shape, color, _, _, species, _, _, layer, _, _, _, _, _, _, _, _) = command {
                 result.balloons[index].shape = shape.rawValue
                 result.balloons[index].color = color
                 result.balloons[index].species = species

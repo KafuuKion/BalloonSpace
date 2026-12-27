@@ -26,15 +26,15 @@ import Foundation
         #expect(p.lambdaMax > BalloonCalibration.lambdaMax)
     }
 
-    /// 决策159：逐气体的摩尔质量覆盖，非法值回退到内置值。
-    @Test(.disabled("Stable daily registry now preconditions that molarMassOverride stays empty (GasRegistry.swift); this would trap the process")) func testGasMolarMassOverride() {
-        defer { GasSpecies.molarMassOverride = [:] }
-        GasSpecies.molarMassOverride = [:]
+    /// The shared registry stays immutable. Per-world mass overrides are exercised in SolverV3RuntimeWorldTests.
+    @Test func testGasMolarMassOverrideAdmission() {
+        #expect(GasSpecies.admitsFixedSlotMolarMassOverrides(["helium": 8.0e-3]))
+        for invalid in [-1.0, 0, .infinity, .nan] {
+            #expect(!GasSpecies.admitsFixedSlotMolarMassOverrides(["helium": invalid]))
+        }
+        #expect(!GasSpecies.admitsFixedSlotMolarMassOverrides(["liquidWater": 0.018]))
+        #expect(GasSpecies.molarMassOverride.isEmpty)
         #expect(GasSpecies.helium.molarMass == GasSpecies.helium.builtInMolarMass)
-        GasSpecies.molarMassOverride = ["helium": 8.0e-3]
-        #expect(abs(GasSpecies.helium.molarMass - (8.0e-3)) <= 1e-12)
         #expect(abs(GasSpecies.helium.builtInMolarMass - (4.0026e-3)) <= 1e-12, "出厂值不受覆盖影响")
-        GasSpecies.molarMassOverride = ["helium": -1]
-        #expect(GasSpecies.helium.molarMass == GasSpecies.helium.builtInMolarMass, "非法值要回退")
     }
 }

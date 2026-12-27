@@ -101,40 +101,34 @@ public struct LatexMaterialV3: Sendable, Equatable {
     /// Evaluates tension `T(lambda)` and tangent slope `dT/dlambda` (scaled by `tensionScale`).
     @inlinable
     public func tensionAndSlope(lambda: Double, tensionScale: Double = 1.0) -> (tension: Double, slope: Double) {
-        if lambda <= 1.0 { return (0.0, 0.0) }
+        guard lambda.isFinite, lambda > 1.0, tensionScale.isFinite, tensionScale != 0 else { return (0.0, 0.0) }
         let lt = lambdaTail
+        let base: (Double, Double)
         if isCustomCurve {
-            let lc = min(lambda, lt)
-            let (tBase, dBase) = evalPCHIP(x: customKnotsX, y: customKnotsY, m: customSlopes, query: lc)
             if lambda > lt {
-                let tT = customKnotsY[customKnotsY.count - 1]
-                let dtT = max(customSlopes[customSlopes.count - 1], 100.0)
-                let u = min(betaTail * (lambda - lt), 24.0)
-                let e = exp(u)
-                let t = tT + (dtT / betaTail) * (e - 1.0)
-                let dt = dtT * e
-                return (t * tensionScale, dt * tensionScale)
+                base = (customKnotsY[customKnotsY.count - 1], customSlopes[customSlopes.count - 1])
+            } else {
+                let (t, dt) = evalPCHIP(x: customKnotsX, y: customKnotsY, m: customSlopes, query: lambda)
+                return (max(0.0, t) * tensionScale, dt * tensionScale)
             }
-            return (max(0.0, tBase) * tensionScale, dBase * tensionScale)
+        } else {
+            base = evalMooneyRivlin(min(lambda, lt))
+            if lambda <= lt { return (base.0 * tensionScale, base.1 * tensionScale) }
         }
 
-        let lEval = min(lambda, lt)
-        let (tEval, dtEval) = evalMooneyRivlin(lEval)
-        if lambda > lt {
-            let dtPos = max(dtEval, 100.0)
-            let u = min(betaTail * (lambda - lt), 24.0)
-            let e = exp(u)
-            let t = tEval + (dtPos / betaTail) * (e - 1.0)
-            let dt = dtPos * e
-            return (t * tensionScale, dt * tensionScale)
-        }
-        return (tEval * tensionScale, dtEval * tensionScale)
+        // Only saturate at floating-point overflow. A fixed exponent ceiling
+        // makes the tension flat while still reporting a nonzero derivative.
+        let dt = max(base.1, 100.0)
+        let e = exp(betaTail * (lambda - lt))
+        let t = base.0 + (dt / betaTail) * (e - 1.0)
+        return (min(t * tensionScale, Double.greatestFiniteMagnitude),
+                min(dt * e * tensionScale, Double.greatestFiniteMagnitude))
     }
 
     /// Exact antiderivative of `T(lambda)` from `1` to `lambda` (for Armijo energy consistency).
     @inlinable
     public func energyDensity(lambda: Double, tensionScale: Double = 1.0) -> Double {
-        if lambda <= 1.0 { return 0.0 }
+        guard lambda.isFinite, lambda > 1.0, tensionScale.isFinite, tensionScale != 0 else { return 0.0 }
         let lt = lambdaTail
         let lCap = min(lambda, lt)
         // 8-point midpoint quadrature on [1, lCap] (fast & exact to <1e-7 on smooth segments)
@@ -150,10 +144,11 @@ public struct LatexMaterialV3: Sendable, Equatable {
             let (tT, dtRaw) = tensionAndSlope(lambda: lt, tensionScale: 1.0)
             let dtT = max(dtRaw, 100.0)
             let over = lambda - lt
-            let u = min(betaTail * over, 24.0)
+            let u = betaTail * over
+            guard u.isFinite else { return Double.greatestFiniteMagnitude }
             e += tT * over + (dtT / (betaTail * betaTail)) * (exp(u) - 1.0) - (dtT / betaTail) * over
         }
-        return e * tensionScale
+        return min(e * tensionScale, Double.greatestFiniteMagnitude)
     }
 
     @usableFromInline

@@ -131,6 +131,7 @@
       "CustomShapeSelectedAssetsStore.swift",
       "CustomShapeStandardMeshSeedExporter.swift",
       "CustomShapeStartupAssetCollection.swift",
+      "CustomShapeV2Validation.swift",
       "CustomShapeWorldAssetReference.swift",
       "PressureDepthTuning.swift",
       "MaterialCurveEditorForm.swift",

@@ -108,15 +108,17 @@ struct Phase4WetAndSVGTests {
         let wetColor = BalloonColor(key: "sky-water", red: 0.62, green: 0.86, blue: 0.98, alpha: 0.82, material: "crystal")
 
         var snap = world.step(dt: 1.0 / 60.0, obstacles: obs, commands: [
+            // Exercise a free surface: replacing all contents with water leaves no air pocket.
+            .setNextGas(species: .liquidWater),
             .positionedBirth(shape: .round, color: wetColor,
                              placement: PositionedBalloonBirth(position: Vector2(x: 0.06, y: 0.02), layer: .normal, neckSoftnessDefault: 50, sizeScale: 1.0)),
+            .setNextGas(species: .air),
             .positionedBirth(shape: .round, color: dryColor,
                              placement: PositionedBalloonBirth(position: Vector2(x: -0.34, y: -0.20), layer: .normal, neckSoftnessDefault: 50, sizeScale: 0.88)),
         ])
         let wetID = snap.balloons[0].id
         let dryID = snap.balloons[1].id
         snap = world.step(dt: 1.0 / 60.0, obstacles: obs, commands: [
-            .setGas(id: wetID, species: .liquidWater),
             .setGas(id: dryID, species: .air),
         ])
 

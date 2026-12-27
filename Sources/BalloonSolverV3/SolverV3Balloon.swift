@@ -51,6 +51,10 @@ public final class SolverV3Balloon: @unchecked Sendable {
     var unscaledBaseMasses: [Double]
     public var masses: [Double]
     public var waterArea: Double = 0.0
+    /// Replacement captures the measured 3D volume. Legacy partial fills use the area-based model.
+    public var waterVolumeM3: Double? = nil
+    /// Derived from the liquid volume and empty gas inventory. A full cavity has no free surface.
+    var isPureWater = false
     public var waterDensity: Double = 1000.0
     public var sloshTilt: Double = 0.0
     public var sloshTiltVel: Double = 0.0
@@ -935,7 +939,7 @@ public final class SolverV3Balloon: @unchecked Sendable {
     /// purely from `material.tensionAndSlope(lambda:)` — no hard size cap, yet naturally bounded by rubber stiffening!
     public func materialOverMaxLinearScale(forMoles m: Double, refMaxMoles mMaxRef: Double? = nil) -> Double {
         let mMax = max(mMaxRef ?? cachedMaxMoles, 1e-9)
-        guard m > mMax else { return 1.0 }
+        guard m.isFinite, m > mMax else { return 1.0 }
         let tScale = effectiveTensionScale()
         let aMax = effectiveCoupledArea(outer: refMaxOuterArea, holes: refMaxHoleAreas) * 1.03
         let rMax = sqrt(aMax / Double.pi)
@@ -945,6 +949,7 @@ public final class SolverV3Balloon: @unchecked Sendable {
         let t0 = material.tensionAndSlope(lambda: lamMaxRef, tensionScale: tScale).tension
         let pvBase = (gas.pEnv + 2.0 * t0 / max(rMax, 1e-4)) * vMax
         let targetPV = pvBase * (m / mMax)
+        guard targetPV.isFinite, targetPV > 0 else { return 1.0 }
 
         @inline(__always)
         func pvAt(_ s: Double) -> Double {
@@ -956,9 +961,10 @@ public final class SolverV3Balloon: @unchecked Sendable {
 
         var lo = 1.0
         var hi = 1.12
-        while pvAt(hi) < targetPV && hi < 8.0 {
+        while pvAt(hi) < targetPV {
             lo = hi
             hi *= 1.5
+            guard hi.isFinite else { return 1.0 }
         }
         for _ in 0..<14 {
             let mid = 0.5 * (lo + hi)
@@ -977,17 +983,19 @@ public final class SolverV3Balloon: @unchecked Sendable {
     /// Both over-MAX gas pressure and deep squeeze pressure feed `pressureRatio`, so the neck expands (longer + wider)
     /// governed by the EXACT SAME latex material curve as the body — smooth at onset with zero artificial ceiling!
     func materialNeckPostFrontStretchRatio(pressureRatio: Double) -> Double {
-        guard pressureRatio > 1.0001 else { return 1.0 }
+        guard pressureRatio.isFinite, pressureRatio > 1.0001 else { return 1.0 }
         let tScale = effectiveTensionScale()
         let lamNeck0 = min(BalloonCalibration.lambdaStd * 0.80, 3.45)
         let t0 = max(material.tensionAndSlope(lambda: lamNeck0, tensionScale: tScale).tension, 1e-3)
         let targetT = t0 * pressureRatio
+        guard targetT.isFinite else { return 1.0 }
 
         var lo = 1.0
         var hi = 1.25
-        while material.tensionAndSlope(lambda: lamNeck0 * hi, tensionScale: tScale).tension < targetT && hi < 8.0 {
+        while material.tensionAndSlope(lambda: lamNeck0 * hi, tensionScale: tScale).tension < targetT {
             lo = hi
             hi *= 1.5
+            guard hi.isFinite else { return 1.0 }
         }
         for _ in 0..<14 {
             let mid = 0.5 * (lo + hi)

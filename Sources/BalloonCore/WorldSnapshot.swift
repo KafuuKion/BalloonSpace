@@ -67,6 +67,22 @@ public struct LiquidSurfaceSnapshot: Equatable, Sendable {
     }
 }
 
+/// Persist the inventory independently of the dominant-species label. The solver's
+/// fill coordinate also includes displaced liquid, so it is not the sum of gas moles.
+public struct BalloonContents: Equatable, Codable, Sendable {
+    public let gasMoles: [GasSpecies: Double]
+    public let waterArea: Double
+    public let waterVolumeM3: Double?
+    public let fillMoles: Double
+
+    public init(gasMoles: [GasSpecies: Double], waterArea: Double, waterVolumeM3: Double?, fillMoles: Double) {
+        self.gasMoles = gasMoles
+        self.waterArea = waterArea
+        self.waterVolumeM3 = waterVolumeM3
+        self.fillMoles = fillMoles
+    }
+}
+
 /// 单只气球的渲染与UI快照。不可变值类型，米，世界坐标。
 public struct BalloonSnapshot: Equatable, Sendable {
     public var id: BalloonID
@@ -109,6 +125,7 @@ public struct BalloonSnapshot: Equatable, Sendable {
     public var fillRatio: Double
     /// 主要内容物种（摩尔数最大者；只有液体时为液态水）。
     public var dominantSpecies: GasSpecies
+    public var contents: BalloonContents? = nil
     /// 顶点算术中心。NOT the body's centre: outlines sample the neck densely, so on the
     /// NC7 Round (166 vertices) this sits about 106 mm below the area centroid, next to
     /// the knot. Kept as the vertex mean because persistence, restore placement and
@@ -303,15 +320,19 @@ public struct ConnectionSnapshot: Equatable, Sendable {
     public var endpointB: SIMD2<Float>
     /// 珠子链的中间点（决策150），不含两端；空表示按直线画。
     public var points: [SIMD2<Float>] = []
+    /// 材料坐标含两端。绕窗新增接触点时提供，固定节点对应等距材料坐标时为nil。
+    public var pointMaterialPositions: [Double]?
     /// 当前是否施力（窗口不在追踪列表时保留连接但不施力，Q10）。
     public var isActive: Bool
 
     /// 逐字段构造（IF-2）：单元测试要能造可控的连接快照。
     public init(kind: Kind, balloonA: BalloonID, balloonB: BalloonID?, windowID: Int?,
                 endpointA: SIMD2<Float>, endpointB: SIMD2<Float>, isActive: Bool,
-                points: [SIMD2<Float>] = [], windowEdgeAnchor: WindowEdgeAnchor? = nil, id: Int? = nil) {
+                points: [SIMD2<Float>] = [], windowEdgeAnchor: WindowEdgeAnchor? = nil, id: Int? = nil,
+                pointMaterialPositions: [Double]? = nil) {
         self.id = id
         self.points = points
+        self.pointMaterialPositions = pointMaterialPositions
         self.kind = kind
         self.balloonA = balloonA
         self.balloonB = balloonB

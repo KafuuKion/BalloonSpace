@@ -384,6 +384,10 @@ struct BalloonSettingsTab: View {
                 }
                 SliderWithField(title: L("自动充气速率"), value: $model.settings.autoInflateRateML,
                                 range: 0.000001...5000, suffix: "mL/s")
+                SliderWithField(title: L("持续充气倍率（MAX）"), value: $model.settings.continuousInflationMaxMultiplier,
+                                range: PhysicsSettings.continuousInflationRange, suffix: "×")
+                Text(L("按住充气和自动充气从放空时的1倍逐渐加速，到极限气量时达到设定倍率。"))
+                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 SettingsSwitchRow(
                     title: L("自动充气持续到极限（MAX）"),
                     isOn: $model.settings.autoInflateToMax,
@@ -397,6 +401,7 @@ struct BalloonSettingsTab: View {
                     s.nozzleLeakRateML = d.nozzleLeakRateML
                     s.autoInflatePlacement = d.autoInflatePlacement
                     s.autoInflateRateML = d.autoInflateRateML
+                    s.continuousInflationMaxMultiplier = d.continuousInflationMaxMultiplier
                     s.autoInflateToMax = d.autoInflateToMax
                 }
             }

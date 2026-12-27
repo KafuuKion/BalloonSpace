@@ -26,6 +26,126 @@ struct WetHydrostaticsTests {
         )
     }
 
+    @Test("Water replaces the current round or holed cavity once, with its actual weight and no residual gas")
+    func testEqualVolumeReplacement() throws {
+        for (shape, fill, scale) in [(BalloonShape.round, 0.3, 1.0), (.round, 1.0, 1.0), (.donut, 0.7, 0.65)] {
+            let world = SolverV3RuntimeWorld()
+            world.step(dt: 0, commands: [
+                .restoreBalloon(shape: shape, color: .ice, position: .zero, fill: fill,
+                                species: .air, tied: true, autoInflating: false, layer: .normal, sizeScale: scale)
+            ])
+            let b = try #require(world.entries.first?.body)
+            let id = world.balloonIDs[0]
+            // Deform the live cavity independently of its nominal fill and cached areas.
+            for i in b.positions.indices { b.positions[i].x *= 0.90 }
+            let original = b.buildSnapshotGeometry()
+            let equivalentFill = b.totalMoles
+            let replace = WorldCommand.setGas(id: id, species: .liquidWater)
+            world.step(dt: 0, commands: [replace, replace])
+            #expect(world.entries[0].gasMoles.isEmpty)
+            #expect(world.totalGasMass(for: world.entries[0]) == 0)
+            #expect(b.totalMoles == equivalentFill)
+            #expect(b.waterArea == original.netArea)
+            #expect(b.waterVolumeM3 == original.volume3D)
+            #expect(b.lastWaterFillFraction == 1)
+            let expectedMass = b.waterDensity * original.volume3D
+            let waterMass = b.masses.reduce(0, +) - b.baseMasses.reduce(0, +)
+            #expect(abs(waterMass - expectedMass) < 1e-9)
+            let force = b.externalForces.reduce(SIMD2<Double>.zero, +)
+            #expect(abs(force.x) < 1e-8)
+            #expect(abs(force.y + expectedMass * world.environment.gravity.value) < 1e-8)
+
+            world.step(dt: 0, commands: [.setSizeMultiplier(id: id, value: 0.5)])
+            #expect(abs((b.waterVolumeM3 ?? 0) - original.volume3D / 8) < 1e-12)
+            #expect(abs(b.waterArea - original.netArea / 4) < 1e-12)
+            let gas = world.step(dt: 0, commands: [.setGas(id: id, species: .helium)])
+            #expect(b.waterVolumeM3 == nil && b.waterArea == 0)
+            #expect(b.masses == b.baseMasses)
+            #expect(gas.balloons[0].liquidSurfaces == nil)
+            #expect(world.entries[0].gasMoles == [.helium: b.totalMoles])
+        }
+    }
+
+    @Test("Pumping adds water or gas independently, and deflating a replacement drains the liquid")
+    func testPumpingAfterReplacement() throws {
+        var settings = PhysicsSettings()
+        settings.singlePuffSmoothingDuration = 0
+        let world = SolverV3RuntimeWorld(settings: settings)
+        world.step(dt: 0, commands: [
+            .restoreBalloon(shape: .round, color: .ice, position: .zero, fill: 0.5,
+                            species: .air, tied: true, autoInflating: false, layer: .normal)
+        ])
+        let b = try #require(world.entries.first?.body)
+        let id = world.balloonIDs[0]
+        let pump = WorldCommand.inflate(id: id, mode: .once, cursor: nil)
+        let air = world.entries[0].gasMoles
+        world.step(dt: 0, commands: [.setNextGas(species: .liquidWater), pump])
+        #expect(b.waterArea > 0 && b.waterArea < b.buildSnapshotGeometry().netArea)
+        #expect(world.entries[0].gasMoles == air)
+        world.step(dt: 0, commands: [.setGas(id: id, species: .liquidWater)])
+        let replaced = try #require(b.waterVolumeM3)
+        world.step(dt: 0, commands: [pump])
+        let pumped = try #require(b.waterVolumeM3)
+        #expect(abs(pumped - replaced - settings.singleInflateVolume) < 1e-12)
+        #expect(world.entries[0].gasMoles.isEmpty)
+        world.step(dt: 0, commands: [.setNextGas(species: .helium), pump])
+        #expect(world.entries[0].gasMoles[.helium] != nil)
+        #expect(b.waterVolumeM3 == pumped && !b.isPureWater)
+        world.step(dt: 0, commands: [.inflate(id: id, mode: .toEmpty, cursor: nil)])
+        for _ in 0..<120 where b.waterVolumeM3 != nil {
+            world.advanceGasInventories(dt: 1.0 / 60, ambientPressure: world.environment.pressure.value)
+        }
+        #expect(b.waterArea == 0 && b.waterVolumeM3 == nil)
+        #expect(b.masses == b.baseMasses)
+    }
+
+    @Test("An all-water donor cannot create gas through a shared nozzle")
+    func testSharedNozzleWithWaterDonor() throws {
+        let world = SolverV3RuntimeWorld()
+        world.step(dt: 0, commands: [
+            .restoreBalloon(shape: .round, color: .ice, position: .zero, fill: 1,
+                            species: .air, tied: true, autoInflating: false, layer: .normal),
+            .restoreBalloon(shape: .round, color: .rose, position: Vector2(x: 0.5, y: 0), fill: 0.3,
+                            species: .helium, tied: true, autoInflating: false, layer: .normal)
+        ])
+        let ids = world.balloonIDs
+        world.step(dt: 0, commands: [.setGas(id: ids[0], species: .liquidWater), .bindForever(ids: ids)])
+        let volume = try #require(world.entries[0].body.waterVolumeM3)
+        let helium = world.entries[1].gasMoles
+        world.advanceGasInventories(dt: 1.0 / 60, ambientPressure: world.environment.pressure.value)
+        #expect(world.entries[0].body.waterVolumeM3 == volume)
+        #expect(world.entries[0].gasMoles.isEmpty)
+        #expect(world.entries[1].gasMoles == helium)
+    }
+
+    @Test("A full water balloon hits the floor without penetration or loss of water over 90 frames")
+    func testFullWaterFloorContact() throws {
+        let world = SolverV3RuntimeWorld()
+        let obs = screenObs()
+        world.step(dt: 0, obstacles: obs, commands: [
+            .restoreBalloon(shape: .round, color: .ice, position: Vector2(x: 0, y: -0.55), fill: 1,
+                            species: .air, tied: true, autoInflating: false, layer: .normal)
+        ])
+        let b = try #require(world.entries.first?.body)
+        let volume = b.buildSnapshotGeometry().volume3D
+        let replace = WorldCommand.setGas(id: world.balloonIDs[0], species: .liquidWater)
+        world.step(dt: 0, obstacles: obs, commands: [replace])
+        var hitFloor = false
+        for frame in 0..<90 {
+            let snap = world.step(dt: 1.0 / 60, obstacles: obs, commands: frame == 45 ? [replace] : [])
+            let wet = try #require(snap.balloons.first)
+            let bottom = try #require(wet.vertices.map(\.y).min())
+            hitFloor = hitFloor || bottom < -0.995
+            #expect(bottom >= -1.0015)
+            #expect(wet.vertices.allSatisfy { $0.x.isFinite && $0.y.isFinite })
+            #expect(wet.liquidSurfaces?.first?.fillFraction == 1)
+            #expect(b.waterVolumeM3 == volume)
+            let waterMass = b.masses.reduce(0, +) - b.baseMasses.reduce(0, +)
+            #expect(abs(waterMass - b.waterDensity * volume) < 1e-9)
+        }
+        #expect(hitFloor)
+    }
+
     @Test("Submerged area bisection & Divergence-Theorem net weight hold on round and donut")
     func testSubmergedAreaAndHydrostaticNetWeight() throws {
         for name in ["round", "donut"] {
@@ -65,7 +185,11 @@ struct WetHydrostaticsTests {
             placement: PositionedBalloonBirth(position: Vector2(x: 0.0, y: 0.35), layer: .normal, neckSoftnessDefault: 50, sizeScale: 1.0)
         )
         var dSnap = dryWorld.step(dt: 1.0 / 60.0, obstacles: obs, commands: [birth])
-        var wSnap = wetWorld.step(dt: 1.0 / 60.0, obstacles: obs, commands: [birth])
+        // Use identical placement and pin coordinates for the dry and partly wet
+        // balls. Archive restore uses a vertex mean, not the area centroid.
+        var wSnap = wetWorld.step(dt: 1.0 / 60.0, obstacles: obs, commands: [
+            .setNextGas(species: .liquidWater), birth
+        ])
         let dID = dSnap.balloons[0].id
         let wID = wSnap.balloons[0].id
 
@@ -76,7 +200,6 @@ struct WetHydrostaticsTests {
         ])
         wSnap = wetWorld.step(dt: 1.0 / 60.0, obstacles: obs, commands: [
             .pin(id: wID, worldPoint: Vector2(x: Double(topWet.x), y: Double(topWet.y))),
-            .setGas(id: wID, species: .liquidWater),
         ])
 
         for _ in 0..<90 {
@@ -107,15 +230,14 @@ struct WetHydrostaticsTests {
         let obs = screenObs()
 
         var snap = world.step(dt: 1.0 / 60.0, obstacles: obs, commands: [
-            .positionedBirth(shape: .round, color: .ice,
-                             placement: PositionedBalloonBirth(position: Vector2(x: -0.18, y: -0.55), layer: .normal, neckSoftnessDefault: 50, sizeScale: 1.0)),
+            .restoreBalloon(shape: .round, color: .ice, position: Vector2(x: -0.18, y: -0.55),
+                            fill: 1, species: .liquidWater, tied: true, autoInflating: false, layer: .normal),
             .positionedBirth(shape: .round, color: .rose,
                              placement: PositionedBalloonBirth(position: Vector2(x: 0.22, y: -0.55), layer: .normal, neckSoftnessDefault: 50, sizeScale: 1.0)),
         ])
         let wetID = snap.balloons[0].id
         let dryID = snap.balloons[1].id
         snap = world.step(dt: 1.0 / 60.0, obstacles: obs, commands: [
-            .setGas(id: wetID, species: .liquidWater),
             .setGas(id: dryID, species: .air),
         ])
 

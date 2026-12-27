@@ -3,7 +3,7 @@ import BalloonCore
 
 enum IPCAddCount {
     static func resolve(_ value: IPCValue?, maximum: Int) throws -> Int {
-        guard let value else { return 1 }
+        guard let value else { return min(1, maximum) }
         let requested: Double?
         switch value {
         case .number(let number): requested = number
@@ -228,9 +228,11 @@ extension AppDelegate {
         case "add":
             // Bound work before generating colors, decorations and one command
             // per requested balloon. Core also checks the remaining live slots.
-            let count = try IPCAddCount.resolve(args["count"], maximum: settingsStore.settings.maxBalloonCount)
-            let shapes = availableShapes()
-            let colors = settingsStore.balloonColors
+            let (maximum, shapes, colors) = onMain {
+                let existing = currentCommandTargetSnapshot()?.balloons.count ?? 0
+                return (max(0, settingsStore.settings.maxBalloonCount - existing), availableShapes(), settingsStore.balloonColors)
+            }
+            let count = try IPCAddCount.resolve(args["count"], maximum: maximum)
             var shape: BalloonShape?
             if let name = args["shape"]?.stringValue {
                 guard let parsed = BalloonShape(rawValue: name) else { throw IPCError("未知的气球类型：\(name)") }

@@ -119,8 +119,8 @@ final class CustomShapeDraftWizardModel: ObservableObject {
         guard let preview = generatedPreview, preview.usesRuntimeBody else {
             return L("候选的物理体加载失败。请调整SVG或气嘴、颈部设置后重新生成。")
         }
-        if preview.boundaryDisposition != .validateDynamicContinuity {
-            return L("候选未通过轮廓检查。请调整SVG或气嘴、颈部设置后重新生成。")
+        if preview.validationReport == nil {
+            return L("此候选缺少当前版本的静态和V3充气检查记录。请重新生成。")
         }
         return nil
     }
@@ -550,7 +550,7 @@ struct CustomShapeDraftWizardView: View {
                         if model.usesFallbackTransitionHeight {
                             transitionHeightControls
                         }
-                        Button(L("生成未认证候选")) { model.startGeneration() }.disabled(!model.canGenerate)
+                        Button(L("生成并检查候选")) { model.startGeneration() }.disabled(!model.canGenerate)
                         Button(L("取消生成")) { model.cancelGeneration() }.disabled(!model.isGenerating)
                     }
                     if model.isGenerating, let started = model.generationStartedAt {
@@ -558,7 +558,9 @@ struct CustomShapeDraftWizardView: View {
                     }
                     Text(L("关闭将取消正在进行的生成；已经发布的结果保留。")).font(.caption).foregroundStyle(.secondary)
                     if model.generationResult != nil {
-                        Text(L("已生成候选；未作完整动态认证。")).font(.caption)
+                        if model.resultIsCurrent, model.generatedPreview?.validationReport != nil {
+                            Text(L("候选已通过静态轮廓、孔洞、网格及V3充气检查。")).font(.caption)
+                        }
                         Button(L("添加此候选气球")) { model.useCandidate() }.disabled(!model.canUseCandidate)
                         if model.resultUsesPreviousTransitionHeight {
                             Text(L("过渡高度设置已更改，请重新生成候选。")).font(.caption).foregroundStyle(.secondary)

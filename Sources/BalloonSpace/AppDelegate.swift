@@ -71,7 +71,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var autoReleasedForPowerSaving = false
 
     var loadedAssets: [BalloonMeshAsset] = []
-    var registeredShapes: [BalloonShape] = BalloonShape.allCases
+    var registeredShapes: [BalloonShape] {
+        BalloonShape.allCases + loadedAssets.compactMap { BalloonShape(rawValue: $0.shape) }.filter(\.isCustom)
+    }
     var registeredCustomShapeNames: [String: String] = [:]
     var customShapeStartupCandidates: [CustomShapeCandidateStore.Snapshot] = []
     var customShapeWorldAssetReferences: [String: CustomShapeWorldAssetReference] = [:]
@@ -88,9 +90,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
     var manualReleaseRequested = false
     var performanceSuspendRequested = false
-    var startupBalloonsPending = false
+    private var deferredStartup: [WorldCommand]?
+    var pendingStartupCommands: [WorldCommand]? {
+        get { lock.withLock { deferredStartup } }
+        set { lock.withLock { deferredStartup = newValue } }
+    }
+    var startupBalloonsPending: Bool { pendingStartupCommands != nil }
     var awaitingSpawnedBalloons = false
-    var pendingStartupCommands: [WorldCommand] = []
     var screenCoveringWindows: [NSRect] = []
     var pendingScreenChange: DispatchWorkItem?
     var lastDisplayStateWrite: Date?
@@ -263,22 +269,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             resolveDecor: { [weak self] shape in self?.resolveOverlayDecor(shape: shape) ?? .none },
             random: &initRNG
         )
-        if !LiquidReleaseBootstrap.isHeadless && !initCmds.isEmpty {
+        if !LiquidReleaseBootstrap.isHeadless && initCmds.contains(where: PowerGovernor.isSpawnCommand) {
             // Decision 164: wait for the first real WindowTracker snapshot before spawning startup balloons
             // so balloons do not spawn inside existing desktop windows.
-            startupBalloonsPending = true
             pendingStartupCommands = initCmds
             sim.start(initialCommands: [], initialObstacles: currentObstacleSnapshot())
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { [weak self] in
                 self?.releaseStartupBalloonsIfReady()
             }
         } else {
-            if !initCmds.isEmpty { awaitingSpawnedBalloons = true }
+            awaitingSpawnedBalloons = initCmds.contains(where: PowerGovernor.isSpawnCommand)
             sim.start(initialCommands: initCmds, initialObstacles: currentObstacleSnapshot())
         }
         persistence.scheduleAutosave(interval: 60) { [weak self] in
             guard let self else { return (nil, []) }
-            return (self.currentSnapshot(), self.currentObstacles().windows)
+            return (self.snapshotForAutosave(), self.currentObstacles().windows)
         }
 
         if !LiquidReleaseBootstrap.isHeadless {
@@ -296,9 +301,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         drainDocumentOpens()
     }
 
+    // While startup is deferred the first empty frame is only a placeholder.
+    // A settled, intentionally empty world is a valid save.
+    func snapshotForAutosave() -> WorldSnapshot? {
+        guard !worldReleased, !startupBalloonsPending else { return nil }
+        let snapshot = currentSnapshot()
+        if awaitingSpawnedBalloons && snapshot?.balloons.isEmpty == true { return nil }
+        return snapshot
+    }
+
     func applicationWillTerminate(_ notification: Notification) {
         persistence.stopAutosave()
-        persistence.saveNow(snapshot: currentSnapshot(), windows: currentObstacles().windows)
+        persistence.saveNow(snapshot: snapshotForAutosave(), windows: currentObstacles().windows)
         MainActor.assumeIsolated { applicationEnergySource.stop() }
         screenshotUIMonitor.stop()
         interaction.stop()
@@ -638,14 +652,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func releaseStartupBalloonsIfReady() {
-        guard startupBalloonsPending, !worldReleased else { return }
-        let cmds = pendingStartupCommands
-        pendingStartupCommands = []
-        startupBalloonsPending = false
-        if !cmds.isEmpty {
-            awaitingSpawnedBalloons = true
-            _ = simulation?.enqueue(cmds)
-        }
+        guard let cmds = pendingStartupCommands, !worldReleased else { return }
+        pendingStartupCommands = nil
+        awaitingSpawnedBalloons = cmds.contains(where: PowerGovernor.isSpawnCommand)
+        _ = simulation?.enqueue(cmds)
         powerState.allQuiet = false
         powerState.noBalloons = false
         powerState.fullscreenCovered = false
@@ -930,14 +940,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc func releaseAllResources() {
-        persistence.saveNow(snapshot: currentSnapshot(), windows: currentObstacles().windows)
+        persistence.saveNow(snapshot: snapshotForAutosave(), windows: currentObstacles().windows)
         manualReleaseRequested = true
         autoReleasedForPowerSaving = false
         worldReleased = true
         renderingSuspended = true
-        startupBalloonsPending = false
+        pendingStartupCommands = nil
         awaitingSpawnedBalloons = false
-        pendingStartupCommands = []
         displayLink?.invalidate()
         displayLink = nil
         screenshotUIMonitor.stop()
@@ -953,7 +962,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func enterAutoPowerRelease() {
         guard !autoReleasedForPowerSaving else { return }
-        persistence.saveNow(snapshot: currentSnapshot(), windows: currentObstacles().windows)
+        persistence.saveNow(snapshot: snapshotForAutosave(), windows: currentObstacles().windows)
         autoReleasedForPowerSaving = true
         worldReleased = true
         renderingSuspended = true
@@ -1002,24 +1011,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             startTracking()
             rebuildDisplayLink()
         }
-        let existingCount = currentSnapshot()?.balloons.count ?? 0
-        if existingCount == 0 {
+        let existing = currentSnapshot()?.balloons ?? []
+        if existing.isEmpty || settingsStore.settings.resetCountOnLaunch {
+            // Release follows the launch preference even when the stopped coordinator
+            // still holds its last frame. Clear old bodies before any deferred births.
+            let resume: [WorldCommand] = [.resume] + existing.map { .removeBalloon(id: $0.id) }
             var initRNG = RandomSource(seed: UInt64.random(in: UInt64.min...UInt64.max))
             let initCmds = persistence.startupCommands(
                 settings: settingsStore.settings, availableShapes: availableShapes(),
                 resolveDecor: { [weak self] shape in self?.resolveOverlayDecor(shape: shape) ?? .none },
                 random: &initRNG
             )
-            if !LiquidReleaseBootstrap.isHeadless && !initCmds.isEmpty {
-                startupBalloonsPending = true
+            if !LiquidReleaseBootstrap.isHeadless && initCmds.contains(where: PowerGovernor.isSpawnCommand) {
                 pendingStartupCommands = initCmds
-                simulation?.start(initialCommands: [.resume], initialObstacles: currentObstacleSnapshot())
+                simulation?.start(initialCommands: resume, initialObstacles: currentObstacleSnapshot())
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { [weak self] in
                     self?.releaseStartupBalloonsIfReady()
                 }
             } else {
-                if !initCmds.isEmpty { awaitingSpawnedBalloons = true }
-                simulation?.start(initialCommands: [.resume] + initCmds, initialObstacles: currentObstacleSnapshot())
+                awaitingSpawnedBalloons = initCmds.contains(where: PowerGovernor.isSpawnCommand)
+                simulation?.start(initialCommands: resume + initCmds, initialObstacles: currentObstacleSnapshot())
             }
         } else {
             simulation?.start(initialCommands: [.resume], initialObstacles: currentObstacleSnapshot())

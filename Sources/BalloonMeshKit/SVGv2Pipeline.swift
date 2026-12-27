@@ -108,9 +108,52 @@ public enum SVGv2Pipeline {
             OutlineInput(outer: outer, holes: holes, nozzle: hint),
             options: options.partition
         )
-        let stdPositions = plan.positions
+        return try buildAssetV2(positions: plan.positions, loops: plan.loops, nozzle: plan.nozzle,
+                                sourceSVG: sourceSVG, options: options)
+    }
+
+    /// Mesh a meter-scale SVG outline with an already constructed or recognized
+    /// nozzle. Preserve the six authored nozzle points during resampling.
+    public static func buildAssetV2(
+        authoredOuter outer: [Vector2], holes: [[Vector2]], nozzleVertices: [Int], outwardAxis: Vector2,
+        sourceSVG: String? = nil, options: Options = Options()
+    ) throws -> BalloonMeshAssetV2 {
+        guard outer.count >= 9, nozzleVertices.count == 6,
+              nozzleVertices.allSatisfy(outer.indices.contains),
+              zip(nozzleVertices, nozzleVertices.dropFirst()).allSatisfy({ ($0.0 + 1) % outer.count == $0.1 }),
+              holes.allSatisfy({ $0.count >= 3 }) else {
+            throw MeshKitError.degenerateOutline("invalid authored nozzle layout")
+        }
+        let isCCW = PolygonMath.signedArea(outer) > 0
+        let oriented = isCCW ? outer : Array(outer.reversed())
+        let start = isCCW ? nozzleVertices[3] : outer.count - 1 - nozzleVertices[2]
+        var boundary = Array(oriented[start...]) + Array(oriented[..<start])
+        // The common resampler needs an open body polyline with at least
+        // ten vertices. Subdivide its longest edges without moving the lip.
+        while boundary.count < 16 {
+            let i = (3..<(boundary.count - 4)).max(by: {
+                boundary[$0].distance(to: boundary[$0 + 1]) < boundary[$1].distance(to: boundary[$1 + 1])
+            })!
+            boundary.insert((boundary[i] + boundary[i + 1]) * 0.5, at: i + 1)
+        }
+        let n = boundary.count
+        let nozzle = NozzleIndices(regionName: "nozzle", vertices: [n - 3, n - 2, n - 1, 0, 1, 2],
+                                   lips: [n - 1, 0], knot: [n - 2, 1], axis: outwardAxis)
+        var loops = [LoopInfo(kind: .outer, start: 0, count: n)]
+        for hole in holes {
+            let sampled = Resampler.resample(Resampler.makeClockwise(hole), count: options.partition.holeVertexCount)
+            loops.append(.init(kind: .hole, start: boundary.count, count: sampled.count))
+            boundary.append(contentsOf: sampled)
+        }
+        return try buildAssetV2(positions: boundary, loops: loops, nozzle: nozzle, sourceSVG: sourceSVG, options: options)
+    }
+
+    private static func buildAssetV2(
+        positions stdPositions: [Vector2], loops: [LoopInfo], nozzle: NozzleIndices,
+        sourceSVG: String?, options: Options
+    ) throws -> BalloonMeshAssetV2 {
         let n = stdPositions.count
-        guard let outerLoop = plan.loops.first, outerLoop.count >= 16, n == stdPositions.count else {
+        guard let outerLoop = loops.first, outerLoop.count >= 16 else {
             throw MeshKitError.partitionFailed("partitioned vertex layout is incomplete")
         }
 
@@ -133,20 +176,20 @@ public enum SVGv2Pipeline {
         let maxPositions = stdPositions.map { ($0 - cent) * maxScale }
 
         let emptyInterior = InteriorMesh(triangles: [], interiorPoints: [], meanValueWeights: [], boundaryDistance: [], uv: [])
-        let edgeLengths = BalloonMeshAssetV2.computeEdgeLengths(positions: defPositions, loops: plan.loops)
+        let edgeLengths = BalloonMeshAssetV2.computeEdgeLengths(positions: defPositions, loops: loops)
 
         let rawAsset = BalloonMeshAsset(
             shape: options.shapeName,
             sourceSVG: sourceSVG,
             sourceSHA256: nil,
             vertexCount: n,
-            loops: plan.loops,
+            loops: loops,
             keyframes: Keyframes(deflated: defPositions, standard: stdCentered, max: maxPositions),
             unstretchedEdgeLength: edgeLengths,
             lambdaMax: BalloonCalibration.lambdaMax,
-            chambers: plan.chambers,
-            throats: plan.throats,
-            nozzle: plan.nozzle,
+            chambers: [],
+            throats: [],
+            nozzle: nozzle,
             areaTables: [],
             interior: emptyInterior
         )

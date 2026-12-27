@@ -14,7 +14,7 @@ struct ConnectionPointerHit {
     var projection: ConnectionHitTest.SegmentProjection?
 }
 
-/// A displayed polyline position captured at press time. The backend must map it to its actual rope material.
+/// A displayed polyline position captured at press time, with its rope material coordinate.
 struct ConnectionDragRequest {
     let connection: ConnectionSnapshot
     let scope: AnyObject
@@ -24,7 +24,11 @@ struct ConnectionDragRequest {
 
     // Nodes are material coordinates, not arc-length coordinates of the stretched rope.
     var materialPosition: Double {
-        (Double(segmentIndex) + segmentFraction) / Double(connection.points.count + 1)
+        if let positions = connection.pointMaterialPositions, positions.count == connection.points.count + 2,
+           segmentIndex >= 0, segmentIndex < positions.count - 1 {
+            return positions[segmentIndex] * (1 - segmentFraction) + positions[segmentIndex + 1] * segmentFraction
+        }
+        return (Double(segmentIndex) + segmentFraction) / Double(connection.points.count + 1)
     }
 }
 

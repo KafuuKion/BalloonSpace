@@ -26,14 +26,17 @@ final class CustomShapeSelectedAssetsStore {
     private static let format = "custom-shape-selected-assets-v1"
     private let url: URL
     private let candidates: CustomShapeCandidateStore
+    private let historicalCandidates: CustomShapeCandidateStore?
     private let files: FileManager
-    init(url: URL, candidates: CustomShapeCandidateStore, files: FileManager = .default) {
-        self.url = url; self.candidates = candidates; self.files = files
+    init(url: URL, candidates: CustomShapeCandidateStore, historicalCandidates: CustomShapeCandidateStore? = nil,
+         files: FileManager = .default) {
+        self.url = url; self.candidates = candidates; self.historicalCandidates = historicalCandidates; self.files = files
     }
     convenience init(root: URL) {
         let authoring = root.deletingLastPathComponent().appendingPathComponent("custom-shape-authoring", isDirectory: true)
         self.init(url: authoring.appendingPathComponent("selected-assets.json"),
-                  candidates: CustomShapeCandidateStore(root: authoring.appendingPathComponent("candidates")))
+                  candidates: CustomShapeCandidateStore(root: CustomShapeAuthoringProvider.candidateDirectory(in: root)),
+                  historicalCandidates: CustomShapeCandidateStore(root: authoring.appendingPathComponent("candidates")))
     }
     /// The caller first checks any currently living body's existing content reference.
     /// Selection changes future startup choices, not an already instantiated body.
@@ -41,7 +44,15 @@ final class CustomShapeSelectedAssetsStore {
         try select([snapshot])
     }
     func select(_ snapshots: [CustomShapeCandidateStore.Snapshot], recoveredNames: [String: String] = [:]) throws {
-        let selections = try snapshots.map { try candidates.selection(for: $0) }
+        let selections = try snapshots.map { snapshot in
+            do { return try candidates.selection(for: snapshot) }
+            catch {
+                if let historicalCandidates, let selection = try? historicalCandidates.selection(for: snapshot) {
+                    return selection
+                }
+                throw error
+            }
+        }
         Self.lock.lock(); defer { Self.lock.unlock() }
         var record = try readRecord()
         record.update(selections, recoveredNames: recoveredNames)
@@ -60,11 +71,22 @@ final class CustomShapeSelectedAssetsStore {
     func loadSelected() throws -> [CustomShapeCandidateStore.Snapshot] {
         Self.lock.lock(); defer { Self.lock.unlock() }
         return try readRecord().selections.compactMap { selection in
-            do { return try candidates.load(selection: selection) }
+            do { return try load(selection) }
             catch {
                 NSLog("BalloonSpace: 已选自定义形状 %@ 无法读取，本次启动跳过：%@", selection.id.rawValue, String(describing: error))
                 return nil
             }
+        }
+    }
+    private func load(_ selection: CustomShapeCandidateStore.Selection) throws -> CustomShapeCandidateStore.Snapshot {
+        do { return try candidates.load(selection: selection) }
+        catch {
+            // An immutable selection verifies its revision and all file digests
+            // under either location, including results selected in older versions.
+            if let historicalCandidates, let snapshot = try? historicalCandidates.load(selection: selection) {
+                return snapshot
+            }
+            throw error
         }
     }
     func loadRecoveredNames() throws -> [String: String] {

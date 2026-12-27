@@ -649,6 +649,7 @@ struct AppSettings: Codable, Equatable {
     var autoInflatePlacement: GasPlacement = .nozzle
     /// 自动充气速率，mL/s。
     var autoInflateRateML: Double = 514.08
+    var continuousInflationMaxMultiplier: Double = 1
     /// 自动充气持续到极限（MAX）为止；关闭时停在标准状态。默认开启。
     var autoInflateToMax = true
     /// 窗口边界内缩，点（需求方2026-09-16）：系统给的窗口边界含一圈透明的阴影留白，
@@ -860,6 +861,7 @@ struct AppSettings: Codable, Equatable {
         d.nozzleLeakRateML = get(.nozzleLeakRateML, d.nozzleLeakRateML)
         d.autoInflatePlacement = get(.autoInflatePlacement, d.autoInflatePlacement)
         d.autoInflateRateML = get(.autoInflateRateML, d.autoInflateRateML)
+        d.continuousInflationMaxMultiplier = get(.continuousInflationMaxMultiplier, d.continuousInflationMaxMultiplier)
         d.autoInflateToMax = get(.autoInflateToMax, d.autoInflateToMax)
         d.windowBoundsInset = get(.windowBoundsInset, d.windowBoundsInset)
         d.maxSqueeze = get(.maxSqueeze, d.maxSqueeze)
@@ -948,6 +950,7 @@ struct AppSettings: Codable, Equatable {
         s.skinLeakRateML = max(s.skinLeakRateML, 1e-6)
         s.nozzleLeakRateML = max(s.nozzleLeakRateML, 1e-6)
         s.autoInflateRateML = max(s.autoInflateRateML, 1e-6)
+        s.continuousInflationMaxMultiplier = PhysicsSettings.checkedInflationMultiplier(s.continuousInflationMaxMultiplier)
         s.windowBoundsInset = min(max(s.windowBoundsInset, 0), 60)
         s.maxSqueeze = min(max(s.maxSqueeze, 0), 100)
         s.maxAreaDeficit = min(max(s.maxAreaDeficit, 0), 100)

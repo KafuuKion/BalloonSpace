@@ -17,6 +17,14 @@ enum CustomShapeAuthoringStatus: Equatable {
         case CustomShapeNeckCutGeometry.PreparationError.baseOffOuterBoundary,
              CustomShapeNeckCutGeometry.PreparationError.ambiguousProjection,
              CustomShapeNeckCutGeometry.PreparationError.axisNotOutward: return "nozzle_selection"
+        case CustomShapeNeckCutGeometry.PreparationError.invalidTopology,
+             CustomShapeStandardNeckBoundary.PreparationError.invalidBoundary:
+            return reasonPrefix + L("SVG轮廓或孔洞存在相交，或接入气嘴后轮廓无效。原草稿和已有结果已保留。")
+        case CustomShapeNeckCutGeometry.PreparationError.holeAffected,
+             CustomShapeStandardNeckBoundary.PreparationError.holeAffected:
+            return reasonPrefix + L("连接处与孔洞相交。请调整气嘴位置或切深，原草稿和已有结果已保留。")
+        case CustomShapeStandardNeckBoundary.PreparationError.unsupportedBodyTangent:
+            return reasonPrefix + L("此处轮廓无法平顺连接标准气嘴。请调整气嘴位置或切深后重试。")
         case CustomShapeStandardNeckBoundary.PreparationError.cutTooNarrow: return "cut_too_narrow"
         case let CustomShapeStandardNeckBoundary.PreparationError.transitionHeightLimit(height):
             let millimeters = (height * 10_000).rounded(.down) / 10
@@ -46,7 +54,7 @@ enum CustomShapeAuthoringStatus: Equatable {
         case .running: return L("正在生成并检查候选…")
         case .cancelling: return L("正在取消生成，等待任务结束…")
         case .cancelled: return L("生成已取消。原草稿和已有结果保留。")
-        case .completed: return L("已生成未认证候选。")
+        case .completed: return L("候选已生成。")
         case .refused(let code):
             switch code {
             case "provider_unconfigured", "provider_binding", "tool_configuration", "tool_drift", "runtime_binding": return L("受信任生成器未配置或已改变。请联系构建提供者，原草稿保留。")
@@ -79,14 +87,18 @@ struct CustomShapeGeneratedPreview: Sendable {
     let loops: [[Point]]
     let boundaryDisposition: CustomShapeBoundaryDisposition
     let usesRuntimeBody: Bool
+    let validationReport: CustomShapeV2Validation.Report?
     init(snapshot: CustomShapeCandidateStore.Snapshot, runtimeSession: CustomShapeRuntimeSession? = nil) throws {
         guard snapshot.stage == .generatedUncertified,
               let file = snapshot.bundle.files.first(where: { $0.role == .mesh }),
               file.bytes.count <= CustomShapeCandidateBundle.generatedPayloadByteLimit else { throw CustomShapeError.unavailable([]) }
+        validationReport = CustomShapeAuthoringProvider.validationReport(from: snapshot)
         // Read the same source-bound result used by generation routing. Historical
         // candidates without this diagnostic remain viewable and unclassified.
         struct MappingEvidence: Decodable { let packagedMeshSHA256: String; let rawMeshSHA256: String; let toolReceiptBytes: Data }
-        if let mapping = snapshot.bundle.files.first(where: { $0.role == .mappingRecipe }),
+        if validationReport != nil {
+            boundaryDisposition = .v3ValidationPassed
+        } else if let mapping = snapshot.bundle.files.first(where: { $0.role == .mappingRecipe }),
            let evidence = try? JSONDecoder().decode(MappingEvidence.self, from: mapping.bytes),
            evidence.packagedMeshSHA256 == CustomShapeDigest.sha256(file.bytes) {
             boundaryDisposition = .read(receipt: evidence.toolReceiptBytes, expectedMeshSHA256: evidence.rawMeshSHA256)

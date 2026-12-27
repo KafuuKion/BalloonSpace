@@ -226,6 +226,7 @@ final class SettingsStore {
         p.nozzleLeakRate = s.nozzleLeakRateML * 1e-6
         p.autoInflatePlacement = s.autoInflatePlacement
         p.autoInflateRate = s.autoInflateRateML * 1e-6
+        p.continuousInflationMaxMultiplier = s.continuousInflationMaxMultiplier
         p.autoInflateToMax = s.autoInflateToMax
         p.maxSqueezeSlider = s.maxSqueeze
         p.maxAreaDeficitSlider = s.maxAreaDeficit

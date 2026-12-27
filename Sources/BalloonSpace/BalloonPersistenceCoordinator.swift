@@ -23,6 +23,8 @@ struct WorldSessionArchive: Codable, Equatable {
         var sizeScale: Double
         var sizeMultiplier: Double
         var isPinned: Bool? = nil
+        // Optional so v3 archives created before inventory tracking remain readable.
+        var contents: BalloonContents? = nil
     }
 
     struct ConnectionEntry: Codable, Equatable {
@@ -233,7 +235,8 @@ final class BalloonPersistenceCoordinator {
                 neckSoftnessDefault: b.neckSoftnessDefault,
                 sizeScale: b.sizeScale,
                 sizeMultiplier: b.sizeMultiplier,
-                isPinned: b.isPinned
+                isPinned: b.isPinned,
+                contents: b.contents
             ))
         }
 
@@ -275,12 +278,13 @@ final class BalloonPersistenceCoordinator {
         )
     }
 
-    static func restoreCommands(from archive: WorldSessionArchive, limit: Int) -> [WorldCommand] {
+    static func restoreCommands(from archive: WorldSessionArchive) -> [WorldCommand] {
         var cmds: [WorldCommand] = []
         if let species = GasSpecies(rawValue: archive.nextGasSpeciesID) {
             cmds.append(.setNextGas(species: species))
         }
-        let restoredBalloons = Array(archive.balloons.prefix(max(0, limit)))
+        // A lower birth limit must not truncate an existing world or change connection indices.
+        let restoredBalloons = archive.balloons
         var pinnedIndices: [Int] = []
         for (i, b) in restoredBalloons.enumerated() {
             let shape = BalloonShape(rawValue: b.shape) ?? .round
@@ -299,7 +303,8 @@ final class BalloonPersistenceCoordinator {
                 neckSoftnessOverride: b.neckSoftnessOverride,
                 neckSoftnessDefault: b.neckSoftnessDefault,
                 sizeScale: b.sizeScale,
-                sizeMultiplier: b.sizeMultiplier
+                sizeMultiplier: b.sizeMultiplier,
+                contents: b.contents
             ))
             if b.isPinned == true { pinnedIndices.append(i) }
         }
@@ -334,8 +339,8 @@ final class BalloonPersistenceCoordinator {
     func startupCommands(settings: AppSettings, availableShapes: [BalloonShape],
                          resolveDecor: (BalloonShape) -> BalloonDecor,
                          random: inout RandomSource) -> [WorldCommand] {
-        if !settings.resetCountOnLaunch, let archive = loadArchive(), !archive.balloons.isEmpty {
-            return Self.restoreCommands(from: archive, limit: settings.maxBalloonCount)
+        if !settings.resetCountOnLaunch, let archive = loadArchive() {
+            return Self.restoreCommands(from: archive)
         }
         let count = max(0, min(settings.defaultBalloonCount, settings.maxBalloonCount))
         guard count > 0, !availableShapes.isEmpty else { return [] }
