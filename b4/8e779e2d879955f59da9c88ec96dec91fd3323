@@ -1,0 +1,177 @@
+Sources/BalloonSolverV3/SolverV3RuntimeWorld.swift
+  s_8076cf6aae6438::t_5b2adc9fc09c22 425-428
+  s_8076cf6aae6438::t_8f92616c126fef 538
+  s_8076cf6aae6438::t_7c4080220fed57 536,560-561
+  s_8076cf6aae6438::t_38ac0b927535df 429-431
+Sources/BalloonSpace/ConnectionInteractionRequest.swift
+  s_8076cf6aae6438::t_7c4080220fed57 17,27-31
+Sources/BalloonSpace/Localization+Japanese.swift
+  s_8076cf6aae6438::t_f26c13231102c6 695-707
+Sources/BalloonSpace/CustomShapeSelectedAssetsStore.swift
+  s_8076cf6aae6438::t_6e10b05edf68e2 29,31-33,38-39,47-55,74,81-89
+packaging/liquid/build-profile.json
+  s_8076cf6aae6438::t_12632d13847bbb 134
+Tests/BalloonSpaceAppTests/SessionInventoryRegressionTests.swift
+  s_8076cf6aae6438::t_49a7160f25a2d8 103-138
+  s_8076cf6aae6438::t_abc1c678c60443 157-175
+  s_8076cf6aae6438::t_a70ce985e74455 1-102,139-156
+Sources/BalloonCore/PhysicsSettings.swift
+  s_8076cf6aae6438::t_38ac0b927535df 251
+  s_8076cf6aae6438::t_6f4d5d63e1e98d 163-188
+Sources/BalloonSpace/CustomShapeV2Validation.swift
+  s_8076cf6aae6438::t_09d5c34dd5e37b 1-41,43-92,94-151
+  s_8076cf6aae6438::t_5630cf7a748166 93
+  s_8076cf6aae6438::t_88268214d5b17c 42
+Tests/BalloonSolverV3Tests/WetHydrostaticsTests.swift
+  s_8076cf6aae6438::t_7da7144a7fc979 29-148
+  s_8076cf6aae6438::t_aa3332c3d08b3d 188-189,191
+  s_8076cf6aae6438::t_10e454d196e64f 190,192,233-234
+Sources/BalloonSpace/MenuStructure.swift
+  s_8076cf6aae6438::t_2ebb48547a1a45 22-24
+Sources/BalloonSpace/SettingsTabs.swift
+  s_8076cf6aae6438::t_6f4d5d63e1e98d 387-390,404
+Sources/BalloonSpace/SettingsStore.swift
+  s_8076cf6aae6438::t_6f4d5d63e1e98d 229
+packaging/Info.plist
+  s_8076cf6aae6438::t_5b2adc9fc09c22 61,63
+Sources/BalloonSolverV3/SolverV3RuntimeWorld+ForcesAndRetreat.swift
+  s_8076cf6aae6438::t_d6d2fccd04e6f1 159,294-295
+  s_8076cf6aae6438::t_370d33afd3882d 268-278
+Sources/BalloonSpace/BalloonSimulationCoordinator.swift
+  s_8076cf6aae6438::t_acbc3576d48d0f 415-417
+Sources/BalloonSolverV3/V3RopeChain.swift
+  s_8076cf6aae6438::t_10bb28391327f8 14
+  s_8076cf6aae6438::t_0dc1ff663abdae 15-18,20-21,35,49,173,184-185,187-188,191-192,194-202,206-208,213-215,221-222,224,230-232,234,239-241,243
+  s_8076cf6aae6438::t_f87d68fab1490b 203-204,329,331-332,335-336,355
+  s_8076cf6aae6438::t_7c4080220fed57 220,237
+  s_8076cf6aae6438::t_817ede41fb5c06 244-249,257,260-261,278-280,282-283,285-287,315-316,319-321,356,358-359,363-364,366-368,370,375-377,379
+  s_8076cf6aae6438::t_8f92616c126fef 19,193,223,225-227,235-236,238,242,380
+  s_8076cf6aae6438::t_9646cfdcdd4006 174-183,186,228-229,233,250-256,258-259,262-277,281,284,288-314,317-318,322-328,330,333-334,337-354,357,360-362,365,369,371-374,378
+Sources/BalloonSpace/IPCCommands.swift
+  s_8076cf6aae6438::t_5b2adc9fc09c22 6,231-235
+Sources/BalloonSpace/CustomShapeRuntimeSnapshotAdapter.swift
+  s_8076cf6aae6438::t_47e9e85d5c8d09 14-21
+Sources/BalloonSpace/CustomShapeGenerationPreparation.swift
+  s_8076cf6aae6438::t_579942f3b519ab 121
+Sources/BalloonSolverV3/SolverV3RuntimeWorld+Commands.swift
+  s_8076cf6aae6438::t_2ebb48547a1a45 78-84,90-91
+  s_8076cf6aae6438::t_a6670602442b5f 88,1077,1226
+  s_8076cf6aae6438::t_8e1972b1d2e336 948,1021-1027,1032-1035
+  s_8076cf6aae6438::t_c1d4379ff4a5c1 15,45,51,129-134,509-515,561,691,694-696,721,791-799,833-839,841-847,849
+  s_8076cf6aae6438::t_5b2adc9fc09c22 704-705,707,840
+  s_8076cf6aae6438::t_1bee9069589def 1047-1056,1062,1074-1076,1078-1089,1092
+  s_8076cf6aae6438::t_d6d2fccd04e6f1 392,398
+  s_8076cf6aae6438::t_aa3332c3d08b3d 1100-1102,1110-1112,1137,1155
+  s_8076cf6aae6438::t_6f4d5d63e1e98d 1135-1136,1138,1154,1156
+  s_8076cf6aae6438::t_fa703d4a87f279 1139-1140
+  s_8076cf6aae6438::t_c791129660f467 1215,1225,1227-1229,1231-1234,1237,1243-1246
+  s_8076cf6aae6438::t_49a7160f25a2d8 706,720,722-723
+Tests/BalloonSolverV3Tests/AutoTieRegressionTests.swift
+  s_8076cf6aae6438::t_ec8aa35b650a74 1-44
+Sources/BalloonSpace/CustomShapeBoundaryDisposition.swift
+  s_8076cf6aae6438::t_5cb78917c4a8cf 6
+Sources/BalloonSpace/CustomShapeStandardNeckBoundary.swift
+  s_8076cf6aae6438::t_672c91f359b935 286-287
+Sources/BalloonSpace/AppSettings.swift
+  s_8076cf6aae6438::t_6f4d5d63e1e98d 652,864,953
+Sources/BalloonSolverV3/SolverV3Balloon+SelfContactAndHydrostatics.swift
+  s_8076cf6aae6438::t_a79dd386da84ab 518,540-544,615-631,633-641,647-657,802
+Sources/BalloonSpace/NC7StableValidation.swift
+  s_8076cf6aae6438::t_6f4d5d63e1e98d 124-126
+Sources/BalloonSolverV3/SolverV3Balloon.swift
+  s_8076cf6aae6438::t_2ebb48547a1a45 54-57
+  s_8076cf6aae6438::t_06c11cbed9306c 942,952,964,967,986,991,995,998
+Sources/BalloonCore/GasRegistry.swift
+  s_8076cf6aae6438::t_38ac0b927535df 107
+Tests/BalloonSolverV3Tests/RopeRoutingRegressionTests.swift
+  s_8076cf6aae6438::t_65674962894119 79-97
+  s_8076cf6aae6438::t_1575756dc1eb1f 98-119
+  s_8076cf6aae6438::t_7c4080220fed57 2,67-69,73-76
+  s_8076cf6aae6438::t_fda78538219ac6 1,3-66,70-72,77-78,120-154
+Sources/BalloonSpace/WorldPersistence.swift
+  s_8076cf6aae6438::t_38ac0b927535df 300
+Tests/BalloonSpaceAppTests/Phase3CoordinatorIntegrationTests.swift
+  s_8076cf6aae6438::t_38ac0b927535df 88,93,100
+Tests/BalloonSpaceAppTests/Phase4WetAndSVGTests.swift
+  s_8076cf6aae6438::t_38ac0b927535df 111
+  s_8076cf6aae6438::t_aa3332c3d08b3d 112,115
+Sources/BalloonSpace/AppDelegate+SettingsAndFiles.swift
+  s_8076cf6aae6438::t_12632d13847bbb 368-372,403-406,410
+  s_8076cf6aae6438::t_d6d2fccd04e6f1 476,478-480
+  s_8076cf6aae6438::t_acbc3576d48d0f 366,373,376,398-401,411-412
+  s_8076cf6aae6438::t_5b2adc9fc09c22 591-598
+Sources/BalloonMeshKit/SVGv2Pipeline.swift
+  s_8076cf6aae6438::t_1fc685e5b35760 111-154,156,179,186,190-192
+Sources/BalloonSpace/AppDelegate.swift
+  s_8076cf6aae6438::t_3bfd1c1c934ace 307
+  s_8076cf6aae6438::t_5b2adc9fc09c22 657-658
+  s_8076cf6aae6438::t_38ac0b927535df 272,281,1025,1032
+  s_8076cf6aae6438::t_acbc3576d48d0f 74-76
+  s_8076cf6aae6438::t_f6ec6e124ddc4a 93-98,286,304-306,308-312,315,655-656,943,948,965,1014-1018,1027,1033
+Sources/BalloonSpace/CustomShapeDraftWizard.swift
+  s_8076cf6aae6438::t_4a884145b2ce37 122-123,553,561-563
+Tests/BalloonSolverV3Tests/SolverV3RuntimeWorldTests.swift
+  s_8076cf6aae6438::t_6a7f20dfb68120 17-37
+  s_8076cf6aae6438::t_a70ce985e74455 54-59,61,66-71
+Sources/BalloonCore/WorldSnapshot.swift
+  s_8076cf6aae6438::t_7c4080220fed57 323-324,331-332,335
+  s_8076cf6aae6438::t_38ac0b927535df 70-85,128
+Sources/BalloonSpace/BalloonPersistenceCoordinator.swift
+  s_8076cf6aae6438::t_38ac0b927535df 26-27,238-239,281,286-287,306-307,342-343
+Tests/BalloonSolverV3Tests/OverMaxRegressionTests.swift
+  s_8076cf6aae6438::t_f9c0ec3493de39 97-102
+  s_8076cf6aae6438::t_dcd657ff80568f 1-96,103-124
+Tests/BalloonSpaceAppTests/OperationalPreferenceTests.swift
+  s_8076cf6aae6438::t_5b2adc9fc09c22 48-49
+Sources/BalloonSpace/CustomShapeAuthoringProvider.swift
+  s_8076cf6aae6438::t_917c6f00c679ab 82-85,89
+  s_8076cf6aae6438::t_8ea0424a167555 104,191-193
+  s_8076cf6aae6438::t_198b2255119991 36-50,62-63,69-72,74-81,86-88,90-99,112-124,141-142,144-145,157,180-181,187,194-224
+Sources/BalloonSpace/CustomShapeGeometryInput.swift
+  s_8076cf6aae6438::t_c6659a31b2e722 83-90
+  s_8076cf6aae6438::t_bbf942cd57b801 28-29,163,176-183,186
+Sources/BalloonSpace/Localization.swift
+  s_8076cf6aae6438::t_36090cfa968197 726-738
+Tests/BalloonSpaceAppTests/PressureInputIntegrationTests.swift
+  s_8076cf6aae6438::t_94c85c172c53b6 33-57
+  s_8076cf6aae6438::t_e21c89d53e5346 1-32,58-149
+Tests/BalloonCoreTests/LatexPropertiesTests.swift
+  s_8076cf6aae6438::t_49a7160f25a2d8 29-36
+Sources/BalloonSpace/CustomShapeAuthoringUI.swift
+  s_8076cf6aae6438::t_5b8499c191f8c4 99-101
+  s_8076cf6aae6438::t_adc6788893daa1 20-27,57,90,95
+Sources/BalloonSolverV3/MaterialModel.swift
+  s_8076cf6aae6438::t_12652db8535f29 104,106,109-112,114-116,119-125,131,147-148,151
+Sources/BalloonSpace/NC7AppliedSettings.swift
+  s_8076cf6aae6438::t_6f4d5d63e1e98d 65
+Tests/BalloonSolverV3Tests/PressureAmplificationRegressionTests.swift
+  s_8076cf6aae6438::t_86544d8abc6878 1-93,113-139
+  s_8076cf6aae6438::t_d6d2fccd04e6f1 94-112
+Sources/BalloonCore/WorldCommand.swift
+  s_8076cf6aae6438::t_38ac0b927535df 150
+  s_8076cf6aae6438::t_d6d2fccd04e6f1 195
+Tests/BalloonSpaceAppTests/SVGImportRegressionTests.swift
+  s_8076cf6aae6438::t_fae0c690c7bb9b 49,58
+  s_8076cf6aae6438::t_625859d5ec24ef 54
+  s_8076cf6aae6438::t_5be9a1f5f0ac91 112-138
+  s_8076cf6aae6438::t_efb42df4a13aa0 1-48,50-53,55-57,59-111,139-153
+Tests/BalloonSolverV3Tests/ContinuousInflationTests.swift
+  s_8076cf6aae6438::t_aa3332c3d08b3d 47-48
+  s_8076cf6aae6438::t_abc1c678c60443 1-46,49-66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.57-trip",
+  "base_commit_sha": "b48e779e2d879955f59da9c88ec96dec91fd3323",
+  "prompts": {},
+  "sessions": {
+    "s_8076cf6aae6438": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b01f-cd79-73a1-bf32-2466bb68c882",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Kafuu Kion <kafuu.kion@gmail.com>"
+    }
+  }
+}
