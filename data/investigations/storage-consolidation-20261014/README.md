@@ -1,12 +1,12 @@
 # BalloonSpace 本机工作区整合 — 2026-10-14
 
-2026-11-04 的两项不可恢复删除候选经用户分别批准后于 2026-11-05 删除：[审阅与影响](OID-SNAPSHOT-DELETION-REVIEW-20261104.md)、[执行及空间回执](DELETION-RECEIPT-OID-OLD-ZIP-20261105.md)。此前 `report/` 下的同名链接指向该审阅单移动前的位置；冻结历史回执中的旧路径保持原样。
+2026-11-04 的两项不可恢复删除候选经用户分别批准后于 2026-11-05 删除：[审阅与影响](../../indexes/recovery-20261226.md#file-26)、[执行及空间回执](../../indexes/recovery-20261226.md#file-22)。此前 `report/` 下的同名链接指向该审阅单移动前的位置；冻结历史回执中的旧路径保持原样。
 
-2026-11-05 两棵工作树的[清理证据清单](WORKTREE-CLEANUP-MANIFEST-20261105.md)保留本机逐路径身份；首次 Drive 上传遭拒，用户授权后一次重试成功，远端元数据已核，原始字节回读仍受传输限制而未核验。
+2026-11-05 两棵工作树的[清理证据清单](../../indexes/recovery-20261226.md#file-28)保留本机逐路径身份；首次 Drive 上传遭拒，用户授权后一次重试成功，远端元数据已核，原始字节回读仍受传输限制而未核验。
 
-2026-11-06 的[启动夹具 probe 与 module-cache 精确审阅及执行回执](STARTUP-FIXTURE-REVIEW-20261106.json)记录用户批准、owner 释放、128 个文件的身份、删除结果与共享卷空间观察；B168 原库、模块和 host 的整体预留不在删除范围。
+2026-11-06 的[启动夹具 probe 与 module-cache 精确审阅及执行回执](../../indexes/recovery-20261226.md#file-27)记录用户批准、owner 释放、128 个文件的身份、删除结果与共享卷空间观察；B168 原库、模块和 host 的整体预留不在删除范围。
 
-根 `handover/` 的[迁移预检](HANDOVER-MIGRATION-PREFLIGHT-20261106.md)记录负责人范围释放与用户改动；后续无覆盖同卷迁移和当前入口修复见[迁移回执](HANDOVER-MIGRATION-RECEIPT-20261106.md)，不声称释放空间。
+根 `handover/` 的[迁移预检](../../indexes/recovery-20261226.md#file-24)记录负责人范围释放与用户改动；后续无覆盖同卷迁移和当前入口修复见[迁移回执](../../indexes/recovery-20261226.md#file-25)，不声称释放空间。
 
 最终本机整理验收通过；活动Donut主题、7个托管工作树及具体异地发布待办见下文。
 
@@ -46,7 +46,7 @@ BalloonSpace-data/                        build/（版本化交付物；用途�
 
 [原生Git守恒](git-maintenance/README.md)：61,814个原对象全部保留，61,813个松散副本由新pack完整代表；refs/reflogs、34组admin/index、603个GitAI引用及dangling集合守恒，严格pack检查、隔离对象恢复与fsck通过。没有可达性/年龄expiry、历史改写、worktree remove/prune。原生文件分配计量减少1,423,773,696 B，与物理回收分开。
 
-[工作树保全](worktree-lifecycle/README.md)保存245个baseline外独立commit、dirty patch、untracked/ignored值、原index、branch/HEAD及macOS metadata。26个普通/历史原件和成功重建副本已经退役；7个托管原件等待管理方受支持释放，不能按普通目录处理。[Drive重组索引](report/drive-backup/reassembly-manifest.json)包括真实新鲜下载验证及完整恢复recipe，最终证据包SHA为 `a6a92e3160ea91aea59e5145a04b7626cd074f78c396c75786d8443bedd4e890`。
+[工作树保全](worktree-lifecycle/README.md)保存245个baseline外独立commit、dirty patch、untracked/ignored值、原index、branch/HEAD及macOS metadata。26个普通/历史原件和成功重建副本已经退役；7个托管原件等待管理方受支持释放，不能按普通目录处理。[Drive重组索引](../../indexes/recovery-20261226.md#file-38)包括真实新鲜下载验证及完整恢复recipe，最终证据包SHA为 `a6a92e3160ea91aea59e5145a04b7626cd074f78c396c75786d8443bedd4e890`。
 
 [GitAI冷保存](../../archives/gitai-current-preservation-20261014/README.md)按不透明字节保全历史日志，使用手动原路径重载门禁。安装的1.4.49-trip不会自动查找 `data/archives`；将来checkout/reset到相应历史上下文前须先按精确recipe恢复，不覆盖现存日志。最大的74262历史日志2,509,352,410 B已保存为174,769,308 B冷包，真实恢复与独立metadata/hash审阅通过，原件与测试副本已按Stage12删除。其余6批共2,815,607,532 B已完整保存为404,607,328 B冷载体并实际恢复，271个历史单位已退役，六批post-move独立核验及Stage14精确删除回执已关闭。活动GitAI日志正文降至2,583,758 B；这是日期化当前上下文，不是永久零增长保证。4,209个精确重复blob的private-write COW表示已完成；未改变全局GitAI服务、queue或制造消费marker。
 
@@ -60,17 +60,17 @@ BalloonSpace-data/                        build/（版本化交付物；用途�
 
 [最终独立预防验证](report/prevention-final-independent/README.md)记录测试、实际扫描与剩余7棵托管树警告。107处属性恢复helper缩进错误已修复并保留逐项前后SHA和原始preimage；生成模板与只读checker均加入语法检查。独立命令测试另发现目的目录GID继承条件，133个当前标准恢复入口已全部执行修正后的实际命令，展开62,076,913,350 B、358,910个Source成员与602个扩展属性全部通过；3个完整封装App严格签名通过，14个历史诊断App保留其原本未封装限制、精确MachO严格签名通过。完整范围及旧失败记录见[独立恢复验收](report/standalone-restore-acceptance/README.md)。`.gitignore` 排除大证据、冷载体和完整forensic清单；`.git-ai-ignore` 排除生成cache/交付/归档和本次forensic材料，NC7导出writer也已修复为 `data/exports`。安装二进制的递归glob调用路径已静态核对，未冒称实际checkpoint runtime捕获测试通过。
 
-[正常Git路径整合回执](root/git-normal-integration-completed.json)记录最终提交身份、暂存范围及未改动的产品基线；提交后的产品源码核对单独保存。父任务cloud接回使用[本机整合增量](cloud/LOCAL-CONSOLIDATION-DELTA-20261014.md)，保留最新cloud身份，不覆盖后续实验。
+[正常Git路径整合回执](../../indexes/recovery-20261226.md#file-47)记录最终提交身份、暂存范围及未改动的产品基线；提交后的产品源码核对单独保存。父任务cloud接回使用[本机整合增量](cloud/LOCAL-CONSOLIDATION-DELTA-20261014.md)，保留最新cloud身份，不覆盖后续实验。
 
 ## 剩余边界
 
-[具体剩余动作](approval-only-actions.json)包含7个受保护托管树的受支持管理释放、精确GitAI包的可选Drive上传、88,084 B的133归档恢复修正说明包上传，以及39,896 B的Donut v2补充元数据上传。两份小包均在本机完整通过；三项上传各被自动审批两次拒绝，已请求精确文件/目的地批准，没有改用其他路线。用户直接批准本次空间释放删除，只在 `__deprecated`/本任务tmp边界执行；未直接删除其他文件。常规10 GiB余量仍是未来默认；临时5 GiB许可只限这次任务。[重启准备记录](report/reboot-readiness.json)列出任务暂存处置及持久恢复位置，没有执行重启或处理其他项目tmp。
+[具体剩余动作](approval-only-actions.json)包含7个受保护托管树的受支持管理释放、精确GitAI包的可选Drive上传、88,084 B的133归档恢复修正说明包上传，以及39,896 B的Donut v2补充元数据上传。两份小包均在本机完整通过；三项上传各被自动审批两次拒绝，已请求精确文件/目的地批准，没有改用其他路线。用户直接批准本次空间释放删除，只在 `__deprecated`/本任务tmp边界执行；未直接删除其他文件。常规10 GiB余量仍是未来默认；临时5 GiB许可只限这次任务。[重启准备记录](../../indexes/recovery-20261226.md#file-40)列出任务暂存处置及持久恢复位置，没有执行重启或处理其他项目tmp。
 
-自动审批两次拒绝将174,769,308 B的不透明GitAI历史包上传到Drive Dot文件夹 `1GaEFgUAmCHPVAspTwaa_6Kg4rfQKR1Wx`，理由是通用上传批准未明确覆盖此敏感正文。已停止该上传及替代路线；本机完整保存和真实恢复不受影响，不声称有异地备份。精确行动和两次原始理由见[阻断回执](report/drive-backup/gitai-upload-blocker-20261014.json)。
+自动审批两次拒绝将174,769,308 B的不透明GitAI历史包上传到Drive Dot文件夹 `1GaEFgUAmCHPVAspTwaa_6Kg4rfQKR1Wx`，理由是通用上传批准未明确覆盖此敏感正文。已停止该上传及替代路线；本机完整保存和真实恢复不受影响，不声称有异地备份。精确行动和两次原始理由见[阻断回执](../../indexes/recovery-20261226.md#file-37)。
 
 ## Codex 六日期目录整理跟进（2026-10-15）
 
-本跟进报告记录 `~/Documents/Codex` 六个指定日期目录的局部清理状态、精确可清理候选和仍保留路径；它不扩展或取代本项目 2026-10-14 本机整合验收。Oct05 attempt-01 的 347 个完整成员已有 attempt-02 覆盖，因此其截断归档文件技术上可清理但未删除。Oct08 successor 没有受管理工作树证据，当前唯一待核实事项是 owner、reservation 和是否仍活动/会恢复使用。详见[六日期清理验收报告](report/codex-six-date-cleanup-acceptance-20261015.md)。
+本跟进报告记录 `~/Documents/Codex` 六个指定日期目录的局部清理状态、精确可清理候选和仍保留路径；它不扩展或取代本项目 2026-10-14 本机整合验收。Oct05 attempt-01 的 347 个完整成员已有 attempt-02 覆盖，因此其截断归档文件技术上可清理但未删除。Oct08 successor 没有受管理工作树证据，当前唯一待核实事项是 owner、reservation 和是否仍活动/会恢复使用。详见[六日期清理验收报告](../../indexes/recovery-20261226.md#file-36)。
 
 ## Oct03 shared Git recovery follow-up (2026-10-15)
 
@@ -78,13 +78,13 @@ The two Oct03 shared Git stores now have independently restored local carriers a
 
 ## 2026-10-22 bounded project growth review
 
-The [project-only growth review](report/storage-growth-20261022/README.md) distinguishes current cache/output growth, protected R141/Soft reservations, existing cold carriers and pending exact-path permanent deletion candidates. One stopped scene-native validation copy was no-clobber moved into `__deprecated/storage-growth-20261022-01/`; the [receipt](report/storage-growth-20261022/move-receipt.json) records 0 B physical reclamation and the live old-to-current mapping. No native Git objects, active caches, product source or shared cloud state were changed.
+The [project-only growth review](../../indexes/recovery-20261226.md#file-43) distinguishes current cache/output growth, protected R141/Soft reservations, existing cold carriers and pending exact-path permanent deletion candidates. One stopped scene-native validation copy was no-clobber moved into `__deprecated/storage-growth-20261022-01/`; the [receipt](../../indexes/recovery-20261226.md#file-45) records 0 B physical reclamation and the live old-to-current mapping. No native Git objects, active caches, product source or shared cloud state were changed.
 
 ### Approved execution completed, 2026-10-22
 
-The exact four retired directories plus223 historical compiler-cache subdirectories were approved and permanently deleted:227/227 completed, no failures or expanded scope. The [current execution/space result](report/storage-growth-20261022/APPROVED-CLEANUP-RESULT.md) and [exact receipt](report/storage-growth-20261022/approved-delete-execution-receipt.json) supersede prior pending/move-only status.13,095,063,552B of path allocation disappeared; volume free space did not show a matching13GB gain, so physical reclamation is not equated with that path amount. Currentr140, source/raw/pins/accurate binaries/frozen states and nativeGit remain retained.
+The exact four retired directories plus223 historical compiler-cache subdirectories were approved and permanently deleted:227/227 completed, no failures or expanded scope. The [current execution/space result](../../indexes/recovery-20261226.md#file-41) and [exact receipt](../../indexes/recovery-20261226.md#file-44) supersede prior pending/move-only status.13,095,063,552B of path allocation disappeared; volume free space did not show a matching13GB gain, so physical reclamation is not equated with that path amount. Currentr140, source/raw/pins/accurate binaries/frozen states and nativeGit remain retained.
 
-Read-only post-delete diagnosis found three pre-deletion Time Machine snapshots on the Data volume, all purgeable, while project deleted-open handles had zero matches. This is the strongest concrete retained-reference evidence for absent volume-free gains; exact snapshot/clone byte attribution remains unmeasured. [Bounded snapshot/space diagnosis](report/storage-growth-20261022/POST-DELETE-SPACE-DIAGNOSIS.md) records names/UUIDs, time conversion, container metrics, one delayed df recheck and the separate authorization boundary for any volume-wide snapshot action. No snapshot or setting changed.
+Read-only post-delete diagnosis found three pre-deletion Time Machine snapshots on the Data volume, all purgeable, while project deleted-open handles had zero matches. This is the strongest concrete retained-reference evidence for absent volume-free gains; exact snapshot/clone byte attribution remains unmeasured. [Bounded snapshot/space diagnosis](../../indexes/recovery-20261226.md#file-42) records names/UUIDs, time conversion, container metrics, one delayed df recheck and the separate authorization boundary for any volume-wide snapshot action. No snapshot or setting changed.
 
 
 ## 旧报告正文冷保存（2026-10-30）
@@ -93,4 +93,4 @@ Read-only post-delete diagnosis found three pre-deletion Time Machine snapshots 
 
 ## 2026-11-07 本机完整清理范围结算
 
-[实际覆盖、11份回读ZIP去重、恢复映射及保留/待批边界](FULL-CLEANUP-CLOSEOUT-20261107.md)。逻辑删除20,285,150B；paired df净变−86,016B，不称独占物理回收。C20/R25/domain批次仍未批。
+[实际覆盖、11份回读ZIP去重、恢复映射及保留/待批边界](../../indexes/recovery-20261226.md#file-23)。逻辑删除20,285,150B；paired df净变−86,016B，不称独占物理回收。C20/R25/domain批次仍未批。

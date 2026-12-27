@@ -1,6 +1,6 @@
 # BalloonSpace
 
-macOS桌面软体气球项目。1.5.x 生产线冻结在 1.5.17 build43；2D 引擎自 2026-12-02 起在分支 `claude/2d-continuation` 上续做，进度入口是 [HANDOFF-PROGRESS.md](HANDOFF-PROGRESS.md)。当前状态、源码身份和下一步统一见[PROJECT_STATUS.md](PROJECT_STATUS.md)。
+BalloonSpace是运行在macOS桌面的软体气球应用。当前版本为2.0.2 build 178，使用V3二维求解器。当前进展见[项目状态](PROJECT_STATUS.md)，历史记录见[交接进展](HANDOFF-PROGRESS.md)。
 
 ## 从这里开始
 
@@ -14,16 +14,24 @@ macOS桌面软体气球项目。1.5.x 生产线冻结在 1.5.17 build43；2D 引
 
 `Sources/`和`Tests/`保存产品源码、测试源码及固定夹具；产品资源与艺术源分别位于`Resources/`和`balloon-assets/`。过程资料、实验条件、结果和冷数据按`data/README.md`归题。普通临时测试输出使用系统临时目录。
 
-`build/`不入 Git，内容随机器不同：原 Mac 上保留1.2.2比较基线、1.3.0正式交付和1.5.17候选；2D 线的 dev 包由 `scripts/build_app.sh` 生成。当前SVGNext打包身份由`packaging/SVGNext-Info.plist`与`packaging/liquid/build-profile.json`确定；其他profile保留各自来源身份。
+## 构建与验证
 
-开发恢复时按现行profile选择构建、测试或运行入口。构建前先查对应说明与输入；临时缓存按项目规范生成。旧实验的代码、条件与结论通过历史入口查询。
+在macOS 26或更高版本上，从仓库根目录运行。版本号见[Info.plist](packaging/Info.plist)，源码清单见[编译配置](packaging/liquid/build-profile.json)。
 
-当前保留范围见[本机审计](data/indexes/local-audit-20261219.md)。旧资料按[Drive冷存索引](data/indexes/cold-archive-20261219.md)恢复，既有Git映射见[11月整理报告](data/investigations/project-cleanup-audit-20261115/FINAL-REPORT.md)。`__deprecated/`可随时清空。
+```bash
+bash scripts/dev/run_release_tests.sh
+BALLOON_SWIFTPM_SCRATCH_PATH="$TMPDIR/balloonspace-build" bash scripts/build_app.sh release
+```
 
-### CLI（SVG QA 候选）
+App输出到`build/BalloonSpace-2.0.2.app`。Git忽略本机构建产物。旧资料恢复见[12月26日索引](data/indexes/recovery-20261226.md)和[12月19日索引](data/indexes/cold-archive-20261219.md)。
 
-签包构建包含 `Contents/MacOS/balloonctl`。本候选的每次运行有独立的
-`product-use/current-control.json`；从**要控制的运行**取其中的 `socket`，
-再调用 `balloonctl list --socket "$socket" --raw` 或
-`balloonctl settings.get --key defaultBalloonCount --socket "$socket"`。
-不指定控制口不会误连旧版应用，旧版 CLI 的默认路径不变。
+## 命令行
+
+启动App后，使用包内的`balloonctl`查看运行状态和当前设置。多个版本共用默认控制接口时，先核对`ping`返回的提交号。
+
+```bash
+ctl=build/BalloonSpace-2.0.2.app/Contents/MacOS/balloonctl
+"$ctl" ping --raw
+"$ctl" list --raw
+"$ctl" settings.get --key continuousInflationMaxMultiplier
+```

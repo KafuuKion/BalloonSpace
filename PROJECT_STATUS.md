@@ -1,6 +1,8 @@
 # BalloonSpace当前状态
 
-本页记录 BalloonSpace 2D。2026-12-26 已完成 **BalloonSpace 正式发布版 `2.0.1 build 177`（Tag `v2.0.1`，正式 Bundle ID `dev.kion.balloonspace`）**：全量修复深度代码审计的全部 9 项 P0、12 项 P1 与 3 组 P2 问题，并切换为正式发布身份 [build/BalloonSpace-2.0.1.app](build/BalloonSpace-2.0.1.app)。历史 1.5.x 记录保留于下方。
+## 当前版本 2.0.2 build 178（2026-12-27）
+
+修复9组需求，新增按气量逐球调整的持续充气倍率，默认1倍。Release全量回归233项通过，0失败、0跳过。7种内置气球合计1,680帧的顶点和气量与2.0.1逐字节一致。成品路径、复测和实机验证范围见[2.0.2版本记录](docs/releases/2.0.2.md)，历史资料见[恢复索引](data/indexes/recovery-20261226.md)。
 
 现行需求与约束见[确认需求](docs/requirements/confirmed-current.md)、[约束](docs/requirements/constraints.md)、[长期用户要求](docs/requirements/user-guidance-20261030/README.md)与 [V3 重构蓝图与约束](docs/refactor/v3-refactor-blueprint-and-constraints.md)。
 
@@ -29,13 +31,13 @@
 
 ## 2D接续线
 
-2026-12-19本机当前候选为[1.5.113 build 163](build/BalloonSpace-SVGNextCandidate-1.5.113.app)，产品提交`29e3ab748`，交接提交`fce6ba8a8`。详见[当前进度](HANDOFF-PROGRESS.md)和[受压轮廓及充气连续性验收](data/investigations/neck-pressure-20261212/p7/README.md)。SVG继续暂缓。
+2026-12-19本机当前候选为[1.5.113 build 163](data/indexes/recovery-20261226.md#file-02)，产品提交`29e3ab748`，交接提交`fce6ba8a8`。详见[当前进度](HANDOFF-PROGRESS.md)和[受压轮廓及充气连续性验收](data/investigations/neck-pressure-20261212/p7/README.md)。SVG继续暂缓。
 
 [本机项目审计](data/indexes/local-audit-20261219.md)记录本次清理范围和核验结果。旧资料按[Drive冷存索引](data/indexes/cold-archive-20261219.md)恢复，项目可独立于回收目录运行。
 
 ### 1.5.111历史验收
 
-12-12 P5 Release定向矩阵48项中47项通过、1项失败；Rabbit-Cookie贴地自交留待另批算法处理，SVG本轮暂缓。本机正式Release候选包为[build/BalloonSpace-SVGNextCandidate-1.5.111.app](build/BalloonSpace-SVGNextCandidate-1.5.111.app)，从基于Revision `57a1ca1d2`的未提交工作树构建，以`release_inputs_sha256=a7c1f5c7a3bd3cc3863f9a6b45e4df3a1e1c2b9cdd14d4d25ee16e3e357bf533`识别。12-15补充Release回归测试`--skip-build`运行48项、10个suite，48/48通过，用时50.985秒；与12-12 P5矩阵分开记录。候选本机adhoc签名和包内runtime核验通过，当前未发布。隔离App在本机单屏两段12秒窗口中，三球稳定时behind和normal各为59.42帧/秒，Notes充气时behind和normal各为59.75帧/秒；重启恢复精确，ID4 Notes在重启后充至标准气量，两次均正常退出。未做硬件压力输入或鼠标/键盘交互。回执、截屏、存档和适用范围见[接手进展](HANDOFF-PROGRESS.md)及[候选验收记录](data/build-evidence/dec15-b161-candidate/README.md)。
+12-12 P5 Release定向矩阵48项中47项通过、1项失败；Rabbit-Cookie贴地自交留待另批算法处理，SVG本轮暂缓。本机正式Release候选包为[build/BalloonSpace-SVGNextCandidate-1.5.111.app](data/indexes/recovery-20261226.md#file-01)，从基于Revision `57a1ca1d2`的未提交工作树构建，以`release_inputs_sha256=a7c1f5c7a3bd3cc3863f9a6b45e4df3a1e1c2b9cdd14d4d25ee16e3e357bf533`识别。12-15补充Release回归测试`--skip-build`运行48项、10个suite，48/48通过，用时50.985秒；与12-12 P5矩阵分开记录。候选本机adhoc签名和包内runtime核验通过，当前未发布。隔离App在本机单屏两段12秒窗口中，三球稳定时behind和normal各为59.42帧/秒，Notes充气时behind和normal各为59.75帧/秒；重启恢复精确，ID4 Notes在重启后充至标准气量，两次均正常退出。未做硬件压力输入或鼠标/键盘交互。回执、截屏、存档和适用范围见[接手进展](HANDOFF-PROGRESS.md)及[候选验收记录](data/indexes/recovery-20261226.md#file-06)。
 
 2026-12-06里程碑标签`2d-milestone-20261206`及当时的构建、验证范围见[发布说明](docs/releases/2d-milestone-20261206.md)。后续Milestone 1和2的实现及定向验证记录见[接手进展](HANDOFF-PROGRESS.md)和[历史记录](docs/handoff/2d-progress-log-20261202-20261207.md)。这些结果按各自测试范围使用。Dock栏体物理障碍排除Stack弹层，后方指针遮挡采样纳入弹层，见`WindowTracker.swift`和`DockFallbackTests.swift`。
 

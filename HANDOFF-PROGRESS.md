@@ -2,6 +2,8 @@
 
 本页是2D进度入口。现状和本轮实证记录在上方，历史条目按时间保留。
 
+2026-12-27已完成[2.0.2 build 178](docs/releases/2.0.2.md)的9组需求修复和持续充气倍率。当前状态见[项目状态](PROJECT_STATUS.md)，以下按时间保留历史记录。
+
 **旧条目在哪里**：2026-12-02 至 12-07 的全部条目已在 2026-12-07 原样移到 [docs/handoff/2d-progress-log-20261202-20261207.md](docs/handoff/2d-progress-log-20261202-20261207.md)，字节不变，可用 `git log --follow` 追溯。
 
 - 其他文件里写的「HANDOFF xx:xx 条」「HANDOFF-PROGRESS.md 某日条目」都指那个文件。

@@ -12,7 +12,7 @@
 
 # Cold archives and recovery index
 
-**2026-10-30 cleanup:** Some carriers listed below have been permanently removed from this Mac under approved cleanup. Package READMEs and receipts retain historical wording; check the [local carrier retirement ledger](../investigations/storage-consolidation-20261014/git-maintenance/approved-archive-carrier-retirements-20261030.json) and current locators before using a recovery recipe. Exact recovery of a removed carrier is not asserted.
+**2026-10-30 cleanup:** Some carriers listed below have been permanently removed from this Mac under approved cleanup. Package READMEs and receipts retain historical wording; check the [local carrier retirement ledger](../indexes/recovery-20261226.md#file-31) and current locators before using a recovery recipe. Exact recovery of a removed carrier is not asserted.
 
 This is the current entry point for archived project data. Use the linked recovery recipe and exact member/hash evidence. Historical source identity, test scope and integration status remain those recorded in each package; the presence of an archive is not release acceptance.
 
@@ -21,11 +21,11 @@ Useful recovery data remains outside the disposable root `__deprecated/`. A succ
 | Current package | Recovery entry | Reviewed scope |
 |---|---|---|
 | `balloonspace-b94-recovery-20261127` | [Drive第05组](../indexes/cold-archive-20261219.md) | build94签名包、源码增量与恢复记录。 |
-| [交互审计本地保留项](interaction-audit-20261129/) | [Drive第02及03组](../indexes/cold-archive-20261219.md) | 本地保留两个独立Git仓库和未归档原件。 |
+| [交互审计本地保留项](../indexes/recovery-20261226.md#file-03) | [Drive第02及03组](../indexes/cold-archive-20261219.md) | 本地保留两个独立Git仓库和未归档原件。 |
 | `g2-fluid-demonstrator-20261002` | [README.md](g2-fluid-demonstrator-20261002/README.md) | 310 regular files / 31,880,410 logical bytes; all 290 delivery-manifest entries and the complete source-tree inventory verified, with an independent full restore passed. Restore the preserved `source/task-2` tree using the linked metadata recipe and `verify_source_tree.py`. Limitation: the historical Codex worktree registration is prunable; unknown dirty/untracked data from that old worktree is not claimed recoverable. |
 | `managed-successor-source-evidence-20261008-20261015` | [README.md](managed-successor-source-evidence-20261008-20261015/README.md) | 4,142 work source/evidence files plus 17 unchanged original `.tar.xz` packages verified; original directory moved to the dated Codex `__deprecated` batch, not deleted. |
 | `codex-oct03-shared-git-recovery-20261015` | [README.md](codex-oct03-shared-git-recovery-20261015/README.md) | Two shallow shared Git stores independently restored: 37 refs/20,348 objects (including 3 unreachable) and 1 ref/16,711 objects; 12 exact dirty/untracked source files preserved. Worktree lifecycle unchanged. |
-| `nested-deprecated-20261015` | [Migration and recovery report](../investigations/storage-consolidation-20261014/report/nested-deprecated-20261015/README.md) | 57 reversible same-volume moves; all 3,035 deprecated index removals committed locally across eight repos; 32/32 ignore probes pass; evidence ZIP uploaded to Dot and SHA-256 readback verified; no push, object purge or permanent deletion. |
+| `nested-deprecated-20261015` | [Migration and recovery report](../indexes/recovery-20261226.md#file-39) | 57 reversible same-volume moves; all 3,035 deprecated index removals committed locally across eight repos; 32/32 ignore probes pass; evidence ZIP uploaded to Dot and SHA-256 readback verified; no push, object purge or permanent deletion. |
 | `codex-oct03-git-provenance-20261015` | [README.md](codex-oct03-git-provenance-20261015/README.md) | Four ordinary bare repos: 20,064 native objects and exact controls/metadata restored independently; original pack layout is regenerated. Existing scene archive reused unchanged. |
 | `codex-oct03-performance-evidence-20261015` | [README.md](codex-oct03-performance-evidence-20261015/README.md) | Unchanged historical delivery plus metadata supplement: 1,442 selected raw experiment files fully restored; failed historical pixel gate preserved. |
 | scene-native-existing-object-rescue-20261015 | [README.md](scene-native-existing-object-rescue-20261015/README.md) | Exact current bare-repository snapshot and isolated restore verified; pre-existing missing parent and 543 unreachable objects are preserved, not repaired. |
@@ -56,7 +56,7 @@ Useful recovery data remains outside the disposable root `__deprecated/`. A succ
 | `build-diagnostics-20261014` | [README.md](build-diagnostics-20261014/README.md) | Complete member hashes and actual restoration test verified. 53 members. |
 | `cold-storage-2026-10-05-01` | [README.md](cold-storage-2026-10-05-01/README.md) | Historical evidence; follow the original recovery limitations. |
 | `cold-storage-2026-10-05-02` | [RESTORE-HERE.md](cold-storage-2026-10-05-02/RESTORE-HERE.md) | Historical evidence; follow the original recovery limitations. |
-| `cold-storage-2026-10-05-03` | [RESTORE-HERE.md（原资料已清理）](../investigations/storage-consolidation-20261014/git-maintenance/fourth-large-deletion-receipt-20261029.json) | Historical evidence; follow the original recovery limitations. |
+| `cold-storage-2026-10-05-03` | [RESTORE-HERE.md（原资料已清理）](../indexes/recovery-20261226.md#file-33) | Historical evidence; follow the original recovery limitations. |
 | `compiler-census-a2-residual-mixed-20261014` | [README.md](compiler-census-a2-residual-mixed-20261014/README.md) | Complete member hashes and actual restoration test verified. 350 members. |
 | `compiler-census-supplement-b-20261014` | [README.md](compiler-census-supplement-b-20261014/README.md) | Complete member hashes and actual restoration test verified. 574 members. |
 | `connected-native489-cache-build-20261014` | [README.md](connected-native489-cache-build-20261014/README.md) | Complete member hashes and actual restoration test verified. 5,060 members. |
@@ -199,7 +199,7 @@ carrier; current source, objects, product modules, Apps and active work remain l
 
 ## 原App私有旧派生产物冷保存（2026-10-28）
 
-四个明确过期raw输出，完整xz与成员/独立恢复核验，保当前113/116/9a9d及共享目录。[恢复入口](native-app-private-derived-20261028/README.md)、[清单](native-app-private-derived-20261028/MANIFEST.json)、[核验回执](native-app-private-derived-20261028/PRESERVATION-RECEIPT.json)。
+四个明确过期raw输出，完整xz与成员/独立恢复核验，保当前113/116/9a9d及共享目录。[恢复入口](native-app-private-derived-20261028/README.md)、[清单](../indexes/recovery-20261226.md#file-04)、[核验回执](../indexes/recovery-20261226.md#file-05)。
 
 ## 三个冷源码与产品恢复位置（2026-10-30）
 

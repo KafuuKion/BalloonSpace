@@ -21,6 +21,9 @@ MIB = 1024 ** 2
 CACHE = Path("data/build-cache/swiftpm")
 LEDGER = CACHE / "task-variants.json"
 DATA_LIFECYCLE = Path("data/indexes/data-lifecycle.json")
+# These ignored output directories are created on demand and absent on a fresh clone.
+# Their ledger entries and all referenced documents must still be valid.
+LOCAL_OUTPUT_ROOTS = {"data/build-cache", "data/build-evidence", "data/exports", "data/worktrees"}
 DATA_DIRECTORIES = {
     "archives", "assets", "build-cache", "build-evidence", "exports", "indexes",
     "investigations", "perf", "physics", "research", "source-candidates", "tests", "test-data", "tmp", "worktrees",
@@ -156,7 +159,11 @@ def lifecycle_entries(root, entries, label, *, allow_archive_files=False):
             raise ValueError(label + " entries must be objects")
         value = entry.get("path")
         is_archive = allow_archive_files and isinstance(value, str) and value.endswith(ARCHIVE_SUFFIXES)
-        path = str(indexed_path(root, value, directory=not is_archive))
+        if (label == "roots" and isinstance(value, str) and value in LOCAL_OUTPUT_ROOTS
+                and not os.path.lexists(root / value)):
+            path = value
+        else:
+            path = str(indexed_path(root, value, directory=not is_archive))
         if path in result:
             raise ValueError("Duplicate lifecycle path: " + path)
         for field in ("purpose", "lifecycle", "owner"):

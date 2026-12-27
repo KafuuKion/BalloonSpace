@@ -9,14 +9,14 @@
 |README.md|面向所有读者的简短导航|保留，链接现行状态和标准|
 |AGENTS.md|共享agent项目指引|保留，目录定义引用本文件，删除相互冲突的旧副本条款|
 |PROJECT_STATUS.md|唯一主要当前状态入口|保留简明现状与下一步，旧阶段记录归入有日期的历史入口|
-|PROJECT_MAP.md|当前源码和维护入口地图|按现行profile（`nc7-ordinary1x-daily-svg`，`scripts/build_app.sh`据`packaging/liquid/build-profile.json`判定）和现存工具更新，旧路线地图保留历史身份|
-|Sources/|产品及相关工具源码|1.5.17 build43 的源码身份见PROJECT_STATUS；`claude/2d-continuation`上的Sources承载2D引擎续做。结构整理不隐式调整实现或启用旧候选|
+|PROJECT_MAP.md|当前源码和维护入口地图|按现行SwiftPM模块和工具更新，旧路线地图保留历史身份|
+|Sources/|产品及相关工具源码|main承载V3二维引擎及App。旧版源码身份见PROJECT_STATUS|
 |Tests/|测试源码及与其一起版本化的固定夹具|保留在根；具体执行由当前Package/profile决定|
-|Package.swift|当前SwiftPM配置|现行profile的模块，三个test target（2026-12-05起）和开发探针`sidepress-probe`|
+|Package.swift|当前SwiftPM配置|声明产品、四个测试目标与开发工具`v3-verify`|
 |Resources/|运行所需资源及明确批准的资源源文件|按构建profile打包，保留原始艺术源及来源|
 |balloon-assets/|作者资产、SVG及生成参数|与Resources的产物/源关系写入资产入口，避免静默互相覆盖|
 |scripts/|现行可复用工具与有明确标签的历史工具|区分只读、构建、运行、生成资源与维护动作；历史专项按原输入解释|
-|packaging/|版本、profile、打包和源码身份配置|按profile区分generic与SVGNext，不将版本号混写为同一来源|
+|packaging/|版本和打包配置|Info.plist记录正式版本、构建号及Bundle ID，liquid/build-profile.json记录源码清单|
 |docs/|需求、设计、开发说明、交接和审查|现行入口简明；历史报告保持结论和来源|
 |data/|需要持续保留的过程资料、条件、结果、索引和冷载体|按下表及主题归属维护|
 |build/|选定的可运行交付App|不入Git，内容随机器不同；保留版本与用途见当前状态；过时与残缺产物单独整理|
