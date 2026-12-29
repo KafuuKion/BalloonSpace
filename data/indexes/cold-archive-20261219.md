@@ -4,6 +4,8 @@
 
 截至本机审计，已迁出62265项。第02组与两个独立Git仓库重合的5669项仍随原仓库保留，以保护未入包的Git和GitAI数据。第04组保留Git跟踪的程序、映射和回执，原始数据池由Drive恢复。第06组保留空的`data/exports/`作为新交付入口。
 
+第04组的7片原件同时用于[11月15日暂停快照恢复](drive-2d-20261229.md)。保留原名、卷号和校验清单。
+
 ## 恢复入口
 
 [Google Drive私有冷存目录](<redacted-private-drive-link>)包含分卷和`SHA256SUMS.txt`。目录ID为`1rRQg3j9g-AJn5iSVyByX94pd9eD9iZjq`。每组按下表编号开头。单卷上限96MiB，06和07为完整包。

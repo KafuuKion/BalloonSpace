@@ -4,6 +4,8 @@
 
 ## 保存位置
 
+Drive中的旧ID、分卷顺序、差异包依赖与精简范围见[2D历史资料恢复](indexes/drive-2d-20261229.md)。
+
 本机交付的压缩包及导出目录在`data/exports/lifecycle.json`登记。使用与[项目登记表](indexes/data-lifecycle.json)相同的`schema: 1`和`packages`字段，写明仓库相对路径、用途、保留状态、负责人、来源身份、恢复说明与引用。仅登记`data/exports/`下的直接子项，避免与项目登记表重复。交付包和本机登记表由Git忽略。
 
 2026-12-19的7组历史资料通过[Drive冷存索引](indexes/cold-archive-20261219.md)恢复。原始导出、旧版恢复包和历史源码池按需读取。现行程序、测试与历史查询使用正常目录中的文件。
