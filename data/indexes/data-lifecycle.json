@@ -11997,6 +11997,7 @@
     }
   ],
   "indexes": {
+    "drive_2d_recovery": "data/indexes/drive-2d-20261229-repack.md",
     "archives": "data/archives/README.md",
     "duplicates": "data/indexes/duplicates.json",
     "worktrees": "data/indexes/worktrees.json",
@@ -14164,5 +14165,350 @@
       "data/archives/interaction-audit-20261129",
       "data/investigations/interaction-audit-20261129"
     ]
+  },
+  "drive_2d_repack_20261229": {
+    "as_of": "2026-12-29",
+    "scope": "Dot/2D",
+    "recovery": "data/indexes/drive-2d-20261229-repack.md",
+    "old_ids": "BS2D-20261229-原件去向.csv",
+    "group_results": "BS2D-202610-11-逐组结果.csv",
+    "group_manifest": "BS2D-202610-11-实验逐组结论与成员清单.tar.xz",
+    "additional_sources": "BS2D-202610-11-同内容补充来源.tar.xz",
+    "archive_guide": "BS2D-20261229-两版资料重组与恢复.md",
+    "source_package": "BS2D-两版源码及复核资料.tar.xz",
+    "app_package": "BS2D-1.5.113-build163.app.tar.xz",
+    "sha256_index_note": "按旧件SHA-256查原登记范围与保留数量。原ID和原摘要仍用作历史查找。多片材料按整组列成员数。",
+    "columns": [
+      "original_section",
+      "section_index",
+      "retained_file_entries",
+      "omitted_file_entries"
+    ],
+    "original_sha256": {
+      "192beb8b5a898b552ec63b80321fccbc1d751ea6e4f7482ac22f91efd437c6c4": [
+        "retired_empty_packages_20261116",
+        24,
+        57,
+        0
+      ],
+      "9e580125f639848db5475905209dc1e82eda16cd071bcebb24ccd2daf2122d35": [
+        "packages",
+        274,
+        20,
+        0
+      ],
+      "21b9586fd7d390d250da011064f59dff199bdf657f2eda7cc3c40931afb40e9f": [
+        "packages",
+        274,
+        188,
+        6
+      ],
+      "c426753cd4ebdb97d3bc7edb7c6b75806a43ab7e95519a9ee81cec6dcd3d22ab": [
+        "packages",
+        274,
+        383,
+        0
+      ],
+      "86b200ca98a9895c525c84a7cf7dbd36258c590837f3dfc2f94aedeb014b7176": [
+        "packages",
+        274,
+        74,
+        1
+      ],
+      "c54b38797d9aad19409897c1dc03b3a5007bf71cb6778518453afd00d6ed9db3": [
+        "packages",
+        274,
+        63,
+        0
+      ],
+      "f99bd5e7851aa764a4aebea4ee8fd1428186d9c7061116c21145b11982af3926": [
+        "packages",
+        274,
+        78,
+        1
+      ],
+      "7055a38c74c56cfc763bd566086051849a669c2a0031695e03a548ae17b6de06": [
+        "packages",
+        275,
+        36,
+        0
+      ],
+      "30356218dfcee0431667a7785a76444733352487b7e93ae84af50312e99bdc1e": [
+        "packages",
+        275,
+        128,
+        2
+      ],
+      "74f9d2ae32444e6b155fa62cc88a333e2ae6034f6537403cc94f93a55b09c5fd": [
+        "packages",
+        275,
+        70,
+        0
+      ],
+      "a367d1587a80e3cb6be373260ac4a38f8ca68c08fd582c58a63e74f6be9216eb": [
+        "packages",
+        275,
+        95,
+        3
+      ],
+      "8a0aef573bd945a1171f812d23e9f40fa0b2260138c6d04db2813a22b5c871c5": [
+        "packages",
+        275,
+        16,
+        0
+      ],
+      "f810492be41dc0186833476073863304a91c9cad5091865c848238988e672c16": [
+        "packages",
+        274,
+        31,
+        0
+      ],
+      "c2f43104344372d6e1d4b175d2f0489fa77e0db13f65c41993ef5933934fc6cd": [
+        "packages",
+        274,
+        392,
+        9
+      ],
+      "a0449325508bd609e262e6c4c5bfa9b20427aac3734650ccc79b9a9347594b5f": [
+        "retired_empty_packages_20261116",
+        42,
+        32,
+        0
+      ],
+      "e167cbe6ee1324d37608cc924bf004f63eb2551946ce29c107e878acc6c84582": [
+        "packages",
+        275,
+        108,
+        3
+      ],
+      "3dbdd6d929e694f0b868a25938442790486fac649b2a6a9b34b23af9365d1aed": [
+        "retired_empty_packages_20261116",
+        24,
+        53,
+        1
+      ],
+      "d3cd37ae697a1101b8c5b799ee4ff7918d2f2b955d687139a36bcc526a7bbb39": [
+        "packages",
+        275,
+        118,
+        5
+      ],
+      "2ecdaf06b29ffed189debc5472f812e30ff238da39a6c59ff430051fda2cc5f6": [
+        "packages",
+        274,
+        52,
+        113
+      ],
+      "ab88db84a7f98fe79af1d614f7ff4e063792951bd006adfdddbf294198e152f4": [
+        "packages",
+        275,
+        89,
+        3
+      ],
+      "b082f4f7c6dae4b4098a8c1bdb4ef6b4d25827c786acec713e37ff6bcc217ef4": [
+        "packages",
+        274,
+        50,
+        0
+      ],
+      "1a4eb66fad4b1473e10826b0a2108433b53d3ef97c2ab703b6e6d7b274e9770b": [
+        "packages",
+        275,
+        22,
+        0
+      ],
+      "c290129a4380ad6ab022536716a982506e6746e5fdbfc4be76a3cb5128aa639d": [
+        "packages",
+        275,
+        6,
+        0
+      ],
+      "d8d4752ad3ffaf688aa38d35ea3627bca1acd2d1cf9657261beff9a34f8bd11c": [
+        "packages",
+        274,
+        16,
+        0
+      ],
+      "b656d2c6ae5b25c86ece690047e8d33b063e29797734b334ba70a4e2bfcb664f": [
+        "packages",
+        274,
+        32,
+        2
+      ],
+      "f009258fa0f90e74179a89eb9a51937d2a8b76a494827d626d5e014d032e4320": [
+        "packages",
+        275,
+        63,
+        0
+      ],
+      "aee9aacf8604c7740f5a9bae7d504a2ae141e0d7cb2e707e74de0ef96af5fd85": [
+        "packages",
+        274,
+        51,
+        0
+      ],
+      "17ce65ec58764da9d11abe49000cc83565d1fc0ba8aa9969a0ff6c6bacef91a3": [
+        "retired_by_cleanup_20261115",
+        2,
+        468,
+        1
+      ],
+      "7f0bfcd1067bffc23723c1c635b7a9d22b092ccc844a700ebc318e2e802de308": [
+        "packages",
+        274,
+        100,
+        2
+      ],
+      "0bdfa74d8e9ca6f2f46206ee9385f5b9a032258b41d4da9bcb76d6dc024238f9": [
+        "packages",
+        275,
+        18,
+        0
+      ],
+      "bc6b1dfc83c331fabefd40f20a6bd98bfd55869e5e88f6210a9ea8a8a882286e": [
+        "packages",
+        274,
+        75,
+        2
+      ],
+      "3e1718163e31989239c6ea865e9558da3d94804b26901f6df554f0db9194fd7d": [
+        "packages",
+        274,
+        16,
+        0
+      ],
+      "5a62ab69c219eff7b9af557da9e0db5a4a7096a8078cc43debb3012a9bce96af": [
+        "packages",
+        275,
+        83,
+        0
+      ],
+      "129fbbc12b9869f73ee9edc112b64abb67d07050ca8b385a333d65db65a41b8d": [
+        "packages",
+        275,
+        155,
+        3
+      ],
+      "adca883adc83cf572eb6295c76dcfa5bc53ec4154642565861c5de0f4ec7fc89": [
+        "packages",
+        274,
+        21,
+        0
+      ],
+      "22b718845a61e2878bd9638ff86bd21c88249ff90dd8120ed5c92801a772dc69": [
+        "packages",
+        274,
+        21,
+        0
+      ],
+      "02fb9e84a7668cdbf2a2c89bd6cec8f1d698ecbea1b739b61f40d85a705a59a8": [
+        "packages",
+        274,
+        29,
+        0
+      ],
+      "825fd4c7fcdbaf17d6aa6d774d69000ae37186d75423195953d35a393acccf81": [
+        "retired_empty_packages_20261116",
+        28,
+        381,
+        12
+      ],
+      "2c2242087f0882366147df37697ab9159773bc3b28ceacf3c23361503aed2f82": [
+        "packages",
+        274,
+        19,
+        0
+      ],
+      "9cf7962dda676680d1a2f30e511af8814dcf4db4f564061fe0f2b8693d33e1cb": [
+        "packages",
+        274,
+        60,
+        0
+      ],
+      "8b1481acda32f3a44d0ad137ec7e1873dbd6d1ac920364aea96b0cc6c8171879": [
+        "packages",
+        274,
+        35,
+        0
+      ],
+      "33d866c5e2a4937b093b7873a3d2accb5fc3f625f9e99d99ca4eb938baf950e7": [
+        "packages",
+        274,
+        63,
+        0
+      ],
+      "c98e3fa7e52a7c877f848eeebcf7285eeb72aad6206e30fe0afcffdccb233c23": [
+        "packages",
+        274,
+        19,
+        0
+      ],
+      "71241c05f4b58e558f7f8f3584065fbe59704fe3f3b1dc7bf1b9ba964bec859a": [
+        "packages",
+        274,
+        74,
+        2
+      ],
+      "531213e45b177f975696988051bd3508b79e62ae4630003d28ddf2863715d63b": [
+        "packages",
+        274,
+        441,
+        0
+      ],
+      "443f8f17dc44114700137ecd1cd2007d70bac05265936f3fd2c32d9f59b99280": [
+        "packages",
+        275,
+        21,
+        0
+      ],
+      "b0d3ee13584390e46631e15a47a2ee0cda9195238c9c1d564073a54b4ba61815": [
+        "retired_empty_packages_20261116",
+        43,
+        36,
+        0
+      ],
+      "7da9c37bfb50d60080cf413c72cf29758522b9a311791e8419fbb0158af67cec": [
+        "packages",
+        274,
+        328,
+        6
+      ],
+      "58253c96c521305a91c2b54ff6630cd7f45dd2fcf6523ee46e0e9bb6d9dbea51": [
+        "packages",
+        274,
+        21,
+        0
+      ],
+      "d81a9cf210fba01e9343513e02cced5d927f9a3ee67e927cf1916ffa5d10ad55": [
+        "packages",
+        275,
+        91,
+        3
+      ],
+      "60a895ded264da5aa279ca37fb5548e996f88b72f83392b0fe6c6d14b802b7c7": [
+        "packages",
+        275,
+        37,
+        0
+      ],
+      "6d06d9350ec7a701a9720f0fb0c3d93fd828c7d33db036b029d8178e52ae3b94": [
+        "packages",
+        274,
+        24,
+        0
+      ],
+      "c88d466c4cc3076fb535c19d2dd266d24ec2cab454b33c761e0f8010b55833e4": [
+        "packages",
+        274,
+        226,
+        6
+      ],
+      "9caa3a28ea8d7135b7d5f10ec5bd00dbeca8ea949259bd9b423cf8b58148a328": [
+        "packages",
+        275,
+        145,
+        2
+      ]
+    }
   }
 }

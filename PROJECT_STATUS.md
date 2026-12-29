@@ -4,7 +4,7 @@
 
 修复9组需求，新增按气量逐球调整的持续充气倍率，默认1倍。Release全量回归233项通过，0失败、0跳过。7种内置气球合计1,680帧的顶点和气量与2.0.1逐字节一致。成品路径、复测和实机验证范围见[2.0.2版本记录](docs/releases/2.0.2.md)，历史资料见[恢复索引](data/indexes/recovery-20261226.md)。
 
-2026-12-29更新了[Drive历史资料恢复说明](data/indexes/drive-2d-20261229.md)，列出2D重组包、依赖和精简范围。
+2026-12-29已核对[Drive历史资料](data/indexes/drive-2d-20261229.md)。[两版资料重组与恢复](data/indexes/drive-2d-20261229-repack.md)列出2.0.2和1.5.113的构建输入、旧App、实验结论及Git和冷存恢复步骤。
 
 现行需求与约束见[确认需求](docs/requirements/confirmed-current.md)、[约束](docs/requirements/constraints.md)、[长期用户要求](docs/requirements/user-guidance-20261030/README.md)与 [V3 重构蓝图与约束](docs/refactor/v3-refactor-blueprint-and-constraints.md)。
 

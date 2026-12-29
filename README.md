@@ -23,7 +23,7 @@ bash scripts/dev/run_release_tests.sh
 BALLOON_SWIFTPM_SCRATCH_PATH="$TMPDIR/balloonspace-build" bash scripts/build_app.sh release
 ```
 
-App输出到`build/BalloonSpace-2.0.2.app`。Git忽略本机构建产物。旧资料恢复见[12月26日索引](data/indexes/recovery-20261226.md)和[12月19日索引](data/indexes/cold-archive-20261219.md)。
+App输出到`build/BalloonSpace-2.0.2.app`。Git忽略本机构建产物。旧资料恢复见[两版资料重组与恢复](data/indexes/drive-2d-20261229-repack.md)、[12月26日索引](data/indexes/recovery-20261226.md)和[12月19日索引](data/indexes/cold-archive-20261219.md)。
 
 ## 命令行
 
